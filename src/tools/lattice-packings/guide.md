@@ -51,6 +51,12 @@ This tool works out the density, the number of touching neighbours (the kissing 
 
 Take the hexagonal lattice with a1 = (1, 0) and a2 = (0.5, 0.866). The cell area is 0.866 and the shortest vector has length 1, so the circles have radius 0.5 and the density is π × 0.25 / 0.866 = 0.9069, which equals π/√12. Six neighbours are at distance 1. Now type a1 = (1, 0) and a2 = (37, 1). The cell looks like a thin sliver, but its area is still 1 and the tool reduces the basis to (1, 0), (0, 1): the same square lattice with density π/4 = 0.7854. For 3D, the FCC lattice with basis (0.5, 0.5, 0), (0.5, 0, 0.5), (0, 0.5, 0.5) gives 0.7405 and 12 neighbours, matching the cube picture.
 
+## Four and five vectors, and what lies just above the shortest
+
+Pick "A lattice from four vectors" or "five vectors" to type a basis in 4 or 5 dimensions (one row per vector, 16 or 25 boxes; the engine handles up to 5 dimensions). Nothing is drawn, but the density, kissing number and reduced basis are worked out exactly. Every lattice also shows the **next shell up**: how many vectors sit at the next length above the shortest, and how much longer that is. This matters because the kissing number counts only the very shortest vectors. D4 plus a perpendicular line of length 1 has kissing number 2 (just the line), yet 24 more vectors, the 24 roots of D4, sit at 1.414 times that length, so the next shell is 24 vectors at 41.4% longer. The row "counts by squared length" is the start of the theta series: for that lattice 1: 2, 2: 24, 3: 48, 4: 26; for D4 itself 2: 24, 4: 24, 6: 96, 8: 24; for D5 2: 40, 4: 90, 6: 240, 8: 200 (all checked against a brute-force count in numpy). The shells are exact up to twice the shortest length, so the fourth one can be cut short for some lattices.
+
+For code users: `roots(C)` expects a Cartan matrix, because the reflection it uses is a true reflection only when every generator has squared length 2. A Gram matrix with another diagonal entry now throws a clear error instead of returning nonsense.
+
 ## What it cannot do
 
 It shows lattice packings, where every ball has the same surroundings. Non-lattice packings can be as dense (HCP is not a lattice) and the tool only treats those through the layer stacking picture. It does not search for best packings itself: the higher-dimension table is worked out from known root lattices, and the Leech lattice is quoted from its formula. Kissing numbers for dimensions 5, 6 and 7 are lattice values; the true maxima there are not known.

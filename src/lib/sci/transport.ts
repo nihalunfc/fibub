@@ -4,6 +4,7 @@
 // linear_sum_assignment in tests/sci-tools/transportation-assignment.mjs.
 
 export type Cell = [number, number];
+/** A shipment plan: `x[i][j]` units from source i to destination j, `basis` the cells in use, `cost` its total in the BALANCED problem's costs (use `solveTransport(...).value` for your own). */
 export type Plan = { x: number[][]; basis: Cell[]; cost: number };
 export type Step = { enter: Cell; delta: number; loop: Cell[]; theta: number; leave: Cell; cost: number };
 export type Balanced = { cost: number[][]; supply: number[]; demand: number[]; dummy: 'none' | 'source' | 'destination'; forbidden: boolean[][] };
@@ -167,7 +168,18 @@ export function modi(p: Balanced, start: Plan, maxSteps = 500) {
   return { x, basis, cost: total(c, x), steps, u, v, optimal: false };
 }
 
-/** Solve a transportation problem from a starting method to the optimum. Costs are in the user's terms (profit when maximising). */
+/**
+ * Solve a transportation problem from a starting method to the optimum. Costs are in the user's terms (profit when maximising).
+ * Returned fields, named plainly (the totals are NOT on the plans):
+ *  - `problem`: the balanced problem (dummy row or column added if supply and demand differ; costs turned into losses when maximising).
+ *  - `start`: the starting plan (a `Plan`: `x` shipments, `basis` used cells, `cost` in the balanced problem's own costs). It has no total in your terms.
+ *  - `startValue`: the TOTAL of the starting plan in YOUR costs (profit when maximising). Not `start.cost`.
+ *  - `end`: the optimal plan: `end.x` is the shipment table (rows = sources, columns = destinations, dummy included), `end.basis` the used cells,
+ *    `end.u`/`end.v` the MODI potentials, `end.steps` the improvement steps, `end.optimal` whether it finished. There is no `plan` field and no `end.value`.
+ *  - `value`: the TOTAL of the optimal plan in YOUR costs (profit when maximising). Not `end.cost`, which is in the balanced problem's costs.
+ *  - `usesForbidden`: true if the optimum had to use a forbidden (null) route.
+ *  - `ties`: true when some unused route has zero reduced cost (cost - u - v = 0), i.e. another plan with the same total exists, so the optimum is not unique.
+ */
 export function solveTransport(cost: (number | null)[][], supply: number[], demand: number[], method: 'nw' | 'least' | 'vogel' = 'vogel', maximise = false) {
   const p = balance(cost, supply, demand, maximise);
   const start = method === 'nw' ? northwest(p) : method === 'least' ? leastCost(p) : vogel(p);

@@ -202,15 +202,15 @@ import '../../styles/astro.css';
     const ints = c.every(Number.isInteger) && init.every(Number.isInteger) && Number.isInteger(f);
     let shown: string[];
     if (ints) { try { shown = R.bigTerms(c.map(BigInt), init.slice(0, c.length).map(BigInt), BigInt(f), Math.min(nT, 40)).map((v) => v.toString()); } catch { shown = t.map((v) => fmt(v, 12)); } } else shown = t.slice(0, 40).map((v) => fmt(v, 12));
-    q<HTMLTableElement>('.re-tbl').innerHTML = '<thead><tr><th>n</th><th>a(n)' + (ints ? ' (exact)' : '') + '</th>' + (cf && cf.conditionOk ? '<th>closed form</th>' : '') + '</tr></thead><tbody>' + shown.map((s, i) => `<tr><td>${i}</td><td>${s}</td>${cf && cf.conditionOk ? `<td>${fmt(cf.at(i), 10)}</td>` : ''}</tr>`).join('') + '</tbody>';
+    q<HTMLTableElement>('.re-tbl').innerHTML = '<thead><tr><th>n</th><th>a(n)' + (ints ? ' (exact)' : '') + '</th>' + (cf && cf.conditionOk ? '<th>closed form</th>' : '') + '</tr></thead><tbody>' + shown.map((s, i) => `<tr><td>${i}</td><td>${s}</td>${cf && cf.conditionOk ? `<td>${fmt(cf.atRounded(i), 10)}</td>` : ''}</tr>`).join('') + '</tbody>';
     copyText = q('.re-formula').textContent + '\n' + facts.map((f2) => f2[0] + ': ' + f2[1]).join('\n');
-    csvRows = [['n', 'a(n)', 'closed form'], ...t.map((v, i) => [i, +v.toPrecision(15), cf && cf.conditionOk ? +cf.at(i).toPrecision(12) : ''])];
+    csvRows = [['n', 'a(n)', 'closed form'], ...t.map((v, i) => [i, +v.toPrecision(15), cf && cf.conditionOk ? +cf.atRounded(i).toPrecision(12) : ''])];
     q('.re-probe').textContent = q('.re-probe').textContent || 'Tap the graph to read a term.';
     void linC; void linI; void linRatio;
   }
   cv[0].addEventListener('pointerdown', (e) => {
     if (mode !== 'lin' || !linAx) return; const r = cv[0].getBoundingClientRect(), n = Math.max(0, Math.min(linTerms.length - 1, Math.round(linAx.ix(e.clientX - r.left))));
-    q('.re-probe').textContent = `a(${n}) = ${fmt(linTerms[n], 12)}${linCf && linCf.conditionOk ? `   (closed form: ${fmt(linCf.at(n), 12)})` : ''}`;
+    q('.re-probe').textContent = `a(${n}) = ${fmt(linTerms[n], 12)}${linCf && linCf.conditionOk ? `   (closed form: ${fmt(linCf.atRounded(n), 12)}${linCf.integer ? ', rounded to a whole number' : ''})` : ''}`;
   });
 
   // ------------- 2D map -------------

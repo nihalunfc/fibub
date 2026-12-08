@@ -26,4 +26,19 @@ near(L.ballVolume(2), Math.PI, 1e-12, 'V2'); near(L.ballVolume(3), (4 * Math.PI)
 { const f = L.analyseLattice([[0.5, 0.5, 0], [0.5, 0, 0.5], [0, 0.5, 0.5]]); near(f.density, Math.PI / Math.sqrt(18), 1e-12, 'FCC from its primitive basis'); ok(f.kissing === 12, 'kissing 12'); near(f.volume, 0.25, 1e-12, 'volume 1/4'); const b = L.analyseLattice([[1, 0, 0], [0, 1, 0], [0, 0, 1]]); ok(b.kissing === 6, 'cubic 6'); const w = L.analyseLattice([[1, 0, 0], [20, 1, 0], [33, 7, 1]]); near(w.density, Math.PI / 6, 1e-9, 'skewed basis of the cubic lattice'); ok(w.kissing === 6, 'skewed cubic kissing'); }
 // 10. Random sequential packing: density stays under the jamming limit 0.5472 and gets close to it with many tries; no two discs overlap; reproducible
 { const r = 0.03, p = L.randomPacking(r, 200000, 7), q = L.randomPacking(r, 200000, 7); ok(p.pts.length === q.pts.length && p.pts.length > 100, 'repeatable ' + p.pts.length); ok(p.density > 0.45 && p.density < 0.5472 + 0.02, 'density ' + p.density); let bad = 0; for (let i = 0; i < p.pts.length; i++) for (let j = i + 1; j < p.pts.length; j++) { let dx = Math.abs(p.pts[i][0] - p.pts[j][0]), dy = Math.abs(p.pts[i][1] - p.pts[j][1]); if (dx > 0.5) dx = 1 - dx; if (dy > 0.5) dy = 1 - dy; if (Math.hypot(dx, dy) < 2 * r - 1e-12) bad++; } ok(bad === 0, 'no overlaps'); ok(p.density < Math.PI / Math.sqrt(12), 'below the lattice optimum'); }
+// 11. (#170-#172) five dimensions, theta-series shells, the roots() guard. References: numpy brute force over coefficient windows (/tmp/lat.py): A4 20/30/60/60, A5 30/90/140/270, D5 40/90/240/200 vectors at squared lengths 2, 4, 6, 8; Z5 10/40/80/90 at 1, 2, 3, 4 (sums of squares)
+{ const chol = (G) => { const m = G.length, Lc = G.map((r) => r.map(() => 0)); for (let i = 0; i < m; i++) for (let j = 0; j <= i; j++) { let t = G[i][j]; for (let k = 0; k < j; k++) t -= Lc[i][k] * Lc[j][k]; Lc[i][j] = i === j ? Math.sqrt(t) : t / Lc[j][j]; } return Lc; };
+  const th = (a) => a.shells.map((x) => `${Math.round(x.normSq * 1000) / 1000}:${x.count}`).join(' ');
+  ok(th(L.analyseLattice(chol(L.cartan('A', 4)))) === '2:20 4:30 6:60 8:60', 'A4 theta series');
+  ok(th(L.analyseLattice(chol(L.cartan('A', 5)))) === '2:30 4:90 6:140 8:270', 'A5 theta series');
+  const D5 = [[1, -1, 0, 0, 0], [0, 1, -1, 0, 0], [0, 0, 1, -1, 0], [0, 0, 0, 1, -1], [0, 0, 0, 1, 1]], Z5 = [0, 1, 2, 3, 4].map((i) => [0, 1, 2, 3, 4].map((j) => (i === j ? 1 : 0)));
+  const d5 = L.analyseLattice(D5), z5 = L.analyseLattice(Z5); ok(d5.kissing === 40 && th(d5) === '2:40 4:90 6:240 8:200', 'D5 in five dimensions'); ok(z5.kissing === 10 && th(z5) === '1:10 2:40 3:80 4:90', 'Z5 in five dimensions');
+  // a skewed (unimodular) basis of D5 is the same lattice
+  const sk = D5.map((r) => r.slice()); for (const [i, j, c] of [[0, 1, 3], [2, 0, -2], [4, 2, 5], [1, 4, -3], [3, 0, 4], [0, 3, -2]]) sk[i] = sk[i].map((x, t) => x + c * sk[j][t]); const ds = L.analyseLattice(sk); ok(ds && th(ds) === th(d5), 'a skewed unimodular basis of D5 gives the same theta series');
+  // D4 perpendicular to a unit Z: the kissing number is 2, hiding the 24 roots of D4 one shell up (#171)
+  const B = chol(L.cartan('D', 4)).map((r) => [...r, 0]); B.push([0, 0, 0, 0, 1]); const a = L.analyseLattice(B);
+  ok(a.kissing === 2 && a.shells[0].count === 2 && a.next.count === 24 && Math.abs(a.next.ratio - Math.SQRT2) < 1e-9 && th(a) === '1:2 2:24 3:48 4:26', 'D4 + Z: kissing 2, next shell 24 at sqrt 2 times longer');
+  ok(L.analyseLattice([[1, 0], [0, 1]]).next.count === 4 && Math.abs(L.analyseLattice([[1, 0], [0, 1]]).next.ratio - Math.SQRT2) < 1e-12, 'square lattice: 4, then 4 at sqrt 2');
+  ok(L.roots(L.cartan('E', 6)).length === 72 && L.roots(L.cartan('E', 8)).length === 240, 'roots of E6 and E8 unchanged');
+  assert.throws(() => L.roots([[1, 0], [0, 2]]), /squared length 2/); assert.throws(() => L.roots([[2, -1], [0, 2]]), /symmetric/); n += 2; }
 console.log(`lattice-packings: ${n} checks passed`);

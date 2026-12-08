@@ -44,4 +44,15 @@ near(N.oscillatorRadius('euler', 0.5), Math.sqrt(1.25), 1e-12, 'Euler oscillator
   ok(err('imid', 0.05) < 0.01, 'implicit midpoint at h*lambda = 50 ' + err('imid', 0.05)); }
 // 10. Leapfrog and implicit midpoint conserve the oscillator energy to the modified-energy bound, and midpoint conserves quadratic H exactly
 { const r = N.integrate(osc, 'imid', 0.3, 300); near(r.H.at(-1), r.H[0], 1e-9, 'implicit midpoint conserves quadratic energy exactly'); }
+// 11. (#161, #162) blow-up details and the stability-straddle guard. Reference: a plain python Euler loop on the same stiff problem (lambda 1000, T 1, h about 0.003) blows up at step 60 with y = -1.8942e12.
+{ const st = N.stiff(1000), r = N.integrate(st, 'euler', 0.003, 1);
+  ok(r.blown && r.blowup && r.blowup.step === 60 && r.steps === 59 && r.blowup.component === 0, 'blowup records the step (60), steps completed (59) and component 0');
+  near(r.blowup.value, -1894183815737.4497, 1e-9, 'blowup value matches an independent python Euler loop'); near(r.blowup.h, 1 / 333, 1e-12, 'blowup records the step size'); near(r.blowup.t, 60 / 333, 1e-12, 'blowup records the time');
+  ok(/step 60 of 333/.test(r.blowup.message) && /component 0/.test(r.blowup.message), 'blowup message names the step and component');
+  ok(N.integrate(osc, 'rk4', 0.1, 1).blowup === undefined, 'a healthy run has no blowup record');
+  const o = N.observedOrder(st, 'euler', [0.0005, 0.001, 0.0015, 0.003, 0.006], 0.5);
+  ok(o.straddles && o.errs[3] === Infinity && o.errs[4] === Infinity && Number.isFinite(o.errs[2]), 'observedOrder detects a range straddling the stability limit');
+  near(o.slope, 1, 0.01, 'straddling range: slope is fitted to the stable steps only (Euler order 1)');
+  ok(o.stabilityEdge > 0.0015 && o.stabilityEdge < 0.003 && /stability ends near h = 0\.00\d+/.test(o.warning), 'warning names the step size where stability ends (' + o.stabilityEdge + ')');
+  const clean = N.observedOrder(osc, 'rk4', [0.1, 0.05, 0.025], 4); ok(!clean.straddles && clean.warning === undefined, 'no warning when every step is stable'); }
 console.log(`numerical-integrators: ${n} checks passed`);

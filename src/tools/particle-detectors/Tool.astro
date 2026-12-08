@@ -16,6 +16,7 @@ import Downloads from '../../components/Downloads.astro';
       <label>Density (g/cm3) <input class="pd-rho" inputmode="decimal" value="8.28" /></label>
     </div>
     <p class="ax-help">Pick a material from the list or type a formula and its density. Everything below updates as you type. For the mean energy loss dE/dx and the range of a particle in this material use the <a href="/science/stopping-power/">Stopping power</a> tool, which is not repeated here.</p>
+    <p class="ax-help pd-comp" hidden></p>
     <p class="ax-err pd-err" hidden></p>
     <div class="ax-seg pd-tabs" role="group" aria-label="Detector topic" style="margin-top:10px">
       <button type="button" data-t="mat" aria-pressed="true">Material</button><button type="button" data-t="chk" aria-pressed="false">Cherenkov</button><button type="button" data-t="tr" aria-pressed="false">Transition radiation</button><button type="button" data-t="cal" aria-pressed="false">Calorimeter</button><button type="button" data-t="trk" aria-pressed="false">Tracker</button><button type="button" data-t="tof" aria-pressed="false">Timing</button>
@@ -71,6 +72,8 @@ import Downloads from '../../components/Downloads.astro';
       <label title="Constant term b in per cent">b (%) <input class="cl-b" inputmode="decimal" value="0.3" /></label>
       <label title="Noise term c in GeV">c (GeV, noise) <input class="cl-c" inputmode="decimal" value="0.12" /></label>
       <label title="Photoelectrons per GeV: sets a = 100% / sqrt(Y) when you press the button">Photoelectrons / GeV <input class="cl-Y" inputmode="decimal" value="4000" /></label>
+      <label title="Dual readout only, optional: Cherenkov-channel photoelectrons per GeV. Leave empty for a single channel.">Cherenkov photoelectrons / GeV (dual readout, optional) <input class="cl-Yc" inputmode="decimal" placeholder="empty = single channel" /></label>
+      <label title="Dual readout only: chi = (1 - (h/e)_S) / (1 - (h/e)_C), typically 0.2 to 0.6">Dual-readout χ (optional) <input class="cl-chi" inputmode="decimal" placeholder="e.g. 0.4" /></label>
     </div>
     <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small cl-fromY">Set a from photoelectrons</button></div>
     <p class="ax-big cl-big" style="margin-top:12px"></p>
@@ -136,13 +139,14 @@ import Downloads from '../../components/Downloads.astro';
 
   sel('.pd-part').replaceChildren(...D.PARTICLES.map((p) => new Option(`${p.name} (${p.mass < 1 ? p.mass.toFixed(3) : p.mass.toFixed(1)} MeV)`, p.id)), new Option('My own particle', 'own'));
   sel('.pd-part').value = 'pi';
-  sel('.pd-mat').replaceChildren(...D.MATERIALS.map((m) => new Option(m.name, m.id)), new Option('My own formula', 'own'));
+  const ALL_MATS: { id: string; name: string; formula: string; density: number; composition?: string }[] = [...D.MATERIALS, ...D.ALLOY_MATERIALS];
+  sel('.pd-mat').replaceChildren(...ALL_MATS.map((m) => new Option(m.name, m.id)), new Option('My own formula', 'own'));
   sel('.ck-rad').replaceChildren(...D.RADIATORS.map((r) => new Option(r.name, r.id)), new Option('My own index', 'own'));
   const CAL: { name: string; a: number; b: number; c: number }[] = [
     { name: 'Crystal ECAL (a 2.8%, b 0.3%, c 0.12 GeV)', a: 2.8, b: 0.3, c: 0.12 }, { name: 'Sampling ECAL (a 10%, b 0.7%, c 0.25 GeV)', a: 10, b: 0.7, c: 0.25 }, { name: 'Hadron calorimeter (a 50%, b 3%, c 0)', a: 50, b: 3, c: 0 },
   ];
   sel('.cl-pre').replaceChildren(...CAL.map((c, i) => new Option(c.name, String(i))), new Option('My own', 'own'));
-  const matFromSel = (id: string) => D.MATERIALS.find((m) => m.id === id);
+  const matFromSel = (id: string) => ALL_MATS.find((m) => m.id === id);
 
   const figs: Record<string, Figure> = {}, specs: Record<string, { chart: Omit<Chart, 'w' | 'h'>; title: string }> = {}, canv: Record<string, string> = { f1: '.pd-f1', f2: '.pd-f2', f3: '.pd-f3', f4: '.pd-f4', f5: '.pd-f5', f6: '.pd-f6' };
   const line = (name: string, x: number[], y: number[], mode: Series['mode'] = 'line', extra: Partial<Series> = {}): Series => ({ name, x, y, mode, ...extra });
@@ -227,7 +231,12 @@ import Downloads from '../../components/Downloads.astro';
       if (!(E > 0) || a < 0 || b < 0 || c < 0) throw new Error('Use an energy above 0 and terms of 0 or more.');
       const res = D.calResolution(E, a, b, c);
       q('.cl-big').textContent = `sigma/E = ${fmt(res * 100, 3)} % at ${fmt(E, 4)} GeV (sigma = ${fmt(res * E, 3)} GeV)`;
-      const f: [string, string, string?][] = [['Stochastic part', `${fmt(a / Math.sqrt(E) * 100, 3)} %`, 'a / sqrt(E)'], ['Constant part', `${fmt(b * 100, 3)} %`], ['Noise part', `${fmt(c / E * 100, 3)} %`, 'c / E'], ['Energy where constant = stochastic', b > 0 ? `${fmt((a / b) ** 2, 4)} GeV` : '–', 'above it the constant term dominates']];
+      const Yin = num(inp('.cl-Y').value), Yc = num(inp('.cl-Yc').value), chi = num(inp('.cl-chi').value);
+      const floorF: [string, string, string?][] = [];
+      if (Yin > 0) { const aF = Number.isFinite(Yc) && Yc > 0 ? D.combinedStochastic(Yin, Yc, Number.isFinite(chi) ? chi : 0) : D.photonStatisticsFloor(Yin);
+        floorF.push(['Photon-statistics floor on a', `${fmt(aF * 100, 3)} % sqrt(GeV), ${fmt(aF / Math.sqrt(E) * 100, 3)} % at ${fmt(E, 4)} GeV`, Number.isFinite(Yc) && Yc > 0 ? `dual readout, sqrt(1/Y_S + χ²/Y_C) / (1 − χ); ${fmt(D.dualReadoutAmplification(Yin, Yc, Number.isFinite(chi) ? chi : 0), 3)} times the noise of one channel seeing all the light` : 'sqrt(1/Y): the Poisson noise of the photoelectrons alone; no calorimeter with this light yield can beat it']);
+        if (a < aF * 0.999) floorF.push(['Your a is below the floor', `${fmt(a * 100, 3)} % < ${fmt(aF * 100, 3)} %`, 'not reachable with this many photoelectrons: check the units of a (% sqrt GeV) and of Y (per GeV)']); }
+      const f: [string, string, string?][] = [...floorF, ['Stochastic part', `${fmt(a / Math.sqrt(E) * 100, 3)} %`, 'a / sqrt(E)'], ['Constant part', `${fmt(b * 100, 3)} %`], ['Noise part', `${fmt(c / E * 100, 3)} %`, 'c / E'], ['Energy where constant = stochastic', b > 0 ? `${fmt((a / b) ** 2, 4)} GeV` : '–', 'above it the constant term dominates']];
       if (mat) { try { const s = D.shower(E, mat, sel('.cl-kind').value as 'e' | 'gamma'); f.push(['Shower maximum', `${fmt(s.tmax, 3)} X0`, `${fmt(s.tmax * mat.X0cm, 3)} cm in ${inp('.pd-form').value}`], ['98% longitudinal containment', `${fmt(s.L98, 3)} X0 = ${fmt(s.L98cm, 3)} cm`, 'tmax + 0.08 Z + 9.6'], ['95% transverse containment', `radius ${fmt(s.transverse95cm, 3)} cm`, '2 Moliere radii']); csvRows.push(['shower_max_X0', E, s.tmax]); } catch (e) { f.push(['Shower depth', (e as Error).message]); } }
       setFacts(q('.cl-facts'), f);
       const Es = logSpace(0.1, 1000, 70);
@@ -275,9 +284,9 @@ import Downloads from '../../components/Downloads.astro';
   function showErr(m: string) { q('.pd-err').textContent = m; q('.pd-err').hidden = !m; }
 
   // wiring
-  function setMatFields(id: string) { const m = matFromSel(id); if (m) { inp('.pd-form').value = m.formula; inp('.pd-rho').value = String(m.density); } }
+  function setMatFields(id: string) { const m = matFromSel(id); const pc = q('.pd-comp'); if (m) { inp('.pd-form').value = m.formula; inp('.pd-rho').value = String(m.density); } pc.hidden = !m?.composition; if (m?.composition) pc.textContent = `${m.name}: ${m.composition}. The formula above is the same alloy as atoms per unit mass, and the density is the ideal-mixture value from the elements (a real alloy is often a few per cent denser: type a datasheet value if you have one).`; }
   sel('.pd-mat').addEventListener('change', () => { if (sel('.pd-mat').value !== 'own') setMatFields(sel('.pd-mat').value); compute(); });
-  for (const c of ['.pd-form', '.pd-rho']) inp(c).addEventListener('input', () => { sel('.pd-mat').value = 'own'; });
+  for (const c of ['.pd-form', '.pd-rho']) inp(c).addEventListener('input', () => { sel('.pd-mat').value = 'own'; q('.pd-comp').hidden = true; });
   sel('.ck-rad').addEventListener('change', () => { const r = D.RADIATORS.find((x) => x.id === sel('.ck-rad').value); if (r) inp('.ck-n').value = String(r.n); compute(); });
   inp('.ck-n').addEventListener('input', () => { sel('.ck-rad').value = 'own'; });
   sel('.cl-pre').addEventListener('change', () => { const c = CAL[Number(sel('.cl-pre').value)]; if (c) { inp('.cl-a').value = String(c.a); inp('.cl-b').value = String(c.b); inp('.cl-c').value = String(c.c); } compute(); });

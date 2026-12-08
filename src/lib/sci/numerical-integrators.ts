@@ -119,17 +119,29 @@ export function step(s: System, m: Method, t: number, y: number[], h: number): n
   }
 }
 
-export type Run = { t: number[]; y: number[][]; H: number[]; blown: boolean; steps: number };
-/** Integrate from 0 to T with step h; stops early (blown) if a number is not finite or larger than 1e12. */
+/** Where and how a run went wrong: the step (1-based, the step that produced the bad number), the time, the first bad component, its value, the step size and a sentence. */
+export type Blowup = { step: number; t: number; component: number; value: number; h: number; message: string };
+export type Run = { t: number[]; y: number[][]; H: number[]; blown: boolean; steps: number; blowup?: Blowup };
+/**
+ * Integrate from 0 to T with step h; stops early (blown) if a number is not finite or larger than 1e12 in size.
+ * When that happens `blowup` says which step it was (`step`, 1-based: steps completed before it = `steps`), at what time, which component
+ * (0-based index into y), what value it took and the step size, plus a `message` ready to show.
+ */
 export function integrate(s: System, m: Method, h: number, T = s.T, y0 = s.y0, every = 1): Run {
   const n = Math.max(1, Math.round(T / h)), hh = T / n;
-  const t = [0], y = [y0.slice()], H = [s.H ? s.H(y0) : NaN]; let cur = y0.slice(), blown = false, i = 0;
+  const t = [0], y = [y0.slice()], H = [s.H ? s.H(y0) : NaN]; let cur = y0.slice(), blown = false, i = 0, blowup: Blowup | undefined;
   for (; i < n; i++) {
     cur = step(s, m, i * hh, cur, hh);
-    if (!cur.every((v) => isFinite(v) && Math.abs(v) < 1e12)) { blown = true; break; }
+    const bad = cur.findIndex((v) => !(isFinite(v) && Math.abs(v) < 1e12));
+    if (bad >= 0) {
+      blown = true;
+      const value = cur[bad], tt = (i + 1) * hh;
+      blowup = { step: i + 1, t: tt, component: bad, value, h: hh, message: `Blew up at step ${i + 1} of ${n} (t = ${+tt.toPrecision(6)}, step size h = ${+hh.toPrecision(6)}): component ${bad} became ${Number.isFinite(value) ? value.toExponential(3) : String(value)}, which is not finite or is larger than 1e12.` };
+      break;
+    }
     if ((i + 1) % every === 0 || i === n - 1) { t.push((i + 1) * hh); y.push(cur.slice()); H.push(s.H ? s.H(cur) : NaN); }
   }
-  return { t, y, H, blown, steps: i };
+  return blowup ? { t, y, H, blown, steps: i, blowup } : { t, y, H, blown, steps: i };
 }
 
 /** Area of a polygon (shoelace). */
@@ -156,14 +168,33 @@ export function errorAtT(s: System, m: Method, h: number, T: number, ref?: numbe
   const e = y.y[y.y.length - 1]; let mx = 0; for (let i = 0; i < e.length; i++) mx = Math.max(mx, Math.abs(e[i] - r[i])); return y.blown ? Infinity : mx;
 }
 function step4ref(s: System, T: number): number[] { const r = integrate(s, 'rk4', T / 20000, T, s.y0, 1e9); return r.y[r.y.length - 1]; }
-/** Observed order: least-squares slope of log error against log h. */
-export function observedOrder(s: System, m: Method, hs: number[], T: number): { slope: number; errs: number[] } {
+/**
+ * Observed order: least-squares slope of log error against log h.
+ * Guard for a step range that straddles the stability limit: if some steps blow up and others do not, the blown ones have no
+ * finite error and a slope through them is meaningless. Then `slope` is fitted to the stable steps only (NaN if fewer than two),
+ * `straddles` is true, `stabilityEdge` is the step size where stability ends (found by bisection between the largest stable and the smallest blown
+ * step in `hs`, to 0.1 %) and `warning` says so in words. `errs` still lists Infinity for the blown steps.
+ */
+export function observedOrder(s: System, m: Method, hs: number[], T: number): { slope: number; errs: number[]; straddles: boolean; stabilityEdge?: number; warning?: string } {
   const ref = s.exact ? s.exact(T) : step4ref(s, T);
   const errs = hs.map((h) => errorAtT(s, m, h, T, ref));
-  const xs = hs.map(Math.log), ys = errs.map((e) => Math.log(Math.max(e, 1e-300)));
-  const mx = xs.reduce((a, b) => a + b) / xs.length, my = ys.reduce((a, b) => a + b) / ys.length;
-  let num = 0, den = 0; xs.forEach((x, i) => { num += (x - mx) * (ys[i] - my); den += (x - mx) ** 2; });
-  return { slope: num / den, errs };
+  const stable = hs.map((_, i) => i).filter((i) => Number.isFinite(errs[i]));
+  const straddles = stable.length > 0 && stable.length < hs.length;
+  const use = straddles ? stable : hs.map((_, i) => i);
+  const xs = use.map((i) => Math.log(hs[i])), ys = use.map((i) => Math.log(Math.max(errs[i], 1e-300)));
+  let slope = NaN;
+  if (xs.length >= 2) {
+    const mx = xs.reduce((a, b) => a + b) / xs.length, my = ys.reduce((a, b) => a + b) / ys.length;
+    let num = 0, den = 0; xs.forEach((x, i) => { num += (x - mx) * (ys[i] - my); den += (x - mx) ** 2; });
+    slope = num / den;
+  }
+  if (!straddles) return { slope, errs, straddles };
+  let lo = Math.max(...stable.map((i) => hs[i])), hi = Math.min(...hs.filter((_, i) => !Number.isFinite(errs[i])));
+  if (lo > hi) { const t = lo; lo = hi; hi = t; } // non-monotone: still bracket the two groups
+  for (let k = 0; k < 40 && hi / lo > 1.001; k++) { const mid = Math.sqrt(lo * hi); (Number.isFinite(errorAtT(s, m, mid, T, ref)) ? (lo = mid) : (hi = mid)); }
+  const edge = Math.sqrt(lo * hi), nb = hs.length - stable.length;
+  const warning = `${nb} of ${hs.length} step sizes blow up (stability ends near h = ${+edge.toPrecision(3)}), so their errors are infinite and cannot be fitted. The slope uses only the ${stable.length} stable step size${stable.length === 1 ? '' : 's'}${stable.length < 2 ? ' (too few: slope is NaN)' : ''}. Choose step sizes all below ${+edge.toPrecision(3)} to measure the order.`;
+  return { slope, errs, straddles, stabilityEdge: edge, warning };
 }
 
 // ---- stability on the test equation y' = lambda y, z = h lambda ----

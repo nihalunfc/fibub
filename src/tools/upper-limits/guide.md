@@ -49,6 +49,8 @@ You also get the confidence belt, the expected limit if there were no signal wit
 - **Profile likelihood**: re-fits b at each s; 2 (lnL max - lnL profile) = z squared.
 - **Independent places**: how many mass bins you searched, for the global significance.
 
+**One side or two?** Every row in the results table says which kind of answer it is. Most methods return a one-sided **upper limit** (the signal is below this; the lower end is 0). Feldman-Cousins is the one that switches: with n = 3 and b = 3 known (90 %) it gives the one-sided limit [0, 4.42], while with n = 6 it gives the two-sided interval [0.15, 8.47] and with n = 7 [0.90, 9.52] (an independent scipy scan with step 0.001 gives 0.152 to 8.469 and 0.895 to 9.530). Do not read the first as an interval that "includes zero because the signal might be absent": it is a limit. In code, `limitWithKind(method, n, nu, CL)` returns `lo`, `hi`, `sided` and a plain-words `label` for every method.
+
 ## The method
 
 For a counting experiment N is Poisson with mean s + b. With an uncertain b the classical, Feldman-Cousins, CLs counting and Bayesian methods smear the Poisson mean over the background distribution. Feldman-Cousins ranks each n at a given s by R = P(n | s + b) / P(n | s_best + b), s_best = max(0, n - b), and fills the belt in that order until it holds CL. CLs compares tail probabilities. The profile methods use q-tilde = -2 ln of the likelihood ratio at s against the best fit with s >= 0; the asymptotic formulas give CLs = (1 - Phi(sqrt q)) / Phi(sqrt q_A - sqrt q) and expected limits at sigma (Phi^-1(1 - alpha Phi(N)) + N). The Asimov significance is Z = sqrt(2((s+b) ln(1 + s/b) - s)).

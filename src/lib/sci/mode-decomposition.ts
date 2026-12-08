@@ -83,7 +83,11 @@ const cdiv = (a: Cx, b: Cx): Cx => { const d = b.re * b.re + b.im * b.im; return
 const cabs = (a: Cx) => Math.hypot(a.re, a.im);
 const csqrt = (a: Cx): Cx => { const r = cabs(a); if (r === 0) return { re: 0, im: 0 }; const re = Math.sqrt((r + a.re) / 2), im = Math.sqrt(Math.max(0, (r - a.re) / 2)); return { re, im: a.im < 0 ? -im : im }; };
 
-export interface Eig { values: Cx[]; vectors: Cx[][] } // vectors[k] is the eigenvector for values[k] (length n), unit length
+/**
+ * CONVENTION: `vectors[k]` is the eigenvector for `values[k]`, stored as a ROW (one array per eigenvalue, length n, unit length). MATLAB, Octave, numpy and the
+ * fibub matrix-console tool's `[V,D] = eig(A)` put eigenvectors in the COLUMNS of V instead, so V[:,k] there equals vectors[k] here. Mixing the two gives a plausible but wrong result.
+ */
+export interface Eig { values: Cx[]; vectors: Cx[][] }
 
 /** Eigenvalues and eigenvectors of a real square matrix: Hessenberg reduction, shifted complex QR to Schur form, back-substitution. */
 export function eig(A: Mat): Eig {
@@ -331,7 +335,12 @@ export function pod(X: Mat, removeMean: boolean): Pod {
   return { S, energy, cumulative: energy.map((e) => (c += e)), U, V, mean };
 }
 
-/** Relative error of the rank-r POD truncation, from the singular values: sqrt(sum_{k>r} s_k^2 / sum s_k^2). */
+/**
+ * Relative error of the rank-r POD truncation, from the singular values: sqrt(sum_{k>r} s_k^2 / sum s_k^2).
+ * It normalises by the sum of the squares of WHATEVER spectrum S you pass. If S holds only the leading modes (a truncated spectrum), the denominator is missing
+ * the discarded energy and the error comes out too large; pass the full spectrum, or work out the total energy yourself. A spectrum that contains negative
+ * numbers (eigenvalues of a non-positive-semidefinite matrix rather than singular values) is squared like any other, which is almost never what you want.
+ */
 export const podError = (S: number[], r: number) => { const tot = S.reduce((a, s) => a + s * s, 0) || 1; return Math.sqrt(S.slice(r).reduce((a, s) => a + s * s, 0) / tot); };
 
 // ---------------------------------------------------------------- examples

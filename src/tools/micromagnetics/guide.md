@@ -39,11 +39,13 @@ Choose a material (cobalt, permalloy, nickel, CoFeB, NdFeB, FePt, YIG or your ow
 3. **Dynamics**: set a field (in mT) and its angle, and watch the magnetisation switch or ring.
 4. **Resonance**: set the field direction and your microwave frequency, and read the resonance field and linewidth.
 5. **Domain wall**: read the wall width, energy and the single-domain size of a particle. Add an interfacial DMI value D to see a Néel wall of fixed handedness: its energy is 4√(A K_eff) − π|D| (the width π√(A/K_eff) does not change) and the critical D_c = 4√(A K_eff)/π is where the wall costs nothing and the film breaks into spirals. For a thin film, K_eff is K₁ − μ₀Ms²/2 from the shape you picked.
-6. **g-factor**: the box under the material sets γ = g μB/ħ for the dynamics, Kittel resonance and linewidth (2.0023 is a free electron; fitted films are often 1.99 to 2.1).
+6. **g-factor**: the box under the material sets γ = g μB/ħ for the dynamics, Kittel resonance and linewidth (2.0023 is a free electron; fitted films are often 1.99 to 2.1). In the code, put it in each configuration as `Cfg.g`: two configurations with different g never affect each other. `setGFactor(g)` still exists but is deprecated and **global** (it changes the module default for every later call in the session that has no `Cfg.g`); prefer `Cfg.g`.
 
 ## What each setting does
 
 - **Ms, K₁**: saturation magnetisation and uniaxial anisotropy with z as the easy axis. H_K = 2K / (μ₀ Ms) is the field that overcomes the anisotropy.
+- **K₁c (cubic anisotropy)**: the energy density K₁c (mx² my² + my² mz² + mz² mx²) in J/m³, with the crystal axes along the x, y and z of the tool. **Convention:** K₁c > 0 makes the three cube edges (the ⟨100⟩ directions, as in iron) the easy axes and the cube diagonals ⟨111⟩ cost K₁c/3; K₁c < 0 makes ⟨111⟩ easy (as in nickel). Leave it at 0 for none: the uniaxial results are then identical to before. It is used by the Dynamics and Resonance tabs; the Stoner-Wohlfarth hysteresis tab is the uniaxial model and ignores it. You can combine it with K₁ and any shape, so an epitaxial film with four-fold in-plane anisotropy is a thin-film shape, K₁c and a field direction in the film plane.
+- **YIG preset**: Ms comes from the textbook room-temperature saturation induction of yttrium iron garnet, μ₀Ms = 0.176 T (1760 gauss), divided by μ₀: Ms = 0.176 / (4π × 10⁻⁷) = 140 056 A/m. Earlier versions of the tool typed 1.4 × 10⁵ A/m, 0.04 % lower; the computed value is used now.
 - **A**: exchange stiffness, which sets wall width and exchange length.
 - **α**: Gilbert damping. It sets how fast precession dies and the resonance linewidth, 2αω/γ.
 - **Shape**: the demagnetising factors N along x, y, z. A film has N = 1 along its normal, a sphere 1/3 each. The tool adds the shape anisotropy ½ μ₀ Ms² (N⊥ − N∥) to the crystal anisotropy in the hysteresis tab.
@@ -51,7 +53,7 @@ Choose a material (cobalt, permalloy, nickel, CoFeB, NdFeB, FePt, YIG or your ow
 
 ## How it works
 
-The energy density is E = K₁ sin²θ + ½ μ₀ Ms² (Nx mx² + Ny my² + Nz mz²) − μ₀ Ms m·H. The loop follows the local minimum as the field is swept, the way a real sample stays in a metastable state until the minimum vanishes. The dynamics integrate dm/dt = −γ₀/(1+α²) [m×H_eff + α m×(m×H_eff)] by fourth-order Runge-Kutta. The resonance frequency is ω = (γ/Ms) √(E_uu E_vv − E_uv²), where the second derivatives are taken at the energy minimum in a frame tangent to the magnetisation. A domain wall minimises ∫[A θ′² + K sin²θ] dx, giving θ = 2 arctan(e^(x/δ)) with δ = √(A/K) and energy 4√(AK); the tool also relaxes a chain of spins numerically to show it.
+The energy density is E = K₁ sin²θ + K₁c (mx² my² + my² mz² + mz² mx²) + ½ μ₀ Ms² (Nx mx² + Ny my² + Nz mz²) − μ₀ Ms m·H. The loop follows the local minimum as the field is swept, the way a real sample stays in a metastable state until the minimum vanishes. The dynamics integrate dm/dt = −γ₀/(1+α²) [m×H_eff + α m×(m×H_eff)] by fourth-order Runge-Kutta. The resonance frequency is ω = (γ/Ms) √(E_uu E_vv − E_uv²), where the second derivatives are taken at the energy minimum in a frame tangent to the magnetisation. A domain wall minimises ∫[A θ′² + K sin²θ] dx, giving θ = 2 arctan(e^(x/δ)) with δ = √(A/K) and energy 4√(AK); the tool also relaxes a chain of spins numerically to show it.
 
 ## Worked example
 
@@ -61,9 +63,13 @@ Cobalt as a sphere (Ms 1420 kA/m, K₁ 410 kJ/m³): H_K = 459.5 kA/m, that is μ
 
 With g = 2.05 the in-plane Kittel frequency rises by 2.4 % over g = 2.0023 (γ/2π = 28.69 GHz/T). Cobalt-like numbers A = 13 pJ/m, K_eff = 410 kJ/m³ with D = 1 mJ/m²: Bloch wall 9.235 mJ/m², Néel wall 6.093 mJ/m², D_c = 2.940 mJ/m². A separate python spin chain with free in-plane angle relaxes to the Néel wall (φ = 0) and gives 6.092 mJ/m².
 
+## Cubic anisotropy example
+
+A thin film (normal along y) with iron-like Ms = 1700 kA/m, K₁c = 48 kJ/m³ and g = 2.09, with the field of 50 mT in the film plane. Along the easy ⟨100⟩ direction (the x axis) the resonance is 14.294 GHz; along the in-plane diagonal (x + z)/√2 the field is along a hard direction and the magnetisation lags 12.5 degrees behind it, pulled toward the easy x axis (it sits 32.5 degrees from x), and the resonance drops to 4.856 GHz. The difference is the cubic term at work. Both numbers come from an independent python Smit-Beljers calculation (scipy minimiser, finite-difference second derivatives, g μB/ħ from scipy.constants).
+
 ## Limits
 
-OOMMF, mumax and similar packages solve the full spatially varying problem on a grid: nonuniform magnetisation, demagnetising fields of arbitrary shapes, vortices, spin torque, thermal fields and cubic or interface anisotropy. This tool is uniform (macrospin) except for the one-dimensional wall, an ellipsoid with a uniaxial anisotropy, at zero temperature. The Néel wall energy leaves out the wall's own stray field (which favours Bloch walls in thick films) and the DMI sign is only a handedness label. It does not include cubic anisotropy, spin-transfer torque, exchange-coupled layers or stray fields between magnets.
+OOMMF, mumax and similar packages solve the full spatially varying problem on a grid: nonuniform magnetisation, demagnetising fields of arbitrary shapes, vortices, spin torque, thermal fields and interface anisotropy. Cubic anisotropy is included for the uniform magnet (K₁c above), but only with the crystal axes along x, y and z. This tool is uniform (macrospin) except for the one-dimensional wall, an ellipsoid with a uniaxial anisotropy, at zero temperature. The Néel wall energy leaves out the wall's own stray field (which favours Bloch walls in thick films) and the DMI sign is only a handedness label. It does not include cubic anisotropy, spin-transfer torque, exchange-coupled layers or stray fields between magnets.
 
 ## FAQs
 

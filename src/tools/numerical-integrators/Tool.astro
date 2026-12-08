@@ -202,7 +202,7 @@ import '../../styles/astro.css';
     for (const [m, r] of runs) (r.blown ? bad : good).push(METHODS[mIndex(m)].name);
     const nst = Math.round(T / h);
     let s = `${nst.toLocaleString('en')} steps of h = ${h}. `;
-    if (bad.length) s += `<span class="ni-bad">Blew up: ${bad.join(', ')}.</span> `;
+    if (bad.length) { s += `<span class="ni-bad">Blew up: ${bad.join(', ')}.</span> `; const first = [...runs.values()].find((r) => r.blowup); if (first?.blowup) s += `<span class="ni-bad">${[...runs.entries()].filter(([, r]) => r.blowup).map(([m, r]) => `${METHODS[mIndex(m)].name}: step ${r.blowup!.step}, t = ${sig(r.blowup!.t, 4)}, component ${r.blowup!.component} = ${isFinite(r.blowup!.value) ? r.blowup!.value.toExponential(2) : String(r.blowup!.value)}`).join('; ')}.</span> `; }
     if (good.length && bad.length) s += `Still finite: ${good.join(', ')}.`;
     else if (good.length) s += 'All the ticked methods stayed finite.';
     el.innerHTML = s;
@@ -317,7 +317,7 @@ import '../../styles/astro.css';
   // ----- order of accuracy -----
   function measureOrder() {
     const pal = pagePalette(); const hs = [0.2, 0.1, 0.05, 0.025, 0.0125]; const sy2 = sys.id === 'stiff' ? harmonic(1) : sys; const Tm = 4;
-    const res: { m: Method; slope: number; errs: number[] }[] = [];
+    const res: { m: Method; slope: number; errs: number[]; warning?: string }[] = [];
     for (const m of METHODS) if (sel.has(m.id) && supports(sy2, m.id)) { const r = observedOrder(sy2, m.id, hs, Tm); res.push({ m: m.id, ...r }); }
     const { ctx, w, h: hh } = fit(cvOrd, 0.7); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, hh);
     const lx = hs.map((v) => Math.log10(v)), all = res.flatMap((r) => r.errs.filter((e) => e > 0 && isFinite(e)).map((e) => Math.log10(e)));
@@ -325,7 +325,7 @@ import '../../styles/astro.css';
     const b = padBox(w, hh, Math.log10(hs[hs.length - 1]) - 0.1, Math.log10(hs[0]) + 0.1, y0, y1);
     axes(ctx, b, pal, 'log10 of the step size h', 'log10 of the error');
     for (const r of res) { stroke(ctx, b, lx, r.errs.map((e) => (e > 0 && isFinite(e) ? Math.log10(e) : NaN)), colOf(r.m), DASH[mIndex(r.m)]); lx.forEach((x, i) => { const e = r.errs[i]; if (e > 0 && isFinite(e)) { ctx.fillStyle = colOf(r.m); ctx.beginPath(); ctx.arc(px(b, x), py(b, Math.log10(e)), 3, 0, 7); ctx.fill(); } }); }
-    $<HTMLElement>('.ni-ordtxt').innerHTML = (sys.id === 'stiff' ? 'The stiff problem is skipped here (its error is dominated by stability, not order); using the spring instead. ' : `On ${sy2.name.toLowerCase()}: `) + res.map((r) => `${METHODS[mIndex(r.m)].name} slope <b>${sig(r.slope, 3)}</b> (theory ${METHODS[mIndex(r.m)].order})`).join('; ') + '.';
+    $<HTMLElement>('.ni-ordtxt').innerHTML = (sys.id === 'stiff' ? 'The stiff problem is skipped here (its error is dominated by stability, not order); using the spring instead. ' : `On ${sy2.name.toLowerCase()}: `) + res.map((r) => `${METHODS[mIndex(r.m)].name} slope <b>${sig(r.slope, 3)}</b> (theory ${METHODS[mIndex(r.m)].order})`).join('; ') + '.' + res.filter((r) => r.warning).map((r) => ` <b>${METHODS[mIndex(r.m)].name}:</b> ${r.warning}`).join('');
   }
   $<HTMLElement>('.ni-ord').addEventListener('click', measureOrder);
 

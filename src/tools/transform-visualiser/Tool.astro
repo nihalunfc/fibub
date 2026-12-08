@@ -15,10 +15,11 @@ import '../../styles/astro.css';
     <div class="tv-par"></div>
     <div class="tv-in tv-in-laplace">
       <div class="ax-grid">
-        <label>Top N(s), highest power first <input class="tv-num" spellcheck="false" inputmode="text" value="1" /></label>
-        <label>Bottom D(s), highest power first <input class="tv-den" spellcheck="false" inputmode="text" value="1, 1" /></label>
+        <label>Coefficient order <select class="tv-ord" aria-label="Coefficient order"><option value="highest-first">Highest power first: s², s, 1</option><option value="lowest-first">Lowest power first: 1, s, s²</option></select></label>
+        <label>Top N(s), <span class="tv-ordt">highest power first</span> <input class="tv-num" spellcheck="false" inputmode="text" value="1" /></label>
+        <label>Bottom D(s), <span class="tv-ordt">highest power first</span> <input class="tv-den" spellcheck="false" inputmode="text" value="1, 1" /></label>
       </div>
-      <p class="ax-help">Type coefficients with commas. "1, 2, 5" means s² + 2s + 5. Real numbers only.</p>
+      <p class="ax-help">Type coefficients with commas. <span class="tv-ordex">"1, 2, 5" means s² + 2s + 5</span> with the order set above; the other order would read it the other way round, giving different poles. Real numbers only.</p>
     </div>
     <div class="tv-in tv-in-z" hidden>
       <div class="ax-grid">
@@ -149,8 +150,10 @@ import '../../styles/astro.css';
 
   let lpNum = [1], lpDen = [1, 1], lpProbe: T.C | null = null, lpInv: T.Inverse | null = null, lpT = { n: 0 } as { n: number }, lpTs: number[] = [], lpYs: number[] = [];
   let lpAx: ReturnType<typeof axes> | null = null;
+  const ordV = () => (q<HTMLSelectElement>('.tv-ord').value as T.CoefOrder);
+  const ordShow = (v: number[]) => (ordV() === 'lowest-first' ? v.slice().reverse() : v);
   function laplaceRead(): boolean {
-    try { lpNum = nums(qi('.tv-num').value); lpDen = nums(qi('.tv-den').value); } catch (e) { showErr((e as Error).message); return false; }
+    try { lpNum = T.toHighestFirst(nums(qi('.tv-num').value), ordV()); lpDen = T.toHighestFirst(nums(qi('.tv-den').value), ordV()); } catch (e) { showErr((e as Error).message); return false; }
     lpDen = T.trimPoly(lpDen); lpNum = T.trimPoly(lpNum);
     if (lpDen.length < 2 && lpDen[0] === 0) { showErr('The bottom cannot be zero.'); return false; }
     if (lpDen.length > 9 || lpNum.length > 9) { showErr('Keep the degree at 8 or below.'); return false; }
@@ -527,7 +530,7 @@ import '../../styles/astro.css';
     const id = sel.value, list = lists[mode] as any[], e = list.find((x) => x.id === id);
     if (mode === 'laplace') {
       if (!e) { buildParams(undefined, () => {}); q('.tv-note').textContent = 'Your own transfer function. Type the coefficients of the top and bottom.'; return redraw(); }
-      const go = () => { const r = e.make(P); qi('.tv-num').value = r.num.map((v: number) => +v.toPrecision(8)).join(', '); qi('.tv-den').value = r.den.map((v: number) => +v.toPrecision(8)).join(', '); laplaceDraw(); };
+      const go = () => { const r = e.make(P); qi('.tv-num').value = ordShow(r.num).map((v: number) => +v.toPrecision(8)).join(', '); qi('.tv-den').value = ordShow(r.den).map((v: number) => +v.toPrecision(8)).join(', '); laplaceDraw(); };
       buildParams(e.params, go); showWhy(e); lpProbe = null; go();
     } else if (mode === 'z') {
       if (!e) { buildParams(undefined, () => {}); q('.tv-note').textContent = 'Your own filter. Type the b and a coefficients.'; return redraw(); }
@@ -562,7 +565,18 @@ import '../../styles/astro.css';
     if (t.matches('.tv-ph, .tv-fil, .tv-span, .tv-nang, .tv-nz')) { if (t.matches('.tv-nang, .tv-nz')) { /* live */ } }
     later();
   });
-  root.addEventListener('change', (e) => { if ((e.target as HTMLElement).matches('.tv-ph, .tv-fil, .tv-span')) later(); });
+  root.addEventListener('change', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.matches('.tv-ord')) {
+      // same polynomial, written the other way round: reverse the typed lists (when they parse) and relabel
+      for (const c of ['.tv-num', '.tv-den']) { const el = qi(c); const parts = el.value.split(/[\s,;]+/).filter(Boolean); if (parts.length > 1) el.value = parts.reverse().join(', '); }
+      const low = ordV() === 'lowest-first';
+      root.querySelectorAll('.tv-ordt').forEach((x) => { x.textContent = low ? 'lowest power first' : 'highest power first'; });
+      const ex = root.querySelector('.tv-ordex'); if (ex) ex.textContent = low ? '"5, 2, 1" means s² + 2s + 5' : '"1, 2, 5" means s² + 2s + 5';
+      later(); return;
+    }
+    if (t.matches('.tv-ph, .tv-fil, .tv-span')) later();
+  });
   q('.tv-png').addEventListener('click', async () => { const pal = pagePalette(); const b = await stackPng(cv.filter((c) => !c.parentElement!.hidden), 'Transform visualiser: ' + sel.selectedOptions[0]?.textContent, '#ffffff', '#000000'); void pal; if (b) save(b, `transform-${mode}.png`, 'image/png'); });
   q('.tv-csv').addEventListener('click', () => save(new Blob([csv(csvRows)], { type: 'text/csv' }), `transform-${mode}.csv`, 'text/csv'));
   q('.tv-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text above'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });

@@ -81,4 +81,20 @@ close(D.fromUnit(500, 'nm'), 2.47968, 1e-4, '500 nm is 2.4797 eV'); close(D.toUn
 // edge cases
 { let msg = ''; try { D.fitModel({ einf: 1, comps: [{ kind: 'drude', p: [9, 0.05] }] }, { kind: 'R', E: [1, 2], a: [0.5, 0.6] }); } catch (e) { msg = e.message; } yes(/free parameters|Tick/.test(msg), 'fitting with nothing ticked gives a plain message'); }
 { const e = D.epsAt({ einf: 1, comps: [] }, 2); close(D.normalR(e), 0, 1e-15, 'vacuum reflects nothing'); }
+// audit items 166, 197, 198 (2026-12-08). References computed with scipy.constants (e, hbar, h, eps0, m_e, c), not from any paper.
+const rl = (a, b, f, msg) => close(a / b, 1, f, msg);
+// 166 carrier density from a printed plasma frequency: n = eps0 m* m_e eps_inf (omega_p e / hbar)^2 / e^2
+rl(D.densityFromPlasma(9), 5.874493439447731e28, 2e-6, 'densityFromPlasma(9 eV) equals scipy.constants (5.8745e28 per m^3)');
+rl(D.densityFromPlasma(2.5, 0.3, 4), 5.439345777266418e27, 2e-6, 'densityFromPlasma with m* = 0.3 and eps_inf = 4 equals scipy.constants');
+for (const [n, m, e] of [[5.87e28, 1, 1], [3e26, 0.25, 12], [1e22, 2.1, 5.5]]) { rl(D.densityFromPlasma(D.plasmaFromDensity(n, m, e), m, e), n, 1e-12, `round trip density -> plasma -> density (n = ${n}, m* = ${m}, eps_inf = ${e})`); rl(D.massFromPlasmaAndDensity(D.plasmaFromDensity(n, m, e), n, e), m, 1e-12, `round trip recovers m* = ${m}`); }
+// 198 unit converters: factors from scipy.constants: e/hbar = 1.519267447878626e15 rad/s per eV, e/h = 241.79892420849183 THz per eV, 8065.543937349211 cm^-1 per eV
+rl(D.evToRadPerS(1), 1.519267447878626e15, 5e-8, '1 eV is 1.51927e15 rad/s'); rl(D.evToTHz(1), 241.79892420849183, 5e-8, '1 eV is 241.799 THz'); rl(D.evToWavenumber(1), 8065.543937349211, 5e-8, '1 eV is 8065.54 cm^-1');
+rl(D.evToRadPerS(1), 2 * Math.PI * D.evToTHz(1) * 1e12, 1e-12, 'rad/s per eV is exactly 2 pi times the THz factor');
+for (const u of ['eV', 'THz', 'rad/s', 'cm-1']) rl(D.energyFromUnit(D.energyToUnit(0.37, u), u), 0.37, 1e-12, `unit round trip through ${u}`);
+rl(D.energyFromUnit(1e15, 'rad/s'), 0.6582, 1e-3, '1e15 rad/s is 0.658 eV'); rl(D.energyFromUnit(9 * 8065.543937349211, 'cm-1'), 9, 5e-8, '72589 cm^-1 is 9 eV');
+// 197 d.c. resistivity: rho = gamma / (eps0 omega_p^2). scipy.constants gives 1.8355322 uOhm cm for (9, 0.02 eV), 6.4243628 for (9, 0.07), 1.8319136e-8 ohm m for two Drude bands (9, 0.02) + (2, 0.5)
+{ const m1 = { einf: 1, comps: [{ kind: 'drude', p: [9, 0.02] }] }, m2 = { einf: 1, comps: [{ kind: 'drude', p: [9, 0.07] }, { kind: 'lorentz', p: [2.6, 2.7, 0.6] }] }, m3 = { einf: 1, comps: [{ kind: 'drude', p: [9, 0.02] }, { kind: 'drude', p: [2, 0.5] }] };
+  rl(D.rhoDCMicroOhmCm(m1), 1.8355322269875012, 5e-7, 'rhoDC of (omega_p 9 eV, gamma 0.02 eV) is 1.8355 uOhm cm'); rl(D.rhoDCMicroOhmCm(m2), 6.424362794456256, 5e-7, 'rhoDC with a Lorentz band added (it does not conduct at d.c.) is 6.4244 uOhm cm'); rl(D.rhoDC(m3), 1.831913632158546e-8, 5e-7, 'two Drude bands conduct in parallel');
+  for (const [m, nm] of [[m1, 'one Drude band'], [m2, 'Drude + Lorentz'], [m3, 'two Drude bands']]) { const a = D.rhoDC(m), b = D.rhoDC(m, 'recipe'); close(Math.abs(a / b - 1), 0, 1e-4, `analytic rho_dc agrees with the tiny-energy sigma1 recipe to better than 1 part in 1e4 (${nm}: ${+(Math.abs(a / b - 1)).toPrecision(2)})`); } }
+yes(Number.isNaN(D.rhoDC({ einf: 2, comps: [{ kind: 'lorentz', p: [3, 2, 0.2] }] })) && Number.isNaN(D.rhoDC({ einf: 2, comps: [] }, 'recipe')), 'a model with no Drude part has no d.c. resistivity (NaN, not 0 or Infinity)');
 console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);

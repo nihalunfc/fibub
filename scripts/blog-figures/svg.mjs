@@ -11,8 +11,45 @@ const r = (v) => Math.round(v * 10) / 10;
 const fmt = (v) => { const a = Math.abs(v); if (a === 0) return '0'; if (a >= 1000 || a < 0.01) return v.toPrecision(3).replace(/\.?0+e/, 'e'); return String(+v.toPrecision(4)); };
 
 /**
+ * Turn points into the corner points of a step curve (pure geometry, in data units; tested in tests/research2/plot.mjs).
+ *  'step'        the value HOLDS FORWARD: each y is kept from its own x until the next x, then jumps (the usual
+ *                convention for a survival curve, a rate table or a histogram drawn from left edges). The last point
+ *                gets no tail, so the curve ends at the last x.
+ *  'step-before' the value holds BACKWARD: the curve jumps at each x to the new y, which is the value that applied
+ *                up to it (a tax or price band drawn from its upper edge).
+ *  'step-mid'    the jump falls halfway between two x values (a histogram drawn from bin centres).
+ * Any other kind returns the points unchanged.
+ */
+export function stepPoints(pts, kind) {
+  if (pts.length < 2 || !['step', 'step-before', 'step-mid'].includes(kind)) return pts.slice();
+  const out = [pts[0]];
+  for (let i = 1; i < pts.length; i++) {
+    const [xa, ya] = pts[i - 1], [xb, yb] = pts[i];
+    if (kind === 'step') out.push([xb, ya], [xb, yb]);
+    else if (kind === 'step-before') out.push([xa, yb], [xb, yb]);
+    else { const m = (xa + xb) / 2; out.push([m, ya], [m, yb], [xb, yb]); }
+  }
+  return out;
+}
+/** Is a y value inside the plotted range [lo, hi] (either order)? A tiny tolerance keeps points that sit exactly on an edge. */
+export const inY = (y, lo, hi) => { const a = Math.min(lo, hi), b = Math.max(lo, hi), e = (b - a) * 1e-9; return Number.isFinite(y) && y >= a - e && y <= b + e; };
+/**
+ * The two pixel ends of an error bar drawn at pixel y `py`, with the bar's half-length `half` in pixels.
+ * The bar is never shorter than MIN_BAR px in total: a zero-width bar (error 0) or a tiny one still draws a visible
+ * 1 px tick instead of a zero-length line. Ends are clamped to the plot frame [top, bottom].
+ */
+export const MIN_BAR = 1;
+export function errBarEnds(py, half, top, bottom) {
+  const h = Math.max(Math.abs(half), MIN_BAR / 2);
+  return [Math.min(Math.max(py - h, top), bottom), Math.min(Math.max(py + h, top), bottom)];
+}
+
+/**
  * A line/scatter chart.
- * opts: { title, xLabel, yLabel, series: [{ name, x[], y[], kind: 'line'|'dots'|'step', colour?, dash?, label? }],
+ * Series kinds: 'line' (straight segments, the default), 'dots', 'step' (holds forward), 'step-before' (holds backward),
+ * 'step-mid' (jumps halfway); see stepPoints. Points outside the x range OR the y range are dropped (never drawn past
+ * the frame); a line is broken at a point dropped for its y value rather than joined across it (a missing or off-range x is skipped as before). Error bars (dots) are at least 1 px long.
+ * opts: { title, xLabel, yLabel, series: [{ name, x[], y[], kind: 'line'|'dots'|'step'|'step-before'|'step-mid', colour?, dash?, label? }],
  *         xDomain?, yDomain?, yReverse?, hlines?: [{ y, text }], vlines?: [{ x, text }], bands?: [{ x0, x1, text }],
  *         xTicks?, yTicks?, xFmt?, yFmt? (tick label functions; yFmt with log10 values gives a log axis), width?, height?, desc }
  */
@@ -43,12 +80,17 @@ export function chart(o) {
   for (const v of o.vlines ?? []) out.push(`<line x1="${r(X(v.x))}" x2="${r(X(v.x))}" y1="${T}" y2="${H - B}" style="stroke:var(--muted);stroke-dasharray:4 4"/>${v.text ? `<text x="${r(X(v.x)) + (v.left ? -4 : 4)}" y="${T + 12 + (v.dy ?? 0)}" text-anchor="${v.left ? 'end' : 'start'}" style="fill:var(--muted)">${esc(v.text)}</text>` : ''}`);
   o.series.forEach((s, i) => {
     const c = s.colour ?? COLOURS[i % COLOURS.length];
-    const pts = s.x.map((x, j) => [x, s.y[j]]).filter(([x, y]) => Number.isFinite(y) && x >= x0 && x <= x1);
+    const kept = (x, y) => Number.isFinite(y) && x >= x0 && x <= x1 && inY(y, y0, y1);
+    const pts = s.x.map((x, j) => [x, s.y[j]]).filter(([x, y]) => kept(x, y));
     if (s.kind === 'dots') {
       for (const [x, y] of pts) out.push(`<circle cx="${r(X(x))}" cy="${r(Y(y))}" r="${s.size ?? 2.2}" style="fill:${c};opacity:${s.opacity ?? 1}"/>`);
-      for (const [j, [x, y]] of pts.entries()) if (s.errors) { const e = s.errors[j]; out.push(`<line x1="${r(X(x))}" x2="${r(X(x))}" y1="${r(Y(y - e))}" y2="${r(Y(y + e))}" style="stroke:${c}"/>`); }
+      for (const [j, x] of s.x.entries()) { const y = s.y[j]; if (!s.errors || !kept(x, y)) continue; const e = s.errors[j]; if (!Number.isFinite(e)) continue; const [ya, yb] = errBarEnds(Y(y), Math.abs(Y(y + e) - Y(y)), Math.min(T, H - B), Math.max(T, H - B)); out.push(`<line x1="${r(X(x))}" x2="${r(X(x))}" y1="${r(ya)}" y2="${r(yb)}" style="stroke:${c}"/>`); }
     } else if (pts.length) {
-      const d = pts.map(([x, y], j) => `${j ? 'L' : 'M'}${r(X(x))} ${r(Y(y))}`).join('');
+      // Runs of consecutive kept points; a point dropped by the y clip ends a run, so the line is never drawn across the gap.
+      const runs = []; let cur = [];
+      s.x.forEach((x, j) => { const y = s.y[j]; if (kept(x, y)) cur.push([x, y]); else if (Number.isFinite(y) && x >= x0 && x <= x1 && cur.length) { runs.push(cur); cur = []; } });
+      if (cur.length) runs.push(cur);
+      const d = runs.map((run) => stepPoints(run, s.kind ?? 'line').map(([x, y], j) => `${j ? 'L' : 'M'}${r(X(x))} ${r(Y(y))}`).join('')).join('');
       out.push(`<path d="${d}" style="fill:none;stroke:${c};stroke-width:2;stroke-linejoin:round${s.dash ? ';stroke-dasharray:' + s.dash : ''}"/>`);
     }
     if (s.label) { const [lx, ly] = s.label.at ?? pts[pts.length - 1]; out.push(`<text x="${r(X(lx)) + (s.label.dx ?? 6)}" y="${r(Y(ly)) + (s.label.dy ?? 4)}" text-anchor="${s.label.anchor ?? 'start'}" style="fill:var(--ink)">${esc(s.label.text ?? s.name)}</text>`); }

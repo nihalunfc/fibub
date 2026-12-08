@@ -1,4 +1,15 @@
 // Checks for the science maths in src/lib/sci/ against published worked examples.
+//
+// !!! TWO TRAPS FOR TEST WRITERS (calibration log items 207 and 169) !!!
+// 1. `h.near(name, got, want, tol)` and `h.rel(name, got, want, frac)` REGISTER THEIR OWN pass/fail. Never wrap one in
+//    `check()`: write `h.near('x', a, b, 1e-9)` on its own line. Both now also RETURN true/false, so a wrapped call
+//    records the right result (twice, once too often) instead of a false failure as before, but it is still wrong style.
+// 2. The runner passes the helpers as the second argument of `export default async (check, h) => {}`. Many libs and
+//    tests declare their OWN local `h` (a step size, a height, a hash...). Inside that scope `h.near` is then not the
+//    helper and throws. If you need a local `h`, name the helper argument something else: `async (check, hh) =>`.
+// Run all: `node tests/sci.mjs` (about 20 minutes; one line is printed per tests/sci-tools file as it finishes).
+// Run some: `node tests/sci.mjs --only 'power-*'` (glob on the file name without .mjs, several globs allowed with commas;
+// the long inline checks below are then skipped and the summary counts only the matching files).
 import zlib from 'node:zlib';
 // Run with `node tests/sci.mjs` (Node 22+ strips the TypeScript types itself).
 import { binomPmf, binomCdf, binomUpper, criticalUpper, criticalLower, normalCdf } from '../src/lib/sci/ukstats.ts';
@@ -188,15 +199,26 @@ function near(name, got, want, tol) {
   const ok = Number.isFinite(got) && Math.abs(got - want) <= tol;
   ok ? pass++ : fail++;
   if (!ok) console.log(`FAIL ${name}: got ${got}, want ${want} ± ${tol}`);
+  return ok;
 }
-function check(name, ok) { ok ? pass++ : fail++; if (!ok) console.log(`FAIL ${name}`); }
+function check(name, ok) { ok ? pass++ : fail++; if (!ok) console.log(`FAIL ${name}`); return !!ok; }
 function throws(name, fn) { try { fn(); check(name, false); } catch { check(name, true); } }
 // Per-tool maths checks live in tests/sci-tools/<id>.mjs: `export default async (check, h) => {}`.
 // The second argument carries the two tolerance helpers, so a file does not have to define its own:
 //   h.near(name, got, want, tol)  absolute tolerance, the one to use for a value that can be zero
 //   h.rel(name, got, want, frac)  relative tolerance, for a value whose size is not known in advance
 const helpers = { near, rel: (name, got, want, frac) => near(name, got, want, Math.abs(want) * frac) };
-for (const f of (await import('node:fs')).readdirSync(new URL('./sci-tools/', import.meta.url)).filter((f) => f.endsWith('.mjs')).sort()) await (await import(new URL('./sci-tools/' + f, import.meta.url))).default(check, helpers);
+// One line per file as it finishes (so a long run shows progress and a killed run leaves a log): name, checks passed,
+// checks failed, seconds. FAIL lines from inside a file print as they happen, above its line.
+const onlyArg = process.argv.indexOf('--only') >= 0 ? process.argv[process.argv.indexOf('--only') + 1] ?? '' : null;
+const onlyRes = onlyArg === null ? null : onlyArg.split(',').filter(Boolean).map((g) => new RegExp('^' + g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$'));
+const toolFiles = (await import('node:fs')).readdirSync(new URL('./sci-tools/', import.meta.url)).filter((f) => f.endsWith('.mjs')).sort().filter((f) => !onlyRes || onlyRes.some((re) => re.test(f.slice(0, -4))));
+for (const f of toolFiles) {
+  const p0 = pass, f0 = fail, t0 = Date.now();
+  await (await import(new URL('./sci-tools/' + f, import.meta.url))).default(check, helpers);
+  console.log(`${fail > f0 ? 'BAD ' : 'ok  '} sci-tools/${f}  ${pass - p0} passed, ${fail - f0} failed, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+}
+if (onlyRes) { console.log(`sci: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); }
 
 // ---- Statistics: Student t and normal quantiles (standard tables).
 near('t 97.5 % df 1', tInv(0.975, 1), 12.706, 0.001);

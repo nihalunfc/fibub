@@ -55,6 +55,7 @@ Take n = 10 and the partition 5 + 3 + 1 + 1. It has 4 parts and a Durfee square 
 
 - **The asymptotic is only a limit.** exp(pi sqrt(2n/3)) / (4 n sqrt 3) is 27.7% too big at n = 5, 14.5% at n = 10, 4.6% at n = 100 and still 1.4% at n = 1000. Adding the first term of Rademacher's series cures it almost completely.
 - **Congruences are rare.** p(5k + 4), p(7k + 5) and p(11k + 6) are always multiples of 5, 7 and 11, but the same pattern with p(5k + 3) fails at once (p(3) = 3), and so does p(13k + 6) (p(6) = 11). Try them in the Congruences tab.
+- **Repeat a part to colour it.** In the part-set count, listing a part twice lets that part come in two colours, so a general coloured-partition counter falls out: with parts {1, 2} the counts for n = 0 to 8 are 1, 1, 2, 2, 3, 3, 4, 4, 5, with {1, 1, 2} they are 1, 2, 4, 6, 9, 12, 16, 20, 25, and with {1, 1} (two kinds of 1) they are 1, 2, 3, 4, 5, 6, 7, 8, 9.
 - **Lists stop at n = 40.** There are 37,338 partitions of 40 and about 190 million of 100, so only the count, not the list, is shown beyond that.
 
 ## FAQs

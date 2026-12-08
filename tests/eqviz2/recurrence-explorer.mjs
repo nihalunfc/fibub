@@ -35,4 +35,11 @@ const once = R.catIterate(img, N, 1), twice = R.catIterate(R.catIterate(img, N, 
 assert.deepEqual(R.terms([1, -1], [1, 1], 0, 8), [1, 1, 0, -1, -1, 0, 1, 1]); const cp = R.closedForm([1, -1], [1, 1]); near(cp.rho, 1, 1e-12, 'rho1'); near(cp.at(5), 0, 1e-9, 'c5'); near(cp.at(8), 0, 1e-9, 'c8'); ok('period-6 recurrence from complex roots on the unit circle');
 // 12 forward instability: decaying Fibonacci solution a1 = 1/phi blows up in doubles
 const dec = R.terms([1, 1], [1, 1 / phi], 0, 80); assert.ok(Math.abs(dec[79]) > 1e3 && phi ** -79 < 1e-15); ok('forward recurrence for the decaying solution blows up (rounding error grows by phi each step)');
+// (#175, #176) no negative zero in charPoly; integer rounding of the closed form for integer sequences. n_30 of the supergolden-ratio sequence a(n) = a(n-1) + a(n-3), a = 1, 1, 1 is exactly 58425 (BigInt recurrence); the floating closed form gives 58424.99999999994.
+{ const cp = R.charPoly([1, 0, 1]); assert.ok(cp.every((v) => !Object.is(v, -0)) && cp.join() === '1,-1,0,-1'); ok('charPoly has no negative zero');
+  assert.ok(R.charPoly([0, 0, 2]).every((v) => !Object.is(v, -0))); ok('charPoly of [0,0,2] has no negative zero');
+  const cf = R.closedForm([1, 0, 1], [1, 1, 1]); assert.ok(cf.integer && cf.atRounded(30) === 58425 && Math.abs(cf.at(30) - 58425) < 1e-6 && cf.at(30) !== 58425); ok('closed form n_30: raw ' + cf.at(30) + ', rounded 58425');
+  const exact = R.bigTerms([1n, 0n, 1n], [1n, 1n, 1n], 0n, 70); for (let k = 0; k < 70; k++) assert.equal(String(cf.atRounded(k)), String(exact[k])); ok('rounded closed form equals the exact BigInt term for n = 0..69');
+  const g = R.closedForm([0.5, 0.25], [1, 2]); assert.ok(!g.integer && g.atRounded(5) === g.at(5)); ok('non-integer sequences are never rounded');
+  const bad = R.closedForm([1, 1], [0, 1]); assert.ok(bad.integer && bad.atRounded(10) === 55); ok('Fibonacci F_10 = 55 after rounding'); }
 console.log(`recurrence-explorer: ${n} checks passed`);
