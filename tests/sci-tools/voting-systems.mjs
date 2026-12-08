@@ -2,7 +2,7 @@
 // Python implementation (exact fractions for STV) on 400 random elections.
 import * as V from '../../src/lib/sci/voting.ts';
 
-export default async (check) => {
+export default async (check, h) => {
   // Tennessee capital (a standard teaching example): plurality Memphis, IRV Knoxville, Condorcet and Borda Nashville.
   const T = V.parseBallots('42: Memphis > Nashville > Chattanooga > Knoxville\n26: Nashville > Chattanooga > Knoxville > Memphis\n15: Chattanooga > Knoxville > Nashville > Memphis\n17: Knoxville > Chattanooga > Nashville > Memphis');
   check('voting: plurality Memphis', V.plurality(T).winner === 'Memphis' && V.plurality(T).votes.Memphis === 42);
@@ -42,6 +42,64 @@ export default async (check) => {
   const R = V.parseBallots('candidates: A,B,C,D\n30: A>B\n25: B>C>D\n20: C>A\n15: D>C\n10: B');
   const rs = V.stv(R, 2);
   check('voting: STV spot case from the Python check', rs.quota === 34 && rs.elected.join() === 'B,C' && rs.stages.length === 3);
+
+
+  // --- New with the article on a seven-post assembly bureau (Games 12(4): 92, doi 10.3390/g12040092).
+  // A 128-seat house split 65 / 36 / 27, sharing out seven posts: every method in the tool agrees.
+  const X = [{ name: 'A', votes: 65 }, { name: 'B', votes: 36 }, { name: 'C', votes: 27 }];
+  const METHODS = ['dhondt', 'sainte-lague', 'modified-sainte-lague', 'hare', 'droop'];
+  const vec = (parties, k, m) => parties.map((p) => V.listSeats(parties, k, m).seats[p.name]).join('/');
+  check('voting: 65/36/27 over 7 posts is 4/2/1 under all five methods', METHODS.every((m) => vec(X, 7, m) === '4/2/1'));
+  // Over three posts the methods part company: the divisor rules round the largest group up.
+  check('voting: 65/36/27 over 3 posts is 2/1/0 by D’Hondt, modified Sainte-Lague and Droop',
+    vec(X, 3, 'dhondt') === '2/1/0' && vec(X, 3, 'modified-sainte-lague') === '2/1/0' && vec(X, 3, 'droop') === '2/1/0');
+  check('voting: 65/36/27 over 3 posts is 1/1/1 by Sainte-Lague and the Hare quota',
+    vec(X, 3, 'sainte-lague') === '1/1/1' && vec(X, 3, 'hare') === '1/1/1');
+  // Quotas are exact: Hare = 128/7, Droop = floor(128/8) + 1 = 17.
+  h.rel('voting: Hare quota for 128 votes and 7 seats is 128/7', V.listSeats(X, 7, 'hare').quota, 128 / 7, 1e-15);
+  h.near('voting: Droop quota for 128 votes and 7 seats is 17', V.listSeats(X, 7, 'droop').quota, 17, 0);
+
+  // A 129-seat house split 93 / 36. Seven posts give 5/2, six give 5/1 by D'Hondt but 4/2 by the other family.
+  const IX = [{ name: 'A', votes: 93 }, { name: 'B', votes: 36 }];
+  check('voting: 93/36 over 7 posts is 5/2 under every method', METHODS.every((m) => vec(IX, 7, m) === '5/2'));
+  check('voting: 93/36 over 6 posts is 5/1 by D’Hondt and Droop, 4/2 by the rest',
+    vec(IX, 6, 'dhondt') === '5/1' && vec(IX, 6, 'droop') === '5/1'
+    && vec(IX, 6, 'sainte-lague') === '4/2' && vec(IX, 6, 'hare') === '4/2' && vec(IX, 6, 'modified-sainte-lague') === '4/2');
+
+  // With two parties the two deviations are equal and opposite, so the Gallagher index collapses to one
+  // difference: |100*v1/V - 100*s1/S|. Pinned to that closed form, never to a printed decimal.
+  const galTwo = (v1, v2, s1, s2) => Math.abs((100 * v1) / (v1 + v2) - (100 * s1) / (s1 + s2));
+  for (const [s1, s2] of [[5, 2], [5, 1], [4, 2], [3, 0], [2, 1], [1, 0], [7, 3]]) {
+    h.rel(`voting: Gallagher 93/36 at ${s1}/${s2} is the single deviation`,
+      V.gallagher(IX, { A: s1, B: s2 }), galTwo(93, 36, s1, s2), 1e-12);
+  }
+  // And the three-party 2015 bureau: 4/2/1 of seven posts against 65/36/27 of 128.
+  const g3 = Math.sqrt((((100 * 65) / 128 - (100 * 4) / 7) ** 2 + ((100 * 36) / 128 - (100 * 2) / 7) ** 2 + ((100 * 27) / 128 - 100 / 7) ** 2) / 2);
+  h.rel('voting: Gallagher of 4/2/1 against 65/36/27 matches the least-squares form', V.gallagher(X, { A: 4, B: 2, C: 1 }), g3, 1e-12);
+  // Over every way of splitting the posts, the methods' answer is the one that minimises the index.
+  {
+    const bestOf = (parties, k) => {
+      let best = null;
+      const walk = (i, left, acc) => {
+        if (i === parties.length - 1) {
+          const s = Object.fromEntries(parties.map((p, j) => [p.name, j === i ? left : acc[j]]));
+          const g = V.gallagher(parties, s);
+          if (!best || g < best.g - 1e-12) best = { g, s };
+          return;
+        }
+        for (let n = 0; n <= left; n++) { acc[i] = n; walk(i + 1, left - n, acc); }
+      };
+      walk(0, k, []);
+      return best;
+    };
+    const bX = bestOf(X, 7), bIX = bestOf(IX, 7);
+    check('voting: 4/2/1 is the least disproportional split of 7 posts for 65/36/27', `${bX.s.A}/${bX.s.B}/${bX.s.C}` === '4/2/1');
+    check('voting: 5/2 is the least disproportional split of 7 posts for 93/36', `${bIX.s.A}/${bIX.s.B}` === '5/2');
+    h.rel('voting: and that optimum is what every method returns', bX.g, V.gallagher(X, V.listSeats(X, 7, 'dhondt').seats), 1e-12);
+  }
+  // The misallocation in units of posts, which is what a published absolute index rests on: 61/64 exactly.
+  const mis = [65, 36, 27].reduce((s, v, i) => s + Math.abs([4, 2, 1][i] - (v / 128) * 7), 0);
+  h.rel('voting: 65/36/27 at 4/2/1 misallocates 61/64 of a post', mis, 61 / 64, 1e-12);
 
   let bad = 0; try { V.parseBallots('3: A > A'); } catch { bad++; } try { V.parseBallots('A'); } catch { bad++; } try { V.stv(E, 5); } catch { bad++; }
   check('voting: bad input is refused', bad === 3);
