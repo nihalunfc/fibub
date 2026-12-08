@@ -1,0 +1,211 @@
+---
+// #T1745 Halo mass function: sigma(M) from the linear power spectrum, Press-Schechter, Sheth-Tormen, Tinker, bias, concentration, cluster counts.
+// Everything is computed in the page; nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+const fields = [
+  { f: 'h', l: 'h (H0 / 100)' }, { f: 'Om', l: 'Ωm (all matter)' }, { f: 'Ob', l: 'Ωb (baryons)' }, { f: 'ns', l: 'Spectral index n_s' },
+  { f: 'sigma8', l: 'σ8 (today)' }, { f: 'w0', l: 'w0 (dark energy)' }, { f: 'wa', l: 'wa' },
+];
+---
+<div class="ax hmf">
+  <div class="ax-card">
+    <h2>Cosmology and haloes</h2>
+    <div class="ax-grid">
+      <label>Preset <select class="hm-pre">
+        <option value="planck">Planck-like flat ΛCDM</option>
+        <option value="wmap">WMAP-9-like flat ΛCDM</option>
+        <option value="low">Low σ8 (0.75)</option>
+        <option value="mill">Millennium simulation (Ωm 0.25, σ8 0.9)</option>
+      </select></label>
+      {fields.map((x) => <label>{x.l} <input class={`hm-${x.f}`} data-f={x.f} inputmode="decimal" /></label>)}
+      <label>Redshift z <input class="hm-z" inputmode="decimal" value="0" /></label>
+      <label>Mass definition <select class="hm-def">
+        <option value="200m">200 × mean matter density (200m)</option>
+        <option value="300m">300 × mean (300m)</option>
+        <option value="500m">500 × mean (500m)</option>
+        <option value="200c">200 × critical density (200c)</option>
+        <option value="500c">500 × critical density (500c)</option>
+        <option value="vir">Virial (Bryan and Norman 1998)</option>
+      </select></label>
+      <label>Main mass function <select class="hm-model">
+        <option value="tinker08">Tinker et al. (2008)</option>
+        <option value="st">Sheth and Tormen (1999)</option>
+        <option value="ps">Press and Schechter (1974)</option>
+        <option value="watson13">Watson et al. (2013), friends of friends</option>
+      </select></label>
+      <label>Concentration model <select class="hm-conc">
+        <option value="duffy08">Duffy et al. (2008)</option>
+        <option value="bhattacharya13">Bhattacharya et al. (2013)</option>
+      </select></label>
+    </div>
+    <p class="ax-help">The universe is flat with dark energy w(a) = w0 + wa (1 − a). σ(M) comes from the Eisenstein and Hu (1998) power spectrum with a tophat window, scaled by the linear growth factor. Masses are in M☉/h and number densities in (h/Mpc)³, comoving.</p>
+    <p class="ax-err hm-err" hidden></p>
+  </div>
+
+  <div class="ax-card hm-out">
+    <h2>One halo</h2>
+    <div class="ax-grid" style="margin-bottom:8px">
+      <label>Halo mass M (M☉/h) <input class="hm-M" inputmode="decimal" value="1e14" /></label>
+      <label>Concentration (blank = from the model) <input class="hm-cin" inputmode="decimal" placeholder="from the fit" /></label>
+    </div>
+    <div class="ax-scroll"><table class="hm-one"></table></div>
+    <p class="ax-help hm-onenote"></p>
+    <h3>Mass definitions</h3>
+    <div class="ax-scroll"><table class="hm-conv"></table></div>
+    <p class="ax-help">The same NFW halo expressed at other overdensities (mass inside the radius where the mean density is Δ times the reference density). The concentration is the fit's, or the one typed above.</p>
+  </div>
+
+  <div class="ax-card hm-out">
+    <h2>Mass functions</h2>
+    <canvas class="ax-fig hm-f1"></canvas>
+    <p class="ax-help">Number of haloes per comoving volume per unit ln M at the chosen redshift. Fits that do not cover the chosen definition are left out.</p>
+    <canvas class="ax-fig hm-f2"></canvas>
+    <p class="ax-help">The same fits divided by the main one. Press-Schechter finds too few cluster-mass haloes; the calibrated fits agree to about 10 to 20% across the range.</p>
+    <canvas class="ax-fig hm-f3"></canvas>
+    <p class="ax-help">Redshift evolution of the main mass function: haloes of a given mass are rarer the earlier you look.</p>
+    <canvas class="ax-fig hm-f4"></canvas>
+    <p class="ax-help">σ(M) at the chosen redshift. The peak height ν = δc / σ (δc = 1.686) says how rare a halo is: ν = 1 is typical, ν = 3 is a 3σ peak.</p>
+    <canvas class="ax-fig hm-f5"></canvas>
+    <p class="ax-help">Linear halo bias: how much more strongly haloes cluster than the matter. Press-Schechter's is the simple spherical split; Sheth, Mo and Tormen (2001) and Tinker et al. (2010) are fitted to simulations.</p>
+    <canvas class="ax-fig hm-f6"></canvas>
+    <p class="ax-help hm-f6note">NFW concentration against mass at the chosen redshift (where the fit has the chosen definition).</p>
+  </div>
+
+  <div class="ax-card hm-out">
+    <h2>Cluster counts</h2>
+    <div class="ax-grid">
+      <label>Mass threshold (M☉/h) <input class="hm-mmin" inputmode="decimal" value="2e14" /></label>
+      <label>z from <input class="hm-z0" inputmode="decimal" value="0.2" /></label>
+      <label>z to <input class="hm-z1" inputmode="decimal" value="1" /></label>
+      <label>Survey area (square degrees) <input class="hm-area" inputmode="decimal" value="2500" /></label>
+    </div>
+    <dl class="ax-facts hm-cfacts" style="margin-top:12px"></dl>
+    <canvas class="ax-fig hm-f7" style="margin-top:12px"></canvas>
+    <p class="ax-help">Expected number of haloes above the threshold per unit redshift: N = Ω ∫ dz (dV/dz/dΩ) n(&gt;M, z), with the main mass function and the mass definition above. This is the true halo count: a real survey also needs its selection function, mass-observable scatter and the Eddington bias.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small hm-copy">Copy result</button><button type="button" class="btn secondary small hm-csvm">Mass function (CSV)</button><button type="button" class="btn secondary small hm-csvc">Cluster counts (CSV)</button></div>
+    <p class="ax-help">Next steps: see the power spectrum behind σ(M) in the <a href="/science/matter-power-spectrum/">matter power spectrum</a>, convert redshifts and volumes with the <a href="/science/cosmology-calculator/">cosmology calculator</a>, or forecast parameter errors with the <a href="/science/fisher-forecast/">Fisher forecast</a>.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { PLANCK_LIKE, cosmoProblem, type Cosmo } from '../../lib/sci/matter-power-spectrum';
+  import * as H from '../../lib/sci/halo-mass-function';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.hmf')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => (q<HTMLInputElement>(c)).value;
+  const PRE: Record<string, Partial<Cosmo>> = {
+    planck: {}, wmap: { h: 0.693, Om: 0.286, Ob: 0.0463, ns: 0.972, sigma8: 0.82 },
+    low: { sigma8: 0.75 }, mill: { h: 0.73, Om: 0.25, Ob: 0.045, ns: 1, sigma8: 0.9 },
+  };
+  const F = ['h', 'Om', 'Ob', 'ns', 'sigma8', 'w0', 'wa'] as const;
+  const setPreset = (id: string) => { const c: Cosmo = { ...PLANCK_LIKE, ...PRE[id] }; F.forEach((f) => { q<HTMLInputElement>(`.hm-${f}`).value = String(c[f]); }); };
+  const COL = ['#0072B2', '#D55E00', '#009E73', '#CC79A7'];
+  let figs: [string, Figure][] = [], report: Section[] = [], copyText = '', tabM = '', tabC = '';
+  const logGrid = (a: number, b: number, n: number) => Array.from({ length: n }, (_, i) => a * Math.pow(b / a, i / (n - 1)));
+  const fillTable = (t: HTMLTableElement, head: string[], rows: string[][]) => {
+    t.innerHTML = ''; const th = t.createTHead().insertRow(); head.forEach((h) => { const c = document.createElement('th'); c.textContent = h; th.append(c); });
+    const tb = t.createTBody(); rows.forEach((r) => { const tr = tb.insertRow(); r.forEach((v) => { tr.insertCell().textContent = v; }); });
+  };
+  const fmtE = (x: number, n = 3) => (Number.isFinite(x) ? (x === 0 ? '0' : x.toExponential(n - 1)) : '–');
+
+  function update() {
+    const err = q('.hm-err'); err.hidden = true;
+    const fail = (m: string) => { err.textContent = m; err.hidden = false; };
+    const c: Cosmo = { ...PLANCK_LIKE, norm: 'sigma8', h: num(val('.hm-h')), Om: num(val('.hm-Om')), Ob: num(val('.hm-Ob')), ns: num(val('.hm-ns')), sigma8: num(val('.hm-sigma8')), w0: num(val('.hm-w0')), wa: num(val('.hm-wa')), z: 0 };
+    const bad = cosmoProblem(c); if (bad) return fail(bad);
+    const z = num(val('.hm-z')), M = num(val('.hm-M'));
+    const pb = H.haloInputProblem(c, z, M); if (pb) return fail(pb);
+    const defId = val('.hm-def'), d = H.massDefById(defId), model = val('.hm-model') as H.HmfModel, cm = val('.hm-conc') as H.ConcModel;
+    const mp = H.modelProblem(c, model, z, d); if (mp) return fail(mp + ' Pick another mass definition or mass function.');
+    const Hh = H.buildHalo(c), dm = H.deltaMean(c, z, d), Om_z = H.omegaMz(c, z);
+    const modelName = H.MODELS.find((m) => m.id === model)!.short;
+    // one halo
+    const s = Hh.sigma(M, z), nu = H.DELTA_C / s, dn = H.dndlnM(Hh, model, M, z, d), ng = H.nGreater(Hh, model, M, z, d);
+    const cid = H.concDefId(defId), cTyped = num(val('.hm-cin')), cFit = cid ? H.concentration(Hh, cm, M, z, cid) : null, conc = Number.isFinite(cTyped) && cTyped > 0.5 ? cTyped : cFit;
+    const rows1: string[][] = [
+      ['Lagrangian radius (z = 0 mean density)', `${sig(H.radiusOfMass(M, c.Om), 4)} Mpc/h`, 'the sphere that held this mass before collapse'],
+      ['σ(M, z)', sig(s, 5), 'rms linear density fluctuation on that scale at redshift z'],
+      ['Peak height ν = δc / σ', sig(nu, 4), 'how rare: 1 is typical, 3 is a 3σ peak'],
+      [`dn/dlnM, ${modelName}`, `${fmtE(dn, 4)} (h/Mpc)³`, 'haloes per comoving volume per unit ln M'],
+      [`n(>M), ${modelName}`, `${fmtE(ng, 4)} (h/Mpc)³`, `about ${fmtE(ng * Math.pow(c.h, -3), 3)} per Mpc³ above this mass`],
+      ['Linear bias, Tinker et al. (2010)', sig(H.haloBias(nu, dm, 'tinker10'), 4), 'how much more the haloes cluster than matter'],
+      ['Linear bias, Sheth-Mo-Tormen (2001)', sig(H.haloBias(nu, dm, 'pbs', 'st'), 4), 'ellipsoidal peak-background split'],
+      ['Linear bias, Press-Schechter', sig(H.haloBias(nu, dm, 'pbs', 'ps'), 4), 'simple spherical split'],
+      ['Overdensity of the definition', `${sig(dm, 5)} × mean matter density`, `Ωm(z) = ${sig(Om_z, 4)}`],
+      ['Radius r_Δ', `${sig(H.radiusDelta(M, c, dm) * 1000 / (1 + z), 4)} kpc/h (physical)`, 'where the mean density equals Δ times the reference'],
+      ['Concentration c_Δ', conc ? sig(conc, 4) : 'no fit for this definition: type one above', conc && Number.isFinite(cTyped) && cTyped > 0.5 ? 'the value you typed' : conc ? 'from the concentration model' : 'use 200c, vir or 200m for the fit'],
+    ];
+    fillTable(q<HTMLTableElement>('.hm-one'), ['Quantity', 'Value', 'Meaning'], rows1);
+    q('.hm-onenote').textContent = H.modelProblem(c, 'tinker08', z, d) ? 'The Tinker fit does not cover this definition at this redshift.' : cid && cFit !== null && ((cm === 'duffy08' && (M < 1e11 || M > 1e15 || z > 2)) || (cm === 'bhattacharya13' && (M < 2e12 || M > 2e15 || z > 2))) ? 'This halo is outside the range where the concentration fit was calibrated: treat it as an extrapolation.' : '';
+    // conversions
+    const convRows: string[][] = [];
+    if (conc) {
+      for (const m of H.MASS_DEFS) {
+        const d2 = H.deltaMean(c, z, m.def), r = H.convertMass(M, conc, dm, d2);
+        convRows.push(r ? [m.id === defId ? `${m.id} (input)` : m.id, fmtE(r.M2, 4) + ' M☉/h', sig(r.c2, 4), sig(r.ratio, 4)] : [m.id, 'not possible', '', '']);
+      }
+    }
+    fillTable(q<HTMLTableElement>('.hm-conv'), ['Definition', 'Mass', 'Concentration', 'M / M(input)'], convRows.length ? convRows : [['Give a concentration above to convert', '', '', '']]);
+    // curves
+    const Ms = logGrid(1e9, 1e16, 70), mod = H.MODELS.filter((m) => !H.modelProblem(c, m.id, z, d)), L = (n: string, x: number[], y: number[], i: number, dash?: number[]) => ({ name: n, x, y: y.map((v) => (v > 1e-30 && Number.isFinite(v) ? v : NaN)), mode: 'line' as const, width: 1.8, color: COL[i % 4], dash });
+    const curves = mod.map((m) => Ms.map((x) => H.dndlnM(Hh, m.id, x, z, d)));
+    const mi = Math.max(0, mod.findIndex((m) => m.id === model));
+    const f1 = chartFigure({ xLog: true, yLog: true, xLabel: 'halo mass M (M☉/h)', yLabel: 'dn/dlnM ((h/Mpc)³)', legend: 'below', series: mod.map((m, i) => L(m.short, Ms, curves[i], i, i === mi ? undefined : [5, 4])), w: 560, h: 340, yMin: 1e-12 }, 'Halo mass function for several fits');
+    const f2 = chartFigure({ xLog: true, xLabel: 'halo mass M (M☉/h)', yLabel: 'dn/dlnM relative to ' + modelName, legend: 'below', series: mod.map((m, i) => L(m.short, Ms.slice(0, 55), curves[i].slice(0, 55).map((v, j) => v / curves[mi][j]), i)), w: 560, h: 300, yMin: 0, yMax: 3 }, 'Ratio of the mass functions to the main fit');
+    const zs = [0, 1, 2, 4].filter((v) => v !== z).concat([z]).sort((a, b) => a - b).filter((v, i, a) => a.indexOf(v) === i);
+    const mz = zs.map((zz) => Ms.map((x) => (H.modelProblem(c, model, zz, d) ? NaN : H.dndlnM(Hh, model, x, zz, d))));
+    const f3 = chartFigure({ xLog: true, yLog: true, xLabel: 'halo mass M (M☉/h)', yLabel: 'dn/dlnM ((h/Mpc)³)', legend: 'below', series: zs.map((zz, i) => L(`z = ${zz}`, Ms, mz[i], i)), w: 560, h: 320, yMin: 1e-12 }, 'Mass function at several redshifts');
+    const sg = Ms.map((x) => Hh.sigma(x, z));
+    const f4 = chartFigure({ xLog: true, yLog: true, xLabel: 'halo mass M (M☉/h)', yLabel: 'σ(M) at z', legend: 'none', series: [L('σ(M)', Ms, sg, 0), L('σ = δc (ν = 1)', [Ms[0], Ms[Ms.length - 1]], [H.DELTA_C, H.DELTA_C], 1, [5, 4])], w: 560, h: 280 }, 'sigma of M');
+    const nus = Ms.map((_, j) => H.DELTA_C / sg[j]);
+    const f5 = chartFigure({ xLog: true, yLog: true, xLabel: 'halo mass M (M☉/h)', yLabel: 'linear halo bias b', legend: 'below', series: [L('Tinker et al. 2010', Ms, nus.map((v) => H.haloBias(v, dm, 'tinker10')), 0), L('Sheth, Mo, Tormen 2001', Ms, nus.map((v) => H.haloBias(v, dm, 'pbs', 'st')), 1), L('Press-Schechter', Ms, nus.map((v) => H.haloBias(v, dm, 'pbs', 'ps')), 2, [5, 4])], w: 560, h: 300 }, 'Halo bias against mass');
+    if (cid) {
+      const Mc = logGrid(1e10, 1e15, 40);
+      const f6 = chartFigure({ xLog: true, xLabel: 'halo mass M (M☉/h)', yLabel: `concentration c(${defId})`, legend: 'below', series: H.CONC_MODELS.map((m, i) => ({ ...L(m.label, Mc, Mc.map((x) => H.concentration(Hh, m.id, x, z, cid) ?? NaN), i), y: Mc.map((x) => H.concentration(Hh, m.id, x, z, cid) ?? NaN) })), w: 560, h: 280 }, 'Concentration against mass');
+      q('.hm-f6').hidden = false; q('.hm-f6note').textContent = `NFW concentration against mass at z = ${z} for the ${defId} definition. Dashes mark nothing: both fits are plain power laws and are extrapolated outside their calibration range (see the guide).`; figs = [['.hm-f1', f1], ['.hm-f2', f2], ['.hm-f3', f3], ['.hm-f4', f4], ['.hm-f5', f5], ['.hm-f6', f6]];
+    } else { q('.hm-f6').hidden = true; q('.hm-f6note').textContent = 'The concentration fits exist for 200c, virial and 200m only: pick one of those to see this plot.'; figs = [['.hm-f1', f1], ['.hm-f2', f2], ['.hm-f3', f3], ['.hm-f4', f4], ['.hm-f5', f5]]; }
+    // cluster counts
+    const Mmin = num(val('.hm-mmin')), z0 = num(val('.hm-z0')), z1 = num(val('.hm-z1')), area = num(val('.hm-area')), cf = q('.hm-cfacts'); cf.innerHTML = '';
+    let cc: H.Counts | null = null;
+    const cerr = !(Mmin >= 1e10 && Mmin <= H.M_MAX) ? 'The mass threshold must be between 1e10 and 1e17 M☉/h.' : !(z0 >= 0 && z1 > z0 && z1 <= 10) ? 'Redshifts need 0 ≤ z from < z to ≤ 10.' : !(area > 0 && area <= 41253) ? 'The area must be between 0 and 41253 square degrees (the whole sky).' : H.modelProblem(c, model, z1, d) || H.modelProblem(c, model, z0, d);
+    if (!cerr) cc = H.clusterCounts(Hh, model, d, Mmin, z0, z1, area, 40);
+    if (cc) {
+      const add = (t: string, v: string, sm = '') => { const e = document.createElement('div'); e.innerHTML = '<dt></dt><dd><small></small></dd>'; e.querySelector('dt')!.textContent = t; e.querySelector('dd')!.prepend(document.createTextNode(v)); e.querySelector('small')!.textContent = sm; cf.append(e); };
+      add('Expected haloes', Number.isFinite(cc.N) ? (cc.N < 100 ? sig(cc.N, 3) : Math.round(cc.N).toLocaleString('en')) : '–', `${sig(area, 4)} deg², z ${z0} to ${z1}`);
+      add('Mean density', `${fmtE(cc.nMean, 3)} (h/Mpc)³`, 'per comoving volume');
+      add('Typical bias', sig(cc.bias, 3), 'Tinker et al. (2010), weighted by counts');
+      add('Fraction of the sky', sig(area / 41253 * 100, 3) + '%', 'of 41,253 deg²');
+      const f7 = chartFigure({ xLabel: 'redshift z', yLabel: 'dN/dz', legend: 'none', series: [{ name: 'dN/dz', x: cc.z, y: cc.dNdz, mode: 'line', width: 2, color: COL[0] }], w: 560, h: 280, yMin: 0 }, 'Expected cluster counts per unit redshift');
+      figs.push(['.hm-f7', f7]); q('.hm-f7').hidden = false;
+      tabC = csv([['z', 'dN_dz'], ...cc.z.map((v, i) => [v, cc!.dNdz[i]])]);
+    } else { const e = document.createElement('p'); e.className = 'ax-err'; e.textContent = cerr || ''; cf.append(e); q('.hm-f7').hidden = true; tabC = ''; }
+    figs.forEach(([k, f]) => paint(q<HTMLCanvasElement>(k), f));
+    // data, copy, report
+    tabM = csv([['M_Msun_per_h', 'sigma', 'nu', ...mod.map((m) => `dndlnM_${m.id}`), 'bias_tinker10', 'bias_SMT01'], ...Ms.map((x, j) => [x, sg[j], nus[j], ...curves.map((cv) => cv[j]), H.haloBias(nus[j], dm, 'tinker10'), H.haloBias(nus[j], dm, 'pbs', 'st')])]);
+    copyText = [`Halo mass function (${modelName}, ${defId}, z = ${z})`, `Cosmology: h=${c.h}, Om=${c.Om}, Ob=${c.Ob}, ns=${c.ns}, sigma8=${c.sigma8}, w0=${c.w0}, wa=${c.wa}`, ...rows1.map((r) => `${r[0]}: ${r[1]}`), cc ? `Counts: N = ${sig(cc.N, 4)} above ${fmtE(Mmin)} Msun/h, z ${z0}-${z1}, ${area} deg2` : ''].filter(Boolean).join('\n');
+    report = [{ title: `One halo of ${fmtE(M, 2)} M☉/h at z = ${z}`, table: { head: ['Quantity', 'Value', 'Meaning'], rows: rows1, align: ['l', 'r', 'l'] }, figure: f1 }, { title: 'Ratios, evolution and σ(M)', figure: f2 }, { title: 'Redshift evolution', figure: f3 }, { title: 'Halo bias', figure: f5 }];
+  }
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(update, 250); };
+  q('.hm-pre').addEventListener('change', () => { setPreset(val('.hm-pre')); update(); });
+  root.addEventListener('input', later); root.addEventListener('change', later);
+  q('.hm-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.hm-copy').textContent = 'Copied'; } catch { q('.hm-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.hm-copy').textContent = 'Copy result'; }, 1500); });
+  q('.hm-csvm').addEventListener('click', () => save(new Blob([tabM], { type: 'text/csv' }), 'halo-mass-function.csv', 'text/csv'));
+  q('.hm-csvc').addEventListener('click', () => { if (tabC) save(new Blob([tabC], { type: 'text/csv' }), 'cluster-counts.csv', 'text/csv'); });
+  document.addEventListener('fibub:theme', () => figs.forEach(([k, f]) => paint(q<HTMLCanvasElement>(k), f)));
+  setPreset('planck'); update();
+  wireDownloads(q('.dl'), () => ({ title: 'Halo mass function', subtitle: copyText.split('\n')[1] ?? '', file: 'halo-mass-function', sections: report }));
+</script>
+
+<style is:inline>
+  .hmf h3 { margin: 18px 0 8px; font-size: 15px; }
+  .hmf .hm-out a { color: var(--accent); }
+  .hmf .hm-one td, .hmf .hm-one th, .hmf .hm-conv td, .hmf .hm-conv th { text-align: left; padding: 5px 10px 5px 0; vertical-align: top; }
+  .hmf .hm-one td:last-child { color: var(--muted); font-size: 13px; }
+  .hmf .ax-fig { margin-top: 10px; }
+</style>

@@ -12,7 +12,7 @@ order: 12
 icon: star
 works: offline
 updated: 2026-11-08
-related: [magnitude-flux-converter, habitable-zone-calculator, redshift-calculator, period-finder, stellar-structure, radiative-transfer]
+related: [magnitude-flux-converter, habitable-zone-calculator, redshift-calculator, period-finder, stellar-structure, radiative-transfer, cosmic-recombination]
 sources:
   - "Physical constants: CODATA recommended values (NIST)."
   - "Bolometric correction: the published fit of Flower (1996) as corrected by Torres (2010)."
