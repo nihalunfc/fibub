@@ -14,7 +14,7 @@ order: 3702
 icon: sigma
 works: offline
 updated: 2026-12-08
-related: [regression-workbench, correlation-matrix, hypothesis-tests, anova-calculator]
+related: [regression-workbench, correlation-matrix, hypothesis-tests, anova-calculator, path-analysis]
 sources:
   - "Mediation after Baron and Kenny (1986), Preacher and Hayes (2004, 2008) and Hayes (2022) PROCESS model 4 (percentile bootstrap, Sobel 1982); moderation after PROCESS model 1, simple slopes (Aiken and West 1991) and the Johnson-Neyman technique (Johnson and Neyman 1936; Bauer and Curran 2005). Numbers match statsmodels OLS and pingouin.mediation_analysis. Example data made up."
 flow:
