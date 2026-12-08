@@ -1,6 +1,15 @@
 // #T1546 Pace band
+import { splits, fmt } from '../../src/lib/everyday/pace-band.ts';
+import { cumTime } from '../../src/lib/everyday/body.ts';
 export const path = '/everyday/pace-band/';
 export default async ({ page, check, BASE }) => {
+  // the maths on its own: Dong and Li (2026), Boston Marathon pacing clusters (blog: boston-marathon-pacing-clusters-mild-positive-split-24-seconds-a-km-slower)
+  const D = 42.195, T = 60 * (216.9 + 17.4), sh = (60 * 16.7) / D; // mild positive-split cluster: 3:54:18, halves 16.7 min apart
+  const sp = splits(D, T, 'neg', sh);
+  check(sp.length === 43 && fmt(sp[42].total) === '3:54:18' && fmt(cumTime(D / 2, D, T / D, sh)) === '2:05:30' && fmt(cumTime(D / 2, D, T / D, -sh)) === '1:48:48' && fmt(T / D - sh) === '5:09' && fmt(T / D + sh) === '5:57', 'pace-band: 3:54:18 marathon, 23.75 s/km shift -> halves 2:05:30 / 1:48:48 (either way round), paces 5:57 and 5:09, finish 3:54:18');
+  const h = D / 2, rWall = (1.2 * h) / (35 - 1.2 * (35 - h)), wall = (r) => (35 * r) / (h + (35 - h) * r);
+  check(Math.abs(1 / rWall - 0.7235) < 5e-5 && Math.abs(wall(rWall) - 1.2) < 1e-12 && wall((T / D + sh) / (T / D - sh)) < 1.09, 'pace-band: two even halves reach the 20 % wall (pace after 35 km vs mean to 35 km) only below R_half 0.7235; the mild cluster gives 1.087');
+  if (!page) return;
   await page.goto(`${BASE}/everyday/pace-band/`); await page.waitForTimeout(300);
   const t = async (s) => (await page.textContent(`.pb ${s}`)).trim();
   const rows = async () => (await page.locator('.pb .pb-tbl tbody tr').allTextContents());
