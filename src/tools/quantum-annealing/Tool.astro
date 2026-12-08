@@ -1,0 +1,275 @@
+---
+// #T2018 Quantum annealing (simulated): QUBO and Ising problems, exact ground state, simulated annealing,
+// parallel tempering, transverse-field annealing spectrum, Landau-Zener estimate and real-time evolution.
+// Runs in the browser (a Web Worker does the heavy work); nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax qa">
+  <div class="ax-card">
+    <h2>The problem</h2>
+    <div class="ax-grid">
+      <label>Problem
+        <select class="qa-prob">
+          <option value="maxcut">Max-cut of a graph</option>
+          <option value="part" selected>Number partitioning</option>
+          <option value="col">Graph colouring</option>
+          <option value="vc">Vertex cover</option>
+          <option value="mat">My own QUBO or Ising matrix</option>
+        </select></label>
+      <label class="qa-g">Graph
+        <select class="qa-graph"><option value="petersen" selected>Petersen graph (10 vertices)</option><option value="cube">Cube (8 vertices)</option><option value="c5">5-cycle</option><option value="k5">Complete graph K5</option><option value="k6">Complete graph K6</option><option value="random">Random graph</option><option value="own">My own edge list</option></select></label>
+      <label class="qa-rn">Vertices<input class="qa-n" type="number" value="10" min="3" max="22" step="1" /></label>
+      <label class="qa-rn">Edge chance<input class="qa-p" type="number" value="0.4" min="0.05" max="1" step="0.05" /></label>
+      <label class="qa-rn">Random seed<input class="qa-seed" type="number" value="1" step="1" /></label>
+      <label class="qa-k">Colours<input class="qa-kc" type="number" value="3" min="2" max="6" step="1" /></label>
+    </div>
+    <label class="qa-own" style="margin-top:8px" hidden>Edges, one per line: "u v" or "u v weight"<textarea class="qa-edges" rows="5" spellcheck="false">0 1
+1 2
+2 3
+3 0
+0 2</textarea></label>
+    <label class="qa-nums" style="margin-top:8px">Numbers to split into two equal-sum groups<input class="qa-list" type="text" value="8 7 6 5 4" /></label>
+    <div class="qa-matrix" style="margin-top:8px" hidden>
+      <label>Square matrix, one row per line<textarea class="qa-mat" rows="5" spellcheck="false">-1 2 0
+0 -1 2
+2 0 -1</textarea></label>
+      <label style="margin-top:8px">Read it as
+        <select class="qa-mk"><option value="qubo">a QUBO: energy xᵀ M x with x in &#123;0,1&#125;</option><option value="ising">an Ising model: diagonal = fields, off-diagonal = couplings, s in &#123;−1,+1&#125;</option></select></label>
+    </div>
+    <p class="ax-help qa-hint"></p>
+    <p class="ax-err qa-err" hidden></p>
+    <h3>As a QUBO and as an Ising model</h3>
+    <p class="qa-sum"></p>
+    <div class="ax-scroll"><table class="qa-qt" hidden></table></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small qa-copyq">Copy QUBO (Python dictionary)</button><button type="button" class="btn secondary small qa-csvq">Download QUBO (CSV)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Exact answer (enumeration)</h2>
+    <p class="ax-big qa-exbig" aria-live="polite"></p>
+    <dl class="ax-facts qa-exfacts"></dl>
+    <canvas class="ax-fig qa-fig1"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small qa-exrun" hidden>Enumerate all states (slow for 21 or 22 variables)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Simulated annealing and parallel tempering</h2>
+    <div class="ax-grid">
+      <label>Reads (SA runs)<input class="qa-reads" type="number" value="200" min="1" max="5000" step="1" /></label>
+      <label>Sweeps per run<input class="qa-sweeps" type="number" value="100" min="1" max="20000" step="1" /></label>
+      <label>PT replicas<input class="qa-reps" type="number" value="8" min="2" max="32" step="1" /></label>
+      <label>Seed<input class="qa-hseed" type="number" value="7" step="1" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small qa-hrun">Run both</button><button type="button" class="btn secondary small qa-crun">Success against sweeps</button><span class="ax-help qa-hprog"></span></div>
+    <p class="ax-big qa-hbig" aria-live="polite"></p>
+    <dl class="ax-facts qa-hfacts"></dl>
+    <canvas class="ax-fig qa-fig2" hidden></canvas>
+    <canvas class="ax-fig qa-fig3" hidden></canvas>
+    <p class="ax-help">One sweep tries to flip every variable once. Temperatures run from hot (accepts nearly any flip) to cold (freezes), chosen from the size of the couplings as D-Wave's simulated annealer does. Parallel tempering keeps replicas at a ladder of temperatures and swaps them. Success means the exact optimum was found, so it needs the enumeration above.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Quantum annealing (simulated)</h2>
+    <p class="ax-help" style="margin:0 0 8px">H(s) = −Γ(1 − s) Σ σˣᵢ + κ s H_P, where H_P is your problem with its largest coefficient scaled to 1. s goes from 0 to 1 during the anneal. Energies and times are in units of that coefficient (ħ = 1).</p>
+    <div class="ax-grid">
+      <label>Transverse field Γ<input class="qa-gam" type="number" value="1" min="0.05" step="0.05" /></label>
+      <label>Problem strength κ<input class="qa-kap" type="number" value="3" min="0.05" step="0.05" /></label>
+      <label>Look for the gap up to s =<input class="qa-smax" type="number" value="0.95" min="0.1" max="1" step="0.05" /></label>
+      <label>Longest anneal time T<input class="qa-tmax" type="number" value="60" min="1" max="1000" step="1" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small qa-srun">Spectrum and minimum gap</button><button type="button" class="btn secondary small qa-erun">Anneal in real time</button><span class="ax-help qa-qprog"></span></div>
+    <p class="ax-big qa-qbig" aria-live="polite"></p>
+    <dl class="ax-facts qa-qfacts"></dl>
+    <canvas class="ax-fig qa-fig4" hidden></canvas>
+    <canvas class="ax-fig qa-fig5" hidden></canvas>
+    <p class="ax-help">The spectrum is the lowest levels of H(s) in the sector the anneal starts in (the one that keeps the uniform start state); a problem with a global flip symmetry, like max-cut, has a twin ground state that is never reached. If the optimum is degenerate, its levels split by tiny amounts near s = 1; that is why the gap is searched only up to the s you choose. The Landau-Zener line uses 1 − exp(−π Δ² T / 2k), where Δ is the minimum gap and k the slope of the diabatic levels fitted near it. The real-time curve solves the Schrödinger equation for the whole state vector (up to 14 variables for the spectrum, which takes about half a minute at 14, and 12 for real time).</p>
+    <div class="ax-row"><button type="button" class="btn secondary small qa-csv" hidden>Download results (CSV)</button></div>
+  </div>
+  <Downloads />
+</div>
+
+<script>
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { csv, sig } from '../../lib/sci/num';
+  import * as Q from '../../lib/sci/quantum-annealing';
+
+  const root = document.querySelector<HTMLElement>('.qa')!;
+  const el = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const num = (c: string) => Number(el<HTMLInputElement>(c).value);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+  const bits = (x: number[]) => x.join('');
+  let qubo: Q.Qubo | null = null, exactMin: number | null = null, ground: number[][] = [], timer = 0;
+  const figs: Record<string, Figure | undefined> = {}; const rows: Record<string, (string | number)[][]> = {};
+  const facts: Record<string, HTMLElement> = {};
+  let prob = 'maxcut';
+  const heading: Record<string, string> = {};
+
+  function graphFromInputs(): Q.Graph | string {
+    const g = el<HTMLSelectElement>('.qa-graph').value;
+    if (g === 'random') { const n = num('.qa-n'), p = num('.qa-p'); if (!(n >= 3 && n <= 22) || !Number.isInteger(n)) return 'Use a whole number of vertices from 3 to 22.'; if (!(p > 0 && p <= 1)) return 'The edge chance must be between 0 and 1.'; const gr = Q.randomGraph(n, p, num('.qa-seed')); return gr.edges.length ? gr : 'That random graph has no edges: raise the chance or change the seed.'; }
+    if (g === 'own') return Q.parseEdges(el<HTMLTextAreaElement>('.qa-edges').value);
+    return Q.PRESET_GRAPHS[g];
+  }
+  function build(): Q.Qubo | string {
+    prob = el<HTMLSelectElement>('.qa-prob').value;
+    if (prob === 'part') {
+      const a = el<HTMLInputElement>('.qa-list').value.trim().split(/[\s,;]+/).filter(Boolean).map(Number);
+      if (a.length < 2 || a.some((v) => !Number.isFinite(v))) return 'Type at least two numbers separated by spaces, like 4 5 6 7 8 9.';
+      if (a.length > 22) return 'Use at most 22 numbers.'; return Q.numberPartition(a);
+    }
+    if (prob === 'mat') { const M = Q.parseMatrix(el<HTMLTextAreaElement>('.qa-mat').value); if (typeof M === 'string') return M; if (M.length > 22) return 'Use a matrix of at most 22 rows.'; return Q.fromMatrix(M, el<HTMLSelectElement>('.qa-mk').value as 'qubo' | 'ising'); }
+    const g = graphFromInputs(); if (typeof g === 'string') return g;
+    if (g.n > 22) return 'Exact enumeration and the quantum simulations need at most 22 variables; this graph is bigger.';
+    if (prob === 'maxcut') { if (g.n > 22) return 'At most 22 vertices.'; return Q.maxCut(g); }
+    if (prob === 'vc') return Q.vertexCover(g);
+    const k = num('.qa-kc'); if (!(Number.isInteger(k) && k >= 2 && k <= 6)) return 'Colours must be a whole number from 2 to 6.';
+    if (g.n * k > 22) return `${g.n} vertices × ${k} colours = ${g.n * k} variables; keep it to 22 or fewer (try fewer vertices or colours).`;
+    return Q.graphColouring(g, k);
+  }
+  function meaning(e: number): string {
+    if (prob === 'maxcut') return `largest cut = ${sig(-e, 6)} edges (weight)`;
+    if (prob === 'part') return e < 1e-9 ? 'a perfect split exists (difference 0)' : `smallest difference between the two sums = ${sig(Math.sqrt(Math.max(e, 0)), 6)}`;
+    if (prob === 'col') return e < 1e-9 ? 'a proper colouring exists (energy 0)' : `no proper colouring: best violates ${sig(e, 4)} constraint(s)`;
+    if (prob === 'vc') return `smallest vertex cover has ${sig(e, 4)} vertices (energy counts vertices; a value with a fraction means an edge stays uncovered)`;
+    return `minimum energy ${sig(e, 6)}`;
+  }
+  const workers: Record<string, Worker> = {}, seqs: Record<string, number> = {};
+  const kill = (kind?: string) => { for (const k of kind ? [kind] : Object.keys(workers)) { workers[k]?.terminate(); delete workers[k]; } };
+  function run(msg: any, onMsg: (d: any) => void, err: (m: string) => void) {
+    const kind = ['exact', 'heur', 'curve'].includes(msg.type) ? (msg.type === 'exact' ? 'exact' : 'heur') : 'quantum';
+    kill(kind); const my = (seqs[kind] = (seqs[kind] ?? 0) + 1); const w = new Worker(new URL('../../lib/sci/quantum-annealing.worker.ts', import.meta.url), { type: 'module' }); workers[kind] = w;
+    w.onmessage = (e) => { if (my !== seqs[kind]) return; if (e.data.type === 'error') { err(e.data.message); kill(kind); } else onMsg(e.data); };
+    w.onerror = () => err('The calculation stopped unexpectedly.');
+    w.postMessage(msg);
+  }
+  const showFig = (k: string, sel: string, f: Figure) => { figs[k] = f; const c = el<HTMLCanvasElement>(sel); c.hidden = false; paint(c, f); };
+
+  function layout() {
+    prob = el<HTMLSelectElement>('.qa-prob').value; const g = el<HTMLSelectElement>('.qa-graph').value;
+    const needG = prob === 'maxcut' || prob === 'col' || prob === 'vc';
+    el('.qa-g').hidden = !needG; el('.qa-k').hidden = prob !== 'col';
+    el('.qa-own').hidden = !(needG && g === 'own'); el('.qa-nums').hidden = prob !== 'part'; el('.qa-matrix').hidden = prob !== 'mat';
+    root.querySelectorAll('.qa-rn').forEach((x) => { (x as HTMLElement).hidden = !(needG && g === 'random'); });
+    el('.qa-hint').textContent = { maxcut: 'Split the vertices into two groups to cut as many edges as possible. Energy = − (number of cut edges).', part: 'Split the numbers into two groups with equal sums. Energy = (sum of group A − sum of group B)².', col: 'Give every vertex exactly one colour so that no edge joins two vertices of the same colour. One variable per vertex and colour; energy 0 means success.', vc: 'Choose the fewest vertices that touch every edge (penalty 2 for an uncovered edge).', mat: 'Any square matrix: the tool finds its lowest-energy bit string.' }[prob]!;
+  }
+
+  function setup() {
+    const r = build(), err = el('.qa-err');
+    if (typeof r === 'string') { err.textContent = r; err.hidden = false; qubo = null; el('.qa-sum').textContent = ''; el<HTMLTableElement>('.qa-qt').hidden = true; return; }
+    err.hidden = true; qubo = r; exactMin = null; ground = [];
+    const m = Q.toIsing(r); let nz = 0; for (let i = 0; i < r.n; i++) for (let j = i + 1; j < r.n; j++) if (r.Q[i][j]) nz++;
+    el('.qa-sum').textContent = `${r.n} binary variables, ${nz} quadratic terms (QUBO offset ${sig(r.offset, 5)}). Ising form: largest coefficient ${sig(Q.scaleOf(m), 4)}, offset ${sig(m.offset, 5)}.`;
+    const t = el<HTMLTableElement>('.qa-qt');
+    if (r.n <= 12) {
+      t.hidden = false; t.innerHTML = '<thead><tr><th></th></tr></thead><tbody></tbody>';
+      for (let j = 0; j < r.n; j++) { const th = document.createElement('th'); th.className = 'r'; th.textContent = r.labels?.[j] ?? `x${j}`; t.tHead!.rows[0].append(th); }
+      for (let i = 0; i < r.n; i++) { const tr = t.tBodies[0].insertRow(); tr.insertCell().textContent = r.labels?.[i] ?? `x${i}`; for (let j = 0; j < r.n; j++) { const td = tr.insertCell(); td.className = 'r'; td.textContent = j >= i && r.Q[i][j] ? sig(r.Q[i][j], 4) : ''; } }
+    } else t.hidden = true;
+    ['.qa-fig2', '.qa-fig3', '.qa-fig4', '.qa-fig5'].forEach((c) => { el(c).hidden = true; });
+    el('.qa-hbig').textContent = ''; el('.qa-hfacts').replaceChildren(); el('.qa-qbig').textContent = ''; el('.qa-qfacts').replaceChildren(); el('.qa-csv').hidden = true;
+    if (r.n <= 20) exact(); else { el('.qa-exbig').textContent = `${r.n} variables: ${(2 ** r.n).toLocaleString('en')} states.`; el('.qa-exfacts').replaceChildren(); el('.qa-exrun').hidden = false; el('.qa-fig1').hidden = true; }
+  }
+  function exact() {
+    if (!qubo) return; el('.qa-exrun').hidden = true; el('.qa-exbig').textContent = 'Enumerating...'; const q = qubo;
+    run({ type: 'exact', q }, (d) => {
+      exactMin = d.emin; ground = d.ground; el('.qa-exbig').textContent = `Minimum energy ${sig(d.emin, 6)}: ${meaning(d.emin)}`;
+      const f = [fact('Optimal assignments', String(d.degeneracy), 'bit strings with the minimum energy'), fact('Example optimum', bits(d.ground[0]), 'x0 first'), fact('Lowest energy levels', d.levels.slice(0, 4).map((l: any) => sig(l.e, 5)).join(', '), 'distinct values'), fact('Classical gap', sig(d.levels[1] ? d.levels[1].e - d.levels[0].e : 0, 4), 'next level above the optimum'), fact('Highest energy', sig(d.emax, 5))];
+      el('.qa-exfacts').replaceChildren(...f); facts.exact = el('.qa-exfacts'); heading.exact = el('.qa-exbig').textContent!;
+      const h = d.hist, xs = h.counts.map((_: number, i: number) => h.lo + (i + 0.5) * h.width);
+      showFig('hist', '.qa-fig1', chartFigure({ w: 380, h: 220, xLabel: 'energy', yLabel: 'number of states', legend: 'none', yLog: h.counts.filter((c: number) => c > 0).length > 1, series: [{ name: 'states', x: xs.filter((_: number, i: number) => h.counts[i] > 0), y: h.counts.filter((c: number) => c > 0), mode: 'both', marker: 'circle', size: 2.5 }] }, 'Histogram of the energies of all states'));
+      rows.hist = [['energy', 'count'], ...xs.map((x: number, i: number) => [+x.toPrecision(8), h.counts[i]])]; el('.qa-csv').hidden = false; kill('exact');
+    }, (m) => { el('.qa-exbig').textContent = m; });
+  }
+  async function needExact(): Promise<boolean> { return exactMin !== null; }
+
+  function heur() {
+    if (!qubo) return; const reads = num('.qa-reads'), sweeps = num('.qa-sweeps'), reps = num('.qa-reps');
+    if (!(reads >= 1 && sweeps >= 1 && reps >= 2)) { el('.qa-hbig').textContent = 'Reads and sweeps must be at least 1 and replicas at least 2.'; return; }
+    el('.qa-hbig').textContent = 'Running...';
+    run({ type: 'heur', q: qubo, target: exactMin, reads, sweeps, replicas: reps, seed: num('.qa-hseed') }, (d) => {
+      const sa = d.sa, pt = d.pt;
+      el('.qa-hbig').textContent = exactMin !== null ? `Success: SA ${sig(100 * sa.success, 3)} %, PT ${sig(100 * pt.success, 3)} % of runs found the exact optimum` : `Best found: SA ${sig(sa.best, 6)}, PT ${sig(pt.best, 6)}`;
+      const f = [fact('SA best energy', sig(sa.best, 6), meaning(sa.best)), fact('PT best energy', sig(pt.best, 6)), fact('SA mean final energy', sig(sa.energies.reduce((a: number, b: number) => a + b, 0) / sa.energies.length, 5)), fact('SA temperatures (β)', `${sig(sa.bmin, 3)} to ${sig(sa.bmax, 3)}`, 'geometric schedule'), fact('Best bit string', bits(sa.state))];
+      if (exactMin !== null) f.unshift(fact('Exact optimum', sig(exactMin, 6)));
+      el('.qa-hfacts').replaceChildren(...f); facts.heur = el('.qa-hfacts'); heading.heur = el('.qa-hbig').textContent!;
+      const all = [...sa.energies, ...pt.energies], lo = Math.min(...all), hi = Math.max(...all), nb = Math.min(24, Math.max(2, Math.round(hi - lo) + 1)), w = (hi - lo) / nb || 1;
+      const hist = (a: number[]) => { const c = new Array(nb).fill(0); a.forEach((v) => { c[Math.min(nb - 1, Math.floor((v - lo) / w))]++; }); return c.map((v) => v / a.length); };
+      const xs = Array.from({ length: nb }, (_, i) => lo + (i + 0.5) * w);
+      showFig('final', '.qa-fig2', chartFigure({ w: 380, h: 220, xLabel: 'final energy of a run', yLabel: 'share of runs', legend: 'below', series: [{ name: 'simulated annealing', x: xs, y: hist(sa.energies), mode: 'both', marker: 'circle', size: 2.5 }, { name: 'parallel tempering', x: xs, y: hist(pt.energies), mode: 'both', marker: 'square', size: 2.5 }] }, 'Distribution of final energies of the annealers'));
+      rows.heur = [['final_energy_SA', ...sa.energies.map((v: number) => +v.toPrecision(8))], ['final_energy_PT', ...pt.energies.map((v: number) => +v.toPrecision(8))]]; kill('heur');
+    }, (m) => { el('.qa-hbig').textContent = m; });
+  }
+  function curve() {
+    if (!qubo) return; if (exactMin === null) { el('.qa-hbig').textContent = 'The success curve needs the exact optimum: run the enumeration first.'; return; }
+    const sw = [1, 2, 5, 10, 20, 50, 100, 200, 500], reads = Math.min(num('.qa-reads') || 200, 500); el('.qa-hbig').textContent = 'Computing...';
+    run({ type: 'curve', q: qubo, target: exactMin, reads, sweepsList: sw, replicas: num('.qa-reps'), seed: num('.qa-hseed') }, (d) => {
+      if (d.type === 'progress') { el('.qa-hprog').textContent = `${d.done} of ${d.total}`; return; }
+      el('.qa-hprog').textContent = '';
+      showFig('curve', '.qa-fig3', chartFigure({ w: 380, h: 220, xLabel: 'sweeps per run', yLabel: 'chance of the exact optimum', legend: 'below', xLog: true, yMin: 0, yMax: 1, series: [{ name: 'simulated annealing', x: sw, y: d.sa, mode: 'both', marker: 'circle', size: 2.5 }, { name: 'parallel tempering', x: sw, y: d.pt, mode: 'both', marker: 'square', size: 2.5 }] }, 'Success probability against the number of sweeps'));
+      el('.qa-hbig').textContent = `With ${sw[sw.length - 1]} sweeps: SA ${sig(100 * d.sa[d.sa.length - 1], 3)} %, PT ${sig(100 * d.pt[d.pt.length - 1], 3)} %`;
+      rows.curve = [['sweeps', 'success_SA', 'success_PT'], ...sw.map((s, i) => [s, d.sa[i], d.pt[i]])]; kill('heur');
+    }, (m) => { el('.qa-hbig').textContent = m; });
+  }
+  let lastLZ: { k: number; s0: number; delta: number } | null = null;
+  function spectrum() {
+    if (!qubo) return; if (qubo.n > 14) { el('.qa-qbig').textContent = 'The spectrum needs 14 or fewer variables.'; return; }
+    const sch = { gamma: num('.qa-gam'), kappa: num('.qa-kap') }; if (!(sch.gamma > 0 && sch.kappa > 0)) { el('.qa-qbig').textContent = 'Γ and κ must be above 0.'; return; }
+    el('.qa-qbig').textContent = 'Computing the spectrum...';
+    run({ type: 'spectrum', q: qubo, sch, sMax: Math.min(1, Math.max(0.1, num('.qa-smax') || 0.95)) }, (d) => {
+      const sp = d.sp, lz = d.lz; lastLZ = lz;
+      const edge = sp.sMin > (d.sMaxUsed ?? 0.95) - 0.03;
+      el('.qa-qbig').textContent = edge ? `No avoided crossing before s = ${sig(d.sMaxUsed ?? 0.95, 3)}: the gap keeps shrinking toward the end` : `Minimum gap ${sig(sp.minGap, 4)} at s = ${sig(sp.sMin, 3)}`;
+      if (edge) lastLZ = null;
+      const f = [fact(edge ? 'Smallest gap searched' : 'Minimum gap Δ', sig(sp.minGap, 4), 'between the ground and first excited level (distinct)'), fact('Where', `s = ${sig(sp.sMin, 3)}`), fact(edge ? 'Landau-Zener' : 'Landau-Zener slope k', edge ? 'does not apply' : sig(lz.k, 4), edge ? 'many near-degenerate states; raise the problem strength κ to move the crossing earlier' : 'fitted to gap² = Δ² + k²(s − s₀)²'), fact('Time for 90 % success', !edge && lz.delta > 0 ? `T ≈ ${sig(2 * Math.log(10) * lz.k / (Math.PI * lz.delta * lz.delta), 3)}` : '–', 'from 1 − exp(−π Δ² T / 2k); the gap is small near s = 1 only if the optimum is degenerate')];
+      el('.qa-qfacts').replaceChildren(...f); facts.quantum = el('.qa-qfacts'); heading.quantum = el('.qa-qbig').textContent!;
+      const series = [0, 1, 2, 3].map((k) => ({ name: k === 0 ? 'ground level' : `level ${k}`, x: sp.s, y: sp.levels.map((l: number[]) => l[k]), mode: 'line' as const, width: k === 0 ? 2.2 : 1.5 }));
+      showFig('spec', '.qa-fig4', chartFigure({ w: 380, h: 240, xLabel: 'anneal parameter s', yLabel: 'energy', legend: 'below', series }, 'Lowest energy levels of the annealing Hamiltonian against s'));
+      rows.spec = [['s', 'E0', 'E1', 'E2', 'E3', 'gap'], ...sp.s.map((s: number, i: number) => [+s.toPrecision(6), ...sp.levels[i].map((v: number) => +v.toPrecision(8)), +sp.gap[i].toPrecision(8)])]; el('.qa-csv').hidden = false; kill('quantum');
+    }, (m) => { el('.qa-qbig').textContent = m; });
+  }
+  function evolve() {
+    if (!qubo) return; if (qubo.n > 12) { el('.qa-qbig').textContent = 'Real-time annealing needs 12 or fewer variables.'; return; }
+    const sch = { gamma: num('.qa-gam'), kappa: num('.qa-kap') }, tmax = num('.qa-tmax'); if (!(sch.gamma > 0 && sch.kappa > 0 && tmax >= 1)) { el('.qa-qbig').textContent = 'Γ and κ must be above 0 and the longest time at least 1.'; return; }
+    const Ts = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].filter((t) => t <= tmax); if (Ts[Ts.length - 1] !== tmax && tmax <= 1000) Ts.push(tmax);
+    el('.qa-qbig').textContent = 'Anneal in real time...';
+    run({ type: 'evolve', q: qubo, sch, Ts }, (d) => {
+      if (d.type === 'progress') { el('.qa-qprog').textContent = `${d.done} of ${d.total}`; return; }
+      el('.qa-qprog').textContent = '';
+      el('.qa-qbig').textContent = `Ground-state probability ${sig(d.p[d.p.length - 1], 3)} at T = ${d.Ts[d.Ts.length - 1]}`;
+      const series: any[] = [{ name: 'Schrödinger evolution', x: d.Ts, y: d.p, mode: 'both', marker: 'circle', size: 2.5 }];
+      if (lastLZ && lastLZ.delta > 0) { const xs = Array.from({ length: 80 }, (_, i) => d.Ts[0] * Math.pow(d.Ts[d.Ts.length - 1] / d.Ts[0], i / 79)); series.push({ name: 'Landau-Zener estimate', x: xs, y: xs.map((T) => 1 - Math.exp(-Math.PI * lastLZ!.delta ** 2 * T / (2 * lastLZ!.k))), mode: 'line', dash: [5, 4], width: 1.5 }); }
+      showFig('evol', '.qa-fig5', chartFigure({ w: 380, h: 240, xLabel: 'anneal time T', yLabel: 'probability of an optimal solution', legend: 'below', xLog: true, yMin: 0, yMax: 1, series }, 'Success probability against anneal time'));
+      rows.evol = [['T', 'P_optimal', ...(lastLZ ? ['P_LandauZener'] : [])], ...d.Ts.map((T: number, i: number) => [T, +d.p[i].toPrecision(8), ...(lastLZ ? [+(1 - Math.exp(-Math.PI * lastLZ.delta ** 2 * T / (2 * lastLZ.k))).toPrecision(8)] : [])])]; el('.qa-csv').hidden = false; heading.evol = el('.qa-qbig').textContent!; kill('quantum');
+    }, (m) => { el('.qa-qbig').textContent = m; });
+  }
+
+  const again = () => { clearTimeout(timer); timer = window.setTimeout(setup, 250); };
+  el('.qa-prob').addEventListener('change', () => { layout(); setup(); });
+  ['.qa-graph'].forEach((c) => el(c).addEventListener('change', () => { layout(); setup(); }));
+  ['.qa-n', '.qa-p', '.qa-seed', '.qa-kc', '.qa-edges', '.qa-list', '.qa-mat', '.qa-mk'].forEach((c) => el(c).addEventListener('input', again));
+  el('.qa-exrun').addEventListener('click', exact); el('.qa-hrun').addEventListener('click', heur); el('.qa-crun').addEventListener('click', curve);
+  el('.qa-srun').addEventListener('click', spectrum); el('.qa-erun').addEventListener('click', evolve);
+  el('.qa-copyq').addEventListener('click', () => { if (!qubo) return; const d: string[] = []; for (let i = 0; i < qubo.n; i++) for (let j = i; j < qubo.n; j++) if (qubo.Q[i][j]) d.push(`(${i}, ${j}): ${qubo.Q[i][j]}`); navigator.clipboard?.writeText(`Q = {${d.join(', ')}}\noffset = ${qubo.offset}`).catch(() => {}); el('.qa-copyq').textContent = 'Copied'; setTimeout(() => { el('.qa-copyq').textContent = 'Copy QUBO (Python dictionary)'; }, 1200); });
+  el('.qa-csvq').addEventListener('click', () => { if (qubo) save(new Blob([csv(qubo.Q.map((r) => r.map((v) => +v.toPrecision(10))))], { type: 'text/csv' }), 'qubo.csv', 'text/csv'); });
+  el('.qa-csv').addEventListener('click', () => { const out: (string | number)[][] = []; for (const k of ['hist', 'curve', 'spec', 'evol']) if (rows[k]) { out.push([`# ${k}`], ...rows[k], []); } save(new Blob([csv(out)], { type: 'text/csv' }), 'quantum-annealing.csv', 'text/csv'); });
+  document.addEventListener('fibub:theme', () => { const m: Record<string, string> = { hist: '.qa-fig1', final: '.qa-fig2', curve: '.qa-fig3', spec: '.qa-fig4', evol: '.qa-fig5' }; for (const k in m) if (figs[k]) paint(el<HTMLCanvasElement>(m[k]), figs[k]!); });
+  wireDownloads(el('.dl'), () => {
+    const sec: Section[] = []; const fr = (h?: HTMLElement) => h ? Array.from(h.children).map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.childNodes[0].textContent!] as [string, string]) : undefined;
+    sec.push({ title: 'Problem', text: [el('.qa-sum').textContent!] });
+    sec.push({ title: heading.exact ?? 'Exact answer', facts: fr(facts.exact), figure: figs.hist });
+    if (heading.heur) sec.push({ title: heading.heur, facts: fr(facts.heur), figure: figs.final }, ...(figs.curve ? [{ title: 'Success against sweeps', figure: figs.curve }] : []));
+    if (heading.quantum) sec.push({ title: heading.quantum, facts: fr(facts.quantum), figure: figs.spec });
+    if (figs.evol) sec.push({ title: heading.evol ?? 'Real-time anneal', figure: figs.evol });
+    return { title: 'Quantum annealing (simulated)', subtitle: el('.qa-sum').textContent ?? '', file: 'quantum-annealing', sections: sec };
+  });
+  void needExact; layout(); setup();
+</script>
+
+<style is:inline>
+  .qa [hidden] { display: none !important; }
+  .qa h3 { margin: 16px 0 6px; font-size: 15px; }
+  .qa canvas.ax-fig { max-width: 620px; margin: 10px auto 0; }
+  .qa .qa-qt td, .qa .qa-qt th { padding: 4px 6px; font-size: 12.5px; }
+</style>

@@ -13,7 +13,7 @@ order: 3981
 icon: sigma
 works: offline
 updated: 2026-12-08
-related: [graph-algorithms,graph-spectra,combinatorics-calculator,number-theory-toolkit,equation-atlas, ramsey-theory]
+related: [graph-algorithms,graph-spectra,combinatorics-calculator,number-theory-toolkit,equation-atlas, ramsey-theory, quantum-annealing]
 sources:
   - "Methods: greedy colouring and Welsh-Powell ordering; smallest-last (degeneracy) ordering; DSatur (Brélaz, 1979); exact branch and bound; chromatic polynomial by deletion and contraction (Birkhoff, 1912); Brooks’ theorem (1941); the four colour theorem (Appel and Haken, 1976)."
   - "Checked in tests/eqviz2/graph-colouring.mjs against known values: chi of K5, odd and even cycles, the Petersen graph (3) and the Grötzsch graph (4, triangle-free), the chromatic polynomials of trees, complete graphs and cycles, and P(Petersen, 3) = 120."

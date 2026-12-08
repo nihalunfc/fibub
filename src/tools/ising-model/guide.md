@@ -12,7 +12,7 @@ order: 3
 icon: sliders
 works: offline
 updated: 2026-11-09
-related: [real-gas-calculator, partition-function, quantum-statistics, random-walk-diffusion, cellular-automata, heat-capacity-fitter, molecular-dynamics, percolation-simulator, spin-chains, lattice-monte-carlo, rg-flows]
+related: [real-gas-calculator, partition-function, quantum-statistics, random-walk-diffusion, cellular-automata, heat-capacity-fitter, molecular-dynamics, percolation-simulator, spin-chains, lattice-monte-carlo, rg-flows, quantum-annealing]
 sources:
   - "Ising model and the Metropolis algorithm: Metropolis, N. et al. (1953), Journal of Chemical Physics 21, 1087; standard treatment in Newman, M. E. J. and Barkema, G. T., Monte Carlo Methods in Statistical Physics."
   - "Exact infinite-lattice results: Onsager, L. (1944), Physical Review 65, 117 (energy, heat capacity, Tc) and Yang, C. N. (1952), Physical Review 85, 808 (spontaneous magnetisation)."

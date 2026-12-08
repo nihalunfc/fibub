@@ -1,0 +1,199 @@
+---
+// #T2016 Classical DFT: density profiles of a fluid at a wall, in a slit and at a liquid-vapour interface.
+// Runs in the browser (a Web Worker does the solving); nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax cd">
+  <div class="ax-card">
+    <h2>Set up the fluid</h2>
+    <div class="ax-grid">
+      <label>Situation
+        <select class="cd-mode">
+          <option value="rods">Hard rods at a wall (exact theory)</option>
+          <option value="hs" selected>Hard spheres at a wall</option>
+          <option value="slit">Hard spheres in a slit pore</option>
+          <option value="ljwall">Attractive fluid at a wall (adsorption)</option>
+          <option value="lvi">Free liquid-vapour interface</option>
+        </select></label>
+      <label class="cd-f">Functional
+        <select class="cd-fun">
+          <option value="rf">Rosenfeld (1989)</option>
+          <option value="wb">White Bear (2002)</option>
+          <option value="wb2" selected>White Bear mark II (2006)</option>
+        </select></label>
+      <label class="cd-rho">Bulk density <span class="cd-rhou"></span><input class="cd-rhob" type="number" value="0.7" min="0.01" max="0.95" step="0.05" /></label>
+      <label class="cd-H">Pore width H (diameters)<input class="cd-hh" type="number" value="4" min="1.2" max="12" step="0.1" /></label>
+      <label class="cd-T">Temperature T* = kT/ε<input class="cd-tt" type="number" value="1.2" min="0.5" max="2" step="0.05" /></label>
+      <label class="cd-p">Pressure p / p_sat<input class="cd-pp" type="number" value="0.5" min="0.01" max="0.999" step="0.05" /></label>
+      <label class="cd-w">Wall attraction ε_w/kT<input class="cd-ew" type="number" value="1.5" min="0" max="8" step="0.25" /></label>
+      <label>Grid cells per diameter<select class="cd-m"><option value="24">24 (fast)</option><option value="48" selected>48 (finer)</option><option value="96">96 (finest)</option></select></label>
+    </div>
+    <p class="ax-help cd-hint"></p>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small cd-iso" hidden>Adsorption isotherm</button>
+      <button type="button" class="btn secondary small cd-curve" hidden>Coexistence curve and T<sub>c</sub></button>
+    </div>
+    <p class="ax-err cd-err" hidden></p>
+  </div>
+
+  <div class="ax-card cd-out">
+    <h2>Result</h2>
+    <p class="ax-big cd-big" aria-live="polite">Solving...</p>
+    <canvas class="ax-fig cd-fig1" role="img" aria-label="Density profile"></canvas>
+    <dl class="ax-facts cd-facts" style="margin:12px 0"></dl>
+    <canvas class="ax-fig cd-fig2" role="img" aria-label="Extra figure" hidden></canvas>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small cd-copy">Copy result</button>
+      <button type="button" class="btn secondary small cd-csv">Download profile (CSV)</button>
+    </div>
+    <p class="ax-help cd-meth"></p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { csv, sig } from '../../lib/sci/num';
+  import { rodWallExact } from '../../lib/sci/classical-dft';
+
+  const root = document.querySelector<HTMLElement>('.cd')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => Number(q<HTMLInputElement>(c).value);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+  let worker: Worker | null = null, figs: Figure[] = [], report: Section[] = [], rows: (string | number)[][] = [], summary = '', timer = 0, seq = 0;
+  let extra: Figure | null = null;
+
+  const MODES: Record<string, { show: string[]; hint: string }> = {
+    rods: { show: ['.cd-rho'], hint: 'Rods of length 1 on a line with a hard wall at z = 0. The functional is exact, so the profile can be checked against the textbook solution (grey dots).' },
+    hs: { show: ['.cd-f', '.cd-rho'], hint: 'Hard spheres of diameter 1 in contact with a hard wall at z = 0 and a bulk reservoir far away. The contact theorem says the density at the wall equals the bulk pressure.' },
+    slit: { show: ['.cd-f', '.cd-rho', '.cd-H'], hint: 'Two hard walls a distance H apart, connected to a bulk reservoir of the chosen density. The force per area on the walls is the pore pressure minus the bulk pressure.' },
+    ljwall: { show: ['.cd-f', '.cd-T', '.cd-p', '.cd-w'], hint: 'A Lennard-Jones-like fluid (hard core plus mean-field attraction) next to a 9-3 attractive wall. The reservoir is a vapour at p/p_sat of its saturation pressure; closer to 1 a liquid film grows.' },
+    lvi: { show: ['.cd-f', '.cd-T'], hint: 'The free surface between coexisting vapour and liquid, found by pinning the middle of the profile. The surface tension is the excess grand potential per area.' },
+  };
+  function layout() {
+    const m = MODES[q<HTMLSelectElement>('.cd-mode').value];
+    ['.cd-f', '.cd-rho', '.cd-H', '.cd-T', '.cd-p', '.cd-w'].forEach((c) => { q(c).hidden = !m.show.includes(c); });
+    q('.cd-hint').textContent = m.hint;
+    const mode = q<HTMLSelectElement>('.cd-mode').value;
+    q('.cd-rhou').textContent = mode === 'rods' ? '(ρd, below 1)' : '(ρd³, below 0.95)';
+    q<HTMLInputElement>('.cd-rhob').max = mode === 'rods' ? '0.9' : '0.95';
+    q('.cd-iso').hidden = mode !== 'ljwall'; q('.cd-curve').hidden = !(mode === 'ljwall' || mode === 'lvi');
+  }
+  function opts() {
+    const mode = q<HTMLSelectElement>('.cd-mode').value, m = val('.cd-m');
+    const fun = q<HTMLSelectElement>('.cd-fun').value, rho = val('.cd-rhob'), T = val('.cd-tt');
+    const att = { epsOverKT: 1 / T, sigmaOverD: 1, rc: 5 };
+    if (mode === 'rods') return { functional: 'rods', m, L: 12, rhoB: rho, right: 'bulk' };
+    if (mode === 'hs') return { functional: fun, m, L: 12, rhoB: rho, right: 'bulk' };
+    if (mode === 'slit') return { functional: fun, m, L: val('.cd-hh'), rhoB: rho, right: 'wall' };
+    if (mode === 'ljwall') return { functional: fun, m, L: 16, rhoB: 0.01, right: 'bulk', attract: att, epsW: val('.cd-ew') };
+    return { functional: fun, m, L: 30, rhoB: 0.01, right: 'bulk', attract: att, noWall: true };
+  }
+  function bad(): string {
+    const mode = q<HTMLSelectElement>('.cd-mode').value, rho = val('.cd-rhob');
+    if (['rods', 'hs', 'slit'].includes(mode)) {
+      if (!(rho > 0)) return 'Type a bulk density above 0.';
+      if (mode === 'rods' && rho >= 0.9) return 'Rods: keep the density below 0.9 (the rods are packed solid at 1).';
+      if (mode !== 'rods' && rho > 0.95) return 'Hard spheres freeze near 0.94; this theory describes the fluid, so keep the density below 0.95.';
+    }
+    if (mode === 'slit' && !(val('.cd-hh') >= 1.2)) return 'The pore must be at least 1.2 diameters wide.';
+    if ((mode === 'ljwall' || mode === 'lvi') && !(val('.cd-tt') >= 0.5)) return 'Use T* between 0.5 and 2.';
+    if (mode === 'ljwall' && !(val('.cd-pp') > 0 && val('.cd-pp') < 1)) return 'Pressure ratio p/p_sat must be between 0 and 1 (liquid is at 1).';
+    return '';
+  }
+  const kill = () => { if (worker) { worker.terminate(); worker = null; } };
+  function start(msg: any, onMsg: (d: any) => void) {
+    kill(); worker = new Worker(new URL('../../lib/sci/classical-dft.worker.ts', import.meta.url), { type: 'module' });
+    const my = ++seq;
+    worker.onmessage = (e) => { if (my !== seq) return; if (e.data.type === 'error') { showErr(e.data.message); kill(); } else onMsg(e.data); };
+    worker.onerror = () => { showErr('The solver stopped unexpectedly. Try a lower density or a finer grid.'); };
+    worker.postMessage(msg);
+  }
+  function showErr(m: string) { q('.cd-err').textContent = m; q('.cd-err').hidden = false; q('.cd-big').textContent = 'No result'; }
+
+  function run() {
+    const e = bad(); extra = null; q('.cd-fig2').hidden = true;
+    if (e) { showErr(e); return; }
+    q('.cd-err').hidden = true; q('.cd-big').textContent = 'Solving...';
+    const mode = q<HTMLSelectElement>('.cd-mode').value, o = opts();
+    start({ type: 'solve', o, ratio: mode === 'ljwall' ? val('.cd-pp') : mode === 'lvi' ? 0.999 : undefined }, (d) => { if (d.type === 'done') { show(d, mode, o); kill(); } else q('.cd-big').textContent = `Solving... iteration ${d.it}, residual ${d.res.toExponential(1)}`; });
+  }
+
+  function show(d: any, mode: string, o: any) {
+    const r = d.r, co = d.co, z: number[] = Array.from(r.z as Float64Array), rho: number[] = Array.from(r.rho as Float64Array);
+    const al: boolean[] = Array.from(r.allowed as Uint8Array, (v) => !!v);
+    const fin = rho.every((v) => Number.isFinite(v)) && Number.isFinite(r.gamma) && Number.isFinite(r.tension);
+    if (!fin) { showErr('The iteration did not settle on a finite profile. Try a lower density or a higher temperature.'); return; }
+    const hard = !o.epsW && !o.attract;
+    const rh = mode === 'rods' ? 'ρd' : 'ρd³';
+    const facts = [fact('Bulk pressure', `${sig(r.P, 4)} kT/d${mode === 'rods' ? '' : '³'}`, 'βP of the reservoir, from the same functional')];
+    if (hard && mode !== 'slit') facts.push(fact('Contact density', sig(r.contact, 4), `contact theorem wants βP = ${sig(r.P, 4)}; off by ${sig(100 * (r.contact / r.P - 1), 2)} % (grid error)`));
+    if (mode === 'slit') facts.push(fact('Pore pressure', `${sig(r.contact, 4)} kT/d³`, 'density at the wall (contact theorem)'), fact('Force per wall area', `${sig(r.contact - r.P, 3)} kT/d³`, 'pore pressure minus bulk pressure; positive pushes the walls apart'));
+    if (mode !== 'lvi') facts.push(fact('Adsorption Γ', `${sig(r.gamma, 4)} d⁻²`, 'extra particles per area compared with bulk, measured from the wall plane'));
+    facts.push(fact(mode === 'lvi' ? 'Surface tension γ' : 'Wall-fluid tension', `${sig(r.tension, 4)} kT/d²`, mode === 'lvi' ? 'excess grand potential per area at coexistence' : 'excess grand potential per area, from the wall plane'));
+    if (co) facts.push(fact('Coexisting vapour / liquid', `${sig(co.rhoV, 4)} / ${sig(co.rhoL, 4)}`, `saturation pressure ${sig(co.P, 4)} kT/d³`));
+    if (mode === 'ljwall' && co) facts.push(fact('Film thickness', `${sig(r.gamma / (co.rhoL - d.rhoB), 3)} d`, 'Γ divided by the density difference: grows without limit at saturation when the wall wets'));
+    facts.push(fact('Converged', r.converged ? `yes, ${r.iterations} iterations` : 'not fully', `residual ${r.residual.toExponential(1)}`));
+    q('.cd-facts').replaceChildren(...facts);
+    const peak = Math.max(...rho);
+    q('.cd-big').textContent = mode === 'lvi' ? `Surface tension γ = ${sig(r.tension, 3)} kT/d² at T* = ${sig(val('.cd-tt'), 3)}` : mode === 'slit' ? `Pore pressure ${sig(r.contact, 3)} against bulk ${sig(r.P, 3)} kT/d³` : `Peak density ${sig(peak, 3)} (${sig(peak / d.rhoB, 3)} × bulk)`;
+    const sx = z.filter((_, i) => al[i] || mode === 'lvi'), sy = rho.filter((_, i) => al[i] || mode === 'lvi');
+    const series: any[] = [{ name: `Density profile ρ(z) (${rh})`, x: sx, y: sy, mode: 'line', width: 2 }];
+    if (mode === 'rods') { const pts = sx.filter((_, i) => i % Math.max(1, Math.round(sx.length / 70)) === 0); series.push({ name: 'Exact (Percus, Tonks gas)', x: pts, y: pts.map((x) => rodWallExact(x, d.rhoB)), mode: 'points', marker: 'open-circle', size: 2.5, color: '#888888' }); }
+    const marks: any[] = mode === 'lvi' ? [] : [{ kind: 'hline', at: d.rhoB, dash: [4, 4] }];
+    if (mode === 'lvi' && co) marks.push({ kind: 'hline', at: co.rhoV, dash: [4, 4] }, { kind: 'hline', at: co.rhoL, dash: [4, 4] });
+    const xmax = mode === 'slit' ? o.L : mode === 'lvi' ? o.L : Math.min(o.L, mode === 'ljwall' ? 16 : 8);
+    const c1 = chartFigure({ w: 380, h: 260, xLabel: 'distance from the wall plane z / d', yLabel: `density ${rh}`, legend: 'below', xMin: 0, xMax: xmax, series, marks }, `Density profile of the fluid, peak ${sig(peak, 3)}`);
+    figs = [c1]; paint(q<HTMLCanvasElement>('.cd-fig1'), c1);
+    rows = [['z_over_d', 'rho', ...(mode === 'rods' ? ['rho_exact'] : [])], ...z.map((x, i) => [x, +rho[i].toPrecision(8), ...(mode === 'rods' ? [x >= 0.5 ? +rodWallExact(x, d.rhoB).toPrecision(8) : 0] : [])])];
+    summary = `${q('.cd-big').textContent}. ${facts.map((f) => f.querySelector('dt')!.textContent + ' ' + f.querySelector('dd')!.childNodes[0].textContent).join('; ')}.`;
+    q('.cd-meth').textContent = `Method: ${mode === 'rods' ? 'Percus exact functional' : q<HTMLSelectElement>('.cd-fun').selectedOptions[0].textContent + ' fundamental measure functional in planar geometry'}${o.attract ? ' with a mean-field Lennard-Jones tail (r_c = 5σ, WCA split)' : ''}; grid ${o.m} cells per diameter; Picard iteration with Anderson mixing; ρ(z) = ρ_b exp(−βV − Δ δF_ex/δρ).`;
+    report = [{ title: q('.cd-big').textContent!, text: [q('.cd-meth').textContent!], facts: facts.map((f) => [f.querySelector('dt')!.textContent!, f.querySelector('dd')!.childNodes[0].textContent!] as [string, string]), figure: c1 }, ...(extra ? [{ title: 'Second figure', figure: extra }] : [])];
+  }
+
+  q('.cd-iso').addEventListener('click', () => {
+    const e = bad(); if (e) return showErr(e);
+    q('.cd-err').hidden = true; q('.cd-big').textContent = 'Computing the isotherm...';
+    const ratios = [0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.98, 0.99, 0.995];
+    start({ type: 'sweep', o: opts(), ratios }, (d) => {
+      if (d.type === 'progress') { q('.cd-big').textContent = `Isotherm: ${d.it} of ${d.res} points...`; return; }
+      if (d.type !== 'sweepDone') return;
+      const xs = d.out.map((p: any) => p.ratio), ys = d.out.map((p: any) => p.gamma);
+      extra = chartFigure({ w: 380, h: 240, xLabel: 'pressure p / p_sat', yLabel: 'adsorption Γ (d⁻²)', legend: 'none', xMin: 0, xMax: 1, series: [{ name: 'Γ', x: xs, y: ys, mode: 'both', marker: 'circle', size: 2.5 }] }, 'Adsorption isotherm: adsorbed amount against relative pressure');
+      const c = q<HTMLCanvasElement>('.cd-fig2'); c.hidden = false; paint(c, extra);
+      rows = [['p_over_psat', 'rho_bulk', 'Gamma', 'tension'], ...d.out.map((p: any) => [p.ratio, +p.rhoB.toPrecision(6), +p.gamma.toPrecision(6), +p.tension.toPrecision(6)])];
+      q('.cd-big').textContent = `Isotherm at T* = ${sig(val('.cd-tt'), 3)}: Γ rises from ${sig(ys[0], 3)} to ${sig(ys[ys.length - 1], 3)} d⁻² as p/p_sat goes to ${xs[xs.length - 1]}`;
+      report = [{ title: q('.cd-big').textContent!, figure: extra }]; kill();
+    });
+  });
+  q('.cd-curve').addEventListener('click', () => {
+    const e = bad(); if (e) return showErr(e);
+    q('.cd-err').hidden = true; q('.cd-big').textContent = 'Finding the coexistence curve...';
+    const temps = Array.from({ length: 14 }, (_, i) => 0.6 + i * 0.05);
+    start({ type: 'curve', o: opts(), temps }, (d) => {
+      if (d.type !== 'curveDone') return;
+      const T: number[] = d.out.map((p: any) => p.T);
+      extra = chartFigure({ w: 380, h: 240, xLabel: 'density ρd³', yLabel: 'temperature T* = kT/ε', legend: 'none', series: [{ name: 'vapour', x: d.out.map((p: any) => p.rhoV), y: T, mode: 'line', width: 2 }, { name: 'liquid', x: d.out.map((p: any) => p.rhoL), y: T, mode: 'line', width: 2 }] }, 'Vapour-liquid coexistence curve');
+      const c = q<HTMLCanvasElement>('.cd-fig2'); c.hidden = false; paint(c, extra);
+      rows = [['T_star', 'rho_vapour', 'rho_liquid', 'pressure'], ...d.out.map((p: any) => [p.T, +p.rhoV.toPrecision(6), +p.rhoL.toPrecision(6), +p.P.toPrecision(6)])];
+      q('.cd-big').textContent = `Mean-field critical temperature T*c ≈ ${sig(d.tc, 3)} (r_c = 5σ)`;
+      report = [{ title: q('.cd-big').textContent!, figure: extra }]; kill();
+    });
+  });
+
+  const again = () => { clearTimeout(timer); timer = window.setTimeout(run, 250); };
+  root.querySelectorAll('input, select').forEach((el) => el.addEventListener('input', () => { if (el.classList.contains('cd-mode')) layout(); again(); }));
+  q('.cd-copy').addEventListener('click', () => { navigator.clipboard?.writeText(summary).catch(() => {}); q('.cd-copy').textContent = 'Copied'; setTimeout(() => { q('.cd-copy').textContent = 'Copy result'; }, 1200); });
+  q('.cd-csv').addEventListener('click', () => save(new Blob([csv(rows)], { type: 'text/csv' }), 'classical-dft.csv', 'text/csv'));
+  document.addEventListener('fibub:theme', () => { if (figs.length) paint(q<HTMLCanvasElement>('.cd-fig1'), figs[0]); if (extra) paint(q<HTMLCanvasElement>('.cd-fig2'), extra); });
+  wireDownloads(q('.dl'), () => ({ title: 'Classical DFT', subtitle: q('.cd-big').textContent ?? '', file: 'classical-dft', sections: report }));
+  layout(); run();
+</script>
+
+<style is:inline>
+  .cd [hidden] { display: none !important; }
+  .cd sub { font-size: .75em; }
+  .cd canvas.ax-fig { max-width: 620px; margin-inline: auto; }
+</style>
