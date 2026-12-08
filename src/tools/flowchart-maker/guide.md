@@ -12,7 +12,7 @@ order: 3256
 icon: curve
 works: offline
 updated: 2026-12-05
-related: [gantt-chart, project-scheduler, planner, org-chart-maker]
+related: [gantt-chart, project-scheduler, planner, org-chart-maker, sankey-diagram]
 sources:
   - "Layout, shapes and syntax are fibub's own. Shape meaning (rounded start and end, rectangle step, diamond decision) follows the common flowchart convention."
 flow:

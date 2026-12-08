@@ -1,0 +1,195 @@
+---
+// #T1647 Multiple alignment: progressive alignment of DNA or protein FASTA with a coloured, Clustal-style view.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax ma">
+  <div class="ax-card">
+    <h2>Your sequences</h2>
+    <label>FASTA (DNA or protein), 2 to about 50 sequences <textarea class="ma-in" rows="7" spellcheck="false" wrap="off" placeholder=">seq1&#10;MKVLAAGIVALLLAAGCSSS&#10;>seq2&#10;MKVILAAGIVALLLAGCSS"></textarea></label>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small ma-open">Open a FASTA file</button><input type="file" class="ma-file" accept=".fa,.fasta,.fas,.faa,.fna,.txt,.aln" hidden />
+      <button type="button" class="btn secondary small" data-ex="prot">Made-up protein family</button>
+      <button type="button" class="btn secondary small" data-ex="dna">Made-up DNA family</button>
+    </div>
+    <p class="ax-help">Gaps already in the file are removed first. Up to about 50 sequences of 2,000 residues work; the biggest sets take a few seconds to a minute, and the page stays usable while it works. Nothing is uploaded.</p>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Sequence type <select data-k="kind"><option value="auto">Detect</option><option value="protein">Protein (BLOSUM62)</option><option value="dna">DNA or RNA (+5 / -4)</option></select></label>
+      <label>Distances for the guide tree <select data-k="dist"><option value="kmer">Shared k-mers (fast)</option><option value="full">Full pairwise alignments (slower, better for distant sequences)</option></select></label>
+      <label>Guide tree <select data-k="tree"><option value="upgma">UPGMA</option><option value="nj">Neighbour joining</option></select></label>
+      <label>Refinement rounds <select data-k="refine"><option value="0">None</option><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option></select></label>
+      <label>Gap opening cost <input data-k="open" inputmode="decimal" value="10" /></label>
+      <label>Gap extension cost <input data-k="ext" inputmode="decimal" value="0.5" /></label>
+      <label>Gaps at the ends cost <select data-k="end"><option value="0.5" selected>Half</option><option value="1">The same</option><option value="0">Nothing</option></select></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn ma-go">Align</button><button type="button" class="btn secondary ma-stop" hidden>Stop</button></div>
+    <p class="ax-help ma-status" aria-live="polite"></p>
+    <p class="ax-err ma-err" role="alert" hidden></p>
+  </div>
+
+  <div class="ax-card ma-out">
+    <h2>Alignment</h2>
+    <p class="ax-big ma-big" aria-live="polite"></p>
+    <p class="ax-help ma-sub"></p>
+    <div class="ax-grid">
+      <label>Columns per line <select class="ma-w"><option value="40">40</option><option value="60" selected>60</option><option value="80">80</option><option value="120">120</option><option value="0">The whole alignment on one line</option></select></label>
+      <label class="ax-check"><input type="checkbox" class="ma-colour" checked /> Colour the residues (Clustal colours)</label>
+    </div>
+    <div class="ma-view" tabindex="0" role="region" aria-label="Alignment"></div>
+    <p class="ax-help">Under each block: * all identical, : strongly similar, . weakly similar (protein groups as in Clustal). The consensus is the commonest residue where it reaches half the sequences; the last row shows how conserved each column is.</p>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn small ma-copy">Copy as FASTA</button>
+      <button type="button" class="btn secondary small ma-fa">FASTA</button>
+      <button type="button" class="btn secondary small ma-cl">Clustal</button>
+      <button type="button" class="btn secondary small ma-nw">Guide tree (Newick)</button>
+      <button type="button" class="btn secondary small ma-png">Picture (PNG)</button>
+    </div>
+    <p class="ax-help ma-copied" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card ma-out">
+    <h2>Percent identity</h2>
+    <p class="ax-help">Identical residues as a share of the columns where both sequences have a residue.</p>
+    <div class="ax-scroll"><table class="ma-id"></table></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small ma-idcsv">Identity matrix (CSV)</button></div>
+  </div>
+
+  <div class="ax-card ma-out">
+    <h2>Guide tree</h2>
+    <p class="ax-help">The order in which sequences were joined, from the distances above. It is a guide for alignment, not a phylogeny: for a real tree, use the aligned sequences in the tree builder.</p>
+    <canvas class="ax-fig ma-tree" role="img"></canvas>
+  </div>
+</div>
+
+<script>
+  import * as M from '../../lib/sci/multiple-alignment';
+  import { parseNewick } from '../../lib/sci/newick';
+  import { treeFigure } from '../../lib/sci/dendrofig';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { paint, save, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.ma')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const K = (k: string) => root.querySelector<HTMLInputElement>(`[data-k="${k}"]`)!;
+  let res: { names: string[]; aligned: string[]; kind: M.Kind; newick: string; sp: number; spBefore: number; improved: number; rounds: number; notes: string[]; ms: number } | null = null;
+  let worker: Worker | null = null, treeFig: Figure | null = null, ident: number[][] = [];
+  const err = (m: string) => { q('.ma-err').textContent = m; q('.ma-err').hidden = !m; };
+  const show = (h: boolean) => root.querySelectorAll<HTMLElement>('.ma-out').forEach((x) => (x.hidden = h));
+
+  function start() {
+    err(''); q('.ma-copied').textContent = '';
+    let seqs: M.Seq[];
+    try { seqs = M.parseFasta(q<HTMLTextAreaElement>('.ma-in').value); } catch (e) { err((e as Error).message); return; }
+    if (seqs.length < 2) { err('Paste at least 2 sequences in FASTA format: a line starting with > for each name, then the sequence.'); return; }
+    if (seqs.length > 200) { err('That is over 200 sequences; this page aligns up to about 50 well. Cut the set down first.'); return; }
+    const total = seqs.reduce((s, x) => s + x.seq.length, 0), longest = Math.max(...seqs.map((x) => x.seq.length));
+    if (longest > 20000) { err('The longest sequence has over 20,000 residues; this page is for up to about 5,000.'); return; }
+    const open = num(K('open').value), ext = num(K('ext').value);
+    if (!(open >= 0) || !(ext >= 0)) { err('Gap costs must be 0 or more, for example 10 and 0.5.'); return; }
+    const kind = K('kind').value === 'auto' ? M.guessKind(seqs) : (K('kind').value as M.Kind);
+    const opts = { kind, distance: K('dist').value as 'kmer' | 'full', tree: K('tree').value as 'upgma' | 'nj', refine: Number(K('refine').value), open, ext, endFactor: Number(K('end').value) };
+    worker?.terminate();
+    worker = new Worker(new URL('../../lib/sci/multiple-alignment.worker.ts', import.meta.url), { type: 'module' });
+    q('.ma-status').textContent = `Aligning ${seqs.length} ${kind === 'dna' ? 'DNA' : 'protein'} sequences (${total.toLocaleString()} residues)…`; q('.ma-stop').hidden = false; q<HTMLButtonElement>('.ma-go').disabled = true;
+    const w = worker;
+    w.onmessage = (e) => {
+      q('.ma-stop').hidden = true; q<HTMLButtonElement>('.ma-go').disabled = false; w.terminate(); if (worker === w) worker = null;
+      if (!e.data.ok) { q('.ma-status').textContent = ''; err(e.data.message); return; }
+      res = e.data; q('.ma-status').textContent = `Done in ${(e.data.ms / 1000).toFixed(1)} s.`; render();
+    };
+    w.onerror = () => { q('.ma-stop').hidden = true; q<HTMLButtonElement>('.ma-go').disabled = false; q('.ma-status').textContent = ''; err('The alignment stopped with an error. If the set is very large, try fewer or shorter sequences.'); };
+    w.postMessage({ seqs, opts });
+  }
+
+  function render() {
+    if (!res) return;
+    const { names, aligned, kind } = res, n = names.length, L = aligned[0].length;
+    show(false);
+    ident = M.identityMatrix(aligned);
+    let sum = 0, cnt = 0; for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) { sum += ident[a][b]; cnt++; }
+    const full = M.columnIdentity(aligned).filter((v) => v === 1).length;
+    q('.ma-big').textContent = `${n} sequences, ${L.toLocaleString()} columns`;
+    q('.ma-sub').textContent = `${kind === 'dna' ? 'DNA' : 'Protein'}. Mean pairwise identity ${(sum / cnt).toFixed(1)} %, ${full} columns identical in every sequence. Weighted sum-of-pairs score ${sig(res.spBefore, 4)} after the first pass${res.rounds ? ` and ${sig(res.sp, 4)} after ${res.rounds} refinement round${res.rounds > 1 ? 's' : ''} (${res.improved} change${res.improved === 1 ? '' : 's'} kept)` : ''}. ${res.notes.join(' ')}`;
+    view(); idTable(); tree();
+  }
+
+  function view() {
+    if (!res) return;
+    const { names, aligned, kind } = res, n = names.length, L = aligned[0].length, colour = q<HTMLInputElement>('.ma-colour').checked;
+    const W = Number(q<HTMLSelectElement>('.ma-w').value) || L, cons = M.conservationLine(aligned, kind), cs = M.consensus(aligned), ci = M.columnIdentity(aligned);
+    const nm = names.map((s) => (s.length > 22 ? s.slice(0, 21) + '…' : s)), pad = Math.max(...nm.map((s) => s.length), 9);
+    const box = q('.ma-view'); box.replaceChildren();
+    const maxCells = 150000; let used = 0, shown = 0;
+    for (let s = 0; s < L; s += W) {
+      if (used > maxCells) { const p = document.createElement('p'); p.className = 'ax-help'; p.textContent = `Showing the first ${shown.toLocaleString()} columns. Download the alignment for the rest.`; box.append(p); break; }
+      const pre = document.createElement('pre'); pre.className = 'ma-blk';
+      const ruler = ' '.repeat(pad + 1) + Array.from({ length: Math.ceil(Math.min(W, L - s) / 10) }, (_, k) => String(s + k * 10 + 10).padStart(10)).join('');
+      const head = document.createElement('span'); head.className = 'ma-r'; head.textContent = ruler.slice(0, pad + 1 + Math.min(W, L - s)) + '\n'; pre.append(head);
+      for (let r = 0; r < n; r++) {
+        const lab = document.createElement('span'); lab.className = 'ma-n'; lab.textContent = nm[r].padEnd(pad) + ' '; pre.append(lab);
+        const seg = aligned[r].slice(s, s + W);
+        if (!colour) pre.append(document.createTextNode(seg)); else { let i = 0; while (i < seg.length) { const c = M.residueColour(seg[i], kind); let j = i + 1; while (j < seg.length && M.residueColour(seg[j], kind) === c) j++; if (c === 'transparent') pre.append(document.createTextNode(seg.slice(i, j))); else { const sp = document.createElement('span'); sp.style.background = c; sp.style.color = '#000'; sp.textContent = seg.slice(i, j); pre.append(sp); } i = j; } }
+        pre.append(document.createTextNode('\n'));
+      }
+      const cl = document.createElement('span'); cl.className = 'ma-c'; cl.textContent = ' '.repeat(pad + 1) + cons.slice(s, s + W) + '\n'; pre.append(cl);
+      const co = document.createElement('span'); co.className = 'ma-n'; co.textContent = 'Consensus'.padEnd(pad) + ' ' + cs.slice(s, s + W) + '\n'; pre.append(co);
+      const bars = document.createElement('span'); bars.className = 'ma-n'; bars.textContent = 'Conserved'.padEnd(pad) + ' ' + Array.from(ci.slice(s, s + W), (v) => ' ▁▂▃▄▅▆▇█'[Math.min(8, Math.round(v * 8))]).join('') + '\n'; pre.append(bars);
+      box.append(pre); used += (W) * (n + 3); shown = Math.min(L, s + W);
+    }
+  }
+
+  function idTable() {
+    if (!res) return; const t = q<HTMLTableElement>('.ma-id'); t.replaceChildren();
+    const n = res.names.length, h = t.createTHead().insertRow(); h.append(document.createElement('th'));
+    res.names.forEach((s, i) => { const th = document.createElement('th'); th.textContent = n > 12 ? String(i + 1) : s.slice(0, 12); th.title = s; h.append(th); });
+    const b = t.createTBody();
+    for (let i = 0; i < n; i++) { const tr = b.insertRow(); const th = document.createElement('th'); th.scope = 'row'; th.textContent = `${i + 1}. ${res.names[i].slice(0, 24)}`; tr.append(th); for (let j = 0; j < n; j++) { const td = tr.insertCell(); td.textContent = ident[i][j].toFixed(0); td.style.textAlign = 'right'; td.style.background = `rgba(31, 95, 174, ${(ident[i][j] / 100) * 0.35})`; } }
+  }
+
+  function tree() {
+    if (!res) return;
+    try { const t = parseNewick(res.newick); treeFig = treeFigure(t, 'Guide tree used for the alignment', { width: 640, lengths: true }); paint(q<HTMLCanvasElement>('.ma-tree'), treeFig); } catch { treeFig = null; }
+  }
+
+  function png() {
+    if (!res) return;
+    const { names, aligned, kind } = res, n = names.length, L = Math.min(aligned[0].length, 3000), cw = 9, ch = 14, pad = Math.min(24, Math.max(...names.map((s) => s.length))) * 7.5 + 12;
+    const cv = document.createElement('canvas'); cv.width = Math.round(pad + L * cw + 10); cv.height = (n + 2) * ch + 10; const x = cv.getContext('2d')!;
+    x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.font = '11px ui-monospace, Menlo, Consolas, monospace'; x.textBaseline = 'middle';
+    aligned.forEach((s, r) => { x.fillStyle = '#000'; x.fillText(names[r].slice(0, 24), 4, 7 + r * ch + 5); for (let c = 0; c < L; c++) { const g = M.residueColour(s[c], kind); if (g !== 'transparent') { x.fillStyle = g; x.fillRect(pad + c * cw, r * ch + 5, cw, ch); } if (s[c] !== '-') { x.fillStyle = '#000'; x.fillText(s[c], pad + c * cw + 1, 7 + r * ch + 5); } } });
+    x.fillStyle = '#000'; x.fillText(M.conservationLine(aligned, kind).slice(0, L).split('').join(''), pad, 7 + n * ch + 5);
+    const cons = M.conservationLine(aligned, kind); for (let c = 0; c < L; c++) x.fillText(cons[c], pad + c * cw + 1, 7 + n * ch + 5);
+    cv.toBlob((b) => { if (b) save(b, 'alignment.png', 'image/png'); }, 'image/png');
+  }
+
+  const EX: Record<string, () => string> = {
+    prot: () => M.toFasta(...(() => { const f = M.simulateFamily(10, 120, { seed: 3, sub: 0.07, indel: 0.012 }); return [f.seqs.map((s) => s.name), f.seqs.map((s) => s.seq)] as [string[], string[]]; })(), 70).replace(/\n(?!>)/g, '\n'),
+    dna: () => { const f = M.simulateFamily(8, 300, { seed: 11, sub: 0.05, indel: 0.01, kind: 'dna' }); return M.toFasta(f.seqs.map((s) => 'dna' + s.name.slice(3)), f.seqs.map((s) => s.seq), 70); },
+  };
+  root.querySelectorAll<HTMLButtonElement>('[data-ex]').forEach((b) => b.addEventListener('click', () => { q<HTMLTextAreaElement>('.ma-in').value = EX[b.dataset.ex!](); K('kind').value = 'auto'; start(); }));
+  q('.ma-go').addEventListener('click', start);
+  q('.ma-stop').addEventListener('click', () => { worker?.terminate(); worker = null; q('.ma-stop').hidden = true; q<HTMLButtonElement>('.ma-go').disabled = false; q('.ma-status').textContent = 'Stopped.'; });
+  q('.ma-open').addEventListener('click', () => q<HTMLInputElement>('.ma-file').click());
+  q<HTMLInputElement>('.ma-file').addEventListener('change', async (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return; if (f.size > 20e6) { err('That file is over 20 MB.'); return; } q<HTMLTextAreaElement>('.ma-in').value = await f.text(); (e.target as HTMLInputElement).value = ''; start(); });
+  q('.ma-w').addEventListener('change', view); q('.ma-colour').addEventListener('change', view);
+  const fasta = () => (res ? M.toFasta(res.names, res.aligned) : '');
+  q('.ma-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(fasta()); q('.ma-copied').textContent = 'Copied.'; } catch { q('.ma-copied').textContent = 'Copying is blocked here; use the FASTA download.'; } });
+  const dl = (name: string, text: string) => save(new Blob([text], { type: 'text/plain' }), name, 'text/plain');
+  q('.ma-fa').addEventListener('click', () => res && dl('alignment.fasta', fasta()));
+  q('.ma-cl').addEventListener('click', () => res && dl('alignment.aln', M.toClustal(res.names, res.aligned, res.kind)));
+  q('.ma-nw').addEventListener('click', () => res && dl('guide-tree.nwk', res.newick + '\n'));
+  q('.ma-png').addEventListener('click', png);
+  q('.ma-idcsv').addEventListener('click', () => res && save(new Blob([csv([['', ...res.names], ...ident.map((r, i) => [res!.names[i], ...r.map((v) => v.toFixed(2))])])], { type: 'text/csv' }), 'percent-identity.csv', 'text/csv'));
+  document.addEventListener('fibub:theme', () => { if (treeFig) paint(q<HTMLCanvasElement>('.ma-tree'), treeFig); });
+  show(true);
+  q<HTMLButtonElement>('[data-ex="prot"]').click();
+</script>
+
+<style is:inline>
+  .ma textarea { width: 100%; font-family: ui-monospace, monospace; font-size: 13px; }
+  .ma .ma-view { overflow-x: auto; max-height: 70vh; overflow-y: auto; border: 1px solid var(--line, #ccc); padding: 6px; background: #fff; color: #000; }
+  .ma .ma-blk { margin: 0 0 14px; font: 12px/1.35 ui-monospace, Menlo, Consolas, monospace; white-space: pre; }
+  .ma .ma-r, .ma .ma-c { color: #555; }
+  .ma .ma-n { color: #222; }
+  .ma .ma-fig, .ma .ma-tree { width: 100%; height: auto; display: block; }
+  .ma .ma-id td, .ma .ma-id th { white-space: nowrap; font-size: 12px; }
+</style>

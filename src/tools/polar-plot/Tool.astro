@@ -1,0 +1,229 @@
+---
+// #T1643 Polar plot: angle and radius series, and wind roses. Maths and drawing in src/lib/sci/polar-plot.ts.
+import '../../styles/astro.css';
+import DataFile from '../../components/DataFile.astro';
+import exLine from './example-line.txt?raw';
+import exRose from './example-rose.txt?raw';
+---
+<div class="ax pp" data-line={exLine.trim()} data-rose={exRose.trim()}>
+  <div class="ax-card">
+    <h2>What do you want to draw?</h2>
+    <div class="ax-seg pp-mode" role="group" aria-label="Kind of plot">
+      <button type="button" data-m="line" aria-pressed="true">Angle and radius</button><button type="button" data-m="rose" aria-pressed="false">Wind rose</button>
+    </div>
+    <p class="ax-help pp-what"></p>
+    <label style="margin-top:10px"><span class="pp-lab"></span>
+      <textarea class="pp-in" rows="8" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".pp-in" maxCols={13} maxRows={50000} />
+    <p class="ax-err pp-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Axes</h2>
+    <div class="ax-grid">
+      <label>Angles are in <select class="pp-unit"><option value="deg">Degrees</option><option value="rad">Radians</option></select></label>
+      <label>Zero is at <select class="pp-zero"><option value="north">North (top)</option><option value="east">East (right)</option></select></label>
+      <label>Angles run <select class="pp-dir"><option value="cw">Clockwise</option><option value="ccw">Counter-clockwise</option></select></label>
+      <label>Angle lines every <select class="pp-step"><option value="15">15°</option><option value="30" selected>30°</option><option value="45">45°</option><option value="90">90°</option></select></label>
+    </div>
+    <div class="ax-grid pp-lineopts" style="margin-top:10px">
+      <label>Radius scale <select class="pp-scale"><option value="linear">Linear</option><option value="dbamp">dB from amplitude (20 log10)</option><option value="dbpow">dB from power (10 log10)</option><option value="db">Values are already in dB</option></select></label>
+      <label class="pp-floorw">dB floor <input class="pp-floor" inputmode="decimal" value="-30" /></label>
+      <label>Radius maximum (blank = automatic) <input class="pp-rmax" inputmode="decimal" /></label>
+      <label>Draw <select class="pp-draw"><option value="line">Lines</option><option value="points">Points</option><option value="both">Lines and points</option></select></label>
+    </div>
+    <div class="ax-grid pp-roseopts" style="margin-top:10px" hidden>
+      <label>Direction bins <select class="pp-bins"><option value="8">8</option><option value="16" selected>16</option><option value="36">36</option></select></label>
+      <label>Speed classes start at <input class="pp-edges" value="0, 2, 4, 6, 8" /></label>
+      <label>Speed unit <input class="pp-sunit" value="m/s" /></label>
+      <label>Radial axis shows <select class="pp-pct"><option value="1">Percent of records</option><option value="0">Number of records</option></select></label>
+    </div>
+    <p class="ax-row" style="margin-top:10px">
+      <label class="ax-check pp-closew"><input type="checkbox" class="pp-close" /> Join the last point to the first</label>
+      <label class="ax-check"><input type="checkbox" class="pp-comp" /> Compass letters (N, NE, E...)</label>
+      <label class="ax-check pp-legw"><input type="checkbox" class="pp-leg" checked /> Show legend</label>
+    </p>
+    <div class="ax-grid" style="margin-top:6px">
+      <label>Size <select class="pp-size"></select></label>
+      <label>Text size (pt) <input class="pp-font" inputmode="decimal" value="12" /></label>
+      <label>Title (optional) <input class="pp-title" /></label>
+      <label>Radius label (optional) <input class="pp-rlab" /></label>
+    </div>
+    <p class="ax-help pp-help"></p>
+  </div>
+
+  <div class="ax-card pp-out" hidden>
+    <h2>Plot</h2>
+    <p class="ax-help pp-summary" style="margin-top:0"></p>
+    <canvas class="ax-fig pp-fig"></canvas>
+    <p class="ax-help pp-note"></p>
+    <div class="ax-row" style="margin-top:12px">
+      <button type="button" class="btn secondary small" data-f="svg">SVG</button>
+      <button type="button" class="btn secondary small" data-f="pdf">PDF</button>
+      <label class="ax-check" style="gap:6px">PNG
+        <select class="pp-dpi" aria-label="PNG resolution"><option value="150">150 dpi</option><option value="300" selected>300 dpi</option><option value="600">600 dpi</option></select></label>
+      <button type="button" class="btn secondary small" data-f="png">Download PNG</button>
+      <button type="button" class="btn secondary small pp-csv" hidden>Bin counts as CSV</button>
+    </div>
+    <div class="pp-tabw" hidden>
+      <h3 style="font-size:15px;margin:18px 0 6px">Counts per direction bin</h3>
+      <div class="ax-scroll"><table class="pp-tab"></table></div>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .pp .btn.small { min-height: 44px; }
+  .pp .pp-tab td, .pp .pp-tab th { white-space: nowrap; }
+  .pp .pp-dpi { width: auto; }
+  .pp .ax-seg button { min-height: 40px; }
+</style>
+
+<script>
+  import { parseTable, num, csv as toCsv } from '../../lib/sci/num';
+  import { roseBins, parseEdges, drawPolar, drawRose, speedClassNames, compassLabel, type PolarStyle, type PolarSeries, type Rose } from '../../lib/sci/polar-plot';
+  import { svgPainter, canvasPainter, painterPdf, pngWithDpi, OKABE_ITO, type Painter } from '../../lib/sci/plot';
+  import { paint, save, pagePalette, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.pp')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const sel = (c: string) => q<HTMLSelectElement>(c), inp = (c: string) => q<HTMLInputElement>(c);
+  const FAMILY = 'Helvetica, Arial, sans-serif';
+  const SIZES = [
+    { id: 'square', name: 'Square, 6 in', w: 432, h: 432, font: 12 },
+    { id: 'single', name: 'Journal, one column (85 mm)', w: 241, h: 250, font: 7.5 },
+    { id: 'onehalf', name: 'Journal, 1.5 columns (114 mm)', w: 323, h: 330, font: 8 },
+    { id: 'double', name: 'Journal, two columns (180 mm)', w: 510, h: 440, font: 9 },
+    { id: 'slide', name: 'Slide 16:9', w: 960, h: 540, font: 16 },
+  ];
+  for (const s of SIZES) sel('.pp-size').add(new Option(s.name, s.id));
+  let mode: 'line' | 'rose' = 'line', lastSize = '', lastText = '', ready = false;
+  let draw: ((P: Painter, ink: string, muted: string, grid: string, bg: string, colors: string[], dark: boolean) => void) | null = null;
+  let fig: Figure | null = null, w = 0, h = 0, roseNow: Rose | null = null, roseCsv = '';
+  const size = () => SIZES.find((s) => s.id === sel('.pp-size').value)!;
+  const WHAT = {
+    line: 'Paste an angle column, then one radius column per series (antenna patterns, directional data, anything that depends on a direction). The sample is a made-up cardioid and figure-eight pattern.',
+    rose: 'Paste a direction column and, optionally, a speed column. Directions are counted in bins centred on north and stacked by speed class. The sample is 160 made-up wind records, mostly from the south-west.',
+  };
+  const LABEL = { line: 'Angle in the first column, radius in the others, with a header row.', rose: 'Direction in the first column, speed (optional) in the second, with a header row.' };
+
+  function setMode(m: 'line' | 'rose', initial = false) {
+    const wasExample = initial || q<HTMLTextAreaElement>('.pp-in').value.trim() === lastText;
+    mode = m;
+    root.querySelectorAll<HTMLElement>('.pp-mode button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    q('.pp-what').textContent = WHAT[m]; q('.pp-lab').textContent = LABEL[m];
+    q('.pp-lineopts').hidden = m !== 'line'; q('.pp-roseopts').hidden = m !== 'rose'; q('.pp-closew').hidden = m !== 'line'; q('.pp-legw').hidden = m !== 'line';
+    if (wasExample) { lastText = root.dataset[m]!; q<HTMLTextAreaElement>('.pp-in').value = lastText; }
+    if (m === 'rose') { sel('.pp-zero').value = 'north'; sel('.pp-dir').value = 'cw'; sel('.pp-unit').value = 'deg'; inp('.pp-comp').checked = true; sel('.pp-step').value = '45'; }
+    else if (initial || wasExample) { inp('.pp-comp').checked = false; sel('.pp-step').value = '30'; sel('.pp-scale').value = 'dbamp'; }
+    q('.pp-floorw').hidden = m !== 'line' || sel('.pp-scale').value === 'linear';
+    run();
+  }
+
+  function parse(): { series: PolarSeries[]; table: string[][]; head: string[] } {
+    const t = parseTable(q<HTMLTextAreaElement>('.pp-in').value);
+    if (t.length < 2) throw new Error('Paste a table with a header row and some rows, or open a CSV or Excel file.');
+    const numHead = t[0].every((c) => Number.isFinite(num(c)));
+    const head = numHead ? t[0].map((_, i) => (i ? `Series ${i}` : 'Angle')) : t[0], body = numHead ? t : t.slice(1);
+    return { series: [], table: body, head };
+  }
+
+  function run() {
+    const err = q('.pp-err'); err.hidden = true;
+    try {
+      const { table, head } = parse();
+      if (size().id !== lastSize) { lastSize = size().id; inp('.pp-font').value = String(size().font); }
+      const font0 = Number(inp('.pp-font').value.replace(',', '.')), font = Number.isFinite(font0) && font0 >= 4 && font0 <= 60 ? font0 : size().font;
+      w = size().w; h = size().h;
+      const conv = { unit: sel('.pp-unit').value as 'deg' | 'rad', zero: sel('.pp-zero').value as 'north' | 'east', dir: sel('.pp-dir').value as 'cw' | 'ccw' };
+      const base = { w, h, font, title: inp('.pp-title').value.trim() || undefined, conv, spokeStep: Number(sel('.pp-step').value), compass: inp('.pp-comp').checked && conv.unit === 'deg' && conv.zero === 'north' && conv.dir === 'cw', rLabel: inp('.pp-rlab').value.trim() || undefined };
+      let summary = '', note = '';
+      roseNow = null; q('.pp-tabw').hidden = true; q('.pp-csv').hidden = true;
+      if (mode === 'line') {
+        if (head.length < 2) throw new Error('Need at least two columns: angles, then one radius column per series.');
+        const series: PolarSeries[] = head.slice(1).map((nm, k) => ({ name: nm || `Series ${k + 1}`, angles: table.map((r) => num(r[0])), r: table.map((r) => num(r[k + 1])) }));
+        if (!series.some((s) => s.angles.some(Number.isFinite))) throw new Error('The first column should hold angles as numbers.');
+        const rmax = inp('.pp-rmax').value.trim() === '' ? undefined : num(inp('.pp-rmax').value);
+        if (rmax !== undefined && !Number.isFinite(rmax)) throw new Error('The radius maximum should be a number, or left blank.');
+        const fl = num(inp('.pp-floor').value);
+        const scale = sel('.pp-scale').value as PolarStyle['scale'];
+        if (scale !== 'linear' && !Number.isFinite(fl)) throw new Error('The dB floor should be a number such as -30.');
+        q('.pp-floorw').hidden = scale === 'linear';
+        const st = { ...base, scale, floor: Number.isFinite(fl) ? fl : -30, rMax: rmax, mode: sel('.pp-draw').value as PolarStyle['mode'], close: inp('.pp-close').checked, legend: inp('.pp-leg').checked };
+        let skipped = 0;
+        draw = (P, ink, muted, grid, bg, colors) => { const ax = drawPolar(P, series, { ...st, ink, muted, grid, bg, colors }); skipped = ax.skipped; };
+        draw(svgPainter(w, h), '#000', '#555', '#ddd', '#fff', OKABE_ITO);
+        summary = `${series.length} series, ${table.length} points each.`;
+        note = (skipped ? `${skipped} negative radii were skipped (a linear or amplitude radius cannot be negative). ` : '') + (scale === 'linear' ? 'Radius is drawn from 0.' : `Radius in dB, peak at 0 dB, from ${st.floor} dB at the centre.`) + (scale === 'db' ? ' Values are already in dB; the highest is shifted to 0 dB.' : '');
+      } else {
+        const dirs = table.map((r) => num(r[0])), hasSp = head.length > 1 && table.some((r) => Number.isFinite(num(r[1])));
+        const speeds = hasSp ? table.map((r) => num(r[1])) : undefined;
+        const edges = hasSp ? parseEdges(inp('.pp-edges').value) : undefined;
+        const unit = inp('.pp-sunit').value.trim();
+        const rose = roseBins(dirs, speeds, Number(sel('.pp-bins').value), edges, conv.unit);
+        if (!rose.n) throw new Error('No records to draw: the directions are not numbers, or every speed is below the first class edge.');
+        roseNow = rose;
+        const names = hasSp ? speedClassNames(rose.edges, unit) : ['All records'];
+        const st = { ...base, scale: 'linear' as const, mode: 'line' as const, close: false, legend: true, colors: OKABE_ITO, ink: '#000', muted: '#555', grid: '#ddd', bg: '#fff', percent: sel('.pp-pct').value === '1', classNames: names, dark: false };
+        draw = (P, ink, muted, grid, bg, colors, dark) => { drawRose(P, rose, { ...st, ink, muted, grid, bg, colors, dark }); };
+        summary = `${rose.n} records in ${rose.nBins} direction bins${hasSp ? ` and ${names.length} speed classes` : ''}.`;
+        note = [rose.calm ? `${rose.calm} record${rose.calm === 1 ? ' is' : 's are'} below the first speed class and not drawn.` : '', rose.invalid ? `${rose.invalid} row${rose.invalid === 1 ? ' has' : 's have'} a blank or non-numeric value and ${rose.invalid === 1 ? 'was' : 'were'} skipped.` : '', 'Bars are centred on the direction the wind comes from, as in a standard wind rose: the radial axis is ' + (st.percent ? 'the percent of all records' : 'the number of records') + ' in each bin.'].filter(Boolean).join(' ');
+        // Table
+        const tab = q<HTMLTableElement>('.pp-tab'); tab.innerHTML = '';
+        const hr = tab.createTHead().insertRow();
+        ['Bin centre', 'Range', ...names, 'Total', '%'].forEach((t, i) => { const th = document.createElement('th'); th.textContent = t; if (i > 1) th.className = 'r'; hr.append(th); });
+        const tb = tab.createTBody(); const csvRows: (string | number)[][] = [['bin_centre_deg', 'from_deg', 'to_deg', ...names, 'total', 'percent']];
+        rose.counts.forEach((row, b) => {
+          const c = rose.centres[b], lo = ((c - rose.width / 2) % 360 + 360) % 360, hi = (c + rose.width / 2) % 360, pct = (100 * rose.totals[b]) / rose.n;
+          const cells = [`${+c.toFixed(2)}°${rose.nBins <= 16 && Math.abs(c % 22.5) < 1e-9 ? ' ' + compassLabel(c) : ''}`, `${+lo.toFixed(2)}° to ${+hi.toFixed(2)}°`, ...row.map(String), String(rose.totals[b]), pct.toFixed(2)];
+          const tr = tb.insertRow(); cells.forEach((t, i) => { const td = tr.insertCell(); td.textContent = t; if (i > 1) td.className = 'r'; });
+          csvRows.push([c, lo, hi, ...row, rose.totals[b], +pct.toFixed(4)]);
+        });
+        roseCsv = toCsv(csvRows); q('.pp-tabw').hidden = false; q('.pp-csv').hidden = false;
+      }
+      const zoom = Math.max(1, 720 / w);
+      fig = { w: Math.round(w * zoom), h: Math.round(h * zoom), alt: mode === 'line' ? 'Polar plot' : 'Wind rose',
+        draw(ctx, _W, _H, pal) { ctx.save(); ctx.scale(zoom, zoom); const dark = pal.bg !== '#ffffff'; draw!(canvasPainter(ctx, FAMILY), pal.ink, pal.muted, pal.grid, pal.bg, dark ? ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00'] : OKABE_ITO, dark); ctx.restore(); } };
+      q('.pp-out').hidden = false;
+      paint(q<HTMLCanvasElement>('.pp-fig'), fig);
+      q('.pp-summary').textContent = summary;
+      q('.pp-note').textContent = `${size().name}, ${font} pt text. ${note}`.trim();
+      q('.pp-help').textContent = mode === 'line' ? 'Radius scale: with dB from amplitude, r = 0.5 of the peak is −6.02 dB. Values below the floor are drawn at the centre.' : '';
+    } catch (e) {
+      q('.pp-out').hidden = true; fig = null; err.textContent = (e as Error).message; err.hidden = false;
+    }
+  }
+
+  async function download(f: string) {
+    if (!draw) return;
+    const d = draw, name = mode === 'rose' ? 'wind-rose' : 'polar-plot';
+    if (f === 'svg') {
+      const P = svgPainter(w, h, FAMILY); d(P, '#000000', '#555555', '#dddddd', '#ffffff', OKABE_ITO, false);
+      save(new Blob([P.toString().replace(`width="${w}" height="${h}"`, `width="${w}pt" height="${h}pt"`)], { type: 'image/svg+xml' }), `${name}.svg`, 'image/svg+xml');
+    } else if (f === 'pdf') {
+      const { bytes, lost } = await painterPdf(w, h, (P) => d(P, '#000000', '#555555', '#dddddd', '#ffffff', OKABE_ITO, false));
+      save(bytes, `${name}.pdf`, 'application/pdf');
+      q('.pp-note').textContent = lost.length ? `The PDF font has no ${lost.join(' ')}, so they were replaced. The SVG keeps every character.` : 'PDF saved. SVG and PDF are vector: sharp at any size.';
+    } else if (f === 'png') {
+      const dpi = Number(sel('.pp-dpi').value), k = dpi / 72, W = Math.round(w * k), H = Math.round(h * k);
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const ctx = cv.getContext('2d')!; ctx.setTransform(W / w, 0, 0, H / h, 0, 0);
+      d(canvasPainter(ctx, FAMILY), '#000000', '#555555', '#dddddd', '#ffffff', OKABE_ITO, false);
+      const blob = await new Promise<Blob | null>((r) => cv.toBlob(r, 'image/png'));
+      if (!blob) { q('.pp-note').textContent = 'This browser could not make an image that large. Try 150 dpi or the SVG.'; return; }
+      save(pngWithDpi(new Uint8Array(await blob.arrayBuffer()), dpi), `${name}-${dpi}dpi.png`, 'image/png');
+    }
+  }
+
+  let timer = 0;
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 250); };
+  root.querySelectorAll('textarea, input:not([type=checkbox])').forEach((el) => el.addEventListener('input', later));
+  root.querySelectorAll('select:not(.pp-dpi):not(.pp-size), input[type=checkbox]').forEach((el) => el.addEventListener('change', run));
+  sel('.pp-size').addEventListener('change', run);
+  root.querySelectorAll<HTMLElement>('.pp-mode button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m as 'line' | 'rose')));
+  document.addEventListener('fibub:theme', () => fig && paint(q<HTMLCanvasElement>('.pp-fig'), fig, pagePalette()));
+  root.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-f]'); if (b) download(b.dataset.f!); });
+  q('.pp-csv').addEventListener('click', () => save(new Blob([roseCsv], { type: 'text/csv' }), 'wind-rose-bins.csv', 'text/csv'));
+  void ready;
+  setMode('line', true);
+</script>

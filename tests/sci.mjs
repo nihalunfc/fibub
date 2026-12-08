@@ -4106,5 +4106,21 @@ ORIGIN
   check('atlas: tool addresses follow /science/<id>/', EA.toolUrl('surface-plotter') === '/science/surface-plotter/' && typed.every(([e]) => { const r = C(e); return !r.tool || r.tool.name; }));
 }
 
+// ---- Reagent inventory: CAS check digits, pictograms, storage clashes (chemical inventory upgrade) ----
+{
+  const G = await import('../src/lib/sci/reagent-inventory-ghs.ts');
+  const RG = await import('../src/lib/sci/reagents.ts');
+  check('cas: water 7732-18-5 valid', G.casCheck('7732-18-5').kind === 'ok');
+  check('cas: ethanol 64-17-5 and formaldehyde 50-00-0 valid', G.casCheck('64-17-5').kind === 'ok' && G.casCheck('50-00-0').kind === 'ok');
+  check('cas: 7732-18-6 wrong, should end in 5', G.casCheck('7732-18-6').kind === 'bad' && G.casCheck('7732-18-6').expected === 5);
+  check('cas: catalogue number and blank are not CAS', G.casCheck('T1503').kind === 'not-cas' && G.casCheck('').kind === 'none');
+  check('ghs: codes read from codes, numbers and names', G.parseGhs('GHS02; ghs 7').join() === 'GHS02,GHS07' && G.parseGhs('02, 05').join() === 'GHS02,GHS05' && G.parseGhs('Flame, Skull and crossbones').join() === 'GHS02,GHS06');
+  check('ghs: nine pictograms with a drawing each', G.PICTOGRAMS.length === 9 && G.PICTOGRAMS.every((p) => p.shapes.length > 0));
+  check('ghs: oxidiser and flammable in one place is flagged, in two places is not', G.clashes([{ name: 'A', location: 'Cab 1', ghs: ['GHS03'] }, { name: 'B', location: 'cab 1', ghs: ['GHS02'] }]).length === 1 && G.clashes([{ name: 'A', location: 'Cab 1', ghs: ['GHS03'] }, { name: 'B', location: 'Cab 2', ghs: ['GHS02'] }]).length === 0);
+  const imp = RG.fromTable([['Name', 'CAS', 'Formula', 'Container', 'GHS'], ['Acetone', '67-64-1', 'C3H6O', 'Can 4 L', 'GHS02, GHS07']]);
+  check('reagents: import reads formula, container and pictograms', imp.items[0].formula === 'C3H6O' && imp.items[0].container === 'Can 4 L' && imp.items[0].ghs.join() === 'GHS02,GHS07' && RG.toTable(imp.items)[1].slice(-3).join('|') === 'C3H6O|Can 4 L|GHS02; GHS07');
+  check('reagents: JSON backup keeps pictograms', RG.fromJson(RG.toJson(imp.items))[0].ghs.join() === 'GHS02,GHS07');
+}
+
 console.log(`sci: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
