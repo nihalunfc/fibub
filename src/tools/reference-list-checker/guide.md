@@ -12,7 +12,7 @@ order: 3271
 icon: check
 works: offline
 updated: 2026-12-06
-related: [citation-generator, word-counter, essay-outline-maker]
+related: [citation-generator, word-counter, essay-outline-maker, journal-abbreviations]
 sources:
   - "The rules are fibub's own plain-language reading of the usual APA 7 and MLA 9 conventions. They were written for this tool, not copied from either manual, and were not re-checked against the official pages in this build. Always check the official source: apastyle.apa.org and style.mla.org, and your teacher's or journal's own instructions."
 flow:
