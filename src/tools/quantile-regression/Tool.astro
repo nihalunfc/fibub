@@ -153,7 +153,7 @@ import DataFile from '../../components/DataFile.astro';
       // x-axis choices for the lines plot
       const px = sel('.qr-px'), cur = px.value, numNames = xs.filter((c) => table!.numeric[h.indexOf(c)]);
       px.replaceChildren(...numNames.map((c) => new Option(c, c, false, c === cur)));
-      const pc = sel('.qr-pc'), curc = pc.value; pc.replaceChildren(...D.names.map((c) => new Option(c, c, false, c === curc)));
+      const pc = sel('.qr-pc'), curc = pc.value; pc.replaceChildren(...D.names.map((c) => new Option(c, c, false, c === (curc || D.names[1]))));
       (st as any).dropped = dropped;
     } catch (e) { showError((e as Error).message); }
   }

@@ -12,7 +12,7 @@ order: 4004
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [raincloud-plot, forest-plot, plot-maker, survival-analysis, descriptive-stats]
+related: [raincloud-plot, forest-plot, plot-maker, survival-analysis, descriptive-stats, competing-risks]
 sources:
   - "Kaplan EL, Meier P (1958) Nonparametric estimation from incomplete observations. J. Am. Stat. Assoc. 53:457. Confidence limits use Greenwood's variance on the log-log scale (the default of most survival packages). The log-rank test is Mantel (1966) / Peto and Peto (1972)."
   - "Error bars: SD, SEM or the 95% interval from Student's t. Checked against numpy and scipy (tests/research2/broken-axis-plot.mjs). Chart drawing is fibub's own."
