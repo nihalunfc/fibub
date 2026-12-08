@@ -12,7 +12,7 @@ order: 18
 icon: orbit
 works: offline
 updated: 2026-11-09
-related: [restriction-digest, sequence-tools, primer-checker, ligation-calculator, gel-band-sizer]
+related: [restriction-digest, sequence-tools, primer-checker, ligation-calculator, gel-band-sizer, cloning-designer]
 sources:
   - "GenBank reader and writer written by fibub from the public GenBank flat file layout. Feature positions, strands, joined pieces and qualifiers are checked in the tests against Biopython 1.88 SeqIO."
   - "Recognition sites of the 12 built-in enzymes are textbook facts, shared with the restriction digest simulator. No enzyme database or supplier catalogue is copied."

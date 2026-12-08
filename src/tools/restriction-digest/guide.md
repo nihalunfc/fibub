@@ -12,7 +12,7 @@ order: 16
 icon: scissors
 works: offline
 updated: 2026-11-09
-related: [sequence-tools, ligation-calculator, primer-checker, nucleic-acid-concentration]
+related: [sequence-tools, ligation-calculator, primer-checker, nucleic-acid-concentration, cloning-designer]
 sources:
   - "Recognition sites of the 12 built-in enzymes (EcoRI, BamHI, HindIII, XhoI, SalI, XbaI, PstI, KpnI, SmaI, EcoRV, NcoI, NotI) are textbook facts. No enzyme database or supplier catalogue is copied; other enzymes are typed in by the user."
   - "Site search on both strands with IUPAC letters, cut positions, fragments for linear and circular DNA, and the log-linear gel model written by fibub. Cut positions checked in the tests against Biopython 1.88 Restriction."
