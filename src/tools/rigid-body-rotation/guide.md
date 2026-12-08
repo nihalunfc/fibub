@@ -6,7 +6,7 @@ code: T1686
 section: applied-mathematics
 title: "Spinning bodies: Euler's equations, the tennis racket flip and free precession (free)"
 summary: "Spin a rigid body with moments of inertia you type, in no outside torque. See stable spin about the smallest and largest axis, the Dzhanibekov flip about the middle one, polhodes on the momentum sphere, and the conserved energy and angular momentum."
-seoTitle: "Spinning bodies: Euler's equations and the tennis racket flip"
+seoTitle: "Euler's equations and the tennis racket flip, simulated"
 status: live
 ads: false
 order: 3986
