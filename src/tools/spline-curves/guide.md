@@ -12,7 +12,7 @@ order: 3443
 icon: curve
 works: offline
 updated: 2026-12-07
-related: [function-grapher, numerical-methods, ode-solver, series-lab, special-functions, equation-atlas, numerical-integrators, calculus-of-variations]
+related: [function-grapher, numerical-methods, ode-solver, series-lab, special-functions, equation-atlas, numerical-integrators, calculus-of-variations, mechanism-linkages]
 sources:
   - "de Boor, A Practical Guide to Splines (Springer, 1978); Piegl and Tiller, The NURBS Book (2nd ed., Springer, 1997): Cox–de Boor recursion, the 9-point rational quadratic circle, knot multiplicity and continuity."
   - "Barry and Goldman (1988) and Yuksel, Schaefer and Keyser (2011), Parameterization and applications of Catmull–Rom curves: uniform, centripetal and chordal Catmull–Rom splines."

@@ -12,7 +12,7 @@ order: 740
 icon: target
 works: offline
 updated: 2026-11-09
-related: [reliability-analysis, uncertainty-calculator, sql-playground, supply-demand, lp-solver, power-indices, voting-systems]
+related: [reliability-analysis, uncertainty-calculator, sql-playground, supply-demand, lp-solver, power-indices, voting-systems, replicator-dynamics]
 sources:
   - "Methods: Nash (1950) equilibrium; support and vertex enumeration as in Nisan, Roughgarden, Tardos and Vazirani (eds.), Algorithmic Game Theory (2007), chapter 3; von Neumann's minimax theorem solved as a linear programme. Classic textbook games (prisoner's dilemma, battle of the sexes, chicken, stag hunt, matching pennies, rock-paper-scissors) are common knowledge; no tables copied."
   - "Written by fibub. Checked in the tests against nashpy 0.0.43 (vertex enumeration) on textbook and random games up to 6 × 6, including degenerate ones, and against SciPy linprog for zero-sum values."
