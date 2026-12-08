@@ -41,11 +41,11 @@ const errs = [2, 3, 4, 5, 6].map((k) => Math.abs(P.evalPade(P.pade(P.stieltjesCo
 const sp = P.poles(s6); assert.ok(sp.every((z) => z[0] < 0 && Math.abs(z[1]) < 1e-8)); // Stieltjes: poles on the negative real axis only
 ok('Stieltjes series sum (-1)^k k! x^k diverges, yet [n/n] converge to 0.5963473623 (error falls with n, 6/6 within 1e-3); all poles are on the negative real axis');
 // 9 broken: coefficients with small noise; numbers lose all digits at high order; matchError reports it
-const bigc = P.stieltjesCoeffs(18); assert.ok(P.matchError(P.pade(bigc, 9, 9), bigc) > 1e-6); assert.ok(P.matchError(P.pade(P.stieltjesCoeffs(8), 4, 4), P.stieltjesCoeffs(8)) < 1e-12);
-const noisy = P.pade(P.addNoise(P.taylor('exp(x)', 24), 1e-8), 12, 12), clean = P.pade(P.taylor('exp(x)', 24), 12, 12);
-assert.ok(P.doublets(noisy, 0.05) >= 1); assert.equal(P.doublets(P.pade(P.taylor('exp(x)', 12), 6, 6), 0.05), 0);
+const bigc = P.stieltjesCoeffs(18); assert.ok(P.pade(bigc, 9, 9).minPivot < 1e-5); assert.ok(P.pade(P.stieltjesCoeffs(8), 4, 4).minPivot > 1e-3); const lc = P.taylor('ln(1+x)', 32); assert.ok(P.pade(lc, 16, 16).minPivot < 1e-9); assert.ok(Math.abs(P.evalPade(P.pade(lc, 16, 16), 3) - Math.log(4)) > Math.abs(P.evalPade(P.pade(P.taylor('ln(1+x)', 24), 12, 12), 3) - Math.log(4))); assert.ok(P.matchError(P.pade(bigc, 9, 9), bigc) < 1e-10);
+const noisy = P.pade(P.addNoise(P.taylor('exp(x)', 24), 1e-6), 12, 12), clean = P.pade(P.taylor('exp(x)', 24), 12, 12);
+assert.ok(P.doublets(noisy, 0.01) >= 1); assert.equal(P.doublets(P.pade(P.taylor('exp(x)', 12), 6, 6), 0.01), 0); assert.equal(clean.Mused, 12); assert.equal(P.doublets(clean, 0.01), 0); assert.ok(P.poles(clean).length === 12 && P.zeros(clean).length === 12 && P.poles(clean).every((z) => Math.hypot(z[0], z[1]) > 8));
 assert.deepEqual(P.addNoise([1, 2, 3], 1e-3), P.addNoise([1, 2, 3], 1e-3)); assert.deepEqual(P.addNoise([1, 2], 0), [1, 2]);
-ok('broken: order 9/9 of the Stieltjes series loses its digits (matchError > 1e-6); noise of 1e-8 on 12/12 of e^x creates pole-zero doublets (Froissart), the clean one has none');
+ok('broken: order 9/9 of the Stieltjes series and 16/16 of ln(1+x) are ill-conditioned (smallest pivot far below 1), and ln(1+x) at 3 is worse at 16/16 than at 12/12; noise of 1e-6 on 12/12 of e^x creates pole-zero doublets (Froissart), the clean one has none');
 // 10 branch cut: poles of sqrt(1+x) Pade line up on x < -1; roots of a polynomial; friendly errors
 const sq = P.pade(P.taylor('sqrt(1+x)', 12), 6, 6); assert.ok(P.poles(sq).every((z) => z[0] < -1 && Math.abs(z[1]) < 1e-8)); near(P.evalPade(sq, 3), 2, 1e-4, 'sqrt(4) beyond radius');
 nearArr(P.roots([-6, 11, -6, 1]).map((z) => z[0]), [1, 2, 3], 1e-10, 'roots'); near(P.roots([1, 0, 1])[0][1] ** 2, 1, 1e-12, 'i');

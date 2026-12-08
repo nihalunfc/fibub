@@ -104,19 +104,26 @@ export function stieltjes(x: number): number {
 }
 
 // ---------- Padé ----------
-export type Pade = { L: number; M: number; Mused: number; p: number[]; q: number[]; degenerate: boolean };
+export type Pade = { L: number; M: number; Mused: number; p: number[]; q: number[]; degenerate: boolean; /** Smallest pivot of the (scaled) linear system: near 1 is healthy, below 1e-9 means the answer has lost digits. 1 when M = 0. */ minPivot: number };
 /** Solve a small dense linear system with partial pivoting; returns null if singular (relative pivot below tol). */
-function solve(A: number[][], b: number[], tol = 1e-13): number[] | null {
-  const n = b.length, M = A.map((r, i) => [...r, b[i]]); let scaleMax = 0; for (const r of A) for (const v of r) scaleMax = Math.max(scaleMax, Math.abs(v));
+let lastPivot = 1;
+function solve(A0: number[][], b0: number[], tol = 1e-12): number[] | null {
+  lastPivot = Infinity;
+  const n = b0.length;
+  // equilibrate: scale every row, then every column, so tiny and huge coefficients (like 1/24! next to 1) do not look singular
+  const rs = A0.map((r, i) => Math.max(Math.abs(b0[i]), ...r.map(Math.abs)) || 1), A = A0.map((r, i) => r.map((v) => v / rs[i])), b = b0.map((v, i) => v / rs[i]);
+  const cs = Array.from({ length: n }, (_, j) => Math.max(...A.map((r) => Math.abs(r[j]))) || 1); for (const r of A) r.forEach((v, j) => (r[j] = v / cs[j]));
+  const M = A.map((r, i) => [...r, b[i]]);
   for (let c = 0; c < n; c++) {
     let piv = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[piv][c])) piv = r;
-    if (Math.abs(M[piv][c]) <= tol * (scaleMax || 1)) return null;
+    if (Math.abs(M[piv][c]) <= tol) return null;
+    lastPivot = Math.min(lastPivot, Math.abs(M[piv][c]));
     [M[c], M[piv]] = [M[piv], M[c]];
     for (let r = c + 1; r < n; r++) { const f = M[r][c] / M[c][c]; if (f) for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; }
   }
   const x = new Array(n).fill(0);
   for (let r = n - 1; r >= 0; r--) { let s = M[r][n]; for (let k = r + 1; k < n; k++) s -= M[r][k] * x[k]; x[r] = s / M[r][r]; }
-  return x;
+  return x.map((v, j) => v / cs[j]);
 }
 
 /** [L/M] Padé from Taylor coefficients c (needs at least L+M+1). q[0] = 1. If the system is singular M is lowered until it is not. */
@@ -124,15 +131,15 @@ export function pade(c: number[], L: number, M: number): Pade {
   if (L < 0 || M < 0 || !Number.isInteger(L) || !Number.isInteger(M)) throw new PadeError('L and M must be whole numbers from 0 up.');
   if (c.length < L + M + 1) throw new PadeError(`Need ${L + M + 1} Taylor coefficients, have ${c.length}.`);
   const cc = (k: number) => (k < 0 ? 0 : c[k]);
-  let m = M, q: number[] = [1];
+  let m = M, q: number[] = [1], pivot = 1;
   for (; m >= 0; m--) {
     if (m === 0) { q = [1]; break; }
     const A: number[][] = [], b: number[] = [];
     for (let i = 1; i <= m; i++) { A.push(Array.from({ length: m }, (_, j) => cc(L + i - (j + 1)))); b.push(-cc(L + i)); }
-    const sol = solve(A, b); if (sol) { q = [1, ...sol]; break; }
+    const sol = solve(A, b); if (sol) { q = [1, ...sol]; pivot = lastPivot; break; }
   }
   const p: number[] = []; for (let k = 0; k <= L; k++) { let s = 0; for (let j = 0; j <= Math.min(k, q.length - 1); j++) s += q[j] * cc(k - j); p.push(s); }
-  return { L, M, Mused: m, p, q, degenerate: m < M };
+  return { L, M, Mused: m, p, q, degenerate: m < M, minPivot: pivot };
 }
 
 const horner = (a: number[], x: number) => { let s = 0; for (let i = a.length - 1; i >= 0; i--) s = s * x + a[i]; return s; };
@@ -144,36 +151,39 @@ export function evalTaylor(c: number[], deg: number, x: number): number { return
 
 /** All complex roots of a polynomial (coefficients lowest power first), by the Aberth method. Returns [re, im] pairs. Leading zeros are dropped. */
 export function roots(coef: number[]): [number, number][] {
-  let a = coef.slice(); const top = Math.max(...a.map(Math.abs)) || 1;
-  while (a.length > 1 && Math.abs(a[a.length - 1]) <= 1e-15 * top) a.pop();
-  const deg = a.length - 1; if (deg < 1) return [];
-  const lead = a[deg]; a = a.map((v) => v / lead);
-  const R = 1 + Math.max(...a.slice(0, deg).map(Math.abs));
-  let zr = new Array(deg).fill(0), zi = new Array(deg).fill(0);
-  for (let k = 0; k < deg; k++) { const th = 2 * Math.PI * k / deg + 0.4; const r = R * 0.5 ** (1 / 1) * (0.6 + 0.4 * ((k % 3) / 2)); zr[k] = r * Math.cos(th); zi[k] = r * Math.sin(th); }
-  const polyAt = (x: number, y: number) => { let pr = 0, pi = 0, dr = 0, di = 0; for (let i = deg; i >= 0; i--) { const ndr = dr * x - di * y + pr, ndi = dr * y + di * x + pi; dr = ndr; di = ndi; const npr = pr * x - pi * y + a[i], npi = pr * y + pi * x; pr = npr; pi = npi; } return [pr, pi, dr, di]; };
-  for (let it = 0; it < 300; it++) {
+  const a = coef.slice();
+  // drop leading (and low) coefficients that are zero or round-off next to their neighbour; the scale of the coefficients themselves may span 20 orders of magnitude (1/24! next to 1)
+  while (a.length > 1 && (a[a.length - 1] === 0 || Math.abs(a[a.length - 1]) <= 1e-13 * Math.abs(a[a.length - 2]))) a.pop();
+  let zeroRoots = 0; while (a.length > 1 && (a[0] === 0 || Math.abs(a[0]) <= 1e-13 * Math.abs(a[1]))) { a.shift(); zeroRoots++; }
+  const deg = a.length - 1, out: [number, number][] = Array.from({ length: zeroRoots }, () => [0, 0] as [number, number]); if (deg < 1) return out;
+  // scale the variable so the roots are about size 1 (the geometric mean of their sizes is |a0 / an|^(1/n))
+  const r0 = Math.pow(Math.abs(a[0] / a[deg]), 1 / deg) || 1; let b = a.map((v, i) => v * Math.pow(r0, i)); const lead = b[deg]; b = b.map((v) => v / lead);
+  const R = 1 + Math.max(...b.slice(0, deg).map(Math.abs));
+  const zr = new Array(deg).fill(0), zi = new Array(deg).fill(0);
+  for (let k = 0; k < deg; k++) { const th = 2 * Math.PI * k / deg + 0.4, r = Math.min(R, 2) * (0.6 + 0.4 * ((k % 3) / 2)); zr[k] = r * Math.cos(th); zi[k] = r * Math.sin(th); }
+  const polyAt = (x: number, y: number) => { let pr = 0, pi = 0, dr = 0, di = 0; for (let i = deg; i >= 0; i--) { const ndr = dr * x - di * y + pr, ndi = dr * y + di * x + pi; dr = ndr; di = ndi; const npr = pr * x - pi * y + b[i], npi = pr * y + pi * x; pr = npr; pi = npi; } return [pr, pi, dr, di]; };
+  for (let it = 0; it < 500; it++) {
     let maxMove = 0;
     for (let k = 0; k < deg; k++) {
-      const [pr, pi, dr, di] = polyAt(zr[k], zi[k]); const den = dr * dr + di * di; if (den === 0 && pr === 0 && pi === 0) continue;
-      // ratio = p / p'
-      const rr = den ? (pr * dr + pi * di) / den : 0, ri = den ? (pi * dr - pr * di) / den : 0;
+      const [pr, pi, dr, di] = polyAt(zr[k], zi[k]); const den = dr * dr + di * di; if (den === 0) { zr[k] += 1e-3; continue; }
+      const rr = (pr * dr + pi * di) / den, ri = (pi * dr - pr * di) / den;
       let sr = 0, si = 0; for (let j = 0; j < deg; j++) if (j !== k) { const ex = zr[k] - zr[j], ey = zi[k] - zi[j], dd = ex * ex + ey * ey || 1e-300; sr += ex / dd; si += -ey / dd; }
-      // w = ratio / (1 - ratio * s)
       const nr = 1 - (rr * sr - ri * si), ni = -(rr * si + ri * sr), nd = nr * nr + ni * ni || 1e-300;
       const wr = (rr * nr + ri * ni) / nd, wi = (ri * nr - rr * ni) / nd;
-      zr[k] -= wr; zi[k] -= wi; maxMove = Math.max(maxMove, Math.hypot(wr, wi));
+      if (Number.isFinite(wr) && Number.isFinite(wi)) { zr[k] -= wr; zi[k] -= wi; maxMove = Math.max(maxMove, Math.hypot(wr, wi)); }
     }
-    if (maxMove < 1e-14 * R) break;
+    if (maxMove < 1e-14) break;
   }
-  return zr.map((r: number, k: number) => [r, zi[k]] as [number, number]).sort((u, v) => Math.hypot(u[0], u[1]) - Math.hypot(v[0], v[1]));
+  for (let k = 0; k < deg; k++) out.push([zr[k] * r0, zi[k] * r0]);
+  return out.sort((u, v) => Math.hypot(u[0], u[1]) - Math.hypot(v[0], v[1]));
 }
 export const poles = (P: Pade) => roots(P.q);
 export const zeros = (P: Pade) => roots(P.p);
 
-/** Estimate of the radius of convergence from the coefficients: the smallest of |c_k|^(-1/k) over the last few k (Cauchy-Hadamard). Infinity if they all vanish. */
+/** Estimate of the radius of convergence from the last few coefficients: the smallest ratio |c_k / c_(k+s)|^(1/s), s = 1 or 2. Infinity if they all vanish. */
 export function radiusEstimate(c: number[]): number {
-  let best = Infinity; for (let k = Math.max(1, c.length - 8); k < c.length; k++) { const v = Math.abs(c[k]); if (v > 0) best = Math.min(best, Math.pow(v, -1 / k)); }
+  let best = Infinity;
+  for (let k = Math.max(0, c.length - 9); k < c.length - 1; k++) for (const s of [1, 2]) { if (k + s < c.length && c[k] !== 0 && c[k + s] !== 0) best = Math.min(best, Math.pow(Math.abs(c[k] / c[k + s]), 1 / s)); }
   return best;
 }
 /** Add a relative error of size `level` to every coefficient (fixed pseudo-random numbers, so a run can be repeated). */

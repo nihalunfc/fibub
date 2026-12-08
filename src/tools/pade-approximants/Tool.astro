@@ -1,21 +1,236 @@
 ---
-// #T1500 Padé approximants
+// #T1500 Padé approximants: Taylor series to a rational function, poles and zeros, going past the radius of convergence, and the Padé table.
+import '../../styles/astro.css';
 ---
-<div class="tool-ui pa">
-  <label>TODO input <input class="pa-in" type="number" value="1" step="any" /></label>
-  <p class="pa-out" aria-live="polite"></p>
+<div class="tool-ui ax pa">
+  <div class="ax-card">
+    <label class="pa-w">Example <select class="pa-ex" aria-label="Example"></select></label>
+    <label class="pa-w" style="margin-top:10px">f(x) = <input class="pa-f" value="exp(x)" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Function of x" /></label>
+    <p class="ax-help">Type a formula in x: exp, ln, sqrt, sin, cos, tan, atan, sinh, cosh, tanh, powers and + - * /. Or type <b>stieltjes</b> for the divergent series 1 − x + 2x² − 6x³ + …</p>
+    <div class="ax-row" style="margin-top:10px">
+      <label class="pa-w pa-xs">L (top) <input class="pa-L" inputmode="numeric" value="3" aria-label="Degree of the numerator L" /></label>
+      <label class="pa-w pa-xs">M (bottom) <input class="pa-M" inputmode="numeric" value="3" aria-label="Degree of the denominator M" /></label>
+      <label class="pa-w pa-xs">Centre <input class="pa-x0" inputmode="decimal" value="0" aria-label="Centre of the series" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px">
+      <label class="pa-w pa-xs">x from <input class="pa-a" inputmode="decimal" value="-4" aria-label="Graph from" /></label>
+      <label class="pa-w pa-xs">x to <input class="pa-b" inputmode="decimal" value="4" aria-label="Graph to" /></label>
+      <label class="pa-w pa-xs">Value at x <input class="pa-at" inputmode="decimal" value="3" aria-label="Evaluate at x" /></label>
+    </div>
+    <label class="pa-w" style="margin-top:10px">Noise on the coefficients <select class="pa-noise" aria-label="Noise level"><option value="0">none</option><option value="1e-12">1e-12 (relative)</option><option value="1e-10">1e-10</option><option value="1e-8">1e-8</option><option value="1e-6">1e-6</option><option value="1e-4">1e-4</option></select></label>
+    <p class="ax-help">Noise mimics measured or rounded coefficients; watch spurious poles and zeros appear in pairs.</p>
+    <p class="ax-help pa-note" aria-live="polite"></p>
+    <p class="ax-err pa-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="pa-facts" aria-live="polite"></div>
+    <div class="ax-seg" role="group" aria-label="View" style="margin-top:12px">
+      <button type="button" data-v="graph" aria-pressed="true">Graph</button>
+      <button type="button" data-v="poles" aria-pressed="false">Poles</button>
+      <button type="button" data-v="error" aria-pressed="false">Error</button>
+      <button type="button" data-v="table" aria-pressed="false">Table</button>
+    </div>
+    <div class="pa-view pa-graph">
+      <canvas class="pa-c1" role="img" aria-label="Function, Taylor polynomial and Padé approximant"></canvas>
+      <div class="ax-legend"><span><i style="background:var(--ink)"></i>f(x)</span><span><i style="background:var(--accent2)"></i>Taylor polynomial</span><span><i style="background:var(--accent)"></i>Padé [L/M]</span></div>
+      <p class="ax-help pa-trace1">Tap or slide over the graph to read the three values.</p>
+    </div>
+    <div class="pa-view pa-poles" hidden>
+      <label class="pa-sl">View radius <input type="range" class="pa-r" min="0.5" max="30" step="0.5" value="4" /><output class="pa-ro"></output></label>
+      <canvas class="pa-c2" role="img" aria-label="Poles and zeros of the Padé approximant in the complex plane"></canvas>
+      <div class="ax-legend"><span><b>×</b> poles (bottom = 0)</span><span><b>○</b> zeros (top = 0)</span><span>dashed circle: radius of convergence estimate</span></div>
+      <p class="ax-help pa-pz"></p>
+    </div>
+    <div class="pa-view pa-error" hidden>
+      <canvas class="pa-c3" role="img" aria-label="Size of the error of Taylor and Padé on a log scale"></canvas>
+      <p class="ax-help">Error size on a log scale: each gridline up is ten times larger. Where the orange Taylor error shoots up and the blue Padé error stays low, the Padé is doing something the series cannot.</p>
+    </div>
+    <div class="pa-view pa-table" hidden>
+      <p class="ax-help pa-tn"></p>
+      <div class="ax-scroll"><table class="pa-tbl"></table></div>
+    </div>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary pa-png">PNG</button>
+      <button type="button" class="btn secondary pa-csv">CSV</button>
+      <button type="button" class="btn secondary pa-copy">Copy result</button>
+    </div>
+  </div>
 </div>
 
 <style is:inline>
-  .pa { display: grid; gap: .75rem; }
+  .pa-w { display: flex; flex-direction: column; font-weight: 600; min-width: 0; flex: 1 1 200px; }
+  .pa-w input, .pa-w select { max-width: 100%; font-size: 17px; }
+  .pa-xs { flex: 1 1 5.5em; }
+  .pa-facts { display: grid; gap: 6px; font-size: 16px; overflow-wrap: anywhere; }
+  .pa-facts p { margin: 0; }
+  .pa-view canvas { display: block; width: 100%; max-width: 680px; height: auto; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; }
+  .pa-sl { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin-top: 12px; font-size: 15px; }
+  .pa-sl input { flex: 1 1 10em; accent-color: var(--accent); }
+  .pa-sl output { flex: 0 0 3em; }
+  .pa-warn { color: var(--bad, #b3261e); font-weight: 600; }
+  .pa-tbl { border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; margin-top: 8px; width: 100%; table-layout: fixed; }
+  .pa-tbl th, .pa-tbl td { border: 1px solid var(--line); padding: 5px 0; text-align: center; min-width: 0; }
+  .pa-tbl td { cursor: pointer; }
+  .pa-tbl td.sel { outline: 3px solid var(--accent); outline-offset: -3px; font-weight: 700; }
+  .pa-tbl td.deg { font-style: italic; opacity: .75; }
 </style>
 
 <script>
-  // Keep the maths in src/lib/ (or src/lib/sci/ for science) as plain TypeScript; import heavy libraries with import().
+  import * as P from '../../lib/sci/pade-approximants';
+  import { compile, parse } from '../../lib/sci/expr';
+  import { pagePalette, save } from '../../lib/report';
+  import { csv, sig } from '../../lib/sci/num';
+
+  type Ex = { id: string; label: string; f: string; L: number; M: number; a: number; b: number; at: number; x0?: number; noise?: string; view?: string; y?: [number, number]; note: string; broken?: boolean };
+  const EX: Ex[] = [
+    { id: 'exp', label: 'e^x: the textbook case', f: 'exp(x)', L: 3, M: 3, a: -4, b: 4, at: 3, note: 'The [3/3] approximant of e^x is (1 + x/2 + x²/10 + x³/120) / (1 − x/2 + x²/10 − x³/120). It beats the degree-6 Taylor polynomial far from 0, with the same six coefficients.' },
+    { id: 'log', label: 'ln(1+x) past its radius of convergence', f: 'ln(1+x)', L: 6, M: 6, a: -0.9, b: 6, at: 3, y: [-2.5, 2.5], note: 'The Taylor series of ln(1+x) only works for |x| < 1 (it diverges at x = 3), yet the [6/6] Padé gives ln 4 = 1.386 to 5 digits. Its poles run along the cut x < −1.' },
+    { id: 'tan', label: 'tan x: Padé finds the pole', f: 'tan(x)', L: 5, M: 4, a: -3, b: 3, at: 1.2, y: [-6, 6], view: 'graph', note: 'Taylor polynomials cannot blow up, so they miss the pole of tan x at π/2. The Padé [5/4] has a pole at 1.5708 (shown in the Poles view).' },
+    { id: 'sqrt', label: 'Broken: spurious poles on a branch cut', f: 'sqrt(1+x)', L: 5, M: 5, a: -0.9, b: 5, at: 3, view: 'poles', broken: true, note: 'sqrt(1+x) has no poles at all, only a branch cut along x < −1. A rational function cannot copy a cut, so it fakes one with a line of poles and zeros that alternate. Those poles are the approximant\'s, not the function\'s.' },
+    { id: 'rat', label: '1/(1+x²): exact, and the table has a block', f: '1/(1+x^2)', L: 3, M: 3, a: -3, b: 3, at: 2, view: 'table', note: 'A rational function is its own Padé approximant. Asking for [3/3] collapses to [0/2] (shown in italics), and the table repeats the same value in a block. The poles at ±i are exactly where the Taylor series stops converging.' },
+    { id: 'stj', label: 'Stieltjes: divergent series, good sum', f: 'stieltjes', L: 5, M: 5, a: 0, b: 10, at: 1, y: [0, 1.1], note: 'The series 1 − x + 2x² − 6x³ + … diverges for every x ≠ 0, yet the Padé approximants converge to the integral of e^-t/(1+xt) (0.5963 at x = 1). Its poles all lie on the negative real axis.' },
+    { id: 'atan', label: 'arctan x beyond ±1', f: 'atan(x)', L: 5, M: 4, a: -5, b: 5, at: 3, y: [-2, 2], note: 'The series for arctan x stops at |x| = 1 because of poles at ±i. The Padé approximant keeps following the curve to x = 5 and beyond.' },
+    { id: 'noise', label: 'Broken: noisy coefficients make doublets', f: 'exp(x)', L: 12, M: 12, a: -4, b: 4, at: 3, noise: '1e-6', view: 'poles', broken: true, note: 'Coefficients with a relative error of 1e-6 and [12/12] (more terms than the data can support): the Padé gets pole-zero pairs sitting almost on top of each other, called Froissart doublets. They cancel in value but show up as spikes if x lands near them.' },
+    { id: 'digits', label: 'Broken: too high an order loses digits', f: 'ln(1+x)', L: 16, M: 16, a: -0.9, b: 6, at: 3, y: [-2.5, 2.5], view: 'table', broken: true, note: 'The linear system behind a Padé approximant gets more ill-conditioned as L and M grow. For ln(1+x) at x = 3 the [16/16] value is less accurate than [12/12] (about 1e-11 against 1e-13), and past about [24/24] the system looks singular. More terms stop helping.' },
+    { id: 'shift', label: 'ln(x) around x = 1', f: 'ln(x)', L: 3, M: 3, a: 0.2, b: 6, at: 4, x0: 1, y: [-2, 2.2], note: 'Set the centre to 1 and the series (and Padé) is built in powers of (x − 1). The Taylor series stops at x = 2 and x = 0; the Padé reaches 6.' },
+    { id: 'gauss', label: 'exp(-x²): complex poles', f: 'exp(-x^2)', L: 4, M: 4, a: -4, b: 4, at: 2, view: 'poles', note: 'The Gaussian has no poles anywhere, but its Padé approximant needs some: they sit off the real axis, in conjugate pairs, so the real graph stays smooth.' },
+    { id: 'pole0', label: 'Broken: a pole at the centre', f: '1/x', L: 2, M: 2, a: -2, b: 2, at: 1, broken: true, note: 'There is no Taylor series around a point where the function blows up. The tool says so instead of showing an answer. (Use a Laurent series, or change the centre.)' },
+  ];
   const root = document.querySelector('.pa') as HTMLElement;
-  const input = root.querySelector('.pa-in') as HTMLInputElement;
-  const out = root.querySelector('.pa-out') as HTMLElement;
-  const update = () => { out.textContent = 'TODO result for ' + input.value; };
-  input.addEventListener('input', update);
-  update();
+  const q = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as E;
+  const sel = q<HTMLSelectElement>('.pa-ex'); EX.forEach((e) => sel.append(new Option(e.label, e.id)));
+  type St = { src: string; L: number; M: number; x0: number; a: number; b: number; at: number; noise: number; c: number[]; cTable: number[]; pd: P.Pade; ref: (x: number) => number; ylim?: [number, number] };
+  let S: St | null = null, view = 'graph', W = 600, text = '', rows: (string | number)[][] = [], manualR = false, yFix: [number, number] | undefined;
+  const err = (m: string) => { const e = q('.pa-err'); e.textContent = m; e.hidden = !m; };
+  const num = (s: string) => Number(s.trim().replace(',', '.').replace('−', '-'));
+  const fmt = (v: number) => (Number.isFinite(v) ? (v !== 0 && (Math.abs(v) >= 1e7 || Math.abs(v) < 1e-5) ? v.toExponential(6) : String(+v.toPrecision(10))) : 'not defined');
+  const cf = (v: number) => (Math.abs(v) < 1e-13 ? '0' : String(+v.toPrecision(5)));
+  const polyStr = (a: number[]) => a.map((v, k) => (Math.abs(v) < 1e-13 ? '' : `${v < 0 ? '−' : '+'} ${k && Math.abs(Math.abs(v) - 1) < 1e-13 ? '' : Math.abs(+v.toPrecision(5))}${k ? 'x' + (k > 1 ? '^' + k : '') : ''}`)).filter(Boolean).join(' ').replace(/^\+ /, '') || '0';
+
+  function build(): St | null {
+    const src = q<HTMLInputElement>('.pa-f').value.trim(), L = Math.floor(num(q<HTMLInputElement>('.pa-L').value)), M = Math.floor(num(q<HTMLInputElement>('.pa-M').value));
+    const x0 = num(q<HTMLInputElement>('.pa-x0').value), a = num(q<HTMLInputElement>('.pa-a').value), b = num(q<HTMLInputElement>('.pa-b').value), at = num(q<HTMLInputElement>('.pa-at').value), noise = Number(q<HTMLSelectElement>('.pa-noise').value);
+    if (!src) { err('Type a formula in x, such as exp(x) or tan(x).'); return null; }
+    if (![L, M].every((v) => Number.isFinite(v) && v >= 0 && v <= 20)) { err('L and M must be whole numbers from 0 to 20.'); return null; }
+    if (L + M > 32) { err('Keep L + M at most 32.'); return null; }
+    if (![x0, a, b, at].every(Number.isFinite)) { err('Centre, graph range and the value x must be numbers.'); return null; }
+    if (!(a < b)) { err('"x from" must be smaller than "x to".'); return null; }
+    const stj = /^\s*stieltjes\s*$/i.test(src);
+    try {
+      const N = Math.max(L + M, 14), cRaw = stj ? P.stieltjesCoeffs(N) : P.taylor(src, N, stj ? 0 : x0);
+      const c = P.addNoise(cRaw, noise), pd = P.pade(c, L, M);
+      let ref: (x: number) => number;
+      if (stj) ref = P.stieltjes; else { const f = compile(parse(src), ['x', 'e']); ref = (x) => f([x, Math.E]); }
+      err(''); return { src, L, M, x0: stj ? 0 : x0, a, b, at, noise, c: c.slice(0, L + M + 1), cTable: c, pd, ref };
+    } catch (e) { err(e instanceof P.PadeError ? e.message : (e as Error).message || 'Could not read that formula.'); return null; }
+  }
+  function facts() {
+    const st = S!, box = q('.pa-facts'); box.innerHTML = ''; const lines: string[] = [];
+    const add = (t: string, cls = '') => { const p = document.createElement('p'); p.textContent = t; if (cls) p.className = cls; box.append(p); lines.push(t); };
+    const t = st.at - st.x0, N = st.L + st.M, ex = st.ref(st.at), tay = P.evalTaylor(st.c, N, t), pad = P.evalPade(st.pd, t);
+    add(`Series: ${polyStr(st.cTable.slice(0, 6).map((v) => +v.toPrecision(6)))} + …   (in powers of x${st.x0 ? ' − ' + st.x0 : ''}).`);
+    add(`[${st.L}/${st.pd.Mused}] Padé: (${polyStr(st.pd.p)}) / (${polyStr(st.pd.q)}).`);
+    if (st.pd.degenerate) add(`Asked for [${st.L}/${st.M}], but the system is singular, so the denominator has degree ${st.pd.Mused}. Either the function is rational and a smaller approximant already says it all, or L and M are too large for double precision.`, 'pa-warn');
+    const e1 = Math.abs(tay - ex), e2 = Math.abs(pad - ex);
+    add(`At x = ${st.at}: exact ${fmt(ex)}; Taylor (degree ${N}) ${fmt(tay)}; Padé ${fmt(pad)}.`);
+    if (Number.isFinite(e1) && Number.isFinite(e2)) add(`Errors: Taylor ${e1.toExponential(2)}, Padé ${e2.toExponential(2)}${e2 < e1 ? ` (Padé is ${e2 > 0 ? Math.round(e1 / e2).toLocaleString() + ' times' : 'much'} better)` : e2 > e1 * 1.01 ? ' (the Taylor polynomial is better here)' : ''}.`);
+    if (st.pd.minPivot < 1e-7) add(`Warning: this linear system is ill-conditioned (smallest scaled pivot ${st.pd.minPivot.toExponential(1)}), so about ${Math.min(16, Math.round(-Math.log10(st.pd.minPivot)))} of the 16 digits double precision holds may be lost. Lower L and M if the values look wrong.`, 'pa-warn');
+    const dbl = P.doublets(st.pd, st.noise > 0 ? 0.01 : 1e-4); if (dbl) add(st.noise > 0 ? `${dbl} pole-zero pair${dbl === 1 ? ' sits' : 's sit'} almost on top of each other (Froissart doublet${dbl === 1 ? '' : 's'}): spurious, caused by the noise or by asking for more terms than the data supports.` : `${dbl} pole-zero pair${dbl === 1 ? ' nearly cancels' : 's nearly cancel'} (a pole with a zero almost on top of it): ${dbl === 1 ? 'it has' : 'they have'} almost no effect on the value.`, st.noise > 0 ? 'pa-warn' : '');
+    const rad = P.radiusEstimate(st.cTable.slice(0, Math.min(st.cTable.length, 25))); if (st.noise === 0 && Number.isFinite(rad)) add(`Radius of convergence of the series is about ${rad > 8 ? 'more than 8 (too large to pin down from the first terms)' : rad < 0.2 ? 'zero: the coefficients grow faster than any geometric series, so it diverges for every x except the centre' : sig(rad, 3)}${st.at - st.x0 !== 0 && Math.abs(st.at - st.x0) > rad * 1.05 && rad <= 8 ? `; x = ${st.at} is outside it, so the Taylor polynomial cannot be trusted there` : ''}.`);
+    text = lines.join('\n');
+    rows = [['x', 'f(x)', 'Taylor', 'Pade']]; const n = 200; for (let i = 0; i <= n; i++) { const x = st.a + ((st.b - st.a) * i) / n; rows.push([x, st.ref(x), P.evalTaylor(st.c, N, x - st.x0), P.evalPade(st.pd, x - st.x0)]); }
+  }
+  // ---- drawing ----
+  type Pal = ReturnType<typeof pagePalette>;
+  function ctxOf(c: HTMLCanvasElement, hFrac: number) {
+    W = Math.max(260, Math.min(680, Math.round(c.parentElement!.clientWidth - 2))); const H = Math.round(W * hFrac), dpr = Math.min(3, window.devicePixelRatio || 1);
+    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.width = W + 'px'; c.style.height = H + 'px'; const g = c.getContext('2d')!; g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w: W, h: H };
+  }
+  function ticks(lo: number, hi: number, k = 5) { const span = hi - lo || 1, raw = span / k, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw)!; const out: number[] = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toPrecision(12)); return out; }
+  function frame(g: CanvasRenderingContext2D, pal: Pal, w: number, h: number, x0: number, x1: number, y0: number, y1: number, m = { l: 40, r: 10, t: 12, b: 26 }, yfmt = (t: number) => String(t)) {
+    g.fillStyle = pal.bg; g.fillRect(0, 0, w, h);
+    const X = (v: number) => m.l + ((v - x0) / (x1 - x0 || 1)) * (w - m.l - m.r), Y = (v: number) => h - m.b - ((v - y0) / (y1 - y0 || 1)) * (h - m.t - m.b);
+    g.strokeStyle = pal.grid; g.fillStyle = pal.muted; g.lineWidth = 1; g.font = '11px system-ui, sans-serif';
+    g.textAlign = 'right'; g.textBaseline = 'middle'; for (const t of ticks(y0, y1, 5)) { g.beginPath(); g.moveTo(m.l, Y(t)); g.lineTo(w - m.r, Y(t)); g.stroke(); g.fillText(yfmt(t), m.l - 4, Y(t)); }
+    g.textAlign = 'center'; g.textBaseline = 'top'; for (const t of ticks(x0, x1, 6)) { g.beginPath(); g.moveTo(X(t), m.t); g.lineTo(X(t), h - m.b); g.stroke(); g.fillText(String(t), X(t), h - m.b + 5); }
+    if (y0 < 0 && y1 > 0) { g.strokeStyle = pal.muted; g.beginPath(); g.moveTo(m.l, Y(0)); g.lineTo(w - m.r, Y(0)); g.stroke(); }
+    return { X, Y, m };
+  }
+  function yRange(st: St): [number, number] {
+    if (yFix) return yFix; const v: number[] = []; for (let i = 0; i <= 300; i++) { const y = st.ref(st.a + ((st.b - st.a) * i) / 300); if (Number.isFinite(y) && Math.abs(y) < 1e6) v.push(y); }
+    if (!v.length) return [-1, 1]; v.sort((p, r) => p - r); let lo = v[Math.floor(v.length * 0.02)], hi = v[Math.floor(v.length * 0.98)]; if (hi - lo < 1e-9) { lo -= 1; hi += 1; } const pad = (hi - lo) * 0.2; return [lo - pad, hi + pad];
+  }
+  function drawGraph(g: CanvasRenderingContext2D, w: number, h: number, pal: Pal) {
+    const st = S!, N = st.L + st.M, [y0, y1] = yRange(st), { X, Y } = frame(g, pal, w, h, st.a, st.b, y0, y1);
+    g.save(); g.beginPath(); g.rect(40, 12, w - 50, h - 38); g.clip();
+    const line = (f: (x: number) => number, col: string, lw: number, dash: number[]) => { g.strokeStyle = col; g.lineWidth = lw; g.setLineDash(dash); g.beginPath(); let pen = false, prev = NaN; for (let i = 0; i <= 500; i++) { const x = st.a + ((st.b - st.a) * i) / 500, y = f(x); if (!Number.isFinite(y) || Math.abs(y) > 1e7 || (pen && Math.abs(y - prev) > (y1 - y0) * 3)) { pen = false; prev = y; continue; } if (pen) g.lineTo(X(x), Y(y)); else g.moveTo(X(x), Y(y)); pen = true; prev = y; } g.stroke(); g.setLineDash([]); };
+    line((x) => P.evalTaylor(st.c, N, x - st.x0), pal.accent2, 2, [6, 4]); line(st.ref, pal.ink, 2.6, []); line((x) => P.evalPade(st.pd, x - st.x0), pal.accent, 2, []);
+    g.restore();
+    const at = st.at; if (at >= st.a && at <= st.b) { g.strokeStyle = pal.muted; g.lineWidth = 1; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(X(at), 12); g.lineTo(X(at), h - 26); g.stroke(); g.setLineDash([]); }
+  }
+  function polyStats(): { pl: [number, number][]; zr: [number, number][] } { return { pl: P.poles(S!.pd), zr: P.zeros(S!.pd) }; }
+  function autoR(pl: [number, number][], zr: [number, number][], rad: number) { const all = [...pl, ...zr].map((z) => Math.hypot(z[0], z[1])).sort((u, v) => u - v); if (!all.length) return 2; const med = all[Math.floor(all.length * 0.7)]; return Math.max(1, Math.min(30, Math.ceil(Math.max(med * 1.25, Number.isFinite(rad) && rad < 20 ? rad * 1.3 : 0) * 2) / 2)); }
+  function drawPoles(g: CanvasRenderingContext2D, w: number, h: number, pal: Pal) {
+    const st = S!, { pl, zr } = polyStats(), rad = P.radiusEstimate(st.cTable.slice(0, Math.min(st.cTable.length, 25))), rs = q<HTMLInputElement>('.pa-r');
+    if (!manualR) rs.value = String(autoR(pl, zr, rad)); const R = Number(rs.value); q('.pa-ro').textContent = String(R);
+    g.fillStyle = pal.bg; g.fillRect(0, 0, w, h); const cx = w / 2, cy = h / 2, sc = Math.min(w, h) / 2 / R * 0.92, X = (re: number) => cx + re * sc, Y = (im: number) => cy - im * sc;
+    g.strokeStyle = pal.grid; g.fillStyle = pal.muted; g.font = '11px system-ui, sans-serif'; g.lineWidth = 1; g.textAlign = 'center'; g.textBaseline = 'top';
+    for (const t of ticks(-R, R, 6)) { g.beginPath(); g.moveTo(X(t), 0); g.lineTo(X(t), h); g.stroke(); g.beginPath(); g.moveTo(0, Y(t)); g.lineTo(w, Y(t)); g.stroke(); if (t !== 0) { g.fillText(String(t), X(t), cy + 3); } }
+    g.strokeStyle = pal.muted; g.beginPath(); g.moveTo(0, cy); g.lineTo(w, cy); g.moveTo(cx, 0); g.lineTo(cx, h); g.stroke();
+    if (Number.isFinite(rad) && rad < 100 && rad >= 0.2 && st.noise === 0) { g.strokeStyle = pal.accent2; g.setLineDash([5, 4]); g.lineWidth = 1.6; g.beginPath(); g.arc(cx, cy, rad * sc, 0, 7); g.stroke(); g.setLineDash([]); }
+    // mark the evaluation point and the centre
+    g.fillStyle = pal.ink; g.beginPath(); g.arc(X(0), Y(0), 3, 0, 7); g.fill();
+    let out = 0; g.lineWidth = 2.2; for (const [re, im] of zr) { const px = X(re), py = Y(im); if (px < 0 || px > w || py < 0 || py > h) { out++; continue; } g.strokeStyle = pal.accent2; g.beginPath(); g.arc(px, py, 5, 0, 7); g.stroke(); }
+    for (const [re, im] of pl) { const px = X(re), py = Y(im); if (px < 0 || px > w || py < 0 || py > h) { out++; continue; } g.strokeStyle = pal.accent; g.beginPath(); g.moveTo(px - 5, py - 5); g.lineTo(px + 5, py + 5); g.moveTo(px + 5, py - 5); g.lineTo(px - 5, py + 5); g.stroke(); }
+    const near = pl.slice(0, 4).map(([re, im]) => `${(re + st.x0).toFixed(3)}${im < -5e-10 || im > 5e-10 ? (im < 0 ? ' − ' : ' + ') + Math.abs(im).toFixed(3) + 'i' : ''}`);
+    q('.pa-pz').textContent = `${pl.length} pole${pl.length === 1 ? '' : 's'} and ${zr.length} zero${zr.length === 1 ? '' : 's'} (positions in x${st.x0 ? ', centre ' + st.x0 : ''}).${pl.length ? ' Nearest poles: ' + near.join(', ') + '.' : ' No poles: the denominator is the constant 1.'}${out ? ` ${out} outside the view (widen the radius).` : ''}`;
+    text = q('.pa-pz').textContent!;
+  }
+  function drawError(g: CanvasRenderingContext2D, w: number, h: number, pal: Pal) {
+    const st = S!, N = st.L + st.M, { X, Y } = frame(g, pal, w, h, st.a, st.b, -17, 6, { l: 44, r: 10, t: 12, b: 26 }, (t) => '1e' + t);
+    const line = (f: (x: number) => number, col: string, dash: number[]) => { g.strokeStyle = col; g.lineWidth = 2; g.setLineDash(dash); g.beginPath(); let pen = false; for (let i = 0; i <= 500; i++) { const x = st.a + ((st.b - st.a) * i) / 500, e = Math.abs(f(x) - st.ref(x)); if (!Number.isFinite(e)) { pen = false; continue; } const y = Math.log10(Math.max(e, 1e-17)); if (pen) g.lineTo(X(x), Y(Math.min(y, 6))); else g.moveTo(X(x), Y(Math.min(y, 6))); pen = true; } g.stroke(); g.setLineDash([]); };
+    line((x) => P.evalTaylor(st.c, N, x - st.x0), pal.accent2, [6, 4]); line((x) => P.evalPade(st.pd, x - st.x0), pal.accent, []);
+    g.fillStyle = pal.muted; g.font = '11.5px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText('orange dashed: Taylor error, blue: Padé error (log10)', 48, 14, w - 58);
+  }
+  function drawTable() {
+    const st = S!, tb = q<HTMLTableElement>('.pa-tbl'), K = 7, t = st.at - st.x0; const ex = st.ref(st.at); let h = '<thead><tr><th>L \\ M</th>' + Array.from({ length: K + 1 }, (_, m) => `<th>${m}</th>`).join('') + '</tr></thead><tbody>'; const rws: (string | number)[][] = [['L', 'M', 'log10 error at x']];
+    for (let L = 0; L <= K; L++) { h += `<tr><th>${L}</th>`; for (let M = 0; M <= K; M++) { if (L + M >= st.cTable.length) { h += '<td>·</td>'; continue; } let cell = '·', cls = ''; try { const pd = P.pade(st.cTable, L, M), v = P.evalPade(pd, t), e = Math.abs(v - ex); cell = Number.isFinite(e) ? (e === 0 ? '-17' : Math.max(-17, Math.log10(e)).toFixed(1)) : 'pole'; if (pd.degenerate) cls += ' deg'; if (Number.isFinite(e)) rws.push([L, M, Math.log10(Math.max(e, 1e-17))]); } catch { cell = '·'; } if (L === st.L && M === st.M) cls += ' sel'; h += `<td class="${cls.trim()}" data-l="${L}" data-m="${M}" style="${shade(cell)}">${cell}</td>`; } h += '</tr>'; }
+    tb.innerHTML = h + '</tbody>'; q('.pa-tn').textContent = `Each cell is log10 of the error of the [L/M] Padé at x = ${st.at} (L down, M across): −8 means about eight correct digits, −17 is as exact as the computer can show. Italic: the system was singular and a smaller M was used, so neighbours repeat. Tap a cell to use it.`;
+    text = q('.pa-tn').textContent!; rows = rws;
+  }
+  const shade = (cell: string) => { const v = Number(cell); if (!Number.isFinite(v)) return 'background:var(--bad-soft)'; const u = Math.max(0, Math.min(1, (-v) / 14)); return `background:color-mix(in srgb, var(--accent) ${Math.round(u * 55)}%, var(--bg))`; };
+  function paint() {
+    if (!S) return; const pal = pagePalette();
+    if (view === 'graph') { const c = ctxOf(q('.pa-c1'), 0.7); drawGraph(c.g, c.w, c.h, pal); }
+    else if (view === 'poles') { const c = ctxOf(q('.pa-c2'), 0.85); drawPoles(c.g, c.w, c.h, pal); }
+    else if (view === 'error') { const c = ctxOf(q('.pa-c3'), 0.7); drawError(c.g, c.w, c.h, pal); }
+    else drawTable();
+  }
+  function run() { const s = build(); if (!s) { S = null; q('.pa-facts').innerHTML = ''; return; } S = s; facts(); paint(); }
+  function loadExample(id: string) {
+    const e = EX.find((v) => v.id === id)!; sel.value = id; const set = (c: string, v: string | number) => { q<HTMLInputElement>(c).value = String(v); };
+    set('.pa-f', e.f); set('.pa-L', e.L); set('.pa-M', e.M); set('.pa-x0', e.x0 ?? 0); set('.pa-a', e.a); set('.pa-b', e.b); set('.pa-at', e.at); q<HTMLSelectElement>('.pa-noise').value = e.noise ?? '0';
+    yFix = e.y; manualR = false; q('.pa-note').textContent = (e.broken ? 'Broken case. ' : '') + e.note; setView(e.view ?? 'graph');
+  }
+  function setView(v: string) { view = v; root.querySelectorAll<HTMLElement>('[data-v]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v))); for (const k of ['graph', 'poles', 'error', 'table']) q('.pa-' + k).hidden = k !== v; if (S) { if (v === 'graph' || v === 'error' || v === 'poles') paint(); else paint(); } run(); }
+  // ---- events ----
+  sel.addEventListener('change', () => loadExample(sel.value));
+  root.addEventListener('input', (e) => { const t = e.target as HTMLElement; if (t.matches('.pa-r')) { manualR = true; paint(); } else if (t.matches('.pa-f,.pa-L,.pa-M,.pa-x0,.pa-a,.pa-b,.pa-at')) { q('.pa-note').textContent = ''; if (t.matches('.pa-f,.pa-L,.pa-M,.pa-x0')) manualR = false; if (t.matches('.pa-f,.pa-a,.pa-b')) yFix = undefined; run(); } });
+  q('.pa-noise').addEventListener('change', () => { q('.pa-note').textContent = ''; run(); });
+  root.querySelectorAll<HTMLElement>('[data-v]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.v!)));
+  q('.pa-tbl').addEventListener('click', (e) => { const td = (e.target as HTMLElement).closest('td'); if (!td || !td.dataset.l) return; q<HTMLInputElement>('.pa-L').value = td.dataset.l; q<HTMLInputElement>('.pa-M').value = td.dataset.m!; run(); });
+  const c1 = q<HTMLCanvasElement>('.pa-c1'), rd1 = (ev: PointerEvent) => { if (!S) return; const r = c1.getBoundingClientRect(), x = S.a + ((ev.clientX - r.left - 40) / (r.width - 50)) * (S.b - S.a); if (x < S.a || x > S.b) return; q('.pa-trace1').textContent = `x = ${sig(x, 4)}: f = ${fmt(S.ref(x))}, Taylor = ${fmt(P.evalTaylor(S.c, S.L + S.M, x - S.x0))}, Padé = ${fmt(P.evalPade(S.pd, x - S.x0))}`; };
+  c1.addEventListener('pointermove', rd1); c1.addEventListener('pointerdown', rd1);
+  q('.pa-csv').addEventListener('click', () => { if (rows.length) save(new Blob([csv(rows)], { type: 'text/csv' }), 'pade.csv', 'text/csv'); });
+  q('.pa-copy').addEventListener('click', async () => { const b = q('.pa-copy'); try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  q('.pa-png').addEventListener('click', () => {
+    const cv = view === 'graph' ? q<HTMLCanvasElement>('.pa-c1') : view === 'poles' ? q<HTMLCanvasElement>('.pa-c2') : view === 'error' ? q<HTMLCanvasElement>('.pa-c3') : null; if (!cv) return;
+    const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height + 80; const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(cv, 0, 80); g.fillStyle = '#000'; g.font = '600 26px system-ui, sans-serif'; g.textBaseline = 'middle'; g.fillText(`Padé [${S?.L}/${S?.M}] of ${S?.src}   (fibub.com)`, 14, 40, c.width - 28);
+    c.toBlob((b) => { if (b) save(b, 'pade.png', 'image/png'); });
+  });
+  new ResizeObserver(() => paint()).observe(q('.pa-graph'));
+  new MutationObserver(() => paint()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  loadExample('exp');
 </script>

@@ -1,7 +1,33 @@
 // #T1399 Collatz dynamics
 export const path = '/science/collatz-dynamics/';
-export default async ({ page, check, BASE }) => {
-  await page.goto(`${BASE}/science/collatz-dynamics/`); await page.waitForTimeout(300);
-  // TODO 3 to 5 checks: the worked example, an edge case, and each control changing the result.
-  check((await page.textContent('.cd .cd-out')).length > 0, 'collatz-dynamics: shows a result');
+export default async ({ page, check, BASE, OUT }) => {
+  await page.goto(`${BASE}/science/collatz-dynamics/`); await page.waitForTimeout(1500);
+  const txt = async (s) => ((await page.textContent(s)) || '').trim();
+  const facts = () => txt('.cd-facts');
+  check((await facts()).includes('111 steps') && (await facts()).includes('9232'), `collatz: 27 takes 111 steps, peak 9232 (${(await facts()).slice(0, 90)})`);
+  await page.fill('.cd-n', '989345275647'); await page.waitForTimeout(300);
+  check((await facts()).includes('1348 steps'), 'collatz: 989345275647 takes 1348 steps (big integers)');
+  await page.fill('.cd-n', '0'); await page.waitForTimeout(200);
+  check(await page.locator('.cd-err').isVisible(), 'collatz: start 0 gives a message');
+  await page.fill('.cd-n', '12.5'); await page.waitForTimeout(200);
+  check(await page.locator('.cd-err').isVisible(), 'collatz: a decimal start gives a message');
+  await page.selectOption('.cd-ex', 'grow'); await page.waitForTimeout(500);
+  check((await facts()).includes('appears to grow') && !(await txt('.cd')).includes('NaN'), `collatz: 5x+1 from 7 appears to grow (${(await facts()).slice(0, 80)})`);
+  await page.selectOption('.cd-ex', 'cyc5'); await page.waitForTimeout(400);
+  check((await facts()).includes('loop of length 10'), `collatz: 5x+1 from 13 loops with length 10 (${(await facts()).slice(0, 100)})`);
+  await page.selectOption('.cd-ex', 'm3'); await page.waitForTimeout(600);
+  const cy = await txt('.cd-cycles'); check(cy.includes('length 2') && cy.includes('length 5') && cy.includes('length 18'), `collatz: 3x-1 lists loops of length 2, 5 and 18 (${cy.slice(0, 100)})`);
+  await page.selectOption('.cd-ex', 'all'); await page.waitForTimeout(900);
+  check((await txt('.cd-stats')).includes('9,720') || (await txt('.cd-stats')).includes('6,171'), `collatz: longest start up to 10,000 is 6171 (${(await txt('.cd-stats')).slice(0, 90)})`);
+  await page.selectOption('.cd-ex', 'tree'); await page.waitForTimeout(700);
+  check((await txt('.cd-levels')).includes('1, 1, 1, 1, 1, 2, 2, 4, 4, 6, 6, 8, 10'), `collatz: tree level sizes follow A005186 (${(await txt('.cd-levels')).slice(0, 100)})`);
+  await page.selectOption('.cd-ex', 'smooth'); await page.waitForTimeout(1200);
+  const px = await page.evaluate(() => { const c = document.querySelector('.cd-c6'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; const s = new Set(); for (let i = 0; i < d.length; i += 396) s.add(d[i] >> 4 | (d[i + 1] >> 4) << 4 | (d[i + 2] >> 4) << 8); return s.size; });
+  check(px > 6, `collatz: smooth-extension picture is painted (${px} colours)`);
+  await page.locator('.cd-c6').scrollIntoViewIfNeeded(); const b = await page.locator('.cd-c6').boundingBox(); await page.mouse.click(b.x + b.width * 0.4, b.y + b.height * 0.5); await page.waitForTimeout(200);
+  check((await txt('.cd-trace6')).startsWith('z = '), 'collatz: tapping the smooth picture reads z');
+  await page.click('[data-v=orbit]'); await page.waitForTimeout(300);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('.cd-csv')]);
+  check(dl.suggestedFilename().endsWith('.csv'), 'collatz: CSV downloads');
+  await page.locator('.cd-c1').scrollIntoViewIfNeeded(); await page.screenshot({ path: (OUT ?? '/tmp/') + 'collatz-375.png' });
 };
