@@ -12,7 +12,7 @@ order: 3777
 icon: check
 works: offline
 updated: 2026-12-08
-related: [food-storage-times, meal-planner, grocery-list-maker, document-expiry]
+related: [food-storage-times, meal-planner, grocery-list-maker, document-expiry, emergency-kit-builder]
 sources:
   - "Days left = date on the pack minus today. 'Use by' is a safety date; 'best before' is about quality. Calendar file: iCalendar format, RFC 5545 (IETF)."
   - "The page gives no storage times. Check the pack and the official food safety source for your country."
