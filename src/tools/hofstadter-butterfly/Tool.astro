@@ -212,7 +212,7 @@ import '../../styles/astro.css';
 
   // ---- events
   function apply(id: string) {
-    ex = EX.find((e) => e.id === id)!; lat.value = ex.lat; view.value = ex.view; qmaxIn.value = String(ex.qmax); f0In.value = String(ex.f0); f1In.value = String(ex.f1); landauIn.checked = ex.landau; pIn.value = String(ex.p); qIn.value = String(ex.q);
+    ex = EX.find((e) => e.id === id)!; exSel.value = id; lat.value = ex.lat; view.value = ex.view; qmaxIn.value = String(ex.qmax); f0In.value = String(ex.f0); f1In.value = String(ex.f1); landauIn.checked = ex.landau; pIn.value = String(ex.p); qIn.value = String(ex.q);
     q$('.hb-note').textContent = ex.note; limits(); analyse(); start();
   }
   exSel.addEventListener('change', () => apply(exSel.value));
