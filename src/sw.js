@@ -37,7 +37,7 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate') return event.respondWith(page(event));
   // A page fetched ahead of a click (prefetch on hover) is kept only once it is really opened.
   if (url.pathname.endsWith('/') && url.pathname !== '/nav/') return;
-  if (url.pathname.startsWith('/_astro/') || url.pathname.startsWith('/ocr/') || url.pathname.startsWith('/py/')) return event.respondWith(cacheFirst(req));
+  if (url.pathname.startsWith('/_astro/') || url.pathname.startsWith('/ocr/') || url.pathname.startsWith('/py/') || url.pathname.startsWith('/words/')) return event.respondWith(cacheFirst(req));
   event.respondWith(fresh(req));
 });
 

@@ -1,0 +1,17 @@
+import { eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/text-repeater.ts';
+eq(L.repeatText('ha', 3).text, 'hahaha', 'no separator');
+eq(L.repeatText('ha', 3, L.separator('space')).text, 'ha ha ha', 'space');
+eq(L.repeatText('hi', 3, L.separator('newline'), true).text, '1. hi\n2. hi\n3. hi', 'numbered lines');
+eq(L.repeatText('a', 3, L.separator('comma')).text, 'a, a, a', 'comma');
+eq(L.repeatText('a', 2, L.separator('custom', ' | ')).text, 'a | a', 'custom');
+eq(L.separator('custom', '\\n'), '\n', 'custom \\n becomes newline');
+const big = L.repeatText('x'.repeat(1000), 10000);
+ok(big.capped && big.text.length <= L.MAX_CHARS && big.times === 5242, '10,000 x 1000 chars is capped at 5 MB (5242 copies)');
+eq(L.repeatText('a', 20000).times, 10000, 'count capped at 10,000');
+ok(L.repeatText('a', 20000).capped, 'flagged as capped');
+eq(L.repeatText('a', 0).text, '', 'zero');
+eq(L.blankText('hangul').charCodeAt(0), 0x3164, 'hangul filler');
+eq(L.blankText('braille', 3), '⠀⠀⠀', 'braille x3');
+eq(L.blankText('zwsp').charCodeAt(0), 0x200b, 'zwsp');
+eq(L.sizeLabel(2048), '2.0 KB', 'size label');

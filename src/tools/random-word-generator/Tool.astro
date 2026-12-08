@@ -1,0 +1,79 @@
+---
+// #T1473 Random words
+---
+<div class="tool-ui rw">
+  <section class="panel">
+    <div class="rw-row">
+      <label>How many <input data-k="count" type="number" min="1" max="1000" value="10" inputmode="numeric" /></label>
+      <label>Shortest <input data-k="min" type="number" min="1" max="30" value="4" inputmode="numeric" /></label>
+      <label>Longest <input data-k="max" type="number" min="1" max="30" value="8" inputmode="numeric" /></label>
+      <label>Starts with <input data-k="starts" autocomplete="off" spellcheck="false" /></label>
+      <label>Ends with <input data-k="ends" autocomplete="off" spellcheck="false" /></label>
+      <label>Contains <input data-k="contains" autocomplete="off" spellcheck="false" /></label>
+    </div>
+    <div class="rw-checks">
+      <label><input type="checkbox" data-k="norep" checked /> No repeats (each word at most once)</label>
+      <label><input type="checkbox" data-k="filter" checked /> Hide rude words (a short built-in list, not complete)</label>
+    </div>
+    <p class="rw-help">Pick how many words, how long they can be, and optional letters they must start with, end with or contain. Words are chosen with your device's secure random numbers.</p>
+    <div class="rw-btns"><button type="button" class="rw-go" disabled>Make words</button><button type="button" class="rw-copy">Copy list</button></div>
+  </section>
+  <section class="panel rw-res" aria-live="polite">
+    <p class="rw-status">Loading word list...</p>
+    <div class="rw-out"></div>
+  </section>
+  <p class="rw-fine">Words come from the ENABLE list (public domain), loaded once and kept by your browser. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .rw { display: grid; gap: 14px; margin-bottom: 32px; }
+  .rw .panel { padding: 16px; }
+  .rw-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 12px; }
+  .rw-row label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .rw-checks { display: grid; gap: 4px; margin-top: 10px; }
+  .rw-checks label { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--ink); min-height: 36px; }
+  .rw input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }
+  .rw input:not([type="checkbox"]) { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .rw input:focus { border-color: var(--accent); outline: none; }
+  .rw-help, .rw-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .rw-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .rw button { font: inherit; font-size: 15px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .rw .rw-go { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  .rw button:disabled { opacity: .5; cursor: default; }
+  .rw-status { margin: 0 0 8px; font-weight: 600; }
+  .rw-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .rw-list li { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 16px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+</style>
+
+<script>
+  import { pickWords } from '../../lib/gaps/random-word-generator';
+  const root = document.querySelector('.rw') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const status = root.querySelector('.rw-status') as HTMLElement;
+  const out = root.querySelector('.rw-out') as HTMLElement;
+  const go = root.querySelector('.rw-go') as HTMLButtonElement;
+  const copy = root.querySelector('.rw-copy') as HTMLButtonElement;
+  let words: string[] = [];
+  let last: string[] = [];
+  const make = () => {
+    const r = pickWords(words, {
+      count: Math.max(1, +el('count').value || 1), minLen: +el('min').value || 1, maxLen: +el('max').value || 99,
+      starts: el('starts').value, ends: el('ends').value, contains: el('contains').value,
+      noRepeat: el('norep').checked, filter: el('filter').checked,
+    });
+    last = r.words;
+    out.innerHTML = '';
+    const ul = document.createElement('ul'); ul.className = 'rw-list';
+    for (const w of r.words) { const li = document.createElement('li'); li.textContent = w; ul.append(li); }
+    out.append(ul);
+    status.textContent = r.pool === 0 ? 'No words match those settings. Loosen the length or letters.'
+      : `${r.words.length} word${r.words.length === 1 ? '' : 's'} picked from ${r.pool.toLocaleString()} that fit.${el('norep').checked && r.words.length < (+el('count').value || 1) ? ' Fewer than you asked for, because only that many fit.' : ''}`;
+  };
+  go.addEventListener('click', make);
+  root.querySelectorAll('input').forEach((i) => i.addEventListener('input', () => { if (words.length) make(); }));
+  copy.addEventListener('click', () => { navigator.clipboard?.writeText(last.join('\n')); copy.textContent = 'Copied'; setTimeout(() => (copy.textContent = 'Copy list'), 1200); });
+  fetch('/words/enable1.txt').then((r) => r.text()).then((t) => {
+    words = t.split(/\r?\n/).map((w) => w.trim().toLowerCase()).filter(Boolean);
+    go.disabled = false; make();
+  }).catch(() => { status.textContent = 'The word list could not load. Check your connection and reload the page.'; });
+</script>

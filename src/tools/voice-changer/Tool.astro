@@ -1,0 +1,122 @@
+---
+// #T1498 Voice changer. Effects: src/lib/gaps/voice-changer.ts; pitch and speed use src/lib/audio/stretch.ts. Nothing is uploaded.
+import { EFFECTS } from '../../lib/gaps/voice-changer';
+---
+<div class="tool-ui vc">
+  <section class="panel">
+    <h3>1. Your voice</h3>
+    <div class="vc-actions">
+      <button type="button" class="btn vc-rec">Record with the microphone</button>
+      <button type="button" class="btn secondary vc-stop" hidden>Stop recording</button>
+      <button type="button" class="btn secondary vc-open">Open an audio file</button>
+      <input class="vc-file" type="file" accept="audio/*,.mp3,.wav,.ogg,.opus,.m4a,.aac,.flac,.webm,.mp4" hidden />
+    </div>
+    <p class="vc-note vc-src">Recording and files stay on this device. Nothing is uploaded.</p>
+    <p class="vc-err" aria-live="polite"></p>
+  </section>
+  <section class="panel vc-set" hidden>
+    <h3>2. Pick an effect</h3>
+    <div class="vc-grid">
+      <label>Effect <select class="vc-fx">{Object.entries(EFFECTS).map(([k, e]) => <option value={k}>{e.label}</option>)}</select></label>
+      <label class="vc-sl">Setting <span class="vc-sll"></span><input class="vc-range" type="range" /></label>
+      <label class="vc-ck vc-tapewrap" hidden><input type="checkbox" class="vc-tape" /> Tape style: pitch changes with the speed</label>
+    </div>
+    <p class="vc-note vc-help"></p>
+    <div class="vc-actions">
+      <button type="button" class="btn vc-prev">Hear the effect</button>
+      <button type="button" class="btn secondary vc-orig">Hear the original</button>
+      <button type="button" class="btn secondary vc-halt">Stop</button>
+    </div>
+    <p class="vc-info" aria-live="polite"></p>
+  </section>
+  <section class="panel vc-save" hidden>
+    <h3>3. Save it</h3>
+    <div class="vc-grid">
+      <label>File type <select class="vc-fmt"><option value="wav16">WAV (opens anywhere)</option><option value="mp3-192">MP3, 192 kbps</option><option value="mp3-128">MP3, 128 kbps (smaller)</option></select></label>
+    </div>
+    <div class="vc-actions"><button type="button" class="btn vc-dl">Download</button></div>
+  </section>
+  <p class="vc-note">Pitch and speed use the same engine as the Pitch shifter. Results vary with the recording; a clear voice with little background noise works best. Wear headphones when recording so the effect does not feed back into the microphone.</p>
+</div>
+
+<style is:inline>
+  .vc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .vc > * { min-width: 0; }
+  .vc .panel { padding: 16px; }
+  .vc h3 { font-size: 16px; margin: 0 0 10px; }
+  .vc [hidden] { display: none !important; }
+  .vc-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .vc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .vc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .vc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; }
+  .vc input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 32px; }
+  .vc .vc-ck { display: flex; gap: 8px; align-items: center; color: var(--ink); }
+  .vc input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+  .vc-note { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .vc-err { color: #b00020; font-size: 14px; min-height: 1em; margin: 6px 0 0; }
+  .vc-info { font-size: 14px; margin: 8px 0 0; min-height: 1em; }
+  .vc-sll { color: var(--ink); font-weight: 600; }
+</style>
+
+<script>
+  import { EFFECTS, applyEffect, type EffectId } from '../../lib/gaps/voice-changer';
+  import { decodeFile, baseName, sizeText, secs, saveBytes, player, MAX_BYTES } from '../../lib/audio/browser.ts';
+  import { encodeAs, OUT_FORMATS, type OutFormat } from '../../lib/audio/encode.ts';
+  import type { Sound } from '../../lib/audio/pcm.ts';
+  const root = document.querySelector('.vc') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const fx = $<HTMLSelectElement>('.vc-fx'), range = $<HTMLInputElement>('.vc-range'), tape = $<HTMLInputElement>('.vc-tape'), err = $('.vc-err'), info = $('.vc-info');
+  const play = player();
+  let snd: Sound | null = null, name = 'voice', result: { key: string; s: Sound } | null = null;
+  let rec: MediaRecorder | null = null, stream: MediaStream | null = null, chunks: Blob[] = [];
+
+  const slider = () => {
+    const e = EFFECTS[fx.value as EffectId], s = e.slider;
+    $('.vc-help').textContent = e.help; $('.vc-sl').hidden = !s; $('.vc-tapewrap').hidden = fx.value !== 'speed';
+    if (s) { range.min = String(s.min); range.max = String(s.max); range.step = String(s.step); range.value = String(s.value); label(); }
+  };
+  const label = () => { const s = EFFECTS[fx.value as EffectId].slider; $('.vc-sll').textContent = s ? `${s.label}: ${range.value}` : ''; };
+  const key = () => `${fx.value}|${EFFECTS[fx.value as EffectId].slider ? range.value : ''}|${tape.checked}`;
+  const nextFrame = () => new Promise((r) => setTimeout(r, 30));
+  async function make(): Promise<Sound | null> {
+    if (!snd) return null;
+    if (result && result.key === key()) return result.s;
+    info.textContent = 'Working on it...'; await nextFrame();
+    try { const s = applyEffect(snd, fx.value as EffectId, +range.value, tape.checked); result = { key: key(), s }; info.textContent = `Ready: ${secs(s.chans[0].length / s.rate)} long.`; return s; }
+    catch { info.textContent = 'That effect failed on this sound. Try another setting.'; return null; }
+  }
+  async function load(f: File | Blob, n: string) {
+    err.textContent = ''; play.stop(); result = null;
+    if (f.size > MAX_BYTES) { err.textContent = 'That file is over 500 MB. Try a shorter one.'; return; }
+    try { snd = await decodeFile(f as File); if (!snd.chans[0]?.length) throw new Error('empty'); }
+    catch { snd = null; err.textContent = 'This browser could not read that sound. Try a WAV or MP3 file.'; return; }
+    name = baseName(n, 'voice');
+    $('.vc-src').textContent = `${n}: ${secs(snd.chans[0].length / snd.rate)}, ${snd.chans.length === 1 ? 'mono' : 'stereo'}.`;
+    $('.vc-set').hidden = $('.vc-save').hidden = false; info.textContent = '';
+  }
+  $('.vc-open').addEventListener('click', () => $<HTMLInputElement>('.vc-file').click());
+  $<HTMLInputElement>('.vc-file').addEventListener('change', (ev) => { const f = (ev.target as HTMLInputElement).files?.[0]; if (f) load(f, f.name); });
+  $('.vc-rec').addEventListener('click', async () => {
+    err.textContent = '';
+    if (!navigator.mediaDevices?.getUserMedia || !('MediaRecorder' in window)) { err.textContent = 'This browser cannot record. Open an audio file instead.'; return; }
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch (e) { err.textContent = (e as Error).name === 'NotAllowedError' ? 'The microphone was blocked. Allow it in the address bar and try again.' : 'No microphone was found, or another app is using it.'; return; }
+    chunks = []; rec = new MediaRecorder(stream);
+    rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    rec.onstop = () => { stream?.getTracks().forEach((t) => t.stop()); stream = null; $('.vc-stop').hidden = true; $('.vc-rec').hidden = false; load(new Blob(chunks, { type: rec?.mimeType || 'audio/webm' }), 'recording'); };
+    rec.start(); $('.vc-rec').hidden = true; $('.vc-stop').hidden = false; $('.vc-src').textContent = 'Recording... press Stop when you are done.';
+  });
+  $('.vc-stop').addEventListener('click', () => { if (rec && rec.state !== 'inactive') rec.stop(); });
+  fx.addEventListener('change', () => { slider(); result = null; });
+  range.addEventListener('input', label);
+  $('.vc-prev').addEventListener('click', async () => { const s = await make(); if (s) { info.textContent = `Playing the ${EFFECTS[fx.value as EffectId].label.toLowerCase()} effect...`; play.play(s.chans, s.rate, () => { info.textContent = 'Done.'; }); } });
+  $('.vc-orig').addEventListener('click', () => { if (snd) play.play(snd.chans, snd.rate); });
+  $('.vc-halt').addEventListener('click', () => play.stop());
+  $('.vc-dl').addEventListener('click', async () => {
+    const s = await make(); if (!s) return;
+    const f = $<HTMLSelectElement>('.vc-fmt').value as OutFormat; info.textContent = 'Saving...'; await nextFrame();
+    const bytes = await encodeAs(s, f);
+    saveBytes(bytes, `${name}-${fx.value}.${OUT_FORMATS[f].ext}`, OUT_FORMATS[f].mime); info.textContent = `Saved ${sizeText(bytes.length)}.`;
+  });
+  slider();
+</script>
