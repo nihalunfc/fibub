@@ -1,0 +1,191 @@
+---
+// #T1657 Beam optics: Twiss functions, tunes, dispersion, chromaticity and beam size for a FODO cell, ring arc cell or transfer line. All computed in this page.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax bo">
+  <div class="ax-card">
+    <h2>Your lattice</h2>
+    <div class="ax-grid">
+      <label>Example <select class="bo-pre"></select></label>
+      <label>What to find <select class="bo-mode"><option value="periodic">Periodic solution (a ring or repeating cell)</option><option value="given">Start from the Twiss functions I give (a beam line)</option></select></label>
+      <label>Number of identical cells in the ring <input class="bo-n" inputmode="numeric" /></label>
+    </div>
+    <label class="bo-lab">Elements, one per line: <code>TYPE length strength name</code>
+      <textarea class="bo-text" rows="11" spellcheck="false" autocomplete="off"></textarea></label>
+    <p class="ax-help">Types: <b>D</b> drift (length m), <b>Q</b> quadrupole (length m, k1 in 1/m², positive focuses horizontally), <b>B</b> sector bend and <b>R</b> rectangular bend (length m, bend angle in <i>milliradians</i>), <b>S</b> sextupole (length m, k2 in 1/m³), <b>T</b> thin quadrupole (length 0, strength k1·L in 1/m = 1/focal length). Anything after # is a comment. The line is followed from the first line to the last.</p>
+    <div class="ax-grid bo-given" hidden>
+      <label>Start β<sub>x</sub> (m) <input class="bo-bx" inputmode="decimal" /></label>
+      <label>Start α<sub>x</sub> <input class="bo-ax" inputmode="decimal" /></label>
+      <label>Start β<sub>y</sub> (m) <input class="bo-by" inputmode="decimal" /></label>
+      <label>Start α<sub>y</sub> <input class="bo-ay" inputmode="decimal" /></label>
+      <label>Start dispersion D<sub>x</sub> (m) <input class="bo-dx" inputmode="decimal" /></label>
+      <label>Start slope D′<sub>x</sub> <input class="bo-dpx" inputmode="decimal" /></label>
+    </div>
+    <h3>The beam</h3>
+    <div class="ax-grid">
+      <label>Particle <select class="bo-part"><option value="proton">Proton</option><option value="electron">Electron</option><option value="muon">Muon</option></select></label>
+      <label>Momentum p (GeV/c) <input class="bo-p" inputmode="decimal" /></label>
+      <label>Normalised emittance ε<sub>n</sub> (mm·mrad, both planes) <input class="bo-en" inputmode="decimal" /></label>
+      <label>Relative momentum spread σ<sub>δ</sub> <input class="bo-sd" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-err bo-err" hidden></p>
+    <p class="ax-note bo-note"></p>
+  </div>
+
+  <div class="ax-card bo-out">
+    <h2>Result for one pass through the lattice</h2>
+    <dl class="ax-facts bo-facts"></dl>
+    <h3>Element by element</h3>
+    <p class="ax-help">The values at the <i>end</i> of each element. Phase advance μ is in units of 2π (so it adds up to the tune for a ring).</p>
+    <div class="ax-scroll"><table class="bo-tab"></table></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Beta functions, dispersion and beam size</h2>
+    <canvas class="ax-fig bo-f1"></canvas>
+    <p class="ax-help">β<sub>x</sub> and β<sub>y</sub> set the size of the beam: σ = √(ε β). The pattern repeats from cell to cell in a ring.</p>
+    <canvas class="ax-fig bo-f4" style="margin-top:6px"></canvas>
+    <p class="ax-help">The magnets drawn to scale along the line: focusing quads above the line, defocusing quads below, bends as wide boxes, sextupoles as diamonds.</p>
+    <canvas class="ax-fig bo-f2" style="margin-top:10px"></canvas>
+    <p class="ax-help bo-f2help">Horizontal dispersion D<sub>x</sub>: how far the orbit of a particle with 1 % more momentum moves sideways, divided by 1 % (in metres).</p>
+    <canvas class="ax-fig bo-f3" style="margin-top:10px"></canvas>
+    <p class="ax-help">Beam sizes (one standard deviation) from σ² = ε β + (D σ<sub>δ</sub>)², in millimetres.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small bo-copy">Copy result</button><button type="button" class="btn secondary small bo-csv">Download optics data (CSV)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as B from '../../lib/sci/beam-optics';
+  import { chartFigure, OKABE_ITO } from '../../lib/sci/plot';
+  import { sig, num, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.bo')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const PRE = B.PRESETS, sel = q<HTMLSelectElement>('.bo-pre');
+  PRE.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel.append(o); });
+  const own = document.createElement('option'); own.value = ''; own.textContent = 'Your own'; sel.append(own);
+  let figs: (Figure | undefined)[] = [], report: Section[] = [], copyText = '', csvText = '';
+  const err = (m: string) => { q('.bo-err').textContent = m; q('.bo-err').hidden = !m; return !!m; };
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; };
+  const deg = (r: number) => `${sig((r * 180) / Math.PI, 5)}°`;
+  const setPre = (p: B.Preset) => {
+    inp('.bo-text').value = p.text; inp('.bo-n').value = String(p.N); inp('.bo-p').value = String(p.p); q<HTMLSelectElement>('.bo-part').value = p.mass; inp('.bo-en').value = String(p.epsN); inp('.bo-sd').value = String(p.sigDelta);
+    q<HTMLSelectElement>('.bo-mode').value = p.mode; const s = p.start ?? { bx: 10, ax: 0, by: 10, ay: 0, Dx: 0, Dpx: 0 };
+    inp('.bo-bx').value = String(s.bx); inp('.bo-ax').value = String(s.ax); inp('.bo-by').value = String(s.by); inp('.bo-ay').value = String(s.ay); inp('.bo-dx').value = String(s.Dx); inp('.bo-dpx').value = String(s.Dpx);
+    q('.bo-note').textContent = p.note;
+  };
+
+  const CW = Math.max(300, Math.min(720, root.clientWidth - 40)), CH = (h: number) => (CW < 500 ? Math.round(h * 0.85) : h);
+  function layoutFigure(a: B.Analysis): Figure {
+    const els = a.elems, L = a.L;
+    return { w: CW, h: 110, alt: 'The magnets of the lattice drawn along the line', draw: (ctx, W, H, pal) => {
+      const x0 = 12, x1 = W - 12, mid = H / 2 + 4, sc = (x1 - x0) / L; let s = 0;
+      ctx.strokeStyle = pal.muted; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, mid); ctx.lineTo(x1, mid); ctx.stroke();
+      ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      const kmax = Math.max(1e-9, ...els.filter((e) => e.type === 'Q').map((e) => Math.abs(e.v)));
+      els.forEach((e) => {
+        const xa = x0 + s * sc, xb = x0 + (s + e.L) * sc, w = Math.max(1.5, xb - xa);
+        if (e.type === 'Q') { const hgt = 14 + 24 * Math.min(1, Math.abs(e.v) / kmax); ctx.fillStyle = e.v > 0 ? pal.accent : pal.accent2; if (e.v > 0) ctx.fillRect(xa, mid - hgt, w, hgt); else ctx.fillRect(xa, mid, w, hgt); }
+        else if (e.type === 'B' || e.type === 'R') { ctx.fillStyle = pal.muted; ctx.fillRect(xa, mid - 9, w, 18); }
+        else if (e.type === 'S') { const c = (xa + xb) / 2, r = 7; ctx.fillStyle = pal.good; ctx.beginPath(); ctx.moveTo(c, mid - r); ctx.lineTo(c + r, mid); ctx.lineTo(c, mid + r); ctx.lineTo(c - r, mid); ctx.closePath(); ctx.fill(); }
+        else if (e.type === 'T') { const c = xa; ctx.strokeStyle = e.v > 0 ? pal.accent : pal.accent2; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(c, mid); ctx.lineTo(c, mid + (e.v > 0 ? -26 : 26)); ctx.stroke(); ctx.lineWidth = 1; }
+        if (e.type !== 'D' && w > 22 && els.length < 40) { ctx.fillStyle = pal.ink; ctx.fillText(e.name, (xa + xb) / 2, H - 6, w + 8); }
+        s += e.L;
+      });
+    } };
+  }
+
+  function compute() {
+    const parsed = B.parseLattice(inp('.bo-text').value);
+    if (parsed.error) { err(parsed.error); return; }
+    const N = num(inp('.bo-n').value), p = num(inp('.bo-p').value), en = num(inp('.bo-en').value), sd = num(inp('.bo-sd').value) || 0;
+    if (!(Number.isInteger(N) && N >= 1 && N <= 100000)) { err('Number of cells: a whole number from 1 to 100000 (1 for a single cell or a line).'); return; }
+    if (!(p > 0) || !(p < 1e6)) { err('Momentum: a number above 0 GeV/c.'); return; }
+    if (!(en >= 0) || !Number.isFinite(en)) { err('Emittance: 0 or more (in mm·mrad).'); return; }
+    if (!(sd >= 0 && sd < 0.5)) { err('Momentum spread: from 0 up to 0.5 (for example 0.001 for 0.1 %).'); return; }
+    const given = q<HTMLSelectElement>('.bo-mode').value === 'given';
+    let start: { x: B.Start; y: B.Start } | undefined;
+    if (given) {
+      const bx = num(inp('.bo-bx').value), by = num(inp('.bo-by').value), ax = num(inp('.bo-ax').value) || 0, ay = num(inp('.bo-ay').value) || 0, Dx = num(inp('.bo-dx').value) || 0, Dp = num(inp('.bo-dpx').value) || 0;
+      if (!(bx > 0) || !(by > 0)) { err('Starting β functions: numbers above 0 metres.'); return; }
+      start = { x: { beta: bx, alpha: ax, D: Dx, Dp }, y: { beta: by, alpha: ay, D: 0, Dp: 0 } };
+    }
+    const a = B.analyse(parsed.elems, start);
+    if (!a.ok) { err(a.error); ['.bo-facts', '.bo-tab'].forEach((c) => q(c).replaceChildren()); return; }
+    err('');
+    const m = B.MASS_GEV[q<HTMLSelectElement>('.bo-part').value], kin = B.kinematics(p, m), brho = B.BRHO(p);
+    const epsX = (en * 1e-6) / kin.betagamma, epsY = epsX;
+    const facts: [string, string, string][] = [];
+    const cell = !given;
+    facts.push(['Length of the line', `${sig(a.L, 6)} m`, cell && N > 1 ? `ring of ${N} cells: ${sig(a.L * N, 6)} m` : 'sum of all elements']);
+    if (cell) {
+      const tx = B.tuneOf(a.px.mu, N), ty = B.tuneOf(a.py.mu, N);
+      facts.push(['Phase advance per cell', `${deg(a.px.mu)} horizontal, ${deg(a.py.mu)} vertical`, `cos μ = ½ trace of the one-cell matrix = ${sig(a.px.cosMu, 5)} / ${sig(a.py.cosMu, 5)}`]);
+      facts.push(['Tune of the ring', `Qx = ${sig(tx.Q, 6)}, Qy = ${sig(ty.Q, 6)}`, N > 1 ? `${N} cells; the whole number of oscillations per turn is not fixed by this calculation (only the fraction ${sig(tx.frac, 4)} / ${sig(ty.frac, 4)})` : 'for a single cell the tune is μ / 2π']);
+      facts.push(['β at the start (x, y)', `${sig(a.px.beta, 5)} m, ${sig(a.py.beta, 5)} m`, `α = ${sig(a.px.alpha, 3)}, ${sig(a.py.alpha, 3)}`]);
+    } else {
+      facts.push(['Phase advance along the line', `${deg(a.muX)} horizontal, ${deg(a.muY)} vertical`, 'μ = ∫ ds / β']);
+      facts.push(['β at the end (x, y)', `${sig(a.endX.beta, 5)} m, ${sig(a.endY.beta, 5)} m`, `α = ${sig(a.endX.alpha, 3)}, ${sig(a.endY.alpha, 3)}`]);
+    }
+    facts.push(['β maximum (x, y)', `${sig(a.maxBx, 5)} m, ${sig(a.maxBy, 5)} m`, `minimum ${sig(a.minBx, 4)} m, ${sig(a.minBy, 4)} m`]);
+    if (a.maxDx > 1e-12 || a.bendAngle !== 0) facts.push(['Dispersion D (start, maximum)', `${sig(a.startX.D, 5)} m, ${sig(a.maxDx, 5)} m`, `slope D′ at the start ${sig(a.startX.Dp, 3)}`]);
+    facts.push(['Natural chromaticity of the line', `ξx = ${sig(a.xiX, 5)}, ξy = ${sig(a.xiY, 5)}`, cell && N > 1 ? `for ${N} cells: ${sig(a.xiX * N, 5)}, ${sig(a.xiY * N, 5)}; ξ = dQ / (dp/p)` : 'ξ = dQ / (dp/p): the tune change for a relative momentum offset']);
+    if (a.bendAngle !== 0) {
+      const ac = a.alphaC; facts.push(['Momentum compaction α_c', sig(ac, 5), cell ? `γ_t = ${sig(B.transitionGamma(ac), 4)}; relative orbit-length change per relative momentum change` : 'for a periodic ring; here it is the integral of D/ρ over the line']);
+      facts.push(['Total bend of the line', `${sig(a.bendAngle * 1000, 6)} mrad (${deg(a.bendAngle)})`, N > 1 ? `ring of ${N} cells: ${sig(a.bendAngle * N * 180 / Math.PI, 6)}° (a closed ring needs 360°)` : 'a closed ring needs 360° in all']);
+      const be = parsed.elems.find((e) => e.type === 'B' || e.type === 'R'); if (be) facts.push(['Dipole field', `${sig(B.BEND_FIELD(be.v, be.L, brho), 4)} T`, `bend radius ${sig(be.L / be.v, 5)} m for ${be.name}; B ρ = ${sig(brho, 5)} T·m`]);
+    }
+    facts.push(['Beam rigidity B ρ', `${sig(brho, 5)} T·m`, `${q<HTMLSelectElement>('.bo-part').value} at ${sig(p, 4)} GeV/c: γ = ${sig(kin.gamma, 5)}, β = ${sig(kin.beta, 8)}`]);
+    const sizes = B.beamSize(a, epsX, epsY, sd);
+    const smax = Math.max(...sizes.map((z) => z.sx)), smaxy = Math.max(...sizes.map((z) => z.sy));
+    facts.push(['Beam size (1σ) at the start', `${sig(sizes[0].sx * 1e3, 4)} mm horizontal, ${sig(sizes[0].sy * 1e3, 4)} mm vertical`, `geometric emittance ε = εn / (βγ) = ${sig(epsX * 1e9, 4)} nm`]);
+    facts.push(['Largest beam size (1σ)', `${sig(smax * 1e3, 4)} mm, ${sig(smaxy * 1e3, 4)} mm`, 'the aperture must be several times larger (typically 6 to 10 σ)']);
+    q('.bo-facts').replaceChildren(...facts.map((f) => fact(...f)));
+
+    // element table
+    const tab = q<HTMLTableElement>('.bo-tab'), head = ['Element', 'Type', 'End s (m)', 'βx (m)', 'βy (m)', 'Dx (m)', 'μx / 2π', 'μy / 2π'];
+    tab.innerHTML = '<thead><tr>' + head.map((h, i) => `<th${i > 1 ? ' class="r"' : ''}>${h}</th>`).join('') + '</tr></thead><tbody></tbody>';
+    const lastOf = new Map<number, B.Sample>(); a.samples.forEach((z, i) => { if (i > 0) lastOf.set(z.el, z); });
+    const rowsT: string[][] = [];
+    parsed.elems.forEach((e, i) => { const z = lastOf.get(i); if (!z) return; rowsT.push([e.name, B.TYPE_NAMES[e.type], sig(z.s, 6), sig(z.bx, 5), sig(z.by, 5), sig(z.Dx, 4), sig(z.mx / (2 * Math.PI), 5), sig(z.my / (2 * Math.PI), 5)]); });
+    rowsT.forEach((r) => { const tr = tab.tBodies[0].insertRow(); r.forEach((t, j) => { const td = tr.insertCell(); td.textContent = t; if (j > 1) td.className = 'r'; }); });
+
+    // figures
+    const S = a.samples.map((z) => z.s);
+    const f1 = chartFigure({ w: CW, h: CH(340), xLabel: 'position along the line s (m)', yLabel: 'beta function (m)', yMin: 0, series: [{ name: 'β horizontal', x: S, y: a.samples.map((z) => z.bx), mode: 'line' }, { name: 'β vertical', x: S, y: a.samples.map((z) => z.by), mode: 'line', color: OKABE_ITO[1] }], legend: 'inside' }, 'Beta functions along the lattice');
+    figs[0] = f1; paint(q<HTMLCanvasElement>('.bo-f1'), f1);
+    const f4 = layoutFigure(a); figs[3] = f4; paint(q<HTMLCanvasElement>('.bo-f4'), f4);
+    const hasD = a.samples.some((z) => Math.abs(z.Dx) > 1e-9);
+    q('.bo-f2').hidden = !hasD; q('.bo-f2help').hidden = !hasD;
+    if (hasD) { const f2 = chartFigure({ w: CW, h: CH(280), xLabel: 'position along the line s (m)', yLabel: 'dispersion Dx (m)', series: [{ name: 'Dx', x: S, y: a.samples.map((z) => z.Dx), mode: 'line', color: OKABE_ITO[2] }], legend: 'none' }, 'Horizontal dispersion along the lattice'); figs[1] = f2; paint(q<HTMLCanvasElement>('.bo-f2'), f2); } else figs[1] = undefined;
+    const f3 = chartFigure({ w: CW, h: CH(300), xLabel: 'position along the line s (m)', yLabel: 'beam size 1σ (mm)', yMin: 0, series: [{ name: 'σx', x: S, y: sizes.map((z) => z.sx * 1e3), mode: 'line' }, { name: 'σy', x: S, y: sizes.map((z) => z.sy * 1e3), mode: 'line', color: OKABE_ITO[1] }], legend: 'inside' }, 'Beam size along the lattice');
+    figs[2] = f3; paint(q<HTMLCanvasElement>('.bo-f3'), f3);
+
+    copyText = [`Beam optics: ${parsed.elems.length} elements, ${sig(a.L, 6)} m, ${q<HTMLSelectElement>('.bo-part').value} at ${sig(p, 4)} GeV/c`, ...facts.map((f) => `${f[0]}: ${f[1]}`), '', ['element', 's_m', 'beta_x', 'beta_y', 'D_x'].join('\t'), ...rowsT.map((r) => [r[0], r[2], r[3], r[4], r[5]].join('\t'))].join('\n');
+    csvText = csv([['s_m', 'element_index', 'beta_x_m', 'alpha_x', 'mu_x_rad', 'D_x_m', 'Dp_x', 'beta_y_m', 'alpha_y', 'mu_y_rad', 'sigma_x_mm', 'sigma_y_mm'], ...a.samples.map((z, i) => [z.s, z.el, z.bx, z.ax, z.mx, z.Dx, z.Dpx, z.by, z.ay, z.my, sizes[i].sx * 1e3, sizes[i].sy * 1e3])]);
+    report = [{ title: 'Result', facts: facts.map((f) => [f[0], `${f[1]} (${f[2]})`] as [string, string]) }, { title: 'Beta functions', figure: f1 }, { title: 'Magnet layout', figure: f4 }, ...(hasD ? [{ title: 'Dispersion', figure: figs[1]! }] : []), { title: 'Beam size', figure: f3 }, { title: 'Element by element', table: { head, rows: rowsT, align: ['l', 'l', 'r', 'r', 'r', 'r', 'r', 'r'] as ('l' | 'r')[] } }];
+  }
+
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(compute, 250); };
+  const syncMode = () => { q('.bo-given').hidden = q<HTMLSelectElement>('.bo-mode').value !== 'given'; };
+  sel.addEventListener('change', () => { const pr = PRE.find((x) => x.id === sel.value); if (pr) { setPre(pr); syncMode(); compute(); } });
+  ['.bo-text', '.bo-n', '.bo-bx', '.bo-ax', '.bo-by', '.bo-ay', '.bo-dx', '.bo-dpx', '.bo-p', '.bo-en', '.bo-sd'].forEach((c) => inp(c).addEventListener('input', () => { if (['.bo-text', '.bo-bx', '.bo-ax', '.bo-by', '.bo-ay', '.bo-dx', '.bo-dpx'].includes(c)) { sel.value = ''; q('.bo-note').textContent = ''; } later(); }));
+  ['.bo-mode', '.bo-part'].forEach((c) => q(c).addEventListener('change', () => { if (c === '.bo-mode') { syncMode(); sel.value = ''; } compute(); }));
+  q('.bo-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'beam-optics.csv', 'text/csv'));
+  q('.bo-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.bo-copy').textContent = 'Copied'; } catch { q('.bo-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.bo-copy').textContent = 'Copy result'; }, 1500); });
+  document.addEventListener('fibub:theme', () => { ['.bo-f1', '.bo-f2', '.bo-f3', '.bo-f4'].forEach((c, i) => { const f = [figs[0], figs[1], figs[2], figs[3]][i]; if (f) paint(q<HTMLCanvasElement>(c), f); }); });
+  wireDownloads(q('.dl'), () => ({ title: 'Beam optics', subtitle: copyText.split('\n')[0] ?? '', file: 'beam-optics', sections: report }));
+  sel.value = PRE[0].id; setPre(PRE[0]); syncMode(); compute();
+</script>
+
+<style is:inline>
+  .bo h3 { margin: 18px 0 8px; font-size: 15px; }
+  .bo .bo-facts dd { font-size: 16px; }
+  .bo .bo-lab { display: block; margin-top: 10px; }
+  .bo .bo-text { width: 100%; box-sizing: border-box; margin-top: 6px; font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .bo table td, .bo table th { vertical-align: top; white-space: nowrap; }
+</style>

@@ -65,7 +65,7 @@ import Downloads from '../../components/Downloads.astro';
 </div>
 
 <script>
-  import { PRESETS, chebfun, compileFormula, roots, extrema, norms, integral, diffCheb, evalCheb, degree, solveBVP, eigenproblem, mapTo, ChebError, type Cheb, type BC, type Preset } from '../../lib/sci/chebyshev-solver';
+  import { PRESETS, chebfun, compileFormula, roots, extrema, norms, integral, diffCheb, evalCheb, degree, solveBVP, eigenproblem, EIG_TOL, mapTo, ChebError, type Cheb, type BC, type Preset } from '../../lib/sci/chebyshev-solver';
   import { drawChart, svgPainter, canvasPainter, OKABE_ITO, type Chart, type Series } from '../../lib/sci/plot';
   import { num, csv } from '../../lib/sci/num';
   import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
@@ -190,14 +190,16 @@ import Downloads from '../../components/Downloads.astro';
     const cnt = Math.round(num(inp('.cs-cnt-in').value)); if (!(cnt >= 1 && cnt <= 40)) throw new ChebError('Ask for 1 to 40 eigenvalues.');
     const r = eigenproblem({ operator: inp('.cs-eq').value, weight: inp('.cs-w').value, a, b, left, right, count: cnt, exact: unfix(inp('.cs-exn').value) });
     q('.cs-big').textContent = `${r.values.length} lowest eigenvalues found${r.converged ? '' : ' (not fully converged: the last two grids still differ)'}; λ₁ = ${g(r.values[0], 12)}.`;
-    facts([['Grid', `${r.n} Chebyshev points`, 'the grid grows until the lowest eigenvalues stop changing'], ['Change at last refinement', r.change.toExponential(1), 'biggest relative change of the eigenvalues when the grid grew by 40%'], ...(r.maxErr !== undefined ? [['Largest error vs exact', r.maxErr.toExponential(1), 'against your formula in n'] as [string, string, string]] : [])]);
-    table('Eigenvalues', ['n', 'λ', ...(r.exact ? ['exact', 'difference'] : [])], r.values.map((v, i) => [String(i), g(v, 14), ...(r.exact ? [g(r.exact[i], 14), (v - r.exact[i]).toExponential(1)] : [])]));
+    if (!r.check) facts([['Grid', `${r.n} Chebyshev points`, 'the grid grows until the lowest eigenvalues stop changing'], ['Change at last refinement', r.change.toExponential(1), 'biggest relative change of the eigenvalues when the grid grew by 40%'], ...(r.maxErr !== undefined ? [['Largest error vs exact', r.maxErr.toExponential(1), 'against your formula in n'] as [string, string, string]] : [])]);
+    const ck = r.check, nBad = ck ? ck.ok.filter((o) => !o).length : 0;
+    if (ck) facts([['Grid', `${r.n} Chebyshev points`, 'the grid grows until the lowest eigenvalues stop changing'], ['Change at last refinement', r.change.toExponential(1), 'biggest relative change of the eigenvalues when the grid grew by 40%'], ['Convergence check', nBad ? `${nBad} of ${ck.ok.length} not converged` : `all ${ck.ok.length} converged`, `each eigenvalue is compared with the value on a ${ck.n}-point grid (about 1.5 times as many); converged means they agree to ${EIG_TOL.toExponential(0)} (relative to 1 + |λ|)`], ...(r.maxErr !== undefined ? [['Largest error vs exact', r.maxErr.toExponential(1), 'against your formula in n'] as [string, string, string]] : [])]);
+    table('Eigenvalues', ['n', 'λ', ...(ck ? ['change at 1.5 N', 'converged?'] : []), ...(r.exact ? ['exact', 'difference'] : [])], r.values.map((v, i) => [String(i), g(v, 14), ...(ck ? [ck.diff[i].toExponential(1), ck.ok[i] ? 'yes' : 'NOT converged'] : []), ...(r.exact ? [g(r.exact[i], 14), (v - r.exact[i]).toExponential(1)] : [])]));
     const fgrid = r.funcs.map((f) => grid(f, 400)), show = Math.min(r.funcs.length, 6);
     const f1 = mkFig(() => ({ xLabel: 'x', yLabel: 'eigenfunction (normalised: ∫u² = 1)', legend: 'below', series: fgrid.slice(0, show).map((s, i) => ({ name: `n = ${i}  (λ = ${g(r.values[i], 6)})`, x: s.x, y: s.y, mode: 'line' as const, width: 1.6 })) }), 720, 360, 'Eigenfunctions');
     figs = [f1]; q('.cs-f2wrap').hidden = true;
-    csvText = csv([['n', 'lambda', ...(r.exact ? ['exact'] : [])], ...r.values.map((v, i) => [i, v, ...(r.exact ? [r.exact[i]] : [])]), [], ['x', ...r.funcs.map((_, i) => `u_${i}`)], ...fgrid[0].x.map((x, k) => [x, ...fgrid.map((s) => s.y[k])])]);
+    csvText = csv([['n', 'lambda', ...(ck ? ['change_at_1.5N', 'converged'] : []), ...(r.exact ? ['exact'] : [])], ...r.values.map((v, i) => [i, v, ...(ck ? [ck.diff[i], ck.ok[i] ? 'yes' : 'no'] : []), ...(r.exact ? [r.exact[i]] : [])]), [], ['x', ...r.funcs.map((_, i) => `u_${i}`)], ...fgrid[0].x.map((x, k) => [x, ...fgrid.map((s) => s.y[k])])]);
     q('.cs-method').textContent = 'The operator is written on the Chebyshev points with the differentiation matrices. The boundary values are eliminated through the boundary conditions, which leaves an ordinary eigenvalue problem for the interior values. Its eigenvalues come from a shifted QR algorithm; each eigenfunction comes from inverse iteration and is normalised so that its integral of u² is 1. The grid grows by 40% until the requested eigenvalues change by less than 10⁻¹¹.';
-    copyText = `Operator: ${inp('.cs-eq').value}${inp('.cs-w').value.trim() ? ` = λ (${inp('.cs-w').value}) u` : ' = λ u'} on [${g(a)}, ${g(b)}]\n` + r.values.map((v, i) => `λ${i} = ${g(v, 14)}`).join('\n');
+    copyText = `Operator: ${inp('.cs-eq').value}${inp('.cs-w').value.trim() ? ` = λ (${inp('.cs-w').value}) u` : ' = λ u'} on [${g(a)}, ${g(b)}]\n` + r.values.map((v, i) => `λ${i} = ${g(v, 14)}${ck ? (ck.ok[i] ? ' (converged)' : ` (NOT converged: changes by ${ck.diff[i].toExponential(1)} at 1.5 N)`) : ''}`).join('\n');
     report = [{ title: 'Result', text: [copyText.split('\n')[0], q('.cs-big').textContent!] }, { title: 'Eigenvalues', table: { head: ['n', 'λ'], rows: r.values.map((v, i) => [String(i), g(v, 14)]), align: ['l', 'r'] } }, { title: 'Eigenfunctions', figure: f1 }];
     q('.cs-h1').textContent = 'Eigenfunctions (first six)';
   }

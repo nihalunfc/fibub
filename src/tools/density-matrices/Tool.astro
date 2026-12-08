@@ -1,0 +1,201 @@
+---
+// #T1653 Density matrices: partial trace, entropies, entanglement measures, fidelity and channels for small quantum systems.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax dmx">
+  <div class="ax-card">
+    <h2>State</h2>
+    <div class="ax-grid">
+      <label>Example <select class="dm-pre"></select></label>
+      <label title="Dimension of each part: 2 is a qubit, 3 a qutrit. 2 2 2 is three qubits. Up to 64 levels in all.">Subsystem dimensions <input class="dm-dims" value="2 2" /></label>
+      <label>I type <select class="dm-mode"><option value="ket">a pure state (amplitudes)</option><option value="rho">a density matrix</option><option value="mix">a mixture of pure states</option></select></label>
+      <label title="The subsystems to keep (numbered from 1, left to right). The rest are traced out. 'A' in the results.">Keep subsystem(s) A <input class="dm-keep" value="1" /></label>
+      <label>Entropy in <select class="dm-unit"><option value="bits">bits (log 2)</option><option value="nats">nats (ln)</option></select></label>
+    </div>
+    <label class="dm-lab">Entries <textarea class="dm-in" rows="5" spellcheck="false" autocomplete="off"></textarea></label>
+    <p class="ax-help dm-hint"></p>
+    <p class="ax-err dm-err" hidden></p>
+    <div class="ax-grid" style="margin-top:8px">
+      <label title="Optional second state sigma, for fidelity, trace distance and relative entropy.">Compare with <select class="dm-cmp"><option value="none">nothing</option><option value="mixed">the maximally mixed state</option><option value="zero">|00...0></option><option value="ghz">GHZ-like (|00...0> + |11...1>)/sqrt 2</option><option value="own">my own (below)</option></select></label>
+    </div>
+    <label class="dm-lab dm-ownl" hidden>Second state (same format as above, same dimensions) <textarea class="dm-own" rows="3" spellcheck="false"></textarea></label>
+  </div>
+
+  <div class="ax-card dm-res" hidden>
+    <h2>Results</h2>
+    <p class="ax-big dm-big"></p>
+    <p class="ax-help dm-note"></p>
+    <dl class="ax-facts dm-facts"></dl>
+    <div class="dm-redbox"><h3>Reduced state of A</h3><div class="ax-scroll"><table class="dm-red"></table></div></div>
+    <h3>Eigenvalues of the state (its spectrum)</h3><canvas class="ax-fig dm-f1"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small dm-copy">Copy the results</button><button type="button" class="btn secondary small dm-csv">Download the matrix (CSV)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Send one qubit through a channel</h2>
+    <div class="ax-grid">
+      <label>Channel <select class="ch-id"></select></label>
+      <label title="Error probability, or the decay probability for amplitude damping. 0 does nothing.">Strength p (0 to 1) <input class="ch-p" inputmode="decimal" value="0.3" /></label>
+      <label title="Which subsystem the channel acts on (it must be a qubit)">On subsystem <input class="ch-k" inputmode="numeric" value="2" /></label>
+    </div>
+    <p class="ax-help ch-note"></p>
+    <p class="ax-err ch-err" hidden></p>
+    <dl class="ax-facts ch-facts"></dl>
+    <canvas class="ax-fig ch-f1" style="margin-top:12px"></canvas>
+    <p class="ax-help ch-prog"></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small ch-csv">Download the sweep (CSV)</button></div>
+  </div>
+  <Downloads />
+</div>
+
+<style is:inline>
+  .dmx h3 { margin: 18px 0 8px; font-size: 15px; }
+  .dmx .dm-lab { display: block; margin-top: 10px; font-size: 14px; }
+  .dmx textarea { width: 100%; box-sizing: border-box; font: 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 8px; border: 1px solid var(--line, #ccc); border-radius: 6px; background: var(--bg, #fff); color: inherit; }
+  .dmx canvas.ax-fig { width: 100%; max-width: 720px; }
+  .dmx table.dm-red { width: auto; }
+  .dmx table td, .dmx table th { padding: 3px 8px; text-align: right; white-space: nowrap; }
+</style>
+
+<script>
+  import * as D from '../../lib/sci/density-matrices';
+  import { sig, csv } from '../../lib/sci/num';
+  import { chartFigure, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.dmx')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const sel = (c: string) => q<HTMLSelectElement>(c), inp = (c: string) => q<HTMLInputElement>(c), area = (c: string) => q<HTMLTextAreaElement>(c);
+  const fmt = (v: number | null | undefined, n = 5) => (v === null || v === undefined || Number.isNaN(v) ? '–' : v === Infinity ? 'infinite' : sig(Math.abs(v) < 1e-12 ? 0 : v, n));
+  const setFacts = (el: HTMLElement, list: [string, string, string?][]) => el.replaceChildren(...list.map(([k, v, s]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (s) { const e = document.createElement('small'); e.textContent = s; dd.append(e); } return d; }));
+  const showErr = (c: string, m: string) => { const e = q(c); e.textContent = m; e.hidden = !m; };
+  const HINTS: Record<string, string> = {
+    ket: 'One amplitude per basis state, in the order 00, 01, 10, 11 (first subsystem changes slowest). Complex numbers are fine: 1/sqrt(2), 0.5-0.5i, exp(i*pi/4). The state is normalised for you.',
+    rho: 'One row per line, entries separated by spaces or commas, for example  0.5 0 0 0.5. It must be Hermitian with non-negative eigenvalues; the trace is scaled to 1.',
+    mix: 'One pure state per line as  weight: amplitudes  (for example  0.5: 1 0 0 0). Weights are scaled to add to 1.',
+  };
+
+  const pre = sel('.dm-pre');
+  pre.replaceChildren(...D.PRESETS.map((p, i) => new Option(p.name, String(i))), new Option('My own state', 'own'));
+  sel('.ch-id').replaceChildren(...D.CHANNELS.map((c) => new Option(c.name, c.id)));
+  sel('.ch-id').value = 'depolarising';
+
+  let figs: Record<string, Figure> = {}, summary = '', report: Section[] = [], last: { rho: D.CM; a: D.Analysis } | null = null, sweepRows: D.SweepRow[] = [], sweepToken = 0;
+
+  function loadPreset(i: number) {
+    const p = D.PRESETS[i]; inp('.dm-dims').value = p.dims; sel('.dm-mode').value = p.mode; area('.dm-in').value = p.text; inp('.dm-keep').value = p.keep;
+    q('.dm-note').textContent = p.note; if (p.channel) { sel('.ch-id').value = p.channel; inp('.ch-k').value = String((p.target ?? 1) + 1); inp('.ch-p').value = '0.36'; }
+    q('.dm-hint').textContent = HINTS[p.mode];
+  }
+  function setCmpState(dims: number[], n: number): D.CM | null {
+    const v = sel('.dm-cmp').value;
+    if (v === 'none') return null;
+    if (v === 'mixed') return D.scale(D.identity(n), 1 / n);
+    if (v === 'zero') { const z = D.zeros(n); z.re[0] = 1; return z; }
+    if (v === 'ghz') { const k = Array.from({ length: n }, () => [0, 0] as [number, number]); k[0] = [1, 0]; k[n - 1] = [1, 0]; return D.scale(D.outer(k), 0.5); }
+    return D.buildState(area('.dm-own').value, sel('.dm-mode').value as D.InputMode, n);
+  }
+  function parseKeep(text: string, m: number): number[] {
+    const k = text.split(/[\s,;]+/).filter(Boolean).map(Number);
+    if (k.some((x) => !Number.isInteger(x) || x < 1 || x > m)) throw new Error(`Subsystems to keep are numbers from 1 to ${m}, for example 1 or 1 2.`);
+    return [...new Set(k.map((x) => x - 1))].sort((a, b) => a - b);
+  }
+  const unitOf = () => D.LOGS[sel('.dm-unit').value as 'bits' | 'nats'], uName = () => sel('.dm-unit').value;
+
+  function compute() {
+    showErr('.dm-err', '');
+    let dims: number[], rho: D.CM, keep: number[], sigma: D.CM | null;
+    try {
+      dims = D.parseDims(inp('.dm-dims').value); const n = D.prod(dims);
+      rho = D.buildState(area('.dm-in').value, sel('.dm-mode').value as D.InputMode, n);
+      keep = parseKeep(inp('.dm-keep').value, dims.length);
+      sigma = setCmpState(dims, n);
+    } catch (e) { showErr('.dm-err', (e as Error).message); q('.dm-res').hidden = true; return; }
+    const unit = unitOf(), U = uName(), a = D.analyse(rho, dims, keep, unit, sigma); last = { rho, a };
+    q('.dm-res').hidden = false; q('.dm-ownl').hidden = sel('.dm-cmp').value !== 'own';
+    q('.dm-big').textContent = a.pure ? `Pure state: entropy 0 ${U}` : `Mixed state: purity ${fmt(a.purity, 4)}, entropy ${fmt(a.entropy, 4)} ${U}`;
+    const f: [string, string, string?][] = [
+      ['Purity Tr(rho²)', fmt(a.purity, 6), `1 for a pure state, 1/${a.n} for the maximally mixed state`],
+      ['Entropy S(rho)', `${fmt(a.entropy, 6)} ${U}`, `Von Neumann entropy; at most ${fmt(Math.log(a.n) / unit, 4)} ${U}`],
+      ['Linear entropy', fmt(a.linearEntropy, 6), '0 for pure, 1 for maximally mixed'],
+      ['Rank', String(a.rank), 'number of non-zero eigenvalues'],
+    ];
+    if (a.reduced) {
+      f.push([`S(A), subsystem${keep.length > 1 ? 's' : ''} ${keep.map((k) => k + 1).join(' ')}`, `${fmt(a.sA, 6)} ${U}`, a.pure ? 'for a pure total state this is the entanglement entropy' : 'entropy of the reduced state']);
+      f.push(['S(B), the rest', `${fmt(a.sB, 6)} ${U}`]);
+      f.push(['Mutual information I(A:B)', `${fmt(a.mutual, 6)} ${U}`, 'S(A) + S(B) - S(AB): all correlations, classical and quantum']);
+      f.push(['Negativity A|B', fmt(a.negativity, 6), a.ppt ? 'zero: the partial transpose is positive (PPT), so no distillable entanglement' : 'above zero: the state is entangled across A|B']);
+      f.push(['Logarithmic negativity', `${fmt(a.logNeg, 6)} ${U}`, 'log of the trace norm of the partial transpose']);
+    }
+    if (a.concurrence !== null) { f.push(['Concurrence C', fmt(a.concurrence, 6), 'Wootters: 0 separable, 1 maximally entangled']); f.push(['Entanglement of formation', `${fmt(a.eof, 6)} ${U}`, 'average entanglement of the best pure-state decomposition']); }
+    if (a.fidelity !== null) { f.push(['Fidelity with the second state', fmt(a.fidelity, 6), 'Uhlmann F = (Tr sqrt(sqrt(rho) sigma sqrt(rho)))²: 1 means identical']); f.push(['Trace distance', fmt(a.trace, 6), 'largest chance of telling the states apart is (1 + D)/2']); f.push(['Relative entropy S(rho||sigma)', a.relent === Infinity ? 'infinite' : `${fmt(a.relent, 6)} ${U}`, a.relent === Infinity ? 'rho has weight where sigma has none' : 'a distance-like measure; not symmetric']); }
+    setFacts(q('.dm-facts'), f);
+    // reduced matrix table
+    q('.dm-redbox').hidden = !a.reduced || a.reduced.n > 12;
+    if (a.reduced && a.reduced.n <= 12) {
+      const m = a.reduced, tb = q('.dm-red'); tb.replaceChildren();
+      for (let i = 0; i < m.n; i++) { const tr = document.createElement('tr'); for (let j = 0; j < m.n; j++) { const td = document.createElement('td'); td.textContent = D.fmtComplex(m.re[i * m.n + j], m.im[i * m.n + j], 4); tr.append(td); } tb.append(tr); }
+    }
+    const ev = a.eigenvalues.slice(0, 64), series: Series[] = [{ name: 'eigenvalue', x: ev.map((_, i) => i + 1), y: ev, mode: 'points', marker: 'circle', size: 5 }];
+    figs.f1 = chartFigure({ series, xLabel: 'eigenvalue number (largest first)', yLabel: 'probability', w: 640, h: 260, legend: 'none' }, 'Eigenvalues of the density matrix');
+    paint(q<HTMLCanvasElement>('.dm-f1'), figs.f1);
+    summary = [q('.dm-big').textContent, `Subsystem dimensions: ${dims.join(' x ')}`, ...f.map(([k, v, s]) => `${k}: ${v}${s ? ' (' + s + ')' : ''}`)].join('\n');
+    report = [{ title: 'Density matrix', text: [q('.dm-big').textContent ?? '', `Subsystems: ${dims.join(' x ')}`], facts: f.map(([k, v]) => [k, v] as [string, string]) }, { title: 'Spectrum', figure: figs.f1 }];
+    channel();
+  }
+
+  // ---- channel
+  function channel() {
+    showErr('.ch-err', ''); if (!last) return;
+    const cid = sel('.ch-id').value as D.ChannelId, cdef = D.CHANNELS.find((c) => c.id === cid)!; q('.ch-note').textContent = cdef.note;
+    let dims: number[], p: number, k: number;
+    try {
+      dims = D.parseDims(inp('.dm-dims').value); p = Number(inp('.ch-p').value.replace(',', '.')); k = Math.round(Number(inp('.ch-k').value)) - 1;
+      if (!(p >= 0 && p <= 1)) throw new Error('The strength p is a number from 0 to 1.');
+      if (!(k >= 0 && k < dims.length)) throw new Error(`Choose a subsystem from 1 to ${dims.length}.`);
+      if (dims[k] !== 2) throw new Error(`Subsystem ${k + 1} has dimension ${dims[k]}: these channels act on a qubit (dimension 2).`);
+    } catch (e) { showErr('.ch-err', (e as Error).message); q('.ch-facts').replaceChildren(); q('.ch-f1').hidden = true; return; }
+    q('.ch-f1').hidden = false;
+    const unit = unitOf(), U = uName(), keep = last.a.keep, out = D.applyChannel(last.rho, dims, k, cid, p);
+    const b = D.analyse(out, dims, keep, unit, null), F = D.fidelity(last.rho, out);
+    const f: [string, string, string?][] = [['Purity after', fmt(b.purity, 5), `before ${fmt(last.a.purity, 5)}`], ['Entropy after', `${fmt(b.entropy, 5)} ${U}`, `before ${fmt(last.a.entropy, 5)}`], ['Fidelity with the input', fmt(F, 5), '1 means the channel did nothing']];
+    if (b.negativity !== null) f.push(['Negativity after', fmt(b.negativity, 5), `before ${fmt(last.a.negativity, 5)}`]);
+    if (b.concurrence !== null) f.push(['Concurrence after', fmt(b.concurrence, 5), `before ${fmt(last.a.concurrence, 5)}`]);
+    setFacts(q('.ch-facts'), f);
+    const token = ++sweepToken, steps = last.rho.n <= 16 ? 40 : 16, rows: D.SweepRow[] = [];
+    const step = (i: number) => {
+      if (token !== sweepToken) return;
+      const pp = i / steps, o = D.applyChannel(last!.rho, dims, k, cid, pp);
+      rows.push({ p: pp, purity: D.purity(o), entropy: D.entropy(o, unit), negativity: keep.length > 0 && keep.length < dims.length ? D.negativity(o, dims, keep) : null, concurrence: o.n === 4 ? D.concurrence(o) : null, fidelity: o.n <= 16 ? D.fidelity(last!.rho, o) : NaN });
+      if (i < steps) { q('.ch-prog').textContent = `Sweeping p: ${i} of ${steps}`; setTimeout(() => step(i + 1), 0); } else { q('.ch-prog').textContent = ''; sweepRows = rows; drawSweep(rows, U, Math.log(last!.rho.n) / unit); }
+    };
+    step(0);
+  }
+  function drawSweep(rows: D.SweepRow[], U: string, maxS: number) {
+    const xs = rows.map((r) => r.p), series: Series[] = [{ name: 'purity', x: xs, y: rows.map((r) => r.purity), mode: 'line' }, { name: `entropy / ${fmt(maxS, 3)} ${U} (max)`, x: xs, y: rows.map((r) => r.entropy / (maxS || 1)), mode: 'line' }];
+    if (rows[0].negativity !== null) series.push({ name: 'negativity A|B', x: xs, y: rows.map((r) => r.negativity ?? NaN), mode: 'line' });
+    if (rows[0].concurrence !== null) series.push({ name: 'concurrence', x: xs, y: rows.map((r) => r.concurrence ?? NaN), mode: 'line', dash: [5, 4] });
+    if (!rows.some((r) => Number.isNaN(r.fidelity))) series.push({ name: 'fidelity with input', x: xs, y: rows.map((r) => r.fidelity), mode: 'line', dash: [2, 3] });
+    figs.f2 = chartFigure({ series, xLabel: 'channel strength p', yLabel: 'value', w: 640, h: 320 }, 'Measures against channel strength');
+    paint(q<HTMLCanvasElement>('.ch-f1'), figs.f2);
+    report = [...report.filter((s) => s.title !== 'Channel sweep'), { title: 'Channel sweep', text: [`${sel('.ch-id').selectedOptions[0].textContent} on subsystem ${inp('.ch-k').value}`], figure: figs.f2 }];
+  }
+
+  const redraw = () => { for (const [id, sl] of [['f1', '.dm-f1'], ['f2', '.ch-f1']] as const) if (figs[id]) paint(q<HTMLCanvasElement>(sl), figs[id]); };
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', redraw);
+
+  q('.dm-csv').addEventListener('click', () => { if (!last) return; const m = last.rho, rows: (string | number)[][] = [['row', 'col', 're', 'im']]; for (let i = 0; i < m.n; i++) for (let j = 0; j < m.n; j++) rows.push([i + 1, j + 1, m.re[i * m.n + j], m.im[i * m.n + j]]); save(new Blob([csv(rows)], { type: 'text/csv' }), 'density-matrix.csv', 'text/csv'); });
+  q('.ch-csv').addEventListener('click', () => { if (sweepRows.length) save(new Blob([csv([['p', 'purity', 'entropy', 'negativity', 'concurrence', 'fidelity_with_input'], ...sweepRows.map((r) => [r.p, r.purity, r.entropy, r.negativity ?? '', r.concurrence ?? '', Number.isNaN(r.fidelity) ? '' : r.fidelity])])], { type: 'text/csv' }), 'density-matrices-channel.csv', 'text/csv'); });
+  q('.dm-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); const b = q('.dm-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* ignore */ } });
+  wireDownloads(q('.dl'), () => ({ title: 'Density matrices', subtitle: q('.dm-big').textContent ?? '', file: 'density-matrices', sections: report }));
+
+  const timers = new Map<() => void, number>(); const later = (fn: () => void) => { clearTimeout(timers.get(fn)); timers.set(fn, window.setTimeout(fn, 250)); };
+  pre.addEventListener('change', () => { if (pre.value !== 'own') { loadPreset(Number(pre.value)); compute(); } });
+  sel('.dm-mode').addEventListener('change', () => { q('.dm-hint').textContent = HINTS[sel('.dm-mode').value]; pre.value = 'own'; later(compute); });
+  for (const c of ['.dm-dims', '.dm-in', '.dm-keep', '.dm-own']) q(c).addEventListener('input', () => { if (c !== '.dm-keep' && c !== '.dm-own') pre.value = 'own'; later(compute); });
+  for (const c of ['.dm-unit', '.dm-cmp']) q(c).addEventListener('change', compute);
+  for (const c of ['.ch-id', '.ch-p', '.ch-k']) q(c).addEventListener('input', () => later(channel));
+  loadPreset(0); compute();
+</script>

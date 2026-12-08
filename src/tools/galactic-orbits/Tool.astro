@@ -1,0 +1,212 @@
+---
+// #T1660 Galactic orbits: orbits of stars in Milky-Way-like potentials, rotation curves, epicycle frequencies, actions.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax goc">
+  <div class="ax-card">
+    <h2>Galaxy and star</h2>
+    <div class="ax-grid">
+      <label>Galaxy model <select class="go-pot"></select></label>
+      <label title="The circular speed at the Sun's distance">Circular speed v0 (km/s) <input class="go-v0" inputmode="decimal" value="220" /></label>
+      <label title="Distance of the Sun from the galactic centre">Sun's distance R0 (kpc) <input class="go-r0" inputmode="decimal" value="8" /></label>
+      <label><span class="go-p1l">p1</span> <input class="go-p1" inputmode="decimal" /></label>
+      <label class="go-p2w"><span class="go-p2l">p2</span> <input class="go-p2" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help go-pnote"></p>
+    <div class="ax-grid" style="margin-top:12px">
+      <label>Example star <select class="go-pre"></select></label>
+      <label>Start from <select class="go-mode"><option value="gc">Galactocentric numbers</option><option value="sky">Sky position and motion</option></select></label>
+    </div>
+    <div class="ax-grid go-gc" style="margin-top:10px">
+      <label title="Distance from the galactic axis">R (kpc) <input class="go-R" inputmode="decimal" /></label>
+      <label title="Height above the plane (north positive)">z (kpc) <input class="go-z" inputmode="decimal" /></label>
+      <label title="Speed away from the centre (negative: falling in)">v_R (km/s) <input class="go-vR" inputmode="decimal" /></label>
+      <label title="Speed along the direction the Galaxy turns (positive: with the rotation)">v_T (km/s) <input class="go-vT" inputmode="decimal" /></label>
+      <label title="Speed up out of the plane">v_z (km/s) <input class="go-vz" inputmode="decimal" /></label>
+    </div>
+    <div class="go-sky" hidden>
+      <div class="ax-grid" style="margin-top:10px">
+        <label>Galactic longitude l (°) <input class="go-l" inputmode="decimal" /></label>
+        <label>Galactic latitude b (°) <input class="go-b" inputmode="decimal" /></label>
+        <label>Distance (kpc) <input class="go-d" inputmode="decimal" /></label>
+        <label>Line-of-sight speed (km/s) <input class="go-vlos" inputmode="decimal" /></label>
+        <label title="Proper motion along l, already multiplied by cos b">μ_l* (mas/yr) <input class="go-pml" inputmode="decimal" /></label>
+        <label>μ_b (mas/yr) <input class="go-pmb" inputmode="decimal" /></label>
+      </div>
+      <div class="ax-grid" style="margin-top:10px">
+        <label title="Sun's speed toward the centre relative to the local circular motion">Sun U (km/s) <input class="go-U" inputmode="decimal" value="11.1" /></label>
+        <label title="Sun's extra speed along the rotation">Sun V (km/s) <input class="go-V" inputmode="decimal" value="12.24" /></label>
+        <label>Sun W (km/s) <input class="go-W" inputmode="decimal" value="7.25" /></label>
+        <label title="The Sun's height above the plane">Sun's height z☉ (kpc) <input class="go-zs" inputmode="decimal" value="0.0208" /></label>
+      </div>
+      <p class="ax-help">Heliocentric motion is turned into the Galactocentric numbers above with the Sun at R0 and the solar motion U, V, W (the defaults are typical published values for the Sun's motion).</p>
+    </div>
+    <div class="ax-grid" style="margin-top:12px;max-width:420px">
+      <label title="Negative values run the orbit backwards in time">Time to follow (Gyr) <input class="go-T" inputmode="decimal" value="5" /></label>
+    </div>
+    <p class="ax-err go-err" hidden></p>
+  </div>
+
+  <div class="ax-card go-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big go-big"></p>
+    <dl class="ax-facts go-facts"></dl>
+    <h3>The orbit</h3>
+    <canvas class="ax-fig go-f1"></canvas>
+    <canvas class="ax-fig go-f2"></canvas>
+    <p class="ax-help go-fhelp"></p>
+    <h3>Rotation curve of this model</h3>
+    <canvas class="ax-fig go-f3"></canvas>
+    <div class="ax-scroll"><table class="go-tab"></table></div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small go-csv">Orbit (CSV)</button><button type="button" class="btn secondary small go-rc">Rotation curve (CSV)</button><button type="button" class="btn secondary small go-copy">Copy result</button></div>
+    <h3>Method</h3>
+    <ul class="ax-help go-method"></ul>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .goc h3 { margin: 18px 0 8px; font-size: 15px; }
+  .goc .go-method { padding-left: 18px; }
+  .goc table { font-size: 13px; }
+</style>
+
+<script>
+  import * as G from '../../lib/sci/galactic-orbits';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { num, sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.goc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const val = (c: string, name: string) => { const v = num(inp(c).value); if (!Number.isFinite(v)) throw new Error(`Type a number for "${name}".`); return v; };
+  const err = (m: string) => { const e = q('.go-err'); e.textContent = m; e.hidden = !m; if (m) q('.go-out').hidden = true; };
+
+  sel('.go-pot').replaceChildren(...G.POTENTIALS.map((p) => new Option(p.name, p.id)));
+  const PRE: { name: string; R: number; z: number; vR: number; vT: number; vz: number; T: number; sky?: number[] }[] = [
+    { name: 'Sun-like orbit (the Sun\'s position and motion)', R: 8, z: 0.0208, vR: -11.1, vT: 232.24, vz: 7.25, T: 5 },
+    { name: 'Thin-disc star (nearly circular)', R: 8, z: 0.05, vR: 20, vT: 205, vz: 10, T: 4 },
+    { name: 'Thick-disc star (higher above the plane)', R: 8, z: 0.3, vR: 40, vT: 170, vz: 45, T: 5 },
+    { name: 'Halo star (eccentric, moving slowly round)', R: 8, z: 1, vR: -140, vT: 40, vz: 90, T: 5 },
+    { name: 'Bulge-like orbit (stays near the centre)', R: 1.5, z: 0.1, vR: 60, vT: 100, vz: 40, T: 1 },
+    { name: 'Circular orbit at the Sun\'s distance', R: 8, z: 0, vR: 0, vT: 220, vz: 0, T: 2 },
+    { name: 'Made-up star from the sky (l, b, distance, motion)', R: 0, z: 0, vR: 0, vT: 0, vz: 0, T: 3, sky: [75, 12, 2.5, -40, 3.1, -1.7] },
+  ];
+  sel('.go-pre').replaceChildren(...PRE.map((p, i) => new Option(p.name, String(i))), new Option('My own numbers', 'own'));
+
+  let figs: { f1?: Figure; f2?: Figure; f3?: Figure } = {}, rows: (string | number)[][] = [], rcRows: (string | number)[][] = [], report: Section[] = [], summary = '';
+  let o: G.OrbitResult | null = null, pot: G.Potential | null = null;
+
+  function setPotFields(reset: boolean) {
+    const p = G.POTENTIALS.find((x) => x.id === sel('.go-pot').value)!;
+    q('.go-p1l').textContent = p.p1; q('.go-p2l').textContent = p.p2 ?? ''; q('.go-p2w').hidden = !p.p2;
+    if (reset) { inp('.go-p1').value = String(p.p1def); inp('.go-p2').value = p.p2def !== undefined ? String(p.p2def) : ''; }
+    inp('.go-p1').disabled = p.id === 'kepler';
+    q('.go-pnote').textContent = p.note + ' The potential is scaled so the circular speed at R0 is exactly v0.';
+  }
+  function loadPre(i: number) {
+    const p = PRE[i];
+    if (p.sky) {
+      sel('.go-mode').value = 'sky';
+      ['.go-l', '.go-b', '.go-d', '.go-vlos', '.go-pml', '.go-pmb'].forEach((c, k) => { inp(c).value = String(p.sky![k]); });
+    } else {
+      sel('.go-mode').value = 'gc';
+      inp('.go-R').value = String(p.R); inp('.go-z').value = String(p.z); inp('.go-vR').value = String(p.vR); inp('.go-vT').value = String(p.vT); inp('.go-vz').value = String(p.vz);
+    }
+    inp('.go-T').value = String(p.T); syncMode();
+  }
+  const syncMode = () => { const sky = sel('.go-mode').value === 'sky'; q('.go-gc').hidden = sky; q('.go-sky').hidden = !sky; };
+
+  const fmt = (x: number, n = 4) => sig(x, n);
+  function run() {
+    try {
+      err('');
+      const v0 = val('.go-v0', 'circular speed'), R0 = val('.go-r0', "Sun's distance");
+      if (!(v0 > 0 && v0 < 2000)) throw new Error('The circular speed must be between 0 and 2000 km/s.');
+      if (!(R0 > 0.1 && R0 < 100)) throw new Error("The Sun's distance must be between 0.1 and 100 kpc.");
+      const id = sel('.go-pot').value as G.PotentialId, p1 = val('.go-p1', 'the first shape number'), p2 = q('.go-p2w').hidden ? undefined : val('.go-p2', 'the second shape number');
+      if (id !== 'kepler' && !(p1 > 0)) throw new Error('The scale length must be above 0 kpc.');
+      if (p2 !== undefined && !(p2 > 0)) throw new Error('The second shape number must be above 0.');
+      pot = G.makePotential(id, v0, R0, p1, p2);
+      let s: G.State;
+      if (sel('.go-mode').value === 'sky') {
+        const d = val('.go-d', 'distance'); if (!(d > 0 && d < 200)) throw new Error('The distance must be between 0 and 200 kpc.');
+        s = G.skyToGalactocentric({ l: val('.go-l', 'longitude'), b: val('.go-b', 'latitude'), d, vlos: val('.go-vlos', 'line-of-sight speed'), pml: val('.go-pml', 'proper motion l'), pmb: val('.go-pmb', 'proper motion b') }, { R0, z0: val('.go-zs', "Sun's height"), U: val('.go-U', 'U'), V: val('.go-V', 'V'), W: val('.go-W', 'W'), v0 });
+        const c = G.cyl(s); inp('.go-R').value = c.R.toPrecision(5); inp('.go-z').value = c.z.toPrecision(4); inp('.go-vR').value = c.vR.toFixed(2); inp('.go-vT').value = c.vT.toFixed(2); inp('.go-vz').value = c.vz.toFixed(2);
+      } else {
+        const R = val('.go-R', 'R'); if (!(R > 0.01 && R < 500)) throw new Error('R must be between 0.01 and 500 kpc.');
+        s = G.fromCyl(R, val('.go-z', 'z'), val('.go-vR', 'v_R'), val('.go-vT', 'v_T'), val('.go-vz', 'v_z'));
+      }
+      const Tg = val('.go-T', 'time'); if (!(Math.abs(Tg) > 0 && Math.abs(Tg) <= 20)) throw new Error('Follow the orbit for between 0 and 20 Gyr (negative runs it backwards).');
+      if (Math.hypot(s[3], s[4], s[5]) > 3 * v0 + 500) throw new Error('That speed is far above the escape speed of any galaxy here; check the numbers.');
+      const t0 = performance.now();
+      o = G.integrate(pot, s, Tg / G.GYR_PER_UNIT);
+      const ms = performance.now() - t0, sm = G.summarise(o), act = G.actions(pot, s), c0 = G.cyl(s);
+      const epi = G.epicycle(pot, c0.R), Rg = G.guidingRadius(pot, c0.R * c0.vT);
+      const Lz = s[0] * s[4] - s[1] * s[3], E0 = o.E[0], vesc = pot.vesc(c0.R, c0.z);
+      const bound = vesc === Infinity || 0.5 * (s[3] ** 2 + s[4] ** 2 + s[5] ** 2) < vesc * vesc / 2;
+      q('.go-big').textContent = `Orbit between ${fmt(sm.rperi, 3)} and ${fmt(sm.rapo, 3)} kpc from the centre, up to ${fmt(sm.zmax, 3)} kpc above the plane`;
+      const F = (k: string, v: string, sm2 = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm2) { const e = document.createElement('small'); e.textContent = sm2; d.querySelector('dd')!.append(e); } return d; };
+      const facts: [string, string, string][] = [
+        ['Pericentre and apocentre', `${fmt(sm.rperi, 4)} and ${fmt(sm.rapo, 4)} kpc`, 'closest and farthest distance from the centre (spherical radius)'],
+        ['Eccentricity', fmt(sm.e, 3), '(apo − peri) / (apo + peri): 0 is a circle'],
+        ['Highest point z_max', `${fmt(sm.zmax, 4)} kpc`, 'greatest height above or below the plane'],
+        ['Angular momentum L_z', `${fmt(Lz, 5)} kpc km/s`, 'about the galactic axis; it never changes in this model'],
+        ['Energy', `${fmt(E0, 6)} (km/s)²`, bound ? 'bound: it cannot leave the galaxy' : 'above the escape energy: it is leaving'],
+        ['Radial action J_R', act.ok ? `${fmt(act.JR, 4)} kpc km/s` : '–', 'how much the star swings in and out (adiabatic approximation)'],
+        ['Vertical action J_z', act.ok ? `${fmt(act.Jz, 4)} kpc km/s` : '–', 'how much it bobs up and down'],
+        ['Circular speed here', `${fmt(epi.vc, 4)} km/s`, `at R = ${fmt(c0.R, 4)} kpc; the guiding radius is ${fmt(Rg, 4)} kpc`],
+        ['Epicycle frequencies', `κ = ${fmt(epi.kappa, 4)}, ν = ${fmt(epi.nu, 4)} km/s/kpc`, `swing in and out at κ, bob up and down at ν, turn round at Ω = ${fmt(epi.Omega, 4)}`],
+        ['Escape speed here', vesc === Infinity ? 'none (the potential keeps going down)' : `${fmt(vesc, 4)} km/s`, `the star's speed is ${fmt(Math.hypot(s[3], s[4], s[5]), 4)} km/s`],
+        ['Accuracy', `energy to ${fmt(sm.maxdE, 2)}, L_z to ${fmt(sm.maxdLz, 2)}`, `relative change over ${o.steps} steps (${fmt(ms, 2)} ms)${o.truncated ? '; stopped early at the step limit' : ''}`],
+      ];
+      q('.go-facts').replaceChildren(...facts.map(([a, b, c]) => F(a, b, c)));
+      // figures
+      const n = o.t.length, Rr = o.x.map((x, i) => Math.hypot(x, o!.y[i]));
+      const lim = Math.max(...o.x.map(Math.abs), ...o.y.map(Math.abs), 1) * 1.08;
+      figs.f1 = chartFigure({ w: 640, h: 360, xLabel: 'R (kpc)', yLabel: 'z (kpc)', xMin: Math.max(0, Math.min(...Rr) - 0.15 * (Math.max(...Rr) - Math.min(...Rr)) - 0.2), xMax: Math.max(...Rr) + 0.15 * (Math.max(...Rr) - Math.min(...Rr)) + 0.2, legend: 'none', series: [{ name: 'orbit', x: Rr, y: o.z, mode: 'line', width: 1, color: '#0072B2' }, { name: 'start', x: [Rr[0]], y: [o.z[0]], mode: 'points', marker: 'circle', size: 5, color: '#D55E00' }] }, 'Orbit in the R, z plane (side view)');
+      figs.f2 = chartFigure({ w: 520, h: 520, xLabel: 'x (kpc)', yLabel: 'y (kpc)', xMin: -lim, xMax: lim, yMin: -lim, yMax: lim, legend: 'none', series: [{ name: 'orbit', x: o.x, y: o.y, mode: 'line', width: 1, color: '#0072B2' }, { name: 'start', x: [o.x[0]], y: [o.y[0]], mode: 'points', marker: 'circle', size: 5, color: '#D55E00' }, { name: 'centre', x: [0], y: [0], mode: 'points', marker: 'cross', size: 6, color: '#000000' }] }, 'Orbit seen from above the galactic plane');
+      const rmax = Math.max(30, Math.min(100, sm.rapo * 1.1)), Rs: number[] = [], vt: number[] = []; for (let i = 1; i <= 160; i++) { const R = (i / 160) * rmax; Rs.push(R); vt.push(pot.vc(R)); }
+      const series = [{ name: 'total', x: Rs, y: vt, mode: 'line' as const, width: 2.2, color: '#000000' }, ...(pot.parts ?? []).map((p, k) => ({ name: p.name, x: Rs, y: Rs.map((R) => Math.sqrt(p.vc2(R))), mode: 'line' as const, width: 1.4, dash: [5, 3], color: ['#D55E00', '#009E73', '#CC79A7'][k % 3] }))];
+      figs.f3 = chartFigure({ w: 640, h: 340, xLabel: 'R (kpc)', yLabel: 'circular speed (km/s)', yMin: 0, xMin: 0, legend: 'below', series, marks: [{ kind: 'vline', at: R0, dash: [2, 3], label: 'Sun' }, { kind: 'vline', at: c0.R, dash: [6, 3], label: 'star' }] }, 'Circular speed against radius for the chosen galaxy model');
+      paint(q<HTMLCanvasElement>('.go-f1'), figs.f1); paint(q<HTMLCanvasElement>('.go-f2'), figs.f2); paint(q<HTMLCanvasElement>('.go-f3'), figs.f3);
+      q('.go-fhelp').textContent = `Top: side view (distance from the axis against height). Bottom: seen from above, ${fmt(Math.abs(Tg), 3)} Gyr. Orange dot: where it starts.`;
+      // table of circular speeds
+      const head = ['R (kpc)', 'v_c (km/s)', ...(pot.parts ?? []).map((p) => p.name + ' share of v_c²'), 'Ω', 'κ', 'ν'];
+      const tr = (cells: string[], th: boolean) => { const r = document.createElement('tr'); cells.forEach((c, j) => { const e = document.createElement(th ? 'th' : 'td'); e.textContent = c; if (j) e.className = 'r'; r.append(e); }); return r; };
+      const radii = [0.5, 1, 2, 4, R0, 12, 20, 30].filter((r, i, a) => a.indexOf(r) === i).sort((a, b) => a - b);
+      const body = radii.map((R) => { const e = G.epicycle(pot!, R); return [fmt(R, 3), fmt(e.vc, 4), ...(pot!.parts ?? []).map((p) => fmt((p.vc2(R) / (e.vc * e.vc)) * 100, 3) + ' %'), fmt(e.Omega, 4), fmt(e.kappa, 4), fmt(e.nu, 4)]; });
+      q('.go-tab').replaceChildren(tr(head, true), ...body.map((b) => tr(b, false)));
+      rcRows = [['R_kpc', 'vc_kms', ...(pot.parts ?? []).map((p) => p.name + '_vc_kms')], ...Rs.map((R, i) => [+R.toFixed(4), +vt[i].toFixed(4), ...(pot!.parts ?? []).map((p) => +Math.sqrt(p.vc2(R)).toFixed(4))])];
+      const step = Math.max(1, Math.floor(n / 4000));
+      rows = [['t_Gyr', 'x_kpc', 'y_kpc', 'z_kpc', 'vx_kms', 'vy_kms', 'vz_kms', 'R_kpc', 'E_kms2']];
+      for (let i = 0; i < n; i += step) rows.push([+(o.t[i] * G.GYR_PER_UNIT).toFixed(6), +o.x[i].toFixed(6), +o.y[i].toFixed(6), +o.z[i].toFixed(6), +o.vx[i].toFixed(4), +o.vy[i].toFixed(4), +o.vz[i].toFixed(4), +Rr[i].toFixed(6), +o.E[i].toFixed(4)]);
+      q('.go-method').replaceChildren(...[
+        'The potential is a sum of simple pieces with known formulas (Miyamoto-Nagai disc, NFW halo, power-law bulge with cutoff), each scaled to its share of v0² at R0. Forces are exact derivatives.',
+        'The orbit is integrated in Cartesian coordinates with an adaptive Dormand-Prince 5(4) method (relative tolerance 10⁻¹⁰); the energy and L_z lines above show how well they were kept.',
+        'κ² = ∂²Φ/∂R² + 3Ω² and ν² = ∂²Φ/∂z² at z = 0 are the epicycle frequencies; Ω = v_c/R.',
+        'Actions use the adiabatic approximation (Binney 2010): J_R from the motion in R in the effective potential Φ(R,0) + L_z²/2R², J_z from the motion in z at the current R. It is exact for planar orbits and approximate for orbits that leave the plane.',
+        'No bar, no spiral arms, no dynamical friction, no time-dependence: the model galaxy is smooth and axisymmetric.',
+      ].map((t) => { const li = document.createElement('li'); li.textContent = t; return li; }));
+      summary = [`Galactic orbit in ${G.POTENTIALS.find((x) => x.id === id)!.name} (v0 ${v0} km/s, R0 ${R0} kpc)`, `Start: R ${fmt(c0.R, 5)} kpc, z ${fmt(c0.z, 4)} kpc, vR ${fmt(c0.vR, 4)}, vT ${fmt(c0.vT, 4)}, vz ${fmt(c0.vz, 4)} km/s`, ...facts.map(([a, b]) => `${a}: ${b}`)].join('\n');
+      report = [{ title: q('.go-big').textContent!, facts: facts.map(([a, b]) => [a, b] as [string, string]) }, { title: 'Side view', figure: figs.f1 }, { title: 'View from above', figure: figs.f2 }, { title: 'Rotation curve', figure: figs.f3 }, { title: 'Circular speeds and frequencies', table: { head, rows: body, align: head.map((_, j) => (j ? 'r' : 'l')) as ('l' | 'r')[] } }];
+      q('.go-out').hidden = false;
+    } catch (e) { err((e as Error).message); }
+  }
+
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 250); };
+  sel('.go-pot').addEventListener('change', () => { setPotFields(true); later(); });
+  sel('.go-pre').addEventListener('change', () => { const v = sel('.go-pre').value; if (v !== 'own') { loadPre(Number(v)); later(); } });
+  sel('.go-mode').addEventListener('change', () => { syncMode(); sel('.go-pre').value = 'own'; later(); });
+  root.querySelectorAll('input').forEach((i) => i.addEventListener('input', () => { if (/go-(R|z|vR|vT|vz|l|b|d|vlos|pml|pmb)\b/.test(i.className)) sel('.go-pre').value = 'own'; later(); }));
+  q('.go-csv').addEventListener('click', () => rows.length && save(new Blob([csv(rows)], { type: 'text/csv' }), 'galactic-orbit.csv', 'text/csv'));
+  q('.go-rc').addEventListener('click', () => rcRows.length && save(new Blob([csv(rcRows)], { type: 'text/csv' }), 'rotation-curve.csv', 'text/csv'));
+  q('.go-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); const b = q('.go-copy'), t = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = t; }, 1200); } catch { /* blocked */ } });
+  wireDownloads(q('.dl'), () => ({ title: 'Galactic orbit', subtitle: q('.go-big').textContent ?? '', file: 'galactic-orbit', sections: report }));
+  const redraw = () => { if (figs.f1) paint(q<HTMLCanvasElement>('.go-f1'), figs.f1); if (figs.f2) paint(q<HTMLCanvasElement>('.go-f2'), figs.f2); if (figs.f3) paint(q<HTMLCanvasElement>('.go-f3'), figs.f3); };
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  new ResizeObserver(redraw).observe(q('.go-out'));
+  sel('.go-pot').value = 'mw14'; setPotFields(true); sel('.go-pre').value = '0'; loadPre(0); run();
+</script>

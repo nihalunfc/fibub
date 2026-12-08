@@ -213,3 +213,53 @@ export function namedWaves(sp: Sp[], B: number, w: number, thetaDeg: number): Na
   ];
   return rows;
 }
+
+// ---------------------------------------------------------------- drifting beams: cold beam-plasma and two-stream dispersion (unmagnetised, electrostatic)
+/** One cold electron component: its plasma frequency (rad/s) and drift speed (m/s). The dispersion relation is 1 = sum_j wp_j^2 / (w - k v_j)^2. */
+export type Beam = { wp: number; v: number };
+const pmul = (a: number[], b: number[]) => { const o = new Array(a.length + b.length - 1).fill(0); a.forEach((x, i) => b.forEach((y, j) => { o[i + j] += x * y; })); return o; };
+
+/** Roots of a real polynomial (coefficients from the highest power down) by the Durand-Kerner iteration. */
+export function polyRoots(c: number[]): Cx[] {
+  const n = c.length - 1, lead = c[0], a = c.map((x) => x / lead), R = 1 + Math.max(...a.slice(1).map(Math.abs));
+  const z: Cx[] = Array.from({ length: n }, (_, k) => [0.9 * R * Math.cos((2 * Math.PI * k) / n + 0.4), 0.9 * R * Math.sin((2 * Math.PI * k) / n + 0.4)] as Cx);
+  const ev = (x: Cx): Cx => { let r: Cx = [a[0], 0]; for (let i = 1; i <= n; i++) { const t = cmul(r, x); r = [t[0] + a[i], t[1]]; } return r; };
+  for (let it = 0; it < 2000; it++) {
+    let d = 0;
+    for (let i = 0; i < n; i++) { let den: Cx = [1, 0]; for (let j = 0; j < n; j++) if (j !== i) den = cmul(den, [z[i][0] - z[j][0], z[i][1] - z[j][1]]); const st = cdiv(ev(z[i]), den); z[i] = [z[i][0] - st[0], z[i][1] - st[1]]; d = Math.max(d, Math.hypot(st[0], st[1])); }
+    if (d < 1e-14 * R) break;
+  }
+  return z;
+}
+
+/** The 2N complex frequencies w(k) of N cold beams. */
+export function beamRoots(beams: Beam[], k: number): Cx[] {
+  const s = Math.max(...beams.map((b) => b.wp)) || 1, f = beams.map((b) => [(k * b.v) ** 2 / (s * s), (-2 * k * b.v) / s, 1]); // (w - k v)^2 in units of s, low power first
+  let all = [1]; f.forEach((p) => { all = pmul(all, p); });
+  let poly = all.slice();
+  beams.forEach((b, j) => { let rest = [1]; f.forEach((p, i) => { if (i !== j) rest = pmul(rest, p); }); const w2 = (b.wp / s) ** 2; rest.forEach((x, i) => { poly[i] -= w2 * x; }); });
+  return polyRoots(poly.slice().reverse()).map((r) => [r[0] * s, r[1] * s] as Cx);
+}
+/** Growth rate (1/s) of the fastest growing mode at wavenumber k (0 if the beams are stable there). */
+export function beamGrowth(beams: Beam[], k: number): number { return Math.max(0, ...beamRoots(beams, k).map((r) => r[1])); }
+
+/** Background electrons at rest (plasma frequency wp, density n0) plus a beam of density nb moving at vb. */
+export function beamPlasma(wp: number, nbOverN0: number, vb: number): Beam[] { return [{ wp, v: 0 }, { wp: wp * Math.sqrt(nbOverN0), v: vb }]; }
+/** Two equal counter-streaming beams, each carrying half the density, drifting at +-v0 (total plasma frequency wp). */
+export function twoStream(wp: number, v0: number): Beam[] { const wb = wp / Math.SQRT2; return [{ wp: wb, v: v0 }, { wp: wb, v: -v0 }]; }
+
+/** Exact growth rate of the symmetric cold two-stream instability: w^2 = k^2 v0^2 + wb^2 - wb sqrt(wb^2 + 4 k^2 v0^2), wb = wp / sqrt 2. */
+export function twoStreamGrowthExact(wp: number, v0: number, k: number): number {
+  const wb = wp / Math.SQRT2, w2 = k * k * v0 * v0 + wb * wb - wb * Math.sqrt(wb * wb + 4 * k * k * v0 * v0);
+  return w2 < 0 ? Math.sqrt(-w2) : 0;
+}
+/** Maximum growth rate of a weak cold beam, gamma = (sqrt 3 / 2^(4/3)) (nb/n0)^(1/3) wp, near k = wp / vb. */
+export const weakBeamGrowthMax = (wp: number, nbOverN0: number) => (Math.sqrt(3) / Math.pow(2, 4 / 3)) * Math.cbrt(nbOverN0) * wp;
+
+export type BeamScan = { k: number[]; gamma: number[]; wr: number[]; kmax: number; gmax: number; kcut: number };
+/** Growth rate and real frequency of the most unstable mode over a list of wavenumbers; kcut is the largest unstable k. */
+export function beamScan(beams: Beam[], ks: number[]): BeamScan {
+  const gamma: number[] = [], wr: number[] = []; let gmax = 0, kmax = NaN, kcut = 0;
+  for (const k of ks) { const r = beamRoots(beams, k); let best: Cx = [0, 0]; for (const x of r) if (x[1] > best[1]) best = x; const g = Math.max(0, best[1]); gamma.push(g); wr.push(g > 0 ? best[0] : NaN); if (g > gmax) { gmax = g; kmax = k; } if (g > 1e-9 * Math.max(...beams.map((b) => b.wp))) kcut = k; }
+  return { k: ks, gamma, wr, kmax, gmax, kcut };
+}
