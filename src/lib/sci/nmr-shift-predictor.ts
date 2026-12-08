@@ -27,7 +27,7 @@ export const GROUPS: Record<string, G> = {
   OH: { alk: [49, 10, -6, 0], ar: [26.9, -12.7, 1.4, -7.3], vin: [28.8, -39.5], sig: 2.56, ho: [-0.56, -0.12, -0.45], hv: [1.22, -1.07, -1.21] },
   OR: { alk: [49, 10, -6, 0], ar: [31.4, -14.4, 1.0, -7.7], vin: [28.8, -39.5], sig: 2.36, ho: [-0.48, -0.09, -0.44], hv: [1.22, -1.07, -1.21] },
   OPh: { alk: [55, 8, -5, 0], ar: [29.0, -9.4, 1.6, -5.1], vin: [28.8, -39.5], sig: 3.23, ho: [-0.29, -0.01, -0.17], hv: [1.22, -1.07, -1.21] },
-  OAc: { alk: [54, 6, -3, 0], ar: [22.4, -7.1, 1.0, -2.3], vin: [18, -27], sig: 3.13, ho: [-0.25, 0.03, -0.13], hv: [2.11, -0.35, -0.64] },
+  OAc: { alk: [54, 7.5, -3, 0], ar: [22.4, -7.1, 1.0, -2.3], vin: [18, -27], sig: 3.4, ho: [-0.25, 0.03, -0.13], hv: [2.11, -0.35, -0.64] },
   NH2: { alk: [29, 11, -5, 0], ar: [18.2, -13.4, 0.8, -10.0], vin: [28, -32], sig: 1.57, ho: [-0.75, -0.25, -0.65], hv: [0.80, -1.26, -0.99] },
   NR2: { alk: [42, 6, -3, 0], ar: [22.4, -15.7, 0.8, -11.8], vin: [28, -32], sig: 1.57, ho: [-0.66, -0.18, -0.67], hv: [0.80, -1.26, -0.99] },
   NHAc: { alk: [31, 6, -3, 0], ar: [11.1, -9.9, 0.2, -5.6], vin: [10, -20], sig: 2.27, ho: [0.12, -0.07, -0.28], hv: [2.08, -0.57, -0.72] },
@@ -35,6 +35,7 @@ export const GROUPS: Record<string, G> = {
   CN: { alk: [4, 3, -3, 0], ar: [-15.7, 3.6, 0.7, 4.3], vin: [-15.1, 14.2], sig: 1.70, ho: [0.36, 0.18, 0.28], hv: [0.27, 0.75, 0.55] },
   CHO: { alk: [31, 0, -2, 0], ar: [8.2, 1.2, 0.5, 5.8], vin: [13.1, 12.7], sig: 1.70, ho: [0.56, 0.22, 0.29], hv: [1.03, 0.97, 1.21] },
   COR: { alk: [30, 1, -3, 0], ar: [9.3, 0.2, 0.2, 4.2], vin: [14.7, 5.9], sig: 1.5, ho: [0.62, 0.14, 0.21], hv: [1.10, 1.12, 0.87] },
+  ArCO: { alk: [25, 1, -3, 0], ar: [9.3, 0.2, 0.2, 4.2], vin: [14.7, 5.9], sig: 2.05, ho: [0.62, 0.14, 0.21], hv: [1.10, 1.12, 0.87] },
   COOH: { alk: [21, 3, -2, 0], ar: [2.1, 1.6, -0.1, 5.2], vin: [4.2, 8.9], sig: 1.55, ho: [0.85, 0.18, 0.28], hv: [1.00, 1.35, 0.74] },
   COOR: { alk: [20, 3, -2, 0], ar: [2.0, 1.2, -0.1, 4.3], vin: [6.0, 7.0], sig: 1.55, ho: [0.71, 0.11, 0.21], hv: [0.84, 1.15, 0.56] },
   CONH2: { alk: [22, 3, -3, 0], ar: [5.0, -1.2, 0, 3.4], vin: [6, 7], sig: 1.59, ho: [0.61, 0.10, 0.17], hv: [1.37, 0.98, 0.46] },
@@ -102,7 +103,7 @@ function groupOf(c: Ctx, x: number, from: number): string {
       if (rest.some((n) => c.el(n) === 'O')) return rest.some((n) => c.el(n) === 'O' && c.hs(n) > 0) ? 'COOH' : 'COOR';
       if (rest.some((n) => c.el(n) === 'Cl')) return 'COCl';
       if (!rest.length) return 'CHO';
-      return 'COR';
+      return rest.some((n) => c.isAr(n)) ? 'ArCO' : 'COR';
     }
     if (others.some((n) => c.el(n) === 'N' && c.bo(x, n) === 3)) return 'CN';
     if (others.some((n) => c.bo(x, n) === 3)) return 'alkynyl';
@@ -212,7 +213,7 @@ function predictC(c: Ctx, i: number): { d: number; err: number; note: string; ki
     const t = c.nb[i].find((n) => c.bo(i, n) === 3)!;
     if (c.el(t) === 'N') return { d: c.nb[i].some((n) => c.isAr(n)) ? 118.5 : 119, err: 4, note: 'nitrile carbon', kind: 'nitrile', conf: 'good' };
     const h = c.hs(i), ar = c.nb[i].some((n) => c.isAr(n)) || c.nb[t].some((n) => c.isAr(n));
-    return { d: h ? (ar ? 77 : 68) : c.nb[t].filter((n) => n !== i).length === 0 ? 68 : ar ? 83 : 80, err: 5, note: h ? 'terminal alkyne CH' : 'alkyne carbon', kind: 'alkyne', conf: 'rough' };
+    return { d: h ? (ar ? 77 : 68) : c.nb[t].filter((n) => n !== i).length === 0 ? (ar ? 83.5 : 84.5) : ar ? 83 : 80, err: 5, note: h ? 'terminal alkyne CH' : 'alkyne carbon', kind: 'alkyne', conf: 'rough' };
   }
   if (c.nb[i].some((n) => c.bo(i, n) === 2)) {
     if (c.nb[i].some((n) => c.bo(i, n) === 2 && c.isC(n))) { const r = alkeneC(c, i); return { ...r, kind: 'alkene', conf: 'good' }; }
