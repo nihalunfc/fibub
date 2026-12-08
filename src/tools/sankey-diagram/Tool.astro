@@ -1,0 +1,144 @@
+---
+// #T1592 Sankey diagram: rows of source, target, value to a layered flow diagram. Maths and drawing in src/lib/sci/sankey-diagram.ts.
+import '../../styles/astro.css';
+import DataFile from '../../components/DataFile.astro';
+import { EXAMPLE, SIZES } from '../../lib/sci/sankey-diagram';
+---
+<div class="ax sk">
+  <div class="ax-card">
+    <h2>Your flows</h2>
+    <label>One flow per row: source, target, value. A header row is fine. The sample is made up: research money flowing from funders to programmes to outputs.
+      <textarea class="sk-in" rows="8" spellcheck="false" wrap="off">{EXAMPLE}</textarea></label>
+    <DataFile target=".sk-in" maxCols={6} maxRows={2000} />
+    <p class="ax-err sk-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Look</h2>
+    <div class="ax-grid">
+      <label>Size <select class="sk-size">{SIZES.map((s) => <option value={s.id}>{s.name}</option>)}</select></label>
+      <label>Text size (pt) <input class="sk-font" inputmode="decimal" value="15" /></label>
+      <label>Node colours <select class="sk-nc"><option value="node">One colour per node</option><option value="layer">By column</option><option value="single">All the same</option></select></label>
+      <label>Link colours <select class="sk-lc"><option value="source">Colour of the source</option><option value="target">Colour of the target</option><option value="grey">Grey</option></select></label>
+      <label>Link opacity <select class="sk-op"><option value="0.25">Light</option><option value="0.45" selected>Medium</option><option value="0.7">Strong</option></select></label>
+      <label>Columns <select class="sk-al"><option value="justify">Spread to the last column</option><option value="left">Left: by distance from start</option><option value="right">Right: by distance from end</option></select></label>
+      <label>Order in a column <select class="sk-ord"><option value="data">As in your data</option><option value="size">Largest first</option></select></label>
+      <label>Unit after values <input class="sk-unit" placeholder="e.g. million" /></label>
+      <label>Title (optional) <input class="sk-title" /></label>
+    </div>
+    <p class="ax-row" style="margin-top:10px"><label class="ax-check"><input type="checkbox" class="sk-val" checked /> Show values in the labels</label></p>
+    <details style="margin-top:10px"><summary>Choose colours for some nodes</summary>
+      <label style="margin-top:8px">One per line: node name, colour (like #d55e00).
+        <textarea class="sk-cust" rows="3" spellcheck="false" placeholder="Government, #0072b2"></textarea></label>
+    </details>
+    <p class="ax-help">Each node is as tall as the larger of its total inflow and outflow, and every ribbon is as wide as its value, on one common scale. Sizes are real paper sizes: SVG and PDF come out at exactly that size, PNG at the resolution you choose.</p>
+  </div>
+
+  <div class="ax-card sk-out" hidden>
+    <h2>Diagram</h2>
+    <p class="ax-help sk-summary" style="margin-top:0"></p>
+    <canvas class="ax-fig sk-fig"></canvas>
+    <p class="ax-help sk-note"></p>
+    <div class="ax-row" style="margin-top:12px">
+      <button type="button" class="btn secondary small" data-f="svg">SVG</button>
+      <button type="button" class="btn secondary small" data-f="pdf">PDF</button>
+      <label class="ax-check" style="gap:6px">PNG
+        <select class="sk-dpi" aria-label="PNG resolution"><option value="150">150 dpi</option><option value="300" selected>300 dpi</option><option value="600">600 dpi</option></select></label>
+      <button type="button" class="btn secondary small" data-f="png">Download PNG</button>
+      <button type="button" class="btn secondary small sk-csv">Flows as CSV</button>
+    </div>
+    <h3 style="font-size:15px;margin:18px 0 6px">Totals per node</h3>
+    <div class="ax-scroll"><table class="sk-tab"></table></div>
+  </div>
+</div>
+
+<style is:inline>
+  .sk .btn.small { min-height: 44px; }
+  .sk summary { cursor: pointer; font-size: 14px; color: var(--accent); min-height: 32px; }
+  .sk .sk-tab td, .sk .sk-tab th { white-space: nowrap; }
+  .sk .sk-dpi { width: auto; }
+</style>
+
+<script>
+  import { parseTable, csv as toCsv } from '../../lib/sci/num';
+  import { parseRows, drawSankey, isHex, SIZES, type Style, type Layout } from '../../lib/sci/sankey-diagram';
+  import { svgPainter, canvasPainter, painterPdf, pngWithDpi, OKABE_ITO } from '../../lib/sci/plot';
+  import { paint, save, pagePalette, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.sk')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const sel = (c: string) => q<HTMLSelectElement>(c), inp = (c: string) => q<HTMLInputElement>(c);
+  const FAMILY = 'Helvetica, Arial, sans-serif';
+  const PALETTE = [...OKABE_ITO.filter((c) => c !== '#000000' && c !== '#F0E442'), '#999999', '#8c564b', '#7b3294', '#2ca25f', '#a6761d', '#666666'];
+  let rows: ReturnType<typeof parseRows>['rows'] = [], base: Omit<Style, 'ink' | 'bg' | 'palette'> | null = null, lay: Layout | null = null, fig: Figure | null = null, lastSize = '';
+  const size = () => SIZES.find((s) => s.id === sel('.sk-size').value)!;
+
+  function style(): Omit<Style, 'ink' | 'bg' | 'palette'> {
+    const s = size(), font = Number(inp('.sk-font').value.replace(',', '.'));
+    const custom: Record<string, string> = {};
+    for (const line of q<HTMLTextAreaElement>('.sk-cust').value.split('\n')) { const m = /^(.*),\s*(#[0-9a-fA-F]{3,6})\s*$/.exec(line.trim()); if (m && isHex(m[2])) custom[m[1].trim()] = m[2]; }
+    return {
+      w: s.w, h: s.h, font: Number.isFinite(font) && font >= 4 && font <= 60 ? font : s.font, align: sel('.sk-al').value as Style['align'], order: sel('.sk-ord').value as Style['order'],
+      nodeColour: sel('.sk-nc').value as Style['nodeColour'], linkColour: sel('.sk-lc').value as Style['linkColour'], opacity: Number(sel('.sk-op').value),
+      showValues: inp('.sk-val').checked, unit: inp('.sk-unit').value.trim(), custom, title: inp('.sk-title').value.trim() || undefined,
+    };
+  }
+  function draw(P: ReturnType<typeof canvasPainter>, st: Omit<Style, 'ink' | 'bg' | 'palette'>, ink: string, bg: string) { return drawSankey(P, rows, { ...st, ink, bg, palette: PALETTE }); }
+
+  function run() {
+    const err = q('.sk-err'); err.hidden = true;
+    try {
+      const parsed = parseRows(parseTable(q<HTMLTextAreaElement>('.sk-in').value));
+      rows = parsed.rows;
+      if (size().id !== lastSize) { lastSize = size().id; inp('.sk-font').value = String(size().font); }
+      base = style();
+      const zoom = Math.max(1, 720 / base.w), st = base;
+      // Drawing once into a throwaway SVG painter gives the layout (and throws the loop message if there is one).
+      lay = draw(svgPainter(st.w, st.h) as never, st, '#000000', '#ffffff');
+      fig = { w: Math.round(st.w * zoom), h: Math.round(st.h * zoom), alt: `Sankey diagram with ${lay.nodes.length} nodes and ${lay.links.length} flows`,
+        draw(ctx, _W, _H, pal) { ctx.save(); ctx.scale(zoom, zoom); draw(canvasPainter(ctx, FAMILY), st, pal.ink, pal.bg); ctx.restore(); } };
+      q('.sk-out').hidden = false;
+      paint(q<HTMLCanvasElement>('.sk-fig'), fig);
+      q('.sk-summary').textContent = `${lay.nodes.length} nodes, ${lay.links.length} flows, ${lay.layers} column${lay.layers === 1 ? '' : 's'}.`;
+      q('.sk-note').textContent = `${size().name}: ${size().note}, ${st.font} pt text. ${parsed.notes.join(' ')}`.trim();
+      const tab = q<HTMLTableElement>('.sk-tab'); tab.innerHTML = '';
+      const hr = tab.createTHead().insertRow();
+      ['Node', 'Column', 'In', 'Out'].forEach((h, i) => { const th = document.createElement('th'); th.textContent = h; if (i) th.className = 'r'; hr.append(th); });
+      const b = tab.createTBody();
+      for (const n of lay.nodes) { const tr = b.insertRow(); [n.name, String(n.layer + 1), n.valueIn ? String(+n.valueIn.toPrecision(10)) : '–', n.valueOut ? String(+n.valueOut.toPrecision(10)) : '–'].forEach((t, i) => { const td = tr.insertCell(); td.textContent = t; if (i) td.className = 'r'; }); }
+    } catch (e) {
+      q('.sk-out').hidden = true; fig = null; err.textContent = (e as Error).message; err.hidden = false;
+    }
+  }
+
+  async function download(f: string) {
+    if (!base || !rows.length) return;
+    const st = base;
+    if (f === 'svg') {
+      const P = svgPainter(st.w, st.h, FAMILY);
+      draw(P as never, st, '#000000', '#ffffff');
+      save(new Blob([P.toString().replace(`width="${st.w}" height="${st.h}"`, `width="${st.w}pt" height="${st.h}pt"`)], { type: 'image/svg+xml' }), 'sankey-diagram.svg', 'image/svg+xml');
+    } else if (f === 'pdf') {
+      const { bytes, lost } = await painterPdf(st.w, st.h, (P) => { draw(P as never, st, '#000000', '#ffffff'); });
+      save(bytes, 'sankey-diagram.pdf', 'application/pdf');
+      q('.sk-note').textContent = lost.length ? `The PDF font has no ${lost.join(' ')}, so they were replaced. The SVG keeps every character.` : 'PDF saved. SVG and PDF are vector: sharp at any size and editable in Illustrator or Inkscape.';
+    } else if (f === 'png') {
+      const dpi = Number(sel('.sk-dpi').value), k = dpi / 72, W = Math.round(st.w * k), H = Math.round(st.h * k);
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const ctx = cv.getContext('2d')!; ctx.setTransform(W / st.w, 0, 0, H / st.h, 0, 0);
+      draw(canvasPainter(ctx, FAMILY), st, '#000000', '#ffffff');
+      const blob = await new Promise<Blob | null>((r) => cv.toBlob(r, 'image/png'));
+      if (!blob) { q('.sk-note').textContent = 'This browser could not make an image that large. Try 150 dpi or the SVG.'; return; }
+      save(pngWithDpi(new Uint8Array(await blob.arrayBuffer()), dpi), `sankey-diagram-${dpi}dpi.png`, 'image/png');
+    }
+  }
+
+  let timer = 0;
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 250); };
+  root.querySelectorAll('textarea, input:not([type=checkbox])').forEach((el) => el.addEventListener('input', later));
+  root.querySelectorAll('select:not(.sk-dpi), input[type=checkbox]').forEach((el) => el.addEventListener('change', run));
+  document.addEventListener('fibub:theme', () => fig && paint(q<HTMLCanvasElement>('.sk-fig'), fig, pagePalette()));
+  root.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-f]'); if (b) download(b.dataset.f!); });
+  q('.sk-csv').addEventListener('click', () => save(new Blob([toCsv([['source', 'target', 'value'], ...rows.map((r) => [r.source, r.target, r.value])])], { type: 'text/csv' }), 'sankey-flows.csv', 'text/csv'));
+  run();
+</script>

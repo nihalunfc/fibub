@@ -276,6 +276,12 @@ export function chartFigure(c: Omit<Chart, 'w' | 'h'> & { w?: number; h?: number
  * `scale` points each.
  */
 export async function chartPdf(c: Chart, scale = 1): Promise<{ bytes: Uint8Array; lost: string[] }> {
+  return painterPdf(c.w, c.h, (P) => drawChart(P, c), scale);
+}
+
+/** Any drawing made through a Painter, as a vector PDF page of w × h chart units (each `scale` points); see chartPdf for the font limits. */
+export async function painterPdf(w: number, h: number, draw: (P: Painter) => void, scale = 1): Promise<{ bytes: Uint8Array; lost: string[] }> {
+  const c = { w, h };
   const lib = await import('pdf-lib');
   const { PDFDocument, StandardFonts, rgb, degrees, pushGraphicsState, popGraphicsState, rectangle, clip, endPath, concatTransformationMatrix } = lib;
   const doc = await PDFDocument.create();
@@ -305,7 +311,7 @@ export async function chartPdf(c: Chart, scale = 1): Promise<{ bytes: Uint8Array
     clip(x, y, w, h) { page.pushOperators(pushGraphicsState(), rectangle(x, c.h - y - h, w, h), clip(), endPath()); },
     unclip() { page.pushOperators(popGraphicsState()); },
   };
-  drawChart(P, c);
+  draw(P);
   return { bytes: await doc.save(), lost: [...lost] };
 }
 

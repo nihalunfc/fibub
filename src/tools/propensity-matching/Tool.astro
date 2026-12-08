@@ -1,0 +1,223 @@
+---
+// #T1590 Propensity matching: scores, nearest-neighbour matching, weights, balance and effect. Maths in src/lib/sci/propensity-matching.ts.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+import example from './example.csv?raw';
+---
+<div class="ax pm">
+  <div class="ax-card">
+    <h2>Your data</h2>
+    <label>One row per person (or unit), with a header row. The sample is made up: 60 people, some of whom took a job-training course, with their later income.
+      <textarea class="pm-in" rows="7" spellcheck="false" wrap="off">{example.trim()}</textarea></label>
+    <DataFile target=".pm-in" maxCols={40} maxRows={50000} />
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Treatment column (two values, such as 1 and 0) <select class="pm-t"></select></label>
+      <label>Outcome column (optional) <select class="pm-y"></select></label>
+    </div>
+    <fieldset class="pm-cov"><legend>Covariates: what may affect who gets the treatment</legend><div class="pm-covs"></div></fieldset>
+    <p class="ax-help">Pick the things measured before the treatment. Text columns are turned into 0/1 columns automatically. Rows with a blank cell in a chosen column are left out.</p>
+    <p class="ax-err pm-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Matching settings</h2>
+    <div class="ax-grid">
+      <label>Controls per treated row (1:k) <select class="pm-k"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      <label>Caliper (SD of the score's logit; 0 = none) <input class="pm-cal" inputmode="decimal" value="0.2" /></label>
+      <label>Confidence level <select class="pm-lv"><option value="0.9">90 %</option><option value="0.95" selected>95 %</option><option value="0.99">99 %</option></select></label>
+    </div>
+    <p class="ax-row" style="margin-top:10px"><label class="ax-check"><input type="checkbox" class="pm-rep" /> Match with replacement (a control may be used again)</label></p>
+    <p class="ax-help">The caliper drops treated rows whose nearest control is farther away than this many standard deviations of the logit of the score. 0.2 is a common choice. Without replacement, each control is used once.</p>
+    <p class="ax-row" style="margin-top:10px"><label class="ax-check"><input type="checkbox" class="pm-w" /> Also compute inverse probability weights</label></p>
+    <div class="ax-grid pm-wopt" hidden>
+      <label>Effect to estimate <select class="pm-est"><option value="ATE">ATE: everyone</option><option value="ATT">ATT: the treated</option></select></label>
+      <label class="ax-check" style="margin-top:20px"><input type="checkbox" class="pm-st" /> Stabilised weights</label>
+    </div>
+  </div>
+
+  <div class="ax-card pm-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big pm-big"></p>
+    <p class="ax-help pm-mean"></p>
+    <dl class="ax-facts pm-facts"></dl>
+    <div class="pm-warn"></div>
+    <h3>Balance: standardised mean differences</h3>
+    <p class="ax-help" style="margin-top:0">Closer to 0 is better; under 0.1 (in either direction) is the usual rule of thumb.</p>
+    <div class="ax-scroll"><table class="pm-bal"></table></div>
+    <canvas class="ax-fig pm-love" style="margin-top:12px"></canvas>
+    <h3>Overlap of propensity scores</h3>
+    <canvas class="ax-fig pm-ovl"></canvas>
+    <h3 class="pm-eh">Effect on the outcome</h3>
+    <div class="ax-scroll"><table class="pm-eff"></table></div>
+    <p class="ax-help pm-enote"></p>
+    <h3>Propensity model (logistic regression)</h3>
+    <div class="ax-scroll"><table class="pm-coef"></table></div>
+    <div class="ax-row" style="margin-top:12px">
+      <button type="button" class="btn secondary small pm-csv1">Matched sample as CSV</button>
+      <button type="button" class="btn secondary small pm-csv2">All rows with scores as CSV</button>
+      <button type="button" class="btn secondary small pm-copy">Copy result</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .pm fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 12px 0 0; padding: 8px 12px 10px; min-width: 0; }
+  .pm legend { font-size: 14px; color: var(--muted); padding: 0 4px; }
+  .pm .pm-covs { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  .pm .pm-covs label { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; color: var(--ink); font-size: 15px; min-height: 32px; cursor: pointer; }
+  .pm h3 { font-size: 15px; margin: 18px 0 6px; }
+  .pm .pm-bal td, .pm .pm-bal th, .pm .pm-eff td, .pm .pm-eff th, .pm .pm-coef td, .pm .pm-coef th { white-space: nowrap; }
+  .pm .pm-bal td.ok { color: var(--good); font-weight: 600; }
+  .pm .pm-bal td.bad { color: var(--bad); font-weight: 600; }
+  .pm .pm-warn p { margin: 8px 0 0; font-size: 14px; color: var(--warn); }
+  .pm .btn.small { min-height: 44px; }
+</style>
+
+<script>
+  import { parseTable, sig } from '../../lib/sci/num';
+  import { csv as toCsv } from '../../lib/sci/num';
+  import { prepare, propensityMatch, overlap, type MatchResult, type Prepared } from '../../lib/sci/propensity-matching';
+  import { loveFigure, overlapFigure } from '../../lib/sci/propensity-matching-plots';
+  import { paint, save, wireDownloads, type Section, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.pm')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const sel = (c: string) => q<HTMLSelectElement>(c), inp = (c: string) => q<HTMLInputElement>(c);
+  let report: Section[] = [], figs: Figure[] = [], lastHead = '', sumText = '', matchedCsv = '', allCsv = '';
+  const f3 = (x: number) => (Number.isFinite(x) ? sig(x, 4) : '–');
+  const s2 = (x: number) => (Number.isFinite(x) ? x.toFixed(3).replace('-', '−') : '–');
+  const pTxt = (p: number) => (!Number.isFinite(p) ? '–' : p < 0.0001 ? '< 0.0001' : p.toFixed(4));
+
+  function setup(head: string[]) {
+    const key = head.join('\u0001');
+    if (key === lastHead) return;
+    lastHead = key;
+    const ts = sel('.pm-t'), ys = sel('.pm-y');
+    ts.innerHTML = ''; ys.innerHTML = '';
+    head.forEach((h) => ts.add(new Option(h, h)));
+    ys.add(new Option('None (balance only)', ''));
+    head.forEach((h) => ys.add(new Option(h, h)));
+    const t = head.find((h) => /^(treat|treated|treatment|tr|group|d|exposed|exposure)$/i.test(h)) ?? head[0];
+    ts.value = t;
+    const y = head.find((h) => /(outcome|income|earn|score|result|y)$/i.test(h) && h !== t) ?? '';
+    ys.value = y;
+    drawCovs(head);
+  }
+  function drawCovs(head: string[]) {
+    const box = q('.pm-covs'); box.innerHTML = '';
+    const t = sel('.pm-t').value, y = sel('.pm-y').value;
+    for (const h of head) {
+      if (h === t || h === y) continue;
+      const l = document.createElement('label'), c = document.createElement('input');
+      c.type = 'checkbox'; c.checked = true; c.value = h;
+      l.append(c, document.createTextNode(h)); box.append(l);
+    }
+  }
+
+  function csvOf(table: string[][], p: Prepared, r: MatchResult) {
+    const head = [...table[0], 'propensity_score', 'logit', 'match_weight', 'ip_weight', 'matched', 'pair'];
+    const pairOf = new Map<number, string[]>();
+    let id = 0;
+    for (const [t, cs] of r.matches) { if (!cs.length) continue; id++; for (const u of [t, ...cs]) { (pairOf.get(u) ?? pairOf.set(u, []).get(u)!).push(String(id)); } }
+    const all: string[][] = [], matched: string[][] = [];
+    p.rows.forEach((row, i) => {
+      const line = [...table[row + 1], r.ps[i].toFixed(6), r.logit[i].toFixed(6), +r.matchWeight[i].toFixed(6), r.ipw ? +r.ipw[i].toFixed(6) : '', r.matchWeight[i] > 0 ? 1 : 0, (pairOf.get(i) ?? []).join(';')].map(String);
+      all.push(line); if (r.matchWeight[i] > 0) matched.push(line);
+    });
+    allCsv = toCsv([head, ...all]); matchedCsv = toCsv([head, ...matched]);
+  }
+
+  function table(el: HTMLTableElement, head: string[], rows: (string | { t: string; c: string })[][], right = true) {
+    el.innerHTML = '';
+    const hr = el.createTHead().insertRow();
+    head.forEach((h, i) => { const th = document.createElement('th'); th.textContent = h; if (right && i > 0) th.className = 'r'; hr.append(th); });
+    const b = el.createTBody();
+    for (const r of rows) { const tr = b.insertRow(); r.forEach((c, i) => { const td = tr.insertCell(); const o = typeof c === 'string' ? { t: c, c: '' } : c; td.textContent = o.t; td.className = ((right && i > 0 ? 'r ' : '') + o.c).trim(); }); }
+  }
+
+  function run() {
+    const err = q('.pm-err'); err.hidden = true;
+    const tbl = parseTable(q<HTMLTextAreaElement>('.pm-in').value);
+    const out = root.querySelectorAll<HTMLElement>('.pm-out');
+    try {
+      if (tbl.length < 2) throw new Error('Paste a table with a header row and at least a few rows, or open a CSV or Excel file.');
+      setup(tbl[0]);
+      const covs = [...root.querySelectorAll<HTMLInputElement>('.pm-covs input:checked')].map((c) => c.value);
+      const cal = Number(inp('.pm-cal').value.replace(',', '.'));
+      if (inp('.pm-cal').value.trim() !== '' && (!Number.isFinite(cal) || cal < 0)) throw new Error('The caliper must be 0 (none) or a positive number such as 0.2.');
+      const level = Number(sel('.pm-lv').value), pct = `${Math.round(level * 100)} %`;
+      const prep = prepare(tbl, { treat: sel('.pm-t').value, covariates: covs, outcome: sel('.pm-y').value || undefined });
+      const weights = inp('.pm-w').checked;
+      q('.pm-wopt').hidden = !weights;
+      const est = sel('.pm-est').value as 'ATE' | 'ATT';
+      const r = propensityMatch(prep, { k: Number(sel('.pm-k').value), replace: inp('.pm-rep').checked, caliper: cal || 0, weights, estimand: est, stabilise: inp('.pm-st').checked, level });
+      out.forEach((o) => (o.hidden = false));
+      const nMT = r.nTreated - r.unmatchedTreated.length, nMC = r.matchWeight.filter((w, i) => w > 0 && prep.treat[i] === 0).length;
+      const sBefore = r.balance.map((b) => Math.abs(b.smd)), sAfter = r.balance.map((b) => Math.abs(b.smd2));
+      const maxB = Math.max(...sBefore.slice(1)), maxA = Math.max(...sAfter.slice(1).filter(Number.isFinite));
+      const eff = r.effects[1];
+      q('.pm-big').textContent = eff ? `Effect on the treated = ${f3(eff.est)} (${pct} CI ${f3(eff.lo)} to ${f3(eff.hi)})` : `Largest imbalance: ${s2(maxB)} before, ${Number.isFinite(maxA) ? s2(maxA) : '–'} after matching`;
+      q('.pm-mean').textContent = eff
+        ? `Treated rows that were matched had an outcome ${f3(Math.abs(eff.est))} ${eff.est >= 0 ? 'higher' : 'lower'} than their matched controls, on average. Without matching the gap is ${f3(r.effects[0].est)}.`
+        : 'Pick an outcome column to get an effect estimate. Balance is shown either way.';
+      const facts: [string, string][] = [
+        ['Rows used', `${r.n} (${r.nTreated} treated, ${r.nControl} control)`],
+        ['Treated matched', `${nMT} of ${r.nTreated}`],
+        ['Controls used', `${nMC} of ${r.nControl}`],
+        ['Largest |SMD|', `${s2(maxB)} before, ${Number.isFinite(maxA) ? s2(maxA) : '–'} after`],
+        ['Score overlap', (() => { const o = overlap(r.ps, prep.treat); return `${Math.round(o.share * 100)} % of rows in ${o.lo.toFixed(2)} to ${o.hi.toFixed(2)}`; })()],
+      ];
+      if (prep.dropped > 0) facts.push(['Rows left out', `${prep.dropped} with a blank or non-numeric cell`]);
+      const dl = q('.pm-facts'); dl.innerHTML = '';
+      for (const [k, v] of facts) { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; d.append(dt, dd); dl.append(d); }
+      const wb = q('.pm-warn'); wb.innerHTML = '';
+      for (const m of [...prep.notes, ...r.warnings]) { const p = document.createElement('p'); p.textContent = m; wb.append(p); }
+
+      const head = ['Covariate', 'Treated', 'Control', 'SMD', 'Treated (matched)', 'Control (matched)', 'SMD (matched)', ...(weights ? ['SMD (weighted)'] : [])];
+      const cls = (v: number) => (Math.abs(v) < 0.1 ? 'ok' : Math.abs(v) >= 0.25 ? 'bad' : '');
+      const brows = r.balance.map((b) => [b.name, f3(b.meanT), f3(b.meanC), { t: s2(b.smd), c: cls(b.smd) }, f3(b.meanT2), f3(b.meanC2), { t: s2(b.smd2), c: cls(b.smd2) }, ...(weights ? [{ t: s2(b.smd3 ?? NaN), c: cls(b.smd3 ?? 1) }] : [])]);
+      table(q<HTMLTableElement>('.pm-bal'), head, brows);
+      const love = loveFigure(r.balance, weights), ovl = overlapFigure(r.ps, prep.treat, r.matchWeight);
+      figs = [love, ovl];
+      paint(q<HTMLCanvasElement>('.pm-love'), love); paint(q<HTMLCanvasElement>('.pm-ovl'), ovl);
+
+      const hasEff = r.effects.length > 0;
+      q('.pm-eh').hidden = !hasEff; q('.pm-eff').parentElement!.hidden = !hasEff; q('.pm-enote').hidden = !hasEff;
+      const ehead = ['Estimate', 'Difference', 'SE', `${pct} CI`, 'p', 'Rows (T / C)'];
+      const erows = r.effects.map((e) => [e.label, f3(e.est), f3(e.se), `${f3(e.lo)} to ${f3(e.hi)}`, pTxt(e.p), `${e.nT} / ${e.nC}`]);
+      if (hasEff) table(q<HTMLTableElement>('.pm-eff'), ehead, erows);
+      q('.pm-enote').textContent = 'Difference in (weighted) mean outcome, treated minus control, with robust (HC1) standard errors and a normal-based interval. The standard errors do not include the uncertainty of the estimated scores, so they can be a little too small. Matching with replacement or k > 1 reuses controls.';
+      const chead = ['Term', 'Coefficient', 'SE', 'Odds ratio', 'p'];
+      const crows = r.coefs.map((c) => [c.name, f3(c.est), f3(c.se), f3(c.odds), pTxt(c.p)]);
+      table(q<HTMLTableElement>('.pm-coef'), chead, crows);
+      csvOf(tbl, prep, r);
+      sumText = [q('.pm-big').textContent, q('.pm-mean').textContent, ...facts.map(([k, v]) => `${k}: ${v}`)].join('\n');
+      report = [
+        { title: 'Summary', text: [q('.pm-big').textContent!, q('.pm-mean').textContent!, ...prep.notes, ...r.warnings], facts },
+        { title: 'Balance', text: ['Standardised mean difference = difference of means / sqrt((variance treated + variance control) / 2), using the variances before matching.'], table: { head, rows: brows.map((b) => b.map((c) => (typeof c === 'string' ? c : c.t))), align: head.map((_, i) => (i ? 'r' : 'l')) as ('l' | 'r')[] }, figure: love },
+        { title: 'Overlap of propensity scores', figure: ovl },
+        ...(hasEff ? [{ title: 'Effect on the outcome', table: { head: ehead, rows: erows, align: ['l', 'r', 'r', 'r', 'r', 'r'] as ('l' | 'r')[] } }] : []),
+        { title: 'Propensity model', table: { head: chead, rows: crows, align: ['l', 'r', 'r', 'r', 'r'] as ('l' | 'r')[] } },
+      ];
+    } catch (e) {
+      report = []; out.forEach((o) => (o.hidden = true));
+      err.textContent = (e as Error).message; err.hidden = false;
+    }
+  }
+
+  let timer = 0;
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 250); };
+  q<HTMLTextAreaElement>('.pm-in').addEventListener('input', later);
+  q('.pm-t').addEventListener('change', () => { drawCovs([...sel('.pm-t').options].map((o) => o.value)); run(); });
+  q('.pm-y').addEventListener('change', () => { drawCovs([...sel('.pm-t').options].map((o) => o.value)); run(); });
+  root.addEventListener('change', (e) => { const t = e.target as HTMLElement; if (t.matches('.pm-t, .pm-y')) return; if (t.matches('select, input[type=checkbox]')) run(); });
+  inp('.pm-cal').addEventListener('input', later);
+  document.addEventListener('fibub:theme', () => figs.length && (paint(q<HTMLCanvasElement>('.pm-love'), figs[0]), paint(q<HTMLCanvasElement>('.pm-ovl'), figs[1])));
+  q('.pm-csv1').addEventListener('click', () => save(new Blob([matchedCsv], { type: 'text/csv' }), 'matched-sample.csv', 'text/csv'));
+  q('.pm-csv2').addEventListener('click', () => save(new Blob([allCsv], { type: 'text/csv' }), 'propensity-scores.csv', 'text/csv'));
+  q('.pm-copy').addEventListener('click', async (e) => { try { await navigator.clipboard.writeText(sumText); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* clipboard blocked */ } });
+  run();
+  wireDownloads(q('.dl'), () => ({ title: 'Propensity matching', subtitle: q('.pm-big').textContent ?? '', file: 'propensity-matching', sections: report }));
+</script>
