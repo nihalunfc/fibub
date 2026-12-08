@@ -66,9 +66,12 @@ import DataFile from '../../components/DataFile.astro';
       <label>Curve <select class="pr-model"><option value="4PL" selected>4PL (symmetric S-curve)</option><option value="5PL">5PL (asymmetric)</option></select></label>
       <label>Weighting <select class="pr-w"><option value="none" selected>None</option><option value="1/y">1/y</option><option value="1/y2">1/y²</option></select></label>
       <label>Replicate spread limit, CV % <input class="pr-cv" inputmode="decimal" value="20" /></label>
+      <label>Concentration unit of the standards (for pIC50) <select class="pr-cu"><option value="M">M</option><option value="mM">mM</option><option value="uM" selected>µM</option><option value="nM">nM</option><option value="pM">pM</option></select></label>
     </div>
     <div class="ax-grid pr-o pr-o-screen" style="margin-top:8px" hidden>
       <label>Call a hit when the robust z-score is at least <input class="pr-hz" inputmode="decimal" value="3" /></label>
+      <label style="grid-column:1/-1">Z′ across many plates (optional): paste a table with Plate, Well and Value columns, or grids each started by a line such as "Plate: P1". The positive and negative control wells are the ones painted in step 2.
+        <textarea class="pr-multi" rows="4" spellcheck="false" wrap="off" placeholder="plate,well,signal&#10;P1,A1,1012.4&#10;P1,A12,98.2"></textarea></label>
     </div>
     <div class="ax-grid pr-o pr-o-growth" style="margin-top:8px" hidden>
       <label>Window (reads fitted together) <input class="pr-gw" inputmode="numeric" value="5" /></label>
@@ -265,14 +268,14 @@ import DataFile from '../../components/DataFile.astro';
 
   function doStd(sub: boolean) {
     const p = plate!, a = P.standardCurve(p, lay, readSel(), { model: val('.pr-model') as P.Model, weighting: val('.pr-w') as P.Weighting, subtractBlank: sub, cvMax: numv('.pr-cv', 20), zMax: 3.5, exclude: excl }), c = a.curve, body = q('.pr-body');
-    const unit = 'conc.';
+    const unit = 'conc.', pot = P.potency(c, val('.pr-cu'));
     flagged = new Set(a.excluded); resName = 'Back-calculated concentration'; resFmt = (v) => sig(v, 3);
     resVals = new Float64Array(p.rows * p.cols).fill(NaN); const lo = Math.min(...a.stds.map((s) => s.signal)), hi = Math.max(...a.stds.map((s) => s.signal)), raw = P.endpoint(p, readSel()), b = sub ? a.blank.mean : 0;
     raw.forEach((v, w) => { if (lay[w] && (lay[w]!.kind === 'sample' || lay[w]!.kind === 'standard')) resVals[w] = P.backCalc(c, v - b, lo, hi).conc; });
-    q('.pr-big').textContent = `${c.model} curve: R² = ${f3(c.r2, 4)}, EC50-type midpoint c = ${f3(c.c)}, slope b = ${f3(c.b)}; ${a.samples.length} sample${a.samples.length === 1 ? '' : 's'} read`;
+    q('.pr-big').textContent = `${c.model} curve: R² = ${f3(c.r2, 4)}, IC50/EC50 = ${f3(pot.ic50)} (pIC50 ${f3(pot.pic50, 4)}), slope b = ${f3(c.b)}; ${a.samples.length} sample${a.samples.length === 1 ? '' : 's'} read`;
     const off = a.samples.filter((s) => s.status !== 'ok').length, hiCv = a.samples.filter((s) => s.cv > numv('.pr-cv', 20)).length, badStd = a.stds.filter((s) => !s.ok).length;
     q('.pr-say').textContent = `Quantifiable range (standards recovering 80 to 120 %): ${f3(a.lloq)} to ${f3(a.uloq)} ${unit}${Number.isFinite(a.lod) ? `; detection limit from the blank (mean + 3 SD): ${f3(a.lod)}` : ''}. ${off ? `${off} sample${off === 1 ? ' is' : 's are'} outside the standards (flagged below; dilute or rerun). ` : ''}${badStd ? `${badStd} standard${badStd === 1 ? '' : 's'} recover outside 80 to 120 %. ` : ''}${hiCv ? `${hiCv} sample${hiCv === 1 ? ' has' : 's have'} replicate CV above the limit. ` : ''}${a.excluded.length ? `${a.excluded.length} well${a.excluded.length === 1 ? '' : 's'} flagged as outlier (shown with a red ring).` : ''}`;
-    const ch = ['Term', 'Value', 'SE', 'What it means'], cr: string[][] = [['a (response at zero)', f3(c.a), f3(c.se.a), 'Signal with no analyte.'], ['d (response at infinity)', f3(c.d), f3(c.se.d), 'Signal at saturation.'], ['c (midpoint)', f3(c.c), f3(c.se.c), 'Concentration halfway between a and d (for the 5PL, the inflection scale).'], ['b (slope)', f3(c.b), f3(c.se.b), 'Steepness of the curve.'], ...(c.model === '5PL' ? [['g (asymmetry)', f3(c.g), f3(c.se.g), '1 gives the symmetric 4PL.']] : []), ['Residual SE', f3(c.s), '', `${c.df} degrees of freedom; weighting ${c.weighting}.`]];
+    const ch = ['Term', 'Value', 'SE', 'What it means'], cr: string[][] = [['a (response at zero)', f3(c.a), f3(c.se.a), 'Signal with no analyte.'], ['d (response at infinity)', f3(c.d), f3(c.se.d), 'Signal at saturation.'], ['c (midpoint)', f3(c.c), f3(c.se.c), 'Concentration halfway between a and d (for the 5PL, the inflection scale).'], ['b (slope)', f3(c.b), f3(c.se.b), 'Steepness of the curve.'], ['IC50 or EC50 (half-response)', f3(pot.ic50), f3(pot.ic50Se), `Concentration giving the response half way between a and d${pot.halfPoint ? ' (for the 5PL this is not c)' : ' (the same as c for the 4PL)'}, in the unit of your standards.`], ['pIC50 or pEC50', f3(pot.pic50, 4), f3(pot.pic50Se), `−log10 of the IC50 in mol/L, taking the standards as ${val('.pr-cu') === 'uM' ? 'µM' : val('.pr-cu')}. Bigger means more potent.${pot.halfPoint ? ' No SE for the 5PL.' : ''}`], ...(c.model === '5PL' ? [['g (asymmetry)', f3(c.g), f3(c.se.g), '1 gives the symmetric 4PL.']] : []), ['Residual SE', f3(c.s), '', `${c.df} degrees of freedom; weighting ${c.weighting}.`]];
     body.append(h3('Curve'), table('pr-curve', ch, cr)); pushSection('Curve', ch, cr, [q('.pr-big').textContent!]);
     const sh = ['Standard', 'Signal', 'n', 'Back-calculated', 'Recovery %', ''], sr = a.stds.map((s) => [f3(s.conc), f3(s.signal), String(s.n), f3(s.back), f3(s.recovery, 4), s.ok ? 'ok' : 'outside 80 to 120 %']);
     body.append(h3('Standards'), table('pr-stds', sh, sr)); pushSection('Standards', sh, sr);
@@ -320,6 +323,23 @@ import DataFile from '../../components/DataFile.astro';
       'Checked against numpy (Z′ and window statistics) and scipy (Welch t-test, linregress).',
     ].map((t) => para(t)));
     copyText = [q('.pr-big').textContent, q('.pr-say').textContent, '', zh.join('\t'), ...zr.map((r) => r.slice(0, 2).join('\t'))].join('\n');
+    if (val('.pr-multi').trim()) doMulti(sub);
+  }
+  function doMulti(sub: boolean) {
+    const p = plate!, body = q('.pr-body');
+    try {
+      const zs = P.zPerPlate(P.parsePlateSet(val('.pr-multi'), p.rows, p.cols), lay, { subtractBlank: sub, exclude: excl }), zv = zs.map((r) => r.z.zp);
+      const mh = ['Plate', 'Z′', 'Signal window', 'CV pos %', 'CV neg %', 'Verdict'], mr = zs.map((r) => [r.plate, f3(r.z.zp, 3), f3(r.window), f3(r.cvPos, 3), f3(r.cvNeg, 3), r.z.zp >= 0.5 ? 'excellent' : r.z.zp > 0 ? 'marginal' : 'unusable']);
+      body.append(h3(`Z′ across ${zs.length} plates`), table('pr-multit', mh, mr, true), para(`Mean Z′ ${f3(P.mean(zv), 3)}${zv.length > 1 ? `, SD ${f3(P.sd(zv), 3)}` : ''}; ${zs.filter((r) => r.z.zp < 0.5).length} plate${zs.filter((r) => r.z.zp < 0.5).length === 1 ? '' : 's'} below 0.5. The signal window is |mean positive − mean negative|; the CVs are those of the control wells (SD ÷ mean).`));
+      pushSection(`Z′ across ${zs.length} plates`, mh, mr);
+      const xs = zs.map((_, i) => i + 1), m = P.mean(zv), sdv = P.sd(zv), marks = [{ kind: 'hline' as const, at: 0.5, color: '#009E73', dash: [6, 3] }, ...(zv.length > 2 ? [{ kind: 'hline' as const, at: m, color: '#888888' }, { kind: 'hline' as const, at: m - 3 * sdv, color: '#888888', dash: [4, 3] }, { kind: 'hline' as const, at: m + 3 * sdv, color: '#888888', dash: [4, 3] }] : [])];
+      const chart = { xLabel: 'Plate in the order pasted (' + zs.map((r) => r.plate).slice(0, 6).join(', ') + (zs.length > 6 ? ', ...' : '') + ')', yLabel: 'Z′ factor', legend: 'below' as const, series: [{ name: 'Z′ per plate', x: xs, y: zv, mode: 'both' as const, color: OKABE_ITO[5], marker: 'circle' as const, size: 5, width: 1.5 }], marks };
+      const fig = { w: 760, h: 320, alt: 'Control chart of Z prime across plates', draw: (ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) => drawChart(canvasPainter(ctx), { ...chart, w, h, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8'] }) };
+      const cv = document.createElement('canvas'); cv.className = 'ax-fig pr-zchart'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', fig.alt); body.append(cv); paint(cv, fig);
+      body.append(para('Control chart: the green dashed line is Z′ = 0.5; with three or more plates the grey line is the mean and the dashed grey lines are mean ± 3 SD. A plate outside those lines, or a steady fall, points to a reagent, dispenser or incubation problem.'));
+      report.push({ title: 'Z′ control chart', figure: fig } as Section);
+      csvRows.push(['Z prime per plate'], mh, ...zs.map((r) => [r.plate, r.z.zp, r.window, r.cvPos, r.cvNeg]));
+    } catch (e) { body.append(para('Z′ across plates: ' + (e as Error).message, 'no')); }
   }
 
   function doKin(sub: boolean) {

@@ -49,6 +49,15 @@ const okIdx = idx.map((_, k) => k).filter((k) => rP[k] >= 0 && rL[k] > -90 && ou
 ok(corr(okIdx.map((k) => out.rows[k].log2FC), okIdx.map((k) => rL[k])) > 0.999, 'log2 fold changes track pydeseq2 (r > 0.999)');
 const lp = (k) => -Math.log10(out.rows[k].pvalue), lr = (k) => -Math.log10(rP[k]);
 ok(corr(okIdx.map(lp), okIdx.map(lr)) > 0.99, `-log10 p track pydeseq2: r = ${corr(okIdx.map(lp), okIdx.map(lr)).toFixed(4)}`);
+// Bonferroni option (reference: statsmodels multipletests bonferroni)
+ok(maxRel(L.bonferroni(R.bh_in), R.bonf_out) < 1e-12, 'Bonferroni equals statsmodels multipletests (method bonferroni)');
+{ const nb = L.bonferroni([0.01, NaN, 0.4, 0.2]); ok(close(nb[0], 0.03) && Number.isNaN(nb[1]) && nb[2] === 1 && close(nb[3], 0.6), 'Bonferroni multiplies by the number of finite p-values only and caps at 1'); }
+{ const a = L.runDE({ genes, samples, counts, notes: [] }, group, { ...L.defaultOptions, minTotal: 1, independentFiltering: false, padjMethod: 'bonferroni' }), b = L.runDE({ genes, samples, counts, notes: [] }, group, { ...L.defaultOptions, minTotal: 1, independentFiltering: false });
+  const m = a.rows.filter((r) => Number.isFinite(r.pvalue)).length;
+  ok(a.rows.every((r, i) => !Number.isFinite(r.pvalue) || close(r.padj, Math.min(1, r.pvalue * m), 1e-12)) && close(a.rows[0].pvalue, b.rows[0].pvalue, 1e-12), 'pipeline with Bonferroni gives padj = min(1, p x tests) with the same p-values as BH');
+  ok(a.rows.every((r, i) => !Number.isFinite(r.padj) || r.padj >= b.rows[i].padj - 1e-12) && a.rows.filter((r) => r.padj < 0.05).length <= b.rows.filter((r) => r.padj < 0.05).length, 'Bonferroni never calls more genes than BH'); }
+{ const a = L.runDE({ genes, samples, counts, notes: [] }, group, { ...L.defaultOptions, minTotal: 1, padjMethod: 'bonferroni' }), b = L.runDE({ genes, samples, counts, notes: [] }, group, { ...L.defaultOptions, minTotal: 1 });
+  ok(a.rows.filter((r) => r.padj < 0.05).length <= b.rows.filter((r) => r.padj < 0.05).length && a.filterCutoff !== undefined, 'Bonferroni works with independent filtering too'); }
 // edge cases
 ok(out.rows.length === 399 || out.rows.length >= 398, 'all-zero gene is dropped by the low-count filter (' + out.rows.length + ' genes kept)');
 let msg = ''; try { L.runDE({ genes, samples, counts, notes: [] }, [0, 1, 1, 1, 1, 1, 1, 1]); } catch (e) { msg = e.message; }
