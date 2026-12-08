@@ -12,7 +12,7 @@ order: 3236
 icon: sliders
 works: offline
 updated: 2026-12-05
-related: [gravel-calculator, concrete-calculator, mulch-calculator, fence-calculator]
+related: [gravel-calculator, concrete-calculator, mulch-calculator, fence-calculator, asphalt-calculator]
 sources:
   - "Paver count = area / ((paver length + joint) x (paver width + joint)), plus waste, rounded up. Area formulas (rectangle, circle, Heron's formula for a triangle) are standard geometry."
   - "Waste of 5% for straight patterns up to 15% for diagonal or curved layouts, a 4 in (100 mm) gravel base, 1 in (25 mm) bedding sand and 20% extra gravel for compaction are typical rounded planning figures chosen by fibub, in line with common installer guidance; they were not confirmed against a specific page of the Interlocking Concrete Pavement Institute (icpi.org) on 2026-12-05. Check the official source and your paver maker's instructions."

@@ -12,7 +12,7 @@ order: 3138
 icon: ruler
 works: offline
 updated: 2026-12-05
-related: [tile-calculator, paint-calculator, wallpaper-calculator, drywall-calculator, rug-size-calculator]
+related: [tile-calculator, paint-calculator, wallpaper-calculator, drywall-calculator, rug-size-calculator, countertop-calculator]
 sources:
   - "Area is length x width for each rectangle; an L-shape is two rectangles added together. This is plain geometry."
   - "Waste allowances (5 to 10% for straight lay, 15% or more for diagonal or herringbone, extra for small or awkward rooms) are common retailer and manufacturer guidance, rounded by fibub; defaults are 10% for planks and 5% for carpet. Always follow your flooring maker's instructions and check the official source for your product."

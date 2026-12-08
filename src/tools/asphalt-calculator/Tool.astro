@@ -1,0 +1,108 @@
+---
+// #T2047 Asphalt calculator
+---
+<div class="tool-ui asp">
+  <section class="panel">
+    <h3>Your driveway</h3>
+    <div class="asp-row">
+      <label>Units
+        <select data-k="units"><option value="ft">Feet, inches, US tons</option><option value="m">Metres, cm, tonnes</option></select>
+      </label>
+      <label><span class="l-len">Length (ft)</span> <input data-k="len" inputmode="decimal" value="50" /></label>
+      <label><span class="l-wid">Width (ft)</span> <input data-k="wid" inputmode="decimal" value="20" /></label>
+      <label><span class="l-th">Compacted thickness (in)</span> <input data-k="th" inputmode="decimal" value="2" /></label>
+      <label>Extra for compaction and waste (%)
+        <input data-k="extra" inputmode="decimal" value="10" />
+      </label>
+      <label><span class="l-pr">Price per US ton (example)</span> <input data-k="price" inputmode="decimal" value="100" /></label>
+    </div>
+    <details>
+      <summary>More options</summary>
+      <div class="asp-row">
+        <label><span class="l-den">Density (lb/ft³)</span> <input data-k="den" inputmode="decimal" value="145" /></label>
+        <label><span class="l-tr">Truck size (US tons)</span> <input data-k="truck" inputmode="decimal" value="20" /></label>
+      </div>
+    </details>
+  </section>
+  <section class="panel asp-res" aria-live="polite">
+    <p class="asp-big"></p>
+    <p class="asp-conv"></p>
+    <p class="asp-cost"></p>
+    <p class="asp-say"></p>
+  </section>
+  <div class="asp-btns"><button type="button" class="asp-copy">Copy result</button> <button type="button" class="asp-reset">Reset</button></div>
+  <p class="asp-fine">Weight = area × thickness × density; hot-mix asphalt is about 145 lb/ft³ (2.3 t/m³) once compacted, so change it if your supplier quotes another figure. Prices are editable examples, not quotes. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .asp { display: grid; gap: 14px; margin-bottom: 32px; }
+  .asp .panel { padding: 16px; }
+  .asp h3 { font-size: 16px; margin: 0 0 10px; }
+  .asp-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; margin-top: 8px; }
+  .asp label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .asp input, .asp select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .asp input:focus, .asp select:focus { border-color: var(--accent); outline: none; }
+  .asp-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .asp-big { font-size: 24px; font-weight: 700; }
+  .asp-say, .asp-fine { color: var(--muted); font-size: 13px; }
+  .asp-fine { margin: 0; }
+  .asp button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .asp summary { cursor: pointer; font-size: 14px; min-height: 32px; }
+</style>
+
+<script>
+  import { FT, IN, SQFT, DENSITY_LB_FT3, lbFt3ToTm3, tons, looseThickness, loads } from '../../lib/everyday/asphalt-calculator';
+  const root = document.querySelector('.asp') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const T_PER_US = 0.90718474, TM3_LB = lbFt3ToTm3(1);
+  let last = '';
+  const labels = (m: boolean) => {
+    const set = (c: string, t: string) => { (root.querySelector('.' + c) as HTMLElement).textContent = t; };
+    set('l-len', m ? 'Length (m)' : 'Length (ft)'); set('l-wid', m ? 'Width (m)' : 'Width (ft)'); set('l-th', m ? 'Compacted thickness (cm)' : 'Compacted thickness (in)');
+    set('l-pr', m ? 'Price per tonne (example)' : 'Price per US ton (example)'); set('l-den', m ? 'Density (t/m³)' : 'Density (lb/ft³)'); set('l-tr', m ? 'Truck size (tonnes)' : 'Truck size (US tons)');
+  };
+  const calc = () => {
+    const m = el('units').value === 'm';
+    const clear = (s: string) => { ['asp-big', 'asp-conv', 'asp-cost'].forEach((c) => (out(c).textContent = '')); out('asp-say').textContent = s; last = ''; };
+    const len = num(el('len').value), wid = num(el('wid').value), th = num(el('th').value), ex = num(el('extra').value), pr = num(el('price').value), den = num(el('den').value), tr = num(el('truck').value);
+    if (!(len > 0) || !(wid > 0)) return clear('Type the length and width (numbers more than 0).');
+    if (!(th > 0) || th > (m ? 50 : 20)) return clear(m ? 'Type the thickness in cm (more than 0, up to 50).' : 'Type the thickness in inches (more than 0, up to 20).');
+    if (!(ex >= 0) || ex > 100) return clear('Type the extra percent between 0 and 100.');
+    if (!(den > 0)) return clear('Type the density (a number more than 0).');
+    const areaSqFt = m ? (len / FT) * (wid / FT) : len * wid;
+    const thIn = m ? th / 2.54 : th, denLb = m ? den / TM3_LB : den;
+    const r = tons(areaSqFt, thIn, denLb, ex);
+    const main = m ? r.tonnes : r.total, unit = m ? 'tonnes' : 'US tons';
+    out('asp-big').textContent = `About ${n(main)} ${unit} of asphalt`;
+    out('asp-conv').textContent = `= ${n(m ? r.total : r.tonnes)} ${m ? 'US tons' : 'tonnes'}. Area ${n(m ? areaSqFt * SQFT : areaSqFt, 0)} ${m ? 'm²' : 'sq ft'}, compacted volume ${n(m ? r.volM3 : r.volFt3 / 27, 1)} ${m ? 'm³' : 'cubic yards'}. Without the extra: ${n(m ? r.base * T_PER_US : r.base)} ${unit}.`;
+    const pt = pr > 0 ? main * pr : NaN;
+    out('asp-cost').textContent = pr >= 0 && el('price').value.trim() !== '' ? `Material at ${n(pr, 2)} per ${m ? 'tonne' : 'ton'}: about ${n(pt, 0)}.` : 'Type a price per ton to see the cost.';
+    const truckN = tr > 0 ? loads(main, tr) : NaN;
+    out('asp-say').textContent = `Lay about ${n(m ? looseThickness(th, 1.25) : looseThickness(th, 1.25))} ${m ? 'cm' : 'in'} loose so it rolls down to ${n(th)} ${m ? 'cm' : 'in'}.` + (Number.isFinite(truckN) ? ` That is ${truckN} truck load${truckN > 1 ? 's' : ''} of ${n(tr)} ${unit}.` : '') + ' Add more for a thicker base, aprons or curves.';
+    last = `Asphalt: about ${n(main)} ${unit} for ${n(len, 1)} x ${n(wid, 1)} ${m ? 'm' : 'ft'} at ${n(th)} ${m ? 'cm' : 'in'} compacted, ${n(ex, 0)}% extra.`;
+  };
+  el('units').addEventListener('change', () => {
+    const m = el('units').value === 'm'; labels(m);
+    const cv = (k: string, f: number, d: number) => { const v = num(el(k).value); if (Number.isFinite(v)) el(k).value = String(+(v * f).toFixed(d)); };
+    cv('len', m ? FT : 1 / FT, 2); cv('wid', m ? FT : 1 / FT, 2); cv('th', m ? 2.54 : 1 / 2.54, 2);
+    cv('den', m ? TM3_LB : 1 / TM3_LB, m ? 2 : 0); cv('price', m ? 1 / T_PER_US : T_PER_US, 2); cv('truck', m ? T_PER_US : 1 / T_PER_US, 1);
+    calc();
+  });
+  root.addEventListener('input', calc);
+  root.addEventListener('change', calc);
+  (root.querySelector('.asp-reset') as HTMLElement).addEventListener('click', () => {
+    el('units').value = 'ft'; labels(false);
+    Object.entries({ len: '50', wid: '20', th: '2', extra: '10', price: '100', den: String(DENSITY_LB_FT3), truck: '20' }).forEach(([k, v]) => { el(k).value = v; });
+    calc();
+  });
+  const copyBtn = root.querySelector('.asp-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  calc();
+</script>
