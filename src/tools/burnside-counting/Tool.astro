@@ -1,0 +1,261 @@
+---
+// #T1682 Symmetry counting: Burnside's lemma and Polya's cycle index for necklaces, cubes and boards.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax bc">
+  <div class="ax-card">
+    <div class="ax-row bc-top">
+      <label class="bc-w">Ready-made example <select class="bc-ex" aria-label="Ready-made example"></select></label>
+    </div>
+    <p class="ax-help bc-why"></p>
+    <div class="ax-row bc-opts">
+      <label>Thing to colour <select class="bc-obj" aria-label="Thing to colour">
+        <option value="ring">Beads on a ring</option><option value="faces">Faces of a cube</option><option value="vertices">Corners of a cube</option><option value="edges">Edges of a cube</option><option value="grid">Square board</option><option value="ttt">Tic-tac-toe board</option>
+      </select></label>
+      <label class="bc-nw">Size <input class="bc-n" type="number" min="1" max="30" step="1" value="6" inputmode="numeric" aria-label="Number of beads or board side" /></label>
+      <label class="bc-kw">Colours <input class="bc-k" type="number" min="1" max="10" step="1" value="2" inputmode="numeric" aria-label="Number of colours" /></label>
+      <label class="bc-chk"><input type="checkbox" class="bc-flip" /> <span class="bc-fl">Allow flips (mirror images count as the same)</span></label>
+      <label class="bc-chk bc-lg" hidden><input type="checkbox" class="bc-legal" /> Only boards from a real game</label>
+    </div>
+    <p class="ax-help bc-grp"></p>
+    <p class="ax-err bc-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>The count</h2>
+    <p class="bc-answer" aria-live="polite"></p>
+    <dl class="ax-facts bc-facts"></dl>
+    <p class="ax-help bc-note"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Each symmetry and the colourings it leaves alone</h2>
+    <p class="ax-help">A symmetry is a move that puts the object back where it started. A colouring is <em>fixed</em> by a move if it looks the same afterwards: this needs every cycle of the move to be one colour, so k colours give k<sup>cycles</sup> fixed colourings. Tap a row to see the move drawn.</p>
+    <div class="bc-tw"><table class="bc-tab"><thead><tr><th>Move</th><th>How many</th><th>Cycles</th><th>Fixed colourings each</th></tr></thead><tbody class="bc-rows"></tbody></table></div>
+    <canvas class="bc-sym" role="img" aria-label="The chosen move drawn with arrows" width="640" height="300"></canvas>
+    <p class="bc-sread" aria-live="polite"></p>
+    <p class="bc-ci"></p>
+  </div>
+
+  <div class="ax-card bc-invcard">
+    <h2>Patterns by how many of each colour</h2>
+    <p class="ax-help">Pólya's trick: put x<sub>i</sub> = (colour 1)<sup>i</sup> + (colour 2)<sup>i</sup> + ... in the cycle index and expand. Each term counts the patterns with that many of each colour.</p>
+    <div class="bc-tw"><table class="bc-tab bc-inv"></table></div>
+  </div>
+
+  <div class="ax-card bc-gal">
+    <h2>Every distinct pattern</h2>
+    <p class="ax-help bc-gh"></p>
+    <canvas class="bc-cv" role="img" aria-label="Gallery of the distinct patterns" width="640" height="360"></canvas>
+    <div class="ax-row bc-pg"><button type="button" class="btn secondary small bc-prev">Previous</button><span class="bc-pgl"></span><button type="button" class="btn secondary small bc-next">Next</button></div>
+    <p class="bc-read" aria-live="polite">Tap a pattern to read it.</p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary bc-png">PNG</button><button type="button" class="btn secondary bc-csv">CSV</button><button type="button" class="btn secondary bc-copy">Copy summary</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .bc-top { align-items: end; margin-top: 4px; }
+  .bc-w { flex: 1 1 260px; max-width: 520px; }
+  .bc-opts { margin-top: 10px; align-items: end; }
+  .bc-nw input, .bc-kw input { width: 80px; }
+  .bc-chk { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; font-size: 14px; }
+  .bc-answer { margin: 0 0 12px; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+  .bc-tw { overflow-x: auto; margin-top: 6px; }
+  .bc-tab { border-collapse: collapse; font-size: 14px; width: 100%; font-variant-numeric: tabular-nums; }
+  .bc-tab th, .bc-tab td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .bc-tab th { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .bc-rows tr { cursor: pointer; }
+  .bc-rows tr[aria-selected=true] { background: var(--surface); outline: 2px solid var(--accent); outline-offset: -2px; }
+  .bc-sym, .bc-cv { display: block; width: 100%; max-width: 680px; height: auto; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; }
+  .bc-cv { cursor: pointer; }
+  .bc-sread, .bc-read { margin: 8px 0 0; font-size: 14px; min-height: 1.4em; overflow-wrap: anywhere; }
+  .bc-ci { margin: 8px 0 0; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; }
+  .bc-pg { align-items: center; justify-content: center; margin-top: 8px; }
+  .bc-pgl { font-size: 14px; min-width: 120px; text-align: center; }
+  .bc[data-hide-n] .bc-nw { display: none; }
+</style>
+
+<script>
+  import * as B from '../../lib/sci/burnside-counting';
+  import { pagePalette, save, type Palette } from '../../lib/report';
+  import { csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.bc') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const exSel = $<HTMLSelectElement>('.bc-ex'), objSel = $<HTMLSelectElement>('.bc-obj'), nIn = $<HTMLInputElement>('.bc-n'), kIn = $<HTMLInputElement>('.bc-k'), flipBox = $<HTMLInputElement>('.bc-flip'), legalBox = $<HTMLInputElement>('.bc-legal');
+  const cv = $<HTMLCanvasElement>('.bc-cv'), sy = $<HTMLCanvasElement>('.bc-sym');
+  const fmt = (v: bigint | number) => v.toLocaleString('en-US');
+  const COLS = ['#0072B2', '#E69F00', '#009E73', '#CC79A7', '#D55E00', '#56B4E9', '#8c6d1f', '#6a3d9a', '#b15928', '#555555'];
+  const TTT = [' ', 'X', 'O'];
+
+  type Ex = { name: string; obj: string; n: number; k: number; flip: boolean; legal?: boolean; why: string; broken?: boolean };
+  const EX: Ex[] = [
+    { name: 'Necklace of 6 beads, 2 colours (turns only)', obj: 'ring', n: 6, k: 2, flip: false, why: 'A necklace can be turned round but not flipped over, so only the 6 turns count. Answer 14. Check the list of patterns: two of them are mirror twins.' },
+    { name: 'Bracelet of 6 beads, 2 colours (turns and flips)', obj: 'ring', n: 6, k: 2, flip: true, why: 'A bracelet can also be flipped over, which adds 6 more moves. The two mirror twins now count as one pattern, so 14 becomes 13.' },
+    { name: 'Broken: forgot the flips (8 beads, 3 colours)', obj: 'ring', n: 8, k: 3, flip: false, broken: true, why: 'If beads can be flipped over, counting only turns counts every mirror pair twice. See "Mirror twins" below: that many patterns are counted twice. Tick "Allow flips" to get the right answer for a bracelet.' },
+    { name: 'Broken: just divide by the number of moves (cube faces, 3 colours)', obj: 'faces', n: 6, k: 3, flip: false, broken: true, why: '3 to the power 6 is 729 colourings and the cube has 24 turns, but 729 / 24 = 30.4 is not a whole number. The shortcut is wrong because colourings with symmetry (all one colour) belong to a smaller family. Burnside averages the fixed colourings instead: 57.' },
+    { name: 'Cube faces, 3 colours (turns): 57', obj: 'faces', n: 6, k: 3, flip: false, why: 'The classic puzzle. Five kinds of turn leave different numbers of colourings fixed: 729, 27, 81, 9 and 27, in the table below. Their weighted average is 57.' },
+    { name: 'Cube faces, 3 colours, mirror images too: 56', obj: 'faces', n: 6, k: 3, flip: true, why: 'Allowing a mirror image to count as the same pattern merges the one pair of colourings that are mirror images of each other (tick and untick the box and look for the orange dot in the gallery).' },
+    { name: 'Cube corners, 2 colours: 23', obj: 'vertices', n: 8, k: 2, flip: false, why: 'Eight corners in two colours: 256 colourings and 24 turns give 23 patterns.' },
+    { name: 'Cube edges, 2 colours: 218', obj: 'edges', n: 12, k: 2, flip: false, why: 'Twelve edges in two colours: 4096 colourings fall into 218 patterns.' },
+    { name: '3 by 3 black and white board, turns and flips: 102', obj: 'grid', n: 3, k: 2, flip: true, why: 'The 8 symmetries of a square turn 512 colourings into 102 patterns (140 if flipping a board over is not allowed).' },
+    { name: 'Tic-tac-toe: every board and boards from real games (765)', obj: 'ttt', n: 3, k: 3, flip: true, legal: true, why: 'Fill each of 9 squares with blank, X or O: 19,683 boards, 2,862 up to symmetry. Only 5,478 can happen in a real game, and they make 765 patterns: the classic number. Burnside counts all boards; the filter is applied by listing the patterns.' },
+    { name: 'Broken: too many patterns to list (20 beads, 3 colours)', obj: 'ring', n: 20, k: 3, flip: true, broken: true, why: 'There are 3.5 billion colourings, so no list or gallery is possible: the formula still gives the exact count instantly. This is the point of Burnside: counting without listing.' },
+  ];
+  exSel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
+
+  let shape: B.Shape = B.ring(6, false), k = 2, flips = false, legal = false, pats: B.Pattern[] | null = null, page = 0, sel = -1, cls: B.Cls[] = [], clsSel = 0, obj = 'ring', boardN = 3;
+  let legalSet: Set<string> | null = null;
+
+  function build(): { sh: B.Shape; sh2: B.Shape } {
+    const mk = (fl: boolean): B.Shape => obj === 'ring' ? B.ring(boardN, fl) : obj === 'faces' || obj === 'vertices' || obj === 'edges' ? B.cube(obj, fl) : B.square(obj === 'ttt' ? 3 : boardN, fl, obj === 'ttt' ? TTT : undefined);
+    return { sh: mk(flips), sh2: mk(!flips) };
+  }
+  function recompute() {
+    const err = $('.bc-err') as HTMLElement; err.hidden = true;
+    obj = objSel.value; let n = Math.round(Number(nIn.value)), kk = Math.round(Number(kIn.value));
+    const maxN = obj === 'ring' ? 30 : 6, minN = obj === 'ring' ? 1 : 2;
+    const msg: string[] = [];
+    if (!Number.isFinite(n) || n < minN) { n = minN; msg.push(`Size must be a whole number from ${minN} to ${maxN}.`); } else if (n > maxN) { n = maxN; msg.push(`Size is limited to ${maxN} here.`); }
+    if (obj === 'ttt') kk = 3; else if (!Number.isFinite(kk) || kk < 1) { kk = 1; msg.push('Colours must be a whole number from 1 to 10.'); } else if (kk > 10) { kk = 10; msg.push('Colours are limited to 10.'); }
+    if (msg.length) { err.hidden = false; err.textContent = msg.join(' '); }
+    boardN = n; k = kk; flips = flipBox.checked; legal = obj === 'ttt' && legalBox.checked;
+    nIn.value = String(n); kIn.value = String(kk); kIn.disabled = obj === 'ttt';
+    root.toggleAttribute('data-hide-n', obj === 'faces' || obj === 'vertices' || obj === 'edges' || obj === 'ttt');
+    ($('.bc-lg') as HTMLElement).hidden = obj !== 'ttt';
+    $('.bc-fl').textContent = obj === 'ring' ? 'Allow flips (a bracelet: mirror images count as the same)' : obj === 'grid' || obj === 'ttt' ? 'Allow flips of the board' : 'Allow mirror images (reflections as well as turns)';
+    const { sh, sh2 } = build(); shape = sh;
+    const cnt = B.burnside(sh.perms, k), cnt2 = B.burnside(sh2.perms, k);
+    cls = B.classes(sh.perms, sh.names, k); clsSel = 0; sel = -1; page = 0;
+    const pre = B.powBig(k, shape.n), sum = B.burnsideSum(sh.perms, k);
+    pats = null;
+    if (obj === 'ttt' && legal) { if (!legalSet) legalSet = new Set(B.ttLegal().map((b) => b.join(''))); const ls = legalSet; pats = B.enumerate(sh.perms, 3, 150000, null, (c) => ls.has(c.join(''))); }
+    else pats = B.enumerate(sh.perms, k, 150000, flips ? null : shape.mirror);
+    // text
+    const rot = flips ? cnt2 : cnt, bra = flips ? cnt : cnt2, small = flips ? 'with flips' : 'with flips';
+    void small;
+    const noun = obj === 'ring' ? (flips ? 'bracelets' : 'necklaces') : 'patterns';
+    $('.bc-grp').textContent = `Symmetry group: ${sh.group}. ${fmt(pre)} colourings in all.`;
+    const lines: string[] = [];
+    if (obj === 'ttt' && legal && pats) lines.push(`${fmt(pats.length)} different boards from real games (counted orbit by orbit), out of ${fmt(cnt)} different boards when every fill is allowed.`);
+    else lines.push(`${fmt(cnt)} different ${noun}` + (pre === cnt ? ' (every colouring is its own pattern).' : '.'));
+    $('.bc-answer').textContent = lines[0];
+    const naive = Number(pre) / sh.perms.length;
+    const row = (a: string, v: string, sub = '') => `<div><dt>${a}</dt><dd>${v}${sub ? `<small>${sub}</small>` : ''}</dd></div>`;
+    const mirrorPairs = (flips ? cnt2 - cnt : cnt - cnt2);
+    $('.bc-facts').innerHTML = row('All colourings', fmt(pre), `${k}^${shape.n}`) + row('Symmetries', String(sh.perms.length), 'moves in the group') + row('Fixed colourings added up', fmt(sum), 'over every move') +
+      row('Patterns (Burnside)', fmt(cnt), `${fmt(sum)} / ${sh.perms.length}`) + row('Turns only', fmt(flips ? cnt2 : cnt), 'no flips') + row('Turns and flips', fmt(flips ? cnt : cnt2), 'mirror images merged') +
+      row('Mirror twins', fmt(rot - bra < 0n ? bra - rot : rot - bra), 'pairs counted twice if you forget flips') + row('Naive guess', Number.isFinite(naive) ? (naive >= 1e9 ? naive.toExponential(3) : naive.toFixed(2)) : 'n/a', `${k}^${shape.n} / ${sh.perms.length}: usually wrong`);
+    void mirrorPairs;
+    const note = $('.bc-note');
+    note.textContent = pre % BigInt(sh.perms.length) !== 0n ? `Dividing the number of colourings by the number of moves gives ${naive.toFixed(2)}, which is not even a whole number: the shortcut is wrong. Patterns with a lot of symmetry (such as one colour all over) are fixed by many moves, so they are shared among fewer copies than the shortcut assumes. Burnside's lemma corrects for this exactly.`
+      : cnt === pre / BigInt(sh.perms.length) ? 'Here the simple division happens to give the right answer, because with this many colours almost no colouring has a symmetry of its own.' : `Dividing by the number of moves gives ${naive.toFixed(2)}, but the true count is ${fmt(cnt)}: colourings with symmetry of their own are fixed by many moves and make the shortcut too small.`;
+    renderRows(); renderInv(); renderGal(); paintAll();
+  }
+  function renderRows() {
+    const nm = (c: B.Cls) => { const u = Array.from(new Set(c.names)); return u.length <= 3 ? u.join(', ') : `${u.slice(0, 2).join(', ')} and ${u.length - 2} more`; };
+    $('.bc-rows').innerHTML = cls.map((c, i) => `<tr data-i="${i}" tabindex="0" aria-selected="${i === clsSel}"><td>${nm(c)}</td><td>${c.count}</td><td>${c.cycles.length} (${c.type})</td><td>${fmt(c.fixed)} = ${k}<sup>${c.cycles.length}</sup></td></tr>`).join('');
+    $('.bc-ci').textContent = B.cycleIndexText(shape.perms);
+    $('.bc-sread').textContent = describe();
+  }
+  function describe() { const c = cls[clsSel]; if (!c) return ''; const fixedPts = c.cycles.filter((x) => x === 1).length; return `${c.names[0]}: ${c.cycles.length} cycles (${c.type}), so ${fmt(c.fixed)} colourings stay the same. ${fixedPts ? `${fixedPts} position${fixedPts > 1 ? 's' : ''} stay${fixedPts > 1 ? '' : 's'} put (ringed).` : 'No position stays put.'} ${c.count > 1 ? `${c.count} moves behave like this.` : ''}`; }
+  function renderInv() {
+    const card = $('.bc-invcard') as HTMLElement, tab = $('.bc-inv');
+    const inv = obj === 'ttt' ? B.inventory(shape.perms, 3) : B.inventory(shape.perms, k);
+    if (!inv || k > 6) { card.hidden = true; return; } card.hidden = false;
+    const kk = obj === 'ttt' ? 3 : k, head = Array.from({ length: kk }, (_, i) => `<th>${obj === 'ttt' ? ['blank', 'X', 'O'][i] : 'Colour ' + (i + 1)}</th>`).join('');
+    const rows = inv.filter((r) => r.n > 0n).slice(0, 80);
+    tab.innerHTML = `<thead><tr>${head}<th>Patterns</th></tr></thead><tbody>${rows.map((r) => `<tr>${r.counts.map((c) => `<td>${c}</td>`).join('')}<td>${fmt(r.n)}</td></tr>`).join('')}</tbody><tfoot><tr><th colspan="${kk}">Total${inv.length > 80 ? ' (first 80 rows shown)' : ''}</th><th>${fmt(inv.reduce((a, r) => a + r.n, 0n))}</th></tr></tfoot>`;
+  }
+
+  // ---------- drawing ----------
+  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+  function size(c: HTMLCanvasElement, w: number, h: number) { const d = dpr(); c.width = Math.round(w * d); c.height = Math.round(h * d); const x = c.getContext('2d')!; x.setTransform(d, 0, 0, d, 0, 0); return x; }
+  function drawPattern(ctx: CanvasRenderingContext2D, col: number[], x0: number, y0: number, s: number, pal: Palette, mark = false) {
+    const sh = shape, L = sh.layout; ctx.save(); ctx.lineWidth = 1;
+    ctx.strokeStyle = pal.muted; for (const l of sh.lines) { ctx.beginPath(); ctx.moveTo(x0 + l[0] * s, y0 + l[1] * s); ctx.lineTo(x0 + l[2] * s, y0 + l[3] * s); ctx.stroke(); }
+    const rr = sh.kind === 'ring' ? Math.max(0.025, Math.min(0.16, 0.38 * Math.sin(Math.PI / Math.max(2, sh.n)) * 0.8)) : sh.kind === 'cube' ? (sh.n > 8 ? 0.05 : 0.065) : 0;
+    for (let i = 0; i < sh.n; i++) {
+      const p = L[i], cx = x0 + p.x * s, cy = y0 + p.y * s, c = col[i];
+      if (p.w > 0) {
+        const w = p.w * s; ctx.strokeStyle = pal.ink; ctx.lineWidth = 1;
+        if (sh.symbols) { ctx.strokeRect(cx - w / 2, cy - w / 2, w, w); if (c) { ctx.fillStyle = c === 1 ? pal.accent : pal.accent2; ctx.font = `700 ${w * 0.8}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(sh.symbols[c], cx, cy + w * 0.04); } }
+        else { ctx.fillStyle = COLS[c % COLS.length]; ctx.fillRect(cx - w / 2, cy - w / 2, w, w); ctx.strokeRect(cx - w / 2, cy - w / 2, w, w); }
+      } else { ctx.fillStyle = COLS[c % COLS.length]; ctx.beginPath(); ctx.arc(cx, cy, rr * s, 0, 7); ctx.fill(); ctx.strokeStyle = pal.ink; ctx.stroke(); }
+    }
+    if (mark) { ctx.fillStyle = pal.accent2; ctx.beginPath(); ctx.arc(x0 + s - 5, y0 + 5, 4, 0, 7); ctx.fill(); }
+    ctx.restore();
+  }
+  function paintSym() {
+    const pal = pagePalette(), w = Math.max(240, Math.min(680, sy.parentElement!.clientWidth - 34)), h = Math.round(w * (shape.kind === 'net' ? 0.7 : 0.6)), ctx = size(sy, w, h);
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); const c = cls[clsSel]; if (!c) return;
+    const s = Math.min(w, h * 1.05), x0 = (w - s) / 2, y0 = (h - s) / 2 + (shape.kind === 'net' ? 0 : 0);
+    const L = shape.layout, p = shape.perms[shape.names.indexOf(c.names[0])] as B.Perm, P = (i: number) => ({ x: x0 + L[i].x * s, y: y0 + L[i].y * s });
+    ctx.strokeStyle = pal.line; for (const l of shape.lines) { ctx.beginPath(); ctx.moveTo(x0 + l[0] * s, y0 + l[1] * s); ctx.lineTo(x0 + l[2] * s, y0 + l[3] * s); ctx.stroke(); }
+    const r = shape.kind === 'ring' ? Math.max(8, Math.min(18, 0.38 * s * Math.sin(Math.PI / Math.max(2, shape.n)) * 0.8)) : shape.kind === 'cube' ? 11 : Math.max(10, L[0].w * s * 0.28);
+    for (let i = 0; i < shape.n; i++) { const a = P(i); ctx.strokeStyle = pal.ink; ctx.fillStyle = pal.bg; ctx.lineWidth = 1; if (L[i].w > 0) { const q = L[i].w * s; ctx.strokeStyle = pal.line; ctx.strokeRect(a.x - q / 2, a.y - q / 2, q, q); } }
+    ctx.lineWidth = 2; ctx.strokeStyle = pal.accent; ctx.fillStyle = pal.accent;
+    for (let i = 0; i < shape.n; i++) {
+      const a = P(i), b = P(p[i]);
+      if (p[i] === i) { ctx.strokeStyle = pal.accent2; ctx.beginPath(); ctx.arc(a.x, a.y, r + 4, 0, 7); ctx.stroke(); ctx.strokeStyle = pal.accent; continue; }
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d, bend = 0.18 * d, mx = (a.x + b.x) / 2 - uy * bend, my = (a.y + b.y) / 2 + ux * bend;
+      const sx = a.x + ux * r, sy2 = a.y + uy * r; let ex = b.x - ux * (r + 2), ey = b.y - uy * (r + 2);
+      const tx = ex - mx, ty = ey - my, tl = Math.hypot(tx, ty) || 1;
+      ctx.beginPath(); ctx.moveTo(sx, sy2); ctx.quadraticCurveTo(mx, my, ex, ey); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - (tx / tl) * 9 + (ty / tl) * 4.5, ey - (ty / tl) * 9 - (tx / tl) * 4.5); ctx.lineTo(ex - (tx / tl) * 9 - (ty / tl) * 4.5, ey - (ty / tl) * 9 + (tx / tl) * 4.5); ctx.closePath(); ctx.fill();
+    }
+    ctx.font = `600 ${Math.max(10, Math.min(13, r))}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let i = 0; i < shape.n; i++) { const a = P(i); ctx.fillStyle = pal.bg; ctx.beginPath(); ctx.arc(a.x, a.y, Math.min(r * 0.8, 10), 0, 7); ctx.fill(); ctx.fillStyle = pal.ink; ctx.fillText(String(i + 1), a.x, a.y + 0.5); }
+  }
+  let cols = 4, per = 20, tile = 90;
+  function renderGal() {
+    const card = $('.bc-gal') as HTMLElement, gh = $('.bc-gh');
+    if (!pats) { cv.hidden = true; ($('.bc-pg') as HTMLElement).hidden = true; $('.bc-read').textContent = ''; gh.textContent = `There are ${fmt(B.powBig(k, shape.n))} colourings: too many to list or draw. The count above is exact; Burnside's lemma never needs the list.`; $('.bc-png').setAttribute('disabled', ''); card.dataset.empty = '1'; return; }
+    cv.hidden = false; ($('.bc-pg') as HTMLElement).hidden = false; $('.bc-png').removeAttribute('disabled'); delete card.dataset.empty;
+    const chir = pats.filter((p) => p.chiral).length;
+    gh.textContent = `${fmt(pats.length)} patterns, one drawn from each family. The number next to each is how many of the ${fmt(B.powBig(k, shape.n))} colourings it stands for.` + (!flips && chir ? ` An orange dot means its mirror image is a different pattern: ${chir} patterns (${chir / 2} mirror pairs).` : '');
+    $('.bc-read').textContent = 'Tap a pattern to read it.';
+  }
+  function paintGal() {
+    if (!pats) return; const pal = pagePalette(), w = Math.max(240, Math.min(680, cv.parentElement!.clientWidth - 34));
+    tile = w < 420 ? 84 : 100; cols = Math.max(1, Math.floor(w / tile)); const rows = w < 420 ? 4 : 3; per = cols * rows; tile = w / cols;
+    const pages = Math.max(1, Math.ceil(pats.length / per)); page = Math.min(page, pages - 1);
+    const h = Math.ceil(Math.min(per, pats.length - page * per) / cols) * tile, ctx = size(cv, w, Math.max(tile, h)); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, Math.max(tile, h));
+    const flat = !!shape.symbols;
+    for (let t = 0; t < per && page * per + t < pats.length; t++) {
+      const i = page * per + t, x = (t % cols) * tile, y = Math.floor(t / cols) * tile;
+      ctx.strokeStyle = i === sel ? pal.ink : pal.grid; ctx.lineWidth = i === sel ? 2.5 : 1; ctx.strokeRect(x + 1.5, y + 1.5, tile - 3, tile - 3);
+      drawPattern(ctx, pats[i].col, x + 8, y + 6, tile - 16 - 10, pal, pats[i].chiral && !flips);
+      ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillText(`×${fmt(pats[i].orbit)}`, x + tile / 2, y + tile - 4); void flat;
+    }
+    $('.bc-pgl').textContent = `Page ${page + 1} of ${pages}`; ($('.bc-prev') as HTMLButtonElement).disabled = page === 0; ($('.bc-next') as HTMLButtonElement).disabled = page >= pages - 1;
+  }
+  const paintAll = () => { paintSym(); paintGal(); };
+  cv.addEventListener('pointerdown', (ev) => {
+    if (!pats) return; const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, t = Math.floor(y / (r.width / cols)) * cols + Math.floor(x / (r.width / cols)), i = page * per + t;
+    if (t < 0 || i >= pats.length || Math.floor(x / (r.width / cols)) >= cols) return; sel = i; const p = pats[i];
+    const parts = obj === 'ttt' ? [1, 2, 0].map((c) => `${p.col.filter((v) => v === c).length} ${['blank', 'X', 'O'][c]}`) : Array.from({ length: k }, (_, c) => `${p.col.filter((v) => v === c).length} of colour ${c + 1}`);
+    $('.bc-read').textContent = `Pattern ${i + 1}: ${parts.join(', ')}. It stands for ${fmt(p.orbit)} colouring${p.orbit > 1 ? 's' : ''} (${fmt(shape.perms.length)} moves ÷ ${fmt(shape.perms.length / p.orbit)} that leave it unchanged).${p.chiral && !flips ? ' Its mirror image is a different pattern.' : ''}`; paintGal();
+  });
+  $('.bc-rows').addEventListener('click', (ev) => { const tr = (ev.target as HTMLElement).closest('tr') as HTMLElement | null; if (!tr) return; clsSel = Number(tr.dataset.i); root.querySelectorAll('.bc-rows tr').forEach((r) => r.setAttribute('aria-selected', String(r === tr))); $('.bc-sread').textContent = describe(); paintSym(); });
+  $('.bc-rows').addEventListener('keydown', (ev) => { if ((ev as KeyboardEvent).key === 'Enter') ($(`.bc-rows tr[data-i="${(ev.target as HTMLElement).dataset.i}"]`) as HTMLElement | null)?.click(); });
+  $('.bc-prev').addEventListener('click', () => { page = Math.max(0, page - 1); paintGal(); });
+  $('.bc-next').addEventListener('click', () => { page++; paintGal(); });
+
+  function loadEx(i: number) { const e = EX[i]; objSel.value = e.obj; nIn.value = String(e.n); kIn.value = String(e.k); flipBox.checked = e.flip; legalBox.checked = !!e.legal; $('.bc-why').textContent = e.why; recompute(); }
+  exSel.addEventListener('change', () => loadEx(Number(exSel.value)));
+  [objSel, nIn, kIn, flipBox, legalBox].forEach((el) => el.addEventListener('change', () => { if (el === objSel) { const d: Record<string, [number, number]> = { ring: [6, 2], faces: [6, 2], vertices: [8, 2], edges: [12, 2], grid: [3, 2], ttt: [3, 3] }; nIn.value = String(d[objSel.value][0]); kIn.value = String(d[objSel.value][1]); } $('.bc-why').textContent = 'Your own choices. Compare the count with and without flips.'; recompute(); }));
+  window.addEventListener('resize', paintAll);
+  new MutationObserver(paintAll).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  const summary = () => `${$('.bc-answer').textContent}\n${$('.bc-grp').textContent}\n` + Array.from(root.querySelectorAll('.bc-facts div')).map((d) => `${d.querySelector('dt')!.textContent}: ${d.querySelector('dd')!.textContent}`).join('\n') + `\n${$('.bc-ci').textContent}`;
+  $('.bc-copy').addEventListener('click', async (ev) => { const b = ev.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(summary()); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy summary'), 1500); });
+  $('.bc-csv').addEventListener('click', () => { const rows: (string | number)[][] = [['move', 'how_many', 'cycles', 'cycle_type', 'fixed_colourings']]; for (const c of cls) rows.push([Array.from(new Set(c.names)).join('; '), c.count, c.cycles.length, c.type, c.fixed.toString()]); save(new Blob([csv(rows)], { type: 'text/csv' }), 'symmetry-counting.csv', 'text/csv'); });
+  $('.bc-png').addEventListener('click', () => {
+    if (!pats) return; const pal = { ...pagePalette() }, n = Math.min(pats.length, 150), cs = 8, ts = 140, w = cs * ts, rows = Math.ceil(n / cs), head = 70, c = document.createElement('canvas'); c.width = w; c.height = head + rows * ts + 24; const x = c.getContext('2d')!;
+    x.fillStyle = pal.bg; x.fillRect(0, 0, c.width, c.height); x.fillStyle = pal.ink; x.font = '700 26px system-ui, sans-serif'; x.textBaseline = 'top'; x.fillText($('.bc-answer').textContent || '', 16, 14); x.font = '15px system-ui, sans-serif'; x.fillStyle = pal.muted; x.fillText($('.bc-grp').textContent || '', 16, 46);
+    for (let i = 0; i < n; i++) { const tx = (i % cs) * ts, ty = head + Math.floor(i / cs) * ts; drawPattern(x, pats[i].col, tx + 12, ty + 6, ts - 24, pal, pats[i].chiral && !flips); x.fillStyle = pal.muted; x.font = '12px system-ui, sans-serif'; x.textAlign = 'center'; x.fillText(`×${pats[i].orbit}`, tx + ts / 2, ty + ts - 18); x.textAlign = 'left'; }
+    x.fillStyle = pal.muted; x.font = '13px system-ui, sans-serif'; x.fillText('fibub.com/science/burnside-counting/', 16, c.height - 20);
+    c.toBlob((b) => b && save(b, 'symmetry-counting.png', 'image/png'));
+  });
+  loadEx(0);
+</script>
