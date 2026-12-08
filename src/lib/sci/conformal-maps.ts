@@ -40,8 +40,26 @@ export function mobFixed(m: Mob): C[] {
   const s = csqrt(disc), den = cmul([2, 0], A);
   return [cdiv(csub(s, B), den), cdiv(csub([-s[0], -s[1]], B), den)];
 }
-/** Cross-ratio (z1,z2;z3,z4) = (z1-z3)(z2-z4)/((z1-z4)(z2-z3)); preserved by every Moebius map. */
-export const crossRatio = (z1: C, z2: C, z3: C, z4: C): C => cdiv(cmul(csub(z1, z3), csub(z2, z4)), cmul(csub(z1, z4), csub(z2, z3)));
+/** A point of the Riemann sphere: a finite complex number, or the point at infinity (null, as `mobApply` returns it, or any value with an infinite or NaN part). */
+export type CInf = C | null;
+const isInf = (z: CInf): z is null => z === null || !Number.isFinite(z[0]) || !Number.isFinite(z[1]);
+/**
+ * Cross-ratio (z1,z2;z3,z4) = (z1-z3)(z2-z4)/((z1-z4)(z2-z3)); preserved by every Moebius map.
+ * One point may be the point at infinity (`null`, which is what `mobApply` returns at a pole): the cross ratio is well defined there as the limit,
+ * found by dropping the two factors that contain it. For example z1 = infinity gives (z2-z4)/(z2-z3); z4 = infinity gives (z1-z3)/(z2-z3).
+ * Two or more points at infinity are coincident points, where the cross ratio is not defined: that throws.
+ * If two finite points coincide in a way that makes the denominator zero (z1 = z4 or z2 = z3) the result is a complex infinity (components Infinity/NaN), as before.
+ */
+export function crossRatio(z1: CInf, z2: CInf, z3: CInf, z4: CInf): C {
+  const inf = [z1, z2, z3, z4].filter(isInf).length;
+  if (inf > 1) throw new Error('crossRatio: two points at infinity coincide, so the cross ratio is not defined; use distinct points (at most one at infinity)');
+  if (inf === 0) { const a = z1 as C, b = z2 as C, c = z3 as C, d = z4 as C; return cdiv(cmul(csub(a, c), csub(b, d)), cmul(csub(a, d), csub(b, c))); }
+  // limit as the point at infinity goes to infinity: the two factors holding it cancel (same sign each side)
+  if (isInf(z1)) return cdiv(csub(z2 as C, z4 as C), csub(z2 as C, z3 as C));
+  if (isInf(z2)) return cdiv(csub(z1 as C, z3 as C), csub(z1 as C, z4 as C));
+  if (isInf(z3)) return cdiv(csub(z2 as C, z4 as C), csub(z1 as C, z4 as C));
+  return cdiv(csub(z1 as C, z3 as C), csub(z2 as C, z3 as C));
+}
 /** The unique Moebius map sending z1,z2,z3 to w1,w2,w3 (finite, distinct points). */
 export function mobFromThree(z: [C, C, C], w: [C, C, C]): Mob {
   const toStd = (p: [C, C, C]): Mob => { // p0 -> 0, p1 -> 1, p2 -> infinity
@@ -77,8 +95,12 @@ export function derivative(f: CF, z: C, h = 1e-6): C {
   const s = Math.max(1, cabs(z)) * h;
   return cdiv(csub(f([z[0] + s, z[1]]), f([z[0] - s, z[1]])), [2 * s, 0]);
 }
-/** Angle (degrees, 0..180) between the images of two directions u, v at z, plus the local scale factor |f'|. */
-export function imageAngle(f: CF, z: C, u: C, v: C, h = 1e-5): { angle: number; before: number; scale: number; ok: boolean } {
+/**
+ * Angle between the images of two directions u, v at z, plus the local scale factor |f'|.
+ * UNITS: `angle` and `before` are in DEGREES (0 to 180), kept from the first version. Every other angle in this module is in radians,
+ * so use `angleRad` and `beforeRad` (the same numbers in radians, 0 to pi) when mixing with the rest. `angle` is NaN when `ok` is false; so is `angleRad`.
+ */
+export function imageAngle(f: CF, z: C, u: C, v: C, h = 1e-5): { angle: number; before: number; angleRad: number; beforeRad: number; scale: number; ok: boolean } {
   const s = h * Math.max(1, cabs(z));
   const unit = (w: C): C => { const n = cabs(w); return [w[0] / n, w[1] / n]; };
   const uu = unit(u), vv = unit(v);
@@ -86,8 +108,8 @@ export function imageAngle(f: CF, z: C, u: C, v: C, h = 1e-5): { angle: number; 
   const du = csub(fu, fz), dv = csub(fv, fz);
   const nu = cabs(du), nv = cabs(dv);
   const ok = [nu, nv, fz[0], fz[1]].every(Number.isFinite) && nu > 1e-300 && nv > 1e-300;
-  const ang = (a: C, b: C) => (Math.abs(carg(cdiv(b, a))) * 180) / Math.PI;
-  return { angle: ok ? ang(du, dv) : NaN, before: ang(uu, vv), scale: ok ? (nu + nv) / (2 * s) : NaN, ok };
+  const angR = (a: C, b: C) => Math.abs(carg(cdiv(b, a))), ang = (a: C, b: C) => (angR(a, b) * 180) / Math.PI;
+  return { angle: ok ? ang(du, dv) : NaN, before: ang(uu, vv), angleRad: ok ? angR(du, dv) : NaN, beforeRad: angR(uu, vv), scale: ok ? (nu + nv) / (2 * s) : NaN, ok };
 }
 
 // ---------- Joukowski airfoil and flow ----------

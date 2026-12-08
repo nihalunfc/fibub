@@ -12,7 +12,7 @@ order: 663
 icon: calculator
 works: offline
 updated: 2026-11-09
-related: [psychrometric-calculator, steam-tables, pump-system-curve, pipe-network-solver, greenhouse-heating, fume-hood-ventilation, heat-conduction, heat-exchanger-sizing, heating-btu-calculator, radiator-size-calculator]
+related: [psychrometric-calculator, steam-tables, pump-system-curve, pipe-network-solver, greenhouse-heating, fume-hood-ventilation, heat-conduction, heat-exchanger-sizing, heating-btu-calculator, radiator-size-calculator, duct-size-calculator,bathroom-fan-cfm]
 sources:
   - "Steady-state fabric loss Q = U × A × ΔT, solar gain through glazing Q = A × SHGC × I, and the sensible and latent loads of outdoor air from mass flow and humidity ratios: standard building services engineering, as set out in textbooks such as McQuiston, Parker and Spitler, Heating, Ventilating and Air Conditioning (methods only)."
   - "Moist air properties from the ASHRAE Handbook, Fundamentals (2017, SI) chapter 1 equations, shared with fibub's psychrometric calculator."

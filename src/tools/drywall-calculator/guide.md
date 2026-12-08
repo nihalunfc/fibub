@@ -12,7 +12,7 @@ order: 2022
 icon: calculator
 works: offline
 updated: 2026-11-16
-related: [paint-calculator, tile-calculator, wallpaper-calculator]
+related: [paint-calculator, tile-calculator, wallpaper-calculator, stud-calculator]
 sources:
   - "Area and sheet count: fibub's own working. Screws (about 32 per 4 x 8 ft sheet, scaled by sheet area), joint tape (about 0.37 ft per sq ft, 1.2 m per m²) and compound (about 0.01 US gal per sq ft, 0.4 L per m²) are rules of thumb, fibub's own working; check the product labels."
 flow:

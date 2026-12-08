@@ -147,6 +147,46 @@ export function cube(what: 'faces' | 'vertices' | 'edges', flips: boolean): Shap
   return { id: 'cube-' + what, kind: 'cube', n: pts.length, perms: P, names: N, mirror, layout, lines, group: flips ? 'all 48 symmetries of the cube (24 turns and 24 mirror-type)' : 'the 24 turns of the cube' };
 }
 
+/**
+ * An m x m x m box of cells (m >= 1), each cell one position to colour: m^3 positions in all.
+ * Group used: the 24 ROTATIONS of the cube (the proper rotations only: turns you can do with your hands), acting on the cells. With `flips` true the
+ * 24 mirror-type symmetries are added (inversion, face mirrors, diagonal mirrors, ...), making all 48 symmetries of the cube.
+ * Rotations only is the default because a solid object cannot be reflected. Cells are numbered with x running fastest, then y, then z.
+ */
+export function box(m: number, flips: boolean): Shape {
+  if (!Number.isInteger(m) || m < 1) throw new Error('box(): m must be a whole number, 1 or more');
+  const c = (i: number) => 2 * i - (m - 1); // centred coordinates, so every symmetry is a signed permutation of (x, y, z)
+  const pts: number[][] = []; for (let z = 0; z < m; z++) for (let y = 0; y < m; y++) for (let x = 0; x < m; x++) pts.push([c(x), c(y), c(z)]);
+  const idx = new Map(pts.map((p, i) => [p.join(','), i]));
+  const perms: Perm[] = [], names: string[] = []; let mirror: Perm | null = null;
+  for (const M of cubeMats()) {
+    const p = pts.map((v) => idx.get(apply(M, v).join(',')) as number);
+    if (M.det > 0) { perms.push(p); names.push(matName(M)); } else { if (!mirror && matName(M).startsWith('mirror in a face')) mirror = p; if (flips) { perms.push(p); names.push(matName(M)); } }
+  }
+  const ord = perms.map((_, i) => i).sort((a, b) => (names[a] === 'do nothing' ? -1 : names[b] === 'do nothing' ? 1 : 0));
+  const P = ord.map((i) => perms[i]), N = ord.map((i) => names[i]);
+  const sc = 1 / Math.max(2, m), proj = (v: number[]) => ({ x: 0.5 + 0.3 * sc * v[0] + 0.15 * sc * v[2], y: 0.55 - 0.3 * sc * v[1] - 0.15 * sc * v[2] });
+  const layout: Layout = pts.map((v) => ({ ...proj(v), w: 0 })), lines: Shape['lines'] = [];
+  for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) if (Math.abs(pts[i][0] - pts[j][0]) + Math.abs(pts[i][1] - pts[j][1]) + Math.abs(pts[i][2] - pts[j][2]) === 2) lines.push([layout[i].x, layout[i].y, layout[j].x, layout[j].y]);
+  return { id: 'cube-box', kind: 'cube', n: pts.length, perms: P, names: N, mirror, layout, lines, group: flips ? `all 48 symmetries of the cube acting on a ${m} x ${m} x ${m} box (24 turns and 24 mirror-type)` : `the 24 turns of the cube acting on a ${m} x ${m} x ${m} box` };
+}
+/**
+ * Closed form for the cycle index of the 24 rotations of the cube on the m^3 cells of a box: the number of cycles of each kind of turn.
+ *  identity (1): m^3 cycles of length 1.   Face quarter turns (6): m times the cycles of a quarter turn of an m x m grid.
+ *  Face half turns (3): m times the cycles of a half turn of an m x m grid.   Corner third turns (8): m cells on the diagonal stay, the rest form (m^3 - m)/3 triples.
+ *  Edge half turns (6): m cells stay when m is odd (0 when even), the rest pair up.
+ * Returns the number of cycles for [identity, face quarter, face half, corner third, edge half] and the multiplicities [1, 6, 3, 8, 6].
+ */
+export function boxCycleCounts(m: number): { cycles: number[]; mult: number[] } {
+  const g4 = m % 2 === 0 ? (m * m) / 4 : 1 + (m * m - 1) / 4, g2 = m % 2 === 0 ? (m * m) / 2 : 1 + (m * m - 1) / 2;
+  const edgeFixed = m % 2 === 1 ? m : 0;
+  return { cycles: [m ** 3, m * g4, m * g2, m + (m ** 3 - m) / 3, edgeFixed + (m ** 3 - edgeFixed) / 2], mult: [1, 6, 3, 8, 6] };
+}
+/** Number of k-colourings of an m x m x m box up to the 24 rotations of the cube, from the closed-form cycle index (Burnside). */
+export function boxCount(m: number, k: number): bigint {
+  const { cycles, mult } = boxCycleCounts(m); let s = 0n; cycles.forEach((c, i) => { s += BigInt(mult[i]) * BigInt(k) ** BigInt(c); }); return s / 24n;
+}
+
 /** m x m board; symmetries: 4 turns, plus 4 flips if flips */
 export function square(m: number, flips: boolean, symbols?: string[]): Shape {
   const n = m * m, id = (r: number, c: number) => r * m + c, perms: Perm[] = [], names: string[] = [];

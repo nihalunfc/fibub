@@ -59,4 +59,17 @@ export default async (check, h) => {
   // ---- inequality summaries over the same data
   h.near('power-laws: Gini of the 19,121 authors is 0.1832', L.gini(sorted), 0.1832, 5e-5);
   h.near('power-laws: the top 20% of authors hold 36.05% of the publications', L.topShare(sorted, 0.2), 0.3605, 5e-5);
+
+  // ---- item 179: the smallest tail the fit accepts is 10 points (MIN_TAIL), and a tail under 50 (TRUST_TAIL) draws a warning.
+  // Quantile samples of a Pareto law (alpha 2.5, xmin 1): x_i = (1 - u_i)^(-1/1.5), u_i = (i + 0.5)/n. The continuous maximum-likelihood
+  // exponent is 1 + n / sum ln x_i, computed independently in numpy (2026-12-08): n = 29 gives 2.518066928, standard error (a - 1)/sqrt(n) = 0.281897952;
+  // n = 10 with x_min = the smallest value (what the scan must choose when only 10 numbers exist) gives 2.640301964 (numpy, 1 + n / sum ln(x_i / x_0)).
+  { const q = (n) => Float64Array.from({ length: n }, (_, i) => Math.pow(1 - (i + 0.5) / n, -1 / 1.5)).sort();
+    check('power-laws: MIN_TAIL is 10 and TRUST_TAIL is 50', L.MIN_TAIL === 10 && L.TRUST_TAIL === 50);
+    const s29 = L.scan(q(29), false); check('power-laws: 29 numbers can be scanned for a tail', !!s29 && s29.best.n >= 10);
+    const f29 = L.fitTail(q(29), 1, false); h.near('power-laws: n = 29 exponent matches numpy 2.518067', f29.alpha, 2.518066928, 1e-8); h.near('power-laws: n = 29 standard error 0.281898', f29.se, 0.2818979517, 1e-8);
+    const s10 = L.scan(q(10), false); check('power-laws: exactly 10 numbers give a fit with all 10 in the tail', !!s10 && s10.best.n === 10); h.near('power-laws: n = 10 exponent matches numpy 2.640302', s10.best.alpha, 2.640301963875, 1e-8);
+    check('power-laws: 9 numbers give no scan', L.scan(q(9), false) === null);
+    const w = L.tailWarning(29, f29.alpha, f29.se); check('power-laws: a 29-point tail draws a warning that names the count and the 95% range 1.97 to 3.07', !!w && w.includes('Only 29 points') && w.includes('1.97 to 3.07'));
+    check('power-laws: 49 points warn, 50 do not', L.tailWarning(49, 2.5, 0.2) !== null && L.tailWarning(50, 2.5, 0.2) === null); }
 };

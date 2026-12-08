@@ -39,7 +39,7 @@ The defaults are the best-fit values from the NuFIT global analysis (October 202
 
 ## What each setting does
 
-- **Mass ordering**: normal means m3 is the heaviest; inverted means m3 is the lightest. You always type |Δm²3ℓ| as a positive number: for normal ordering it is Δm²31, for inverted it is |Δm²32|.
+- **Mass ordering**: normal means m3 is the heaviest; inverted means m3 is the lightest. The splitting box follows the NuFIT convention Δm²3ℓ: for normal ordering it is Δm²31 and must be positive (a negative value is refused, because it is an inverted-ordering number and would otherwise quietly run as the wrong ordering). For inverted ordering you can type Δm²32 exactly as papers print it (negative, for example -2.510e-3) or just its size (2.510e-3); both give Δm²32 = -2.510e-3 and Δm²31 = Δm²21 - 2.510e-3 eV². Only these two orderings are supported.
 - **δCP**: the phase that makes neutrinos and antineutrinos oscillate differently. 0 and 180 degrees mean no CP violation.
 - **CP asymmetry**: P(να→νβ) minus P(ν̄α→ν̄β) for energies you choose, for your δCP and for 0, 90, 180 and 270 degrees. Matter makes a false asymmetry, because the Earth contains electrons but no positrons.
 - **Probability against distance** and **against L/E**: fix the energy and vary the distance. In vacuum the result depends only on L/E.

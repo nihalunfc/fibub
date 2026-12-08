@@ -187,6 +187,9 @@ import Downloads from '../../components/Downloads.astro';
     const gF: string[] = []; for (let F = fs; F <= top + 1e-9; F += 1) { const gg = c.j1 === 0.5 || c.j2 === 0.5 || true ? ((F * (F + 1) + c.j1 * (c.j1 + 1) - c.j2 * (c.j2 + 1)) * c.g1 + (F * (F + 1) + c.j2 * (c.j2 + 1) - c.j1 * (c.j1 + 1)) * c.g2) / (2 * F * (F + 1)) : 0; gF.push(F > 0 ? `F = ${F}: ${sig(gg, 5)}` : 'F = 0: 0'); }
     facts.push(['Weak-field g-factor of each F', gF.join('; '), 'a level F, M shifts by g_F M μB B at low field']);
     if (c.j1 === 0.5) { const I = c.j2, A = c.a; let w = 0; sec.forEach((s) => s.E[s.E.length - 1].forEach((E, k) => { const F = Z.fOfLevel(c, s.M, k), sign = F > I ? 1 : -1; w = Math.max(w, Math.abs(E - Z.breitRabiClosed(A, I, c.g1, c.g2, Bat, unit, s.M, sign as 1 | -1))); })); facts.push(['Check against the Breit-Rabi formula', `largest difference ${w.toExponential(1)} ${UL[unit]}`, 'for j₁ = 1/2 the matrix result must equal the closed form E = −ΔE/(2(2I+1)) + g₂ μB B M ± (ΔE/2) √(1 + 4Mx/(2I+1) + x²)']); }
+    if (c.j1 === 0.5 && c.a > 0) { const I = c.j2, nuHfs = c.a * (I + 0.5) * ({ MHz: 1e6, GHz: 1e9, 'cm-1': Z.C_CM } as const)[unit], bT = Z.secondOrderZeemanHzPerT2(nuHfs, c.g1, c.g2), bG = Z.secondOrderZeemanHzPerG2(nuHfs, c.g1, c.g2);
+      facts.push(['Second-order Zeeman coefficient β of the M = 0 to M = 0 transition (quadratic in B)', `${sig(bT, 6)} Hz/T² = ${sig(bG, 6)} Hz/G²`, `Δν = β B², B in tesla for Hz/T² or in gauss for Hz/G² (1 Hz/T² = 10⁻⁸ Hz/G²: never mix them). At your table field ${sig(Bat, 4)} T = ${sig(Bat * 1e4, 4)} G the shift is ${sig(bT * Bat * Bat, 5)} Hz. β = (gJ − gI)² (μB/h)² / (2 ν_hfs)`]);
+    }
     q('.zs-facts').replaceChildren(...facts.map((f) => fact(...f)));
     // figure
     const series: any[] = []; const cols = [...OKABE_ITO.slice(0, 7), '#999999'];
@@ -234,7 +237,7 @@ import Downloads from '../../components/Downloads.astro';
     const rows: string[][] = [], csvRows: (string | number)[][] = [];
     idx.forEach((i, j) => { const k = kk[j], e = mp.E[i][NF - 1] - E0, lin = Z.starkLinear(n, k, Fau), quad = Z.starkQuadratic(n, k, m, Fau);
       rows.push([String(k), sig(lin * cm, 6), sig(quad * cm, 5), sig((lin + quad) * cm, 6), sig(e * cm, 6), sig(e * Z.HARTREE_GHZ, 6)]); csvRows.push([k, lin * cm, quad * cm, e * cm]); });
-    th(q<HTMLTableElement>('.zs-stab'), ['k = n₁ − n₂', 'linear (cm⁻¹)', 'quadratic (cm⁻¹)', 'linear + quadratic', 'diagonalised (cm⁻¹)', 'diagonalised (GHz)'], rows, [0, 1, 2, 3, 4, 5]);
+    th(q<HTMLTableElement>('.zs-stab'), ['k = n₁ − n₂', 'linear (cm⁻¹)', 'quadratic in F, at your field (cm⁻¹)', 'linear + quadratic', 'diagonalised (cm⁻¹)', 'diagonalised (GHz)'], rows, [0, 1, 2, 3, 4, 5]);
     sCsv = csv([['field_V_per_cm', ...mp.E.map((_, i) => `level${i}_n${mp.n0[i]}_cm-1`)], ...Fs.map((f, fi) => [Z.auToVcm(f), ...mp.E.map((c) => (c[fi] - E0) * cm)]), [], ['k', 'linear_cm-1', 'quadratic_cm-1', 'diagonalised_cm-1'], ...csvRows]);
     sCopy = `Hydrogen Stark effect, n = ${n}, |m| = ${m}, field ${sig(Fv, 5)} V/cm (${sig(Fau, 5)} a.u.), basis n <= ${nmax}\nInglis-Teller field ${sig(FitV, 5)} V/cm\nk\tlinear\tquadratic\tdiagonalised (cm-1)\n` + rows.map((r) => [r[0], r[1], r[2], r[4]].join('\t')).join('\n');
     reports.stark = [{ title: 'Stark map', facts: [['n, |m|', `${n}, ${m}`], ['Maximum field', `${sig(Fv, 5)} V/cm`], ['Inglis-Teller field', `${sig(FitV, 5)} V/cm`]] }, { title: 'Energy against field', figure: f1 }, { title: 'Manifold n at the largest field', table: { head: ['k', 'linear', 'quadratic', 'lin + quad', 'diagonalised cm-1', 'GHz'], rows, align: ['r', 'r', 'r', 'r', 'r', 'r'] } }];

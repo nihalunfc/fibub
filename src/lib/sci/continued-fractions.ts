@@ -155,20 +155,28 @@ export function approxError(x: Frac, p: bigint, q: bigint): number {
 /** Is p/q within 1/(2 q^2) of x? Then (Legendre) it is a convergent.
  *  |x.p/x.q - p/q| = |x.p q - p x.q| / (x.q q) < 1/(2 q^2)  <=>  2 q |x.p q - p x.q| < x.q. */
 export const legendre = (x: Frac, p: bigint, q: bigint) => 2n * q * babs(x.p * q - p * x.q) < x.q;
-/** Best rational approximation of x with denominator at most Q (second kind: no p'/q' with q' <= Q is closer). */
-export function bestApprox(x: Frac, Q: bigint): Frac {
+export type ApproxKind = 'convergent' | 'semiconvergent';
+/**
+ * Best rational approximation of x with denominator at most Q (second kind: no p'/q' with q' <= Q is closer).
+ *
+ * The true best approximation is sometimes a SEMICONVERGENT (an intermediate fraction (m p_k + p_{k-1}) / (m q_k + q_{k-1}) between two convergents),
+ * not a convergent. The result says which it is in `kind`: 'convergent' or 'semiconvergent'. Example: for pi with Q = 100 the best is 311/99, a semiconvergent;
+ * the last convergent with denominator at most 100 is 22/7. With `convergentsOnly: true` only convergents are considered (the largest convergent with q <= Q),
+ * which is what some textbooks mean by "best approximation"; then `kind` is always 'convergent' and the result may be worse than the true best.
+ */
+export function bestApprox(x: Frac, Q: bigint, opts: { convergentsOnly?: boolean } = {}): Frac & { kind: ApproxKind } {
   const t = cfRational(x.p, x.q), c = convergents(t);
   let best = c[0];
   for (const cv of c) { if (cv.q <= Q) best = cv; else break; }
   // check the semiconvergent after the last allowed convergent
   const k = c.indexOf(best);
-  let cand: Frac = { p: best.p, q: best.q };
-  if (k + 1 < c.length) {
+  let cand: Frac = { p: best.p, q: best.q }, kind: ApproxKind = 'convergent';
+  if (!opts.convergentsOnly && k + 1 < c.length) {
     const prev = k >= 1 ? c[k - 1] : { p: 1n, q: 0n };
     const m = (Q - prev.q) / best.q; // largest m with m*q_k + q_{k-1} <= Q
-    if (m >= 1n) { const sp = { p: m * best.p + prev.p, q: m * best.q + prev.q }; if (sp.q <= Q && approxError(x, sp.p, sp.q) < approxError(x, cand.p, cand.q)) cand = sp; }
+    if (m >= 1n) { const sp = { p: m * best.p + prev.p, q: m * best.q + prev.q }; if (sp.q <= Q && approxError(x, sp.p, sp.q) < approxError(x, cand.p, cand.q)) { cand = sp; kind = 'semiconvergent'; } }
   }
-  return cand;
+  return { p: cand.p, q: cand.q, kind };
 }
 
 // ---------- Stern-Brocot and Farey ----------

@@ -12,7 +12,7 @@ order: 3252
 icon: calendar
 works: offline
 updated: 2026-12-05
-related: [date-calculator, job-offer-compare, timesheet, business-days-calculator]
+related: [date-calculator, job-offer-compare, timesheet, business-days-calculator, uk-redundancy-pay]
 sources:
   - "Minimum notice: Ontario Employment Standards Act (ontario.ca, Your guide to the ESA: an employee must give 1 week if employed under 3 years, 2 weeks if 3 years or more); UK (gov.uk, Handing in your notice: 1 week after 1 month of work); India has no single national rule (contract, standing orders or the state Shops and Establishments Act). None of these pages could be reached from the build environment on 2026-12-05, so they were not re-checked that day: check the official source. Holiday lists come from the Business days calculator (see its sources)."
 flow:

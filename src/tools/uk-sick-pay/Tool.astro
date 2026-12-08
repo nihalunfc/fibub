@@ -1,0 +1,72 @@
+---
+// #T2141 UK sick pay
+---
+<div class="tool-ui usp">
+  <section class="panel">
+    <h2>Your pay and days</h2>
+    <div class="usp-grid">
+      <label>Average weekly earnings before tax (£) <input data-k="avg" inputmode="decimal" value="400" /></label>
+      <label>Days you work each week <input data-k="dpw" inputmode="numeric" value="5" /></label>
+      <label>Days off sick (days you would have worked) <input data-k="off" inputmode="numeric" value="10" /></label>
+    </div>
+    <p class="usp-help">Average weekly earnings are normally your pay over the 8 weeks before the sickness began. Qualifying days are the days you would normally have worked.</p>
+  </section>
+  <section class="panel">
+    <h2>Rules (change them if they change)</h2>
+    <div class="usp-grid">
+      <label>Waiting days <input data-k="wait" inputmode="numeric" value="0" /></label>
+      <label>Weekly rate (£) <input data-k="weekly" inputmode="decimal" value="123.25" /></label>
+      <label>Share of earnings (%) <input data-k="pct" inputmode="decimal" value="80" /></label>
+    </div>
+    <p class="usp-help">Waiting days are unpaid days at the start. They were 3 before 6 April 2026 and are 0 now. SSP is the lower of the weekly rate or the share of your earnings.</p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="usp-say"></p>
+    <p class="usp-big"></p>
+    <ul class="usp-notes"></ul>
+    <div class="usp-scroll"><table><thead><tr><th>Item</th><th>Amount</th></tr></thead><tbody class="usp-rows"></tbody></table></div>
+    <p class="usp-actions"><button type="button" class="btn usp-copy">Copy result</button></p>
+  </section>
+  <p class="usp-help">Statutory Sick Pay for 2026 to 2027: GOV.UK (£123.25 a week or 80% of average weekly earnings if lower, up to 28 weeks; from 6 April 2026 it is paid from the first full day and there is no lower earnings limit). Amounts are before tax and National Insurance. Your employer may pay more under your contract: check the official source on gov.uk. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .usp { display: grid; gap: 14px; margin-bottom: 32px; }
+  .usp .panel { padding: 16px; }
+  .usp h2 { font-size: 17px; margin: 0 0 10px; }
+  .usp-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
+  .usp label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .usp input, .usp select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; }
+  .usp-big { font-size: 28px; font-weight: 700; margin: 0 0 6px; color: var(--accent); }
+  .usp-say { margin: 0 0 8px; } .usp-say:empty, .usp-notes:empty { display: none; }
+  .usp-notes { margin: 8px 0 12px; padding-left: 20px; display: grid; gap: 4px; }
+  .usp-scroll { overflow-x: auto; }
+  .usp table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .usp th, .usp td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--line); }
+  .usp th:first-child, .usp td:first-child { text-align: left; }
+  .usp-help { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .usp-actions { margin: 12px 0 0; }
+</style>
+
+<script>
+  import { ssp } from '../../lib/money/uk-sick-pay';
+
+  const money = (n: number) => '£' + n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const root = document.querySelector<HTMLElement>('.usp')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const num = (k: string) => { const v = parseFloat((q<HTMLInputElement>('[data-k=' + k + ']').value || '').replace(/,/g, '')); return Number.isFinite(v) ? v : NaN; };
+  let text = '';
+  q('.usp-copy').addEventListener('click', () => { navigator.clipboard?.writeText(text); q('.usp-copy').textContent = 'Copied'; setTimeout(() => (q('.usp-copy').textContent = 'Copy result'), 1500); });
+  root.addEventListener('input', () => update()); root.addEventListener('change', () => update());
+
+  function update() {
+    const r = ssp({ avg: num('avg'), daysPerWeek: num('dpw'), daysOff: num('off'), waitingDays: num('wait'), weekly: num('weekly'), pct: num('pct') });
+    const ok = num('avg') > 0;
+    q('.usp-say').textContent = ok ? 'Your weekly SSP is ' + money(r.weekly) + (r.capped ? ' (the weekly rate, as 80% of your pay is more)' : ' (80% of your pay, as it is less than the weekly rate)') + '.' : 'Enter your average weekly earnings.';
+    q('.usp-big').textContent = ok ? money(r.total) + ' before tax' : '';
+    q('.usp-notes').innerHTML = (r.unpaidWaiting ? '<li>' + r.unpaidWaiting + ' waiting day(s) are not paid.</li>' : '') + (r.overMax ? '<li>SSP stops after 28 weeks, so days beyond ' + r.maxDays + ' are not counted.</li>' : '');
+    q('.usp-rows').innerHTML = ok ? [['Weekly SSP', money(r.weekly)], ['Daily rate', money(r.daily)], ['Days paid', String(r.paidDays)], ['Total', money(r.total)]].map((x) => '<tr><td>' + x[0] + '</td><td>' + x[1] + '</td></tr>').join('') : '';
+    text = ok ? 'UK Statutory Sick Pay: ' + money(r.total) + ' before tax for ' + r.paidDays + ' paid days (' + money(r.weekly) + ' a week).' : '';
+  }
+  update();
+</script>

@@ -22,6 +22,23 @@ export const UNITS: { id: Unit; label: string }[] = [{ id: 'eV', label: 'eV' }, 
 export const fromUnit = (x: number, u: Unit) => (u === 'eV' ? x : u === 'cm-1' ? x / CM : u === 'nm' ? HC / x : x / THZ);
 export const toUnit = (E: number, u: Unit) => (u === 'eV' ? E : u === 'cm-1' ? E * CM : u === 'nm' ? HC / E : E * THZ);
 
+// Frequency-type quantities (omega_p, gamma, resonance centres) are stored in eV. Papers print them in eV, THz, rad/s or cm^-1, often without saying which,
+// so these converters are exported and the tool has a unit picker. "THz" here is the ordinary frequency nu = E / h; some papers use "THz" or "rad/ps" for the
+// angular frequency omega = 2 pi nu, which is 2 pi times larger for the same energy (rad/ps = 1e12 rad/s).
+export const RAD_PER_S_PER_EV = 2 * Math.PI * THZ * 1e12; // 1.5192674e15 rad/s per eV (= e / hbar)
+export type FreqUnit = 'eV' | 'THz' | 'rad/s' | 'cm-1';
+export const FREQ_UNITS: { id: FreqUnit; label: string }[] = [{ id: 'eV', label: 'eV' }, { id: 'THz', label: 'THz (frequency, not angular)' }, { id: 'rad/s', label: 'rad/s' }, { id: 'cm-1', label: 'cm⁻¹' }];
+export const evToTHz = (e: number) => e * THZ;
+export const thzToEv = (f: number) => f / THZ;
+export const evToRadPerS = (e: number) => e * RAD_PER_S_PER_EV;
+export const radPerSToEv = (w: number) => w / RAD_PER_S_PER_EV;
+export const evToWavenumber = (e: number) => e * CM;
+export const wavenumberToEv = (k: number) => k / CM;
+/** Convert a frequency-type value given in `u` to eV. */
+export const energyFromUnit = (x: number, u: FreqUnit) => (u === 'eV' ? x : u === 'THz' ? thzToEv(x) : u === 'rad/s' ? radPerSToEv(x) : wavenumberToEv(x));
+/** Convert a value in eV to `u`. */
+export const energyToUnit = (e: number, u: FreqUnit) => (u === 'eV' ? e : u === 'THz' ? evToTHz(e) : u === 'rad/s' ? evToRadPerS(e) : evToWavenumber(e));
+
 // ---------- model ----------
 export type CompKind = 'drude' | 'lorentz' | 'tl' | 'cauchy' | 'sellmeier';
 export type Comp = { kind: CompKind; p: number[]; free?: boolean[]; lo?: number[]; hi?: number[] };
@@ -168,15 +185,54 @@ export function nkFromRTheta(R: number[], theta: number[]): { n: number[]; k: nu
 
 // ---------- sum rules ----------
 /** Number density equivalent (m^-3) per eV^2 of the integral of E eps2 dE: 2 eps0 m_e / (pi hbar^2). */
-export const NEFF_PER_EV2 = 4.6176e26;
+export const NEFF_PER_EV2 = 4.617060e26; // was 4.6176e26 (1e-4 too high) until 2026-12-08; recomputed from scipy.constants
 /** Cumulative effective electron density (m^-3) from eps2 on a grid: n_eff(E) = NEFF_PER_EV2 * int_0^E E' eps2(E') dE' (trapezoid, starting at the first point). */
 export function neffCumulative(E: number[], e2: number[]): number[] {
   const out: number[] = [0]; let acc = 0;
   for (let i = 1; i < E.length; i++) { acc += 0.5 * (E[i] * e2[i] + E[i - 1] * e2[i - 1]) * (E[i] - E[i - 1]); out.push(acc * NEFF_PER_EV2); }
   return out;
 }
-/** Plasma frequency (eV) of a free-carrier density n (m^-3) with effective-mass ratio m*: hbar sqrt(n e^2 / (eps0 m* m_e)). */
-export const plasmaFromDensity = (nm3: number, mstar = 1) => Math.sqrt((2 * nm3) / (Math.PI * NEFF_PER_EV2 * mstar));
+/**
+ * Plasma frequency (eV) of a free-carrier density n (m^-3) with effective-mass ratio m*: hbar sqrt(n e^2 / (eps0 m* m_e)).
+ * Optional epsInf (default 1): with epsInf > 1 the SCREENED plasma frequency hbar sqrt(n e^2 / (eps0 m* m_e epsInf)) is returned (where eps1 crosses zero when
+ * epsInf is the only other contribution); with the default you get the bare Drude parameter omega_p of eps = eps_inf - omega_p^2 / (w^2 + i gamma w).
+ */
+export const plasmaFromDensity = (nm3: number, mstar = 1, epsInf = 1) => Math.sqrt((2 * nm3) / (Math.PI * NEFF_PER_EV2 * mstar * epsInf));
+/**
+ * Inverse of plasmaFromDensity: carrier density n (m^-3) from a printed plasma frequency omegaP_eV (eV; use energyFromUnit if the paper gave THz, rad/s or cm^-1),
+ * effective-mass ratio effectiveMass = m_star over m_e (default 1) and epsInf (default 1). With epsInf = 1 omegaP_eV is the bare Drude omega_p. If the paper printed the
+ * SCREENED plasma frequency (the zero of eps1) pass the background epsInf as the third argument; n = pi NEFF m* epsInf omega^2 / 2. To get the density per cm^3 divide by 1e6.
+ */
+export const densityFromPlasma = (omegaP_eV: number, effectiveMass = 1, epsInf = 1) => (Math.PI * NEFF_PER_EV2 * effectiveMass * epsInf * omegaP_eV * omegaP_eV) / 2;
+/** Effective-mass ratio (m_star over m_e) implied by a plasma frequency (eV) and a carrier density n (m^-3); epsInf as in densityFromPlasma. */
+export const massFromPlasmaAndDensity = (omegaP_eV: number, nm3: number, epsInf = 1) => (2 * nm3) / (Math.PI * NEFF_PER_EV2 * epsInf * omegaP_eV * omegaP_eV);
+
+// ---------- d.c. conductivity and resistivity ----------
+const EPS0 = 8.8541878128e-12; // F/m
+const HBAR_EV_S = 6.582119569e-16; // eV s
+/** Drude d.c. limit sigma_dc = eps0 omega_p^2 / gamma (S/m), summed over every Drude component of the model (parameters in eV). Analytic. */
+export function sigmaDCAnalytic(m: Model): number {
+  let s = 0;
+  for (const c of m.comps) if (c.kind === 'drude' && c.p[1] > 0) { const wp = c.p[0] / HBAR_EV_S, g = c.p[1] / HBAR_EV_S; s += (EPS0 * wp * wp) / g; }
+  return s;
+}
+/**
+ * d.c. conductivity (S/m) by the documented recipe: evaluate sigma1 (ohm^-1 cm^-1) at a deliberately tiny photon energy, 1e-3 of the smallest Drude gamma
+ * (the Drude sigma1 is then within about 1e-6 of its d.c. limit), and convert to S/m. Returns NaN when the model has no Drude part.
+ */
+export function sigmaDC(m: Model): number {
+  const g = m.comps.filter((c) => c.kind === 'drude' && c.p[1] > 0).map((c) => c.p[1]);
+  if (!g.length) return NaN;
+  const E = 1e-3 * Math.min(...g);
+  return sigma1(epsAt(m, E)[1], E) * 100;
+}
+/** d.c. resistivity in OHM METRES (1 uOhm cm = 1e-8 ohm m) from the Drude part of the model, analytic by default or by the tiny-energy recipe. NaN with no Drude part. */
+export function rhoDC(m: Model, method: 'analytic' | 'recipe' = 'analytic'): number {
+  const s = method === 'recipe' ? sigmaDC(m) : sigmaDCAnalytic(m);
+  return s > 0 ? 1 / s : NaN;
+}
+/** the same resistivity in micro-ohm centimetres, the unit four-probe papers use */
+export const rhoDCMicroOhmCm = (m: Model, method: 'analytic' | 'recipe' = 'analytic') => rhoDC(m, method) * 1e8;
 
 // ---------- spectrum and features ----------
 export function logGrid(lo: number, hi: number, n: number): number[] { const a = Math.log(lo), b = Math.log(hi); return Array.from({ length: n }, (_, i) => Math.exp(a + ((b - a) * i) / (n - 1))); }

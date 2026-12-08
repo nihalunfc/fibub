@@ -12,7 +12,7 @@ order: 4034
 icon: ruler
 works: offline
 updated: 2026-12-08
-related: [helmet-size, clothing-size-converter, cycling-power-zones, shoe-size-converter, hockey-stick-size, ebike-range-calculator]
+related: [helmet-size, clothing-size-converter, cycling-power-zones, shoe-size-converter, hockey-stick-size, ebike-range-calculator, bike-tyre-pressure]
 sources:
   - "Frame from inseam: common rules of thumb (road about 0.65 x inseam in cm; mountain about 0.225 x inseam in cm, in inches of frame; hybrid about 0.60 x inseam in cm). These are not from one maker: they are fibub's own rounding of widely repeated fitting rules. Sizes vary by brand, so check the maker's own size guide (for example Trek, Specialized, Giant). Checked 2026-12-08."
   - "Letter sizes by rider height (S 155-165 cm, M 165-175, L 175-185, XL 185-195) and kids' wheel sizes by height (12 inch 85-98 cm up to 24 inch 135-150): a typical retailer chart, not one maker's. Not confirmed against a single published table; check the official source (the maker's size guide)."

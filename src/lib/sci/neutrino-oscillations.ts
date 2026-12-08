@@ -19,8 +19,24 @@ export function nufitParams(o: 'NO' | 'IO'): Params {
   const v = NUFIT[o];
   return { th12: (Math.asin(Math.sqrt(v.s12)) * 180) / Math.PI, th13: (Math.asin(Math.sqrt(v.s13)) * 180) / Math.PI, th23: (Math.asin(Math.sqrt(v.s23)) * 180) / Math.PI, delta: v.delta, dm21: v.dm21, dm3l: v.dm3l, ordering: o };
 }
-/** Delta m^2_31 in eV^2 from the ordering convention (NO: dm31 = +x; IO: dm32 = -x so dm31 = dm21 - x). */
-export const dm31Of = (p: Params) => (p.ordering === 'NO' ? p.dm3l : p.dm21 - p.dm3l);
+/**
+ * Delta m^2_31 in eV^2 from the ordering convention.
+ *
+ * `dm3l` follows NuFIT: it is Delta m^2_3l, with l = 1 for normal ordering (NO, dm31 = +x > 0) and l = 2 for
+ * inverted ordering (IO, dm32 = -x < 0, so dm31 = dm21 - x). Supported orderings: 'NO' and 'IO'.
+ *  - NO: `dm3l` must be positive. A negative value contradicts the ordering and throws (it would silently be an IO set).
+ *  - IO: `dm3l` may be given as the magnitude x (the original convention of this library, positive) or as the signed
+ *    dm32 = -x exactly as papers print it (negative). Both mean the same physics; zero is allowed (no splitting).
+ */
+export function dm31Of(p: Params): number {
+  if (p.ordering !== 'NO' && p.ordering !== 'IO') throw new Error(`neutrino-oscillations: ordering must be 'NO' or 'IO', got ${String(p.ordering)}`);
+  if (!Number.isFinite(p.dm3l)) throw new Error('neutrino-oscillations: dm3l must be a finite number');
+  if (p.ordering === 'NO') {
+    if (p.dm3l < 0) throw new Error("neutrino-oscillations: ordering 'NO' needs dm3l > 0 (Delta m^2_31 positive); a negative dm3l is an inverted-ordering value, so set ordering to 'IO'");
+    return p.dm3l;
+  }
+  return p.dm21 - Math.abs(p.dm3l);
+}
 
 // ---------- small complex matrices (n x n, row major) ----------
 export type CM = { n: number; re: Float64Array; im: Float64Array };

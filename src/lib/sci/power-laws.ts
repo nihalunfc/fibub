@@ -57,10 +57,19 @@ export function fitTail(sorted: ArrayLike<number>, xmin: number, discrete: boole
 }
 /** Candidate xmin values: spread over the ranks and over the value range, leaving at least minTail points above. */
 export function candidates(sorted: ArrayLike<number>, minTail = 10, K = 70): number[] {
-  const N = sorted.length, last = N - minTail; if (last < 1) return []; const set = new Set<number>();
+  // Exactly minTail numbers: the only tail is all of them. Fewer: no fit.
+  const N = sorted.length, last = N - minTail; if (N === minTail) return [sorted[0]]; if (last < 1) return []; const set = new Set<number>();
   for (let j = 0; j < K / 2; j++) set.add(sorted[Math.floor((j * (last - 1)) / (K / 2 - 1))]);
   const lo = ln(sorted[0]), hi = ln(sorted[last - 1]); if (hi > lo) for (let j = 0; j < K / 2; j++) { const t = Math.exp(lo + ((hi - lo) * j) / (K / 2 - 1)); let a = 0, b = last - 1; while (a < b) { const m = (a + b) >> 1; if (sorted[m] < t) a = m + 1; else b = m; } set.add(sorted[a]); }
   return [...set].sort((x, y) => x - y);
+}
+/** The fewest points the fit will use in a tail (the scan and the page both need this many), and the size from which the estimate is reasonably steady (the usual advice: about 50). */
+export const MIN_TAIL = 10, TRUST_TAIL = 50;
+/** A plain warning for a tail of n points between MIN_TAIL and TRUST_TAIL (else null): the error bar is wide, and rival models cannot be told apart. */
+export function tailWarning(n: number, alpha: number, se: number): string | null {
+  if (n >= TRUST_TAIL) return null;
+  const rng = Number.isFinite(se) ? ` The 95% range of the exponent is ${+(alpha - 1.96 * se).toPrecision(3)} to ${+(alpha + 1.96 * se).toPrecision(3)}.` : '';
+  return `Only ${n} points are in the tail (the fit needs at least ${MIN_TAIL}; about ${TRUST_TAIL} or more make it steady), so treat the exponent as a rough estimate.${rng} The tests against the log-normal and exponential rivals have little power with so few points: "cannot tell" is the usual answer.`;
 }
 export type Scan = { best: Fit; table: { xmin: number; D: number; alpha: number }[] };
 export function scan(sorted: ArrayLike<number>, discrete: boolean, xminFixed?: number): Scan | null {

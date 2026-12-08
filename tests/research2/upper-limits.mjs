@@ -70,4 +70,11 @@ close(U.globalP(1e-3, 10), 1 - 0.999 ** 10, 1e-12, 'look-elsewhere global p');
   const bad = (i, w) => { let m = ''; try { U.limitInUnits(1, i); } catch (e) { m = e.message; } yes(m.includes(w), `friendly message for ${JSON.stringify(i)}`); };
   bad({ mode: 'ses', ses: 0 }, 'single-event sensitivity above 0'); bad({ mode: 'parent', nParent: 1e6, eff: 1.5 }, 'fraction from 0 to 1'); bad({ mode: 'xsec', eff: 0.5, lumi: -1 }, 'luminosity above 0'); bad({ mode: 'ses', ses: 1e-9, sys: -1 }, 'fraction from 0 up');
 }
+// (#156) every method says whether it returned a one-sided limit or a two-sided interval; FC switches (independent scipy scan, b = 3, 90 %, step 0.001: n=5 [0, 6.987], n=6 [0.152, 8.469], n=7 [0.895, 9.530])
+{ const nb = none(3);
+  const a = U.limitWithKind('fc', 5, nb, 0.9); yes(a.sided === 'one-sided' && a.lo === 0, 'FC n=5 b=3: one-sided upper limit'); close(a.hi, 6.987, 0.01, 'FC n=5 b=3 upper end vs scipy scan');
+  const c = U.limitWithKind('fc', 6, nb, 0.9); yes(c.sided === 'two-sided' && c.lo > 0, 'FC n=6 b=3: two-sided interval'); close(c.lo, 0.152, 0.01, 'FC n=6 b=3 lower end vs scipy scan'); close(c.hi, 8.469, 0.01, 'FC n=6 b=3 upper end vs scipy scan');
+  const d = U.limitWithKind('fc', 7, nb, 0.9); yes(d.sided === 'two-sided', 'FC n=7 b=3: two-sided'); close(d.lo, 0.895, 0.01, 'FC n=7 b=3 lower end vs scipy scan'); close(d.hi, 9.530, 0.01, 'FC n=7 b=3 upper end vs scipy scan');
+  for (const m of ['classical', 'cls', 'clsasym', 'bayes-flat', 'bayes-jeffreys', 'rolke']) { const r = U.limitWithKind(m, 7, nb, 0.9); yes(r.sided === 'one-sided' && r.lo === 0 && r.hi > 0 && /one-sided/.test(r.label), `${m}: labelled one-sided upper limit`); }
+  yes(U.fcInterval(7, nb, 0.9).sided === 'two-sided' && U.fcInterval(2, nb, 0.9).sided === 'one-sided', 'fcInterval carries the same label'); }
 console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);

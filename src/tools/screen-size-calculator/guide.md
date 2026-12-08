@@ -12,7 +12,7 @@ order: 3519
 icon: ruler
 works: offline
 updated: 2026-12-07
-related: [screen-test, photo-print-sizer, unit-converter, projector-throw-calculator, tv-mount-height]
+related: [screen-test, photo-print-sizer, unit-converter, projector-throw-calculator, tv-mount-height, px-to-pt-converter]
 sources:
   - "Width and height from the diagonal and aspect ratio (Pythagoras). Pixels per inch = diagonal in pixels divided by diagonal in inches. Viewing angles: SMPTE recommends a screen filling about 30 degrees of view, THX about 40 degrees, as described on Wikipedia's Optimum HDTV viewing distance and THX pages, checked 2026-12-07. The 1 arcminute pixel limit is the usual 20/20 sight figure. Treat distances as comfort guides."
 flow:

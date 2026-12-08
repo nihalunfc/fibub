@@ -57,6 +57,20 @@ The fourth task draws the Stark map of a rubidium, caesium or sodium Rydberg sta
 
 For levels the Hamiltonian H = a j1.j2 + mu_B B (g1 j1z + g2 j2z) is built in the basis of |m1, m2> states. It conserves M = m1 + m2, so it splits into small blocks that are diagonalised exactly (Householder and QL). For j1 = 1/2 the result equals the Breit-Rabi formula E = -dE / (2(2I + 1)) + g2 mu_B B M ± (dE / 2) sqrt(1 + 4 M x / (2I + 1) + x^2), with x = (g1 - g2) mu_B B / dE and dE = a(I + 1/2); the tool shows the difference as a check. For the Stark map the radial integrals of r between hydrogen states are evaluated numerically (Simpson's rule on a logarithmic grid, exact to about 10^-12 for n up to 12) and the angular part is analytic; H0 + F z is diagonalised at each field and each level is followed by the overlap of its eigenvector, so the exact crossings of hydrogen are followed correctly. The first-order shift is (3/2) n k F and the second-order shift -(n^4/16)(17 n^2 - 3 k^2 - 9 m^2 + 19) F^2 in atomic units, with k = n1 - n2. Line strengths use Wigner 3j symbols.
 
+## Second-order Zeeman shift of a clock transition (beta), with its units
+
+For j1 = 1/2 the M = 0 to M = 0 transition between the two hyperfine levels has no first-order shift. From the Breit-Rabi formula above (M = 0) the two levels are at -dE / (2(2I + 1)) ± (dE / 2) sqrt(1 + x²), so the transition frequency is
+
+ν(B) = ν_hfs sqrt(1 + x²) ≈ ν_hfs + β B², with x = (g_J − g_I) μB B / (h ν_hfs), giving **β = (g_J − g_I)² (μB/h)² / (2 ν_hfs)**.
+
+Worked through for caesium-133 with ν_hfs = 9 192 631 770 Hz exactly: μB/h = 1.399624 × 10¹⁰ Hz/T, so (μB/h)² = 1.95895 × 10²⁰ Hz²/T². With g_J = 2.00254032 and g_I = −0.00039885395, (g_J − g_I)² = 4.01177, so β = 4.01177 × 1.95895 × 10²⁰ / (2 × 9.19263 × 10⁹) = **4.27453 × 10¹⁰ Hz/T²**, which is **427.453 Hz/G²** (the tool's caesium preset uses the free-electron g_S for g_J and shows 427.36 Hz/G²). The numbers were computed from the constants; the exact Breit-Rabi clock shift at 1 gauss (427.4534 Hz) agrees with β B² to better than 1 part in 10⁶ in the test file.
+
+**Units, because it is easy to be 10⁸ out:** β in Hz per tesla squared is 10⁸ times β in Hz per gauss squared (1 G = 10⁻⁴ T, so 1 G² = 10⁻⁸ T²). Every quadratic output in the tool says its unit: on the Levels tab the "Second-order Zeeman coefficient" shows both Hz/T² and Hz/G², and the functions are named for it, `secondOrderZeemanHzPerT2(nuHfsHz, gJ, gI)` and `secondOrderZeemanHzPerG2(...)`. If a paper's coefficient differs from yours by exactly 10⁸ (or 10⁴ for a linear coefficient), it mixed gauss and tesla. The Stark table's "quadratic in F" column is in cm⁻¹ at the field you typed; it scales as F², so doubling the field quadruples it.
+
+## Calling breitRabiClosed
+
+`breitRabiClosed` can be called with named fields: `breitRabiClosed({ A, I, gJ, gI, B, unit, M, branch })`, where `branch` is `'upper'` (F = I + 1/2) or `'lower'` (F = I − 1/2). The old eight positional arguments, ending in a sign of +1 (upper) or −1 (lower), still work and give identical results. **A must be in the same unit as `unit`**: for `unit: 'MHz'` give the hyperfine constant in MHz (caesium-133 A = 2298.157943 MHz, so A (I + 1/2) = 9192.631770 MHz); B is always in tesla; the energy comes back in `unit`.
+
 ## Worked example
 
 Rubidium 87, ground state 5S1/2, I = 3/2, with A (I + 1/2) = 6834.68 MHz. For F = 2 the Landé factor is 0.49983 (and -0.50182 for F = 1), so at 1 gauss (10^-4 T) the F = 2, M = 2 level moves by +1.3992 MHz, i.e. 0.6996 MHz per gauss per unit of M. At 0.1 T the stretched F = 2, M = 2 state has moved by exactly (g_J / 2 + 3 g_I / 2) mu_B B = +1399.16 MHz (it never leaves the straight line), while the two M = 0 levels, which have no first-order shift, have moved by ±276.39 MHz, a second-order (quadratic in B) effect. For sodium D2 (2P3/2 to 2S1/2) at 1 T the six components fall at ±5/3, ±1 and ±1/3 Bohr magnetons times B (±23.349, ±13.996 and ±4.676 GHz) with strengths 1 : 3 : 2 : 2 : 3 : 1.

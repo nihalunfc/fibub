@@ -50,6 +50,10 @@ You get the path of the solution, the energy change over time, a table of the la
 
 Take the spring q'' = -q with q(0) = 1, h = 0.1 and T = 10. Euler multiplies the energy by exactly 1 + h² = 1.01 each step, so after 100 steps the energy is 1.01^100 = 2.70 times larger (the test checks this to nine digits). Leapfrog with the same step keeps the energy within a thin band around the true value for ever. For the stability limits: RK4 is stable on the real axis out to -2.7853, so on y' = -y it is fine at h = 2.7 and blows up at h = 2.9, while Euler stops at h = 2 and leapfrog on the oscillator at h·ω = 2.
 
+**When a run blows up, it says where.** A run stops when a number is not finite or exceeds 1e12 in size. The status line then names the step, the time and the component that went first. Example: Euler on the stiff problem with lambda 1000 and h = 0.003 (about 333 steps to T = 1) fails at step 60, t = 0.1802, component 0 equal to -1.894e12. In code, `integrate()` returns a `blowup` record (`step`, `t`, `component`, `value`, `h`, `message`) next to `blown: true`.
+
+**Measuring the order across the stability limit.** The order button fits a line through log error against log h. If some of the step sizes blow up and others do not, that line is meaningless, so the tool fits only the stable ones and warns you in words with the step size where stability ends. Example: Euler on the stiff problem, T = 0.5, h from 0.0005 to 0.006: the two largest steps blow up, the slope over the three stable ones is 1.0007 (Euler is order 1), and stability ends near h = 0.0022 (the exact edge for Euler is h lambda = 2, h = 0.002; a step just past it grows slowly and may need a longer T to blow up, so the reported edge can sit a little above it). Choose step sizes all below that edge to measure the order.
+
 ## FAQs
 
 **What can it not do?** It uses fixed step sizes and a handful of classic methods. It does not have adaptive steps, stiff solvers of higher order, or partial differential equations (see the PDE explorer for those).

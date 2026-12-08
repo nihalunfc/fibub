@@ -52,7 +52,7 @@ import Downloads from '../../components/Downloads.astro';
   const named = B.NAMED.map((k) => { const b = B.parseBraid(k.word); return { ...k, b, alex: B.alexander(b), comps: B.components(b).length }; });
 
   const sel = q<HTMLSelectElement>('.kbd-named');
-  named.forEach((k) => { const o = document.createElement('option'); o.value = k.id; o.textContent = `${k.name}${k.id.startsWith('L') || k.id === '0_1' ? '' : ' ' + k.id}`.replace(/ \((\d+_\d+)\) \1$/, ' ($1)'); sel.append(o); });
+  named.forEach((k) => { const o = document.createElement('option'); o.value = k.id; o.textContent = `${k.name}${/^\d+_\d+$/.test(k.id) && k.id !== '0_1' && !k.name.includes(k.id) ? ' ' + k.id : ''}`.replace(/ \((\d+_\d+)\) \1$/, ' ($1)'); sel.append(o); });
   {
     const t = q<HTMLTableElement>('.kbd-tab'), hr = t.createTHead().insertRow();
     ['Name', 'Braid word', 'Crossings', 'Alexander polynomial'].forEach((h) => { const th = document.createElement('th'); th.textContent = h; hr.append(th); });
@@ -130,6 +130,7 @@ import Downloads from '../../components/Downloads.astro';
         ['Strands', String(b.n)], ['Crossings', String(b.word.length)], ['Writhe (exponent sum)', String(wr)],
         ['Permutation', pText], ['Components', String(comps.length)],
         ['Alexander polynomial Δ(t)', B.lpText(D) + (knot ? '' : '  (up to ±t^k)')],
+        ...(knot ? [['Δ(t) in positive powers', `${B.lpText(B.alexanderForms(b).standard)}   (the form above is centred on t⁰ and symmetric; this is it times t^${B.alexanderForms(b).shift}, as printed in tables that use 1, t, t², …; some tables also flip the overall sign)`] as [string, string]] : []),
       ];
       if (knot) {
         const det = B.evalUnit(D, -1n), span = D.c.length - 1;

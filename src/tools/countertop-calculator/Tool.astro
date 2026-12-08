@@ -1,0 +1,127 @@
+---
+// #T2157 Countertop calculator
+---
+<div class="tool-ui ctc">
+  <section class="panel">
+    <h3>Your counters</h3>
+    <div class="ctc-row">
+      <label>Units
+        <select data-k="units"><option value="in">Inches (sq ft)</option><option value="cm">Centimetres (m²)</option></select>
+      </label>
+      <label>Layout
+        <select data-k="shape"><option value="straight">Straight run</option><option value="l" selected>L-shape</option><option value="u">U-shape</option></select>
+      </label>
+      <label><span class="n-a">Run A length (in)</span> <input data-k="a" inputmode="decimal" value="120" /></label>
+      <label class="ctc-b"><span class="n-b">Run B length (in)</span> <input data-k="b" inputmode="decimal" value="96" /></label>
+      <label class="ctc-c" hidden><span class="n-c">Run C length (in)</span> <input data-k="c" inputmode="decimal" value="72" /></label>
+      <label><span class="n-cab">Cabinet depth (in)</span> <input data-k="cab" inputmode="decimal" value="24" /></label>
+      <label><span class="n-ov">Front overhang (in)</span> <input data-k="ov" inputmode="decimal" value="1.5" /></label>
+      <label><span class="n-sp">Backsplash height (in, 0 for none)</span> <input data-k="splash" inputmode="decimal" value="4" /></label>
+    </div>
+    <p class="ctc-hint ctc-hintt"></p>
+    <details>
+      <summary>Cut-outs, slabs and price</summary>
+      <div class="ctc-row">
+        <label>Sink cut-outs <input data-k="sinks" inputmode="numeric" value="1" /></label>
+        <label><span class="n-sw">Sink cut-out (in, w × d)</span> <span class="ctc-pair"><input data-k="sw" inputmode="decimal" value="30" /> <input data-k="sd" inputmode="decimal" value="18" /></span></label>
+        <label>Cooktop cut-outs <input data-k="cooks" inputmode="numeric" value="0" /></label>
+        <label><span class="n-cw">Cooktop cut-out (in, w × d)</span> <span class="ctc-pair"><input data-k="cw" inputmode="decimal" value="30" /> <input data-k="cd" inputmode="decimal" value="21" /></span></label>
+        <label>Waste and seams (%) <input data-k="waste" inputmode="decimal" value="10" /></label>
+        <label><span class="n-slab">Slab size (in, L × W)</span> <span class="ctc-pair"><input data-k="sl" inputmode="decimal" value="126" /> <input data-k="sw2" inputmode="decimal" value="63" /></span></label>
+        <label>Usable part of a slab (%) <input data-k="usable" inputmode="decimal" value="85" /></label>
+        <label><span class="n-pr">Price per sq ft (example)</span> <input data-k="price" inputmode="decimal" value="60" /></label>
+      </div>
+    </details>
+  </section>
+  <section class="panel ctc-res" aria-live="polite">
+    <p class="ctc-big"></p>
+    <p class="ctc-conv"></p>
+    <ul class="ctc-list"></ul>
+    <p class="ctc-say"></p>
+  </section>
+  <div class="ctc-btns"><button type="button" class="ctc-copy">Copy result</button> <button type="button" class="ctc-reset">Reset</button></div>
+  <p class="ctc-fine">Lengths are the outside length of each run, so an L-shape counts the corner once. Depth is cabinet depth plus the front overhang. Fabricators usually charge for the full area including cut-outs, so the price uses that; the slab count is a rough guide because a real layout also depends on seams and any pattern. Prices are editable examples, not quotes. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ctc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ctc .panel { padding: 16px; }
+  .ctc h3 { font-size: 16px; margin: 0 0 10px; }
+  .ctc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; margin-top: 8px; }
+  .ctc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ctc-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ctc input, .ctc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ctc input:focus, .ctc select:focus { border-color: var(--accent); outline: none; }
+  .ctc-res p, .ctc-res ul { margin: 4px 0; overflow-wrap: anywhere; }
+  .ctc-list { padding-left: 18px; }
+  .ctc-big { font-size: 24px; font-weight: 700; }
+  .ctc-say, .ctc-fine, .ctc-hint { color: var(--muted); font-size: 13px; }
+  .ctc-fine { margin: 0; }
+  .ctc button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .ctc summary { cursor: pointer; font-size: 14px; min-height: 32px; }
+</style>
+
+<script>
+  import { countertop } from '../../lib/everyday/countertop-calculator';
+  const root = document.querySelector('.ctc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const CM = 2.54;
+  const LENK = ['a', 'b', 'c', 'cab', 'ov', 'splash', 'sw', 'sd', 'cw', 'cd', 'sl', 'sw2'];
+  const NAMES: Record<string, [string, string]> = { 'n-a': ['Run A length', ''], 'n-b': ['Run B length', ''], 'n-c': ['Run C length', ''], 'n-cab': ['Cabinet depth', ''], 'n-ov': ['Front overhang', ''], 'n-sp': ['Backsplash height', ', 0 for none'], 'n-sw': ['Sink cut-out', ', w × d'], 'n-cw': ['Cooktop cut-out', ', w × d'], 'n-slab': ['Slab size', ', L × W'] };
+  const DEF: Record<string, string> = { a: '120', b: '96', c: '72', cab: '24', ov: '1.5', splash: '4', sinks: '1', sw: '30', sd: '18', cooks: '0', cw: '30', cd: '21', waste: '10', sl: '126', sw2: '63', usable: '85', price: '60' };
+  let last = '';
+  const hints = { straight: 'Run A is the whole length along the wall.', l: 'Run A and Run B are the two outside lengths of the L (the corner square is counted once).', u: 'Runs A and C are the two side legs, outside length; Run B is the back run, full outside width.' };
+  const labels = () => {
+    const m = el('units').value === 'cm', u = m ? 'cm' : 'in', shape = el('shape').value as 'straight' | 'l' | 'u';
+    Object.entries(NAMES).forEach(([c, [a, b]]) => { out(c).textContent = `${a} (${u}${b})`; });
+    out('n-pr').textContent = `Price per ${m ? 'm²' : 'sq ft'} (example)`;
+    (root.querySelector('.ctc-b') as HTMLElement).hidden = shape === 'straight';
+    (root.querySelector('.ctc-c') as HTMLElement).hidden = shape !== 'u';
+    out('ctc-hintt').textContent = hints[shape];
+  };
+  const calc = () => {
+    const m = el('units').value === 'cm', f = m ? 1 / CM : 1, shape = el('shape').value as 'straight' | 'l' | 'u';
+    const clear = (s: string) => { ['ctc-big', 'ctc-conv'].forEach((c) => (out(c).textContent = '')); out('ctc-list').innerHTML = ''; out('ctc-say').textContent = s; last = ''; };
+    const v = (k: string) => num(el(k).value) * (LENK.includes(k) ? f : 1);
+    const depth = v('cab') + v('ov');
+    if (!(v('a') > 0) || (shape !== 'straight' && !(v('b') > 0)) || (shape === 'u' && !(v('c') > 0))) return clear('Type each run length (numbers more than 0).');
+    if (!(v('cab') > 0) || !(v('ov') >= 0)) return clear('Type the cabinet depth (more than 0) and the overhang (0 or more).');
+    if (shape !== 'straight' && (v('b') < depth || (shape === 'u' && v('c') < depth) || v('a') < depth && shape === 'u')) return clear('A run is shorter than the counter is deep. Check the lengths: they are outside lengths.');
+    if (!(v('splash') >= 0)) return clear('Backsplash height is 0 or more.');
+    for (const k of ['sinks', 'cooks']) { const x = num(el(k).value); if (!(x >= 0) || x > 20 || !Number.isInteger(x)) return clear('Cut-out counts are whole numbers from 0 to 20.'); }
+    for (const k of ['sw', 'sd', 'cw', 'cd']) if (!(v(k) >= 0)) return clear('Cut-out sizes are 0 or more.');
+    if (!(v('waste') >= 0) || v('waste') > 100 || !(v('usable') > 0) || v('usable') > 100) return clear('Waste is 0 to 100 and the usable part of a slab is above 0 up to 100.');
+    if (!(v('sl') > 0) || !(v('sw2') > 0)) return clear('Type the slab length and width (more than 0).');
+    const cuts = [...Array(num(el('sinks').value)).fill(v('sw') * v('sd')), ...Array(num(el('cooks').value)).fill(v('cw') * v('cd'))];
+    const pr = num(el('price').value) / (m ? 10.7639104 : 1);
+    const r = countertop({ shape, a: v('a'), b: shape === 'straight' ? 0 : v('b'), c: v('c'), depth, splashH: v('splash'), cutouts: cuts, wastePct: v('waste'), slabL: v('sl'), slabW: v('sw2'), usable: v('usable'), price: pr > 0 ? pr : 0 });
+    const a = (x: number) => (m ? `${n(x / 10.7639104, 2)} m²` : `${n(x, 1)} sq ft`);
+    out('ctc-big').textContent = `Order about ${a(r.order)}`;
+    out('ctc-conv').textContent = `Finished top ${a(r.gross)} (counter ${a(r.top)}${r.splash > 0 ? ` + backsplash ${a(r.splash)}` : ''}), ${a(r.net)} after cut-outs, plus ${n(v('waste'), 0)}% waste.`;
+    out('ctc-list').innerHTML = `<li>Depth ${n(m ? depth * CM : depth, 1)} ${m ? 'cm' : 'in'} (cabinet + overhang)</li><li>Slabs of ${n(m ? v('sl') * CM : v('sl'), 0)} × ${n(m ? v('sw2') * CM : v('sw2'), 0)} ${m ? 'cm' : 'in'}: about ${r.slabs}</li>` + (pr > 0 ? `<li>Cost at ${n(num(el('price').value), 2)} per ${m ? 'm²' : 'sq ft'}: about ${n(m ? r.cost : r.cost, 0)} for the finished top, ${n(r.costOrder, 0)} for the order area</li>` : '');
+    out('ctc-say').textContent = 'Ask your fabricator how they lay out slabs: seams and edge profiles change what you pay for.';
+    last = `Countertop: order about ${a(r.order)}, finished ${a(r.gross)}, about ${r.slabs} slab${r.slabs > 1 ? 's' : ''}${pr > 0 ? `, about ${n(r.cost, 0)}` : ''}.`;
+  };
+  el('units').addEventListener('change', () => {
+    const m = el('units').value === 'cm';
+    LENK.forEach((k) => { const x = num(el(k).value); if (Number.isFinite(x)) el(k).value = String(+(m ? x * CM : x / CM).toFixed(1)); });
+    const p = num(el('price').value); if (Number.isFinite(p)) el('price').value = String(+(m ? p * 10.7639104 : p / 10.7639104).toFixed(2));
+    labels(); calc();
+  });
+  el('shape').addEventListener('change', () => { labels(); });
+  root.addEventListener('input', calc);
+  root.addEventListener('change', calc);
+  (root.querySelector('.ctc-reset') as HTMLElement).addEventListener('click', () => {
+    el('units').value = 'in'; el('shape').value = 'l'; Object.entries(DEF).forEach(([k, d]) => { el(k).value = d; }); labels(); calc();
+  });
+  const copyBtn = root.querySelector('.ctc-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  labels(); calc();
+</script>

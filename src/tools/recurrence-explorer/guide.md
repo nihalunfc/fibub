@@ -38,6 +38,10 @@ In **Linear recurrence** mode you type the rule a(n) = c1·a(n−1) + c2·a(n−
 3. Read the facts under the graphs: roots, long-run behaviour, closed form, generating function. Tap the graph to see one term next to the closed-form value.
 4. For 2D maps, type the next x and next y as formulas of x and y; any other letter becomes a parameter box. "Wrap round the edges" makes the box a torus.
 
+## Rounding the closed form
+
+The closed form is a sum of powers of roots that are usually irrational, so a computer evaluates it with a tiny error: for a(n) = a(n−1) + a(n−3) starting 1, 1, 1 the closed form gives 58424.99999999994 at n = 30, where the exact term is 58425. When every coefficient and starting value you typed is a whole number, every term is a whole number, so the table and the tap read-out show the closed-form value **rounded to the nearest whole number** (and say so). It rounds only when the closed form is within 1e-6 of that whole number, so a closed form that has really drifted is shown as it is. In code, `closedForm(...).at(n)` is the raw floating value and `.atRounded(n)` the rounded one (`.integer` says whether rounding applies). Where numbers are not whole, nothing is rounded. For very large n use the exact column: beyond about 2⁵³ no floating closed form can be exact.
+
 ## What each setting does
 
 - **Constant added each step** handles rules like Tower of Hanoi, a(n) = 2a(n−1) + 1. The tool differences the equation once, which turns it into a homogeneous one of one order higher.

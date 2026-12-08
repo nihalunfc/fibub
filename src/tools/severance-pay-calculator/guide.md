@@ -14,7 +14,7 @@ order: 4162
 icon: calculator
 works: offline
 updated: 2026-12-08
-related: [vacation-pay-calculator, stat-holiday-pay, ei-calculator, timesheet]
+related: [vacation-pay-calculator, stat-holiday-pay, ei-calculator, timesheet, uk-redundancy-pay]
 sources:
   - "ontario.ca, Your guide to the Employment Standards Act, opened 2026-12-08: Termination of employment (notice 1 week under 1 year, 2 weeks from 1 year, then 3 to 8 weeks for 3 to 8 or more years; termination pay is the wages for the missed notice plus vacation pay on it) and Severance pay (5 or more years, a payroll of $2.5 million or more or 50+ employees let go in 6 months from a permanent closure; weekly wages x completed years plus completed months / 12; maximum 26 weeks)."
   - "canada.ca, Termination, layoff or dismissal (federal labour standards), opened 2026-12-08: at least 2 weeks' notice from 3 months of service, 1 week per completed year from 3 years up to 8 weeks; severance after 12 months of the greater of 2 days' wages per full year or 5 days' wages."
