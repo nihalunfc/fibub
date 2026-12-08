@@ -26,4 +26,10 @@ export default async ({ page, check, BASE }) => {
   await page.fill('.ft .ft-data', 'a,b,c\n1,1,1\n2,2,2\n');
   await page.waitForTimeout(400);
   check(!(await page.textContent('.ft')).includes('NaN') && (await page.textContent('.ft .ft-err')).length > 0, 'friedman-test: all-equal data gives a message, no NaN');
+  // item 180 and 183: method per pair, design facts (k = 4, n = 10: CD 1.48 of 3 = 49.4 %, Holm floor 0.0117)
+  await page.reload(); await page.waitForSelector('.ft .ft-big', { state: 'visible', timeout: 90000 }); await page.waitForTimeout(400);
+  const meth = await page.$$eval('.ft .ft-post tbody tr', (r) => r.map((x) => x.lastElementChild.textContent));
+  check(meth[0] === 'normal approximation' && meth[1] === 'exact', `friedman-test: Wilcoxon method per pair (${meth.slice(0, 2).join(', ')})`);
+  const dn = await page.textContent('.ft .ft-designnote');
+  check(dn.includes('1.48 of a possible 3 rank units (49.4 %)') && dn.includes('0.0117'), `friedman-test: design facts (${dn.slice(0, 90)})`);
 };

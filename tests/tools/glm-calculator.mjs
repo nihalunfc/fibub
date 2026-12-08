@@ -26,4 +26,11 @@ export default async ({ page, check, BASE }) => {
   await page.selectOption('.gc .gc-ex', 'counts'); await page.waitForTimeout(800);
   await page.selectOption('.gc .gc-y', 'site'); await page.waitForTimeout(600);
   check((await t('.gc-err')).includes('has text in it'), 'glm-calculator: a text response gives a friendly message');
+  // Grouped counts: events out of trials; deviance follows the grouped convention (statsmodels, 2-column endog)
+  await page.selectOption('.gc .gc-ex', 'grouped'); await page.waitForTimeout(900);
+  rows = await coef();
+  check((await t('.gc-big')).startsWith('Binomial regression, logit link: 10 rows, deviance 8.5602 on 7 df') && rows[1].includes('2.4719') && (await page.textContent('.gc .gc-coef thead')).includes('Odds ratio'), 'glm-calculator: grouped example gives deviance 8.5602 on 7 df and odds ratio 2.4719 per dose (statsmodels, 2-column endog)');
+  check((await t('.gc-facts')).includes('Goodness of fit (deviance)') && (await t('.gc-od')).includes('Goodness of fit'), 'glm-calculator: grouped data shows the deviance goodness-of-fit test');
+  await page.selectOption('.gc .gc-tr', ''); await page.waitForTimeout(700);
+  check((await t('.gc-err')).includes('0 or 1') || (await t('.gc-err')).includes('two values') || (await t('.gc-err')).length > 0, 'glm-calculator: dropping the trials column from grouped data gives a message, not NaN');
 };

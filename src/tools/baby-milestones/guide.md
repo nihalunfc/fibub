@@ -13,7 +13,7 @@ order: 4297
 icon: check
 works: offline
 updated: 2026-12-08
-related: [baby-growth-percentile, baby-nap-schedule, baby-teeth-chart]
+related: [baby-growth-percentile, baby-nap-schedule, baby-teeth-chart, diaper-calculator]
 sources:
   - "Milestones are fibub's own wording of the CDC's 'Learn the Signs. Act Early.' lists (2022 update, developed with the American Academy of Pediatrics), for 2, 4, 6, 9, 12, 15 and 18 months, 2, 2.5, 3, 4 and 5 years. The pages at cdc.gov/act-early/milestones were opened on 2026-12-08. Each item is something most children (75% or more) do by that age. Check the official source (cdc.gov/ActEarly)."
   - "This is not a diagnosis and not medical advice. Talk to your doctor if a milestone is missing, a skill is lost or you are worried. Premature babies may need a corrected age."

@@ -1,0 +1,223 @@
+---
+// #T1957 Pólya urn: random limits, the Beta law, exchangeability, other-colour urns, and the Chinese restaurant process.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax pu">
+  <div class="ax-card">
+    <label>Ready-made example <select class="pu-ex" aria-label="Ready-made example"></select></label>
+    <p class="ax-help pu-exnote"></p>
+    <div class="ax-seg" style="margin-top:10px"><button type="button" class="pu-m-urn" aria-pressed="true">Pólya urn</button><button type="button" class="pu-m-crp" aria-pressed="false">Restaurant</button></div>
+  </div>
+
+  <div class="pu-urn">
+    <div class="ax-card">
+      <div class="ax-grid">
+        <label>Red balls at the start <input class="pu-r" type="number" min="0" step="any" value="1" inputmode="decimal" /></label>
+        <label>Blue balls at the start <input class="pu-b" type="number" min="0" step="any" value="1" inputmode="decimal" /></label>
+        <label>Added of the colour drawn <input class="pu-s" type="number" min="0" step="any" value="1" inputmode="decimal" /></label>
+        <label>Added of the other colour <input class="pu-t" type="number" min="0" step="any" value="0" inputmode="decimal" /></label>
+        <label>Draws per run (1 to 5000) <input class="pu-n" type="number" min="1" max="5000" step="1" value="500" inputmode="numeric" /></label>
+        <label>Runs (1 to 3000) <input class="pu-runs" type="number" min="1" max="3000" step="1" value="1000" inputmode="numeric" /></label>
+        <label>Random seed <input class="pu-seed" type="number" min="1" max="999999" step="1" value="1" inputmode="numeric" /></label>
+      </div>
+      <p class="ax-err pu-err" hidden></p>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small pu-go">Run again</button></div>
+    </div>
+    <div class="ax-card">
+      <canvas class="pu-c1" width="720" height="420" role="img" aria-label="Fraction of red balls over time for many runs"></canvas>
+      <canvas class="pu-c2" width="720" height="420" role="img" aria-label="Histogram of the final fraction of red balls" style="margin-top:14px"></canvas>
+      <dl class="ax-facts pu-facts" style="margin-top:12px"></dl>
+      <p class="pu-msg" aria-live="polite"></p>
+      <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary pu-png">PNG</button><button type="button" class="btn secondary pu-csv">CSV of final fractions</button></div>
+    </div>
+    <div class="ax-card">
+      <h3 style="margin:0 0 6px;font-size:1rem">Draw balls yourself</h3>
+      <div class="pu-bar" aria-hidden="true"><i class="pu-bar-r"></i></div>
+      <p class="pu-hand" aria-live="polite"></p>
+      <div class="ax-row"><button type="button" class="btn small pu-draw">Draw a ball</button><button type="button" class="btn secondary small pu-draw10">Draw 10</button><button type="button" class="btn secondary small pu-reset">Start again</button></div>
+    </div>
+    <div class="ax-card">
+      <h3 style="margin:0 0 6px;font-size:1rem">Order does not matter (exchangeability)</h3>
+      <p class="ax-help">Chance of each order of three draws, worked out exactly from the start you chose.</p>
+      <table class="pu-tab"><thead><tr><th>Order</th><th>Chance</th></tr></thead><tbody class="pu-ex3"></tbody></table>
+      <p class="pu-exmsg"></p>
+    </div>
+  </div>
+
+  <div class="pu-crp" hidden>
+    <div class="ax-card">
+      <div class="ax-grid">
+        <label>Strength α (0 to 100) <input class="pu-a" type="number" min="0" max="100" step="any" value="1" inputmode="decimal" /></label>
+        <label>Customers (1 to 5000) <input class="pu-cn" type="number" min="1" max="5000" step="1" value="500" inputmode="numeric" /></label>
+        <label>Runs to compare (1 to 300) <input class="pu-cruns" type="number" min="1" max="300" step="1" value="30" inputmode="numeric" /></label>
+      </div>
+      <p class="ax-help">Customer m + 1 starts a new table with chance α / (m + α), otherwise sits next to a random earlier customer, so busy tables attract more. This is the Hoppe urn: one special ball of weight α, and drawing it adds a new colour.</p>
+      <p class="ax-err pu-cerr" hidden></p>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small pu-cgo">Seat again</button></div>
+    </div>
+    <div class="ax-card">
+      <canvas class="pu-c3" width="720" height="420" role="img" aria-label="Number of tables against customers"></canvas>
+      <canvas class="pu-c4" width="720" height="420" role="img" aria-label="Table sizes of one run" style="margin-top:14px"></canvas>
+      <dl class="ax-facts pu-cfacts" style="margin-top:12px"></dl>
+      <p class="pu-cmsg" aria-live="polite"></p>
+      <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary pu-cpng">PNG</button></div>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .pu-c1, .pu-c2, .pu-c3, .pu-c4 { display: block; width: 100%; max-width: 640px; aspect-ratio: 720 / 420; height: auto; margin: 0 auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .pu-msg, .pu-cmsg, .pu-exmsg, .pu-hand { margin: 10px 0 0; overflow-wrap: anywhere; }
+  .pu-bar { height: 22px; border: 1px solid var(--line); border-radius: 6px; background: #0072b2; overflow: hidden; }
+  .pu-bar-r { display: block; height: 100%; width: 50%; background: #d55e00; }
+  .pu-tab { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .pu-tab th, .pu-tab td { padding: 4px 14px 4px 0; text-align: left; border-bottom: 1px solid var(--line); }
+  .pu .ax-seg button { min-height: 40px; }
+  .pu-facts dd, .pu-cfacts dd { overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import * as P from '../../lib/sci/polya-urn';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+
+  const root = document.querySelector('.pu') as HTMLElement;
+  const q = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as E;
+  const inp = (s: string) => q<HTMLInputElement>(s);
+  const fmt = (n: number) => n.toLocaleString('en');
+  const sig = (x: number, d = 4) => (Number.isFinite(x) ? Number(x.toPrecision(d)).toString() : 'n/a');
+  const RED = '#d55e00', BLUE = '#0072b2';
+
+  type Ser = { x?: ArrayLike<number>; y: ArrayLike<number>; col: string; w?: number; dash?: boolean; alpha?: number };
+  function chart(c: HTMLCanvasElement, W: number, H: number, ser: Ser[], o: { xl: string; yl: string; x1: number; y0: number; y1: number; bars?: number[]; barCol?: string; title?: string; legend?: [string, string][] }, pal: Palette) {
+    const g = c.getContext('2d')!; g.fillStyle = pal.bg; g.fillRect(0, 0, W, H);
+    const L = 74, R = 16, T = o.title ? 40 : 16, B = 62, pw = W - L - R, ph = H - T - B, X = (v: number) => L + (v / o.x1) * pw, Y = (v: number) => T + ph - ((v - o.y0) / (o.y1 - o.y0)) * ph;
+    g.font = '22px system-ui, sans-serif'; g.textBaseline = 'middle';
+    const tk = (a: number, b: number) => { const raw = (b - a) / 5, p = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 5, 10].map((m) => m * p).find((v) => v >= raw)!, out: number[] = []; for (let v = Math.ceil(a / st) * st; v <= b + 1e-9; v += st) out.push(Number(v.toPrecision(10))); return out; };
+    g.strokeStyle = pal.grid; g.fillStyle = pal.muted; g.lineWidth = 1; g.textAlign = 'right';
+    for (const v of tk(o.y0, o.y1)) { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(L + pw, Y(v)); g.stroke(); g.fillText(sig(v, 3), L - 8, Y(v)); }
+    g.textAlign = 'center'; for (const v of tk(0, o.x1)) { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), T + ph); g.stroke(); g.fillText(sig(v, 3), X(v), T + ph + 20); }
+    g.strokeStyle = pal.ink; g.lineWidth = 1.5; g.strokeRect(L, T, pw, ph);
+    g.fillStyle = pal.ink; g.fillText(o.xl, L + pw / 2, H - 26); g.save(); g.translate(18, T + ph / 2); g.rotate(-Math.PI / 2); g.fillText(o.yl, 0, 0); g.restore();
+    if (o.title) { g.textAlign = 'left'; g.font = 'bold 22px system-ui, sans-serif'; g.fillText(o.title, L, 18); g.font = '22px system-ui, sans-serif'; }
+    g.save(); g.beginPath(); g.rect(L, T, pw, ph); g.clip();
+    if (o.bars) { const nb = o.bars.length; g.fillStyle = o.barCol || BLUE; g.globalAlpha = 0.75; o.bars.forEach((v, i) => { const x0 = X((i / nb) * o.x1), x1 = X(((i + 1) / nb) * o.x1); g.fillRect(x0 + 1, Y(v), Math.max(1, x1 - x0 - 2), Y(o.y0) - Y(v)); }); g.globalAlpha = 1; }
+    for (const s of ser) {
+      g.strokeStyle = s.col; g.lineWidth = s.w ?? 2; g.globalAlpha = s.alpha ?? 1; g.setLineDash(s.dash ? [10, 8] : []); g.beginPath();
+      const m = s.y.length; for (let i = 0; i < m; i++) { const xv = s.x ? s.x[i] : i, yv = s.y[i]; if (i) g.lineTo(X(xv), Y(yv)); else g.moveTo(X(xv), Y(yv)); } g.stroke();
+    }
+    g.setLineDash([]); g.globalAlpha = 1; g.restore();
+    if (o.legend) { g.font = '20px system-ui, sans-serif'; g.textAlign = 'left'; let ly = T + 18; for (const [col, t] of o.legend) { g.fillStyle = col; g.fillRect(L + 12, ly - 5, 22, 10); g.fillStyle = pal.ink; g.fillText(t, L + 42, ly); ly += 26; } }
+  }
+  const png = (draw: (c: HTMLCanvasElement) => void, title: string, file: string) => {
+    const w = 720, h = 420, c = document.createElement('canvas'); c.width = w; c.height = h + 60; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, w, h + 60);
+    const t = document.createElement('canvas'); t.width = w; t.height = h; draw(t); x.drawImage(t, 0, 60);
+    x.fillStyle = '#0a0a0a'; x.font = 'bold 24px system-ui, sans-serif'; x.fillText(title, 16, 38); x.fillStyle = '#5c5c5c'; x.font = '16px system-ui, sans-serif'; x.fillText('fibub.com', w - 100, 40);
+    c.toBlob((b) => { if (b) save(b, file, 'image/png'); });
+  };
+
+  // ---------- urn ----------
+  let params: P.UrnParams, many: P.Many | null = null, seed = 1;
+  const read = (): P.UrnParams => ({ r0: Number(inp('.pu-r').value), b0: Number(inp('.pu-b').value), same: Number(inp('.pu-s').value), other: Number(inp('.pu-t').value), draws: Number(inp('.pu-n').value) });
+  function drawUrn(c1: HTMLCanvasElement, c2: HTMLCanvasElement, pal: Palette) {
+    if (!many) return; const p = params, th = P.theory(p), n = p.draws;
+    const mean = new Float32Array(n + 1), nr = many.paths.length; for (let i = 0; i <= n; i++) { let s = 0; for (const pa of many.paths) s += pa[i]; mean[i] = s / nr; }
+    chart(c1, 720, 420, [...many.paths.map((pa) => ({ y: pa, col: BLUE, w: 1.5, alpha: 0.35 })), { y: new Float32Array(n + 1).fill(p.r0 / (p.r0 + p.b0)), col: pal.muted, dash: true, w: 2 }], { xl: 'draws', yl: 'fraction of red balls', x1: n, y0: 0, y1: 1, title: `${nr} of ${fmt(many.finals.length)} runs`, legend: [[BLUE, 'one run each'], [pal.muted, 'starting fraction']] }, pal);
+    const bins = 40, h = P.histogram(many.finals, bins), dens = h.map((v) => (v * bins) / many!.finals.length), top = Math.max(1.2, ...dens) * 1.1;
+    const ser: Ser[] = []; let legend: [string, string][] = [[BLUE, 'simulated final fraction']];
+    if (th.kind === 'beta') { const xs = new Float32Array(300), ys = new Float32Array(300); for (let i = 0; i < 300; i++) { xs[i] = (i + 0.5) / 300; ys[i] = P.betaPdf(xs[i], th.a, th.b); } const mx = Math.max(...ys); ser.push({ x: xs, y: ys.map((v) => Math.min(v, top * 1.5)), col: RED, w: 3 }); legend.push([RED, `Beta(${sig(th.a, 3)}, ${sig(th.b, 3)}) density`]); void mx; }
+    else if (th.kind === 'half') { ser.push({ x: [0.5, 0.5], y: [0, top], col: RED, w: 3, dash: true }); legend.push([RED, 'limit 1/2']); }
+    else { const f = p.r0 / (p.r0 + p.b0); ser.push({ x: [f, f], y: [0, top], col: RED, w: 3, dash: true }); legend.push([RED, 'stays at the start']); }
+    chart(c2, 720, 420, ser, { xl: 'final fraction of red balls', yl: 'density', x1: 1, y0: 0, y1: Math.min(top, 12), bars: dens.map((v) => Math.min(v, 12)), title: 'Where the runs end up', legend }, pal);
+  }
+  function exchange() {
+    const p = params, rows = ['RRB', 'RBR', 'BRR'].map((s) => [s, P.seqProb(p.r0, p.b0, p.same, s, p.other)]);
+    q('.pu-ex3').innerHTML = rows.map(([s, v]) => `<tr><td>${(s as string).split('').join(' then ')}</td><td>${sig(v as number, 6)}</td></tr>`).join('');
+    const same = Math.abs((rows[0][1] as number) - (rows[1][1] as number)) < 1e-12 && Math.abs((rows[1][1] as number) - (rows[2][1] as number)) < 1e-12;
+    q('.pu-exmsg').textContent = same ? 'All three orders of two reds and one blue have exactly the same chance: only how many of each colour matters, not when they came. That is exchangeability, and it is why a random limit exists.' : 'The three orders have different chances here, so this urn is not exchangeable: the order of the draws matters because balls of the other colour pull the fraction back.';
+  }
+  function run(newSeed = false) {
+    const err = q('.pu-err') as HTMLElement, p = read(), runs = Number(inp('.pu-runs').value), bad = P.checkUrn(p);
+    if (bad || !Number.isInteger(runs) || runs < 1 || runs > 3000) { err.textContent = bad ?? 'Runs: a whole number from 1 to 3000.'; err.hidden = false; return; }
+    err.hidden = true; if (newSeed) { seed++; inp('.pu-seed').value = String(seed); } else { const s = Math.round(Number(inp('.pu-seed').value)); seed = Number.isFinite(s) && s > 0 ? s : 1; inp('.pu-seed').value = String(seed); }
+    params = p; many = P.runMany(p, runs, P.rng(seed * 7919)); resetHand();
+    drawUrn(q('.pu-c1'), q('.pu-c2'), pagePalette()); factsUrn(runs); exchange();
+  }
+  function factsUrn(runs: number) {
+    const p = params, th = P.theory(p), m = many!, rows: string[][] = [['Final fraction of red: mean of the runs', sig(m.mean, 4)], ['Spread (standard deviation) of the final fraction', sig(m.sd, 3)]];
+    let msg = '';
+    if (th.kind === 'beta') { rows.push(['Theory: the limit has a Beta law', `Beta(${sig(th.a, 4)}, ${sig(th.b, 4)}): mean ${sig(th.mean, 4)}, standard deviation ${sig(th.sd, 3)}`]); msg = `The fraction of red does not wander for ever and does not head for a fixed number: each run settles at its own random limit, and across runs those limits follow Beta(${sig(th.a, 3)}, ${sig(th.b, 3)}) (de Finetti; Pólya 1930). Early draws matter most.`; if (th.a < 1 && th.b < 1) msg += ' With both parameters under 1 the limit tends to be near 0 or near 1: one colour takes over.'; }
+    else if (th.kind === 'half') { rows.push(['Theory', 'the fraction tends to 1/2 in every run: no random limit']); msg = 'Adding balls of the other colour makes the urn correct itself: whichever colour is behind gains. All runs end close to 1/2, so the histogram is a narrow spike, not a spread (Friedman urn, Ehrenfest-like). The early draws are forgotten.'; }
+    else { rows.push(['Theory', 'nothing is added, so the fraction never changes']); msg = 'With nothing added, the urn is the same every draw: the fraction stays at its start (apart from the ball you took, which is put back).'; }
+    rows.push(['Runs', fmt(runs)]); q('.pu-facts').innerHTML = rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); q('.pu-msg').textContent = msg;
+  }
+  q('.pu-go').addEventListener('click', () => run(true));
+  ['.pu-r', '.pu-b', '.pu-s', '.pu-t', '.pu-n', '.pu-runs', '.pu-seed'].forEach((s) => inp(s).addEventListener('change', () => run(false)));
+  q('.pu-png').addEventListener('click', () => { if (!many) return; png((c) => drawUrn(c, document.createElement('canvas'), LIGHT), 'Pólya urn: fraction of red over time', 'polya-urn-paths.png'); png((c) => drawUrn(document.createElement('canvas'), c, LIGHT), 'Pólya urn: final fraction of red', 'polya-urn-histogram.png'); });
+  q('.pu-csv').addEventListener('click', () => { if (!many) return; save(new Blob(['run,final_fraction_red\n' + Array.from(many.finals, (v, i) => `${i + 1},${v.toFixed(6)}`).join('\n')], { type: 'text/csv' }), 'polya-urn-finals.csv', 'text/csv'); });
+  // draw by hand
+  let hr = 1, hb = 1, hrand = P.rng(5), hist = '';
+  function resetHand() { hr = params.r0; hb = params.b0; hrand = P.rng(seed + 99); hist = ''; showHand('Press Draw a ball.'); }
+  function showHand(note: string) { const f = hr / (hr + hb); (q('.pu-bar-r') as HTMLElement).style.width = `${(100 * f).toFixed(2)}%`; q('.pu-hand').textContent = `${sig(hr, 6)} red and ${sig(hb, 6)} blue: ${(100 * f).toFixed(1)}% red. ${note}${hist ? ' Last draws: ' + hist.slice(-30) : ''}`; }
+  function drawOne() { const red = hrand() * (hr + hb) < hr; if (red) { hr += params.same; hb += params.other; } else { hb += params.same; hr += params.other; } hist += red ? 'R' : 'B'; return red; }
+  q('.pu-draw').addEventListener('click', () => { if (!params) return; const red = drawOne(); showHand(`Drew ${red ? 'red' : 'blue'}: put it back and added ${sig(params.same)} ${red ? 'red' : 'blue'}${params.other ? ` and ${sig(params.other)} ${red ? 'blue' : 'red'}` : ''}.`); });
+  q('.pu-draw10').addEventListener('click', () => { if (!params) return; for (let i = 0; i < 10; i++) drawOne(); showHand('Ten more draws done.'); });
+  q('.pu-reset').addEventListener('click', () => { if (params) resetHand(); });
+
+  // ---------- restaurant ----------
+  let cr: { runs: P.CRP[]; alpha: number; n: number } | null = null;
+  function drawCrp(c3: HTMLCanvasElement, c4: HTMLCanvasElement, pal: Palette) {
+    if (!cr) return; const { runs, alpha, n } = cr, ex = new Float32Array(n + 1), ap = new Float32Array(n + 1); let acc = 0;
+    for (let m = 0; m <= n; m++) { if (m > 0) acc += alpha <= 0 ? (m === 1 ? 1 : 0) : alpha / (alpha + m - 1); ex[m] = acc; ap[m] = P.approxTables(alpha, m); }
+    let top = 1; for (const r of runs) top = Math.max(top, r.tablesAt[n]); top = Math.max(top, ex[n]) * 1.08;
+    chart(c3, 720, 420, [...runs.map((r) => ({ y: r.tablesAt, col: BLUE, w: 1.5, alpha: 0.4 })), { y: ex, col: RED, w: 3 }, { y: ap, col: pal.ink, w: 2, dash: true }], { xl: 'customers seated', yl: 'number of tables', x1: n, y0: 0, y1: top, title: 'Tables grow like α ln n', legend: [[BLUE, 'one run each'], [RED, 'exact expectation'], [pal.ink, 'α ln(1 + n/α)']] }, pal);
+    const sizes = [...runs[0].sizes].sort((a, b) => b - a).slice(0, 40), mx = Math.max(...sizes), bars = sizes.map((v) => v / mx);
+    chart(c4, 720, 420, [], { xl: 'tables, largest first (first run)', yl: 'share of the biggest table', x1: bars.length, y0: 0, y1: 1.05, bars, barCol: RED, title: 'Rich get richer: a few tables hold most customers' }, pal);
+  }
+  function crpRun(newSeed = false) {
+    const a = Number(inp('.pu-a').value), n = Number(inp('.pu-cn').value), k = Number(inp('.pu-cruns').value), err = q('.pu-cerr') as HTMLElement;
+    if (!Number.isFinite(a) || a < 0 || a > 100) { err.textContent = 'α: a number from 0 to 100.'; err.hidden = false; return; }
+    if (!Number.isInteger(n) || n < 1 || n > 5000) { err.textContent = 'Customers: a whole number from 1 to 5000.'; err.hidden = false; return; }
+    if (!Number.isInteger(k) || k < 1 || k > 300) { err.textContent = 'Runs: a whole number from 1 to 300.'; err.hidden = false; return; }
+    err.hidden = true; if (newSeed) seed++; const rand = P.rng(seed * 104729 + 3), runs: P.CRP[] = []; for (let i = 0; i < k; i++) runs.push(P.runCRP(a, n, rand));
+    cr = { runs, alpha: a, n }; drawCrp(q('.pu-c3'), q('.pu-c4'), pagePalette());
+    const r0 = runs[0], big = Math.max(...r0.sizes), mean = runs.reduce((p, r) => p + r.sizes.length, 0) / k;
+    q('.pu-cfacts').innerHTML = [
+      ['Tables in the first run', fmt(r0.sizes.length)], [`Average over ${k} runs`, sig(mean, 4)], ['Exact expectation', sig(P.expectedTables(a, n), 5)], ['Approximation α ln(1 + n/α)', a > 0 ? sig(P.approxTables(a, n), 5) : '1'],
+      ['Largest table in the first run', `${fmt(big)} customers (${(100 * big / n).toFixed(1)}%)`], ['Tables with one customer', fmt(r0.sizes.filter((s) => s === 1).length)],
+    ].map(([x, y]) => `<div><dt>${x}</dt><dd>${y}</dd></div>`).join('');
+    q('.pu-cmsg').textContent = a === 0 ? 'With α = 0 nobody ever starts a new table, so everybody sits at the first one: one table, whatever n is.' : a < 1 ? 'A small α means newcomers rarely start tables: a few huge tables take almost everyone.' : 'Popular tables attract more customers (preferential attachment), yet new tables keep appearing, slowly: about α ln n of them. It is the Pólya urn with infinitely many colours.';
+  }
+  q('.pu-cgo').addEventListener('click', () => crpRun(true));
+  ['.pu-a', '.pu-cn', '.pu-cruns'].forEach((s) => inp(s).addEventListener('change', () => crpRun(false)));
+  q('.pu-cpng').addEventListener('click', () => { if (!cr) return; png((c) => drawCrp(c, document.createElement('canvas'), LIGHT), 'Chinese restaurant process: tables', 'crp-tables.png'); png((c) => drawCrp(document.createElement('canvas'), c, LIGHT), 'Chinese restaurant process: table sizes', 'crp-sizes.png'); });
+
+  // ---------- modes and examples ----------
+  let mode: 'urn' | 'crp' = 'urn';
+  function setMode(m: 'urn' | 'crp') {
+    mode = m; (q('.pu-urn') as HTMLElement).hidden = m !== 'urn'; (q('.pu-crp') as HTMLElement).hidden = m !== 'crp';
+    q('.pu-m-urn').setAttribute('aria-pressed', String(m === 'urn')); q('.pu-m-crp').setAttribute('aria-pressed', String(m === 'crp')); if (m === 'urn') run(false); else crpRun(false);
+  }
+  q('.pu-m-urn').addEventListener('click', () => setMode('urn')); q('.pu-m-crp').addEventListener('click', () => setMode('crp'));
+  const U = (r: number, b: number, s: number, t: number, n = 500, runs = 1000) => () => { inp('.pu-r').value = String(r); inp('.pu-b').value = String(b); inp('.pu-s').value = String(s); inp('.pu-t').value = String(t); inp('.pu-n').value = String(n); inp('.pu-runs').value = String(runs); mode = 'urn'; setMode('urn'); };
+  const Cr = (a: number, n = 500, runs = 30) => () => { inp('.pu-a').value = String(a); inp('.pu-cn').value = String(n); inp('.pu-cruns').value = String(runs); setMode('crp'); };
+  const EX: { name: string; note: string; go: () => void }[] = [
+    { name: 'One red, one blue: every limit equally likely', note: 'Beta(1, 1) is flat: after 500 draws the fraction of red is equally likely to be anywhere between 0 and 1.', go: U(1, 1, 1, 0) },
+    { name: 'Two red, three blue', note: 'Beta(2, 3): the limit is most likely a little below 1/2, but the early draws decide a lot.', go: U(2, 3, 1, 0) },
+    { name: 'Ten of each: a narrower limit', note: 'More balls at the start means each new ball counts for less, so the limits bunch around 1/2: Beta(10, 10).', go: U(10, 10, 1, 0) },
+    { name: 'Add 5 balls at a time: one colour takes over', note: 'Reinforcing harder makes Beta(0.2, 0.2): the limits pile up near 0 and 1 (lock-in).', go: U(1, 1, 5, 0) },
+    { name: 'Strong start: 20 red to 1 blue', note: 'Beta(20, 1): nearly all runs stay high, but a few drift away if the blue ball gets lucky early.', go: U(20, 1, 1, 0) },
+    { name: 'Compare with the same start, more draws', note: '3000 draws: the picture of the limits hardly changes after the first few hundred draws.', go: U(2, 2, 1, 0, 3000, 600) },
+    { name: 'Friedman urn: add 2 same and 1 other', note: 'Add two of the colour drawn and one of the other: the fraction heads for 1/2 in every run.', go: U(3, 1, 2, 1, 1000, 800) },
+    { name: 'Broken: add only the other colour', note: 'Adding to the other colour (Ehrenfest-like) pulls every run to 1/2: there is no random limit and the order of draws matters.', go: U(9, 1, 0, 1, 1000, 800) },
+    { name: 'Broken: add nothing', note: 'Nothing is added, so the fraction never moves from its start: a degenerate urn.', go: U(3, 1, 0, 0, 200, 300) },
+    { name: 'Restaurant, α = 1: about ln n tables', note: 'With α = 1 the expected number of tables after n customers is the harmonic number, about ln n + 0.58.', go: Cr(1) },
+    { name: 'Restaurant, α = 10: many tables', note: 'A bigger α starts tables more often: about 10 ln(1 + n/10).', go: Cr(10) },
+    { name: 'Restaurant, α = 0.1: a few huge tables', note: 'Small α: newcomers almost always join a crowd.', go: Cr(0.1) },
+    { name: 'Broken: α = 0 gives one table', note: 'With α = 0 the first customer opens a table and nobody ever starts another.', go: Cr(0) },
+  ];
+  const sel = q<HTMLSelectElement>('.pu-ex'); EX.forEach((e, i) => sel.add(new Option(e.name, String(i))));
+  sel.addEventListener('change', () => { const e = EX[+sel.value]; q('.pu-exnote').textContent = e.note; e.go(); });
+  new MutationObserver(() => { if (mode === 'urn') { if (many) drawUrn(q('.pu-c1'), q('.pu-c2'), pagePalette()); } else drawCrp(q('.pu-c3'), q('.pu-c4'), pagePalette()); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  q('.pu-exnote').textContent = EX[0].note; EX[0].go();
+  (window as any).__pu = { get many() { return many; }, get cr() { return cr; } };
+</script>

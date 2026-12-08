@@ -3175,3 +3175,75 @@ return {
   ],
 };
 })();
+
+// ---- cm-dominant-firms ----
+export const cm_dominant_firms = (() => {
+// LSAT RC passages (law, comparative): breaking up dominant firms. Original, written for fibub.
+const it = rc('p3104');
+return {
+  group: 'p3104',
+  passage: { title: 'Passages: should the law break up dominant firms?', passage: `<p><b>Passage A</b></p>
+<p>The law that governs competition should be concerned with power, not only with prices. When a single firm controls most of a market, the harm it does is not confined to what customers pay today. It can choose which rivals survive by buying them, copying them or refusing them access to the channels it controls. It can set the terms on which smaller businesses reach their customers, and a business that depends on the dominant firm for sales will think twice before complaining. Such a firm can even accumulate the political influence that comes with size, and use it to shape the rules that govern it. The history of several industries suggests that firms which enjoyed large profits from dominance rarely gave them up until a court or a rival forced them to. A low price may hide all of this, because a firm that has no serious rival can afford to charge little for years while its rivals disappear. Courts that ask only whether prices have risen will therefore approve the very conduct that later removes the choice that makes low prices possible. Where a firm has grown so large that it can decide the fate of its rivals, the law should be willing to divide it, as an ordinary precaution and not only as a last resort.</p>
+<p><b>Passage B</b></p>
+<p>The law of competition protects customers, not competitors, and it should measure what customers actually receive. A large firm is often large because it serves people well: it can spread the cost of a factory or a computer network over millions of buyers and pass the saving on in lower prices and better service. To divide such a firm because of its size is to punish success and to destroy efficiencies that may be hard to rebuild. The fear that a low price will later give way to a high one is a fear about the future, and the law should not act on guesses when the evidence of present benefit is plain. If a firm does harm by conduct, such as tying a sale of one product to another, or paying rivals not to compete, the law can forbid the conduct and fine the firm. Dividing a firm also carries costs of its own: years of litigation, the splitting of research teams and the loss of products that worked best when offered together. Such remedies remove the harm without costing customers the gains of scale. The power to divide a company should be kept for the rare case where no lesser remedy can restore competition.</p>` },
+  items: [
+    it('lsat-rcc-29001', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage A?',
+      ['The law should be ready to divide firms that have grown large enough to decide the fate of their rivals, even when prices are low.', 'Low prices are always a sign of harm to customers.', 'Large firms never provide good service.', 'The law should forbid all mergers.', 'Courts should never consider the price customers pay.'],
+      '<p>Passage A closes by saying that where a firm can decide its rivals’ fate, the law should be willing to divide it. {A}. It does not say low prices are always harmful, only that they may hide harm, and it does not deny that prices matter.</p>'),
+    it('lsat-rcc-29002', 2, 'detail', 'According to Passage B, a large firm may be able to offer lower prices because it',
+      ['can spread the cost of a factory or computer network over many buyers', 'is exempt from competition law', 'pays its rivals not to compete', 'is able to charge high prices later', 'ties the sale of one product to another'],
+      '<p>Passage B says a large firm can “spread the cost of a factory or a computer network over millions of buyers”. {A}. Paying rivals and tying sales are examples of harmful conduct, not sources of efficiency.</p>'),
+    it('lsat-rcc-29003', 3, 'relationship', 'Which one of the following best describes the relationship between the two passages?',
+      ['Passage B answers the central worry of Passage A by proposing that conduct be forbidden instead of firms being divided.', 'Passage B gives an example of the principle stated in Passage A.', 'Passage B is a summary of Passage A.', 'Passage B argues for the same remedy as Passage A on different grounds.', 'The two passages discuss unrelated subjects.'],
+      '<p>Passage A fears the power of large firms and favours dividing them; Passage B proposes forbidding harmful conduct and keeping division for the rare case. {A}.</p>'),
+    it('lsat-rcc-29004', 3, 'inference', 'Both passages most strongly support which one of the following?',
+      ['Some conduct by large firms can harm competition.', 'Dividing large firms is always the best remedy.', 'Large firms are always more efficient than small ones.', 'Customers do not care about the price of the goods they buy.', 'Laws on competition are never needed.'],
+      '<p>Passage A describes buying, copying and refusing access to rivals; Passage B accepts that tying sales and paying rivals not to compete do harm and should be forbidden. {A}.</p>'),
+    it('lsat-rcc-29005', 4, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['a firm that charges low prices to customers today can still be harming competition', 'a firm can harm rivals by paying them not to compete', 'a firm’s size can lower its costs', 'customers benefit from lower prices', 'tying the sale of one product to another can do harm'],
+      '<p>Passage A says a low price may hide harm to rivals and later choice; Passage B treats present benefit as plain evidence and calls the worry a guess about the future. {A}. Both agree that conduct such as paying rivals can be harmful, and Passage A does not deny that size may lower costs.</p>'),
+    it('lsat-rcc-29006', 4, 'function', 'The author of Passage A mentions that dependent businesses “will think twice before complaining” primarily in order to',
+      ['give an example of how the power of a dominant firm can harm others without raising prices', 'show that small businesses are unwilling to compete', 'argue that complaints to courts are useless', 'prove that low prices are harmful', 'explain how firms save costs'],
+      '<p>The example illustrates the claim that harm from dominance is not confined to prices: a dependent business keeps quiet, which weakens competition without any price rising. {A}.</p>'),
+    it('lsat-rcc-29007', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the argument of Passage A?',
+      ['In several markets where one firm bought most of its young rivals, prices stayed low for years, but once few rivals were left, prices and fees rose sharply.', 'In several markets, the largest firm has the lowest costs.', 'Firms that tie one product to another are sometimes fined.', 'Customers say they like low prices.', 'Some large firms operate computer networks.'],
+      '<p>Passage A claims that low prices can coexist with a firm’s removing its rivals and that the harm shows later. Evidence of exactly that pattern supports it. {A}. Low costs and the fining of firms support Passage B or are irrelevant.</p>')
+  ],
+};
+})();
+
+// ---- cm-wolf-reintroduction ----
+export const cm_wolf_reintroduction = (() => {
+// LSAT RC passages (natural science, comparative): the effects of reintroducing wolves. Original, written for fibub.
+const it = rc('p3105');
+return {
+  group: 'p3105',
+  passage: { title: 'Passages: what did the wolves change?', passage: `<p><b>Passage A</b></p>
+<p>When wolves were returned to a large mountain park after seventy years of absence, the changes that followed were so striking that they have become a standard example of how predators shape a landscape. Before the return, the park’s elk grazed freely along the streams, eating young willows as fast as they sprouted. With wolves present, the elk spent less time in open valleys, where they could be caught, and more time in the cover of the trees. Within a decade, willows along some streams had grown taller than a person. Their roots steadied the banks, shade cooled the water for fish, and birds that nest in willow thickets returned. Beavers, which depend on willow for food and for dams, followed, and their ponds created new homes for frogs and ducks. A single change at the top of the food chain had, it appears, passed down through every level below it. Researchers who followed the park for years reported that the changes were strongest along streams where the elk had the least cover to retreat to, and visitors who walk those streams today see a landscape quite unlike the one in old photographs.</p>
+<p><b>Passage B</b></p>
+<p>The tale of the wolf’s return is a good one, and parts of it are almost certainly true, but it has been told so often that its limits have been forgotten. Elk numbers began to fall before the wolves had grown into a large pack, partly because hunters outside the park took many animals that wintered there, and partly because cougars and bears killed calves. A run of wetter years also helped willows on some streams, whatever the elk did. The popular account also rests on a handful of well-studied valleys, which may not represent the park as a whole, and some early reports of recovery came from sites chosen because willows were already growing there. Where careful measurements have been made, willows have recovered well at some sites and hardly at all at others, and the sites that recovered are not always those where elk fear of wolves should be strongest. This does not show that wolves did nothing. It shows that the size of their effect is unknown, and that a clear answer would need comparisons with similar parks that have no wolves, which are hard to find. Until they are made, the story should be treated as a hypothesis, however pleasing it is as a lesson in how nature fits together.</p>` },
+  items: [
+    it('lsat-rcc-29008', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage B?',
+      ['The effect of wolves on the park is still uncertain, and the popular story should be treated as a hypothesis until better comparisons are made.', 'Wolves had no effect on the park.', 'Hunters outside the park caused all the changes observed.', 'Elk should be hunted to restore the willows.', 'Beavers are the main cause of willow recovery.'],
+      '<p>Passage B ends by saying the story “should be treated as a hypothesis” and that the size of the wolves’ effect is unknown. {A}. It explicitly says that the evidence “does not show that wolves did nothing”.</p>', 'Reading doubt about the size of an effect as denial that any effect exists.'),
+    it('lsat-rcc-29009', 2, 'detail', 'According to Passage A, with wolves present the elk',
+      ['spent less time in open valleys and more time in the cover of trees', 'increased in numbers along the streams', 'stopped eating willows entirely', 'left the park', 'began to eat fish'],
+      '<p>Passage A says they “spent less time in the open valleys ... and more time in the cover of the trees”. {A}. Passage A does not say they stopped grazing altogether.</p>'),
+    it('lsat-rcc-29010', 3, 'relationship', 'Which one of the following best describes the relationship between the two passages?',
+      ['Passage B qualifies the explanation offered in Passage A by pointing to other factors and gaps in the evidence.', 'Passage B gives a historical account of events that Passage A predicts.', 'Passage B disproves every claim made in Passage A.', 'Passage B repeats Passage A in different words.', 'Passage B concerns a different park and a different predator.'],
+      '<p>Passage B accepts that parts of the story are “almost certainly true” but points to hunting, other predators, wetter years and uneven recovery. {A}. It does not disprove Passage A.</p>'),
+    it('lsat-rcc-29011', 3, 'inference', 'Passage B suggests that a recovery of willows at a site where elk had little reason to fear wolves would',
+      ['be hard to explain by the wolf hypothesis alone', 'prove that wolves did nothing', 'show that cougars were absent', 'confirm the account in Passage A', 'show that beavers were already present'],
+      '<p>Passage B notes that recovered sites “are not always those where elk fear of wolves should be strongest”, which suggests something else was at work. {A}. It does not prove wolves did nothing, since B says it shows only that the size of the effect is unknown.</p>'),
+    it('lsat-rcc-29012', 4, 'agreement', 'Both passages most strongly support which one of the following?',
+      ['Willows have recovered along at least some of the park’s streams.', 'Beavers were the cause of the elk’s decline.', 'Wolves are the only factor that changes how many elk survive.', 'Willows recovered at every stream in the park.', 'The park had never had wolves before.'],
+      '<p>Passage A describes willows growing taller than a person along some streams, and Passage B says willows “have recovered well at some sites”. {A}. Passage B says recovery was uneven, so recovery at every stream fails, and A says wolves had been absent for seventy years, not that the park never had them.</p>'),
+    it('lsat-rcc-29013', 4, 'function', 'The author of Passage B mentions cougars and bears primarily in order to',
+      ['point to another cause that may have reduced elk numbers before the wolves had much effect', 'show that wolves are not predators', 'argue that cougars should be removed from the park', 'explain why beavers returned', 'suggest that the park has too many fish'],
+      '<p>Cougars and bears killing calves is offered as an alternative reason for the fall in elk numbers. {A}.</p>'),
+    it('lsat-rcc-29014', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the case made in Passage A against the doubts raised in Passage B?',
+      ['In a similar park without wolves, over the same years and with the same weather, willows along the streams stayed small and elk remained in the valleys.', 'In the park with wolves, the weather in later years was wetter than before.', 'Hunters outside the park take fewer elk than they used to.', 'Bears eat berries in the autumn.', 'Willows grow quickly when watered.'],
+      '<p>Passage B says a clear answer needs comparison with similar parks without wolves. A comparison showing that willows did not recover there, with the same weather, would support the claim that wolves made the difference. {A}. The wet years alone favour Passage B’s doubts, and the other facts do not bear on the dispute.</p>')
+  ],
+};
+})();

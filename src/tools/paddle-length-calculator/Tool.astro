@@ -1,0 +1,96 @@
+---
+// #T2014 Paddle length calculator
+---
+<div class="tool-ui plc">
+  <section class="panel">
+    <h2>About you and your boat</h2>
+    <div class="plc-grid">
+      <label>Units <select data-k="unit"><option value="imperial">feet, inches</option><option value="metric">cm</option></select></label>
+      <label>What are you paddling? <select data-k="craft"><option value="kayak">Kayak</option><option value="sup">Stand-up paddleboard (SUP)</option></select></label>
+      <label>Your height <input data-k="height" inputmode="decimal" value="5'10" /></label>
+      <label class="plc-kayak">Boat width (widest point) <input data-k="width" inputmode="decimal" value="24" /></label>
+      <label class="plc-kayak">Paddling style <select data-k="angle"><option value="low">Low angle: relaxed, paddle shallow</option><option value="high">High angle: sporty, paddle steep</option></select></label>
+      <label class="plc-sup">Board use <select data-k="style"></select></label>
+    </div>
+    <p class="plc-help plc-hint"></p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="plc-say"></p>
+    <p class="plc-big"></p>
+    <ul class="plc-notes"></ul>
+    <p class="plc-actions"><button type="button" class="btn plc-copy">Copy result</button></p>
+  </section>
+  <section class="panel plc-kayak">
+    <h2>The chart behind it (low angle, cm)</h2>
+    <div class="plc-scroll"><table class="plc-tab"><thead></thead><tbody></tbody></table></div>
+    <label class="plc-cutl">High angle is shorter by (cm) <input data-k="cut" inputmode="decimal" value="10" /></label>
+    <p class="plc-help">Low-angle chart from Werner Paddles, as printed by REI Expert Advice (checked 2026-12-08). The high-angle cut is a rule of thumb you can change.</p>
+  </section>
+  <p class="plc-help">A rule of thumb, not a fitting. Paddle makers' own charts differ by 5 to 10 cm, and blade shape and your reach matter too. Check the maker's chart and try the paddle if you can. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .plc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .plc .panel { padding: 16px; }
+  .plc h2 { font-size: 17px; margin: 0 0 10px; }
+  .plc-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
+  .plc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .plc input, .plc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .plc-big { font-size: 28px; font-weight: 700; margin: 0 0 6px; color: var(--accent); }
+  .plc-say { margin: 0 0 8px; } .plc-say:empty, .plc-notes:empty { display: none; }
+  .plc-notes { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+  .plc-scroll { overflow-x: auto; }
+  .plc table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .plc th, .plc td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .plc td.on { font-weight: 700; color: var(--accent); }
+  .plc-cutl { margin-top: 12px; max-width: 240px; }
+  .plc-help { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .plc-actions { margin: 12px 0 0; }
+  .plc [hidden] { display: none; }
+</style>
+
+<script>
+  import { parseHeightCm, parseWidthCm, cmToIn, kayakPaddle, supPaddle, SUP_ALLOW, LOW_ANGLE_CM, HEIGHT_LABELS, WIDTH_LABELS } from '../../lib/everyday/paddle-length-calculator';
+  import type { Unit, Angle, SupStyle } from '../../lib/everyday/paddle-length-calculator';
+  const root = document.querySelector<HTMLElement>('.plc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  f('style').innerHTML = (Object.keys(SUP_ALLOW) as SupStyle[]).map((k) => `<option value="${k}">${SUP_ALLOW[k].name}</option>`).join('');
+  f('style').value = 'allround';
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+  let text = '';
+  function run() {
+    const unit = f('unit').value as Unit, sup = f('craft').value === 'sup';
+    root.querySelectorAll<HTMLElement>('.plc-kayak').forEach((e) => (e.hidden = sup));
+    root.querySelectorAll<HTMLElement>('.plc-sup').forEach((e) => (e.hidden = !sup));
+    q('.plc-hint').textContent = unit === 'imperial' ? "Type height like 5'10 or 70 (inches). Boat width in inches." : 'Height and boat width in cm.';
+    const h = parseHeightCm(f('height').value, unit);
+    const big = q('.plc-big'), say = q('.plc-say'), notes = q('.plc-notes');
+    notes.innerHTML = ''; big.textContent = ''; say.textContent = ''; text = '';
+    if (sup) {
+      const r = supPaddle(h, f('style').value as SupStyle);
+      if (!r.ok) { say.textContent = r.message; return; }
+      big.textContent = `About ${r.bestCm} cm (${r.bestIn} in)`;
+      notes.innerHTML = `<li>Range for this use: ${r.minCm} to ${r.maxCm} cm (${r.minIn} to ${r.maxIn} in), which is your height plus ${SUP_ALLOW[f('style').value as SupStyle].cm[0]} to ${SUP_ALLOW[f('style').value as SupStyle].cm[1]} cm.</li><li>Shorter suits quick, choppy paddling and surf; longer suits steady, easy strokes. Adjustable paddles let you test.</li>`;
+      text = `SUP paddle (${SUP_ALLOW[f('style').value as SupStyle].name}): about ${r.bestCm} cm / ${r.bestIn} in (range ${r.minCm} to ${r.maxCm} cm); height ${r1(h)} cm`;
+    } else {
+      const w = parseWidthCm(f('width').value, unit);
+      const cut = parseFloat(f('cut').value.replace(',', '.'));
+      const r = kayakPaddle(h, w, f('angle').value as Angle, Number.isFinite(cut) ? cut : 10);
+      q('.plc-tab thead').innerHTML = `<tr><th>Your height</th>${WIDTH_LABELS.map((x) => `<th>${x}</th>`).join('')}</tr>`;
+      q('.plc-tab tbody').innerHTML = LOW_ANGLE_CM.map((row, i) => `<tr><td>${HEIGHT_LABELS[i]}</td>${row.map((v, j) => `<td class="${r.ok && r.hRow === i && r.wCol === j ? 'on' : ''}">${v}</td>`).join('')}</tr>`).join('');
+      if (!r.ok) { say.textContent = r.message; return; }
+      big.textContent = `${r.cm} cm (${r.inches} in)`;
+      notes.innerHTML = `<li>${f('angle').value === 'high' ? `High angle: the low-angle chart value, ${r.lowCm} cm, less ${r.lowCm - r.cm} cm.` : `Low angle value from the chart: ${r.lowCm} cm.`}</li>${r.nearEdge ? '<li>You are close to a chart line, so the next size up or down could suit you just as well.</li>' : ''}<li>Wide boats and tall paddlers need longer paddles; narrow boats and short paddlers shorter ones.</li>`;
+      text = `Kayak paddle (${f('angle').value} angle): ${r.cm} cm / ${r.inches} in; height ${r1(h)} cm (${r1(cmToIn(h))} in), boat ${r1(w)} ${unit === 'imperial' ? 'in' : 'cm'} wide`;
+    }
+  }
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  q('.plc-copy').addEventListener('click', async () => {
+    if (!text) return;
+    try { await navigator.clipboard.writeText(text); q('.plc-copy').textContent = 'Copied'; } catch { q('.plc-copy').textContent = 'Copy not allowed here'; }
+    setTimeout(() => (q('.plc-copy').textContent = 'Copy result'), 1800);
+  });
+  f('unit').addEventListener('change', () => { /* keep the typed numbers: the hint says which unit */ });
+  run();
+</script>

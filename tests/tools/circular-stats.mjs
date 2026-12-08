@@ -25,4 +25,16 @@ export default async ({ page, check, BASE }) => {
   await page.fill('.cs .cs-data', 'Time\nabc');
   await page.waitForTimeout(600);
   check((await page.textContent('.cs .cs-err')).length > 0 && !(await page.textContent('.cs')).includes('NaN'), 'circular-stats: unusable data gives a plain message');
+  // group-summary mode: direction, r, n per row, pooled by resultants (numpy: 25.43 deg, R-bar 0.5498, N 62, Rayleigh z 18.74)
+  await page.reload(); await page.waitForSelector('.cs .cs-big', { state: 'visible', timeout: 90000 });
+  await page.selectOption('.cs .cs-mode', 'summary'); await page.waitForTimeout(800);
+  check((await page.$eval('.cs .cs-data', (e) => e.value)).includes('Species'), 'circular-stats: group-summary mode loads a direction, r, n example');
+  const sb = await page.textContent('.cs .cs-big');
+  check(sb.includes('25.43') && sb.includes('0.55'), `circular-stats: summary rows pooled to 25.43 deg, R-bar 0.55 (${sb})`);
+  check((await page.textContent('.cs .cs-say')).includes('62 angles') && (await page.textContent('.cs .cs-tab tbody')).includes('18.74'), 'circular-stats: pooled N = 62 and Rayleigh z 18.74');
+  check(await page.$eval('.cs .cs-rosefig', (e) => e.hidden) && await page.$eval('.cs .cs-dots', (c) => c.width > 0), 'circular-stats: summary mode shows the rows plot instead of the rose');
+  check((await page.textContent('.cs')).includes('Linear variable column'), 'circular-stats: the linear variable column label');
+  await page.fill('.cs .cs-data', 'Species\tDirection\tr\tn\nA\t10\t1.7\t12\nB\t20\t0.5\t0');
+  await page.waitForTimeout(600);
+  check((await page.textContent('.cs .cs-err')).includes('No usable summary rows') && !(await page.textContent('.cs')).includes('NaN'), 'circular-stats: bad summary rows give a plain message');
 };

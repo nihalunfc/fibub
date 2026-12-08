@@ -1,0 +1,230 @@
+---
+// #T1961 Convex hull: five algorithms with step counts, expected hull size, onion layers, calipers and floating-point trouble.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax ch">
+  <div class="ax-card">
+    <label>Ready-made example <select class="ch-ex" aria-label="Ready-made example"></select></label>
+    <p class="ax-help ch-exnote"></p>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Points <select class="ch-kind" aria-label="Kind of points">
+        <option value="mine">My own (tap the picture)</option><option value="square">Random in a square</option><option value="disc">Random in a disc</option><option value="gauss">Random bell cloud (Gaussian)</option><option value="circle">Random on a circle</option><option value="line">Random on a line</option><option value="dupes">Few spots, many repeats</option></select></label>
+      <label>How many <input class="ch-n" type="text" value="200" inputmode="numeric" /></label>
+      <label>Algorithm <select class="ch-alg" aria-label="Algorithm"></select></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small ch-new">New random points</button><button type="button" class="btn secondary small ch-clear">Clear</button></div>
+    <p class="ax-err ch-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <canvas class="ch-cv" width="360" height="360" role="img" aria-label="Points and their convex hull"></canvas>
+    <p class="ax-help ch-tap">Tap the picture to add a point.</p>
+    <div class="ax-row" style="margin-top:6px">
+      <button type="button" class="btn secondary small ch-prev" aria-label="Previous step">&#9664;</button>
+      <button type="button" class="btn small ch-play">Play</button>
+      <button type="button" class="btn secondary small ch-next" aria-label="Next step">&#9654;</button>
+      <button type="button" class="btn secondary small ch-end">Show result</button>
+    </div>
+    <label style="display:block;margin-top:8px">Step <input class="ch-step" type="range" min="0" max="0" value="0" aria-label="Step" style="width:100%" /></label>
+    <p class="ch-note" aria-live="polite"></p>
+    <div class="ax-row" style="margin-top:6px">
+      <label class="ax-check"><input type="checkbox" class="ch-lay" /> Onion layers</label>
+      <label class="ax-check"><input type="checkbox" class="ch-dia" /> Diameter</label>
+      <label class="ax-check"><input type="checkbox" class="ch-rect" /> Smallest rectangle</label>
+    </div>
+    <dl class="ax-facts" style="margin-top:12px">
+      <div><dt>Distinct points</dt><dd class="ch-fn">0</dd></div><div><dt>Hull corners</dt><dd class="ch-fh">0</dd></div>
+      <div><dt>Hull area</dt><dd class="ch-fa">0</dd></div><div><dt>Hull perimeter</dt><dd class="ch-fp">0</dd></div>
+      <div><dt>Diameter</dt><dd class="ch-fd">0</dd></div><div><dt>Smallest rectangle</dt><dd class="ch-fr">0</dd></div>
+      <div><dt>Layers</dt><dd class="ch-fl">0</dd></div>
+    </dl>
+    <p class="ch-warn" aria-live="polite"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary ch-png">PNG</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>How much work does each one do?</h2>
+    <p class="ax-help">Each count is the number of orientation tests (is this a left turn?) on exactly these points. Compare with n log₂ n and n × h.</p>
+    <div class="ax-scroll"><table class="ch-cost"></table></div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small ch-scale">Grow n: 100, 400, 1600</button></div>
+    <div class="ax-scroll"><table class="ch-scaletbl"></table></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>How many corners does a random hull have?</h2>
+    <p class="ax-help ch-theory"></p>
+    <div class="ax-row"><button type="button" class="btn secondary small ch-sim">Simulate 40 random sets</button></div>
+    <p class="ch-simout" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>When floating-point numbers fool the test</h2>
+    <p class="ax-help">Take p near (0.5, 0.5), q = (12, 12) and r = (24, 24), which lie on a line. Move p over a grid of neighbouring numbers, one step of the smallest spacing (2<sup>−53</sup>) at a time, and ask which side of the line q to r the point is on. Exactly, p is left of the line when its row is above its column, right when below, and on the line along the diagonal. The ordinary formula gets many of them wrong.</p>
+    <div class="ax-row"><button type="button" class="btn secondary small ch-kett">Draw the test (128 × 128 points)</button></div>
+    <canvas class="ch-kcv" width="128" height="128" role="img" aria-label="Orientation test grid: grey where floating point agrees with exact arithmetic, red where it is wrong"></canvas>
+    <p class="ch-kout" aria-live="polite"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .ch-cv { display: block; width: 100%; max-width: 560px; aspect-ratio: 1; margin: 0 auto; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: manipulation; cursor: crosshair; }
+  .ch-kcv { display: block; width: 100%; max-width: 384px; aspect-ratio: 1; margin: 10px auto 0; height: auto; border: 1px solid var(--line); border-radius: 8px; image-rendering: pixelated; background: var(--bg); }
+  .ch-note, .ch-warn, .ch-simout, .ch-kout { margin: 8px 0 0; overflow-wrap: anywhere; }
+  .ch-warn:empty, .ch-simout:empty, .ch-kout:empty { display: none; }
+  .ch-cost td, .ch-cost th, .ch-scaletbl td, .ch-scaletbl th { white-space: nowrap; text-align: right; padding: 4px 8px; }
+  .ch-cost td:first-child, .ch-cost th:first-child, .ch-scaletbl td:first-child, .ch-scaletbl th:first-child { text-align: left; white-space: normal; }
+  .ch-cost tr.ch-sel td { font-weight: 700; }
+</style>
+
+<script>
+  import * as H from '../../lib/sci/convex-hull';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+
+  const root = document.querySelector('.ch') as HTMLElement;
+  const q = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as E;
+  const cv = q<HTMLCanvasElement>('.ch-cv'), kindSel = q<HTMLSelectElement>('.ch-kind'), nIn = q<HTMLInputElement>('.ch-n'), algSel = q<HTMLSelectElement>('.ch-alg'), stepIn = q<HTMLInputElement>('.ch-step');
+  const lay = q<HTMLInputElement>('.ch-lay'), dia = q<HTMLInputElement>('.ch-dia'), rct = q<HTMLInputElement>('.ch-rect');
+  const fmt = (n: number) => n.toLocaleString('en');
+  const num = (v: number) => (Number.isFinite(v) ? (Math.abs(v) >= 100 ? v.toFixed(1) : v.toPrecision(4)) : '-');
+  let pts: H.Pt[] = [], seed = 1, res: H.HullResult = { hull: [], tests: 0, frames: [] }, hull: H.Pt[] = [], layerList: H.Pt[][] = [], frame = 0, timer = 0, kett = false;
+  const R = 1.15;
+
+  Object.entries(H.ALGOS).forEach(([id, a]) => algSel.add(new Option(a.name, id)));
+  function readN() { const v = Math.round(Number(nIn.value)); const err = q('.ch-err'); if (!Number.isFinite(v) || v < 3) { err.textContent = 'Enter a whole number of points, at least 3.'; err.hidden = false; return 3; } err.hidden = true; if (v > 3000) { err.textContent = 'Up to 3,000 points here; using 3,000.'; err.hidden = false; return 3000; } return v; }
+  function newSet() { const k = kindSel.value as H.Dist | 'mine'; if (k === 'mine') { return; } seed = (seed * 7 + 13) % 99991; pts = H.randomPoints(k, readN(), seed); recompute(); }
+  function recompute() {
+    stopPlay();
+    const alg = H.ALGOS[algSel.value as H.AlgoId];
+    res = alg.run(pts, true); hull = res.hull || [];
+    const set = H.dedupe(pts);
+    layerList = lay.checked && set.length <= 3000 ? H.layers(pts) : [];
+    frame = res.frames.length ? res.frames.length - 1 : 0; stepIn.max = String(Math.max(0, res.frames.length - 1)); stepIn.value = String(frame);
+    q('.ch-tap').textContent = kindSel.value === 'mine' ? 'Tap the picture to add a point. Points can be placed anywhere, even on top of each other.' : 'Tap the picture to add a point of your own (this switches to "My own").';
+    facts(set.length); costTable(); theory(); draw();
+  }
+  function facts(nd: number) {
+    const h = hull.length, d = H.diameter(hull), r = H.minRect(hull);
+    q('.ch-fn').textContent = fmt(nd); q('.ch-fh').textContent = String(h);
+    q('.ch-fa').textContent = h >= 3 ? num(H.area(hull)) : '0 (no area)'; q('.ch-fp').textContent = h >= 3 ? num(H.perimeter(hull)) : h === 2 ? num(H.perimeter(hull)) + ' (there and back)' : '0';
+    q('.ch-fd').textContent = d ? num(d.d) : '-'; q('.ch-fr').textContent = r ? `${num(r.area)} (${num(r.w)} × ${num(r.h)})` : h >= 3 ? '-' : 'none (flat)';
+    q('.ch-fl').textContent = lay.checked ? String(layerList.length) : 'tick Onion layers';
+    const nv = H.naiveScan(pts), warn = q('.ch-warn');
+    if (pts.length >= 3 && h === 2) warn.textContent = 'All the points lie on one line, so the hull is just two end points and has no area.' + (nv.hull.length !== h ? ` A careless scan would report ${nv.hull.length} corners.` : '');
+    else if (pts.length >= 3 && nv.hull.length !== h) warn.textContent = `A careless scan (it only drops a point on a right turn, and does not remove repeats) reports ${nv.hull.length} corners here, but the true hull has ${h}. Points exactly on an edge, or repeated points, are what trip it.`;
+    else if (pts.length >= 3 && nd < pts.length) warn.textContent = `${fmt(pts.length - nd)} repeated points were merged first. Careful code removes repeats before it starts.`;
+    else warn.textContent = '';
+  }
+  function costTable() {
+    const n = H.dedupe(pts).length, h = hull.length, t = q('.ch-cost');
+    const rows = Object.entries(H.ALGOS).map(([id, a]) => { const r = id === algSel.value ? res : a.run(pts, false); return `<tr class="${id === algSel.value ? 'ch-sel' : ''}"><td>${a.name}</td><td>${fmt(r.tests)}</td><td>${a.cost}</td></tr>`; });
+    const nl = n > 1 ? n * Math.log2(n) : 0;
+    t.innerHTML = `<tr><th>Algorithm</th><th>Tests</th><th>Grows like</th></tr>${rows.join('')}<tr><td>n log₂ n</td><td>${fmt(Math.round(nl))}</td><td>reference</td></tr><tr><td>n × h</td><td>${fmt(n * h)}</td><td>reference</td></tr>`;
+  }
+  function theory() {
+    const k = kindSel.value as H.Dist | 'mine', n = Math.max(3, H.dedupe(pts).length), el = q('.ch-theory');
+    const e = k === 'mine' ? null : H.expectedHull(k, n);
+    el.textContent = k === 'square' ? `For random points in a square the expected number of corners grows only like (8/3) ln n (Rényi and Sulanke, 1963): for n = ${fmt(n)} that leading term is ${e!.toFixed(1)}. Doubling the points adds about 1.8 corners.`
+      : k === 'disc' ? `For random points in a disc it grows like c n^(1/3) with c = (2π)^(2/3) ≈ 3.4 (Rényi and Sulanke): for n = ${fmt(n)} about ${e!.toFixed(1)}. A smooth outline keeps far more corners than a square.`
+      : k === 'gauss' ? `For a bell-shaped (Gaussian) cloud it grows like 2√(2π ln n): for n = ${fmt(n)} the leading term is ${e!.toFixed(1)}. It converges slowly, so small n sit a little below it.`
+      : k === 'circle' ? 'Every point on a circle is a corner, so h = n: the worst case for gift wrapping.'
+      : 'Pick random points in a square, disc, Gaussian cloud or on a circle to compare with theory.';
+  }
+  // ---------- drawing ----------
+  function render(ctx: CanvasRenderingContext2D, S: number, pal: Palette, showFrame = true) {
+    const X = (p: H.Pt) => ((p[0] + R) / (2 * R)) * S, Y = (p: H.Pt) => (1 - (p[1] + R) / (2 * R)) * S, k = S / 360;
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, S, S);
+    const poly = (c: H.Pt[], close = true) => { ctx.beginPath(); c.forEach((p, i) => (i ? ctx.lineTo(X(p), Y(p)) : ctx.moveTo(X(p), Y(p)))); if (close) ctx.closePath(); };
+    const F = res.frames[frame];
+    if (lay.checked) { ctx.strokeStyle = pal.muted; ctx.lineWidth = 1 * k; layerList.forEach((l, i) => { if (i === 0) return; poly(l); ctx.stroke(); }); }
+    if (F?.polys && showFrame) { ctx.strokeStyle = pal.muted; ctx.lineWidth = 1 * k; ctx.setLineDash([3 * k, 3 * k]); F.polys.forEach((g) => { if (g.length > 1) { poly(g); ctx.stroke(); } }); ctx.setLineDash([]); }
+    const final = !F || frame === res.frames.length - 1;
+    if (final && hull.length >= 3) { poly(hull); ctx.fillStyle = pal.accent + '22'; ctx.fill(); ctx.strokeStyle = pal.accent; ctx.lineWidth = 2.2 * k; ctx.stroke(); }
+    else if (final && hull.length === 2) { poly(hull, false); ctx.strokeStyle = pal.accent; ctx.lineWidth = 2.2 * k; ctx.stroke(); }
+    else if (F && showFrame) { ctx.strokeStyle = pal.accent; ctx.lineWidth = 2.2 * k; F.edges.forEach(([a, b]) => { ctx.beginPath(); ctx.moveTo(X(a), Y(a)); ctx.lineTo(X(b), Y(b)); ctx.stroke(); }); if (F.hi) { ctx.strokeStyle = pal.accent2; ctx.setLineDash([5 * k, 4 * k]); ctx.beginPath(); ctx.moveTo(X(F.hi[0]), Y(F.hi[0])); ctx.lineTo(X(F.hi[1]), Y(F.hi[1])); ctx.stroke(); ctx.setLineDash([]); } }
+    if (rct.checked) { const r = H.minRect(hull); if (r) { poly(r.corners); ctx.strokeStyle = pal.good; ctx.lineWidth = 2 * k; ctx.stroke(); } }
+    if (dia.checked) { const d = H.diameter(hull); if (d) { ctx.beginPath(); ctx.moveTo(X(d.a), Y(d.a)); ctx.lineTo(X(d.b), Y(d.b)); ctx.strokeStyle = pal.bad; ctx.lineWidth = 2 * k; ctx.stroke(); } }
+    const rad = (pts.length > 600 ? 1.4 : pts.length > 150 ? 2 : 3) * k; ctx.fillStyle = pal.ink;
+    for (const p of pts) { ctx.beginPath(); ctx.arc(X(p), Y(p), rad, 0, 7); ctx.fill(); }
+    if (final) { ctx.fillStyle = pal.accent; for (const p of hull) { ctx.beginPath(); ctx.arc(X(p), Y(p), rad + 1.5 * k, 0, 7); ctx.fill(); } }
+    if (F?.mark && showFrame && !final) { ctx.strokeStyle = pal.accent2; ctx.lineWidth = 2.4 * k; ctx.beginPath(); ctx.arc(X(F.mark), Y(F.mark), 7 * k, 0, 7); ctx.stroke(); }
+  }
+  function draw() {
+    render(cv.getContext('2d')!, 360, pagePalette());
+    const F = res.frames[frame], total = res.frames.length;
+    q('.ch-note').textContent = !total ? (pts.length > H.FRAME_LIMIT ? `Step-by-step is recorded for up to ${H.FRAME_LIMIT} points; this shows the finished hull.` : hull.length < 3 ? 'Fewer than three different points: nothing to wrap yet.' : '') : frame === total - 1 ? (F?.note ?? '') + ` (${fmt(res.tests)} tests in all.)` : `Step ${frame + 1} of ${total}: ${F.note}`;
+    stepIn.value = String(frame);
+  }
+  function stopPlay() { if (timer) clearInterval(timer); timer = 0; q('.ch-play').textContent = 'Play'; }
+  function play() { if (timer) { stopPlay(); return; } if (!res.frames.length) return; if (frame >= res.frames.length - 1) frame = 0; q('.ch-play').textContent = 'Pause'; const per = Math.max(1, Math.ceil(res.frames.length / 120)); timer = window.setInterval(() => { frame = Math.min(res.frames.length - 1, frame + per); draw(); if (frame >= res.frames.length - 1) stopPlay(); }, 120); draw(); }
+  // ---------- events ----------
+  q('.ch-play').addEventListener('click', play);
+  q('.ch-prev').addEventListener('click', () => { stopPlay(); frame = Math.max(0, frame - 1); draw(); });
+  q('.ch-next').addEventListener('click', () => { stopPlay(); frame = Math.min(Math.max(0, res.frames.length - 1), frame + 1); draw(); });
+  q('.ch-end').addEventListener('click', () => { stopPlay(); frame = Math.max(0, res.frames.length - 1); draw(); });
+  stepIn.addEventListener('input', () => { stopPlay(); frame = +stepIn.value; draw(); });
+  algSel.addEventListener('change', recompute);
+  kindSel.addEventListener('change', () => { if (kindSel.value === 'mine') { pts = []; recompute(); } else newSet(); });
+  nIn.addEventListener('change', () => { if (kindSel.value !== 'mine') newSet(); else readN(); });
+  q('.ch-new').addEventListener('click', () => { if (kindSel.value === 'mine') kindSel.value = 'square'; newSet(); });
+  q('.ch-clear').addEventListener('click', () => { kindSel.value = 'mine'; pts = []; recompute(); });
+  [lay, dia, rct].forEach((c) => c.addEventListener('change', () => { if (c === lay) recompute(); else { facts(H.dedupe(pts).length); draw(); } }));
+  cv.addEventListener('click', (e) => {
+    const b = cv.getBoundingClientRect(), x = ((e.clientX - b.left) / b.width) * 2 * R - R, y = R - ((e.clientY - b.top) / b.height) * 2 * R;
+    if (kindSel.value !== 'mine') { kindSel.value = 'mine'; }
+    if (pts.length >= 3000) return; pts = [...pts, [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000]]; recompute();
+  });
+  q('.ch-scale').addEventListener('click', () => {
+    const k = kindSel.value === 'mine' ? 'square' : (kindSel.value as H.Dist), t = q('.ch-scaletbl'), ns = [100, 400, 1600];
+    const rows = ns.map((n) => { const P = H.randomPoints(k, n, 5), r: Record<string, number> = {}; for (const [id, a] of Object.entries(H.ALGOS)) r[id] = a.run(P, false).tests; return `<tr><td>${fmt(n)}</td>${Object.keys(H.ALGOS).map((id) => `<td>${fmt(r[id])}</td>`).join('')}<td>${fmt(Math.round(n * Math.log2(n)))}</td></tr>`; });
+    t.innerHTML = `<tr><th>n (${k})</th>${Object.values(H.ALGOS).map((a) => `<th>${a.name.split(' (')[0]}</th>`).join('')}<th>n log₂ n</th></tr>${rows.join('')}`;
+  });
+  q('.ch-sim').addEventListener('click', () => {
+    const k = kindSel.value as H.Dist | 'mine', out = q('.ch-simout'); if (k === 'mine' || k === 'line' || k === 'dupes') { out.textContent = 'Choose square, disc, Gaussian or circle points first.'; return; }
+    const n = Math.max(3, readN()), m = H.meanHullSize(k, n, 40, 100), e = H.expectedHull(k, n);
+    out.textContent = `Average over 40 random sets of ${fmt(n)} points: ${m.toFixed(1)} corners. Leading-term formula: ${e!.toFixed(1)}.`;
+  });
+  q('.ch-kett').addEventListener('click', () => {
+    const g = H.kettnerGrid(128), c = q<HTMLCanvasElement>('.ch-kcv'), x = c.getContext('2d')!, img = x.createImageData(128, 128), pal = pagePalette();
+    const rgb = (h: string) => { const v = parseInt(h.slice(1, 7), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+    const hexOf = (s: string) => (s[0] === '#' ? (s.length === 4 ? '#' + [...s.slice(1)].map((d) => d + d).join('') : s) : '#808080');
+    const cols: Record<string, number[]> = { '-1': rgb('#9aa7b5'), '0': rgb('#000000'), '1': rgb('#dfe5ec'), bad: rgb(hexOf(pal.bad)) };
+    for (let y = 0; y < 128; y++) for (let xx = 0; xx < 128; xx++) { const i = y * 128 + xx, c1 = g.flt[i] !== g.ex[i] ? cols.bad : cols[String(g.ex[i])]; img.data.set([c1[0], c1[1], c1[2], 255], i * 4); }
+    x.putImageData(img, 0, 0); kett = true;
+    let zero = 0, flz = 0; for (let i = 0; i < g.flt.length; i++) { if (g.ex[i] === 0) zero++; if (g.flt[i] === 0) flz++; }
+    q('.ch-kout').textContent = `Floating point gets ${fmt(g.wrong)} of ${fmt(128 * 128)} points wrong (${((100 * g.wrong) / (128 * 128)).toFixed(0)}%), drawn in red. Exact arithmetic (big integers) finds ${fmt(zero)} points on the line; the ordinary formula says ${fmt(flz)}. A wrong sign can make a hull algorithm loop, skip a corner or return a shape that is not convex.`;
+  });
+  q('.ch-png').addEventListener('click', () => {
+    const c = document.createElement('canvas'); c.width = 900; c.height = 980; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, 900, 980);
+    const t = document.createElement('canvas'); t.width = t.height = 900; render(t.getContext('2d')!, 900, LIGHT, false); x.drawImage(t, 0, 80);
+    x.fillStyle = '#0a0a0a'; x.font = 'bold 26px system-ui, sans-serif'; x.fillText(`Convex hull: ${hull.length} corners from ${fmt(H.dedupe(pts).length)} points`, 16, 38);
+    x.fillStyle = '#5c5c5c'; x.font = '16px system-ui, sans-serif'; x.fillText(`${H.ALGOS[algSel.value as H.AlgoId].name}, ${fmt(res.tests)} orientation tests`, 16, 66); x.fillText('fibub.com', 790, 66);
+    c.toBlob((b) => { if (b) save(b, 'convex-hull.png', 'image/png'); });
+  });
+  // ---------- examples ----------
+  const set = (kind: string, n: number, alg: string, o: { lay?: boolean; dia?: boolean; rect?: boolean; pts?: H.Pt[]; kett?: boolean } = {}) => () => {
+    kindSel.value = kind; nIn.value = String(n); algSel.value = alg; lay.checked = !!o.lay; dia.checked = !!o.dia; rct.checked = !!o.rect;
+    if (o.pts) { pts = o.pts.map((p) => [...p] as H.Pt); recompute(); } else { seed = 3; newSet(); }
+    if (o.kett) q('.ch-kett').dispatchEvent(new Event('click'));
+  };
+  const trap: H.Pt[] = [[0, 0], [0.4, 0], [0.8, 0], [1.1, 0], [1.1, 1.1], [0, 1.1], [0, 0], [0.5, 0.5], [1.1, 0.55], [0.3, 1.1], [0, 0.4]].map(([a, b]) => [a - 0.55, b - 0.55] as H.Pt);
+  const EX: { name: string; note: string; go: () => void }[] = [
+    { name: '200 random points in a square: monotone chain', note: 'Only about a dozen of 200 points are corners. Play the steps: each new point can knock the last ones off the chain.', go: set('square', 200, 'monotone') },
+    { name: 'Gift wrapping on 60 points: n tests per corner', note: 'Jarvis march picks the next corner by testing all the others, so it costs n × h tests.', go: set('square', 60, 'jarvis') },
+    { name: 'Graham scan: sort by angle, then fix turns', note: 'Sorting by angle around the lowest point costs n log n; the scan itself is cheap.', go: set('disc', 80, 'graham') },
+    { name: 'Quickhull: farthest point, then split', note: 'Like quicksort: the farthest point from an edge must be a corner and splits the problem in two.', go: set('gauss', 150, 'quickhull') },
+    { name: 'Chan on 3,000 disc points', note: 'Hull small groups first, then wrap with a binary search per group. Look at the table: fewer tests than gift wrapping, though the sorting methods still win at this size. The n log h growth of Chan only pays off for huge n.', go: set('disc', 3000, 'chan') },
+    { name: 'Onion layers of a disc', note: 'Peel the hull off, then peel the next one: "convex layers". A point\'s layer number is its depth in the cloud.', go: set('disc', 300, 'monotone', { lay: true }) },
+    { name: 'Rotating calipers: diameter and smallest rectangle', note: 'The red line is the farthest pair; the green rectangle is the smallest-area box, which always has one side along a hull edge.', go: set('gauss', 60, 'monotone', { dia: true, rect: true }) },
+    { name: 'Worst case for gift wrapping: points on a circle', note: 'Every point is a corner, so h = n and Jarvis does about n² tests while the sorting methods do n log n.', go: set('circle', 200, 'jarvis') },
+    { name: 'Broken: every point on one line', note: 'The hull is a line segment with no area: code that expects a polygon can divide by zero or loop. Careful code returns the two end points.', go: set('line', 40, 'monotone', { rect: true }) },
+    { name: 'Broken: repeated points', note: 'Many copies of 6 spots. Without removing duplicates, a scan sees zero-length edges and turn tests of exactly zero.', go: set('dupes', 200, 'graham') },
+    { name: 'Broken: collinear points and a repeat trip a careless scan', note: 'A square with extra points on its edges and a repeated corner. The careless scan (drops only on right turns) counts extra corners; see the warning under the picture.', go: set('mine', 11, 'monotone', { pts: trap }) },
+    { name: 'Broken: near-collinear points in floating point', note: 'The orientation test can return the wrong sign when points are nearly in a line. Scroll to the last card: red cells are wrong answers.', go: set('square', 100, 'monotone', { kett: true }) },
+  ];
+  const sel = q<HTMLSelectElement>('.ch-ex'); EX.forEach((e, i) => sel.add(new Option(e.name, String(i))));
+  sel.addEventListener('change', () => { const e = EX[+sel.value]; q('.ch-exnote').textContent = e.note; e.go(); });
+  q('.ch-exnote').textContent = EX[0].note; EX[0].go();
+  new MutationObserver(() => draw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  void kett;
+  (window as any).__ch = { get hull() { return hull; }, get pts() { return pts; } };
+</script>

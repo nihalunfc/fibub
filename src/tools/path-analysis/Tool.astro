@@ -149,19 +149,21 @@ import DataFile from '../../components/DataFile.astro';
   function show(R: ReturnType<typeof P.analyse>, conf: number, reps: number, seed: number, dropped: number) {
     const F = R.fit, lvl = `${Math.round(conf * 100)} %`, sat = F.df === 0;
     const verdictGood = !sat && F.cfi >= 0.95 && F.rmsea <= 0.06 && F.srmr <= 0.08;
-    q('.pa-big').textContent = sat ? `Saturated model (df = 0): every path is included, so it fits perfectly by construction` : `χ²(${F.df}) = ${f3(F.chi2)}, p ${pv(F.p)}; CFI ${f3(F.cfi)}, RMSEA ${f3(F.rmsea)}, SRMR ${f3(F.srmr)}`;
-    const say = sat ? 'A saturated model cannot be tested. Read the paths below, or remove a path you think is zero and see whether the fit stays good.' : verdictGood ? 'The model fits the data well on the usual rule-of-thumb cut-offs (CFI ≥ 0.95, RMSEA ≤ 0.06, SRMR ≤ 0.08).' : F.p >= 0.05 ? 'The chi-square test does not reject the model, but check the other indices.' : 'The model does not reproduce the covariances well. A path you left out may matter: see the residual covariances at the bottom.';
+    q('.pa-big').textContent = sat ? `Saturated, no fit information (df = 0): every possible path is in, so the model matches the data exactly by construction` : `χ²(${F.df}) = ${f3(F.chi2)}, p ${pv(F.p)}; CFI ${f3(F.cfi)}, RMSEA ${f3(F.rmsea)}, SRMR ${f3(F.srmr)}`;
+    const say = sat ? 'The χ² of 0, CFI of 1 and RMSEA of 0 below are not a sign of a perfect model: they are what any saturated model gives, whatever the data. A saturated model cannot be tested. Read the paths below, or remove a path you think is zero and see whether the fit stays good.' : verdictGood ? 'The model fits the data well on the usual rule-of-thumb cut-offs (CFI ≥ 0.95, RMSEA ≤ 0.06, SRMR ≤ 0.08).' : F.p >= 0.05 ? 'The chi-square test does not reject the model, but check the other indices.' : 'The model does not reproduce the covariances well. A path you left out may matter: see the residual covariances at the bottom.';
     q('.pa-say').textContent = say + (dropped ? ` ${dropped} row${dropped === 1 ? '' : 's'} with a missing value left out.` : '') + ` N = ${F.N}.`;
     const fh = ['Index', 'Value', 'What it means'];
+    // a saturated model has nothing left to test: the fit values are fixed by construction, so say so and keep the raw numbers for anyone who wants them
+    const none = (raw: string, what: string) => (sat ? `Saturated, no fit information (the raw value, ${raw}, is the same for every saturated model). ${what}` : what);
     const fr: string[][] = [
-      ['Chi-square', sat ? '0' : f3(F.chi2), 'How far the model’s covariances are from the observed ones. Smaller is better.'],
+      ['Chi-square', sat ? '0' : f3(F.chi2), none('0', 'How far the model’s covariances are from the observed ones. Smaller is better.')],
       ['Degrees of freedom', String(F.df), 'Pieces of information in the data minus the numbers estimated. 0 means every possible path is in.'],
       ['p (chi-square)', sat ? '–' : pv(F.p), 'Above 0.05: the model is not rejected. Strict with large samples.'],
-      ['CFI', sat ? '–' : f3(F.cfi), 'Improvement over a model with no paths. 0.95 or more is good.'],
-      ['TLI', sat ? '–' : f3(F.tli), 'Like CFI, but punishes extra paths. 0.95 or more is good.'],
-      ['RMSEA (90 % CI)', sat ? '–' : `${f3(F.rmsea)} (${f3(F.rmseaLo)} to ${f3(F.rmseaHi)})`, 'Misfit per degree of freedom. 0.06 or less is good, above 0.10 is poor.'],
+      ['CFI', sat ? '–' : f3(F.cfi), none(f3(F.cfi), 'Improvement over a model with no paths. 0.95 or more is good.')],
+      ['TLI', sat ? '–' : f3(F.tli), none(f3(F.tli), 'Like CFI, but punishes extra paths. 0.95 or more is good.')],
+      ['RMSEA (90 % CI)', sat ? '–' : `${f3(F.rmsea)} (${f3(F.rmseaLo)} to ${f3(F.rmseaHi)})`, none(f3(F.rmsea), 'Misfit per degree of freedom. 0.06 or less is good, above 0.10 is poor.')],
       ['p (RMSEA ≤ 0.05)', sat ? '–' : pv(F.pClose), 'Test of close fit. Above 0.05 supports a close fit.'],
-      ['SRMR', sat ? '–' : f3(F.srmr), 'Average leftover correlation. 0.08 or less is good.'],
+      ['SRMR', sat ? '–' : f3(F.srmr), none(f3(F.srmr), 'Average leftover correlation. 0.08 or less is good.')],
     ];
     fillTable(q('.pa-fit'), fh, fr, (r, c) => { if (c !== 1 || sat) return ''; const g = [null, null, F.p >= 0.05, F.cfi >= 0.95, F.tli >= 0.95, F.rmsea <= 0.06, null, F.srmr <= 0.08][r]; return g === null ? '' : g ? 'ok' : 'no'; });
     q('.pa-fit').querySelectorAll('td:nth-child(3)').forEach((c) => c.classList.remove('r'));

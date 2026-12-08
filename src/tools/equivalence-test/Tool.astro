@@ -63,6 +63,8 @@ import DataFile from '../../components/DataFile.astro';
     <h3>The two one-sided tests</h3>
     <div class="ax-scroll"><table class="eq-tab"></table></div>
     <p class="ax-help eq-tabhelp"></p>
+    <h3>Smallest margin the data support</h3>
+    <p class="eq-smallest"></p>
     <h3>Details</h3>
     <dl class="ax-facts eq-facts"></dl>
     <p class="ax-help eq-ordinary"></p>
@@ -117,6 +119,7 @@ import DataFile from '../../components/DataFile.astro';
     shownDesign = design;
   }
 
+  let last: E.EqInput | null = null;
   function parse() {
     const design = sel('.eq-design').value as E.EqDesign, src = sel('.eq-src').value, kind = sel('.eq-kind').value as E.EqKind;
     const alpha = Number(sel('.eq-alpha').value), asym = inp('.eq-asym').checked;
@@ -127,12 +130,14 @@ import DataFile from '../../components/DataFile.astro';
     const base = { design, kind, alpha, lower, upper, boundsIn: sel('.eq-units').value as 'raw' | 'd', welch: sel('.eq-welch').value === '1', mu0: design === 'one' ? Number(inp('.eq-mu').value) : 0 };
     if (src === 'sum') {
       const v = (c: string) => Number(inp(c).value);
-      return E.equivalence({ ...base, summary: { n1: v('.eq-n1'), m1: v('.eq-m1'), s1: v('.eq-s1'), n2: v('.eq-n2'), m2: v('.eq-m2'), s2: v('.eq-s2') } });
+      last = { ...base, summary: { n1: v('.eq-n1'), m1: v('.eq-m1'), s1: v('.eq-s1'), n2: v('.eq-n2'), m2: v('.eq-m2'), s2: v('.eq-s2') } };
+      return E.equivalence(last);
     }
     const t = numericColumns(box.value);
     if (!t.rows) throw new Error('Paste your numbers (one column for one sample, two columns for two groups or pairs).');
     if (design !== 'one' && t.cols.length < 2) throw new Error('This design needs two columns of numbers.');
-    return E.equivalence({ ...base, x: t.cols[0], y: t.cols[1] });
+    last = { ...base, x: t.cols[0], y: t.cols[1] };
+    return E.equivalence(last);
   }
 
   const unitsNote = () => (sel('.eq-units').value === 'd' ? ' (Cohen\'s d bound × the SD used for d)' : '');
@@ -172,11 +177,14 @@ import DataFile from '../../components/DataFile.astro';
       ['Method', r.method], ['Sample size', n], [r.sourceLabel[0].toUpperCase() + r.sourceLabel.slice(1), g(r.estimate, 5)], ['Standard error', g(r.se, 4)], ['Degrees of freedom', g(r.df, 5)],
       [`${pct} confidence interval`, `${g(lo, 5)} to ${g(hi, 5)}`], ['Bounds used (data units)', bounds], ['Cohen\'s d of the difference', g(r.d, 3)], ['SD behind d', g(r.sdRef, 4)],
     ];
+    const sm = E.smallestMargin(last!), sgn = r.kind === 'noninf-lower' ? -1 : 1;
+    q('.eq-smallest').textContent = sm.text;
+    facts.push([r.kind === 'equivalence' ? 'Smallest margin, data units' : 'Smallest margin (this side), data units', `${r.kind === 'equivalence' ? '±' : ''}${g(sgn * sm.raw, 5)}`], [r.kind === 'equivalence' ? 'Smallest margin, Cohen\'s d' : 'Smallest margin (this side), Cohen\'s d', `${r.kind === 'equivalence' ? '±' : ''}${g(sgn * sm.d, 4)}`]);
     setFacts(q('.eq-facts'), facts);
     q('.eq-ordinary').textContent = `For comparison, the ordinary two-sided t test of “no difference” gives t = ${g(r.tTwo, 4)}, p = ${fp(r.pTwo)} (${Math.round((1 - r.alpha) * 100)} % interval ${g(r.ciTwoLo, 4)} to ${g(r.ciTwoHi, 4)}). A non-significant ordinary test is not evidence of equivalence; the equivalence test is the right tool for that claim.`;
-    csvRows = [['Test', 'Null hypothesis', 't', 'df', 'p'], ...rows, [], ['Estimate', r.estimate], ['SE', r.se], ['df', r.df], ['TOST p', r.p], [`CI level`, r.ciLevel], ['CI low', lo], ['CI high', hi], ['Lower bound', r.lowerRaw], ['Upper bound', r.upperRaw], ['Equivalent', r.equivalent ? 'yes' : 'no']];
+    csvRows = [['Test', 'Null hypothesis', 't', 'df', 'p'], ...rows, [], ['Estimate', r.estimate], ['SE', r.se], ['df', r.df], ['TOST p', r.p], [`CI level`, r.ciLevel], ['CI low', lo], ['CI high', hi], ['Lower bound', r.lowerRaw], ['Upper bound', r.upperRaw], ['Equivalent', r.equivalent ? 'yes' : 'no'], ['Smallest margin (data units)', sgn * sm.raw], ['Smallest margin (d)', sgn * sm.d]];
     copyText = [q('.eq-big').textContent, r.verdict, '', ...facts.map(([k, v]) => `${k}: ${v}`), '', q('.eq-tabhelp').textContent].join('\n');
-    report = [{ title: 'Result', text: [q('.eq-big').textContent!, r.verdict] }, { title: 'Plot', figure: fig }, { title: 'The two one-sided tests', table: { head, rows }, note: q('.eq-tabhelp').textContent! }, { title: 'Details', facts, note: q('.eq-ordinary').textContent! }];
+    report = [{ title: 'Result', text: [q('.eq-big').textContent!, r.verdict, sm.text] }, { title: 'Plot', figure: fig }, { title: 'The two one-sided tests', table: { head, rows }, note: q('.eq-tabhelp').textContent! }, { title: 'Details', facts, note: q('.eq-ordinary').textContent! }];
   }
 
   let tmr = 0;

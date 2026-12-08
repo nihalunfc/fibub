@@ -6,15 +6,19 @@ import DataFile from '../../components/DataFile.astro';
 <div class="ax cs">
   <div class="ax-card">
     <h2>1. Your angles</h2>
-    <label>One row per observation. Add a header row if you like. You can add a group column (to compare groups) and a number column (for the circular-linear correlation).
+    <label>One row per observation, or one row per group summary (see “Each row is”). Add a header row if you like. You can add a group column (to compare groups) and a linear variable column (for the circular-linear correlation).
       <textarea class="cs-data" rows="9" spellcheck="false" wrap="off"></textarea></label>
     <DataFile target=".cs-data" maxCols={10} maxRows={100000} />
     <div class="ax-grid" style="margin-top:12px">
       <label>The angles are <select class="cs-unit"></select></label>
-      <label>Angle column <select class="cs-ca"></select></label>
+      <label>Each row is <select class="cs-mode"><option value="angle">One angle</option><option value="summary">A group summary: direction, r, n</option></select></label>
+      <label><span class="cs-lca">Angle column</span> <select class="cs-ca"></select></label>
       <label>Group column <select class="cs-cg"></select></label>
-      <label>Number column <select class="cs-cl"></select></label>
+      <label class="cs-lin">Linear variable column <select class="cs-cl"></select></label>
+      <label class="cs-sum" hidden>r column (length of the mean vector, 0 to 1) <select class="cs-cr"></select></label>
+      <label class="cs-sum" hidden>n column (how many angles it summarises) <select class="cs-cn"></select></label>
     </div>
+    <p class="ax-help">“A group summary” is how papers print circular results: one row per group, animal or site with its mean direction, r and n. The rows are pooled the way the raw angles would be, by adding up their resultant vectors (n × r in the mean direction). The rose diagram is replaced by a plot of the rows. The linear variable (circular-linear correlation) needs one angle per row.</p>
     <p class="ax-help cs-unithelp"></p>
     <p class="ax-err cs-err" hidden></p>
   </div>
@@ -40,10 +44,10 @@ import DataFile from '../../components/DataFile.astro';
     <dl class="ax-facts cs-tests"></dl>
     <p class="ax-help cs-testnote"></p>
     <div class="cs-figs">
-      <figure><h3>Rose diagram</h3><canvas class="ax-fig cs-rose" role="img" aria-label="Rose diagram of the angles"></canvas><div class="ax-row"><button type="button" class="btn secondary small" data-fig="rose" data-f="png">PNG</button><button type="button" class="btn secondary small" data-fig="rose" data-f="svg">SVG</button></div></figure>
-      <figure><h3>Dot plot on a circle</h3><canvas class="ax-fig cs-dots" role="img" aria-label="Dot plot of the angles on a circle"></canvas><div class="ax-row"><button type="button" class="btn secondary small" data-fig="dots" data-f="png">PNG</button><button type="button" class="btn secondary small" data-fig="dots" data-f="svg">SVG</button></div></figure>
+      <figure class="cs-rosefig"><h3>Rose diagram</h3><canvas class="ax-fig cs-rose" role="img" aria-label="Rose diagram of the angles"></canvas><div class="ax-row"><button type="button" class="btn secondary small" data-fig="rose" data-f="png">PNG</button><button type="button" class="btn secondary small" data-fig="rose" data-f="svg">SVG</button></div></figure>
+      <figure><h3 class="cs-dotsh">Dot plot on a circle</h3><canvas class="ax-fig cs-dots" role="img" aria-label="Dot plot of the angles on a circle"></canvas><div class="ax-row"><button type="button" class="btn secondary small" data-fig="dots" data-f="png">PNG</button><button type="button" class="btn secondary small" data-fig="dots" data-f="svg">SVG</button></div></figure>
     </div>
-    <p class="ax-help">Rose petals have an area in proportion to the count. The line from the middle is the mean direction; its length is R̄, so a long line means tightly clustered. The arc on the rim is the confidence interval of the mean direction.</p>
+    <p class="ax-help cs-figtext"></p>
     <div class="ax-row" style="margin-top:10px">
       <button type="button" class="btn secondary small cs-copy">Copy result</button>
       <button type="button" class="btn secondary small cs-csv">Download CSV</button>
@@ -76,16 +80,19 @@ import DataFile from '../../components/DataFile.astro';
   const unitSel = q<HTMLSelectElement>('.cs-unit');
   for (const u of C.UNITS) { const o = document.createElement('option'); o.value = u.id; o.textContent = u.name; unitSel.append(o); }
   let sigKey = '';
-  type Grp = { name: string; a: number[]; y: number[]; d: C.Desc; ci: { half: number; lo: number; hi: number }; ray: { z: number; p: number } };
+  type Pt = { a: number; r: number; n: number };
+  type Grp = { name: string; a: number[]; y: number[]; pts: Pt[]; d: C.Desc; ci: { half: number; lo: number; hi: number }; ray: { z: number; p: number } };
   let groups: Grp[] = [], unit: C.Unit = 'degrees', zeroTop = true, binsN = 12, csvText = '', copyText = '';
   const pv = (p: number) => (p < 0.0001 ? '< 0.0001' : sig(p, 3));
   const u2s = (a: number) => C.formatValue(a, unit);
 
+  const SUMEX = 'Species\tDirection\tr\tn\nA\t10\t0.80\t12\nB\t35\t0.55\t20\nC\t350\t0.70\t9\nD\t80\t0.40\t15\nE\t20\t0.90\t6';
+  let modeNow = 'angle';
   function setCols(width: number, header: string[], unitNow: C.Unit, rows: string[][]) {
-    const key = `${header.join('|')}#${width}#${unitNow}`;
+    const key = `${header.join('|')}#${width}#${unitNow}#${modeNow}`;
     if (key === sigKey) return; sigKey = key;
     const fill = (sel: HTMLSelectElement, none: string | null) => { sel.replaceChildren(); if (none) { const o = document.createElement('option'); o.value = '-1'; o.textContent = none; sel.append(o); } header.forEach((h, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = h; sel.append(o); }); };
-    fill(q('.cs-ca'), null); fill(q('.cs-cg'), 'None'); fill(q('.cs-cl'), 'None');
+    fill(q('.cs-ca'), null); fill(q('.cs-cg'), 'None'); fill(q('.cs-cl'), 'None'); fill(q('.cs-cr'), null); fill(q('.cs-cn'), null);
     // Guess: the first column whose cells read as angles is the angle column; text before it is the group; the next number column after it is the linear value.
     const body = rows.slice(1);
     const okAngle = header.map((_, j) => body.length > 0 && body.filter((r) => Number.isFinite(C.toAngle(r[j] ?? '', unitNow))).length >= 0.8 * body.length);
@@ -93,10 +100,24 @@ import DataFile from '../../components/DataFile.astro';
     const g = a > 0 && body.some((r) => Number.isNaN(Number(r[0]))) ? 0 : -1;
     const l = header.findIndex((_, j) => j > a && okAngle[j] && j !== g);
     q<HTMLSelectElement>('.cs-ca').value = String(a); q<HTMLSelectElement>('.cs-cg').value = String(g); q<HTMLSelectElement>('.cs-cl').value = String(l);
+    if (modeNow === 'summary') {
+      // Guess by header names first, then by the next two number columns after the direction.
+      const byName = (re: RegExp) => header.findIndex((h, j) => j !== a && re.test(h.trim()));
+      const nums = header.map((_, j) => j).filter((j) => j !== a && body.length > 0 && body.filter((r) => Number.isFinite(Number(r[j]))).length >= 0.8 * body.length);
+      let ci = byName(/^(r|rbar|r̄|length|resultant|mean ?(vector|length)|r ?length)$/i), ni = byName(/^(n|count|size|sample|obs\w*|n ?obs\w*)$/i);
+      if (ci < 0) ci = nums.find((j) => j !== ni) ?? 0;
+      if (ni < 0) ni = nums.find((j) => j !== ci) ?? 0;
+      q<HTMLSelectElement>('.cs-cr').value = String(ci); q<HTMLSelectElement>('.cs-cn').value = String(ni); q<HTMLSelectElement>('.cs-cl').value = '-1';
+      q<HTMLSelectElement>('.cs-cg').value = '-1';
+    }
   }
 
   function calc() {
     const err = q('.cs-err'); err.hidden = true;
+    modeNow = val('.cs-mode');
+    const summ = modeNow === 'summary';
+    root.querySelectorAll<HTMLElement>('.cs-sum').forEach((e) => (e.hidden = !summ)); q('.cs-lin').hidden = summ;
+    q('.cs-lca').textContent = summ ? 'Direction column' : 'Angle column';
     unit = val('.cs-unit') as C.Unit; zeroTop = val('.cs-zero') === 'top'; binsN = Number(val('.cs-bins'));
     q('.cs-unithelp').textContent = C.UNITS.find((u) => u.id === unit)!.hint;
     try {
@@ -106,19 +127,27 @@ import DataFile from '../../components/DataFile.astro';
       const width = Math.max(...rows.map((r) => r.length));
       const header = Array.from({ length: width }, (_, i) => (head && rows[0][i] ? rows[0][i] : `Column ${i + 1}`));
       setCols(width, header, unit, head ? rows : [header, ...rows]);
-      const ds = C.readData(box.value, unit, { angle: Number(val('.cs-ca')), group: Number(val('.cs-cg')), linear: Number(val('.cs-cl')) });
-      if (ds.angles.length < 2) throw new Error(`Found ${ds.angles.length} usable angle${ds.angles.length === 1 ? '' : 's'}. Check the unit and the angle column above: ${unit === 'degrees' ? 'degrees can be any number' : unit === 'time' ? 'times look like 07:30 or 14.5' : 'values must be numbers'}.`);
+      const ds = summ ? ({ angles: [], group: [], linear: [], bad: 0, header, names: [] } as C.Dataset) : C.readData(box.value, unit, { angle: Number(val('.cs-ca')), group: Number(val('.cs-cg')), linear: Number(val('.cs-cl')) });
+      const sm = summ ? C.readSummary(box.value, unit, { angle: Number(val('.cs-ca')), r: Number(val('.cs-cr')), n: Number(val('.cs-cn')), group: Number(val('.cs-cg')) }) : null;
+      if (sm) { ds.bad = sm.bad; if (!sm.rows.length) throw new Error('No usable summary rows. Each row needs a direction in the chosen unit, an r from 0 to 1 and an n above 0. Check the three column pickers above.'); }
+      else if (ds.angles.length < 2) throw new Error(`Found ${ds.angles.length} usable angle${ds.angles.length === 1 ? '' : 's'}. Check the unit and the angle column above: ${unit === 'degrees' ? 'degrees can be any number' : unit === 'time' ? 'times look like 07:30 or 14.5' : 'values must be numbers'}.`);
       const conf = Number(val('.cs-conf'));
-      const names = Number(val('.cs-cg')) >= 0 ? ds.names : [''];
-      const mk = (name: string, a: number[], y: number[]): Grp => ({ name, a, y, d: C.describe(a), ci: C.meanCI(a, conf), ray: C.rayleigh(a) });
-      groups = names.map((n) => { const idx = ds.group.map((g, i) => (g === n ? i : -1)).filter((i) => i >= 0); return mk(n || 'All data', idx.map((i) => ds.angles[i]), idx.map((i) => ds.linear[i])); });
+      const names = Number(val('.cs-cg')) >= 0 ? (sm ? sm.names : ds.names) : [''];
+      const mkD = (name: string, a: number[], y: number[], pts: Pt[], d: C.Desc): Grp => ({ name, a, y, pts, d, ci: C.meanCIFromDesc(d, conf), ray: C.rayleighFromDesc(d) });
+      const mk = (name: string, a: number[], y: number[]): Grp => mkD(name, a, y, [], C.describe(a));
+      const mkS = (name: string, rows: C.SummaryData['rows']): Grp => mkD(name, [], [], rows.map((r) => ({ a: r.mean, r: r.r, n: r.n })), C.poolDesc(rows.map((r) => C.descFromSummary(r.mean, r.r, r.n))));
+      groups = sm ? names.map((n) => mkS(n || 'All rows', sm.rows.filter((r) => r.group === n))) : names.map((n) => { const idx = ds.group.map((g, i) => (g === n ? i : -1)).filter((i) => i >= 0); return mk(n || 'All data', idx.map((i) => ds.angles[i]), idx.map((i) => ds.linear[i])); });
       if (groups.length > 8) throw new Error(`There are ${groups.length} groups; the plots show up to 8. Use fewer groups or choose another group column.`);
-      const all = groups.length > 1 ? mk('All groups together', ds.angles, ds.linear) : groups[0];
+      const all = groups.length > 1 ? (sm ? mkS('All groups together', sm.rows) : mk('All groups together', ds.angles, ds.linear)) : groups[0];
+      root.querySelectorAll<HTMLElement>('.cs-rosefig').forEach((e) => (e.hidden = summ));
+      q('.cs-dotsh').textContent = summ ? 'Rows and their pooled mean' : 'Dot plot on a circle';
+      q('.cs-figtext').textContent = summ ? 'Each dot is one row: its direction is the angle and its distance from the middle is its r (the rim is r = 1); bigger dots are rows with larger n. The line from the middle is the pooled mean direction, with the length of the pooled R̄. The arc on the rim is its confidence interval.' : 'Rose petals have an area in proportion to the count. The line from the middle is the mean direction; its length is R̄, so a long line means tightly clustered. The arc on the rim is the confidence interval of the mean direction.';
       q('.cs-out').hidden = false;
       const lead = all.d, p = all.ray.p;
       const deg = C.toDeg(lead.mean);
       q('.cs-big').textContent = `Mean direction ${unit === 'degrees' ? sig(deg, 4) + '° (' + C.compass(deg) + ')' : u2s(lead.mean)}, R̄ = ${sig(lead.r, 3)}`;
-      q('.cs-say').textContent = `${ds.angles.length} angle${ds.angles.length === 1 ? '' : 's'}${ds.bad ? ` (${ds.bad} row${ds.bad === 1 ? '' : 's'} left out)` : ''}. ${p < 0.05 ? `The Rayleigh test says they are not spread evenly around the circle (p ${pv(p)}): there is a preferred direction.` : `The Rayleigh test finds no sign of a preferred direction (p ${pv(p)}). With few angles, a weak preference can be missed.`}`;
+      const nTot = summ ? all.d.n : ds.angles.length;
+      q('.cs-say').textContent = `${summ ? `${sm!.rows.length} summary row${sm!.rows.length === 1 ? '' : 's'} pooled, ${sig(nTot, 6)} angles in all` : `${nTot} angle${nTot === 1 ? '' : 's'}`}${ds.bad ? ` (${ds.bad} row${ds.bad === 1 ? '' : 's'} left out)` : ''}. ${p < 0.05 ? `The Rayleigh test says they are not spread evenly around the circle (p ${pv(p)}): there is a preferred direction.` : `The Rayleigh test finds no sign of a preferred direction (p ${pv(p)}). With few angles, a weak preference can be missed.`}`;
       // Table
       const heads = ['Group', 'n', `Mean (${unit === 'degrees' ? '°' : unit === 'radians' ? 'rad' : unit === 'time' ? 'time' : unit})`, 'R̄', 'Circ. variance', 'Circ. SD (rad)', 'κ', `${Math.round(conf * 100)} % CI of mean`, 'Rayleigh z', 'Rayleigh p'];
       const th = q('.cs-tab thead') as HTMLTableSectionElement, tb = q('.cs-tab tbody') as HTMLTableSectionElement; th.replaceChildren(); tb.replaceChildren();
@@ -135,20 +164,20 @@ import DataFile from '../../components/DataFile.astro';
       if (dirTxt) {
         const ang = C.toAngle(dirTxt, unit);
         if (!Number.isFinite(ang)) throw new Error(`The direction “${dirTxt}” is not a valid ${unit === 'time' ? 'time' : 'value'} in the chosen unit.`);
-        for (const g of (groups.length > 1 ? [...groups, all] : groups)) { const v = C.vTest(g.a, ang); tests.push([`V test${g.name && groups.length > 1 ? ' (' + g.name + ')' : ''}: toward ${dirTxt}`, `V = ${sig(v.V, 4)}, u = ${sig(v.u, 3)}, p ${pv(v.p)}`, v.p < 0.05 ? 'Clustered around that direction' : 'No clear clustering around it']); }
+        for (const g of (groups.length > 1 ? [...groups, all] : groups)) { const v = C.vTestFromDesc(g.d, ang); tests.push([`V test${g.name && groups.length > 1 ? ' (' + g.name + ')' : ''}: toward ${dirTxt}`, `V = ${sig(v.V, 4)}, u = ${sig(v.u, 3)}, p ${pv(v.p)}`, v.p < 0.05 ? 'Clustered around that direction' : 'No clear clustering around it']); }
       }
       if (groups.length >= 2) {
-        const cond = groups.every((g) => g.a.length >= 2);
+        const cond = groups.every((g) => g.d.n >= 2);
         if (cond) {
-          const w = C.watsonWilliams(groups.map((g) => g.a));
+          const w = C.watsonWilliamsFromDesc(groups.map((g) => g.d));
           tests.push([`Watson-Williams (${groups.length} groups)`, `F(${w.df1}, ${w.df2}) = ${sig(w.F, 4)}, p ${pv(w.p)}`, w.p < 0.05 ? 'The groups do not share one mean direction' : 'No clear difference in mean direction']);
           if (w.minR < 0.45) tests.push(['Warning', `Lowest R̄ is ${sig(w.minR, 2)}`, 'The test is only reliable when every group is fairly concentrated (R̄ above about 0.45) and the concentrations are similar']);
         } else tests.push(['Watson-Williams', 'not run', 'Each group needs at least 2 angles']);
       }
-      if (Number(val('.cs-cl')) >= 0) { const c = C.circLinear(ds.angles, ds.linear); tests.push(['Circular-linear correlation', `r = ${sig(c.r, 4)}, p ${pv(c.p)}`, `n = ${c.n}; r runs from 0 to 1 (no direction of association)`]); }
+      if (!summ && Number(val('.cs-cl')) >= 0) { const c = C.circLinear(ds.angles, ds.linear); tests.push(['Circular-linear correlation', `r = ${sig(c.r, 4)}, p ${pv(c.p)}`, `n = ${c.n}; r runs from 0 to 1 (no direction of association)`]); }
       if (!tests.length) tests.push(['Rayleigh test', `z = ${sig(all.ray.z, 4)}, p ${pv(all.ray.p)}`, 'Tests whether the angles are spread evenly around the circle']);
       q('.cs-tests').replaceChildren(...tests.map(([k, v, s]) => { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; if (s) { const m = document.createElement('small'); m.textContent = s; dd.append(m); } d.append(dt, dd); return d; }));
-      q('.cs-testnote').textContent = 'Rayleigh uses the approximation in Zar (1999), as pingouin and CircStat. The confidence interval needs R̄ above about 0.45 and is shown as n/a otherwise.';
+      q('.cs-testnote').textContent = (summ ? 'Pooled from your rows: R = the length of the sum of each row’s vector n × r. Treat the result as if one set of N angles had been measured, which is only right if the rows are independent (for example, not the same animals twice). ' : '') + 'Rayleigh uses the approximation in Zar (1999), as pingouin and CircStat. The confidence interval needs R̄ above about 0.45 and is shown as n/a otherwise.';
       csvText = csv([heads, ...body]);
       copyText = [q('.cs-big').textContent, q('.cs-say').textContent, '', ...tests.map(([k, v]) => `${k}: ${v}`)].join('\n');
       drawAll();
@@ -189,6 +218,7 @@ import DataFile from '../../components/DataFile.astro';
   function rose(P: Painter, pal: Pal, W: number, H: number) {
     const cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 38;
     frame(P, pal, cx, cy, R);
+    if (groups[0]?.pts.length) return;
     const counts = groups.map((g) => C.binCounts(g.a, binsN)), mx = Math.max(1, ...counts.flat());
     counts.forEach((cnt, gi) => cnt.forEach((c, b) => {
       if (!c) return; const r = R * Math.sqrt(c / mx), a0 = (b / binsN) * 2 * Math.PI, a1 = ((b + 1) / binsN) * 2 * Math.PI, pts: [number, number][] = [[cx, cy]];
@@ -204,6 +234,7 @@ import DataFile from '../../components/DataFile.astro';
     frame(P, pal, cx, cy, R);
     groups.forEach((g, gi) => {
       const stack = new Map<number, number>();
+      if (g.pts.length) { const mxn = Math.max(...g.pts.map((p) => p.n)); for (const p of g.pts) { const [x, y] = xy(cx, cy, R * p.r, p.a); P.circle(x, y, 3 + 5 * Math.sqrt(p.n / mxn), rgba(pal.colors[gi], 0.55), pal.colors[gi], 1.2); } return; }
       for (const a of g.a) { const k = Math.round(C.toDeg(a) / 3); const n = stack.get(k) ?? 0; stack.set(k, n + 1); const [x, y] = xy(cx, cy, R + 8 + n * 7 + gi * 2, a); P.circle(x, y, 3, pal.colors[gi], null); }
     });
     meanArrow(P, pal, cx, cy, R);
@@ -212,6 +243,7 @@ import DataFile from '../../components/DataFile.astro';
   const FIGS: Record<string, (P: Painter, pal: Pal, W: number, H: number) => void> = { rose, dots };
   function drawAll() {
     for (const [k, cls] of [['rose', '.cs-rose'], ['dots', '.cs-dots']] as const) {
+      if (k === 'rose' && groups[0]?.pts.length) continue;
       const cv = q<HTMLCanvasElement>(cls), dpr = Math.min(3, window.devicePixelRatio || 1);
       cv.width = SIZE * dpr; cv.height = SIZE * dpr; cv.style.aspectRatio = '1 / 1';
       const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, SIZE, SIZE);
@@ -226,7 +258,10 @@ import DataFile from '../../components/DataFile.astro';
   }));
   let tmr = 0;
   root.addEventListener('input', () => { clearTimeout(tmr); tmr = window.setTimeout(calc, 250); });
-  root.addEventListener('change', () => calc());
+  root.addEventListener('change', (e) => {
+    if (e.target === q('.cs-mode')) { const m = val('.cs-mode'); if (m === 'summary' && box.value === EX) { box.value = SUMEX; q<HTMLSelectElement>('.cs-unit').value = 'degrees'; } else if (m === 'angle' && box.value === SUMEX) box.value = EX; sigKey = ''; }
+    calc();
+  });
   new MutationObserver(() => { if (!q('.cs-out').hidden) drawAll(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
   q('.cs-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement, old = b.textContent; try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = old), 1500); });
   q('.cs-csv').addEventListener('click', () => { if (csvText) save(new TextEncoder().encode(csvText), 'circular-statistics.csv', 'text/csv'); });

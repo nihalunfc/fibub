@@ -2841,3 +2841,75 @@ return {
   ],
 };
 })();
+
+// ---- ss-gold-standard ----
+export const ss_gold_standard = (() => {
+// LSAT RC passage (social science, structure and function): the gold standard and automatic adjustment. Original, written for fibub.
+const it = rc('p3111');
+return {
+  group: 'p3111',
+  passage: { title: 'Passage: the tidy theory of the gold standard', passage: `<p>Under a gold standard, a country promises to exchange its paper money for a fixed weight of gold, and the countries that follow the rule have, in effect, a common currency. Economists of the nineteenth century admired this system for a reason that has little to do with the metal itself: it was said to correct itself. Suppose that a country buys more from abroad than it sells. Gold flows out to pay the bill, the money supply shrinks, prices fall, and the country’s goods become cheaper for foreigners. Exports rise, imports fall, and the gold flows back. No official has to decide anything; the imbalance is cured by the system.</p>
+<p>The theory was elegant enough to be taught for generations, and it was believed with a conviction that its evidence did not support. Historians who have examined the years of the classical gold standard, from the 1870s to 1914, find that the adjustment seldom worked in the way described. Prices did not move in step with gold flows, and in many cases the flows were small compared with the changes that were supposed to follow from them. What kept the system together was something the theory left out: central banks. When gold began to leave, a bank raised the interest rate it charged, which drew funds from abroad and made the outflow stop without waiting for prices to fall.</p>
+<p>This correction might seem to rescue the theory in a modified form, for the banks were, after all, acting in the spirit of the rules. But their behaviour depended on a condition that was not guaranteed. The banks acted together, and each was willing to bear the pain of high interest rates because the others did the same and because the public believed that the gold promise would be kept. The system worked, in short, because of a shared confidence that it would continue to work.</p>
+<p>The importance of this lesson became clear in the 1930s. When countries met a deep depression, some chose to defend gold by cutting spending and raising rates at a moment when a different policy would have helped the economy. The countries that abandoned the standard earliest recovered earliest. The self-correcting machine of the textbook had proved to be a habit of cooperation, and when cooperation failed, the machine failed with it. The point is not that the gold standard was a bad system. It is that its admirers had given the credit for its success to an automatic mechanism when the real source was human agreement.</p>` },
+  items: [
+    it('lsat-rcs-29001', 2, 'function', 'The first paragraph primarily serves to',
+      ['describe a theory of how the gold standard was supposed to correct imbalances automatically', 'argue that the gold standard was a bad system', 'give an account of the depression of the 1930s', 'show that central banks controlled gold flows', 'compare gold with other metals'],
+      '<p>The first paragraph sets out the self-correcting theory in four steps. {A}. The central banks and the depression appear in later paragraphs.</p>'),
+    it('lsat-rcs-29002', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The gold standard’s success was due less to an automatic mechanism than to cooperation among central banks and shared confidence.', 'The gold standard should be restored.', 'Prices always moved in step with gold flows.', 'The countries that abandoned gold in the 1930s recovered last.', 'Central banks always acted against the interests of their countries.'],
+      '<p>The last paragraph states that the credit was given to an automatic mechanism when “the real source was human agreement”. {A}. The passage says that countries that abandoned gold earliest recovered earliest, which is the reverse of the claim that they recovered last.</p>'),
+    it('lsat-rcs-29003', 3, 'function', 'The author mentions that “prices did not move in step with gold flows” primarily in order to',
+      ['provide evidence that the historical record does not match the theory', 'show that gold was valuable', 'argue that banks were dishonest', 'explain why imports fell', 'prove that the theory was correct'],
+      '<p>The sentence is part of the historians’ finding that adjustment “seldom worked in the way described”. {A}.</p>'),
+    it('lsat-rcs-29004', 3, 'function', 'The third paragraph primarily serves to',
+      ['show that the central banks’ role depended on a condition, shared confidence, that the theory did not guarantee', 'argue that interest rates should always be high', 'restore the original theory without change', 'describe the effect of depression on trade', 'explain how gold is mined'],
+      '<p>The paragraph begins by granting that the correction “might seem to rescue the theory” and then says the banks’ behaviour “depended on a condition that was not guaranteed”. {A}.</p>'),
+    it('lsat-rcs-29005', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A theory is described, evidence against it is presented, an apparent rescue is examined and found to rest on something outside the theory, and a later episode is used to draw a lesson.', 'A problem is stated, three solutions are compared, and one is chosen.', 'A series of historical events is listed in order without comment.', 'A definition is given and illustrated with examples.', 'Two economists’ views are described and the author sides with one.'],
+      '<p>Paragraph 1 states the theory, paragraph 2 gives the historians’ contrary evidence, paragraph 3 examines the correction, and paragraph 4 draws the lesson from the 1930s. {A}.</p>'),
+    it('lsat-rcs-29006', 4, 'function', 'The author’s reference to the countries that abandoned the standard earliest is intended primarily to',
+      ['illustrate what happened when cooperation failed and a country could no longer afford to defend gold', 'show that gold is worthless', 'argue that central banks should be abolished', 'prove that the classical gold standard was never used', 'explain why prices rose before 1914'],
+      '<p>The author says that when cooperation failed, “the machine failed with it”, and points to the early leavers as the ones that recovered earliest. {A}.</p>'),
+    it('lsat-rcs-29007', 5, 'application', 'Which one of the following situations is most analogous to the way the author says the gold standard really worked?',
+      ['A shared water supply stays fair because every household keeps within its limit, trusting that the others will do the same, though a rule says that a meter will cut off any household that uses too much', 'A river stays at a steady level because a dam of fixed size releases the same amount of water each day', 'A clock keeps the time because its spring unwinds at a steady rate', 'A thermostat keeps a room warm by switching a heater on and off', 'A road stays clear because a machine sweeps it every hour'],
+      '<p>The author says the system worked because of shared confidence and cooperation, while the theory credited an automatic mechanism. {A} has a formal automatic mechanism, but the real source is mutual trust. The other four are cases of genuine automatic devices.</p>')
+  ],
+};
+})();
+
+// ---- ss-light-pollution ----
+export const ss_light_pollution = (() => {
+// LSAT RC passage (natural science, structure and function): artificial light at night. Original, written for fibub.
+const it = rc('p3112');
+return {
+  group: 'p3112',
+  passage: { title: 'Passage: the cost of a bright night', passage: `<p>For most of human history, the night sky was the common property of everyone who looked up. Today, a child born in a large city may never see the Milky Way. Astronomers were the first to complain, since the glow of streetlights, shop windows and car parks scatters in the air above a city and washes out faint objects, and observatories have been moved to remote mountains to escape it. But astronomy turned out to be the least of the matter. In the last twenty years, biologists have found that artificial light at night affects a long list of living things.</p>
+<p>The evidence is varied. Moths that circle a lamp until they are exhausted, or are eaten, are an old story, but studies suggest that the loss of insects around lamps is large enough to affect the animals that feed on them. Young sea turtles that hatch on a beach orient toward the brightest horizon, which should be the sea, and crawl instead toward a road. Migrating birds, which navigate partly by starlight, are drawn to lit towers in cloud and fog, and thousands may strike a single building in a night. Even the flowering of some plants and the singing of birds have been shown to shift in lit areas, so that birds may begin their dawn chorus too early in the year.</p>
+<p>An obvious objection is that light protects people. Lit streets help to prevent accidents and, in the popular view, crime. The research on crime is less clear than the popular view: several studies have found that brighter streets do not reduce it, and the claim is surprisingly hard to establish. Whatever the answer, a lit crossing is not the same thing as a lit billboard. The part of the objection about accidents carries more weight, and nobody should wish to see crossings and stairs left dark.</p>
+<p>The answer to the objection, however, is not that the lights should be turned off. Much of the light that a city produces goes where nobody needs it, into the sky or onto the faces of bedrooms. Fixtures that direct light downward, bulbs of a warmer colour, dimming after midnight and timers on lights for car parks can all keep the benefits of lighting while removing a large share of the harm. Some cities have already tried them. These measures cost little compared with the energy they save. Light pollution is unusual among environmental problems in that most of the cure is simply to stop wasting something.</p>` },
+  items: [
+    it('lsat-rcs-29008', 2, 'function', 'The first paragraph primarily serves to',
+      ['introduce the problem of artificial light at night and indicate that its effects extend beyond astronomy', 'argue that observatories should be closed', 'describe how sea turtles find the sea', 'show that streetlights prevent accidents', 'explain why the Milky Way is bright'],
+      '<p>The paragraph begins with the loss of the night sky and the astronomers’ complaint, then says “astronomy turned out to be the least of the matter”. {A}.</p>'),
+    it('lsat-rcs-29009', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Artificial light at night harms many living things, and most of the harm can be removed by directing and limiting light rather than abandoning it.', 'Streetlights should be turned off in every city.', 'Light pollution affects only astronomers.', 'Lit streets reduce crime in all cases.', 'Sea turtles are the only animals harmed by lights.'],
+      '<p>The author lays out the harm in paragraph 2, takes up an objection in paragraph 3, and concludes in paragraph 4 that lights need not be turned off. {A}.</p>'),
+    it('lsat-rcs-29010', 3, 'function', 'The author’s discussion of sea turtles and migrating birds primarily serves to',
+      ['give examples of living things that are affected by artificial light', 'argue that lit towers should be removed', 'show that animals can navigate only by starlight', 'explain how observatories are built', 'compare the habits of turtles and birds'],
+      '<p>The second paragraph says the evidence is “varied” and lists several animals. {A}.</p>'),
+    it('lsat-rcs-29011', 3, 'function', 'The third paragraph primarily serves to',
+      ['consider an objection to the author’s concern and grant its stronger part while questioning the weaker', 'introduce a new kind of animal harmed by light', 'argue that lights cause accidents', 'summarise the case against light', 'describe measures that reduce light'],
+      '<p>The paragraph takes the objection that light protects people, finds the claim about crime weak and the one about accidents stronger. {A}.</p>'),
+    it('lsat-rcs-29012', 4, 'function', 'The author’s statement that “nobody should wish to see crossings and stairs left dark” primarily serves to',
+      ['concede that the safety objection has real force, in preparation for a response that keeps lighting where it is needed', 'argue that all lights should be switched off', 'show that crime is unaffected by light', 'prove that light has no effect on animals', 'explain why bulbs differ in colour'],
+      '<p>The author concedes the safety point, and paragraph 4 then answers that lighting need not be abandoned. {A}.</p>'),
+    it('lsat-rcs-29013', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A problem is introduced, evidence of its effects is given, an objection is considered, and measures that meet the objection are proposed.', 'A hypothesis is stated, tested and rejected.', 'Two views of lighting are compared and the author declines to choose.', 'A history of lighting is followed by a prediction.', 'A rule is described and then illustrated with cases from law.'],
+      '<p>Paragraph 1 introduces the problem, paragraph 2 gives evidence, paragraph 3 raises the safety objection, and paragraph 4 proposes measures. {A}.</p>'),
+    it('lsat-rcs-29014', 5, 'application', 'Which one of the following measures would best illustrate the kind of solution that the final paragraph recommends?',
+      ['Replacing car-park lamps with shielded, warm-coloured fixtures that point down and dim after the last shift ends', 'Removing all lamps from the streets of a village', 'Painting observatories in dark colours', 'Building higher towers to display bright lights', 'Moving sea turtles to a different beach'],
+      '<p>The author recommends directed, warm, dimmed and timed lighting that keeps benefits while removing waste. {A}. Removing all lamps is the response the author rejects, and the other options do not address light.</p>')
+  ],
+};
+})();

@@ -12,7 +12,7 @@ order: 4035
 icon: ruler
 works: offline
 updated: 2026-12-08
-related: [snowboard-size-calculator, helmet-size, clothing-size-converter, shoe-size-converter, hockey-stick-size, skate-size]
+related: [snowboard-size-calculator, helmet-size, clothing-size-converter, shoe-size-converter, hockey-stick-size, skate-size, paddle-length-calculator]
 sources:
   - "Ski length: REI Expert Advice, How to Choose Downhill Skis (rei.com/learn/expert-advice/downhill-skis.html): tips between chin and top of head; example 178 cm skier 165 / 175 / 185 cm for beginner / intermediate / expert; heavier skiers longer, lighter shorter; shorter skis for moguls and trees, longer for powder and speed; under-6s tips just below the chin, under-12s middle or upper face. Checked 2026-12-08."
   - "The exact offsets (-13, -3 and +7 cm from height), the 5 cm style and weight steps, the reference weight (body-mass index 22) and the pole rule (70% of height, to the nearest 5 cm) are fibub's own rounding of those rules and of widely used pole advice, not from a published table. Ski makers and shops (evo, REI, K2, Volkl) publish their own charts; sizes vary by brand, so check the official source. Not confirmed against one maker."
