@@ -12,7 +12,7 @@ order: 10
 icon: sliders
 works: offline
 updated: 2026-11-16
-related: [uncertainty-calculator, plot-maker, sample-size]
+related: [uncertainty-calculator, plot-maker, sample-size, dew-point-calculator]
 sources:
   - "Moist air equations: Hyland and Wexler, as given in the ASHRAE Handbook, Fundamentals (2017)."
   - "Heat index: US National Weather Service; humidex: Environment Canada (government formulas)."
