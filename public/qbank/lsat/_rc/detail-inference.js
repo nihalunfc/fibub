@@ -3588,7 +3588,7 @@ return {
       '<p>The third paragraph says that at midday “rising warm air scatters” the sound, while a layer of cool air in the morning or evening traps it. {A}.</p>'),
     it('lsat-rcd-29012', 4, 'inference', 'The passage most strongly supports which one of the following statements about the claim that elephants listen through the ground?',
       ['It rests on less evidence than the claim about airborne calls because the effects of ground and air are hard to separate.', 'It has been proved by experiments on elephants’ feet.', 'It has been disproved by playback experiments.', 'It was the first claim about elephant calls to be tested.', 'It is supported by the observation that elephants rumble at midday.'],
-      '<p>The last paragraph says the evidence “is thinner” because ground and air effects are difficult to separate, and calls the claim a good idea “not yet established”. {A}.</p>'),
+      '<p>The last paragraph says the evidence “is thinner” because ground and air effects are difficult to separate, and calls the claim a good idea “not yet been established”. {A}.</p>'),
     it('lsat-rcd-29013', 4, 'inference', 'The author’s statement that elephants rumble most often in the early morning and evening is presented as',
       ['an observation whose explanation is disputed', 'proof that elephants have learned the best hours for calling', 'a result that contradicts the playback experiments', 'evidence that elephants cannot hear at midday', 'an example of ground-borne sound'],
       '<p>Some researchers argue that the animals have learned the best hours; others say those hours are also times of other activity, and “the question is unsettled”. {A}.</p>'),
@@ -3663,7 +3663,7 @@ return {
       '<p>The example illustrates the limit stated in the last paragraph: the numbers are “a summary of what has already been counted”. {A}.</p>'),
     it('lsat-rcd-30013', 4, 'inference', 'It can be inferred from the passage that a partnership which relied on clear books would be',
       ['able to grow beyond a group of relatives who trusted each other on sight', 'unable to raise money from a lender', 'protected against every kind of error', 'forced to employ only relatives', 'less open to audit than one without books'],
-      '<p>The third paragraph says books let “partnerships grow beyond groups of relatives who trusted one another on sight”. {A}. The method does not protect against every error, as the second paragraph shows.</p>'),
+      '<p>The third paragraph says books let “partnerships could grow beyond groups of relatives who trusted one another on sight”. {A}. The method does not protect against every error, as the second paragraph shows.</p>'),
     it('lsat-rcd-30014', 5, 'inference', 'Which one of the following is most strongly supported by the passage?',
       ['The value of double entry lies more in the way it makes a business visible as a connected whole than in its power to catch errors.', 'Double entry catches every mistake a clerk can make.', 'Capitalism could not have developed without double entry.', 'Merchants who used double entry could predict the future of their trade.', 'The books of a trading house show everything about its customers’ goodwill.'],
       '<p>The author calls the connected-whole benefit “a more significant advantage” than accuracy, which is “limited”. {A}. The remaining options contradict the passage’s statements about errors, causes of capitalism, forecasting and goodwill.</p>')
@@ -3840,7 +3840,7 @@ return {
       '<p>The standard fixes what is protected as what ordinary use needs, so that an owner’s unusual preferences do not widen it. {A}.</p>'),
     it('lsat-rcd-32012', 4, 'inference', 'The practice of developers paying for a release of the right before they build most strongly suggests that developers',
       ['regard the possibility of being stopped by an affected owner as a real risk to their projects', 'believe that the right to light does not exist', 'prefer buildings that block light', 'have never been refused permission to build', 'think owners will not demand large sums'],
-      '<p>The third paragraph says developers “treat the price as a cost of the project”, which they would do only if the right could hinder them. {A}. The passage says that owners may demand large sums ({E}).</p>'),
+      '<p>The third paragraph says developers are described as “treating the price as a cost of the project”, which they would do only if the right could hinder them. {A}. The passage says that owners may demand large sums ({E}).</p>'),
     it('lsat-rcd-32013', 4, 'inference', 'The passage suggests that the early rule was replaced because',
       ['under it, almost any new building in a growing town could be blocked by some owner whose light it reduced', 'it gave too little protection to owners', 'it was applied only to views', 'it required owners to pay for light', 'courts had no power to grant injunctions'],
       '<p>The second paragraph says courts “found this too severe, since in a growing town almost any new construction would cut some light from somebody”. {A}.</p>'),
@@ -4063,6 +4063,78 @@ return {
     it('lsat-rcd-34014', 5, 'application', 'Which one of the following findings, if true, would most weaken the passage’s explanation of how kangaroo rats save water?',
       ['Measurements show that the air breathed out by kangaroo rats is as moist as that breathed out by other rodents of the same size', 'Kangaroo rats are active mainly at night', 'Kangaroo rats store seeds in their burrows', 'The urine of kangaroo rats is more concentrated than that of humans', 'Burrow air is more humid than the air outside'],
       '<p>The explanation says that the cool nasal passages recover moisture from each breath. If the exhaled air is as moist as that of other rodents, this economy is not operating. {A}. The other options restate parts of the explanation.</p>')
+  ],
+};
+})();
+
+// ---- di-ballast-water ----
+export const di_ballast_water = (() => {
+// LSAT RC passage (natural science and policy, detail and inference): how ships move organisms between seas in ballast water. Original, written for fibub.
+const it = rc('p3707');
+return {
+  group: 'p3707',
+  passage: { title: 'Passage: the water in the hull', passage: `<p>A large cargo ship that has unloaded its cargo rides high in the water and is unstable in rough seas. To correct this, ships have for more than a century taken in water at the port they leave and carried it as ballast, pumping it out again when they load at the next port. A single large ship can carry tens of thousands of tonnes. The practice was safe and cheap, and for a long time it attracted no attention.</p>
+<p>The trouble is that the water is not empty. A litre of harbour water holds thousands of small organisms, from plankton and larvae to bacteria, and a ship that takes in water in one sea and pours it out in another moves them across oceans in a few weeks, faster than any current could. Most do not survive the journey or find the new waters unsuitable. A small share survive and a still smaller share establish themselves, but a small share of a very large number of voyages is enough. Biologists have counted hundreds of species that have reached new coasts this way. A comb jelly carried from the western Atlantic to the Black Sea in the 1980s multiplied until it was thought to have helped the collapse of local fisheries, since it eats the same plankton and fish eggs that young fish need.</p>
+<p>Rules were slow to follow. In 2004 an international convention set standards requiring ships to treat their ballast water before releasing it, though it came into force only in 2017. Treatment is not simple. Systems that kill organisms with filters, ultraviolet light or chemicals must handle thousands of tonnes an hour, and they work less well in cloudy water, which is common in harbours. Ships also differ: a vessel that loads in a river mouth takes in water full of silt that clogs filters, and one that trades between ports of similar temperature and salt content carries organisms that are likely to survive on arrival.</p>
+<p>Some argue that a simpler remedy is to exchange the water in the open ocean, where coastal organisms cannot live, before arriving. This helps, but it is not a cure: the exchange can leave part of the original water in the tank, and in rough weather it may not be safe to carry out. It is best seen as a measure for ships that have not yet been fitted with treatment, not as a replacement for it.</p>` },
+  items: [
+    it('lsat-rcd-34015', 2, 'detail', 'According to the passage, ships take in ballast water because a ship that has unloaded its cargo',
+      ['rides high in the water and is unstable in rough seas', 'cannot be loaded at the next port', 'needs water to feed its crew', 'would otherwise be too heavy to leave the harbour', 'must cool its engines'],
+      '<p>The first paragraph says that such a ship “rides high in the water and is unstable in rough seas”. {A}.</p>'),
+    it('lsat-rcd-34016', 2, 'detail', 'According to the passage, the comb jelly was thought to have helped the collapse of local fisheries in the Black Sea because it',
+      ['eats the same plankton and fish eggs that young fish need', 'was fished in large numbers', 'carries bacteria that kill fish', 'was treated with chemicals', 'blocked the filters of ships'],
+      '<p>The second paragraph says so. {A}.</p>'),
+    it('lsat-rcd-34017', 3, 'inference', 'The passage most strongly suggests that, even if the chance that any one voyage will bring a lasting new species is very small,',
+      ['a very large number of voyages can still bring many new species', 'no species could ever be moved by a ship', 'treatment systems would be unnecessary', 'the risk can be ignored', 'ships would take in less water'],
+      '<p>The second paragraph says that “a small share of a very large number of voyages is enough”. {A}. It adds that hundreds of species have been counted ({B} is contradicted).</p>'),
+    it('lsat-rcd-34018', 3, 'inference', 'The passage most strongly suggests that a ship that loads in a harbour with very cloudy water would be most likely to find that',
+      ['its treatment system worked less well than it would in clearer water', 'it could carry no ballast at all', 'its ballast water contained no organisms', 'it need not treat its ballast water', 'its tanks held less than usual'],
+      '<p>The third paragraph says that treatment systems “work less well in cloudy water, which is common in harbours”. {A}. Nothing in the passage excuses such ships from treatment ({D}).</p>'),
+    it('lsat-rcd-34019', 4, 'inference', 'The passage most strongly suggests that exchanging ballast water in the open ocean is less reliable than treatment because',
+      ['part of the original water may remain in the tank, and the exchange may not be safe in rough weather', 'open ocean water is always full of coastal organisms', 'exchange needs more chemicals than treatment does', 'ships cannot reach the open ocean', 'exchange makes ships unstable'],
+      '<p>The last paragraph gives both reasons. {A}. The open ocean is where “coastal organisms cannot live” ({B}).</p>'),
+    it('lsat-rcd-34020', 4, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['A ship that sails between ports of similar water temperature and salt content is more likely to bring a surviving organism than one that sails between very different waters.', 'Every organism in ballast water survives the voyage.', 'Ships that load in river mouths never need to treat their ballast.', 'The convention of 2004 was in force by 2005.', 'Treatment systems handle only a few tonnes an hour.'],
+      '<p>The third paragraph says that ships that trade between ports of similar temperature and salt content carry organisms “likely to survive on arrival”. {A}. Most organisms do not survive ({B}), and the convention came into force only in 2017 ({D}).</p>'),
+    it('lsat-rcd-34021', 5, 'application', 'A ship that loads in a river mouth takes in water full of silt. Based on the passage, which one of the following is the most likely result if its treatment system relies on filters?',
+      ['The filters will be more likely to clog than they would in clear water.', 'The filters will work better than in clear water.', 'The ship will not need to carry ballast.', 'The silt will kill every organism in the water.', 'The ship will become more stable than other ships.'],
+      '<p>The passage says that a vessel that loads in a river mouth “takes in water full of silt that clogs filters”. {A}.</p>')
+  ],
+};
+})();
+
+// ---- di-windmill-design ----
+export const di_windmill_design = (() => {
+// LSAT RC passage (history of technology, detail and inference): how windmills were made to face the wind. Original, written for fibub.
+const it = rc('p3708');
+return {
+  group: 'p3708',
+  passage: { title: 'Passage: turning the mill to the wind', passage: `<p>The earliest windmills of western Europe, built from the twelfth century onward, were post mills: a wooden box holding the millstones and machinery was carried on a single massive post, so that the whole body could be turned by hand to face the wind. A miller who woke to find that the wind had shifted went out and pushed the mill round on its post by a long beam at the back. The design was simple and cheap, and it spread across the flat lands of England, the Low Countries and northern Germany, where the wind blew steadily and rivers with enough fall to drive a water mill were scarce.</p>
+<p>Its weakness was that the whole mill had to be turned, and the heavier the machinery, the harder this became. A post mill was also at risk in a storm, since a gust that caught the sails while the mill was turned the wrong way could tip it over. Millers answered by building the body on a fixed round tower of brick or stone and making only the cap, the top that carried the sails, turn. The tower mill could be taller and carry larger sails, which caught stronger wind higher above the ground and gave more power. In the Low Countries, where the wind was used not only to grind grain but to pump water from land below the sea, tower mills of this kind drained whole districts.</p>
+<p>Turning the cap by hand remained a chore. In 1745 an English blacksmith patented a small fan set at right angles to the main sails at the back of the cap. When the wind changed direction the fan was struck from the side and turned, and through a train of gears it moved the cap round until the main sails faced the wind again and the fan stopped. The fantail, as it was called, made a mill keep itself facing the wind for the first time and let a single miller tend several mills, which in turn made it practical to build them in exposed places that had been too windy to work by hand.</p>
+<p>None of this ended the matter. A mill that faces the wind does not control its speed; in a gale the sails could spin so fast that the stones overheated and sometimes set fire to the mill. Later millers learned to reduce the area of cloth on the sails by hand, and later still to fit shutters that opened and closed automatically. Each improvement solved the problem left by the one before it.</p>` },
+  items: [
+    it('lsat-rcd-34022', 2, 'detail', 'According to the passage, in a post mill the part that was turned to face the wind was',
+      ['the whole body of the mill', 'only the sails', 'only the millstones', 'a fan at the back', 'only the cap of a tower'],
+      '<p>The first paragraph says that “the whole body could be turned by hand to face the wind”. {A}. Only the cap turned in a tower mill ({E}).</p>'),
+    it('lsat-rcd-34023', 2, 'detail', 'According to the passage, the fantail turned the cap when the wind changed direction because the fan',
+      ['was struck from the side by the new wind and so began to turn', 'was pushed by the miller', 'was driven by the millstones', 'was heated by the sun', 'was moved by water from a river'],
+      '<p>The third paragraph says that “the fan was struck from the side and turned”, and that through gears it moved the cap. {A}.</p>'),
+    it('lsat-rcd-34024', 3, 'inference', 'The passage most strongly suggests that tower mills could carry larger sails than post mills because',
+      ['only the cap, not the whole body, had to be turned to face the wind', 'brick is lighter than wood', 'the Low Countries had stronger winds than England', 'tower mills were cheaper to build', 'post mills had no sails'],
+      '<p>The second paragraph says that making “only the cap … turn” let the mill be taller and carry larger sails, because a heavy body no longer had to be moved. {A}. The passage does not say that tower mills were cheaper ({D}); the post mill was the “simple and cheap” design.</p>'),
+    it('lsat-rcd-34025', 3, 'inference', 'The passage most strongly suggests that a post mill might be tipped over in a storm if',
+      ['a gust caught its sails while the mill was turned the wrong way', 'its millstones were too small', 'its fan turned too slowly', 'it stood on a tower of stone', 'its miller was asleep'],
+      '<p>The second paragraph says exactly this. {A}.</p>'),
+    it('lsat-rcd-34026', 4, 'inference', 'The passage most strongly suggests that before the fantail was invented, a miller who looked after several mills would have had difficulty because',
+      ['each mill would have to be turned by hand whenever the wind changed', 'the mills would have no sails', 'the stones would never turn', 'each mill would need its own tower', 'the wind would never change'],
+      '<p>The third paragraph says the fantail “let a single miller tend several mills” because mills no longer needed to be turned by hand. {A}.</p>'),
+    it('lsat-rcd-34027', 4, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['Each of the main changes in windmill design addressed a limitation of the design before it.', 'The earliest windmills were built in the Low Countries.', 'The fantail controlled the speed of the sails.', 'Post mills could not be turned by hand.', 'Water mills were more common than windmills in the Low Countries.'],
+      '<p>The last sentence says “Each improvement solved the problem left by the one before it”. {A}. The fantail only kept the sails facing the wind and did not control their speed ({C}); the last paragraph says a mill that faces the wind “does not control its speed”.</p>'),
+    it('lsat-rcd-34028', 5, 'application', 'A miller fits a fantail to his tower mill but adds no means of reducing the area of the sails. Based on the passage, which one of the following is most likely to be true?',
+      ['In a gale the sails could still spin fast enough to overheat the stones.', 'The mill will no longer need a cap.', 'The mill will always face away from the wind.', 'The mill will never catch fire.', 'The mill cannot be built in an exposed place.'],
+      '<p>The fantail keeps the mill facing the wind, but the last paragraph says that such a mill “does not control its speed”, so in a gale the sails could spin so fast that the stones overheated. {A}. {D} is therefore wrong.</p>')
   ],
 };
 })();

@@ -3263,7 +3263,7 @@ return {
       '<p>The second paragraph says small contradictions are something such an investigator “will read as lying”. {A}.</p>'),
     it('lsat-rca-33005', 4, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
       ['The privilege against self-incrimination is justified because it protects innocent people and disciplines investigators, even though it sometimes lets a guilty person go free.', 'The privilege should be abolished because it protects only the guilty.', 'Innocent people never contradict themselves under questioning.', 'Investigators should be allowed to compel answers if they also require proof.', 'The privilege is a technicality that has no effect on trials.'],
-      '<p>The passage answers the objection, gives two arguments and concedes a cost. {A}. The author calls the “compel and still demand proof” system possible but does not recommend it ({D}).</p>'),
+      '<p>The passage answers the objection, gives two arguments and concedes a cost. {A}. The author calls the “compel answers and still demand proof” system possible but does not recommend it ({D}).</p>'),
     it('lsat-rca-33006', 4, 'attitude', 'The author’s attitude toward the argument that the privilege disciplines investigators is best described as',
       ['regarding it as worthy of more attention than it receives, though not conclusive', 'regarding it as conclusive', 'regarding it as groundless', 'unwilling to say whether it is relevant', 'amused by those who offer it'],
       '<p>The author says it “is not decisive” but “deserves more attention than it gets”. {A}.</p>'),
@@ -3378,6 +3378,78 @@ return {
     it('lsat-rca-34014', 5, 'application', 'Which one of the following claims is most similar in its reasoning to the position the author takes about the paint tube?',
       ['Cameras on telephones made casual photography of everyday scenes easier, but the habit of sharing such pictures came from a change in what people thought worth photographing', 'Cameras on telephones are the only reason that anyone takes photographs', 'Cameras on telephones have no effect on photography', 'Photography began when telephones were invented', 'The price of telephones is the main reason for the quality of photographs'],
       '<p>The author credits the tool with making a new practice easier, while holding that a change of ideas was needed for the practice to arise. {A} does the same. The other options give either all or none of the credit to the tool.</p>')
+  ],
+};
+})();
+
+// ---- aa-natural-indigo ----
+export const aa_natural_indigo = (() => {
+// LSAT RC passage (social science, author attitude): the revival of plant-based indigo dye and what can honestly be claimed for it. Original, written for fibub.
+const it = rc('p3705');
+return {
+  group: 'p3705',
+  passage: { title: 'Passage: the blue that came back', passage: `<p>For most of the nineteenth century, the blue of work clothes and uniforms came from plants. Indigo was grown across India, West Africa, Central America and Japan; the leaves were steeped, beaten with air and settled into a paste that could be dissolved in a vat and used to dye cloth. In 1897 a German company began selling a synthetic form made from coal-tar chemicals, and within two decades the plant dye had almost vanished from the market. Today a few small workshops are bringing it back.</p>
+<p>Their case is usually made in the language of the environment: natural indigo, it is said, is gentler on the planet than the synthetic kind. The claim is appealing, but it is hard to sustain as stated. Synthetic indigo is made in factories that can be cleaned and regulated, and the dyeing needs a strong chemical reducing agent that pollutes rivers when used carelessly. A plant vat, however, needs large fields, fresh leaves in a short season and a good deal of water, and the amount of dye in each leaf is small. To dye as much cloth as one factory does would take land that could grow food. A comparison made by one research group found that the natural process used less energy in some stages and more in others, with no clear winner. Those who sell natural indigo as the green choice are, to put it gently, running ahead of the evidence.</p>
+<p>That does not make the revival foolish. The better argument is a different one. Natural indigo gives a blue that many dyers find deeper and more varied, because the dye carries traces of other plant substances. It gives farmers in dry regions a crop that fixes nitrogen in the soil and can be grown between food crops. It also keeps alive a body of skill, from judging the ripeness of a leaf to reading a vat by the colour of its froth, that would otherwise be lost within a generation. None of these gains depends on proving that the dye is cleaner.</p>
+<p>Advocates would do their craft a service by saying so. A tradition defended on grounds that cannot bear scrutiny invites buyers to doubt everything it says, while one defended on what it actually offers, in colour, livelihood and skill, stands on firm ground. Natural indigo does not need to be the greener choice to be worth keeping. It needs only to be what it is, honestly described.</p>` },
+  items: [
+    it('lsat-rca-34015', 2, 'detail', 'According to the passage, the plant dye had almost vanished from the market',
+      ['within two decades of the sale of a synthetic form', 'before the nineteenth century began', 'because farmers stopped growing food', 'only after the research group reported its findings', 'in India alone'],
+      '<p>The first paragraph says that after the synthetic form was sold in 1897, “within two decades the plant dye had almost vanished”. {A}.</p>'),
+    it('lsat-rca-34016', 2, 'attitude', 'The author’s attitude toward the claim that natural indigo is gentler on the planet than the synthetic kind is best described as',
+      ['doubtful, since the evidence does not support it as stated', 'enthusiastic agreement', 'complete indifference', 'anger at those who made the comparison', 'certainty that the opposite is true'],
+      '<p>The author calls the claim “hard to sustain as stated” and says its makers are “running ahead of the evidence”. {A}. The author does not say that synthetic indigo is clearly the greener ({E}); the comparison showed “no clear winner”.</p>', 'Taking doubt about one argument for the revival as opposition to the revival.'),
+    it('lsat-rca-34017', 3, 'function', 'The author mentions the comparison made by one research group primarily in order to',
+      ['support the view that neither process is clearly better for the environment', 'show that natural indigo is much cheaper', 'prove that synthetic indigo pollutes rivers', 'describe how cloth is dyed in a vat', 'argue that farmers should grow only food'],
+      '<p>The comparison “found that the natural process used less energy in some stages and more in others, with no clear winner”. It supports the author’s doubt about the green claim. {A}.</p>'),
+    it('lsat-rca-34018', 3, 'inference', 'The passage most strongly suggests that the author would regard a workshop that advertised its natural indigo as plainly better for the environment as',
+      ['making a claim that goes further than the evidence supports', 'telling the truth without exaggeration', 'copying a method used in factories', 'harming farmers in dry regions', 'ignoring the value of skill'],
+      '<p>The author says that those who sell natural indigo as the green choice are “running ahead of the evidence”. {A}. The author does not say that such a workshop harms farmers ({D}).</p>'),
+    it('lsat-rca-34019', 4, 'attitude', 'The author’s attitude toward the revival of natural indigo is best described as',
+      ['sympathetic, but insistent that it be defended on the grounds that actually hold', 'hostile, since it wastes land', 'neutral, with no view on its worth', 'amused by those who take part', 'convinced that it will replace synthetic indigo'],
+      '<p>The third and fourth paragraphs list real gains and say the revival is “worth keeping”, while the second paragraph criticises one argument for it. {A}. The author does not predict that it will replace the synthetic dye ({E}).</p>'),
+    it('lsat-rca-34020', 4, 'tone', 'The phrase “to put it gently” in the second paragraph most strongly suggests that the author',
+      ['regards the criticism as stronger than the mild wording of it suggests', 'is joking about the dye', 'agrees with the sellers', 'is unsure of the evidence', 'is quoting an earlier writer'],
+      '<p>“Running ahead of the evidence” is a restrained way of saying that the claim goes beyond the facts, and the phrase “to put it gently” signals that the author could have said it more sharply. {A}.</p>'),
+    it('lsat-rca-34021', 5, 'application', 'Which one of the following advertisements would the author be most likely to approve?',
+      ['Indigo grown by farmers in a dry district between their food crops and dyed by hand, for a depth of blue that many dyers prize', 'Indigo that is the green choice for the planet because it comes from a plant', 'Indigo that is better than any factory dye in every way, for every use', 'Indigo that saves the world’s rivers from pollution', 'Indigo that has no effect on land or water'],
+      '<p>The author approves of defending the dye on “colour, livelihood and skill”. {A} does that and makes no claim about environmental superiority. The other options make claims that the evidence does not support.</p>')
+  ],
+};
+})();
+
+// ---- aa-bonsai-collecting ----
+export const aa_bonsai_collecting = (() => {
+// LSAT RC passage (arts and ethics, author attitude): the charge of cruelty to bonsai trees and the stronger objection to collecting old trees. Original, written for fibub.
+const it = rc('p3706');
+return {
+  group: 'p3706',
+  passage: { title: 'Passage: the tree in the shallow pot', passage: `<p>A bonsai is a tree kept small by its keeper: roots trimmed every few years, shoots pinched, branches wired into a chosen shape. Visitors to a bonsai show often ask whether this is cruel. The question deserves a plain answer, and the plain answer is that it is hard to see why it should be. A tree has no brain and no nerves, and nothing in its biology suggests that pruning is felt as a cut is felt by an animal. Gardeners have pruned fruit trees, hedges and vines for thousands of years without anyone supposing that they were inflicting pain.</p>
+<p>A better question is whether the tree is being kept well. Here the evidence goes against the casual picture of a miniature that is stunted and starved. A bonsai in good health is fed and watered more carefully than most garden trees, repotted on a schedule and protected from frost; some in Japan have outlived several generations of their keepers, and a few are said to be more than four hundred years old. A tree neglected in a pot, by contrast, dies within a season. In that sense the craft demands more care than gardening, not less, and its best practitioners are strict about it.</p>
+<p>There is, however, a real objection, and it is aimed at the right target. Some of the most prized bonsai are not grown from seed or cutting but dug from mountains and cliffs, where wind and poor soil have already shaped them over decades. A collector who pays a high price for such a tree makes it worth a thief’s time to take it, and in several regions old pines and junipers have been stripped from slopes without permission or record. The harm there is not to the tree but to the place it came from, which loses a plant that cannot be replaced within a lifetime. A show that displays a collected tree without asking where it came from helps to keep the trade going.</p>
+<p>Enthusiasts should therefore spend less effort answering the charge of cruelty to trees, which is weak, and more on a stronger charge: that the pleasure of owning a tree of great age is not a reason to remove it from where it grew. Clubs can help by asking for a source for every old specimen, and by giving their prizes to trees grown from seed, whose beauty is the keeper’s own work.</p>` },
+  items: [
+    it('lsat-rca-34022', 2, 'detail', 'According to the passage, a bonsai in good health is',
+      ['fed and watered more carefully than most garden trees', 'left to find its own water', 'kept in a pot for one season only', 'always dug from a cliff', 'allowed to grow to full size'],
+      '<p>The second paragraph says so. {A}. A neglected tree dies within a season ({B} and {C} are the opposite of the care described).</p>'),
+    it('lsat-rca-34023', 2, 'attitude', 'The author’s attitude toward the charge that bonsai is cruel to trees is best described as',
+      ['unconvinced, because trees seem unable to feel pain as animals do', 'fully convinced', 'unsure whether trees exist', 'angry with the visitors who ask', 'amused by the keepers'],
+      '<p>The author says it is “hard to see why” the practice should be cruel, noting that a tree “has no brain and no nerves”, and later calls the charge “weak”. {A}. The author does not blame the visitors for asking, since the question “deserves a plain answer” ({D}).</p>'),
+    it('lsat-rca-34024', 3, 'function', 'The author mentions bonsai that have outlived several generations of their keepers primarily in order to',
+      ['show that careful keeping can sustain a tree for a very long time', 'argue that keepers are cruel', 'prove that all bonsai are collected from mountains', 'explain how wiring is done', 'suggest that Japan has the oldest trees'],
+      '<p>The detail is part of the evidence that a well-kept bonsai is not “stunted and starved”. {A}.</p>'),
+    it('lsat-rca-34025', 3, 'inference', 'The passage most strongly suggests that a collected old pine displayed at a show without any record of its source',
+      ['may have been taken from its slope without permission', 'was certainly grown from a cutting', 'must have been grown from seed by the keeper', 'is worthless', 'will die within a season'],
+      '<p>The third paragraph says that in several regions old pines and junipers “have been stripped from slopes without permission or record”, and that a show that displays such a tree without asking where it came from “helps to keep the trade going”. {A}. It does not say that every collected tree was stolen, but that this one may have been.</p>'),
+    it('lsat-rca-34026', 4, 'attitude', 'The author’s attitude toward collectors who pay high prices for trees dug from mountains is best described as',
+      ['critical, since the demand makes it worth taking old trees from where they grew', 'admiring, since the trees are well kept', 'indifferent', 'doubtful that such collectors exist', 'puzzled about the price of seed'],
+      '<p>The author says that the high price “makes it worth a thief’s time” and that the harm falls on “the place it came from”. {A}. The author’s praise of care in the second paragraph refers to the keeping of trees in general, not to collectors ({B}).</p>'),
+    it('lsat-rca-34027', 4, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The charge that bonsai is cruel to trees is weak, and the stronger objection to the craft concerns the removal of old trees from the places where they grew.', 'Bonsai is cruel because trees feel pain when pruned.', 'Bonsai trees should never be kept in pots.', 'Only trees grown from seed can live for four hundred years.', 'Clubs should stop holding shows.'],
+      '<p>The last paragraph states it: spend less effort on the weak charge of cruelty and more on the stronger one about removal. {A}. The author does not say the trees feel pain ({B}) and asks only that shows ask for a source ({E}).</p>'),
+    it('lsat-rca-34028', 5, 'application', 'Which one of the following rules for a bonsai club would the author be most likely to support?',
+      ['Every tree entered in a show that is more than fifty years old must be accompanied by a note of where it came from', 'No tree may be pruned', 'Only trees collected from mountains may win prizes', 'No tree may be shown more than once', 'Trees must be repotted every day'],
+      '<p>The author recommends that clubs ask for “a source for every old specimen” and favour trees grown from seed. {A} is closest. {C} would encourage the trade that the author criticises.</p>')
   ],
 };
 })();
