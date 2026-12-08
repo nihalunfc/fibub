@@ -1,11 +1,11 @@
 ---
-// The public change log: every change to fibub, newest first, 50 to a page.
+// The public change log: every change to fibub, newest first, 30 to a page.
 import type { GetStaticPaths } from 'astro';
 import Base from '../../layouts/Base.astro';
 import ChangeList from '../../components/ChangeList.astro';
 import { CHANGES, REPO } from '../../lib/changes';
 import { allTools } from '../../lib/tools';
-export const getStaticPaths = (({ paginate }) => paginate(CHANGES, { pageSize: 50 })) satisfies GetStaticPaths;
+export const getStaticPaths = (({ paginate }) => paginate(CHANGES, { pageSize: 30 })) satisfies GetStaticPaths;
 const { page } = Astro.props;
 const tools = await allTools();
 ---

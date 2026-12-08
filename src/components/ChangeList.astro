@@ -5,6 +5,11 @@ import { toolUrl, type Tool } from '../lib/tools';
 interface Props { changes: Change[]; tools: Tool[]; showTools?: boolean }
 const { changes, tools, showTools = true } = Astro.props;
 const byId = new Map(tools.map((t) => [t.id, t]));
+// A change can touch dozens of tools at once, and every chip is HTML on the page,
+// so each entry shows at most this many and counts the rest.
+const MAX_TAGS = 8;
+const liveTools = (c: Change) => c.tools.map((id) => byId.get(id)).filter((t) => t && t.data.status === 'live');
+const extra = (c: Change) => Math.max(0, liveTools(c).length - MAX_TAGS);
 ---
 <ol class="cl">
   {changes.map((c) => (
@@ -13,7 +18,8 @@ const byId = new Map(tools.map((t) => [t.id, t]));
       <span class="cl-t">{c.title}</span>
       {showTools && (c.tools.length > 0 || c.site) && (
         <span class="cl-tags">
-          {c.tools.map((id) => byId.get(id)).filter((t) => t && t.data.status === 'live').map((t) => <a href={toolUrl(t!)}>#{t!.data.code} {t!.data.name}</a>)}
+          {c.tools.map((id) => byId.get(id)).filter((t) => t && t.data.status === 'live').slice(0, MAX_TAGS).map((t) => <a href={toolUrl(t!)}>#{t!.data.code} {t!.data.name}</a>)}
+          {extra(c) > 0 && <span>and {extra(c)} more</span>}
           {c.site && <span>Whole site</span>}
         </span>
       )}
