@@ -12,7 +12,7 @@ order: 3931
 icon: chart
 works: offline
 updated: 2026-12-08
-related: [descriptive-stats, distribution-explorer, sig-fig-checker, number-patterns, stats-auditor]
+related: [descriptive-stats, distribution-explorer, sig-fig-checker, number-patterns, stats-auditor, power-laws]
 sources:
   - "Benford, F. (1938), The law of anomalous numbers, Proceedings of the American Philosophical Society 78, 551-572; Newcomb, S. (1881), Note on the frequency of use of the different digits in natural numbers, American Journal of Mathematics 4, 39-40."
   - "Nigrini, M. J. (2012), Benford's Law: Applications for Forensic Accounting, Auditing, and Fraud Detection (Wiley): the second-digit and first-two-digit tables and the mean absolute deviation conformity bands (first digit: 0.006, 0.012, 0.015; second digit: 0.008, 0.010, 0.012; first two digits: 0.0012, 0.0018, 0.0022). Check the official source or your auditing standard before relying on a threshold."
