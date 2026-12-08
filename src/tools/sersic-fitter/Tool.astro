@@ -218,6 +218,7 @@ import Downloads from '../../components/Downloads.astro';
     ft.push(['Half-light radius (circle)', `${sig(f.rHalf, 4)} px`, pscale ? `${sig(f.rHalf * pscale, 4)} arcsec` : 'radius of the circle holding half the model light']);
     ft.push(['b_n of the first component', sig(S.bn(c0.n), 5), 'sets how re relates to the profile']);
     if (bd) ft.push(['Bulge-to-total B/T', sig(f.BT!, 3)]);
+    if (pscale) ft.push(['Mean brightness inside re', `${sig(S.magFromFlux(f.fluxes[0], z) + 2.5 * Math.log10(2 * Math.PI * c0.q * (c0.re * pscale) ** 2), 4)} mag/arcsec²`, 'of the first component: m + 2.5 log10(2π q re²)']);
     if (pscale) ft.push(['Surface brightness at re', `${sig(S.muFromI(c0.Ie, z, pscale), 4)} mag/arcsec²`, 'of the first component, from its Ie']);
     ft.push(['Position angle', 'degrees', 'of the major axis, anticlockwise from the image x axis (to the right)']);
     facts(ft);

@@ -136,7 +136,7 @@ export function fitProfile(r: number[], I: number[], sig: number[], kind: Profil
   const resid = (v: Record<string, number>) => { const m = make(v).f; return R.map((x, i) => (m(x) - Y[i]) / S[i]); };
   const starts: PSpec[][] = [];
   const free = (name: string, init: number, kind2: PSpec['kind'], fixed = false): PSpec => ({ name, init, kind: kind2, fixed });
-  if (kind === 'sersic') for (const n0 of [1, 2.5, 4, 6]) for (const rf of [0.15, 0.4]) starts.push([free('Ie', ie0 * 0.5, 'pos'), free('re', rmax * rf, 'pos'), free('n', opts.nFixed ?? n0, { lo: 0.3, hi: 10 }, opts.nFixed !== undefined)]);
+  if (kind === 'sersic') for (const n0 of [1, 2.5, 4, 6]) for (const rf of [0.15, 0.4]) starts.push([free('Ie', ie0 * 0.5, 'pos'), free('re', rmax * rf, 'pos'), free('n', opts.nFixed ?? n0, { lo: 0.2, hi: 10 }, opts.nFixed !== undefined)]);
   else if (kind === 'devauc') for (const rf of [0.1, 0.25, 0.5]) starts.push([free('Ie', ie0 * 0.5, 'pos'), free('re', rmax * rf, 'pos')]);
   else if (kind === 'exp') { // straight line in ln I against r
     let sx = 0, sy = 0, sxx = 0, sxy = 0; const w = R.length; R.forEach((x, i) => { const y = Math.log(Math.max(Y[i], 1e-300)); sx += x; sy += y; sxx += x * x; sxy += x * y; });
@@ -146,7 +146,7 @@ export function fitProfile(r: number[], I: number[], sig: number[], kind: Profil
     const o = R.map((_, i) => i).filter((i) => R[i] > rmax * 0.4);
     let h0 = rmax * 0.2, I00 = Ymax;
     if (o.length >= 3) { let sx = 0, sy = 0, sxx = 0, sxy = 0; for (const i of o) { const y = Math.log(Math.max(Y[i], 1e-300)); sx += R[i]; sy += y; sxx += R[i] ** 2; sxy += R[i] * y; } const w = o.length, sl = (w * sxy - sx * sy) / (w * sxx - sx * sx), ic = (sy - sl * sx) / w; if (sl < 0) { h0 = -1 / sl; I00 = Math.exp(ic); } }
-    for (const rf of [0.1, 0.25, 0.5]) for (const n0 of opts.nBulgeFixed !== undefined ? [opts.nBulgeFixed] : [1.5, 3, 4]) starts.push([free('Ie', Math.max(Y[0] - I00, Ymax * 0.05) * 0.3, 'pos'), free('re', h0 * rf, 'pos'), free('n', n0, { lo: 0.3, hi: 10 }, opts.nBulgeFixed !== undefined), free('I0', I00, 'pos'), free('h', h0, 'pos')]);
+    for (const rf of [0.1, 0.25, 0.5]) for (const n0 of opts.nBulgeFixed !== undefined ? [opts.nBulgeFixed] : [1.5, 3, 4]) starts.push([free('Ie', Math.max(Y[0] - I00, Ymax * 0.05) * 0.3, 'pos'), free('re', h0 * rf, 'pos'), free('n', n0, { lo: 0.2, hi: 10 }, opts.nBulgeFixed !== undefined), free('I0', I00, 'pos'), free('h', h0, 'pos')]);
   }
   let best: LmResult | null = null;
   for (const sp of starts) { try { const res = lmSync(sp, resid, { maxIter: 80 }); if (Number.isFinite(res.chi2) && (!best || res.chi2 < best.chi2)) best = res; } catch { /* next start */ } }
@@ -251,7 +251,7 @@ export async function fitImage(cut: Img2, sky0: number, rms: number, o: Fit2DOpt
     { name: 'x0', init: g.x0, kind: 'free' }, { name: 'y0', init: g.y0, kind: 'free' }, { name: 'sky', init: sky0, kind: 'free', fixed: !!o.fixSky },
   ];
   const addComp = (p: string, n: number | 'free', fixedN: boolean, scaleRe: number, scaleIe: number, qq: number, pa: number) => {
-    specs.push({ name: p + 'Ie', init: Ie0 * scaleIe, kind: 'pos' }, { name: p + 're', init: g.rHalf * scaleRe, kind: 'pos' }, { name: p + 'n', init: n === 'free' ? 2.5 : n, kind: { lo: 0.3, hi: 10 }, fixed: fixedN }, { name: p + 'q', init: qq, kind: { lo: 0.05, hi: 1 } }, { name: p + 'pa', init: pa, kind: 'free' });
+    specs.push({ name: p + 'Ie', init: Ie0 * scaleIe, kind: 'pos' }, { name: p + 're', init: g.rHalf * scaleRe, kind: 'pos' }, { name: p + 'n', init: n === 'free' ? 2.5 : n, kind: { lo: 0.2, hi: 10 }, fixed: fixedN }, { name: p + 'q', init: qq, kind: { lo: 0.05, hi: 1 } }, { name: p + 'pa', init: pa, kind: 'free' });
     comps.push({ prefix: p, n: specs[specs.length - 3] });
   };
   const qc = Math.min(0.98, Math.max(0.1, g.q));
