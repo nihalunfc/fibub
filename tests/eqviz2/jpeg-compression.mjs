@@ -1,0 +1,32 @@
+// Checks for src/lib/sci/jpeg-compression.ts (node tests/eqviz2/jpeg-compression.mjs)
+import assert from 'node:assert/strict';
+import * as J from '../../src/lib/sci/jpeg-compression.ts';
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+const near = (a, b, tol, m) => ok(Math.abs(a - b) <= tol, `${m}: got ${a}, want ${b}`);
+// 1. the worked example of the JPEG article (Wikipedia / Wallace 1991): an 8x8 block, level shifted, DCT, quantised with the quality-50 table
+const B = [52, 55, 61, 66, 70, 61, 64, 73, 63, 59, 55, 90, 109, 85, 69, 72, 62, 59, 68, 113, 144, 104, 66, 73, 63, 58, 71, 122, 154, 106, 70, 69, 67, 61, 68, 104, 126, 88, 68, 70, 79, 65, 60, 70, 77, 68, 58, 75, 85, 71, 64, 59, 55, 61, 65, 83, 87, 79, 69, 68, 65, 76, 78, 94];
+{ const c = J.dct8(B.map((v) => v - 128)); near(c[0], -415.375, 0.01, 'DC coefficient'); near(c[1], -30.19, 0.01, 'coefficient (u=1, v=0)'); near(c[8], 4.47, 0.01, 'coefficient (u=0, v=1)'); near(c[9], -21.86, 0.01, 'coefficient (u=1, v=1)');
+  const q = Array.from(c, (v, i) => Math.round(v / J.LUMA_Q[i])); const want = [-26, -3, -6, 2, 2, -1, 0, 0, 0, -2, -4, 1, 1, 0, 0, 0, -3, 1, 5, -1, -1, 0, 0, 0, -3, 1, 2, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, ...new Array(24).fill(0)]; ok(q.join() === want.join(), `quantised block ${q.slice(0, 16)}`); }
+// 2. the DCT is orthonormal: inverse gives the block back, and energy is kept (Parseval)
+{ const x = B.map((v) => v - 128), c = J.dct8(x), r = J.idct8(c); ok(r.every((v, i) => Math.abs(v - x[i]) < 1e-9), 'inverse DCT returns the block'); near(c.reduce((s, v) => s + v * v, 0), x.reduce((s, v) => s + v * v, 0), 1e-6, 'Parseval'); }
+// 3. a flat block puts everything in the DC term: DC = 8 x value
+{ const c = J.dct8(new Array(64).fill(10)); near(c[0], 80, 1e-9, 'flat block DC'); ok(c.slice(1).every((v) => Math.abs(v) < 1e-9), 'flat block has no AC'); }
+// 4. quality scaling (IJG): quality 50 leaves the table, 100 gives all ones, 10 gives 5x, 90 gives 0.2x
+{ ok(J.scaleQ(J.LUMA_Q, 50).join() === J.LUMA_Q.join(), 'quality 50 = standard table'); ok(J.scaleQ(J.LUMA_Q, 100).every((v) => v === 1), 'quality 100 = all ones'); ok(J.scaleQ(J.LUMA_Q, 10)[0] === 80 && J.scaleQ(J.LUMA_Q, 90)[0] === 3, `quality 10 -> ${J.scaleQ(J.LUMA_Q, 10)[0]}, quality 90 -> ${J.scaleQ(J.LUMA_Q, 90)[0]}`); ok(J.scaleQ(J.LUMA_Q, 1).every((v) => v === 255), 'quality 1 clamps at 255'); }
+// 5. zigzag order of the standard
+ok(J.ZIGZAG.join() === '0,1,8,16,9,2,3,10,17,24,32,25,18,11,4,5,12,19,26,33,40,48,41,34,27,20,13,6,7,14,21,28,35,42,49,56,57,50,43,36,29,22,15,23,30,37,44,51,58,59,52,45,38,31,39,46,53,60,61,54,47,55,62,63', 'zigzag order');
+// 6. colour: white and red in JFIF YCbCr, and a round trip
+{ const w = J.rgb2ycc(255, 255, 255); near(w[0], 255, 1e-9, 'white Y'); near(w[1], 128, 1e-9, 'white Cb'); near(w[2], 128, 1e-9, 'white Cr'); const r = J.rgb2ycc(255, 0, 0); near(r[0], 76.245, 1e-9, 'red Y'); near(r[1], 84.972, 0.01, 'red Cb'); const back = J.ycc2rgb(...J.rgb2ycc(30, 140, 220)); near(back[0], 30, 0.01, 'round trip R'); near(back[1], 140, 0.01, 'round trip G'); near(back[2], 220, 0.01, 'round trip B'); }
+// 7. chroma 4:2:0 averages 2x2 squares
+{ const d = J.down2(Float64Array.from([1, 3, 5, 7, 2, 4, 6, 8, 0, 0, 0, 0, 0, 0, 0, 0]), 4, 4); ok(d.w === 2 && d.h === 2 && d.a[0] === 2.5 && d.a[1] === 6.5, 'down2'); }
+// 8. quality vs size and error: higher quality = bigger file, higher PSNR; quality 100 is near-lossless
+{ const img = J.preset('photo'), c = J.curve(img, 128, 128, true); ok(c.every((v, i) => i === 0 || (v.bytes > c[i - 1].bytes && v.psnr > c[i - 1].psnr - 1e-9)), 'size and PSNR rise with quality'); const full = J.curve(img, 128, 128, false); ok(full[full.length - 1].psnr > 45 && c[c.length - 1].psnr < full[full.length - 1].psnr && c[0].psnr < 30, `PSNR ${c[0].psnr.toFixed(1)} dB at 5 to ${c[c.length - 1].psnr.toFixed(1)} dB at 100`); ok(c.find((v) => v.quality === 75) === undefined, 'curve has no 75'); const r75 = J.compress(img, 128, 128, 75, true); ok(r75.ratio > 5 && r75.psnr > 30, `photo at 75: ratio ${r75.ratio.toFixed(1)}, PSNR ${r75.psnr.toFixed(1)}`); }
+// 9. 4:2:0 saves bits; text and line art do worse than a photo at the same quality (more bits per pixel for similar PSNR loss)
+{ const photo = J.preset('photo'), a = J.compress(photo, 128, 128, 75, true), b = J.compress(photo, 128, 128, 75, false); ok(a.bits < b.bits, '4:2:0 is smaller than 4:4:4'); const text = J.preset('text'), t = J.compress(text, 128, 128, 40, true), p = J.compress(photo, 128, 128, 40, true); ok(t.psnr < p.psnr, `text PSNR ${t.psnr.toFixed(1)} below photo ${p.psnr.toFixed(1)} at quality 40`); ok(t.bpp > p.bpp * 0.9 || t.psnr < p.psnr - 3, 'text costs more per pixel or looks worse'); }
+// 10. Gibbs ringing: a hard step edge at low quality overshoots both flat levels
+{ const e = J.preset('edge'), r = J.compress(e, 128, 128, 20, true); let over = 0, under = 0; for (let y = 8; y < 24; y++) for (let x = 0; x < 128; x++) { const v = r.rgba[(y * 128 + x) * 4]; if (v > 215 + 3) over++; if (v < 40 - 3) under++; } ok(over > 0 && under > 0, `edge at quality 20 rings: ${over} bright and ${under} dark overshoots`); const hi = J.compress(e, 128, 128, 98, true); let o2 = 0; for (let y = 8; y < 24; y++) for (let x = 0; x < 128; x++) if (hi.rgba[(y * 128 + x) * 4] > 218) o2++; ok(o2 < over, 'ringing fades at high quality'); }
+// 11. saving again: with blocks lined up the second save changes almost nothing; shifted by a few pixels the loss keeps building
+{ const img = J.preset('photo'), a = J.generations(img, 128, 128, 50, 8, false), s = J.generations(img, 128, 128, 50, 8, true); const dropA = a.psnr[1] - a.psnr[7], dropS = s.psnr[1] - s.psnr[7]; ok(Math.abs(dropA) < 1.0, `aligned re-saves: PSNR ${a.psnr[1].toFixed(2)} -> ${a.psnr[7].toFixed(2)}`); ok(dropS > 1.5 && dropS > 3 * Math.abs(dropA), `shifted re-saves lose ${dropS.toFixed(2)} dB more`); }
+// 12. basis patterns: (0,0) is flat, (1,0) changes once across the width; the 64 basis images are orthogonal
+{ const b0 = J.basis(0, 0); ok(b0.every((v) => Math.abs(v - b0[0]) < 1e-12), 'DC pattern is flat'); const b1 = J.basis(1, 0); ok(b1[0] > 0 && b1[7] < 0 && Math.abs(b1[0] + b1[7]) < 1e-9, 'pattern (1,0) goes from + to -'); let dot = 0; const b2 = J.basis(2, 3); for (let i = 0; i < 64; i++) dot += b1[i] * b2[i]; near(dot, 0, 1e-9, 'basis orthogonal'); }
+console.log('jpeg-compression: all checks passed (' + n + ')');

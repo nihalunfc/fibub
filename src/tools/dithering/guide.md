@@ -12,7 +12,7 @@ order: 4259
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [image-fourier, entropy-calculator, huffman-coding, image-stacker, fourier-visualiser, raster-graphics]
+related: [image-fourier, entropy-calculator, huffman-coding, image-stacker, fourier-visualiser, raster-graphics, jpeg-compression]
 sources:
   - "Floyd-Steinberg: Floyd, R. W. and Steinberg, L. (1976), An adaptive algorithm for spatial grey scale, Proceedings of the Society for Information Display 17(2), 75-77."
   - "Jarvis-Judice-Ninke: Jarvis, J. F., Judice, C. N. and Ninke, W. H. (1976), A survey of techniques for the display of continuous tone pictures on bilevel displays, Computer Graphics and Image Processing 5, 13-40."
