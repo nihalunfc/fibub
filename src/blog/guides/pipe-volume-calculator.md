@@ -2,7 +2,7 @@
 title: "How much water is in a pipe? Nominal size vs inside diameter explained"
 seoTitle: "How much water is in a pipe? Nominal vs inside size"
 seoDescription: "Why a 3/4 inch pipe is not 0.75 inches inside, how copper, PEX and PVC differ, and how to find the water in a pipe run, with a worked example."
-summary: "How to find the water a pipe holds: why nominal size is not the inside diameter, how copper, PEX, PVC and steel differ, the volume formula and what it means for hot water waits."
+summary: "Why a 3/4 inch pipe is not 0.75 in inside, how copper, PEX, PVC and steel differ, the volume formula and what it means for hot water waits."
 tools: [pipe-volume-calculator, volume-calculator, water-usage-calculator, drain-pipe-slope]
 updated: 2026-12-08
 sources:

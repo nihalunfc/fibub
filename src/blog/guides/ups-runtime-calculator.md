@@ -2,7 +2,7 @@
 title: "How long does a UPS last on battery? Runtime, VA and watts explained"
 seoTitle: "How long does a UPS last on battery? Runtime explained"
 seoDescription: "Why a UPS runs for minutes, not hours: watt-hours, usable depth, inverter loss, VA versus watts, with a worked example and a runtime chart."
-summary: "Why a UPS or battery backup runs for minutes rather than hours: watt-hours, usable depth, inverter losses, VA versus watts, and how to size a battery for the runtime you want."
+summary: "Why a UPS runs for minutes, not hours: watt-hours, usable depth, inverter losses, VA versus watts, and sizing a battery for the runtime you want."
 tools: [ups-runtime-calculator, battery-pack-calculator, generator-size-calculator, amps-to-watts]
 updated: 2026-12-08
 sources:

@@ -2,7 +2,7 @@
 title: "Bathroom ventilation explained: how much airflow, which duct and why fans underperform"
 seoTitle: "Bathroom ventilation explained: airflow, duct and noise"
 seoDescription: "How bathroom ventilation rules work, the 1 CFM per sq ft rule, fixture totals and air changes, why duct size matters, and range hood basics."
-summary: "How bathroom and kitchen ventilation is sized: the 1 CFM per square foot rule, fixtures and air changes, range hood rules of thumb and why ducts make fans underperform."
+summary: "How bathroom and kitchen ventilation is sized: the 1 CFM per square foot rule, fixtures, air changes, hood rules of thumb and why ducts cut airflow."
 tools: [bathroom-fan-cfm, duct-size-calculator, dehumidifier-size, hvac-room-load]
 updated: 2026-12-08
 sources:
