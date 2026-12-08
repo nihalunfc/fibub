@@ -14,7 +14,7 @@ order: 3957
 icon: wave
 works: offline
 updated: 2026-12-08
-related: [hydrogen-spectrum, hydrogen-orbitals, diatomic-spectroscopy, spectral-line-identifier, quantum-dynamics]
+related: [hydrogen-spectrum, hydrogen-orbitals, diatomic-spectroscopy, spectral-line-identifier, quantum-dynamics, rydberg-atoms]
 sources:
   - "Breit and Rabi (1931), Measurement of nuclear spin, Physical Review 38, 2082. Landé (1921), Zeitschrift für Physik 5, 231 (g-factor)."
   - "Bethe and Salpeter, Quantum Mechanics of One- and Two-Electron Atoms (Springer, 1957), sections 51 to 53 (Stark effect, second-order formula); Gallagher, Rydberg Atoms (Cambridge University Press, 1994), chapter 6 (Stark maps, Inglis-Teller)."

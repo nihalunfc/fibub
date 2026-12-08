@@ -1,0 +1,249 @@
+---
+// #T2040 Josephson junctions: RCSJ model with I-V curves and hysteresis, Shapiro steps, tilted washboard and thermal escape,
+// Fraunhofer pattern and DC SQUID. Everything runs in this page; nothing is sent anywhere.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax jjn">
+  <div class="ax-card">
+    <h2>The junction</h2>
+    <div class="ax-grid">
+      <label>Example <select class="jj-pre">
+        <option value="hyst">Tunnel junction with hysteresis (βc about 4)</option>
+        <option value="over">Overdamped junction (shunted, no hysteresis)</option>
+        <option value="shapiro">Microwave-driven junction (Shapiro steps)</option>
+        <option value="thermal">Small junction at low temperature (escape)</option>
+        <option value="custom">Your own values</option>
+      </select></label>
+      <label>Critical current Ic (µA) <input class="jj-ic" inputmode="decimal" value="10" /></label>
+      <label>Shunt resistance R (Ω) <input class="jj-r" inputmode="decimal" value="10" /></label>
+      <label>Capacitance C (pF) <input class="jj-c" inputmode="decimal" value="1.3" /></label>
+      <label>Temperature T (K) <input class="jj-t" inputmode="decimal" value="0.3" /></label>
+    </div>
+    <p class="ax-help">Ic is the largest current the junction carries with no voltage. R is the resistor in parallel with the junction (the tunnelling resistance, or an added shunt) and C is its capacitance. Together they set how strongly the phase is damped. This is the RCSJ model: the standard picture of one junction.</p>
+    <dl class="ax-facts jj-facts"></dl>
+    <p class="ax-err jj-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Current-voltage curve</h2>
+    <div class="ax-grid">
+      <label>Largest bias (in units of Ic) <input class="jj-imax" inputmode="decimal" value="2" /></label>
+      <label>Bias steps <input class="jj-n" inputmode="numeric" value="50" /></label>
+      <label class="ax-check" style="margin-top:20px"><input type="checkbox" class="jj-noise" /> Add thermal noise (at T above)</label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn jj-run">Run sweep</button><button type="button" class="btn secondary jj-stop" hidden>Stop</button><span class="ax-help jj-prog"></span></div>
+    <dl class="ax-facts jj-ivfacts"></dl>
+    <canvas class="ax-fig jj-f1"></canvas>
+    <p class="ax-help">Blue: bias raised from zero. Orange: bias lowered again. The dashed line is the overdamped formula V = R √(I² − Ic²). If the two curves differ, the junction is hysteretic: it jumps to the voltage state at Ic but stays there until the current falls to the retrapping current.</p>
+    <div class="ax-row"><button type="button" class="btn secondary small jj-csv1">Download I-V (CSV)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Shapiro steps under microwaves</h2>
+    <div class="ax-grid">
+      <label>Drive frequency (GHz) <input class="jj-f" inputmode="decimal" value="10" /></label>
+      <label>Drive current (in units of Ic) <input class="jj-iac" inputmode="decimal" value="1.2" /></label>
+      <label>Largest dc bias (in units of Ic) <input class="jj-simax" inputmode="decimal" value="1.6" /></label>
+      <label>Bias steps <input class="jj-sn" inputmode="numeric" value="80" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn jj-srun">Run Shapiro sweep</button><button type="button" class="btn secondary jj-sstop" hidden>Stop</button><span class="ax-help jj-sprog"></span></div>
+    <dl class="ax-facts jj-sfacts"></dl>
+    <canvas class="ax-fig jj-f2"></canvas>
+    <p class="ax-help">With a microwave of frequency f on the junction the voltage locks to the values V = n h f / 2e (n = 0, 1, 2, …): flat steps in the I-V curve. Because 2e/h is a fixed constant, this is how the volt is defined.</p>
+    <div class="ax-row"><button type="button" class="btn secondary small jj-csv2">Download Shapiro curve (CSV)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Tilted washboard and thermal escape</h2>
+    <div class="ax-grid">
+      <label>Bias I / Ic <input class="jj-bias" type="range" min="0" max="0.999" step="0.001" value="0.9" /> <output class="jj-biasv">0.9</output></label>
+      <label>Current ramp rate (µA per s) <input class="jj-rate" inputmode="decimal" value="100" /></label>
+    </div>
+    <dl class="ax-facts jj-wfacts"></dl>
+    <canvas class="ax-fig jj-f3"></canvas>
+    <p class="ax-help">The phase of the junction behaves like a ball on a tilted washboard U = −EJ cos φ − (ħ I / 2e) φ. At zero bias it sits in a well; as the bias grows the barrier shrinks, and thermal noise can push the ball over before Ic is reached.</p>
+    <canvas class="ax-fig jj-f4"></canvas>
+    <p class="ax-help">Switching-current histogram for a bias ramped at the rate above: the current at which the junction escapes. It sits below Ic and grows wider with temperature, with the formula Γ = a (ωp / 2π) exp(−ΔU / kT).</p>
+    <div class="ax-row"><button type="button" class="btn secondary small jj-csv3">Download switching distribution (CSV)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Magnetic field: Fraunhofer pattern and DC SQUID</h2>
+    <div class="ax-grid">
+      <label>SQUID screening βL = 2 L Ic / Φ₀ <input class="jj-bl" inputmode="decimal" value="0.5" /></label>
+      <label>Asymmetry (Ic1 − Ic2) / (Ic1 + Ic2) <input class="jj-as" inputmode="decimal" value="0" /></label>
+      <label>Junction width (µm) <input class="jj-w" inputmode="decimal" value="10" /></label>
+      <label>Barrier thickness (nm) <input class="jj-d" inputmode="decimal" value="2" /></label>
+      <label>London depth λL (nm) <input class="jj-ll" inputmode="decimal" value="90" /></label>
+    </div>
+    <dl class="ax-facts jj-mfacts"></dl>
+    <canvas class="ax-fig jj-f5"></canvas>
+    <p class="ax-help">The critical current of one uniform junction falls and rebounds as the flux through it grows (Fraunhofer, as in single-slit diffraction); a loop of two junctions oscillates with every flux quantum Φ₀ = h / 2e, which is why SQUIDs read tiny magnetic fields. Screening (βL above 0) shrinks the oscillations.</p>
+    <div class="ax-row"><button type="button" class="btn secondary small jj-copy">Copy result</button><button type="button" class="btn secondary small jj-csv4">Download flux patterns (CSV)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as J from '../../lib/sci/josephson-junctions';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.jjn')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '—');
+  const facts = (el: HTMLElement, rows: [string, string, string][]) => el.replaceChildren(...rows.map(([k, v, sm]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; }));
+  const err = (m: string) => { q('.jj-err').textContent = m; q('.jj-err').hidden = !m; };
+  const get = (c: string, name: string, lo: number, hi: number, hint: string): number => { const v = num(inp(c).value); if (!(v >= lo && v <= hi)) throw new Error(`${name}: ${hint}`); return v; };
+
+  const PRE: Record<string, { ic: number; r: number; c: number; t: number; f?: number; iac?: number }> = {
+    hyst: { ic: 10, r: 10, c: 1.3, t: 0.3 },
+    over: { ic: 10, r: 10, c: 0.001, t: 0.3 },
+    shapiro: { ic: 10, r: 10, c: 0.001, t: 0.3, f: 10, iac: 1.2 },
+    thermal: { ic: 1, r: 100, c: 0.05, t: 0.05 },
+  };
+  function setPreset(id: string) { const p = PRE[id]; if (!p) return; inp('.jj-ic').value = String(p.ic); inp('.jj-r').value = String(p.r); inp('.jj-c').value = String(p.c); inp('.jj-t').value = String(p.t); if (p.f) { inp('.jj-f').value = String(p.f); inp('.jj-iac').value = String(p.iac); } if (id === 'thermal') inp('.jj-bias').value = '0.9'; }
+
+  type Ctx = { c: J.Circuit; T: number; bc: number };
+  function circuit(): Ctx {
+    const Ic = get('.jj-ic', 'Ic', 1e-4, 1e6, 'a number from 0.0001 to 1 000 000 µA.') * 1e-6, R = get('.jj-r', 'R', 1e-4, 1e9, 'a number above 0 ohm.'), C = get('.jj-c', 'C', 1e-6, 1e6, 'a number from 0.000001 to 1 000 000 pF.') * 1e-12, T = get('.jj-t', 'Temperature', 0, 1000, 'a number from 0 to 1000 K.');
+    const c = { Ic, R, C }; return { c, T, bc: J.betaC(c) };
+  }
+  let figs: Figure[] = [], report: Section[] = [], copyText = '';
+  let csv1 = '', csv2 = '', csv3 = '', csv4 = '', ctx: Ctx;
+  const FIGS = ['.jj-f1', '.jj-f2', '.jj-f3', '.jj-f4', '.jj-f5'];
+  const draw = (i: number) => { if (figs[i]) paint(q<HTMLCanvasElement>(FIGS[i]), figs[i]); };
+  const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+
+  function updateCircuit() {
+    const { c, T, bc } = ctx = circuit();
+    const wcv = J.wc(c), wp = J.plasmaFreq(c), Q = J.qualityFactor(c), ej = J.EJ(c.Ic), ec = J.EC(c.C);
+    const rows: [string, string, string][] = [
+      ['Ic R voltage', `${fmt(c.Ic * c.R * 1e6)} µV`, 'the natural voltage scale: the I-V curve climbs towards V = Ic R'],
+      ['Characteristic frequency ωc / 2π', `${fmt(wcv / (2 * Math.PI) / 1e9)} GHz`, 'the frequency of the Josephson oscillation at V = Ic R'],
+      ['Stewart-McCumber βc', fmt(bc), bc < 0.05 ? 'far below 1: heavily damped, no hysteresis (treated as the overdamped limit)' : bc < 1 ? 'below 1: overdamped, essentially no hysteresis' : 'above 1: underdamped, the I-V curve is hysteretic (jumps and retraps)'],
+      ['Plasma frequency ωp / 2π', `${fmt(wp / (2 * Math.PI) / 1e9)} GHz`, 'the small oscillation frequency of the phase in the well at zero bias'],
+      ['Quality factor Q', fmt(Q), 'Q = R C ωp, and βc = Q²'],
+      ['Josephson energy EJ', `${fmt(ej / J.KB, 4)} K = ${fmt(ej / J.E_CHARGE * 1e6)} µeV`, 'EJ = ħ Ic / 2e, the energy scale of the phase'],
+      ['Charging energy EC', `${fmt(ec / J.KB, 4)} K`, 'EC = e² / 2C; EJ / EC = ' + fmt(ej / ec, 3) + ' (large means the phase is a good classical variable)'],
+      ['Josephson inductance LJ', `${fmt(J.josephsonInductance(c.Ic) * 1e12)} pH`, 'the inductance of the junction at zero current, Φ₀ / 2π Ic'],
+      ['Thermal energy kT / EJ', fmt((J.KB * T) / ej), 'thermal noise strength Γ; above about 0.1 the noise rounds the I-V curve'],
+      ['Crossover temperature T*', `${fmt(J.crossoverTemperature(c) * 1000)} mK`, 'below this, quantum tunnelling of the phase beats thermal escape'],
+    ];
+    facts(q('.jj-facts'), rows);
+    copyText = `Josephson junction: Ic = ${fmt(c.Ic * 1e6)} µA, R = ${fmt(c.R)} Ω, C = ${fmt(c.C * 1e12)} pF, T = ${fmt(T)} K\n` + rows.map((r) => `${r[0]}: ${r[1]}`).join('\n');
+    report = [{ title: 'Junction', text: [copyText.split('\n')[0]], facts: rows.map((r) => [r[0], r[1]] as [string, string]) }];
+  }
+
+  // ----- I-V
+  let ivBusy = false, ivStop = false;
+  async function runIV() {
+    if (ivBusy) return; let cx: Ctx; let imax: number, n: number;
+    try { cx = circuit(); imax = get('.jj-imax', 'Largest bias', 1.1, 20, 'a number from 1.1 to 20 (times Ic).'); n = Math.round(get('.jj-n', 'Bias steps', 10, 400, 'a whole number from 10 to 400.')); } catch (e) { err((e as Error).message); return; }
+    err(''); ivBusy = true; ivStop = false; q('.jj-run').hidden = true; q('.jj-stop').hidden = false;
+    const noiseOn = inp('.jj-noise').checked && cx.T > 0; const gam = noiseOn ? (J.KB * cx.T) / J.EJ(cx.c.Ic) : 0;
+    const res = await J.ivSweep({ betaC: cx.bc < 0.05 ? 0 : cx.bc, imax, n, noiseGamma: gam }, async (f) => { q('.jj-prog').textContent = `${Math.round(f * 100)}%`; await frame(); return ivStop; });
+    q('.jj-prog').textContent = ivStop ? 'Stopped (showing what was computed).' : ''; ivBusy = false; q('.jj-run').hidden = false; q('.jj-stop').hidden = true;
+    const IcU = cx.c.Ic * 1e6, VU = cx.c.Ic * cx.c.R * 1e6;
+    const xs = (a: J.IVPoint[]) => a.map((p) => p.v * VU), ys = (a: J.IVPoint[]) => a.map((p) => p.i * IcU);
+    const ig = Array.from({ length: 200 }, (_, k) => 1 + ((imax - 1) * k) / 199);
+    figs[0] = chartFigure({ w: 720, h: 380, legend: 'inside', xLabel: 'Voltage (µV)', yLabel: 'Current (µA)', series: [{ name: 'bias rising', x: xs(res.up), y: ys(res.up), mode: 'both', marker: 'circle', size: 3 }, { name: 'bias falling', x: xs(res.down), y: ys(res.down), mode: 'both', marker: 'open-circle', size: 3 }, { name: 'overdamped formula', x: ig.map((i) => J.ivOverdamped(i) * VU), y: ig.map((i) => i * IcU), mode: 'line', dash: [5, 4], color: '#888888' }] }, 'Current-voltage curve of the junction, with the bias raised and then lowered');
+    draw(0);
+    const rows: [string, string, string][] = [
+      ['Switching current', Number.isFinite(res.ic) ? `${fmt(res.ic * IcU)} µA (${fmt(res.ic, 3)} Ic)` : 'not reached', 'where the voltage first appears on the way up' + (gam ? ' (thermal noise makes it a little lower than Ic)' : '')],
+      ['Retrapping current', Number.isFinite(res.ir) ? `${fmt(res.ir * IcU)} µA (${fmt(res.ir, 3)} Ic)` : '—', `where the voltage disappears on the way down; the estimate 4 Ic / (π √βc) = ${fmt(J.retrapApprox(Math.max(cx.bc, 1e-9)), 3)} Ic is only good for βc above about 5`],
+      ['Hysteresis', res.hysteresis ? 'yes' : 'no', res.hysteresis ? 'the two curves differ: the junction is underdamped' : 'the curves overlap: the junction is overdamped'],
+    ];
+    facts(q('.jj-ivfacts'), rows);
+    csv1 = csv([['direction', 'I_uA', 'V_uV'], ...res.up.map((p) => ['up', p.i * IcU, p.v * VU]), ...res.down.map((p) => ['down', p.i * IcU, p.v * VU])]);
+    report = report.slice(0, 1); report.push({ title: 'I-V curve', figure: figs[0], facts: rows.map((r) => [r[0], r[1]] as [string, string]) });
+    copyText = copyText.split('\n').slice(0, 11).join('\n') + '\n' + rows.map((r) => `${r[0]}: ${r[1]}`).join('\n');
+  }
+  // ----- Shapiro
+  let shBusy = false, shStop = false;
+  async function runShapiro() {
+    if (shBusy) return; let cx: Ctx, f: number, iac: number, imax: number, n: number;
+    try { cx = circuit(); f = get('.jj-f', 'Frequency', 0.01, 10000, 'a number from 0.01 to 10000 GHz.') * 1e9; iac = get('.jj-iac', 'Drive current', 0, 10, 'a number from 0 to 10 (times Ic).'); imax = get('.jj-simax', 'Largest bias', 0.5, 10, 'a number from 0.5 to 10.'); n = Math.round(get('.jj-sn', 'Bias steps', 20, 400, 'a whole number from 20 to 400.')); } catch (e) { err((e as Error).message); return; }
+    err('');
+    const Om = (2 * Math.PI * f) / J.wc(cx.c);
+    if (Om > 20) { err('The drive frequency is more than 20 times the characteristic frequency; the steps would be far too small to see. Lower the frequency or raise Ic R.'); return; }
+    shBusy = true; shStop = false; q('.jj-srun').hidden = true; q('.jj-sstop').hidden = false;
+    const res = await J.shapiro({ betaC: cx.bc < 0.05 ? 0 : cx.bc, Omega: Om, iac, imax, n, periods: 20 }, async (fr) => { q('.jj-sprog').textContent = `${Math.round(fr * 100)}%`; await frame(); return shStop; });
+    q('.jj-sprog').textContent = shStop ? 'Stopped.' : ''; shBusy = false; q('.jj-srun').hidden = false; q('.jj-sstop').hidden = true;
+    const IcU = cx.c.Ic * 1e6, VU = cx.c.Ic * cx.c.R * 1e6;
+    const k = res.i.length; const xs = res.v.slice(0, k).map((v) => v * VU), ys = res.i.slice(0, k).map((i) => i * IcU);
+    figs[1] = chartFigure({ w: 720, h: 380, legend: 'none', xLabel: 'Voltage (µV)', yLabel: 'dc current (µA)', series: [{ name: 'driven', x: xs, y: ys, mode: 'both', marker: 'circle', size: 3 }], marks: res.steps.filter((s) => s.n > 0).map((s) => ({ kind: 'vline' as const, at: J.shapiroVoltage(s.n, f) * 1e6, dash: [3, 4], color: '#888888', label: String(s.n) })) }, 'Current-voltage curve under microwave drive, with Shapiro steps');
+    draw(1);
+    const rows: [string, string, string][] = [['Step voltage unit h f / 2e', `${fmt(J.shapiroVoltage(1, f) * 1e6, 6)} µV`, `the voltage spacing of the steps at ${fmt(f / 1e9)} GHz; depends only on the frequency`], ['Drive frequency Ω', fmt(Om, 3), 'the drive frequency in units of the characteristic frequency ωc']];
+    for (const s of res.steps.filter((s) => s.n > 0).slice(0, 6)) rows.push([`Step n = ${s.n}`, `${fmt(s.v * VU, 5)} µV, bias ${fmt(s.iLo * IcU, 3)} to ${fmt(s.iHi * IcU, 3)} µA`, `measured voltage ${fmt(s.v * VU / J.shapiroVoltage(1, f) / 1e6, 3)} times h f / 2e`]);
+    if (!res.steps.some((s) => s.n > 0)) rows.push(['Steps', 'none found', 'no flat step within this range: try a larger drive current or a lower frequency']);
+    facts(q('.jj-sfacts'), rows); csv2 = csv([['I_uA', 'V_uV'], ...ys.map((y, i) => [y, xs[i]])]);
+    report = report.filter((s) => s.title !== 'Shapiro steps'); report.push({ title: 'Shapiro steps', figure: figs[1], facts: rows.map((r) => [r[0], r[1]] as [string, string]) });
+  }
+  // ----- washboard
+  function updateWash() {
+    let cx: Ctx; try { cx = circuit(); } catch { return; }
+    const i = Number(inp('.jj-bias').value); q('.jj-biasv').textContent = i.toFixed(3);
+    const c = cx.c, ej = J.EJ(c.Ic), dU = J.barrier(i) * ej, wp = J.plasmaFreq(c, i), Q = c.R * c.C * wp;
+    const rate = num(inp('.jj-rate').value) * 1e-6; if (!(rate > 0)) { err('Ramp rate: a number above 0 µA per second.'); return; } err('');
+    const g = J.escapeRate(c, i, cx.T);
+    const rows: [string, string, string][] = [
+      ['Barrier ΔU', `${fmt(J.barrier(i), 4)} EJ = ${fmt(dU / J.KB, 4)} K`, 'barrier height from the potential: 2 EJ (√(1 − i²) − i arccos i)'],
+      ['Plasma frequency at this bias', `${fmt(wp / (2 * Math.PI) / 1e9)} GHz`, 'falls as the barrier shrinks: ωp (1 − i²)^¼'],
+      ['Barrier over kT', fmt(cx.T > 0 ? dU / (J.KB * cx.T) : Infinity, 4), 'escape is likely when this is below about 20'],
+      ['Thermal escape rate', cx.T > 0 ? `${fmt(g, 3)} per second` : 'zero at T = 0 (quantum tunnelling still possible)', 'Kramers rate with the damping factor of Büttiker, Harris and Landauer; quality factor at this bias ' + fmt(Q, 3)],
+    ];
+    facts(q('.jj-wfacts'), rows);
+    const phi = Array.from({ length: 300 }, (_, k) => -2 * Math.PI + (8 * Math.PI * k) / 299);
+    figs[2] = chartFigure({ w: 720, h: 320, legend: 'inside', xLabel: 'Phase φ (radians)', yLabel: 'U / EJ', series: [{ name: `i = ${i.toFixed(3)}`, x: phi, y: phi.map((p) => J.washboard(p, i)), mode: 'line' }, { name: 'i = 0', x: phi, y: phi.map((p) => J.washboard(p, 0)), mode: 'line', dash: [4, 4], color: '#888888' }] }, 'Tilted washboard potential of the junction');
+    draw(2);
+    const sd = J.switchingDistribution(c, cx.T, rate, 500); const iu = sd.i;
+    figs[3] = chartFigure({ w: 720, h: 300, legend: 'none', xLabel: 'Switching current / Ic', yLabel: 'Probability density', yMin: 0, series: [{ name: 'P(I)', x: iu, y: sd.p, mode: 'line' }] }, 'Switching-current distribution');
+    draw(3);
+    rows.push(['Mean switching current', `${fmt(sd.mean, 4)} Ic`, `with a spread (standard deviation) of ${fmt(sd.sd, 3)} Ic at ${fmt(cx.T)} K and ${fmt(rate * 1e6)} µA/s`]);
+    facts(q('.jj-wfacts'), rows);
+    csv3 = csv([['I_over_Ic', 'P'], ...iu.map((x, k) => [x, sd.p[k]])]);
+    report = report.filter((s) => s.title !== 'Washboard'); report.push({ title: 'Washboard', figure: figs[2], facts: rows.map((r) => [r[0], r[1]] as [string, string]) });
+  }
+  // ----- magnetic
+  function updateMag() {
+    let bl: number, as: number, w: number, d: number, ll: number;
+    try { bl = get('.jj-bl', 'βL', 0, 5, 'a number from 0 to 5.'); as = get('.jj-as', 'Asymmetry', 0, 0.95, 'a number from 0 to 0.95.'); w = get('.jj-w', 'Width', 0.001, 1e6, 'a number above 0 µm.') * 1e-6; d = get('.jj-d', 'Thickness', 0, 1e4, 'a number from 0 nm.') * 1e-9; ll = get('.jj-ll', 'London depth', 0, 1e4, 'a number from 0 nm.') * 1e-9; } catch (e) { err((e as Error).message); return; }
+    err('');
+    const f = Array.from({ length: 241 }, (_, k) => -3 + (6 * k) / 240);
+    const sq = f.map((x) => J.squidIc(x, bl, as).ic / 2), s0 = f.map((x) => J.squidIc(x, 0, as).ic / 2), fr = f.map((x) => J.fraunhofer(x));
+    figs[4] = chartFigure({ w: 720, h: 340, legend: 'inside', xLabel: 'Flux Φ / Φ₀', yLabel: 'Critical current (relative)', yMin: 0, yMax: 1.05, series: [{ name: 'single junction (Fraunhofer)', x: f, y: fr, mode: 'line' }, { name: 'DC SQUID, βL = 0', x: f, y: s0, mode: 'line', dash: [4, 4] }, { name: `DC SQUID, βL = ${bl}`, x: f, y: sq, mode: 'line' }] }, 'Critical current against flux for a single junction and a DC SQUID');
+    draw(4);
+    const m = J.squidModulation(bl, as), B0 = J.fieldPerFluxQuantum(w, d, ll);
+    facts(q('.jj-mfacts'), [
+      ['Field per flux quantum (one junction)', `${fmt(B0 * 1e3)} mT`, 'B = Φ₀ / (W (d + 2 λL)): the field that puts one flux quantum through the junction (zero of the Fraunhofer pattern)'],
+      ['SQUID modulation depth', fmt(m.depth, 4), `(Ic,max − Ic,min) / Ic,max: ${fmt(m.icMax / 2, 4)} to ${fmt(m.icMin / 2, 4)} of the sum of the two critical currents; about 1/(1 + βL) for a symmetric loop`],
+      ['Flux period', `${fmt(J.PHI0 * 1e15, 6)} fWb`, 'one flux quantum Φ₀ = h / 2e between peaks'],
+    ]);
+    csv4 = csv([['flux_over_phi0', 'fraunhofer', 'squid_betaL0', 'squid_screened'], ...f.map((x, k) => [x, fr[k], s0[k], sq[k]])]);
+    report = report.filter((s) => s.title !== 'Flux patterns'); report.push({ title: 'Flux patterns', figure: figs[4] });
+  }
+
+  let timer = 0; const later = (f: () => void) => { clearTimeout(timer); timer = window.setTimeout(f, 250); };
+  sel('.jj-pre').addEventListener('change', () => { setPreset(sel('.jj-pre').value); updateCircuit(); updateWash(); void runIV(); if (sel('.jj-pre').value === 'shapiro') void runShapiro(); });
+  ['.jj-ic', '.jj-r', '.jj-c', '.jj-t'].forEach((c) => inp(c).addEventListener('input', () => { sel('.jj-pre').value = 'custom'; later(() => { try { updateCircuit(); updateWash(); err(''); } catch (e) { err((e as Error).message); } }); }));
+  ['.jj-bias', '.jj-rate'].forEach((c) => inp(c).addEventListener('input', () => later(updateWash)));
+  ['.jj-bl', '.jj-as', '.jj-w', '.jj-d', '.jj-ll'].forEach((c) => inp(c).addEventListener('input', () => later(updateMag)));
+  q('.jj-run').addEventListener('click', () => void runIV()); q('.jj-stop').addEventListener('click', () => { ivStop = true; });
+  q('.jj-srun').addEventListener('click', () => void runShapiro()); q('.jj-sstop').addEventListener('click', () => { shStop = true; });
+  q('.jj-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.jj-copy').textContent = 'Copied'; } catch { q('.jj-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.jj-copy').textContent = 'Copy result'; }, 1500); });
+  const dl = (c: string, f: () => string, name: string) => q(c).addEventListener('click', () => save(new Blob([f()], { type: 'text/csv' }), name, 'text/csv'));
+  dl('.jj-csv1', () => csv1, 'josephson-iv.csv'); dl('.jj-csv2', () => csv2, 'josephson-shapiro.csv'); dl('.jj-csv3', () => csv3, 'josephson-switching.csv'); dl('.jj-csv4', () => csv4, 'josephson-flux.csv');
+  document.addEventListener('fibub:theme', () => FIGS.forEach((_, i) => draw(i)));
+  wireDownloads(q('.dl'), () => ({ title: 'Josephson junctions', subtitle: copyText.split('\n')[0] ?? '', file: 'josephson-junctions', sections: report }));
+  try { updateCircuit(); } catch (e) { err((e as Error).message); }
+  updateWash(); updateMag(); void runIV();
+</script>
+
+<style is:inline>
+  .jjn .ax-facts dd { font-size: 16px; }
+  .jjn input[type=range] { width: 100%; }
+</style>
