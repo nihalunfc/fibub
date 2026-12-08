@@ -1,0 +1,85 @@
+---
+// #T2002 Refinance calculator
+---
+<div class="tool-ui rf">
+  <section class="panel">
+    <h2 class="rf-h">Your current loan</h2>
+    <div class="rf-grid">
+      <label>Balance you owe <input data-k="bal" inputmode="decimal" value="300000" /></label>
+      <label>Current rate a year (%) <input data-k="oldr" inputmode="decimal" value="7" /></label>
+      <label>Years left <input data-k="oldy" inputmode="decimal" value="25" /></label>
+    </div>
+    <h2 class="rf-h">The new loan</h2>
+    <div class="rf-grid">
+      <label>New rate a year (%) <input data-k="newr" inputmode="decimal" value="5.5" /></label>
+      <label>New term (years) <input data-k="newy" inputmode="decimal" value="25" /></label>
+      <label>Closing costs and fees <input data-k="cost" inputmode="decimal" value="4000" /></label>
+      <label>Penalty for ending the old loan <input data-k="pen" inputmode="decimal" value="0" /></label>
+    </div>
+    <label class="rf-check"><input type="checkbox" data-k="roll" /> Add the costs to the new loan instead of paying them in cash</label>
+    <label class="rf-check"><input type="checkbox" data-k="ca" /> Canada (rate compounds twice a year)</label>
+    <p class="rf-fine rf-ca" hidden></p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="rf-big"></p>
+    <p class="rf-sub"></p>
+    <dl class="rf-rows"></dl>
+    <p class="rf-warn" role="alert"></p>
+    <button type="button" class="btn secondary rf-copy">Copy result</button>
+  </section>
+  <details class="panel"><summary>Show the working</summary><div class="rf-work"></div></details>
+  <p class="rf-fine">Estimate for planning. The payment uses the standard level-payment formula; your lender's figure can differ by a few dollars. Rates, fees and penalties are your own inputs, so check the lender's quote and the official source. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .rf { display: grid; gap: 14px; margin-bottom: 32px; }
+  .rf [hidden] { display: none; }
+  .rf .panel { padding: 16px; }
+  .rf-h { font-size: 16px; margin: 0 0 8px; } .rf-h:not(:first-child) { margin-top: 14px; }
+  .rf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .rf label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .rf input:not([type=checkbox]) { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .rf input:focus { border-color: var(--accent); outline: none; }
+  .rf label.rf-check { display: flex; gap: 8px; align-items: center; color: var(--ink); margin-top: 12px; min-height: 44px; }
+  .rf input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+  .rf-big { font-size: 24px; font-weight: 700; margin: 0 0 4px; }
+  .rf-sub { margin: 0 0 12px; color: var(--muted); }
+  .rf-rows { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0; }
+  .rf-rows dt { color: var(--muted); } .rf-rows dd { margin: 0; text-align: right; font-weight: 600; }
+  .rf-warn { color: var(--bad); margin: 10px 0 0; } .rf-warn:empty { display: none; }
+  .rf-fine { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .rf summary { cursor: pointer; } .rf-work p { margin: 6px 0; font-size: 14px; }
+</style>
+
+<script>
+  import { refinance, threeMonthsInterest } from '../../lib/everyday/refinance-calculator';
+  const root = document.querySelector('.rf') as HTMLElement;
+  const q = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const $ = (s: string) => root.querySelector(s) as HTMLElement;
+  const num = (k: string) => parseFloat(q(k).value.replace(/,/g, ''));
+  const m0 = (v: number) => Math.round(v).toLocaleString('en-US');
+  const m2 = (v: number) => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  let text = '';
+  const calc = () => {
+    const ca = q('ca').checked;
+    const bal = num('bal'), oldr = num('oldr');
+    const cn = $('.rf-ca'); cn.hidden = !ca;
+    if (ca && bal > 0 && oldr >= 0) cn.textContent = `Canada: ending a fixed-rate mortgage early usually costs the larger of three months' interest or the interest rate differential (IRD). Three months' interest on your balance is about ${m0(threeMonthsInterest(bal, oldr, true))}; the IRD can be much more, so ask your lender for the exact figure and type it in as the penalty. Check the official source (FCAC).`;
+    const r = refinance({ balance: bal, oldRatePct: oldr, yearsLeft: num('oldy'), newRatePct: num('newr'), newYears: num('newy'), costs: num('cost') || 0, penalty: num('pen') || 0, rollIn: q('roll').checked, canada: ca });
+    const big = $('.rf-big'), sub = $('.rf-sub'), rows = $('.rf-rows'), warn = $('.rf-warn'), work = $('.rf-work');
+    if (!r.ok) { big.textContent = ''; sub.textContent = ''; rows.innerHTML = ''; work.innerHTML = ''; warn.textContent = r.why; text = ''; return; }
+    const s = r.monthlySaving;
+    big.textContent = s > 0 ? `New payment ${m2(r.newPayment)} a month, ${m2(s)} less` : s < 0 ? `New payment ${m2(r.newPayment)} a month, ${m2(-s)} more` : `New payment ${m2(r.newPayment)} a month`;
+    sub.textContent = r.breakEven === Infinity ? 'The new payment is not lower, so there is no break-even month.' : r.breakEven === 0 ? 'Nothing is paid in cash, so you gain from month 1.' : `You earn back the ${m0(r.cash)} cost in month ${r.breakEven} (${(r.breakEven / 12).toFixed(1)} years).`;
+    const line = (a: string, b: string) => `<dt>${a}</dt><dd>${b}</dd>`;
+    rows.innerHTML = line('Current payment', m2(r.oldPayment)) + line('New payment', m2(r.newPayment)) + line('New loan amount', m0(r.newLoan)) + line('Cash paid up front', m0(r.cash))
+      + line('Total of all payments, keep current loan', m0(r.oldTotal)) + line('Total of all payments + costs, refinance', m0(r.newTotal))
+      + line(r.netSaved - r.cash * 0 >= 0 ? 'Saved over the whole loan (after costs)' : 'Extra cost over the whole loan', m0(Math.abs(r.netSaved)));
+    warn.textContent = r.longer && r.netSaved < 0 ? 'The new term is longer and costs more in total, even though the payment is lower.' : r.longer && r.monthlySaving > 0 ? 'The new term is longer than what you have left, so part of the saving is only from stretching the loan out.' : '';
+    work.innerHTML = `<p>Payment = loan × i ÷ (1 − (1 + i)<sup>−n</sup>), with i the monthly rate and n the months.</p><p>Current: ${m0(bal)} over ${Math.round(num('oldy') * 12)} months gives ${m2(r.oldPayment)}.</p><p>New: ${m0(r.newLoan)} over ${Math.round(num('newy') * 12)} months gives ${m2(r.newPayment)}.</p><p>Break-even = cash costs ÷ monthly saving = ${m0(r.cash)} ÷ ${m2(Math.max(0, s))}.</p>`;
+    text = `${big.textContent}. ${sub.textContent}`;
+  };
+  $('.rf-copy').addEventListener('click', () => { if (text) navigator.clipboard?.writeText(text); ($('.rf-copy') as HTMLElement).textContent = 'Copied'; setTimeout(() => (($('.rf-copy') as HTMLElement).textContent = 'Copy result'), 1500); });
+  root.addEventListener('input', calc); root.addEventListener('change', calc);
+  calc();
+</script>

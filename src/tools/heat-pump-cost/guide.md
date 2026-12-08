@@ -12,7 +12,7 @@ order: 4033
 icon: coin
 works: offline
 updated: 2026-12-08
-related: [heating-btu-calculator, electricity-cost, insulation-calculator, fuel-cost]
+related: [heating-btu-calculator, electricity-cost, insulation-calculator, fuel-cost, pellet-stove-calculator, space-heater-cost]
 sources:
   - "Yearly heat = heat loss per degree (design load / (indoor - design outdoor temperature)) x 24 h x heating degree days. A standard engineering estimate that ignores solar and internal gains; your degree days come from a weather service (for example NOAA or Environment Canada)."
   - "Energy contents (US Energy Information Administration energy units): 1 therm = 100,000 BTU, heating oil 138,500 BTU per US gallon (36,588 per litre), natural gas about 1,036 BTU per cubic foot (36,589 per cubic metre), 1 kWh = 3,412 BTU, 1 GJ = 947,817 BTU. The pages were not re-opened on 2026-12-08; check the official source."

@@ -3,6 +3,8 @@
 // robustness curve over the Cauchy prior scale r. Plain TypeScript, no DOM.
 // BF10 uses Rouder's g-integral (as BayesFactor::ttestBF and pingouin.bayesfactor_ttest); the posterior of delta
 // uses the noncentral-t likelihood times the Cauchy(0, r) prior, and BF10 from it is a second route to the same number.
+// Also the one-way ANOVA Bayes factor for several groups (Rouder, Morey, Speckman and Province 2012; the fixed-effects
+// default of BayesFactor::anovaBF and JASP): see anovaBf10 below.
 import { gaussLegendre } from './hyptest.ts';
 import { logGamma } from './stats.ts';
 import { mean, sd } from './stats.ts';
@@ -117,3 +119,94 @@ export function robustness(s: Summary, tail: Tail = 'two', from = 0.1, to = 2, s
   return { rs, bf };
 }
 export const fmtBF = (b: number) => (!Number.isFinite(b) ? 'very large' : b >= 1e6 || b < 1e-3 ? b.toExponential(2).replace('e+', ' × 10^').replace('e-', ' × 10^−') : b >= 100 ? b.toFixed(0) : b >= 10 ? b.toFixed(1) : b.toFixed(2));
+
+
+// ---------- One-way ANOVA (several groups) ----------
+/** Group summary for the one-way ANOVA Bayes factor. */
+export type AnovaSummary = { k: number; N: number; n: number[]; means: number[]; ssb: number; ssw: number; dfB: number; dfW: number; F: number; etaSq: number; balanced: boolean; names?: string[] };
+/** The default prior scale on the standardised group effects (BayesFactor "medium" for fixed effects). */
+export const ANOVA_R = 0.5;
+
+/** Summary from one array of values per group. Needs 2 or more groups with at least 1 value each and 2 or more values in total beyond the groups. */
+export function anovaFromData(groups: number[][], names?: string[]): AnovaSummary {
+  const gs = groups.map((g) => g.filter(Number.isFinite));
+  const k = gs.length;
+  if (k < 2) throw new Error('A several-group comparison needs at least 2 groups (columns).');
+  if (gs.some((g) => g.length < 1)) throw new Error('Every group needs at least one value.');
+  const n = gs.map((g) => g.length), N = n.reduce((a, b) => a + b, 0);
+  if (N - k < 1) throw new Error('There must be more values than groups (some group needs 2 or more values).');
+  const means = gs.map(mean), grand = gs.flat().reduce((a, b) => a + b, 0) / N;
+  const ssb = gs.reduce((a, g, j) => a + n[j] * (means[j] - grand) ** 2, 0), ssw = gs.reduce((a, g, j) => a + g.reduce((b, v) => b + (v - means[j]) ** 2, 0), 0);
+  if (!(ssw > 0)) throw new Error('Every value within each group is the same, so the F value is undefined.');
+  const dfB = k - 1, dfW = N - k;
+  return { k, N, n, means, ssb, ssw, dfB, dfW, F: ssb / dfB / (ssw / dfW), etaSq: ssb / (ssb + ssw), balanced: n.every((v) => v === n[0]), names };
+}
+/** Summary from an F value, the number of groups and the total sample size, assuming equal group sizes (N / k each). */
+export function anovaFromF(F: number, k: number, N: number): AnovaSummary {
+  if (!Number.isFinite(F) || F < 0) throw new Error('Enter F as a number, 0 or more.');
+  if (!Number.isInteger(k) || k < 2) throw new Error('The number of groups must be a whole number of at least 2.');
+  if (!Number.isInteger(N) || N <= k) throw new Error('The total sample size must be a whole number larger than the number of groups.');
+  const dfB = k - 1, dfW = N - k, ssw = dfW, ssb = F * dfB, nj = N / k, x = Math.sqrt(ssb / (2 * nj));
+  const means = Array.from({ length: k }, (_, j) => (j === 0 ? x : j === 1 ? -x : 0));
+  return { k, N, n: Array.from({ length: k }, () => nj), means, ssb, ssw, dfB, dfW, F, etaSq: ssb / (ssb + ssw), balanced: true };
+}
+
+/** Solves A x = b for a symmetric positive definite A by Cholesky; also returns log|A|. */
+function cholSolve(A: number[][], bs: number[][]): { xs: number[][]; logDet: number } {
+  const n = A.length, L = A.map((r) => r.slice());
+  let logDet = 0;
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j <= i; j++) {
+      let sum = L[i][j];
+      for (let t = 0; t < j; t++) sum -= L[i][t] * L[j][t];
+      if (i === j) { L[i][i] = Math.sqrt(sum); logDet += 2 * Math.log(L[i][i]); } else L[i][j] = sum / L[j][j];
+    }
+  }
+  const xs = bs.map((b) => {
+    const y = b.slice();
+    for (let i = 0; i < n; i++) { for (let t = 0; t < i; t++) y[i] -= L[i][t] * y[t]; y[i] /= L[i][i]; }
+    for (let i = n - 1; i >= 0; i--) { for (let t = i + 1; t < n; t++) y[i] -= L[t][i] * y[t]; y[i] /= L[i][i]; }
+    return y;
+  });
+  return { xs, logDet };
+}
+
+/**
+ * log of the Bayes factor against the null for one value of g. Model (Rouder et al. 2012): the group means are
+ * mu + sigma * alpha_j with alpha ~ N(0, g (I - J/k)) (effects add to 0, standardised by sigma), flat prior on mu and
+ * Jeffreys prior on sigma^2 (both shared with the null). Only the group means and the within-group sum of squares matter.
+ */
+function logBfAtG(a: AnovaSummary, g: number): number {
+  const k = a.k, ones = Array(k).fill(1);
+  const S = Array.from({ length: k }, (_, i) => Array.from({ length: k }, (_, j) => (i === j ? 1 / a.n[i] : 0) + g * ((i === j ? 1 : 0) - 1 / k)));
+  const { xs: [Si1, Siy], logDet } = cholSolve(S, [ones, a.means]);
+  const q1 = ones.reduce((s, v, i) => s + v * Si1[i], 0), qy = a.means.reduce((s, v, i) => s + v * Si1[i], 0);
+  const Q = a.means.reduce((s, v, i) => s + v * Siy[i], 0) - (qy * qy) / q1;
+  // Null: Sigma0 = D (no effects).
+  let logDet0 = 0, q10 = 0, qy0 = 0, Q0 = 0;
+  for (let i = 0; i < k; i++) { logDet0 -= Math.log(a.n[i]); q10 += a.n[i]; qy0 += a.n[i] * a.means[i]; Q0 += a.n[i] * a.means[i] ** 2; }
+  Q0 -= (qy0 * qy0) / q10;
+  return -0.5 * (logDet - logDet0) - 0.5 * (Math.log(q1) - Math.log(q10)) - ((a.N - 1) / 2) * (Math.log(a.ssw + Q) - Math.log(a.ssw + Q0));
+}
+
+/**
+ * One-way ANOVA Bayes factor BF10 (all group means equal vs. not equal): the standardised group effects have a
+ * N(0, g) prior with g ~ Inverse-Gamma(1/2, r^2/2), i.e. a Cauchy-type prior of scale r on the effect size, integrated over g.
+ * r = 0.5 is BayesFactor's and JASP's default for fixed effects. With 2 groups it equals the JZS t-test BF10 at scale sqrt(2) r.
+ */
+export function anovaBf10(a: AnovaSummary, r = ANOVA_R): number {
+  const f = (u: number) => { const g = Math.exp(u); return Math.exp(logBfAtG(a, g) + Math.log(r / Math.sqrt(2 * Math.PI)) - 0.5 * u - (r * r) / (2 * g)); };
+  return gaussLegendre(f, -22, 18, 80);
+}
+/** Same Bayes factor in closed form for equal group sizes n: integrand (1 + n g)^(-(k-1)/2) ((ssw + ssb / (1 + n g)) / (ssw + ssb))^(-(N-1)/2). */
+export function anovaBf10Balanced(a: AnovaSummary, r = ANOVA_R): number {
+  const n = a.N / a.k;
+  const f = (u: number) => { const g = Math.exp(u); return Math.exp(-0.5 * (a.k - 1) * Math.log(1 + n * g) - ((a.N - 1) / 2) * Math.log((a.ssw + a.ssb / (1 + n * g)) / (a.ssw + a.ssb)) + Math.log(r / Math.sqrt(2 * Math.PI)) - 0.5 * u - (r * r) / (2 * g)); };
+  return gaussLegendre(f, -22, 18, 80);
+}
+/** BF10 over a range of the prior scale r. */
+export function robustnessAnova(a: AnovaSummary, from = 0.1, to = 2, steps = 25) {
+  const rs: number[] = [], bf: number[] = [];
+  for (let i = 0; i < steps; i++) { const r = from * Math.pow(to / from, i / (steps - 1)); rs.push(r); bf.push(anovaBf10(a, r)); }
+  return { rs, bf };
+}

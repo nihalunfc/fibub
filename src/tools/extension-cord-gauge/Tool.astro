@@ -1,0 +1,90 @@
+---
+// #T2012 Extension cord gauge
+---
+<div class="tool-ui ecg">
+  <section class="panel">
+    <div class="ecg-row">
+      <label>I know the
+        <select data-k="known"><option value="amps">Current (amps)</option><option value="watts">Power (watts)</option></select>
+      </label>
+      <label><span class="ecg-vl">Amps</span> <input data-k="val" inputmode="decimal" value="10" /></label>
+      <label>Supply
+        <select data-k="volts"><option value="120">120 V (Canada, US)</option><option value="230">230 V (UK, India, Gulf)</option></select>
+      </label>
+      <label>Cord length
+        <span class="ecg-pair"><input data-k="len" inputmode="decimal" value="50" /><select data-k="unit"><option value="ft">feet</option><option value="m">metres</option></select></span>
+      </label>
+      <label>Allowed voltage drop (%) <input data-k="lim" inputmode="decimal" value="5" /></label>
+      <label class="ecg-chk"><input type="checkbox" data-k="cont" /> Runs for 3 hours or more (use 80% of the cord rating)</label>
+    </div>
+    <p class="ecg-small">Voltage drop is the power lost along the cord as heat; the tool is at the far end of the cord, so it gets a little less than the wall gives. Lower is better: 5% is a common limit, 3% is stricter.</p>
+  </section>
+  <section class="panel ecg-res" aria-live="polite">
+    <p class="ecg-big ecg-out"></p>
+    <p class="ecg-more"></p>
+    <table class="ecg-tbl"><thead><tr><th>Gauge</th><th>Cord rating</th><th>Drop</th><th>Fits?</th></tr></thead><tbody></tbody></table>
+    <p class="ecg-work"></p>
+    <p class="ecg-say"></p>
+    <div class="ecg-btns"><button type="button" class="ecg-copy">Copy result</button><button type="button" class="ecg-reset">Reset</button></div>
+  </section>
+  <p class="ecg-safe"><strong>Safety:</strong> follow the rating printed on the cord and the tool, and your local electrical code. Use an outdoor-rated cord outside, keep cords out of water and doorways, unroll a cord fully when it is carrying a heavy load, and never join cords end to end or use a damaged one. This is a guide, not an electrician.</p>
+</div>
+
+<style is:inline>
+  .ecg { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ecg .panel { padding: 16px; }
+  .ecg-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .ecg label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ecg input:not([type=checkbox]), .ecg select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ecg input:focus, .ecg select:focus { border-color: var(--accent); outline: none; }
+  .ecg-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .ecg .ecg-chk { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; }
+  .ecg-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .ecg-big { font-size: 24px; font-weight: 700; }
+  .ecg-small, .ecg-safe, .ecg-say, .ecg-work { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .ecg-tbl { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+  .ecg-tbl th, .ecg-tbl td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  .ecg-tbl tr.pick td { font-weight: 700; }
+  .ecg-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .ecg button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { cordGauge, FT_PER_M } from '../../lib/everyday/extension-cord-gauge';
+  const root = document.querySelector('.ecg') as HTMLElement;
+  const k = (s: string) => root.querySelector(`[data-k="${s}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let text = '';
+  const calc = () => {
+    const watts = k('known').value === 'watts';
+    out('ecg-vl').textContent = watts ? 'Watts' : 'Amps';
+    const volts = Number(k('volts').value);
+    const val = num(k('val').value);
+    const amps = watts ? val / volts : val;
+    const lenFt = num(k('len').value) * (k('unit').value === 'm' ? FT_PER_M : 1);
+    const r = cordGauge(amps, volts, lenFt, num(k('lim').value), k('cont').checked);
+    text = '';
+    for (const c of ['ecg-out', 'ecg-more', 'ecg-work', 'ecg-say']) out(c).textContent = '';
+    const body = root.querySelector('tbody') as HTMLElement; body.innerHTML = '';
+    if (!r.ok) { out('ecg-say').textContent = r.msg; return; }
+    out('ecg-out').textContent = r.pick ? `Use ${r.pick.awg} AWG or thicker` : 'No common gauge fits';
+    out('ecg-more').textContent = `${n(r.amps, 2)} A over ${n(r.lengthFt, 0)} ft (${n(r.lengthFt / FT_PER_M, 0)} m) at ${volts} V.` + (r.pick ? ` Voltage drop about ${n(r.pick.dropPct)}% (${n(r.pick.dropV)} V).` : '');
+    for (const row of r.rows) {
+      const tr = document.createElement('tr'); if (r.pick && row.awg === r.pick.awg) tr.className = 'pick';
+      const why = row.ok ? 'Yes' : !row.okAmps ? 'Too many amps' : 'Too much drop';
+      for (const t of [`${row.awg} AWG`, `${row.ratedAmps} A`, `${n(row.dropPct)}%`, why]) { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); }
+      body.appendChild(tr);
+    }
+    out('ecg-work').textContent = `Working: drop = 2 × length × ohms per foot × amps = 2 × ${n(r.lengthFt, 0)} ft × ohms per foot × ${n(r.amps, 2)} A, shown as a share of ${volts} V (copper, about 20 C).`;
+    if (r.warn.length) out('ecg-say').textContent = r.warn.join(' ');
+    text = `Extension cord for ${n(r.amps, 2)} A, ${n(r.lengthFt, 0)} ft, ${volts} V: ${r.pick ? r.pick.awg + ' AWG or thicker (drop ' + n(r.pick.dropPct) + '%)' : 'no common gauge fits'}.`;
+  };
+  for (const s of ['val', 'len', 'lim']) k(s).addEventListener('input', calc);
+  for (const s of ['known', 'volts', 'unit', 'cont']) k(s).addEventListener('change', calc);
+  k('known').addEventListener('change', () => { k('val').value = k('known').value === 'watts' ? '1200' : '10'; calc(); });
+  out('ecg-copy').addEventListener('click', async (e) => { const b = e.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Copy not allowed here'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  out('ecg-reset').addEventListener('click', () => { k('known').value = 'amps'; k('val').value = '10'; k('volts').value = '120'; k('len').value = '50'; k('unit').value = 'ft'; k('lim').value = '5'; k('cont').checked = false; calc(); });
+  calc();
+</script>

@@ -12,7 +12,7 @@ order: 3533
 icon: sliders
 works: offline
 updated: 2026-12-07
-related: [battery-solar-sizing, home-battery-sizing, solar-panel-calculator, power-bank-calculator]
+related: [battery-solar-sizing, home-battery-sizing, solar-panel-calculator, power-bank-calculator, ebike-range-calculator]
 sources:
   - "Typical cell voltages: manufacturer cell datasheets and charge limits for Li-ion (NMC), LiFePO4, NiMH and lead-acid cells, checked 2026-12-07. Check the official source and your own cell datasheet."
   - "Series and parallel rules: standard circuit theory. Voltage adds in series, capacity adds in parallel."

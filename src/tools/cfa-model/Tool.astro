@@ -27,8 +27,15 @@ import DataFile from '../../components/DataFile.astro';
       <label>Confidence level <select class="cf-conf"><option value="0.95" selected>95 %</option><option value="0.9">90 %</option><option value="0.99">99 %</option></select></label>
     </div>
     <p class="ax-help">Scaling gives each invisible factor a unit of measurement. It changes how the loadings are written, not how well the model fits.</p>
+    <div class="ax-grid" style="margin-top:8px">
+      <label class="cf-divrow" hidden>Pasted matrix was computed with <select class="cf-div"><option value="n-1" selected>Divisor N − 1 (the sample matrix a paper prints)</option><option value="n">Divisor N (the maximum likelihood matrix)</option></select></label>
+      <label>Chi-square convention <select class="cf-chi"><option value="ml" selected>N × F (lavaan, Mplus)</option><option value="wishart">(N − 1) × F (LISREL, EQS)</option></select></label>
+      <label>RMSEA divides by <select class="cf-rmn"><option value="auto" selected>The same count as the chi-square</option><option value="n">N</option><option value="n1">N − 1</option></select></label>
+    </div>
+    <p class="ax-help cf-convhelp"></p>
     <p class="ax-help cf-esthelp"></p>
-    <div class="ax-row" style="margin-top:8px">Examples: <button type="button" class="btn secondary small cf-ex" data-ex="three">Three factors</button> <button type="button" class="btn secondary small cf-ex" data-ex="one">One factor (poor fit)</button> <button type="button" class="btn secondary small cf-exord">Likert-type items (ordinal)</button> <button type="button" class="btn secondary small cf-ex" data-ex="cross">Add the cross-loading</button></div>
+    <div class="ax-row" style="margin-top:8px">Examples: <button type="button" class="btn secondary small cf-ex" data-ex="three">Three factors</button> <button type="button" class="btn secondary small cf-ex" data-ex="one">One factor (poor fit)</button> <button type="button" class="btn secondary small cf-exord">Likert-type items (ordinal)</button> <button type="button" class="btn secondary small cf-ex" data-ex="cross">Add the cross-loading</button> <button type="button" class="btn secondary small cf-ex" data-ex="second">Second-order factor</button></div>
+    <p class="ax-help">A second-order (general) factor: add a line whose right side lists the factors instead of items, such as <code>g =~ visual + textual + speed</code>. It must list every factor, and at least three.</p>
   </div>
 
   <div class="ax-card cf-out" hidden>
@@ -38,6 +45,7 @@ import DataFile from '../../components/DataFile.astro';
     <p class="ax-err cf-warn" hidden></p>
     <h3>Does the model fit?</h3>
     <div class="ax-scroll"><table class="cf-fit"></table></div>
+    <p class="ax-help cf-conv"></p>
     <h3>Loadings</h3>
     <div class="ax-scroll"><table class="cf-load"></table></div>
     <h3>Factor correlations and variances</h3>
@@ -46,6 +54,7 @@ import DataFile from '../../components/DataFile.astro';
     <div class="ax-scroll"><table class="cf-res"></table></div>
     <h3>Reliability and validity</h3>
     <div class="ax-scroll"><table class="cf-rel"></table></div>
+    <p class="cf-omega"></p>
     <p class="ax-help cf-relhelp"></p>
     <h3>Modification indices</h3>
     <p class="ax-help cf-mihelp"></p>
@@ -91,6 +100,7 @@ import DataFile from '../../components/DataFile.astro';
   const box = q<HTMLTextAreaElement>('.cf-data'), mbox = q<HTMLTextAreaElement>('.cf-model');
   const EX = C.exampleText(), EXO = C.exampleOrdinalText();
   const ESTHELP: Record<string, string> = { ml: 'Maximum likelihood assumes the items are continuous and roughly normal. Use it for measured quantities and for scales with many points.', sb: 'Satorra-Bentler keeps the maximum likelihood estimates but corrects the chi-square (scaled) and the standard errors (robust) for skewed or heavy-tailed items. Needs the raw rows. It is what lavaan calls MLM.', yb: 'Yuan-Bentler (with the observed information) is the correction behind Mplus and lavaan MLR. The estimates are the maximum likelihood ones; the chi-square is scaled and the standard errors robust. It is the usual choice in papers that say “MLR”. Needs the raw rows.', wlsmv: 'For items with a few ordered categories (a 1 to 5 agreement scale, yes/no). The items are treated as cut-up versions of hidden normal variables: thresholds and polychoric correlations are found first, then the model is fitted to them (diagonally weighted least squares, “WLSMV”). The loadings are on the hidden-variable scale. Needs the raw rows; modification indices and AIC/BIC are not given.' };
+  const CONVHELP = (cov: boolean) => 'Papers differ in how they divide by the sample size. Chi-square: lavaan and Mplus multiply the fit function by N, with the covariance matrix divided by N; LISREL and EQS multiply by N − 1, with the matrix divided by N − 1 (so chi-square comes out a little smaller). RMSEA: most programs divide by N, some by N − 1.' + (cov ? ' A covariance matrix printed in a paper is nearly always the N − 1 version, which is the default here.' : '');
   const COV = (() => { const d = C.exampleData(), S = C.covOf(d.names.map((_, j) => d.rows.map((r) => r[j])), 'n-1'); return d.names.join('\t') + '\n' + S.map((r) => r.map((v) => v.toFixed(5)).join('\t')).join('\n'); })();
   let inMode: 'data' | 'cov' = 'data', report: Section[] = [], copyText = '', csvText = '', diagram: ((P: Painter, w: number, h: number, pal: Palette) => void) | null = null, dsize: [number, number] = [760, 340];
   box.value = EX; mbox.value = C.EXAMPLE_MODELS.three.model;
@@ -105,7 +115,8 @@ import DataFile from '../../components/DataFile.astro';
       let input: Parameters<typeof C.analyse>[1], dropped = 0;
       if (inMode === 'data') { const d = C.readData(box.value); dropped = d.dropped; input = { data: d }; q('.cf-vars').textContent = 'Columns: ' + d.names.join(', ') + '.'; }
       else { const N = Number(val('.cf-n')), c = C.readCov(box.value, N); input = { cov: { ...c, N } }; q('.cf-vars').textContent = 'Variables: ' + c.names.join(', ') + '.'; }
-      const fit = C.analyse(mbox.value, input, { scaling: val('.cf-scale') as 'marker' | 'std', correlated: val('.cf-corr') === '1', level: Number(val('.cf-conf')), estimator: val('.cf-est') as C.Estimator });
+      q('.cf-divrow').hidden = inMode === 'data'; q('.cf-convhelp').textContent = CONVHELP(inMode === 'cov');
+      const fit = C.analyse(mbox.value, input, { scaling: val('.cf-scale') as 'marker' | 'std', correlated: val('.cf-corr') === '1', level: Number(val('.cf-conf')), estimator: val('.cf-est') as C.Estimator, covDivisor: val('.cf-div') as 'n-1' | 'n', chi2: val('.cf-chi') as 'ml' | 'wishart', rmseaN: val('.cf-rmn') as 'auto' | 'n' | 'n1' });
       show(fit, Number(val('.cf-conf')), dropped);
     } catch (e) { showError((e as Error).message); }
   }
@@ -116,10 +127,10 @@ import DataFile from '../../components/DataFile.astro';
     return order;
   }
   function drawDiagram(F: C.Fit) {
-    const M = F.model, order = layout(F), n = order.length, W = Math.max(720, n * 66 + 20), H = 372 + 14 * Math.max(0, M.m * (M.m - 1) / 2 - 3);
+    const M = F.model, order = layout(F), n = order.length, W = Math.max(720, n * 66 + 20), H = 372 + 14 * Math.max(0, M.m * (M.m - 1) / 2 - 3) + (M.higher ? 78 : 0);
     const rows = F.rows, std = (lhs: string, rhs: string, g2: string) => rows.find((r) => r.group === g2 && r.lhs === lhs && r.rhs === rhs);
     const draw = (P: Painter, w: number, h: number, pal: Palette) => {
-      const slot = (w - 20) / n, bw = Math.min(70, slot - 8), bh = 30, yI = h - 112, yF = 120 + 14 * Math.max(0, M.m * (M.m - 1) / 2 - 3), px: number[] = [];
+      const slot = (w - 20) / n, bw = Math.min(70, slot - 8), bh = 30, yI = h - 112, yF = 120 + 14 * Math.max(0, M.m * (M.m - 1) / 2 - 3) + (M.higher ? 78 : 0), px: number[] = [];
       order.forEach((it, k) => (px[it] = 10 + slot * (k + 0.5)));
       const fx: number[] = M.factors.map((_, f) => { const xs = M.params.filter((p) => p.t === 'l' && p.j === f).map((p) => px[p.i]); return xs.reduce((s, v) => s + v, 0) / xs.length; });
       // factor correlations as arcs above
@@ -132,10 +143,16 @@ import DataFile from '../../components/DataFile.astro';
         const t = main ? 0.62 : 0.4, lx = x0 + (x1 - x0) * t, ly = y0 + (y1 - y0) * t, s = f3(r.std), tw = P.measure(s, 12, true) + 6; P.poly([[lx - tw / 2, ly - 8], [lx + tw / 2, ly - 8], [lx + tw / 2, ly + 8], [lx - tw / 2, ly + 8]], pal.bg, null); P.text(lx, ly, s, 12, col, 'middle', 'middle', 0, true); });
       // factors (ellipses)
       M.factors.forEach((f, k) => { const pts: [number, number][] = []; for (let a = 0; a < 40; a++) pts.push([fx[k] + 52 * Math.cos((a / 40) * 2 * Math.PI), yF + 26 * Math.sin((a / 40) * 2 * Math.PI)]); P.poly(pts, pal.bg, pal.ink, 1.6); P.text(fx[k], yF, f.length > 12 ? f.slice(0, 11) + '…' : f, 13, pal.ink, 'middle', 'middle', 0, true); });
+      // the second-order factor above the first-order ones
+      if (M.higher) { const gx = fx.reduce((a, b) => a + b, 0) / fx.length, gy = 44, name = M.higher;
+        M.factors.forEach((f, k) => { const r = std(name, f, 'loading')!, x0 = gx, y0 = gy + 26, x1 = fx[k], y1 = yF - 26, ang = Math.atan2(y1 - y0, x1 - x0), L = 9;
+          P.line([[x0, y0], [x1, y1]], pal.ink, 1.6); P.poly([[x1, y1], [x1 - L * Math.cos(ang - 0.4), y1 - L * Math.sin(ang - 0.4)], [x1 - L * Math.cos(ang + 0.4), y1 - L * Math.sin(ang + 0.4)]], pal.ink, pal.ink);
+          const lx = x0 + (x1 - x0) * 0.55, ly = y0 + (y1 - y0) * 0.55, s2 = f3(r.std), tw = P.measure(s2, 12, true) + 6; P.poly([[lx - tw / 2, ly - 8], [lx + tw / 2, ly - 8], [lx + tw / 2, ly + 8], [lx - tw / 2, ly + 8]], pal.bg, null); P.text(lx, ly, s2, 12, pal.ink, 'middle', 'middle', 0, true); });
+        const pts: [number, number][] = []; for (let a = 0; a < 40; a++) pts.push([gx + 52 * Math.cos((a / 40) * 2 * Math.PI), gy + 26 * Math.sin((a / 40) * 2 * Math.PI)]); P.poly(pts, pal.bg, pal.ink, 1.6); P.text(gx, gy, name.length > 12 ? name.slice(0, 11) + '…' : name, 13, pal.ink, 'middle', 'middle', 0, true); }
       // items and their errors
       order.forEach((it) => { const x = px[it]; P.poly([[x - bw / 2, yI], [x + bw / 2, yI], [x + bw / 2, yI + bh], [x - bw / 2, yI + bh]], pal.bg, pal.ink, 1.4); const nm = M.items[it]; P.text(x, yI + bh / 2, nm.length > 9 ? nm.slice(0, 8) + '…' : nm, 12, pal.ink, 'middle', 'middle', 0, true);
         const e = std(M.items[it], M.items[it], 'resvar')!; P.line([[x, yI + bh], [x, yI + bh + 22]], pal.muted, 1.1); P.text(x, yI + bh + 34, f3(e.std), 11, pal.muted, 'middle', 'middle'); });
-      P.text(8, h - 20, 'Arrows: standardised loadings (dashed orange = cross-loading). Arcs: factor correlations.', 10.5, pal.muted, 'start', 'bottom'); P.text(8, h - 6, 'Numbers under the boxes: share of each item left unexplained.', 10.5, pal.muted, 'start', 'bottom');
+      P.text(8, h - 20, (M.higher ? 'Arrows: standardised loadings (top row: the general factor on each first-order factor; dashed orange = cross-loading).' : 'Arrows: standardised loadings (dashed orange = cross-loading). Arcs: factor correlations.'), 10.5, pal.muted, 'start', 'bottom'); P.text(8, h - 6, 'Numbers under the boxes: share of each item left unexplained.', 10.5, pal.muted, 'start', 'bottom');
     };
     return { W, H, draw };
   }
@@ -159,7 +176,7 @@ import DataFile from '../../components/DataFile.astro';
       { r: ['p (scaled chi-square)', sat ? '–' : pv(rb.p), 'Above 0.05: the model is not rejected. Strict with large samples.'], ok: sat ? null : rb.p >= 0.05 },
       { r: ['CFI (scaled)', sat ? '–' : f3(rb.cfi), 'Improvement over a model with no factors, from the scaled statistics. 0.95 or more is good.'], ok: sat ? null : rb.cfi >= 0.95 },
       { r: ['TLI (scaled)', sat ? '–' : f3(rb.tli), 'Like CFI but punishes complexity. 0.95 or more is good.'], ok: sat ? null : rb.tli >= 0.95 },
-      { r: ['RMSEA (scaled, 90 % CI)', sat ? '–' : `${f3(rb.rmsea)} (${f3(rb.rmseaLo)} to ${f3(rb.rmseaHi)})`, 'Misfit per degree of freedom. 0.06 or less is good, above 0.10 is poor.'], ok: sat ? null : rb.rmsea <= 0.06 },
+      { r: [`RMSEA (scaled, 90 % CI, ÷ ${F.conv.rmseaLabel})`, sat ? '–' : `${f3(rb.rmsea)} (${f3(rb.rmseaLo)} to ${f3(rb.rmseaHi)})`, 'Misfit per degree of freedom. 0.06 or less is good, above 0.10 is poor.'], ok: sat ? null : rb.rmsea <= 0.06 },
       { r: ['p (RMSEA ≤ 0.05)', sat ? '–' : pv(rb.pClose), 'Test of close fit. Above 0.05 supports a close fit.'] },
       { r: ['SRMR', sat ? '–' : f3(F.srmr), 'Average leftover correlation. 0.08 or less is good.'], ok: sat ? null : F.srmr <= 0.08 },
       ...(Number.isFinite(F.aic) ? [{ r: ['AIC / BIC', `${g(F.aic, 6)} / ${g(F.bic, 6)}`, 'For comparing models fitted to the same data. Lower is better.'] }] : []),
@@ -169,29 +186,33 @@ import DataFile from '../../components/DataFile.astro';
       { r: ['p (chi-square)', sat ? '–' : pv(F.p), 'Above 0.05: the model is not rejected. Strict with large samples.'], ok: sat ? null : F.p >= 0.05 },
       { r: ['CFI', sat ? '–' : f3(F.cfi), 'Improvement over a model with no factors. 0.95 or more is good.'], ok: sat ? null : F.cfi >= 0.95 },
       { r: ['TLI', sat ? '–' : f3(F.tli), 'Like CFI but punishes complexity. 0.95 or more is good.'], ok: sat ? null : F.tli >= 0.95 },
-      { r: ['RMSEA (90 % CI)', sat ? '–' : `${f3(F.rmsea)} (${f3(F.rmseaLo)} to ${f3(F.rmseaHi)})`, 'Misfit per degree of freedom. 0.06 or less is good, above 0.10 is poor.'], ok: sat ? null : F.rmsea <= 0.06 },
+      { r: [`RMSEA (90 % CI, ÷ ${F.conv.rmseaLabel})`, sat ? '–' : `${f3(F.rmsea)} (${f3(F.rmseaLo)} to ${f3(F.rmseaHi)})`, `Misfit per degree of freedom, dividing by ${F.conv.rmseaLabel} = ${F.conv.rmseaN}. 0.06 or less is good, above 0.10 is poor.`], ok: sat ? null : F.rmsea <= 0.06 },
       { r: ['p (RMSEA ≤ 0.05)', sat ? '–' : pv(F.pClose), 'Test of close fit. Above 0.05 supports a close fit.'] },
       { r: ['SRMR', sat ? '–' : f3(F.srmr), 'Average leftover correlation. 0.08 or less is good.'], ok: sat ? null : F.srmr <= 0.08 },
-      { r: ['AIC / BIC', `${g(F.aic, 6)} / ${g(F.bic, 6)}`, 'For comparing models fitted to the same data. Lower is better.'] },
+      ...(Number.isFinite(F.aic) ? [{ r: ['AIC / BIC', `${g(F.aic, 6)} / ${g(F.bic, 6)}`, 'For comparing models fitted to the same data. Lower is better.'] }] : []),
     ];
     const fr = FR.map((x) => x.r);
+    const cv = F.conv, other = cv.chi2 === 'wishart' ? 'N × F on the divisor-N matrix (lavaan, Mplus)' : '(N − 1) × F on the divisor-N−1 matrix (LISREL, EQS)';
+    q('.cf-conv').textContent = F.estimator === 'wlsmv' ? `Conventions: the ordinal chi-square multiplies by N − 1 (as lavaan does). RMSEA divides by ${cv.rmseaLabel} = ${cv.rmseaN}.` : `Conventions used: chi-square = ${cv.chi2 === 'wishart' ? '(N − 1) × F' : 'N × F'} = ${F.chi2.toFixed(2)}, ${cv.chi2 === 'wishart' ? 'with the covariance matrix divided by N − 1' : 'with the covariance matrix divided by N'} (N = ${cv.nObs})${cv.covDivisor === 'data' ? '' : `; the pasted matrix was taken as divisor ${cv.covDivisor === 'n' ? 'N' : 'N − 1'}`}. RMSEA divides by ${cv.rmseaLabel} = ${cv.rmseaN}.` + (F.alt && !sat ? ` The other chi-square convention, ${other}, would give χ² = ${F.alt.chi2Value.toFixed(2)} on ${F.df} df (p ${pv(F.alt.p).startsWith('<') ? pv(F.alt.p) : '= ' + pv(F.alt.p)}), RMSEA ${f3(F.alt.rmsea)}, CFI ${f3(F.alt.cfi)}.` : '');
     fillTable(q('.cf-fit'), fh, fr); q('.cf-fit').querySelectorAll('tbody tr').forEach((r) => { (r.children[0] as HTMLElement).classList.remove('r'); (r.children[2] as HTMLElement).className = 'cf-left'; }); q('.cf-fit').querySelector('thead th:nth-child(3)')!.className = 'cf-left';
     q('.cf-fit').querySelectorAll('tbody tr').forEach((r, i) => { const ok = FR[i].ok; if (ok !== null && ok !== undefined) r.children[1].classList.add(ok ? 'ok' : 'no'); });
     const est = (r: C.Row, d = 3) => (r.free ? f3(r.est) : `${f3(r.est)} (fixed)`);
-    const lh = ['Factor → item', 'Loading', 'SE', 'z', 'p', `${lvl} CI`, 'Std. loading', 'R²'];
-    const lr = F.rows.filter((r) => r.group === 'loading').map((r) => [r.label, est(r), r.free ? f3(r.se) : '–', r.free ? f3(r.z) : '–', r.free ? pv(r.p) : '–', r.free ? `${f3(r.lo)} to ${f3(r.hi)}` : '–', f3(r.std), f3(F.r2[F.items.indexOf(r.rhs)])]);
+    const lh = [F.higher ? 'Factor → item or factor' : 'Factor → item', 'Loading', 'SE', 'z', 'p', `${lvl} CI`, 'Std. loading', 'R²'];
+    const lr = F.rows.filter((r) => r.group === 'loading').map((r) => [r.label, est(r), r.free ? f3(r.se) : '–', r.free ? f3(r.z) : '–', r.free ? pv(r.p) : '–', r.free ? `${f3(r.lo)} to ${f3(r.hi)}` : '–', f3(r.std), (F.items.includes(r.rhs) ? f3(F.r2[F.items.indexOf(r.rhs)]) : F.higher ? f3(F.higher.r2[F.factors.indexOf(r.rhs)]) : '–')]);
     fillTable(q('.cf-load'), lh, lr); left(q('.cf-load'));
     const fch = ['Term', 'Estimate', 'SE', 'z', 'p', 'Correlation'];
-    const fcr = F.rows.filter((r) => r.group === 'factorvar' || r.group === 'factorcov').map((r) => [r.group === 'factorvar' ? `${r.lhs} variance` : r.label, est(r), r.free ? f3(r.se) : '–', r.free ? f3(r.z) : '–', r.free ? pv(r.p) : '–', r.group === 'factorcov' ? f3(r.std) : '']);
+    const fcr = F.rows.filter((r) => r.group === 'factorvar' || r.group === 'factorcov').map((r) => [r.group === 'factorvar' ? (r.label.endsWith('(disturbance)') ? `${r.lhs} disturbance variance` : `${r.lhs} variance`) : r.label, est(r), r.free ? f3(r.se) : '–', r.free ? f3(r.z) : '–', r.free ? pv(r.p) : '–', r.group === 'factorcov' ? f3(r.std) : '']);
     fillTable(q('.cf-fac'), fch, fcr); left(q('.cf-fac'));
     const rh = ['Item', 'Error variance', 'SE', 'z', 'p', 'Share unexplained'];
     const rr = F.rows.filter((r) => r.group === 'resvar' || r.group === 'rescov').map((r) => [r.group === 'resvar' ? r.lhs : r.label, f3(r.est), f3(r.se), f3(r.z), pv(r.p), f3(r.std)]);
     fillTable(q('.cf-res'), rh, rr); left(q('.cf-res'));
     const vh = ['Factor', 'Items', 'Omega (CR)', 'AVE', '√AVE', 'Cronbach α'];
     const vr = F.rel.map((x) => [x.factor, String(x.items), f3(x.omega), f3(x.ave), f3(x.sqrtAve), f3(x.alpha)]);
+    const sc = F.scale; vr.push([`Whole scale (${sc.items} items), omega-total`, String(sc.items), f3(sc.omega), '–', '–', f3(sc.alpha)]);
     fillTable(q('.cf-rel'), vh, vr); left(q('.cf-rel'));
+    q('.cf-omega').textContent = `Omega-total of the whole scale (all ${sc.items} items summed) = ${f3(sc.omega)}; Cronbach’s alpha of the same sum = ${f3(sc.alpha)}.` + (sc.omegaH !== null ? ` Omega-hierarchical (the part of the total due to the general factor ${F.higher!.name}) = ${f3(sc.omegaH)}.` : '');
     const disc = F.factors.flatMap((a, i) => F.factors.map((b, j) => ({ a, b, i, j })).filter((x) => x.j > i && Math.abs(F.factorCor[x.i][x.j]) > Math.min(F.rel[x.i].sqrtAve, F.rel[x.j].sqrtAve)));
-    q('.cf-relhelp').textContent = 'Omega is the composite reliability: the share of the sum of a factor’s items that is real signal (0.7 or more is usual). AVE is the average share of each item’s variance the factor explains (0.5 or more is usual). Discriminant validity (Fornell-Larcker): each factor’s √AVE should exceed its correlations with other factors. ' + (F.factors.length < 2 ? '' : disc.length ? `Not met for: ${disc.map((x) => `${x.a} and ${x.b}`).join('; ')}.` : 'Met for every pair.');
+    q('.cf-relhelp').textContent = 'Omega-total is the share of the variance of the sum of all items that is explained by the factors (1 − all item errors ÷ total variance; shared errors count as error). The per-factor omega is the composite reliability: the share of the sum of a factor’s items that is real signal (0.7 or more is usual). AVE is the average share of each item’s variance the factor explains (0.5 or more is usual). Discriminant validity (Fornell-Larcker): each factor’s √AVE should exceed its correlations with other factors. ' + (F.factors.length < 2 ? '' : disc.length ? `Not met for: ${disc.map((x) => `${x.a} and ${x.b}`).join('; ')}.` : 'Met for every pair.');
     const mh = ['Parameter to add', 'MI', 'p', 'Expected change', 'Std. change'];
     const mr = F.mis.slice(0, 10).map((m) => [m.label, f3(m.mi), pv(m.p), f3(m.epc), f3(m.sepc)]);
     q('.cf-mihelp').textContent = sat || !mr.length ? (F.estimator === 'wlsmv' ? 'Not available with the ordinal estimator. Look at the residual correlations below instead.' : 'Not available when the model has no degrees of freedom.') : 'The drop in chi-square (about) if you freed that one fixed-at-zero number: a cross-loading (factor =~ item) or a shared error between two items (a ~~ b). A value above 3.84 is significant on its own. Add one only if you can explain it in terms of the items (similar wording, same method), never just to improve fit.';
@@ -201,11 +222,12 @@ import DataFile from '../../components/DataFile.astro';
     paint(q<HTMLCanvasElement>('.cf-fig'), fig);
     const mats = q('.cf-covbody'); mats.replaceChildren();
     const addMat = (title: string, Mx: number[][]) => { const h = document.createElement('p'); h.textContent = title; h.style.margin = '8px 0 4px'; h.style.fontWeight = '600'; const w = document.createElement('div'); w.className = 'ax-scroll'; const t = document.createElement('table'); fillTable(t, ['', ...F.items], Mx.map((r, i) => [F.items[i], ...r.map((v) => v.toFixed(3))])); left(t); w.append(t); mats.append(h, w); };
-    addMat('Observed covariance (ML, divisor N)', F.S); addMat('Model-implied covariance', F.Sigma); addMat('Residual correlations (observed − implied, scaled). Values beyond ±0.1 point at a strained pair of items.', F.stdResidual);
+    addMat(F.conv.chi2 === 'wishart' && F.estimator === 'ml' ? 'Observed covariance (divisor N − 1)' : 'Observed covariance (ML, divisor N)', F.S); addMat('Model-implied covariance', F.Sigma); addMat('Residual correlations (observed − implied, scaled). Values beyond ±0.1 point at a strained pair of items.', F.stdResidual);
     q('.cf-workbody').replaceChildren(...[
-      'Model: item = loading × factor + error, so the covariance matrix of the items is Σ = Λ Φ Λ′ + Θ (Λ loadings, Φ factor variances and covariances, Θ error variances). The estimates minimise F = ln|Σ| + tr(S Σ⁻¹) − ln|S| − p, with S the covariance matrix with divisor N (maximum likelihood). Fisher scoring with step halving is used, from data-based starting values; it stopped after ' + F.iterations + ' iterations.',
-      `Chi-square = N × F = ${f3(F.chi2)} on ${F.df} df (${F.nstat} data points − ${F.npar} free numbers). CFI and TLI compare it with the independence model (items uncorrelated): chi-square ${f3(F.chi2Base)} on ${F.dfBase} df. RMSEA = √(max(χ² − df, 0) / (df × N)) with a 90 % interval from the noncentral chi-square. SRMR is the root mean square of the standardised residuals.`,
+      'Model: item = loading × factor + error, so the covariance matrix of the items is Σ = Λ Φ Λ′ + Θ (Λ loadings, Φ factor variances and covariances, Θ error variances). The estimates minimise F = ln|Σ| + tr(S Σ⁻¹) − ln|S| − p, with S the covariance matrix with divisor N (maximum likelihood; with the (N − 1) convention, S has divisor N − 1 and the multiplier below is N − 1). Fisher scoring with step halving is used, from data-based starting values; it stopped after ' + F.iterations + ' iterations.',
+      `Chi-square = ${F.conv.chi2 === 'wishart' ? '(N − 1)' : 'N'} × F = ${f3(F.chi2)} on ${F.df} df (${F.nstat} data points − ${F.npar} free numbers). CFI and TLI compare it with the independence model (items uncorrelated): chi-square ${f3(F.chi2Base)} on ${F.dfBase} df. RMSEA = √(max(χ² − df, 0) / (df × n)) with n = ${F.conv.rmseaLabel} = ${F.conv.rmseaN} here and a 90 % interval from the noncentral chi-square. SRMR is the root mean square of the standardised residuals.`,
       (F.robust ? (F.robust.kind === 'wlsmv' ? `Ordinal estimator: thresholds come from the category proportions; each polychoric correlation is the maximum-likelihood value for its pair given the thresholds, and its asymptotic variance (with the effect of estimating the thresholds) comes from casewise scores. The model for the correlations is Λ Φ Λ′ with unit item variances (residual variance = 1 − communality, the “delta” parameterisation). It is fitted by diagonally weighted least squares with weights 1 / variance of each correlation. Standard errors are the sandwich (Δ′WΔ)⁻¹ Δ′W Γ W Δ (Δ′WΔ)⁻¹ / (N − 1). The test statistic is mean-and-variance adjusted (Asparouhov and Muthén 2010): a × T + b with a = √(df / tr((UΓ)²)), b = df − a tr(UΓ), and CFI, TLI and RMSEA use it (shift ${f3(F.robust.shift ?? NaN)}).` : `Robust ML (${F.robust.kind === 'sb' ? 'Satorra-Bentler 1994' : 'Yuan-Bentler 2000, observed information'}): the estimates are the maximum likelihood ones. Γ is the sample covariance of the cross-products of the centred items (fourth moments), U = V − VΔ(Δ′VΔ)⁻¹Δ′V, and the scaling factor is c = ${F.robust.kind === 'sb' ? 'tr(UΓ) / df' : '[tr(A₁Γ) − tr(B₀E⁻¹)] / df'} = ${f3(F.robust.c)}; chi-square ÷ c is the scaled statistic. Standard errors are ${F.robust.kind === 'sb' ? '(Δ′VΔ)⁻¹ Δ′VΓVΔ (Δ′VΔ)⁻¹ / N' : 'E⁻¹ B₀ E⁻¹ / N, with E the observed information and B₀ the first-order information'}. Scaled CFI and TLI use the scaled statistic of the model and of the independence model; the RMSEA interval treats the plain statistic as a chi-square with tr(UΓ) degrees of freedom, as lavaan does.`) + ' ' : '') + 'Standard errors come from the expected information, ½ tr(Σ⁻¹ ∂Σ Σ⁻¹ ∂Σ) per case, times N (what lavaan reports by default). Standardised values and their standard errors use the delta method. Modification indices are score tests: N g² / (4 k), where g is the slope of F with respect to the fixed number and k its information after the free numbers are allowed to adjust.',
+      (F.higher ? `Second-order model: the first-order factor covariance matrix is Φ = ω γγ′ + Ψ, with γ the loadings of the general factor ${F.higher.name} on the first-order factors, ω its variance and Ψ the disturbance variances of the first-order factors. With three first-order factors this adds no degrees of freedom, so the chi-square equals the one of the model with free factor correlations; with four or more it is a test of the one-general-factor structure.` : 'Factors may correlate freely: the first-order factors have a free covariance matrix Φ.'),
       'Composite reliability (omega) = (Σλ)² φ / ((Σλ)² φ + Σθ) over the items of a factor; AVE = mean of λ² φ / Var(item). Cronbach’s alpha is shown for comparison and assumes equal loadings.',
       'Checked against R lavaan (cfa) on made-up data: estimates, standard errors, standardised solution, fit measures and modification indices agree to the digits shown, for maximum likelihood, MLM, MLR and WLSMV. Complete data only (rows with a missing value are left out).',
     ].map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));

@@ -12,7 +12,7 @@ order: 3761
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [word-counter, readability-checker, abstract-word-counter, reading-time-calculator]
+related: [word-counter, readability-checker, abstract-word-counter, reading-time-calculator, word-frequency-counter]
 sources:
   - "Density is occurrences divided by total words x 100, the usual definition. The 0.5% and 3% bands for the target phrase are a rule of thumb used by fibub, not a rule from any search engine; search engines publish no ideal keyword density."
   - "The list of common words is fibub's own short English list (about 120 words)."

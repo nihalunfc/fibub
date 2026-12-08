@@ -18,4 +18,7 @@ export default async ({ page, check, BASE }) => {
   await page.fill('.cl .cl-nr', '20'); await page.click('.cl .cl-rand'); await page.waitForFunction(() => document.querySelector('.cl .cl-rout')?.textContent?.startsWith('P ='), null, { timeout: 30000 });
   check((await page.textContent('.cl .cl-rout')).includes('20 shuffles'), 'colocalisation: randomisation reports its shuffles');
   const dl = page.waitForEvent('download'); await page.click('.cl .cl-csv'); check((await dl).suggestedFilename().endsWith('.csv'), 'colocalisation: CSV downloads');
+  const { fileURLToPath: f2p } = await import('node:url'); const fx = (n) => f2p(new URL('../fixtures/' + n, import.meta.url));
+  await page.setInputFiles('.cl .cl-file', fx('microscopy-tiff/ome-two-series.ome.tif')); await page.waitForFunction(() => /holds 2 images/.test(document.querySelector('.cl .cl-info')?.textContent || ''), null, { timeout: 60000 }).catch(() => {});
+  const inf = await page.textContent('.cl .cl-info'); check(inf.length > 60 && /image|series/i.test(inf), 'colocalisation: an OME-TIFF with two images shows a note under the open button: ' + inf.slice(0, 200));
 };

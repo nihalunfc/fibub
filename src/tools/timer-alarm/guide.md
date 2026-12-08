@@ -12,7 +12,7 @@ order: 3564
 icon: clock
 works: offline
 updated: 2026-12-07
-related: [kitchen-timers, study-timer, world-clock]
+related: [kitchen-timers, study-timer, world-clock, hiit-timer]
 sources:
   - "Timing uses the device clock (Date.now) rather than counting ticks, so a background tab stays accurate (MDN Web Docs, Window.setInterval and Date.now, checked 2026-12-07)."
   - "Sound is made with the Web Audio API (MDN Web Docs, checked 2026-12-07). Notifications use the Notifications API and are asked for only after a button press."

@@ -12,7 +12,7 @@ order: 30
 icon: target
 works: offline
 updated: 2026-11-09
-related: [uncertainty-calculator, plot-maker, sample-size, vo2max-estimator, training-load, gait-cadence, ecg-viewer, energy-needs, cycling-power-zones, breathing-exercise]
+related: [uncertainty-calculator, plot-maker, sample-size, vo2max-estimator, training-load, gait-cadence, ecg-viewer, energy-needs, cycling-power-zones, breathing-exercise, hiit-timer]
 sources:
   - "Fox SM, Naughton JP, Haskell WL (1971). Physical activity and the prevention of coronary heart disease. Ann Clin Res 3: 404–432 (the 220 − age rule)."
   - "Tanaka H, Monahan KD, Seals DR (2001). Age-predicted maximal heart rate revisited. J Am Coll Cardiol 37: 153–156."

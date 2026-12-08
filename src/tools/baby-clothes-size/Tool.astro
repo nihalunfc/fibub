@@ -1,0 +1,75 @@
+---
+// #T2007 Baby clothes size
+---
+<div class="tool-ui bc">
+  <section class="panel">
+    <div class="bc-grid">
+      <label>Age in months <input data-k="age" inputmode="decimal" value="6" /></label>
+      <label>Height <input data-k="h" inputmode="decimal" value="" placeholder="optional" /></label>
+      <label>Height unit <select data-k="hu"><option value="cm">cm</option><option value="in">inches</option></select></label>
+      <label>Weight <input data-k="w" inputmode="decimal" value="" placeholder="optional" /></label>
+      <label>Weight unit <select data-k="wu"><option value="kg">kg</option><option value="lb">lb</option></select></label>
+    </div>
+    <p class="bc-help">Fill in any one. With more than one, the biggest size wins, because clothes that are too small are the usual problem.</p>
+  </section>
+  <section class="panel">
+    <p class="bc-us" aria-live="polite"></p>
+    <p class="bc-more"></p>
+    <p class="bc-up"></p>
+    <button type="button" class="bc-copy">Copy result</button>
+  </section>
+  <section class="panel">
+    <h3>The chart</h3>
+    <div class="bc-tw"><table class="bc-tbl"><thead><tr><th>US</th><th>Age</th><th>Up to</th><th>EU</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <p class="bc-fine">An estimate from a rounded, typical chart. Brands differ by a size or more (some run small, some large), so check the brand's own chart and keep tags on until you have tried it on. Not medical advice.</p>
+</div>
+
+<style is:inline>
+  .bc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bc .panel { padding: 16px; }
+  .bc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 12px; }
+  .bc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bc input, .bc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .bc-help, .bc-fine { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .bc-us { font-size: 22px; font-weight: 700; margin: 0 0 6px; }
+  .bc-more, .bc-up { margin: 4px 0; }
+  .bc-tw { overflow-x: auto; }
+  .bc-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .bc-tbl th, .bc-tbl td { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
+  .bc-tbl tr.now td { font-weight: 700; background: var(--accent-soft); }
+  .bc h3 { margin: 0 0 8px; font-size: 16px; }
+  .bc-copy { font: inherit; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; margin-top: 8px; }
+</style>
+
+<script>
+  import { SIZES, pick, CM_PER_IN, LB_PER_KG } from '../../lib/everyday/baby-clothes-size';
+  const root = document.querySelector('.bc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const val = (k: string) => (el(k).value.trim() === '' ? NaN : Number(el(k).value));
+  const tb = root.querySelector('.bc-tbl tbody') as HTMLElement;
+  const ageLabel = (s: typeof SIZES[number]) => (s.ageTo <= 24 ? `${s.ageFrom} to ${s.ageTo} months` : `${s.ageFrom / 12} to ${s.ageTo / 12} years`);
+  let text = '';
+  const draw = () => {
+    const age = val('age'), h = val('h'), w = val('w');
+    const cm = el('hu').value === 'in' ? h * CM_PER_IN : h, lb = el('wu').value === 'kg' ? w * LB_PER_KG : w;
+    text = ''; q('bc-more').textContent = ''; q('bc-up').textContent = '';
+    let bad = '';
+    if (el('age').value.trim() !== '' && !(age >= 0 && age < 72)) bad = 'Age must be from 0 to 71 months (under 6 years).';
+    else if (el('h').value.trim() !== '' && !(cm > 0 && cm <= 130)) bad = 'Height must be more than 0 and no more than 130 cm (51 in).';
+    else if (el('w').value.trim() !== '' && !(lb > 0 && lb <= 70)) bad = 'Weight must be more than 0 and no more than 70 lb (32 kg).';
+    const r = bad ? null : pick(age, cm, lb);
+    tb.innerHTML = '';
+    SIZES.forEach((s, i) => { const tr = document.createElement('tr'); if (r && r.index === i) tr.className = 'now'; tr.innerHTML = `<td>${s.us}</td><td>${ageLabel(s)}</td><td>${s.cm} cm, ${s.lb} lb</td><td>${s.eu}</td>`; tb.append(tr); });
+    if (bad) { q('bc-us').textContent = bad; return; }
+    if (!r) { q('bc-us').textContent = 'Type an age, a height or a weight.'; return; }
+    q('bc-us').textContent = `US ${r.size.us}`;
+    q('bc-more').textContent = `UK: ${r.size.uk}. EU: size ${r.size.eu} (by height in cm). Based on: ${r.basis.join(', ')}.`;
+    q('bc-up').textContent = r.sizeUp;
+    text = `US ${r.size.us}; UK ${r.size.uk}; EU ${r.size.eu}. ${r.sizeUp}`.trim();
+  };
+  root.querySelectorAll('input, select').forEach((i) => i.addEventListener('input', draw));
+  q('bc-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); q('bc-copy').textContent = 'Copied'; setTimeout(() => (q('bc-copy').textContent = 'Copy result'), 1500); } catch {} });
+  draw();
+</script>

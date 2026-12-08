@@ -12,7 +12,7 @@ order: 4032
 icon: scale
 works: offline
 updated: 2026-12-08
-related: [heating-btu-calculator, fuel-cost, electricity-cost, unit-converter]
+related: [heating-btu-calculator, fuel-cost, electricity-cost, unit-converter, pellet-stove-calculator]
 sources:
   - "A full cord is 128 cubic feet of stacked wood (4 ft x 4 ft x 8 ft), about 3.62 cubic metres; a face cord (rick) is 4 ft x 8 ft by one log deep, usually 16 in, so about a third of a cord. In many places a cord has a legal definition: check the official source for yours."
   - "Million BTU per cord of air-dried wood (about 20% moisture) are rounded from widely published university extension tables (for example Penn State, Maine and Oregon State extension firewood heat-value charts). Tables differ by up to 10% and the page was not re-opened on 2026-12-08, so treat them as approximate and type your own figure if you have one."

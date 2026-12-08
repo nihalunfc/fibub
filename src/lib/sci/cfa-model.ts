@@ -23,12 +23,15 @@ const trace2 = (A: Mat, B: Mat) => { let s = 0; for (let i = 0; i < A.length; i+
 
 // ---------- model text ----------
 export type Estimator = 'ml' | 'sb' | 'yb' | 'wlsmv';
-export type Options = { scaling: 'marker' | 'std'; correlated: boolean; estimator?: Estimator };
-export type Param = { t: 'l' | 'p' | 't'; i: number; j: number; free: boolean; value: number };
+export type Options = { scaling: 'marker' | 'std'; correlated: boolean; estimator?: Estimator; /** how the pasted covariance matrix was computed: divisor N-1 (a paper's sample matrix, default) or N */ covDivisor?: 'n-1' | 'n'; /** chi-square convention: 'ml' = N x F on the divisor-N matrix (lavaan, Mplus), 'wishart' = (N-1) x F on the N-1 matrix (LISREL, EQS) */ chi2?: 'ml' | 'wishart'; /** which count RMSEA divides by: auto = the same as the chi-square convention */ rmseaN?: 'auto' | 'n' | 'n1' };
+/** l: item loading, p: factor (co)variance, t: item error (co)variance; with a second-order factor: g: its loading on first-order factor i, w: its variance, z: disturbance variance of first-order factor i. */
+export type Param = { t: 'l' | 'p' | 't' | 'g' | 'w' | 'z'; i: number; j: number; free: boolean; value: number };
 export type Model = {
   factors: string[]; items: string[]; p: number; m: number;
   params: Param[]; /** the free ones, in estimation order */ free: number[];
   scaling: 'marker' | 'std'; markers: number[];
+  /** the second-order (general) factor, if the model has one: its name; the first-order factors are `factors` */
+  higher: string | null;
 };
 const SAFE = /^[A-Za-z_][A-Za-z0-9_.]*$/;
 
@@ -45,7 +48,7 @@ export function parseModel(text: string, known: string[], opt: Options): Model {
       if (!SAFE.test(f)) throw new Error(`"${l}": the factor name (left of =~) must be one word, like visual or F1.`);
       if (known.includes(f)) throw new Error(`"${f}" is already a column name. Give the factor a different name.`);
       if (!xs.length) throw new Error(`"${l}": list at least two indicators after =~, for example ${f} =~ x1 + x2 + x3`);
-      for (const x of xs) { if (/\*/.test(x)) throw new Error(`"${l}": labels and fixed values on loadings (like 0.5*x1) are not supported here.`); if (!known.includes(x)) throw new Error(`"${x}" is not a column name. The columns are: ${known.join(', ')}.`); }
+      for (const x of xs) if (/\*/.test(x)) throw new Error(`"${l}": labels and fixed values on loadings (like 0.5*x1) are not supported here.`);
       const e = fdef.find((d) => d.f === f); if (e) { for (const x of xs) if (!e.xs.includes(x)) e.xs.push(x); } else fdef.push({ f, xs: [...new Set(xs)] });
     } else if (l.includes('~~')) {
       const parts = l.split('~~');
@@ -59,6 +62,23 @@ export function parseModel(text: string, known: string[], opt: Options): Model {
     else throw new Error(`"${l}": each line needs =~ (a factor and its indicators) or ~~ (a covariance).`);
   }
   if (!fdef.length) throw new Error('Define at least one factor, for example: visual =~ x1 + x2 + x3');
+  // a line whose right side names factors (not columns) defines the second-order (general) factor
+  const names0 = fdef.map((d) => d.f), hoLines = fdef.filter((d) => d.xs.some((x) => names0.includes(x)));
+  let higher: string | null = null;
+  if (hoLines.length) {
+    if (hoLines.length > 1) throw new Error(`Only one second-order factor is supported (${hoLines.map((d) => d.f).join(' and ')} both load on other factors). Put every first-order factor under a single general factor.`);
+    const h = hoLines[0], bad = h.xs.filter((x) => !names0.includes(x));
+    if (bad.length) throw new Error(`"${h.f} =~ ${h.xs.join(' + ')}" mixes factors and columns. A second-order factor lists only first-order factors (like g =~ visual + textual + speed); "${bad[0]}" is not one.`);
+    if (h.xs.includes(h.f)) throw new Error(`"${h.f}" cannot load on itself.`);
+    const first = fdef.filter((d) => d !== h).map((d) => d.f);
+    if (first.length < 3) throw new Error(`A second-order factor needs at least three first-order factors under it (with two it cannot be told apart from their correlation). You have ${first.length}.`);
+    const missing = first.filter((x) => !h.xs.includes(x));
+    if (missing.length) throw new Error(`The second-order factor ${h.f} must list every first-order factor, and ${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} missing. (A model where only some factors load on a general factor is not supported here.)`);
+    if (h.xs.length < 3) throw new Error(`The second-order factor ${h.f} needs at least three first-order factors under it.`);
+    if (covs.some((c) => names0.includes(c.a) && names0.includes(c.b))) throw new Error('With a second-order factor, the correlations among the first-order factors come from the general factor, so a ~~ line between two factors cannot be added. Item-with-item ~~ lines are fine.');
+    higher = h.f; fdef.splice(fdef.indexOf(h), 1);
+  }
+  for (const d of fdef) for (const x of d.xs) if (!known.includes(x)) throw new Error(`"${x}" is not a column name. The columns are: ${known.join(', ')}.`);
   for (const d of fdef) if (d.xs.length < 2) throw new Error(`Factor ${d.f} has only one indicator. A factor needs at least two (three is safer) to be separated from the indicator's own error.`);
   const used = new Set<string>(); fdef.forEach((d) => d.xs.forEach((x) => used.add(x)));
   const items = known.filter((k) => used.has(k)), factors = fdef.map((d) => d.f), p = items.length, m = factors.length;
@@ -66,7 +86,8 @@ export function parseModel(text: string, known: string[], opt: Options): Model {
   const add = (t: 'l' | 'p' | 't', i: number, j: number, free: boolean, value: number) => { key.set(`${t}${i},${j}`, params.length); params.push({ t, i, j, free, value }); };
   const markers: number[] = [];
   fdef.forEach((d, f) => d.xs.forEach((x, k) => { const i = items.indexOf(x); if (opt.scaling === 'marker' && k === 0) { add('l', i, f, false, 1); markers.push(i); } else add('l', i, f, true, 0); }));
-  for (let f = 0; f < m; f++) add('p', f, f, opt.scaling === 'marker', 1);
+  if (higher) { for (let f = 0; f < m; f++) add('g', f, 0, !(opt.scaling === 'marker' && f === 0), 1); add('w', 0, 0, opt.scaling === 'marker', 1); for (let f = 0; f < m; f++) add('z', f, f, opt.scaling === 'marker', 1); }
+  else for (let f = 0; f < m; f++) add('p', f, f, opt.scaling === 'marker', 1);
   const fi = (n: string) => factors.indexOf(n), ii = (n: string) => items.indexOf(n);
   const explicit = new Map<string, { zero: boolean }>();
   for (const c of covs) {
@@ -76,26 +97,33 @@ export function parseModel(text: string, known: string[], opt: Options): Model {
     else { const bad = [c.a, c.b].find((n) => fi(n) < 0 && ii(n) < 0)!; throw new Error(known.includes(bad) ? `"${c.line}": ${bad} is a column but is not an indicator of any factor. Add it to a factor first.` : `"${c.line}": "${bad}" is neither a factor nor a column name.`); }
     if ((fa >= 0) !== (fb >= 0) || (ia >= 0) !== (ib >= 0) && fa < 0) throw new Error(`"${c.line}": ~~ links two factors, or two indicators, not a factor and an indicator.`);
   }
-  for (let a = 0; a < m; a++) for (let b = a + 1; b < m; b++) { const e = explicit.get(`p${a},${b}`); add('p', a, b, e ? !e.zero : opt.correlated, 0); }
+  if (!higher) for (let a = 0; a < m; a++) for (let b = a + 1; b < m; b++) { const e = explicit.get(`p${a},${b}`); add('p', a, b, e ? !e.zero : opt.correlated, 0); }
   for (let i = 0; i < p; i++) add('t', i, i, true, 0);
   for (const [k, e] of explicit) if (k[0] === 't' && !e.zero) { const [a, b] = k.slice(1).split(',').map(Number); add('t', a, b, true, 0); }
   const free = params.map((q, i) => (q.free ? i : -1)).filter((i) => i >= 0);
-  return { factors, items, p, m, params, free, scaling: opt.scaling, markers };
+  return { factors, items, p, m, params, free, scaling: opt.scaling, markers, higher };
 }
 
 // ---------- matrices ----------
-function build(M: Model, th: number[]): { L: Mat; Phi: Mat; Th: Mat } {
-  const L = zeros(M.p, M.m), Phi = zeros(M.m, M.m), Th = zeros(M.p, M.p); let o = 0;
+type PhiH = Mat & { ho?: { gam: number[]; w: number } };
+function build(M: Model, th: number[]): { L: Mat; Phi: PhiH; Th: Mat } {
+  const L = zeros(M.p, M.m), Phi: PhiH = zeros(M.m, M.m), Th = zeros(M.p, M.p), gam = new Array(M.m).fill(0), psi = new Array(M.m).fill(0); let o = 0, w = 0;
   for (const q of M.params) {
     const v = q.free ? th[o++] : q.value;
-    if (q.t === 'l') L[q.i][q.j] = v; else if (q.t === 'p') { Phi[q.i][q.j] = v; Phi[q.j][q.i] = v; } else { Th[q.i][q.j] = v; Th[q.j][q.i] = v; }
+    if (q.t === 'l') L[q.i][q.j] = v; else if (q.t === 'p') { Phi[q.i][q.j] = v; Phi[q.j][q.i] = v; } else if (q.t === 'g') gam[q.i] = v; else if (q.t === 'w') w = v; else if (q.t === 'z') psi[q.i] = v; else { Th[q.i][q.j] = v; Th[q.j][q.i] = v; }
   }
+  if (M.higher) { for (let a = 0; a < M.m; a++) for (let b = 0; b < M.m; b++) Phi[a][b] = w * gam[a] * gam[b] + (a === b ? psi[a] : 0); Phi.ho = { gam, w }; }
   return { L, Phi, Th };
 }
 const sigmaOf = (L: Mat, Phi: Mat, Th: Mat): Mat => { const A = mul(mul(L, Phi), tr(L)); return A.map((r, i) => r.map((v, j) => v + Th[i][j])); };
 /** dSigma / d(parameter q) for a (free or candidate) parameter. */
-function dSigma(M: Model, L: Mat, Phi: Mat, q: Param): Mat {
+function dSigma(M: Model, L: Mat, Phi: PhiH, q: Param): Mat {
   const p = M.p, D = zeros(p, p);
+  if (q.t === 'g' || q.t === 'w' || q.t === 'z') { // Sigma = L Phi L' with Phi = w gam gam' + diag(psi): dSigma = L dPhi L'
+    const { gam, w } = Phi.ho!, m = M.m, dP = zeros(m, m);
+    if (q.t === 'g') { for (let b = 0; b < m; b++) { dP[q.i][b] += w * gam[b]; dP[b][q.i] += w * gam[b]; } } else if (q.t === 'w') { for (let a = 0; a < m; a++) for (let b = 0; b < m; b++) dP[a][b] = gam[a] * gam[b]; } else dP[q.i][q.i] = 1;
+    return mul(mul(L, dP), tr(L));
+  }
   if (q.t === 'l') { // e_i v' + v e_i' with v = (L Phi)[, j]
     const v = L.map((r) => r.reduce((s, x, k) => s + x * Phi[k][q.j], 0));
     for (let c = 0; c < p; c++) { D[q.i][c] += v[c]; D[c][q.i] += v[c]; }
@@ -115,6 +143,8 @@ function startValues(M: Model, S: Mat): number[] {
     if (!q.free) continue;
     if (q.t === 'l') { const mk = M.scaling === 'marker' ? first(q.j).i : -1; th.push(M.scaling === 'marker' ? 0.9 * Math.sqrt(S[q.i][q.i] / S[mk][mk]) : 0.7 * Math.sqrt(S[q.i][q.i])); }
     else if (q.t === 'p') { if (q.i === q.j) { const fm = first(q.i); th.push(M.scaling === 'marker' ? 0.6 * S[fm.i][fm.i] : 1); } else th.push(0.25 * (M.scaling === 'marker' ? Math.sqrt(0.36 * S[first(q.i).i][first(q.i).i] * S[first(q.j).i][first(q.j).i]) : 1)); }
+    else if (q.t === 'g') th.push(M.scaling === 'marker' ? 1 : 0.7);
+    else if (q.t === 'w' || q.t === 'z') { const v0 = (f: number) => 0.6 * S[first(f).i][first(f).i], avg = Array.from({ length: M.m }, (_, f) => v0(f)).reduce((a, b) => a + b, 0) / M.m; th.push(q.t === 'w' ? 0.5 * avg : 0.5 * v0(q.i)); }
     else th.push(q.i === q.j ? 0.5 * S[q.i][q.i] : 0);
   }
   return th;
@@ -155,6 +185,13 @@ export type Fit = {
   cfi: number; tli: number; rmsea: number; rmseaLo: number; rmseaHi: number; pClose: number; srmr: number; logl: number; aic: number; bic: number; npar: number; nstat: number;
   mis: MI[]; rel: Rel[]; factorCor: Mat; iterations: number; converged: boolean; warnings: string[];
   estimator: Estimator; robust: RobustFit | null; ordinal: { K: number[]; thresholds: number[][]; polychoric: Mat } | null;
+  /** the whole scale: omega-total (all items summed; error = every item error variance and error covariance), Cronbach's alpha, and for a second-order model omega-hierarchical (share of the total due to the general factor) */
+  scale: { items: number; omega: number; alpha: number; omegaH: number | null };
+  /** the second-order factor's name and, for each first-order factor, the share of its variance the general factor explains */
+  higher: { name: string; r2: number[] } | null;
+  /** which conventions were used (see Options) and what the other chi-square convention would give */
+  conv: { chi2: 'ml' | 'wishart'; covDivisor: 'n-1' | 'n' | 'data'; rmseaN: number; rmseaLabel: 'N' | 'N-1'; nObs: number };
+  alt: { chi2: 'ml' | 'wishart'; chi2Value: number; p: number; rmsea: number; cfi: number } | null;
 };
 /** Satorra-Bentler or Yuan-Bentler scaled test and the indices built from it (the plain ML values stay in the main fields). */
 export type RobustFit = { kind: 'sb' | 'yb' | 'wlsmv'; /** WLSMV: the shift added after scaling (statistic = c x chi-square + shift); c is then the multiplier */ shift?: number; c: number; cBase: number; chi2: number; p: number; chi2Base: number; cfi: number; tli: number; rmsea: number; rmseaLo: number; rmseaHi: number; pClose: number; traceUG: number };
@@ -172,17 +209,32 @@ function stdVector(M: Model, th: number[]): number[] {
   for (const q of M.params) {
     if (q.t === 'l') out.push((L[q.i][q.j] * Math.sqrt(Phi[q.j][q.j])) / Math.sqrt(Sig[q.i][q.i]));
     else if (q.t === 'p') out.push(q.i === q.j ? 1 : Phi[q.i][q.j] / Math.sqrt(Phi[q.i][q.i] * Phi[q.j][q.j]));
+    else if (q.t === 'g') out.push((Phi.ho!.gam[q.i] * Math.sqrt(Phi.ho!.w)) / Math.sqrt(Phi[q.i][q.i]));
+    else if (q.t === 'w') out.push(1);
+    else if (q.t === 'z') out.push((q.i === q.j ? Phi[q.i][q.i] - Phi.ho!.w * Phi.ho!.gam[q.i] ** 2 : 0) / Phi[q.i][q.i]);
     else out.push(q.i === q.j ? Th[q.i][q.i] / Sig[q.i][q.i] : Th[q.i][q.j] / Math.sqrt(Sig[q.i][q.i] * Sig[q.j][q.j]));
   }
   return out;
 }
 
-export function fitCfa(M: Model, names: string[], Sunbiased: Mat, N: number, level = 0.95, rob?: { kind: 'sb' | 'yb'; cols: number[][] }): Fit {
+/** omega-total, alpha and omega-hierarchical of the whole scale from the implied covariance Sigma and error matrix Th. */
+function scaleReliability(M: Model, Lam: Mat, Phi: PhiH, Th: Mat, Sigma: Mat, Sobs: Mat): Fit['scale'] {
+  const sum = (A: Mat) => A.reduce((s, r) => s + r.reduce((t, v) => t + v, 0), 0), tot = sum(Sigma), p = M.p;
+  let omegaH: number | null = null;
+  if (M.higher && Phi.ho) { const { gam, w } = Phi.ho, lg = Lam.map((r) => r.reduce((s, v, f) => s + v * gam[f], 0)), sl = lg.reduce((a, b) => a + b, 0); omegaH = (sl * sl * w) / tot; }
+  let tr0 = 0; for (let i = 0; i < p; i++) tr0 += Sobs[i][i];
+  return { items: p, omega: 1 - sum(Th) / tot, alpha: (p / (p - 1)) * (1 - tr0 / sum(Sobs)), omegaH };
+}
+export function fitCfa(M: Model, names: string[], Sunbiased: Mat, Nobs: number, level = 0.95, rob?: { kind: 'sb' | 'yb'; cols: number[][] }, opt: { chi2?: 'ml' | 'wishart'; rmseaN?: 'auto' | 'n' | 'n1'; covDivisor?: 'n-1' | 'n' | 'data'; alt?: boolean } = {}): Fit {
+  const wish = opt.chi2 === 'wishart';
+  if (wish && rob) throw new Error('The N-1 (Wishart) chi-square is offered for plain maximum likelihood only.');
+  // the count that multiplies F (chi-square), sets the standard errors and, unless chosen otherwise, RMSEA
+  const N = wish ? Nobs - 1 : Nobs, rmN = opt.rmseaN === 'n' ? Nobs : opt.rmseaN === 'n1' ? Nobs - 1 : N;
   const idx = M.items.map((v) => names.indexOf(v));
   if (idx.some((i) => i < 0)) throw new Error('An indicator in the model is not in the data.');
-  const p = M.p, S: Mat = idx.map((i) => idx.map((j) => (Sunbiased[i][j] * (N - 1)) / N));
+  const p = M.p, S: Mat = idx.map((i) => idx.map((j) => (wish ? Sunbiased[i][j] : (Sunbiased[i][j] * (Nobs - 1)) / Nobs)));
   const nstat = (p * (p + 1)) / 2, npar = M.free.length, df = nstat - npar;
-  if (N <= p + 1) throw new Error(`Only ${N} rows for ${p} indicators. Use many more rows than indicators (at least 5 to 10 per free parameter is a common rule).`);
+  if (Nobs <= p + 1) throw new Error(`Only ${Nobs} rows for ${p} indicators. Use many more rows than indicators (at least 5 to 10 per free parameter is a common rule).`);
   const ldS = logdet(S);
   if (!Number.isFinite(ldS)) throw new Error('The indicators are exactly related to each other (the covariance matrix is singular), so the model cannot be fitted. Drop one of them.');
   if (df < 0) throw new Error(`The model has ${npar} free numbers but the data give only ${nstat} variances and covariances (df = ${df}). Use fewer factors or loadings, or add indicators.`);
@@ -217,7 +269,7 @@ export function fitCfa(M: Model, names: string[], Sunbiased: Mat, N: number, lev
   // flip signs under standardised-latent scaling so the first loading of every factor is positive
   if (M.scaling === 'std') for (let f = 0; f < M.m; f++) {
     const q0 = M.params.findIndex((q) => q.t === 'l' && q.j === f), o0 = M.params.slice(0, q0).filter((q) => q.free).length;
-    if (th[o0] < 0) { M.params.forEach((q, k) => { const o = M.params.slice(0, k).filter((x) => x.free).length; if (q.free && ((q.t === 'l' && q.j === f) || (q.t === 'p' && q.i !== q.j && (q.i === f || q.j === f)))) th[o] = -th[o]; }); }
+    if (th[o0] < 0) { M.params.forEach((q, k) => { const o = M.params.slice(0, k).filter((x) => x.free).length; if (q.free && ((q.t === 'l' && q.j === f) || (q.t === 'g' && q.i === f) || (q.t === 'p' && q.i !== q.j && (q.i === f || q.j === f)))) th[o] = -th[o]; }); }
   }
   const { L: Lam, Phi, Th } = build(M, th), Sigma = sigmaOf(Lam, Phi, Th);
   if (M.scaling === 'std') { /* signs changed only the sign of parameters, Sigma is identical */ }
@@ -226,11 +278,11 @@ export function fitCfa(M: Model, names: string[], Sunbiased: Mat, N: number, lev
   const cfi = df > 0 ? 1 - Math.max(chi2 - df, 0) / Math.max(chi2 - df, chi2Base - dfBase, 1e-300) : 1;
   const tli = df > 0 ? (chi2Base / dfBase - chi2 / df) / (chi2Base / dfBase - 1) : 1;
   let rmsea = 0, rmseaLo = 0, rmseaHi = 0, pClose = NaN;
-  if (df > 0) { rmsea = Math.sqrt(Math.max(chi2 - df, 0) / (df * N)); rmseaLo = Math.sqrt(ncpFor(chi2, df, 0.95) / (df * N)); rmseaHi = Math.sqrt(ncpFor(chi2, df, 0.05) / (df * N)); pClose = 1 - ncChi2Cdf(chi2, df, 0.0025 * N * df); }
+  if (df > 0) { rmsea = Math.sqrt(Math.max(chi2 - df, 0) / (df * rmN)); rmseaLo = Math.sqrt(ncpFor(chi2, df, 0.95) / (df * rmN)); rmseaHi = Math.sqrt(ncpFor(chi2, df, 0.05) / (df * rmN)); pClose = 1 - ncChi2Cdf(chi2, df, 0.0025 * rmN * df); }
   const stdResidual = S.map((r, i) => r.map((v, j) => (v - Sigma[i][j]) / Math.sqrt(S[i][i] * S[j][j])));
   let ss = 0; for (let i = 0; i < p; i++) for (let j = 0; j <= i; j++) ss += stdResidual[i][j] ** 2;
   const srmr = Math.sqrt(ss / nstat);
-  const logl = -(N / 2) * (p * Math.log(2 * Math.PI) + logdet(Sigma) + trace2(S, inv(Sigma))), aic = -2 * logl + 2 * npar, bic = -2 * logl + Math.log(N) * npar;
+  const logl0 = -(N / 2) * (p * Math.log(2 * Math.PI) + logdet(Sigma) + trace2(S, inv(Sigma))), logl = wish ? NaN : logl0, aic = -2 * logl + 2 * npar, bic = -2 * logl + Math.log(N) * npar;
   // standard errors
   let acov: Mat | null = null;
   try { acov = inv(fin.K.map((r) => r.map((v) => v * N))); } catch { warnings.push('The information matrix is nearly singular, so standard errors could not be worked out. The model may be only weakly identified.'); }
@@ -248,7 +300,7 @@ export function fitCfa(M: Model, names: string[], Sunbiased: Mat, N: number, lev
     // independence model: every variance free, all covariances zero
     const Sb = S.map((r, i) => r.map((v, j) => (i === j ? v : 0))), DeltaB = pr.map(([i, j]) => M.items.map((_, k) => (i === j && i === k ? 1 : 0))), VB = weightNT(Sb), EB = DeltaB[0].map((_, a) => DeltaB[0].map((__, b) => pr.reduce((t, _r, x) => t + DeltaB[x][a] * VB[x][x] * DeltaB[x][b], 0)));
     const RB = robustFor(rob.kind, { Delta: DeltaB, Sig: Sb, sHat, Gam, S, N, df: dfBase, E: EB });
-    const si = scaledIndices(chi2, R.c, df, chi2Base, RB.c, dfBase, N, ncpFor, ncChi2Cdf);
+    const si = scaledIndices(chi2, R.c, df, chi2Base, RB.c, dfBase, rmN, ncpFor, ncChi2Cdf);
     robust = { kind: rob.kind, c: R.c, cBase: RB.c, chi2: si.chi2, p: chi2Sf(si.chi2, df), chi2Base: si.chi2Base, cfi: si.cfi, tli: si.tli, rmsea: si.rmsea, rmseaLo: si.rmseaLo, rmseaHi: si.rmseaHi, pClose: si.pClose, traceUG: R.traceUG };
     acov = R.acov;
     if (R.c < 0.3 || R.c > 3) warnings.push(`The scaling factor is ${R.c.toFixed(2)}, far from 1: the data are strongly non-normal, so trust the scaled values over the plain ones.`);
@@ -263,13 +315,18 @@ export function fitCfa(M: Model, names: string[], Sunbiased: Mat, N: number, lev
     let ssd = NaN; if (acov) { let v = 0; const g = grads[k]; for (let a = 0; a < g.length; a++) for (let b = 0; b < g.length; b++) v += g[a] * acov[a][b] * g[b]; ssd = Math.sqrt(Math.max(v, 0)); }
     const z = q.free ? est / se : NaN, pz = q.free ? Math.min(1, 2 * normSf(Math.abs(z))) : NaN;
     const fn = M.factors, it2 = M.items;
-    const base = { est, free: q.free, se, z, p: pz, lo: est - zc * se, hi: est + zc * se, std: std0[k], stdSe: q.free || q.t !== 'p' || q.i !== q.j ? ssd : NaN };
+    const base = { est, free: q.free, se, z, p: pz, lo: est - zc * se, hi: est + zc * se, std: std0[k], stdSe: q.free || !((q.t === 'p' && q.i === q.j) || q.t === 'w') ? ssd : NaN };
     if (q.t === 'l') rows.push({ group: 'loading', label: `${fn[q.j]} → ${it2[q.i]}`, lhs: fn[q.j], rhs: it2[q.i], ...base });
+    else if (q.t === 'g') rows.push({ group: 'loading', label: `${M.higher} → ${fn[q.i]}`, lhs: M.higher!, rhs: fn[q.i], ...base });
+    else if (q.t === 'w') rows.push({ group: 'factorvar', label: M.higher!, lhs: M.higher!, rhs: M.higher!, ...base });
+    else if (q.t === 'z') rows.push({ group: 'factorvar', label: `${fn[q.i]} (disturbance)`, lhs: fn[q.i], rhs: fn[q.i], ...base });
     else if (q.t === 'p') rows.push(q.i === q.j ? { group: 'factorvar', label: fn[q.i], lhs: fn[q.i], rhs: fn[q.i], ...base } : { group: 'factorcov', label: `${fn[q.i]} ↔ ${fn[q.j]}`, lhs: fn[q.i], rhs: fn[q.j], ...base });
     else rows.push(q.i === q.j ? { group: 'resvar', label: it2[q.i], lhs: it2[q.i], rhs: it2[q.i], ...base } : { group: 'rescov', label: `${it2[q.i]} ↔ ${it2[q.j]}`, lhs: it2[q.i], rhs: it2[q.j], ...base });
     if (q.free) o++;
   });
   const r2 = M.items.map((_, i) => 1 - Th[i][i] / Sigma[i][i]);
+  const higher = M.higher && Phi.ho ? { name: M.higher, r2: Phi.ho.gam.map((gm, f) => (Phi.ho!.w * gm * gm) / Phi[f][f]) } : null;
+  const scale = scaleReliability(M, Lam, Phi, Th, Sigma, S);
   const factorCor = Phi.map((r, i) => r.map((v, j) => v / Math.sqrt(Phi[i][i] * Phi[j][j])));
   if (Th.some((r, i) => r[i] < 0) || Phi.some((r, i) => r[i] < 0)) warnings.push('A variance came out negative (a Heywood case). That usually means a factor has too few indicators, two factors are almost the same, or the model is wrong for these data. Do not trust the fit indices until it is fixed.');
   if (factorCor.some((r, i) => r.some((v, j) => i !== j && Math.abs(v) > 1.0000001))) warnings.push('A factor correlation is above 1 in size, which is impossible. The two factors are probably one factor.');
@@ -300,7 +357,10 @@ export function fitCfa(M: Model, names: string[], Sunbiased: Mat, N: number, lev
     const k = mine.length, sum = mine.reduce((s, i) => s + S[i][i], 0); let tot = 0; for (const i of mine) for (const j of mine) tot += S[i][j];
     return { factor: fn, items: k, omega: shared / (shared + err), ave, alpha: (k / (k - 1)) * (1 - sum / tot), sqrtAve: Math.sqrt(Math.max(ave, 0)) };
   });
-  return { model: M, N, items: M.items, factors: M.factors, rows, theta: th, Lam, Phi, Th, Sigma, S, stdResidual, r2, chi2, df, p: pv, chi2Base, dfBase, pBase: chi2Sf(chi2Base, dfBase), cfi, tli, rmsea, rmseaLo, rmseaHi, pClose, srmr, logl, aic, bic, npar, nstat, mis, rel, factorCor, iterations: it, converged, warnings, estimator: robust ? robust.kind : 'ml', robust, ordinal: null };
+  const conv: Fit['conv'] = { chi2: wish ? 'wishart' : 'ml', covDivisor: opt.covDivisor ?? 'data', rmseaN: rmN, rmseaLabel: rmN === Nobs ? 'N' : 'N-1', nObs: Nobs };
+  let alt: Fit['alt'] = null;
+  if (opt.alt && !rob) { try { const o = fitCfa(M, names, Sunbiased, Nobs, level, undefined, { ...opt, chi2: wish ? 'ml' : 'wishart', alt: false }); alt = { chi2: o.conv.chi2, chi2Value: o.chi2, p: o.p, rmsea: o.rmsea, cfi: o.cfi }; } catch { alt = null; } }
+  return { model: M, N: Nobs, items: M.items, factors: M.factors, rows, theta: th, Lam, Phi, Th, Sigma, S, stdResidual, r2, chi2, df, p: pv, chi2Base, dfBase, pBase: chi2Sf(chi2Base, dfBase), cfi, tli, rmsea, rmseaLo, rmseaHi, pClose, srmr, logl, aic, bic, npar, nstat, mis, rel, factorCor, iterations: it, converged, warnings, estimator: robust ? robust.kind : 'ml', robust, ordinal: null, scale, higher, conv, alt };
 }
 
 // ---------- ordinal indicators: polychoric correlations and diagonally weighted least squares (WLSMV) ----------
@@ -311,7 +371,7 @@ function sigmaOrd(M: Model, th: number[]) {
   return { L, Phi, Th, Sig };
 }
 const mulv = (A: Mat, v: number[]) => A.map((r) => r.reduce((s, x, k) => s + x * v[k], 0));
-export function fitCfaOrdinal(M0: Model, names: string[], cols: number[][], N0: number, level = 0.95): Fit {
+export function fitCfaOrdinal(M0: Model, names: string[], cols: number[][], N0: number, level = 0.95, rmseaN: 'auto' | 'n' | 'n1' = 'auto'): Fit {
   const idx = M0.items.map((v) => names.indexOf(v));
   if (idx.some((i) => i < 0)) throw new Error('An indicator in the model is not in the data.');
   // residual variances are not free in the delta parameterisation
@@ -329,7 +389,7 @@ export function fitCfaOrdinal(M0: Model, names: string[], cols: number[][], N0: 
   { const th = M.free.map((_, i) => 0.6 + 0.07 * Math.sin(3 + 5 * i)), D = deltaAt(th), n = npar; const A = Array.from({ length: n }, (_, c) => D.map((row) => row[c])); let rank = 0; const sc = Math.max(1e-12, ...A.flat().map(Math.abs));
     for (let c = 0; c < m && rank < n; c++) { let pr = rank; for (let q = rank + 1; q < n; q++) if (Math.abs(A[q][c]) > Math.abs(A[pr][c])) pr = q; if (Math.abs(A[pr][c]) < 1e-9 * sc) continue; [A[rank], A[pr]] = [A[pr], A[rank]]; for (let q = rank + 1; q < n; q++) { const f = A[q][c] / A[rank][c]; if (f) for (let j = c; j < m; j++) A[q][j] -= f * A[rank][j]; } rank++; }
     if (rank < n) throw new Error(`The model is not identified: only ${rank} of its ${n} free numbers can be told apart. Give every factor three indicators (or two if the factor correlates with another), or fix a loading or covariance.`); }
-  let th: number[] = []; for (const q of M.params) if (q.free) th.push(q.t === 'l' ? (M.scaling === 'marker' ? 1 : 0.7) : q.t === 'p' ? (q.i === q.j ? (M.scaling === 'marker' ? 0.5 : 1) : (M.scaling === 'marker' ? 0.15 : 0.3)) : 0);
+  let th: number[] = []; for (const q of M.params) if (q.free) th.push(q.t === 'l' || q.t === 'g' ? (M.scaling === 'marker' ? 1 : 0.7) : q.t === 'w' ? 0.5 : q.t === 'z' ? 0.25 : q.t === 'p' ? (q.i === q.j ? (M.scaling === 'marker' ? 0.5 : 1) : (M.scaling === 'marker' ? 0.15 : 0.3)) : 0);
   let F = Fof(th), converged = false, it = 0;
   for (it = 0; it < 200; it++) {
     const D = deltaAt(th), rh = rhoAt(th), e = r.map((v, a) => v - rh[a]);
@@ -342,7 +402,7 @@ export function fitCfaOrdinal(M0: Model, names: string[], cols: number[][], N0: 
   if (!converged) warnings.push('The search for the best-fitting numbers did not settle. Treat the results with care: try the other scaling or simplify the model.');
   if (M.scaling === 'std') for (let f = 0; f < M.m; f++) {
     const q0 = M.params.findIndex((q) => q.t === 'l' && q.j === f), o0 = M.params.slice(0, q0).filter((q) => q.free).length;
-    if (th[o0] < 0) M.params.forEach((q, k) => { const o = M.params.slice(0, k).filter((x) => x.free).length; if (q.free && ((q.t === 'l' && q.j === f) || (q.t === 'p' && q.i !== q.j && (q.i === f || q.j === f)))) th[o] = -th[o]; });
+    if (th[o0] < 0) M.params.forEach((q, k) => { const o = M.params.slice(0, k).filter((x) => x.free).length; if (q.free && ((q.t === 'l' && q.j === f) || (q.t === 'g' && q.i === f) || (q.t === 'p' && q.i !== q.j && (q.i === f || q.j === f)))) th[o] = -th[o]; });
   }
   const { L: Lam, Phi, Th, Sig: Sigma } = sigmaOrd(M, th), D = deltaAt(th), rh = rhoAt(th), e = r.map((v, a) => v - rh[a]);
   F = Fof(th);
@@ -350,13 +410,13 @@ export function fitCfaOrdinal(M0: Model, names: string[], cols: number[][], N0: 
   // statistic, scaling and shift (Asparouhov and Muthen 2010): the mean-and-variance adjusted test
   const WD = D.map((row, k) => row.map((v) => v * w[k])), U: Mat = Array.from({ length: m }, (_, a) => Array.from({ length: m }, (_, b) => (a === b ? w[a] : 0) - WD[a].reduce((s, v, i) => s + v * Ai[i].reduce((t, x, j) => t + x * WD[b][j], 0), 0)));
   const UG = U.map((row) => PA.Gam[0].map((_, b) => row.reduce((s, v, k) => s + v * PA.Gam[k][b], 0))), tr1 = UG.reduce((s, row, a) => s + row[a], 0), tr2 = UG.reduce((s, row, a) => s + row.reduce((t, v, b) => t + v * UG[b][a], 0), 0);
-  const Nl = N - 1, chi2 = Nl * F, a1 = df > 0 ? Math.sqrt(df / tr2) : NaN, b1 = df > 0 ? df - a1 * tr1 : NaN, chi2s = df > 0 ? a1 * chi2 + b1 : 0;
+  const Nl = N - 1, rmN = rmseaN === 'n' ? N : Nl, chi2 = Nl * F, a1 = df > 0 ? Math.sqrt(df / tr2) : NaN, b1 = df > 0 ? df - a1 * tr1 : NaN, chi2s = df > 0 ? a1 * chi2 + b1 : 0;
   // independence model: all correlations 0
   const chi2Base = Nl * r.reduce((s, v, a) => s + w[a] * v * v, 0), dfBase = m, tb1 = m, tb2 = PA.Gam.reduce((s, row, a) => s + row.reduce((t, v, b) => t + w[a] * w[b] * v * v, 0), 0), ab = Math.sqrt(dfBase / tb2), bb = dfBase - ab * tb1, chi2Bs = ab * chi2Base + bb;
   const pv = df > 0 ? chi2Sf(chi2, df) : NaN;
   const idxFor = (T: number, Tb: number) => {
     const cfi = df > 0 ? 1 - Math.max(T - df, 0) / Math.max(T - df, Tb - dfBase, 1e-300) : 1, tli = df > 0 ? (Tb / dfBase - T / df) / (Tb / dfBase - 1) : 1;
-    let rmsea = 0, lo = 0, hi = 0, pc = NaN; if (df > 0) { rmsea = Math.sqrt(Math.max(T - df, 0) / (df * Nl)); lo = Math.sqrt(ncpFor(T, df, 0.95) / (df * Nl)); hi = Math.sqrt(ncpFor(T, df, 0.05) / (df * Nl)); pc = 1 - ncChi2Cdf(T, df, 0.0025 * Nl * df); }
+    let rmsea = 0, lo = 0, hi = 0, pc = NaN; if (df > 0) { rmsea = Math.sqrt(Math.max(T - df, 0) / (df * rmN)); lo = Math.sqrt(ncpFor(T, df, 0.95) / (df * rmN)); hi = Math.sqrt(ncpFor(T, df, 0.05) / (df * rmN)); pc = 1 - ncChi2Cdf(T, df, 0.0025 * rmN * df); }
     return { cfi, tli, rmsea, lo, hi, pc };
   };
   const ix = idxFor(chi2, chi2Base), isc = idxFor(chi2s, chi2Bs);
@@ -365,7 +425,7 @@ export function fitCfaOrdinal(M0: Model, names: string[], cols: number[][], N0: 
   void GW;
   const M2 = mulMat(mulMat(Ai, mulMat(mid, WD)), Ai), acov = M2.map((row) => row.map((v) => v / Nl));
   const zc = normPpf(1 - (1 - level) / 2);
-  const stdOf = (t: number[]) => { const { L, Phi: Ph, Th: Te, Sig } = sigmaOrd(M, t); return M.params.map((q) => (q.t === 'l' ? L[q.i][q.j] * Math.sqrt(Ph[q.j][q.j]) : q.t === 'p' ? (q.i === q.j ? 1 : Ph[q.i][q.j] / Math.sqrt(Ph[q.i][q.i] * Ph[q.j][q.j])) : q.i === q.j ? Te[q.i][q.i] : Te[q.i][q.j])); void Sig; };
+  const stdOf = (t: number[]) => { const { L, Phi: Ph, Th: Te, Sig } = sigmaOrd(M, t); return M.params.map((q) => (q.t === 'l' ? L[q.i][q.j] * Math.sqrt(Ph[q.j][q.j]) : q.t === 'g' ? (Ph.ho!.gam[q.i] * Math.sqrt(Ph.ho!.w)) / Math.sqrt(Ph[q.i][q.i]) : q.t === 'w' ? 1 : q.t === 'z' ? (Ph[q.i][q.i] - Ph.ho!.w * Ph.ho!.gam[q.i] ** 2) / Ph[q.i][q.i] : q.t === 'p' ? (q.i === q.j ? 1 : Ph[q.i][q.j] / Math.sqrt(Ph[q.i][q.i] * Ph[q.j][q.j])) : q.i === q.j ? Te[q.i][q.i] : Te[q.i][q.j])); void Sig; };
   const std0 = stdOf(th), grads: number[][] = std0.map(() => []);
   th.forEach((t, j) => { const h = 1e-6 * Math.max(Math.abs(t), 1e-3), up = th.slice(), dn = th.slice(); up[j] += h; dn[j] -= h; const a = stdOf(up), b = stdOf(dn); a.forEach((v, i) => { grads[i][j] = (v - b[i]) / (2 * h); }); });
   const rows: Row[] = []; let o = 0;
@@ -376,6 +436,9 @@ export function fitCfaOrdinal(M0: Model, names: string[], cols: number[][], N0: 
     const z = q.free ? est / se : NaN, pz = q.free ? Math.min(1, 2 * normSf(Math.abs(z))) : NaN, fn = M.factors, it2 = M.items;
     const base = { est, free: q.free, se, z, p: pz, lo: est - zc * se, hi: est + zc * se, std: std0[k], stdSe: q.t === 't' && q.i === q.j ? NaN : q.free || q.t !== 'p' || q.i !== q.j ? ssd : NaN };
     if (q.t === 'l') rows.push({ group: 'loading', label: `${fn[q.j]} → ${it2[q.i]}`, lhs: fn[q.j], rhs: it2[q.i], ...base });
+    else if (q.t === 'g') rows.push({ group: 'loading', label: `${M.higher} → ${fn[q.i]}`, lhs: M.higher!, rhs: fn[q.i], ...base });
+    else if (q.t === 'w') rows.push({ group: 'factorvar', label: M.higher!, lhs: M.higher!, rhs: M.higher!, ...base });
+    else if (q.t === 'z') rows.push({ group: 'factorvar', label: `${fn[q.i]} (disturbance)`, lhs: fn[q.i], rhs: fn[q.i], ...base });
     else if (q.t === 'p') rows.push(q.i === q.j ? { group: 'factorvar', label: fn[q.i], lhs: fn[q.i], rhs: fn[q.i], ...base } : { group: 'factorcov', label: `${fn[q.i]} ↔ ${fn[q.j]}`, lhs: fn[q.i], rhs: fn[q.j], ...base });
     else rows.push(q.i === q.j ? { group: 'resvar', label: it2[q.i], lhs: it2[q.i], rhs: it2[q.i], ...base } : { group: 'rescov', label: `${it2[q.i]} ↔ ${it2[q.j]}`, lhs: it2[q.i], rhs: it2[q.j], ...base });
     if (q.free) o++;
@@ -398,21 +461,26 @@ export function fitCfaOrdinal(M0: Model, names: string[], cols: number[][], N0: 
     model: M, N, items: M.items, factors: M.factors, rows, theta: th, Lam, Phi, Th, Sigma, S: Rm, stdResidual, r2, chi2, df, p: pv, chi2Base, dfBase, pBase: chi2Sf(chi2Base, dfBase),
     cfi: ix.cfi, tli: ix.tli, rmsea: ix.rmsea, rmseaLo: ix.lo, rmseaHi: ix.hi, pClose: ix.pc, srmr, logl: NaN, aic: NaN, bic: NaN, npar, nstat: m, mis: [], rel, factorCor, iterations: it, converged, warnings,
     estimator: 'wlsmv', robust, ordinal: { K: ord.K, thresholds: ord.tau, polychoric: Rm },
+    scale: scaleReliability(M, Lam, Phi, Th, Sigma, Rm), higher: M.higher && Phi.ho ? { name: M.higher, r2: Phi.ho.gam.map((gm, f) => (Phi.ho!.w * gm * gm) / Phi[f][f]) } : null,
+    conv: { chi2: 'ml', covDivisor: 'data', rmseaN: rmN, rmseaLabel: rmN === N ? 'N' : 'N-1', nObs: N }, alt: null,
   };
 }
 const mulMat = (A: Mat, B: Mat): Mat => A.map((row) => B[0].map((_, j) => row.reduce((s, v, k) => s + v * B[k][j], 0)));
 
 /** Parse, fit, return. `input` is raw data or a covariance matrix with N. */
 export function analyse(modelText: string, input: { data?: Data; cov?: { names: string[]; S: Mat; N: number } }, opt: Options & { level?: number }) {
-  const names = input.data ? input.data.names : input.cov!.names, est = opt.estimator ?? 'ml';
+  const names = input.data ? input.data.names : input.cov!.names, est = opt.estimator ?? 'ml', chi2 = opt.chi2 ?? 'ml', rmseaN = opt.rmseaN ?? 'auto';
   if (est === 'wlsmv') {
     if (!input.data) throw new Error('The ordinal estimator needs the raw item responses (the whole table), because it works from the counts in each pair of categories. Paste the rows instead of a covariance matrix.');
-    return fitCfaOrdinal(parseModel(modelText, names, opt), names, input.data.cols, input.data.n, opt.level ?? 0.95);
+    if (chi2 === 'wishart') throw new Error('The N-1 chi-square convention is for plain maximum likelihood. With the ordinal estimator the chi-square already uses N - 1, as lavaan does.');
+    return fitCfaOrdinal(parseModel(modelText, names, opt), names, input.data.cols, input.data.n, opt.level ?? 0.95, rmseaN);
   }
   if ((est === 'sb' || est === 'yb') && !input.data) throw new Error('Robust (scaled) statistics need the raw data: they use the shape of the data (skewness and kurtosis), which a covariance matrix does not hold. Paste the raw rows, or choose maximum likelihood.');
-  const M = parseModel(modelText, names, opt);
-  const S = input.data ? covOf(input.data.cols, 'n-1') : input.cov!.S, N = input.data ? input.data.n : input.cov!.N;
-  return fitCfa(M, names, S, N, opt.level ?? 0.95, est === 'sb' || est === 'yb' ? { kind: est, cols: input.data!.cols } : undefined);
+  if ((est === 'sb' || est === 'yb') && chi2 === 'wishart') throw new Error('The N-1 chi-square convention is offered for plain maximum likelihood only. Choose maximum likelihood, or keep the default convention for the robust estimators.');
+  const M = parseModel(modelText, names, opt), N = input.data ? input.data.n : input.cov!.N, div = input.data ? 'data' : opt.covDivisor ?? 'n-1';
+  // a pasted matrix with divisor N is turned back into the sample (N-1) form that the fit takes in
+  const S = input.data ? covOf(input.data.cols, 'n-1') : div === 'n' ? input.cov!.S.map((r) => r.map((v) => (v * N) / (N - 1))) : input.cov!.S;
+  return fitCfa(M, names, S, N, opt.level ?? 0.95, est === 'sb' || est === 'yb' ? { kind: est, cols: input.data!.cols } : undefined, { chi2, rmseaN, covDivisor: div, alt: est === 'ml' });
 }
 
 // ---------- example data (made up, seeded so it is the same on every visit and in the tests) ----------
@@ -431,6 +499,7 @@ export function exampleData(): { names: string[]; rows: number[][] } {
 }
 export const exampleText = () => { const d = exampleData(); return d.names.join('\t') + '\n' + d.rows.map((r) => r.join('\t')).join('\n'); };
 export const EXAMPLE_MODELS: Record<string, { name: string; model: string; hint: string }> = {
+  second: { name: 'Second-order factor', model: 'visual =~ x1 + x2 + x3\ntextual =~ x4 + x5 + x6\nspeed =~ x7 + x8 + x9\ng =~ visual + textual + speed', hint: 'The three factors load on one general factor g.' },
   three: { name: 'Three factors', model: 'visual =~ x1 + x2 + x3\ntextual =~ x4 + x5 + x6\nspeed =~ x7 + x8 + x9', hint: 'Three correlated factors with three indicators each.' },
   one: { name: 'One factor (poor fit)', model: 'ability =~ x1 + x2 + x3 + x4 + x5 + x6 + x7 + x8 + x9', hint: 'All nine items on a single factor.' },
   cross: { name: 'Three factors + cross-loading', model: 'visual =~ x1 + x2 + x3 + x9\ntextual =~ x4 + x5 + x6\nspeed =~ x7 + x8 + x9', hint: 'x9 also loads on visual, as the modification indices of the first model suggest.' },

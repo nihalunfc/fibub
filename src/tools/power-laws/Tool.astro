@@ -81,7 +81,7 @@ import '../../styles/astro.css';
   const cv = $<HTMLCanvasElement>('.pw-cv'), ks = $<HTMLCanvasElement>('.pw-ks'), lz = $<HTMLCanvasElement>('.pw-lz'), exSel = $<HTMLSelectElement>('.pw-ex');
   const f = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') : 'n/a');
   const pc = (v: number, d = 1) => (Number.isFinite(v) ? (100 * v).toFixed(d) + '%' : 'n/a');
-  const fp = (p: number) => (p < 0.0001 ? '< 0.0001' : f(p, 3));
+  const fp = (p: number) => L.pText(p);
   const val = (s: string) => $<HTMLInputElement>(s).value;
 
   type Ex = { name: string; why: string; gen?: () => Float64Array; sim?: boolean; paste?: 'num' | 'text'; view?: 'ccdf' | 'rank'; broken?: boolean; truth?: () => number | null; fixX?: number };
@@ -204,7 +204,7 @@ import '../../styles/astro.css';
   // ---------- bootstrap ----------
   $('.pw-boot').addEventListener('click', () => {
     const fit = st.fit; if (!fit) return; const tok = ++bootTok, out: number[] = [], total = 100, out2 = $('.pw-bootr'); let done = 0;
-    const step = () => { if (tok !== bootTok) return; const k = 5; out.push(...L.bootstrapChunk(st.data, fit, st.discrete, k, 1000 + done)); done += k; const p = out.filter((x) => x >= fit.D).length / out.length; out2.textContent = done < total ? `Working… ${done}/${total}` : `p = ${f(p, 2)}: ${p >= 0.1 ? 'the power law is not ruled out' : 'the power law is ruled out'} (${out.length} simulated data sets).`; if (done < total) setTimeout(step, 10); };
+    const step = () => { if (tok !== bootTok) return; const k = 5; out.push(...L.bootstrapChunk(st.data, fit, st.discrete, k, 1000 + done)); done += k; const p = out.filter((x) => x >= fit.D).length / out.length; out2.textContent = done < total ? `Working… ${done}/${total}` : `p ${L.mcP(out.filter((x) => x >= fit.D).length, out.length)}: ${p >= 0.1 ? 'the power law is not ruled out' : 'the power law is ruled out'} (${out.length} simulated data sets).`; if (done < total) setTimeout(step, 10); };
     out2.textContent = 'Working…'; setTimeout(step, 10);
   });
 

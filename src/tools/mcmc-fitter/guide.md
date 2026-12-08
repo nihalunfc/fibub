@@ -12,7 +12,7 @@ order: 3328
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [curve-fitter, bootstrap-permutation, regression-workbench, distribution-explorer, bayesian-ab-test, uncertainty-calculator, nested-sampling, gaussian-process]
+related: [curve-fitter, bootstrap-permutation, regression-workbench, distribution-explorer, bayesian-ab-test, uncertainty-calculator, nested-sampling, gaussian-process, bayesian-updating]
 sources:
   - "Goodman, J. and Weare, J. (2010), Ensemble samplers with affine invariance, Communications in Applied Mathematics and Computational Science 5, 65-80 (the stretch move)."
   - "Foreman-Mackey, D., Hogg, D. W., Lang, D. and Goodman, J. (2013), emcee: The MCMC Hammer, Publications of the Astronomical Society of the Pacific 125, 306 (the way the walkers are split into two halves, the autocorrelation time, the example of a line with underestimated errors)."

@@ -2733,3 +2733,255 @@ return {
   ],
 };
 })();
+
+// ---- aa-plaster-casts ----
+export const aa_plaster_casts = (() => {
+// LSAT RC passage (humanities, author attitude): plaster cast galleries. Original, written for fibub.
+const it = rc('p2906');
+return {
+  group: 'p2906',
+  passage: { title: 'Passage: the galleries of copies', passage: `<p>In the second half of the nineteenth century, the great museums of Europe and America filled whole galleries with plaster casts: copies of Greek and Roman sculpture, medieval doorways and columns, taken from originals in distant places. Visitors could walk beneath a cast of a triumphal column in a hall that could never have held the original. By the early twentieth century the fashion had turned. Curators, who prized the authentic object, dismantled the galleries; many casts were broken up, sold for little or left in storage, and some art historians came to speak of them with embarrassment, as relics of an age that could not tell art from its likeness.</p>
+<p>That verdict, I think, was hasty. The cast makers’ skill was considerable, and their work could take impressions of surface detail that no drawing of the day could match. A cast made in 1870 of a worn relief may preserve an inscription or a fold of drapery that has since been eroded by weather or pollution; in several cases the cast is now the best record we possess of a damaged original. Casts also served a purpose that originals cannot: they let a student in a provincial city compare the carving of two temples hundreds of miles apart, handled side by side. For teaching, that was no minor virtue.</p>
+<p>Nor does the charge of "inauthenticity" carry as much weight as it seems to. It treats the cast as a failed attempt to be the original, when its makers never meant it to be anything but a faithful record, openly labelled. Authenticity matters when we value an object for the trace of its maker’s hand; a cast is valued for another reason, as a document of form, and judged by that standard it often does well. The label on a nineteenth-century cast usually said where the original stood and who had made the copy, so no visitor was misled by it.</p>
+<p>Some scholars now go further and claim that casts deserve display as much as originals. That goes too far. A cast cannot show the colour of the stone, the weight of the marble or the marks of the sculptor’s chisel, and a gallery of copies may leave visitors thinking that they have seen the work itself. The revival of interest in casts is welcome, but it should aim to restore them to their proper place: not as substitutes for sculpture, but as a particular kind of evidence, neither worthless nor sufficient.</p>` },
+  items: [
+    it('lsat-rca-27001', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Plaster casts were wrongly dismissed and have real value as records and teaching tools, though they are not equal to originals.', 'Plaster casts are better than the originals they copy.', 'Museums should display only casts.', 'Nineteenth-century curators were right to remove all casts.', 'Casts have no value now that drawings exist.'],
+      '<p>The author calls the early-twentieth-century verdict "hasty", lists the casts’ merits, and then rejects the claim that they match originals. {A}.</p>'),
+    it('lsat-rca-27002', 2, 'detail', 'According to the passage, a cast made long ago can now be valuable because it',
+      ['may preserve surface detail that the original has since lost to weather or pollution', 'is made of more durable material than stone', 'shows the colour of the original stone', 'carries the marks of the sculptor’s chisel', 'is signed by the sculptor'],
+      '<p>The second paragraph says a cast may preserve an inscription or a fold of drapery "since eroded by weather or pollution". {A}. The fourth paragraph says casts cannot show colour or chisel marks.</p>'),
+    it('lsat-rca-27003', 3, 'attitude', 'The author’s attitude toward the early-twentieth-century curators’ dismissal of casts is best described as',
+      ['disagreement that stops short of condemnation, since the author thinks the verdict too harsh', 'complete agreement', 'bitter anger', 'indifference', 'amusement'],
+      '<p>The author calls their verdict "hasty" and gives reasons it was too harsh, while saying nothing hostile about the curators themselves. {A}.</p>'),
+    it('lsat-rca-27004', 3, 'function', 'The third paragraph serves primarily to',
+      ['answer the charge that casts are inauthentic by pointing out that they are valued for a different reason than originals', 'prove that casts are as valuable as originals', 'describe how casts are made', 'argue that originals should be kept in storage', 'introduce a new objection to casts'],
+      '<p>The paragraph says authenticity concerns the maker’s hand, while casts are valued "as a document of form". {A}.</p>'),
+    it('lsat-rca-27005', 4, 'attitude', 'The author’s attitude toward the claim that casts deserve display as much as originals is best described as',
+      ['rejection of it as exaggerated, together with welcome for renewed interest in casts', 'enthusiastic agreement', 'complete indifference', 'fear that casts will vanish', 'confusion about what the claim means'],
+      '<p>The author says the claim "goes too far" but calls the revival of interest "welcome". {A}.</p>'),
+    it('lsat-rca-27006', 4, 'inference', 'The passage most strongly supports which one of the following?',
+      ['A student studying a nineteenth-century cast of an eroded relief might learn details that a visitor to the weathered original could not.', 'No cast has ever been broken up.', 'Casts show the colour of the original stone.', 'Drawings of the nineteenth century recorded surface detail better than casts did.', 'Originals can be compared side by side more easily than casts.'],
+      '<p>The author says casts took surface detail beyond what drawings could, and that a cast may now be the best record of a damaged original. {A}. The passage says that casts, not originals, can be compared side by side.</p>'),
+    it('lsat-rca-27007', 5, 'application', 'Which one of the following would the author be most likely to endorse as a use of casts today?',
+      ['Displaying a cast beside a worn original with a label explaining what each can show', 'Replacing an original relief with a cast and describing the cast as the original', 'Hiding casts in storage because they are not authentic', 'Presenting casts without labels so that visitors cannot tell them from originals', 'Destroying casts once they have been photographed'],
+      '<p>The author wants casts restored "to their proper place" as "a particular kind of evidence", not substitutes, and objects to visitors thinking they have seen the work itself. {A} does this. The others treat casts as substitutes, as worthless, or conceal what they are.</p>')
+  ],
+};
+})();
+
+// ---- aa-rainforest-soils ----
+export const aa_rainforest_soils = (() => {
+// LSAT RC passage (natural science, author attitude): nutrient cycling in rainforest soils. Original, written for fibub.
+const it = rc('p2907');
+return {
+  group: 'p2907',
+  passage: { title: 'Passage: lush forest on poor ground', passage: `<p>Tropical rainforests are among the most luxuriant ecosystems on Earth, and for a long time it was assumed that they must grow on rich soil. The assumption was shaken when settlers cleared forest for farms and found that the land gave good harvests for only a few years before yields collapsed. The soils of much of the Amazon basin, it turned out, are old, deeply weathered and poor in the nutrients plants need; heavy rain has washed the minerals downward and carried them to the rivers for millions of years.</p>
+<p>How, then, does the forest thrive? The usual answer is that the nutrients are held not in the soil but in the living vegetation and in the thin layer of fallen leaves on the ground. Fungi and termites break down litter within weeks, far faster than in a temperate forest, and fine roots, many of them partnered with fungi, grow into the litter layer to take up the released nutrients before the rain can carry them away. The forest thus recycles nearly everything it contains, in what ecologists call a tight cycle, and loses little. When trees are felled and burned, the ash releases a brief pulse of nutrients that feeds a few crops; then the rain removes them, and the cycle is broken.</p>
+<p>This account is persuasive, but it is sometimes presented as the whole story, which it is not. Studies in several regions have shown that part of the supply comes from outside: dust blown across the Atlantic from the Sahara, in quantities that sound small but that over many years replace a considerable share of the phosphorus lost to rivers. And in some regions ancient settlers made patches of dark, fertile soil, enriched with charcoal and broken pottery, that remain productive centuries later. Such soils show that the poverty of the land is not an immutable fact; people, given knowledge and time, once changed it.</p>
+<p>The two lessons are not easy to reconcile with a simple picture of the rainforest as either fragile or resilient. It is fragile in that, once its cycle is broken, recovery of the soil may take many decades. It is resilient in that, left alone, it has survived losses and gained supplies from sources that few scientists suspected. Perhaps the safest conclusion is that the forest is maintained by processes we are only beginning to measure, and that confident pronouncements about how it will respond to clearing, in either direction, deserve a measure of caution.</p>` },
+  items: [
+    it('lsat-rca-27008', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The rainforest’s survival on poor soil depends on nutrient recycling and on outside supplies not widely suspected, which calls for caution about confident claims on how it will respond to clearing.', 'Rainforests grow on rich soil.', 'Farmers can clear rainforest with no loss of yield.', 'Sahara dust is harmful to rainforests.', 'The rainforest is certain to recover quickly after clearing.'],
+      '<p>The passage corrects the rich-soil assumption, gives the recycling account, adds outside supplies and old fertile soils, and ends by urging caution. {A}.</p>'),
+    it('lsat-rca-27009', 2, 'detail', 'According to the passage, crop yields on newly cleared rainforest land collapse after a few years because',
+      ['the nutrients released by burning are removed by the rain and the cycle that held them is broken', 'termites eat the crops', 'Sahara dust covers the fields', 'the soil is too rich for crops', 'fungi spread to the crops’ roots'],
+      '<p>The second paragraph says burning releases "a brief pulse of nutrients" which the rain removes, so "the cycle is broken". {A}.</p>'),
+    it('lsat-rca-27010', 3, 'attitude', 'The author’s attitude toward the usual explanation of how the forest thrives is best described as',
+      ['regarding it as persuasive but incomplete', 'complete rejection', 'unqualified acceptance', 'indifference', 'suspicion of the scientists who proposed it'],
+      '<p>The author calls the account "persuasive" but says it "is sometimes presented as the whole story, which it is not". {A}.</p>'),
+    it('lsat-rca-27011', 3, 'function', 'The author mentions the dark, fertile soils made by ancient settlers primarily to',
+      ['show that the poverty of the land is not unchangeable', 'argue that settlers should return to the forest', 'prove that charcoal harms soil', 'explain how fungi break down litter', 'show that the forest recovers within years'],
+      '<p>The author says such soils "show that the poverty of the land is not an immutable fact". {A}.</p>'),
+    it('lsat-rca-27012', 4, 'inference', 'The passage most strongly supports which one of the following?',
+      ['Dust from the Sahara helps to offset some of the phosphorus that rainforest soils lose to rivers.', 'Sahara dust is the main source of all nutrients in the forest.', 'The Amazon soils are young and rich.', 'Litter in a temperate forest breaks down faster than in a rainforest.', 'Ancient settlers made the whole basin fertile.'],
+      '<p>The third paragraph says the dust replaces "a considerable share of the phosphorus lost to rivers". {A}. The passage says litter breaks down faster in the rainforest, and that settlers made only "patches" of fertile soil.</p>'),
+    it('lsat-rca-27013', 4, 'attitude', 'The author’s attitude toward describing the rainforest as either fragile or resilient is best described as',
+      ['holding that each description is too simple to capture the facts', 'strong support for the fragile description alone', 'strong support for the resilient description alone', 'indifference to both', 'belief that the facts are fully understood'],
+      '<p>The author says the lessons are "not easy to reconcile with a simple picture" of either, then explains in what sense it is fragile and in what sense resilient. {A}.</p>'),
+    it('lsat-rca-27014', 5, 'application', 'Which one of the following, if true, would most support the author’s suggestion that confident pronouncements about the forest’s response to clearing deserve caution?',
+      ['Two plots of cleared forest with similar soils recovered at very different speeds, for reasons that researchers could not yet explain.', 'Rainforests receive heavy rain.', 'Termites break down litter within weeks.', 'Settlers once cleared forest for farms.', 'Fine roots take up nutrients from litter.'],
+      '<p>The author’s caution rests on the claim that processes are not yet measured. Similar plots recovering at very different speeds, unexplained, shows how poorly responses can be predicted. {A}. The others restate facts the passage already gives.</p>')
+  ],
+};
+})();
+
+// ---- aa-epitaphs ----
+export const aa_epitaphs = (() => {
+// LSAT RC passage (humanities, author attitude): epitaphs as a literary form. Original, written for fibub.
+const it = rc('p3003');
+return {
+  group: 'p3003',
+  passage: { title: 'Passage: the small writing on gravestones', passage: `<p>Epitaphs rarely appear in anthologies, and literary critics seldom discuss them. The reasons are easy to guess. Most of the inscriptions in any churchyard or municipal cemetery repeat a handful of formulas: name, dates, a word of devotion, a promise of rest. Many praise the dead in terms no one could take literally, so that a village in which every husband was beloved and every child an angel begins to seem a village of liars. A form that is both repetitive and flattering, the critics suppose, can have little to say.</p>
+<p>The suppositions are not exactly wrong, but they miss what the form does. An epitaph is written under severe constraints. Each letter was once paid for by the stonemason’s hour, and the stone itself is small; the words must be read by strangers walking past, often in poor light; and they must please a family who will see them every time they visit. Under such pressure, writers who might never have written anything else learned to compress. A line on a ferryman’s stone in a small port, which says only that he carried all others across and was carried at last, does in ten words what many longer poems on death attempt and fail to do. Such lines are not rare, though they are lost among the formulas, and they deserve to be sought out.</p>
+<p>The charge of flattery seems to me the least serious. An epitaph is not a biography but an act of mourning, and it is judged by different standards. To complain that a gravestone omits its subject’s bad temper is like complaining that a toast at a wedding fails to mention the groom’s debts. Both are speech meant to honour, and both are understood as such by those who hear them. The reader who takes them for evidence of the dead person’s character has misread the occasion, not caught the writer out.</p>
+<p>None of this requires us to rank epitaphs beside the great elegies. Most are plain, and their plainness is part of their purpose, since the people who commissioned them wanted to say something fitting rather than something original. Their authors are mostly anonymous, which suits a form whose first duty is to the dead and to the mourners. But a form can reward attention without being great. Those who walk through a cemetery with an eye for the unusual stone will find, among the conventional ones, small and exact pieces of writing, and they will be reading them in the one place where they were meant to be read.</p>` },
+  items: [
+    it('lsat-rca-28001', 2, 'attitude', 'The author’s attitude toward epitaphs as a literary form is best described as',
+      ['appreciative, but without exaggerating their merits', 'dismissive, because most are repetitive', 'enthusiastic, because they equal the great elegies', 'sceptical, because they flatter the dead', 'indifferent, because they are seldom read'],
+      '<p>The author defends the form but says "none of this requires us to rank epitaphs beside the great elegies". {A}. {C} contradicts that statement.</p>', 'Overstating the author’s praise.'),
+    it('lsat-rca-28002', 2, 'detail', 'According to the passage, literary critics seldom discuss epitaphs because',
+      ['most inscriptions repeat formulas and praise the dead extravagantly', 'epitaphs are always in poor light', 'the stones are too costly to study', 'critics think epitaphs are too original', 'few cemeteries survive'],
+      '<p>The first paragraph says the form is "both repetitive and flattering". {A}.</p>'),
+    it('lsat-rca-28003', 3, 'function', 'The author compares a gravestone to a toast at a wedding in order to',
+      ['suggest that praise on a gravestone is not meant to be read as a factual biography', 'argue that epitaphs should mention the faults of the dead', 'show that toasts are a kind of literature', 'claim that families dislike epitaphs', 'prove that epitaphs are inaccurate'],
+      '<p>The third paragraph says both are "speech meant to honour" and understood as such. {A}. The author does not want faults mentioned, which rules out {B}.</p>'),
+    it('lsat-rca-28004', 3, 'inference', 'The passage suggests that the author would be most likely to agree that',
+      ['a reader of the ferryman’s epitaph could find in it more than formula', 'all epitaphs are of equal merit', 'epitaphs should be longer', 'stonemasons wrote the best poetry of their age', 'critics should rank epitaphs above elegies'],
+      '<p>The ferryman’s line is said to do "what many longer poems on death attempt and fail to do". {A}. The author says such lines are "lost among the formulas", so {B} is wrong.</p>'),
+    it('lsat-rca-28005', 4, 'attitude', 'The author’s attitude toward the charge that epitaphs flatter the dead is best described as',
+      ['unconcerned, because the charge mistakes the purpose of the form', 'alarmed, because it shows that epitaphs are dishonest', 'agreement, because flattery is the form’s chief fault', 'resentful, because the critics have attacked mourners', 'puzzled, because the charge has no basis at all'],
+      '<p>The author calls the charge "the least serious" and says the reader "has misread the occasion". {A}. The author grants that many epitaphs flatter, so {E} overstates the case.</p>'),
+    it('lsat-rca-28006', 4, 'primary purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['To argue that epitaphs deserve more attention than critics give them, while acknowledging that most are plain', 'To prove that epitaphs are greater than elegies', 'To describe how epitaphs were carved', 'To show that cemeteries contain many errors', 'To compare epitaphs from different countries'],
+      '<p>The passage moves from the critics’ neglect to the constraints and compression of the form, to the flattery charge, and ends with a modest claim that the form rewards attention. {A}. {B} is rejected in the final paragraph.</p>'),
+    it('lsat-rca-28007', 5, 'application', 'Which one of the following inscriptions would the author be most likely to cite as an example of what makes the form worth reading?',
+      ['A stone for a dyer, which reads: She coloured the whole town and left no stain', 'A stone for a baker, which reads: Beloved husband and father. Rest in peace', 'A stone for a clerk, which reads: Here lies a clerk, aged sixty, who was a good man', 'A stone for a farmer, which reads: Loved by all who knew him', 'A stone for a sailor, which reads: Gone to his rest. Dearly missed'],
+      '<p>The author values lines that are compressed, exact and specific to the person, like the ferryman’s. {A} says much in few words and fits the trade. The others are the type of formula and general praise that the author concedes make up most inscriptions.</p>')
+  ],
+};
+})();
+
+// ---- aa-court-interpreters ----
+export const aa_court_interpreters = (() => {
+// LSAT RC passage (law, author attitude): court interpreters. Original, written for fibub.
+const it = rc('p3008');
+return {
+  group: 'p3008',
+  passage: { title: 'Passage: the voice in the middle of the courtroom', passage: `<p>When a witness does not speak the language of the court, a second person is brought in to speak for her. The courts’ official picture of this person is that of a pane of glass. An interpreter is supposed to add nothing, remove nothing and alter nothing, so that the judge hears the witness as if the witness had spoken the judge’s own language. The picture is convenient, because it lets the court treat the interpreted testimony as the witness’s own words. It is also, in my view, a fiction, and a costly one.</p>
+<p>The difficulty is that languages do not line up word for word. A witness may say that she supposes the car was red, using a verb of guessing that her language shades in a way English cannot match. A speaker may use a formal form of address to the lawyer that carries respect or fear, and an interpreter who renders it in plain English erases a feature that a jury might have noticed. Even hesitation and repetition, which lawyers read as signs of honesty or evasion, may be tidied away. Studies in which the same testimony was interpreted by different professionals have found that these small shifts are common, and that listeners who hear the versions judge the witness differently, sometimes as more confident or more cooperative, according to which version they hear. In a close case, that difference could decide the outcome.</p>
+<p>The picture is made more costly by the way courts provide interpreters. In many places, a case that needs an unusual language is handled by whoever is available: a clerk who speaks it at home, a relative of the accused, a bystander in the corridor. These people have no training in the vocabulary of the law or in the discipline of interpreting without comment, and no one can check afterwards what they said, because the court records only the English. A court that would never let an untrained person cross-examine a witness will let one translate her.</p>
+<p>The remedies are not mysterious. Interpreters should be trained and certified, as other court professionals are. Proceedings should be recorded in both languages, so that a disputed rendering can be reviewed. Judges and juries should be told plainly that interpretation is a skilled act of judgment, not a mechanical one. None of this implies that courts have been careless; they have inherited a comforting image and have had little reason to question it. But a court that wishes to hear witnesses accurately should drop the image and look at what actually happens in the middle of the room.</p>` },
+  items: [
+    it('lsat-rca-28008', 2, 'attitude', 'The author’s attitude toward the courts’ picture of the interpreter as a pane of glass is best described as',
+      ['critical, because it is a convenient fiction with costly consequences', 'approving, because it keeps testimony simple', 'indifferent, because interpreters are rarely used', 'enthusiastic, because it protects witnesses', 'amused, because it is unrealistic but harmless'],
+      '<p>The first paragraph calls the picture "a fiction, and a costly one". {A}. The author does not think it harmless, which rules out {E}.</p>'),
+    it('lsat-rca-28009', 2, 'detail', 'According to the passage, in many places a case in an unusual language is handled by',
+      ['whoever is available, such as a clerk, a relative of the accused or a bystander', 'a panel of certified interpreters', 'a judge who speaks the language', 'a computer program', 'the witness’s lawyer'],
+      '<p>The third paragraph describes the use of "whoever is available". {A}.</p>'),
+    it('lsat-rca-28010', 3, 'function', 'The author mentions the witness who supposes the car was red in order to',
+      ['illustrate how a nuance in the witness’s language may be lost in English', 'show that witnesses commonly lie about colours', 'argue that cars are hard to identify', 'prove that interpreters are dishonest', 'suggest that all testimony is unreliable'],
+      '<p>The second paragraph gives the example of a verb of guessing that English cannot match. {A}. The author does not accuse interpreters of dishonesty, so {D} is wrong.</p>'),
+    it('lsat-rca-28011', 3, 'inference', 'The passage suggests that the author would most likely agree that',
+      ['jurors may form different impressions of a witness depending on who interprets', 'all interpreters should be replaced by machines', 'witnesses should speak only English', 'interpreters rarely affect how testimony is heard', 'courts should never record proceedings'],
+      '<p>The second paragraph reports that listeners "judge the witness differently" depending on the version they hear. {A}.</p>'),
+    it('lsat-rca-28012', 4, 'attitude', 'The author’s attitude toward the courts themselves is best described as',
+      ['understanding, though firm that the image they rely on should be dropped', 'hostile, because they have been careless', 'admiring, because they provide interpreters', 'dismissive, because they ignore all evidence', 'resigned, because nothing can be changed'],
+      '<p>The final paragraph says "None of this implies that courts have been careless" and that they inherited an image, but they "should drop the image". {A}. {B} contradicts the author’s own statement.</p>', 'Reading the criticism of the picture as an attack on the courts.'),
+    it('lsat-rca-28013', 4, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['A disputed rendering of testimony is hard to review when only the English is recorded.', 'Interpreters never make mistakes.', 'Training makes interpreters unnecessary.', 'Judges always notice changes of tone.', 'Juries should not hear interpreted testimony.'],
+      '<p>The third paragraph says no one can check what was said "because the court records only the English", and the fourth proposes recording in both languages for review. {A}.</p>'),
+    it('lsat-rca-28014', 5, 'application', 'Which one of the following reforms would the author be most likely to favour?',
+      ['Requiring that a recording of the witness’s own words be kept so a disputed interpretation can be checked', 'Allowing relatives of the accused to interpret without training', 'Forbidding interpreters from ever using formal forms of address', 'Telling juries to ignore the witness’s manner of speaking', 'Replacing live testimony with written statements in English'],
+      '<p>The author proposes bilingual recording, trained and certified interpreters, and plain statements to juries. {A} fits the first. {B} is the practice the author criticises, and the others do not address the problem the author raises.</p>')
+  ],
+};
+})();
+
+// ---- aa-exoplanet-atmospheres ----
+export const aa_exoplanet_atmospheres = (() => {
+// LSAT RC passage (natural science, author attitude): reading the air of distant planets. Original, written for fibub.
+const it = rc('p3106');
+return {
+  group: 'p3106',
+  passage: { title: 'Passage: signs of life in the light of a distant planet', passage: `<p>When a planet passes in front of its star, a little of the starlight filters through the planet’s atmosphere on its way to us, and the gases in that air leave faint marks in the spectrum. Astronomers can now read these marks for planets that are hundreds of trillions of kilometres away. The achievement is real and remarkable, and it has led to a hope that is natural enough: that some of the gases we detect will turn out to be signs of life.</p>
+<p>Oxygen is the favourite candidate. On Earth, nearly all free oxygen is made by living things, and the gas would vanish within a geological blink if plants and bacteria stopped making it. A planet whose air was rich in oxygen would seem, on that reasoning, to be alive. But the reasoning has been undone by a series of patient studies. On a planet that is warmer than Earth, or whose star gives off strong ultraviolet light, sunlight can split water vapour in the upper air; the light hydrogen escapes into space and the oxygen is left behind. A world could therefore build up an atmosphere of oxygen without a single living thing. A detection of oxygen, by itself, is no more than a puzzle to be solved.</p>
+<p>The better strategy, and the one that most careful researchers now follow, looks for combinations of gases that cannot coexist for long. Oxygen and methane, for example, react with each other, so that finding both in large amounts in one atmosphere would suggest that something is replenishing them continuously. Even this test is hedged with conditions: the planet’s temperature, its star and its geology must be understood well enough to rule out lifeless sources, and the measurement must be repeated by more than one telescope. The field has already seen announcements of promising gases that faded when the data were reanalysed.</p>
+<p>None of this is a reason to give up. The search for biosignatures is among the most exciting enterprises in science, and the instruments now being built will extend it to planets that are far more Earth-like than any seen before. But enthusiasm is best served by discipline. A claim that life has been found will be among the most consequential in the history of science, and it deserves to be held to a standard that is higher, not lower, than that of the ordinary discovery. The scientists who insist on that standard are not spoiling the field; they are the reason that, if the day comes, the announcement will be believed.</p>` },
+  items: [
+    it('lsat-rca-29001', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The search for signs of life in distant atmospheres is worthwhile, but any claim of success must meet an especially high standard of evidence.', 'Oxygen in a planet’s atmosphere proves that the planet has life.', 'Scientists should give up the search for signs of life on other planets.', 'Telescopes cannot detect gases in the atmosphere of any distant planet.', 'Methane is a better sign of life than oxygen in every case.'],
+      '<p>The last paragraph states that the search is exciting but must be held to a higher standard. {A}. Paragraph 2 shows that oxygen alone is not proof, so the claim that oxygen proves life fails, and paragraph 4 rejects giving up.</p>'),
+    it('lsat-rca-29002', 2, 'detail', 'According to the passage, sunlight can leave a planet’s atmosphere rich in oxygen without life when it',
+      ['splits water vapour in the upper air so that the hydrogen escapes', 'is absorbed by methane in the lower air', 'warms the surface of the planet', 'is blocked by plants', 'produces ultraviolet light from the planet'],
+      '<p>Paragraph 2 explains that sunlight can split water vapour, “the light hydrogen escapes into space and the oxygen is left behind”. {A}.</p>'),
+    it('lsat-rca-29003', 3, 'attitude', 'The author’s attitude toward the search for biosignatures is best described as',
+      ['enthusiastic support combined with insistence on strict standards of evidence', 'dismissal of the search as a waste of effort', 'indifference to whether life is found', 'uncritical belief that life will be found soon', 'hostility toward the scientists who carry it out'],
+      '<p>The author calls the search “among the most exciting enterprises in science” and also insists on a higher standard. {A}.</p>'),
+    it('lsat-rca-29004', 3, 'function', 'The author mentions announcements that “faded when the data were reanalysed” primarily in order to',
+      ['support the claim that a hedged and repeated test is necessary', 'show that telescopes do not work', 'argue that oxygen cannot exist on other planets', 'criticise the scientists who made the announcements', 'prove that there is no life elsewhere'],
+      '<p>The sentence follows the list of conditions for the test and shows why they matter. {A}. The author does not blame the scientists.</p>'),
+    it('lsat-rca-29005', 4, 'inference', 'The passage suggests that the presence of both oxygen and methane in large amounts in one atmosphere would be significant because',
+      ['the two gases react with each other, so something may be renewing them', 'both gases are produced only by plants', 'methane protects oxygen from ultraviolet light', 'the planet must be cooler than Earth', 'it would prove that the star is large'],
+      '<p>Paragraph 3 says the gases react, so finding both “would suggest that something is replenishing them continuously”. {A}. The passage does not say that this proves life, only that lifeless sources must still be ruled out.</p>'),
+    it('lsat-rca-29006', 4, 'attitude', 'The author’s attitude toward scientists who insist on a high standard of evidence for claims of life is best described as',
+      ['approval, because their caution makes a future announcement credible', 'irritation, because they slow down the field', 'neutrality, because their standard is no different from other fields', 'suspicion, because they may be hiding results', 'pity, because their work is unlikely to succeed'],
+      '<p>The final sentences say they are “not spoiling the field” and are “the reason” an announcement would be believed. {A}.</p>'),
+    it('lsat-rca-29007', 5, 'application', 'Which one of the following findings would the author be most likely to regard as a strong sign of life on a distant planet?',
+      ['Large amounts of oxygen and methane in the air of a planet whose star, temperature and geology are well understood, measured independently by several telescopes', 'A small amount of oxygen in the air of a planet whose star gives off strong ultraviolet light', 'Oxygen detected once by one telescope in the air of a planet that is hotter than Earth', 'Water vapour in the upper air of a planet far from its star', 'A planet whose air contains hydrogen'],
+      '<p>The author’s criteria are a combination of gases that react, understood surroundings that rule out lifeless sources, and repeated measurement. Only {A} meets all three. The oxygen alone on a hot planet or near an ultraviolet star is the puzzle described in paragraph 2.</p>')
+  ],
+};
+})();
+
+// ---- aa-twin-studies ----
+export const aa_twin_studies = (() => {
+// LSAT RC passage (social science, author attitude): heritability estimates. Original, written for fibub.
+const it = rc('p3107');
+return {
+  group: 'p3107',
+  passage: { title: 'Passage: what a heritability figure does and does not say', passage: `<p>Few findings in the social sciences are quoted as often, or understood as poorly, as the heritability estimate. A study of twins reports that the heritability of adult height is about eighty per cent, and readers conclude that eighty per cent of a person’s height comes from her genes and twenty per cent from her upbringing. The method behind the figure deserves more respect than that reading gives it, and the reading deserves less.</p>
+<p>The method is ingenious. Identical twins share all their genes, while fraternal twins share about half of the genes that vary between people. If identical pairs resemble each other much more than fraternal pairs, in a trait such as height, then genes must be doing a good deal of the work. Researchers can then estimate how much of the differences among people in a given group is associated with differences in genes. The key phrase is “differences among people”. Heritability does not describe how a trait is built in any one person. It describes how much of the variation in a particular population, at a particular time, goes along with genetic variation.</p>
+<p>That is why the figure is not a fixed property of a trait. Suppose every child in a country has plenty of food and good care. Then differences in height will be mostly a matter of genes, and heritability will be high. In a place where some children are well fed and others go hungry, differences in nutrition will account for much of the variation in height, and heritability will fall, though the genes that govern growth are identical in both countries. Nothing about the biology has changed; only the mixture of causes in the population has. A high figure may thus say as much about how equal the environment is as about how powerful the genes are.</p>
+<p>It follows that a heritability figure cannot be used to say what is possible. The fact that height is highly heritable in a well-fed country did not prevent the average child from growing taller across a few generations as diets improved. The same is true of many traits that are said to be “largely inherited”. Careful researchers say this plainly, and the best textbooks print it in bold type. Yet the misreading persists, and it does harm each time a statistic about groups is used to say that a person, or a school, can do nothing to change an outcome. The method is a good one, and the error lies in the way its result is read.</p>` },
+  items: [
+    it('lsat-rca-29008', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Twin studies are a sound method, but heritability figures are often misread as saying how much of a person’s trait comes from genes or as showing what cannot be changed.', 'Eighty per cent of every person’s height comes from genes.', 'Twin studies are worthless because they cannot measure genes.', 'Nutrition has no effect on height.', 'Heritability is the same in every population.'],
+      '<p>The first and last paragraphs state that the method deserves respect while the usual reading does not. {A}. The second paragraph explicitly says heritability does not describe any one person, so the claim about every person’s height fails.</p>'),
+    it('lsat-rca-29009', 2, 'detail', 'According to the passage, identical twins differ from fraternal twins in that identical twins',
+      ['share all of their genes', 'always grow up in different households', 'share about half of the genes that vary between people', 'are always taller', 'are less alike in height'],
+      '<p>Paragraph 2 says identical twins “share all their genes”. {A}. Sharing half of the varying genes describes fraternal twins.</p>'),
+    it('lsat-rca-29010', 3, 'attitude', 'The author’s attitude toward the method used in twin studies is best described as',
+      ['respectful, though it stresses that the results are often misread', 'dismissive, since it cannot tell us anything', 'admiring without reservation', 'suspicious that researchers hide the limits', 'uninterested in how the method works'],
+      '<p>The author calls the method “ingenious” and says it “deserves more respect” than the usual reading gives, while the last paragraph blames the reading, not the method. {A}.</p>'),
+    it('lsat-rca-29011', 3, 'inference', 'The passage suggests that if the children of a country became more equal in how well they were fed, the heritability of height in that country would most likely',
+      ['rise, since differences in nutrition would account for less of the variation', 'fall, since genes would matter less', 'stay the same, since genes do not change', 'become impossible to measure', 'be zero'],
+      '<p>Paragraph 3 says that when all children are well fed, differences in height are “mostly a matter of genes, and heritability will be high”, whereas unequal feeding lowers it. {A}.</p>'),
+    it('lsat-rca-29012', 4, 'function', 'The author mentions that children grew taller as diets improved in order to',
+      ['show that a trait with high heritability can still be changed by the environment', 'prove that genes have no effect on height', 'argue that nutrition is the only cause of height', 'show that twins are taller than other people', 'explain how identical twins are formed'],
+      '<p>The example comes right after the claim that heritability cannot say what is possible. {A}. It does not say genes are irrelevant.</p>'),
+    it('lsat-rca-29013', 4, 'attitude', 'The author’s attitude toward people who use a heritability statistic to claim that a school can do nothing about an outcome is best described as',
+      ['critical, because they read a result about groups as a statement about what can be changed', 'neutral, because they are only reporting facts', 'admiring, because they respect the method', 'amused, because the claim is unimportant', 'fearful, because schools might refuse to change'],
+      '<p>The author says the misreading “does harm” whenever it is used this way. {A}.</p>'),
+    it('lsat-rca-29014', 5, 'application', 'In which one of the following situations would the author be most likely to say that a heritability figure is being misread?',
+      ['A report concludes that because reading skill has a heritability of sixty per cent in one town, extra tutoring there cannot help any child.', 'A report says that identical twins resemble each other more than fraternal twins in height.', 'A report says that heritability may be lower in a country with unequal nutrition.', 'A report says that the heritability figure describes a particular population at a particular time.', 'A report notes that the method assumes twins share a family environment.'],
+      '<p>The author warns against using a figure about a population to conclude what is possible for individuals or schools. {A} does exactly that. The other reports state the method, or its limits, as the author does.</p>')
+  ],
+};
+})();
+
+// ---- aa-loanwords ----
+export const aa_loanwords = (() => {
+// LSAT RC passage (humanities, author attitude): borrowed words. Original, written for fibub.
+const it = rc('p3108');
+return {
+  group: 'p3108',
+  passage: { title: 'Passage: the ordinary business of borrowed words', passage: `<p>Every few years a newspaper columnist announces that the language is being swamped by foreign words, and every few years readers write in agreement. The examples cited are rarely as new as the columnists suppose, and the complaint is old. Scholars of several European languages record medieval writers who deplored the influence of a neighbouring tongue, and some of those same writers, in the same sentences, used words they had borrowed from it. The persistence of the worry is easy to understand. Words are part of a community’s picture of itself, and a stranger among them can feel like an intruder.</p>
+<p>But the historical record gives the purists little comfort. English, which is often described as having a core of old Germanic words, owes much of its everyday vocabulary to French, Latin, Norse and a score of other sources. Even in a language that has been thought to resist borrowing, a close look finds whole layers of words taken from elsewhere, adapted to local sounds and then forgotten as foreign. Words for tea, sugar and pyjamas arrived with the goods they named, and a speaker who uses them is no more disloyal to her mother tongue than a cook who uses imported spices is disloyal to her kitchen.</p>
+<p>Borrowing, in fact, is a sign of health. A language takes in a word because its speakers have met something new, because they like the sound of the foreign name, or because a word from outside has a shade of meaning that no native word quite supplies. The word is then bent to fit: its vowels shift, it takes native endings, and within a few generations it is as much at home as any other. Nothing in the process weakens the language, any more than the arrival of newcomers weakens a city that absorbs them.</p>
+<p>There is, I admit, a case that deserves a hearing. When a language borrows almost all of its terms for a whole area of life, such as science or banking, its speakers may find that they cannot discuss these subjects in their own tongue, and the language loses ground in the very places where prestige is made. That is a real danger, and it is best met by the patient work of coining and teaching native terms, not by campaigns against individual foreign words. A commission that bans a borrowed word from a menu or a poster has done nothing for the language and a good deal to make its supporters look foolish.</p>` },
+  items: [
+    it('lsat-rca-29015', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Borrowing words is a normal and healthy part of how languages grow, and the real risk lies in losing whole areas of vocabulary, which is best met by building native terms.', 'English contains no Germanic words.', 'Foreign words should be banned from public signs.', 'Medieval writers did not use borrowed words.', 'A language that borrows words will soon disappear.'],
+      '<p>The author argues that borrowing is healthy and that the only serious danger is the loss of whole areas of vocabulary, to be met by coining native terms. {A}.</p>'),
+    it('lsat-rca-29016', 2, 'detail', 'According to the passage, a word borrowed from outside usually',
+      ['changes its sounds and endings until it fits the language', 'keeps its original spelling and pronunciation forever', 'is replaced within a few years', 'is used only by scholars', 'is taken only from French'],
+      '<p>Paragraph 3 says the word is “bent to fit: its vowels shift, it takes native endings”. {A}.</p>'),
+    it('lsat-rca-29017', 3, 'attitude', 'The author’s attitude toward the complaint that a language is being swamped by foreign words is best described as',
+      ['sceptical, since history shows the worry to be old and the borrowing to be ordinary', 'fully in agreement with the columnists', 'puzzled as to why anyone would write about words', 'angry at foreign languages', 'neutral, with no view of its own'],
+      '<p>The author calls the complaint old, notes that complainers themselves used borrowed words, and says borrowing “is a sign of health”. {A}.</p>'),
+    it('lsat-rca-29018', 3, 'function', 'The author mentions words for tea, sugar and pyjamas primarily in order to',
+      ['give examples of everyday words that came with the goods they named', 'show that English has no native words', 'criticise those who drink tea', 'argue that borrowed words are foreign to speakers', 'prove that purists are always right'],
+      '<p>The sentence gives examples of borrowed words arriving “with the goods they named”, which supports the view that borrowing is ordinary. {A}.</p>'),
+    it('lsat-rca-29019', 4, 'inference', 'The passage suggests that the author would most likely regard a campaign to ban a borrowed word from menus as',
+      ['ineffective and likely to make its supporters seem foolish', 'a necessary first step in protecting the language', 'a useful way to teach native terms', 'evidence that borrowing is harmful', 'a reasonable response to the loss of science words'],
+      '<p>The last paragraph says such a commission “has done nothing for the language and a good deal to make its supporters look foolish”. {A}.</p>'),
+    it('lsat-rca-29020', 4, 'attitude', 'The author’s attitude toward the danger that a language might borrow almost all of its terms for a whole area of life is best described as',
+      ['serious concern, together with a preference for patient remedies', 'complete dismissal, since all borrowing is healthy', 'alarm that nothing can be done', 'amusement at its supporters', 'indifference, since prestige does not matter'],
+      '<p>The author admits “a case that deserves a hearing”, calls the danger “real”, and recommends coining and teaching native terms. {A}.</p>'),
+    it('lsat-rca-29021', 5, 'application', 'Which one of the following responses to a community’s concern about its language would the author most likely endorse?',
+      ['Developing and teaching native terms for computing and medicine so that speakers can discuss these fields in their own tongue', 'Fining shopkeepers who use borrowed words on their signs', 'Banning the teaching of other languages in schools', 'Replacing all borrowed words that arrived before the last century', 'Declaring that the language has no need to change at all'],
+      '<p>The author’s remedy for loss of whole areas of vocabulary is “the patient work of coining and teaching native terms”. {A}. Fines and bans are the sort of campaign the author ridicules.</p>')
+  ],
+};
+})();

@@ -12,7 +12,7 @@ order: 3139
 icon: clock
 works: offline
 updated: 2026-12-05
-related: [classroom-timer, roast-time, recipe-scaler, cups-to-grams, thawing-time-calculator, coffee-ratio-calculator]
+related: [classroom-timer, roast-time, recipe-scaler, cups-to-grams, thawing-time-calculator, coffee-ratio-calculator, microwave-time-converter]
 sources:
   - "Preset times are typical home-cooking times (soft egg 6 min, hard egg 10 min, pasta 10 min, white rice 18 min, tea 4 min); they vary with the pan, the altitude and the product, so check the packet or your recipe."
   - "Each timer stores the clock time it ends at (Date.now) and works the time left from that, so it stays correct when a browser slows or pauses a hidden tab."

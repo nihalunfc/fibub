@@ -13,7 +13,7 @@ order: 3916
 icon: target
 works: offline
 updated: 2026-12-08
-related: [poincare-disk, polyhedron-viewer, graph-algorithms, network-metrics, equation-atlas, graph-spectra]
+related: [poincare-disk, polyhedron-viewer, graph-algorithms, network-metrics, equation-atlas, graph-spectra, convex-hull, spatial-trees]
 sources:
   - "Voronoi (1908) and Delaunay (1934): the cell of a point is everything nearer to it than to any other point, and its dual is the triangulation whose circumcircles are empty. Bowyer (1981) and Watson (1981) for the incremental construction used here."
   - "Lloyd, Least squares quantization in PCM (1982, written 1957): moving each point to the centre of mass of its cell never raises the energy. Aurenhammer (1987): power diagrams. Euler's relation for a triangulation: 2n - 2 - h triangles and 3n - 3 - h edges for n points with h on the convex hull."
