@@ -1,6 +1,6 @@
 ---
 name: Optimiser paths
-num: 3632
+num: 3758
 shelf: science
 code: T1508
 section: applied-mathematics
@@ -9,7 +9,7 @@ summary: "Watch gradient descent, momentum, Nesterov, AdaGrad, RMSprop, Adam and
 seoTitle: "Gradient descent visualiser: Adam, momentum, Newton"
 status: live
 ads: false
-order: 3632
+order: 3758
 icon: sliders
 works: offline
 updated: 2026-12-08

@@ -1,6 +1,6 @@
 ---
 name: Euler elastica
-num: 3631
+num: 3757
 shelf: science
 code: T1507
 section: applied-mathematics
@@ -9,7 +9,7 @@ summary: "See the exact shape of a thin elastic rod bent by end forces: a column
 seoTitle: "Elastica: shape of a buckled rod (pendulum analogy)"
 status: live
 ads: false
-order: 3631
+order: 3757
 icon: curve
 works: offline
 updated: 2026-12-08

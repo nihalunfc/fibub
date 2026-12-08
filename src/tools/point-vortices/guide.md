@@ -1,6 +1,6 @@
 ---
 name: Point vortices
-num: 3630
+num: 3756
 shelf: science
 code: T1506
 section: applied-mathematics
@@ -9,7 +9,7 @@ summary: "Watch point vortices in a 2D ideal fluid move under the Kirchhoff equa
 seoTitle: "Point vortex simulator (Kirchhoff, Kármán street)"
 status: live
 ads: false
-order: 3630
+order: 3756
 icon: orbit
 works: offline
 updated: 2026-12-08
