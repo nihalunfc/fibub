@@ -1,0 +1,268 @@
+---
+// #T2010 Tight binding: lattice vectors, orbitals and hoppings to bands, DOS, edge states, Berry phase and Chern number.
+// Runs in the browser; nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax tbc tool-ui">
+  <div class="ax-card">
+    <label>Example <select class="tb-ex" aria-label="Example"></select></label>
+    <p class="tb-note" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>The model</h2>
+    <div class="ax-grid">
+      <label>Lattice vectors, one per line (x y z) <textarea class="tb-lat" rows="3" spellcheck="false"></textarea></label>
+      <label>Orbitals: name, position as fractions of the vectors, energy <textarea class="tb-orb" rows="3" spellcheck="false"></textarea></label>
+      <label>Neighbour rules: distance, hopping value <textarea class="tb-rul" rows="3" spellcheck="false" placeholder="for example  1 -t"></textarea></label>
+      <label>Extra hoppings: i, j, cell offset, value <textarea class="tb-hop" rows="3" spellcheck="false" placeholder="for example  A B 0 0 t1"></textarea></label>
+    </div>
+    <label style="margin-top:10px">Your own numbers (name = value, separated by commas) <input class="tb-par" spellcheck="false" autocomplete="off" /></label>
+    <p class="ax-help tb-sum" aria-live="polite"></p>
+    <p class="ax-err tb-err" hidden></p>
+    <canvas class="ax-fig tb-latfig"></canvas>
+  </div>
+
+  <div class="ax-card tb-out">
+    <h2>Bands and density of states</h2>
+    <div class="ax-grid">
+      <label>Path through the zone (label: coordinates; separate points with ;) <input class="tb-path" spellcheck="false" autocomplete="off" /></label>
+      <label>Electrons per cell <input class="tb-el" inputmode="decimal" /></label>
+      <label>Spin <select class="tb-spin"><option value="1">Spinless (one electron per state)</option><option value="2">Spin 1/2 (two per state)</option></select></label>
+      <label>Mesh points per direction <input class="tb-mesh" inputmode="numeric" /></label>
+      <label>Smoothing width η <input class="tb-eta" inputmode="decimal" value="0.08" /></label>
+      <label class="ax-check"><input type="checkbox" class="tb-proj" /> Show the weight on each orbital in the DOS</label>
+    </div>
+    <p class="ax-big tb-big" aria-live="polite"></p>
+    <canvas class="ax-fig tb-c1"></canvas>
+    <canvas class="ax-fig tb-c2"></canvas>
+    <dl class="ax-facts tb-facts"></dl>
+    <h3>Look at one k point</h3>
+    <div class="ax-grid">
+      <label>k in reduced coordinates (for example 2/3, 1/3) <input class="tb-kp" spellcheck="false" autocomplete="off" /></label>
+      <label>Band number (1 = lowest) <input class="tb-kb" inputmode="numeric" value="1" /></label>
+    </div>
+    <dl class="ax-facts tb-kfacts"></dl>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small tb-csv1">Download bands (CSV)</button><button type="button" class="btn secondary small tb-csv2">Download density of states (CSV)</button></div>
+  </div>
+
+  <div class="ax-card tb-out">
+    <h2>Edges: ribbon, slab or open chain</h2>
+    <p class="ax-help">Cut the crystal open along its last lattice direction. States that live on an edge show up inside the bulk gap; blue sits on the first edge and orange on the last.</p>
+    <div class="ax-grid">
+      <label>Cells along the open direction <input class="tb-ny" inputmode="numeric" /></label>
+      <label>Show the state nearest E = <input class="tb-e0" inputmode="decimal" value="0" /></label>
+      <label>at k (periodic directions, reduced) <input class="tb-ke" spellcheck="false" autocomplete="off" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small tb-open">Compute edge states</button><span class="ax-help tb-oprog"></span></div>
+    <p class="ax-err tb-oerr" hidden></p>
+    <canvas class="ax-fig tb-c3" hidden></canvas>
+    <canvas class="ax-fig tb-c4" hidden></canvas>
+    <p class="tb-ostate"></p>
+  </div>
+
+  <div class="ax-card tb-out">
+    <h2>Berry phase, Wilson loop and Chern number</h2>
+    <p class="ax-help">For one- and two-dimensional models. Choose how many of the lowest bands are filled (the gap above them must be open for the numbers to mean anything).</p>
+    <div class="ax-grid">
+      <label>Filled bands <input class="tb-nocc" inputmode="numeric" value="1" /></label>
+      <label>Mesh for the Chern number <input class="tb-cn" inputmode="numeric" value="24" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small tb-top">Compute</button></div>
+    <p class="ax-err tb-terr" hidden></p>
+    <p class="ax-big tb-tbig" aria-live="polite"></p>
+    <canvas class="ax-fig tb-c5" hidden></canvas>
+    <p class="ax-help tb-tnote"></p>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .tbc h3 { margin: 16px 0 8px; font-size: 15px; }
+  .tbc textarea, .tbc input.tb-par, .tbc input.tb-path, .tbc input.tb-kp, .tbc input.tb-ke { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; }
+  .tbc .tb-note { margin: 10px 0 0; font-size: 15px; }
+  .tbc [hidden] { display: none !important; }
+  .tbc .tb-latfig { max-width: 420px; }
+  .tbc .tb-ostate:empty { display: none; }
+</style>
+
+<script>
+  import * as T from '../../lib/sci/tight-binding';
+  import { chartFigure, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.tbc')!;
+  const q = <E extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as E;
+  const inp = (c: string) => q<HTMLInputElement>(c), ta = (c: string) => q<HTMLTextAreaElement>(c);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+  const show = (c: string, on: boolean) => { q(c).hidden = !on; };
+  const sel = q<HTMLSelectElement>('.tb-ex');
+  sel.innerHTML = T.PRESETS.map((p, i) => `<option value="${i}">${p.name}</option>`).join('');
+  let M: T.TB | null = null, model: T.Model | null = null, preset: T.Preset = T.PRESETS[0];
+  let bp: ReturnType<typeof T.bandPath> | null = null, dos: T.Dos | null = null, fill: (T.Filling & { gapFine?: number }) | null = null;
+  const figs: Record<string, Figure | undefined> = {}; let report: Section[] = []; let timer = 0;
+
+  function load(p: T.Preset) {
+    preset = p; q('.tb-note').textContent = p.note;
+    ta('.tb-lat').value = p.lat; ta('.tb-orb').value = p.orbs; ta('.tb-hop').value = p.hops; ta('.tb-rul').value = p.rules; inp('.tb-par').value = p.params;
+    inp('.tb-path').value = p.path; inp('.tb-el').value = String(p.electrons); q<HTMLSelectElement>('.tb-spin').value = String(p.spin);
+    inp('.tb-mesh').value = String(p.mesh ?? 60); inp('.tb-nocc').value = String(p.nocc); inp('.tb-ny').value = String(p.openY ?? 12);
+    const pts = p.path.split(';'); const second = (pts[1] ?? pts[0]).split(':').pop()!.trim(); inp('.tb-kp').value = second; inp('.tb-kb').value = String(Math.max(1, p.nocc));
+    inp('.tb-ke').value = p.edgeK ?? ''; inp('.tb-e0').value = String(p.edgeE ?? 0);
+    for (const c of ['.tb-c3', '.tb-c4', '.tb-c5']) show(c, false); q('.tb-ostate').textContent = ''; q('.tb-tbig').textContent = ''; q('.tb-tnote').textContent = '';
+    calc();
+  }
+  const err = (m: string) => { const e = q('.tb-err'); e.textContent = m; e.hidden = !m; root.querySelectorAll('.tb-out').forEach((c) => ((c as HTMLElement).hidden = !!m)); };
+
+  const kvec = (s: string, dim: number): number[] => { const pts = s.split(',').map((x) => x.trim()); const v = pts.map((x) => { const m = /^([+-]?[\d.]+)\s*\/\s*([\d.]+)$/.exec(x); return m ? Number(m[1]) / Number(m[2]) : Number(x); }); if (v.length < dim || v.some((x) => !Number.isFinite(x))) throw new Error(`Type ${dim} number${dim > 1 ? 's' : ''} separated by commas, for example ${dim === 1 ? '0.5' : dim === 2 ? '1/3, 1/3' : '1/2, 0, 0'}.`); return v.slice(0, dim); };
+
+  function calc() {
+    try {
+      model = T.parseModel(ta('.tb-lat').value, ta('.tb-orb').value, ta('.tb-hop').value, ta('.tb-rul').value, inp('.tb-par').value);
+      M = T.evalModel(model);
+      if (!M.hops.length && M.n > 1) throw new Error('No hoppings yet: add a neighbour rule or extra hoppings.');
+      err('');
+    } catch (e) { err((e as Error).message); M = null; return; }
+    const m = M!;
+    const rulesTxt = m.found.map((f, i) => `rule ${i + 1} (distance ${model!.rules[i].dText}): ${f.every((c) => c === f[0]) ? f[0] : f.join(', ')} neighbour${f.every((c) => c === 1) ? '' : 's'} per site`).join('; ');
+    q('.tb-sum').textContent = `${m.dim}D lattice, ${m.n} orbital${m.n > 1 ? 's' : ''} per cell, ${m.hops.length} hopping${m.hops.length === 1 ? '' : 's'} (plus conjugates)${rulesTxt ? '. ' + rulesTxt : ''}.`;
+    if (!m.found.every((f) => f.some((c) => c > 0)) && m.found.length) { err(`A neighbour rule found no pair of sites at that distance. Check the lattice vectors, the positions and the distance (lengths are in your lattice unit).`); return; }
+    try {
+      const pts = T.parsePath(inp('.tb-path').value, m.dim);
+      bp = T.bandPath(m, pts, m.dim === 3 ? 40 : 60);
+      const N = Math.max(4, Math.min(m.dim === 1 ? 4000 : m.dim === 2 ? 400 : 40, Math.round(+inp('.tb-mesh').value) || 40)), eta = +inp('.tb-eta').value;
+      dos = T.dosMesh(m, N, eta > 0 ? eta : 0.08, 500, { projected: inp('.tb-proj').checked });
+      const el = +inp('.tb-el').value, spin = +q<HTMLSelectElement>('.tb-spin').value;
+      fill = T.fermiRefined(m, Math.min(N, m.dim === 3 ? 20 : N), el, spin);
+      q('.tb-oerr').hidden = true; q('.tb-terr').hidden = true;
+      draw(); inspect();
+    } catch (e) { err((e as Error).message); }
+  }
+
+  function draw() {
+    if (!M || !bp || !dos || !fill) return;
+    const m = M, ser: Series[] = bp.bands.map((b, i) => ({ name: `Band ${i + 1}`, x: bp!.x, y: b, mode: 'line', width: 2 }));
+    const marks: NonNullable<Parameters<typeof chartFigure>[0]['marks']> = bp.ticks.map((t) => ({ kind: 'vline' as const, at: t.x, dash: [2, 4], label: t.label }));
+    if (Number.isFinite(fill.fermi)) marks.push({ kind: 'hline', at: fill.fermi, dash: [5, 4], label: 'Fermi level' });
+    const c1 = chartFigure({ w: 400, h: 280, xLabel: 'path through the Brillouin zone', yLabel: 'energy', legend: 'none', series: ser, marks, xMin: 0, xMax: bp.x[bp.x.length - 1] }, 'Bands along the chosen path');
+    const dser: Series[] = [{ name: 'Total', x: dos.E, y: dos.total, mode: 'line', width: 2 }];
+    if (dos.proj.length) dos.proj.forEach((p, a) => dser.push({ name: m.names[a], x: dos.E, y: p, mode: 'line', width: 1.2, dash: [4, 3] }));
+    const c2 = chartFigure({ w: 400, h: 230, xLabel: 'energy', yLabel: 'states per energy per cell', legend: dos.proj.length ? 'below' : 'none', series: dser, marks: Number.isFinite(fill.fermi) ? [{ kind: 'vline', at: fill.fermi, dash: [5, 4], label: 'Fermi level' }] : [] }, 'Density of states');
+    paint(q<HTMLCanvasElement>('.tb-c1'), c1); paint(q<HTMLCanvasElement>('.tb-c2'), c2);
+    const lat = latticeFigure(m); paint(q<HTMLCanvasElement>('.tb-latfig'), lat);
+    figs.c1 = c1; figs.c2 = c2; figs.lat = lat;
+    const all = Array.from(dos.levels), lo = Math.min(...all), hi = Math.max(...all);
+    q('.tb-big').textContent = fill.metal ? `Metal or semimetal: bands cross the Fermi level (E_F ≈ ${sig(fill.fermi, 4)}).` : Number.isFinite(fill.fermi) ? `Insulator with a gap of about ${sig(fill.gap, 3)} (E_F ≈ ${sig(fill.fermi, 4)}).` : fill.note;
+    const facts: [string, string, string][] = [['Bandwidth', sig(hi - lo, 4), `from ${sig(lo, 4)} to ${sig(hi, 4)}`], ['Fermi level', Number.isFinite(fill.fermi) ? sig(fill.fermi, 5) : '—', fill.note]];
+    if (fill.gapFine !== undefined && !fill.metal) facts.push(['Gap on a finer mesh', sig(fill.gapFine, 4), 'close to the first number means the gap is real']);
+    if (Number.isFinite(fill.fermi)) { const i = dos.E.findIndex((e) => e >= fill!.fermi); if (i >= 0) facts.push(['Density of states at E_F', sig(dos.total[i], 4), 'states per unit energy per cell (smoothed)']); }
+    q('.tb-facts').replaceChildren(...facts.map(([a, b, c]) => fact(a, b, c)));
+    report = [{ title: q('.tb-big').textContent!, text: [q('.tb-sum').textContent!], facts: facts.map(([a, b]) => [a, b] as [string, string]), figure: c1 }, { title: 'Density of states', figure: c2 }, { title: 'The lattice', figure: lat }];
+  }
+
+  function inspect() {
+    if (!M) return; const m = M, box = q('.tb-kfacts');
+    try {
+      const k = kvec(inp('.tb-kp').value, m.dim), b = Math.round(+inp('.tb-kb').value) - 1;
+      if (!(b >= 0 && b < m.n)) throw new Error(`Band number must be between 1 and ${m.n}.`);
+      const e = T.energies(m, k), p = T.bandPoint(m, k, b, 1e-4), touching = (b > 0 && Math.abs(e[b] - e[b - 1]) < 1e-6) || (b < m.n - 1 && Math.abs(e[b + 1] - e[b]) < 1e-6);
+      const rows: [string, string, string][] = [['Energies here', Array.from(e).map((v) => sig(v, 5)).join(', '), 'all bands at this k, lowest first'], ['This band', sig(p.E, 6), `band ${b + 1}`]];
+      if (touching) rows.push(['Bands touch here', 'slope depends on direction', `cone speed ≈ ${sig(T.coneSpeed(m, k, b, 0.01), 4)} (ΔE/Δk over a small step, ħ = 1)`]);
+      else { rows.push(['Velocity ∇E', `(${p.v.slice(0, Math.max(1, m.dim)).map((v) => sig(v, 4)).join(', ')})`, `speed ${sig(p.speed, 4)} (ħ = 1: energy × length)`]); rows.push(['Effective mass', p.masses.map((v) => (Number.isFinite(v) ? sig(v, 4) : '∞')).join(', '), 'ħ² divided by the curvature of E(k) along its principal axes; negative near a band top']); }
+      box.replaceChildren(...rows.map(([a, b2, c]) => fact(a, b2, c)));
+    } catch (e) { box.replaceChildren(fact('Check the k point', (e as Error).message)); }
+  }
+
+  function latticeFigure(m: T.TB): Figure {
+    return { w: 420, h: 250, alt: 'The lattice: sites coloured by orbital, bonds as lines', draw: (ctx, W, H, pal) => {
+      const reps = m.dim === 1 ? [[-2, 2]] : m.dim === 2 ? [[-1, 1], [-1, 1]] : [[-1, 0], [-1, 0], [-1, 0]];
+      const cells: number[][] = []; const rr = (k: number) => (reps[k] ? Array.from({ length: reps[k][1] - reps[k][0] + 1 }, (_, i) => reps[k][0] + i) : [0]);
+      for (const a of rr(0)) for (const b of rr(1)) for (const c of rr(2)) cells.push([a, b, c]);
+      const pos = (cell: number[], i: number) => T.toCart(m, [m.frac[i][0] + cell[0], m.frac[i][1] + cell[1], m.frac[i][2] + cell[2]]);
+      const pts: number[][] = []; for (const c of cells) for (let i = 0; i < m.n; i++) pts.push(pos(c, i));
+      const xs = pts.map((p) => p[0] + 0.35 * p[2]), ys = pts.map((p) => p[1] + 0.2 * p[2]);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), s = Math.min((W - 40) / (x1 - x0 || 1), (H - 40) / (y1 - y0 || 1));
+      const X = (p: number[]) => 20 + (p[0] + 0.35 * p[2] - x0) * s + (W - 40 - (x1 - x0) * s) / 2, Y = (p: number[]) => H - 20 - (p[1] + 0.2 * p[2] - y0) * s - (H - 40 - (y1 - y0) * s) / 2;
+      ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.2;
+      for (const c of cells) for (const h of m.hops) { const a = pos(c, h.i), b = pos([c[0] + h.R[0], c[1] + h.R[1], c[2] + h.R[2]], h.j); const inX = [0, 1, 2].every((k) => !reps[k] || (c[k] + h.R[k] >= reps[k][0] && c[k] + h.R[k] <= reps[k][1])); if (!inX) continue; ctx.beginPath(); ctx.moveTo(X(a), Y(a)); ctx.lineTo(X(b), Y(b)); ctx.stroke(); }
+      const cols = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#999999', '#F0E442'];
+      for (const c of cells) for (let i = 0; i < m.n; i++) { const p = pos(c, i); const home = c.every((v) => v === 0); ctx.beginPath(); ctx.arc(X(p), Y(p), home ? 5 : 3.6, 0, 7); ctx.fillStyle = cols[i % cols.length]; ctx.globalAlpha = home ? 1 : 0.55; ctx.fill(); ctx.globalAlpha = 1; }
+      ctx.fillStyle = pal.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textBaseline = 'top';
+      m.names.forEach((n, i) => { ctx.fillStyle = cols[i % cols.length]; ctx.fillText('● ' + n, 8 + i * 70, 6); });
+      if (m.dim === 3) { ctx.fillStyle = pal.muted; ctx.fillText('drawn in a slanted projection', 8, H - 18); }
+    } };
+  }
+
+  function busy(btn: string, label: string, fn: () => void) { const b = q<HTMLButtonElement>(btn); b.disabled = true; const old = b.textContent; b.textContent = label; setTimeout(() => { try { fn(); } finally { b.disabled = false; b.textContent = old; } }, 30); }
+
+  q('.tb-open').addEventListener('click', () => busy('.tb-open', 'Computing…', () => {
+    const e = q('.tb-oerr'); e.hidden = true; if (!M) return;
+    try {
+      const m = M, Ny = Math.round(+inp('.tb-ny').value); if (!(Ny >= 4)) throw new Error('Use at least 4 cells.');
+      if (Ny * m.n > 240) throw new Error(`Cells × orbitals is ${Ny * m.n}; keep it at or below 240 (try ${Math.floor(240 / m.n)} cells).`);
+      const e0 = +inp('.tb-e0').value; if (!Number.isFinite(e0)) throw new Error('Type a number for the energy.');
+      let ob: T.OpenBands | null = null, prof: { energy: number; weights: number[] };
+      let kPar: number[] = [];
+      if (m.dim === 1) {
+        const ch = T.openChain(m, Ny), idx = ch.values.map((v, i) => i);
+        const mk = (f: (i: number) => boolean) => idx.filter(f);
+        const edgeA = mk((i) => ch.edge[i] > 0.5), edgeB = mk((i) => ch.edge[i] < -0.5), rest = mk((i) => Math.abs(ch.edge[i]) <= 0.5);
+        const pick = (l: number[]): Series => ({ name: '', x: l.map((i) => i + 1), y: l.map((i) => ch.values[i]), mode: 'points', marker: 'circle', size: 3 });
+        const c3 = chartFigure({ w: 400, h: 260, xLabel: 'state number', yLabel: 'energy', legend: 'below', series: [{ ...pick(rest), name: 'Bulk states' }, { ...pick(edgeA), name: 'First end' }, { ...pick(edgeB), name: 'Last end' }].filter((s) => s.x.length) }, 'Energy levels of the open chain, end states coloured');
+        paint(q<HTMLCanvasElement>('.tb-c3'), c3); show('.tb-c3', true); figs.c3 = c3;
+        let best = 0, bd = Infinity; ch.values.forEach((v, i) => { const d = Math.abs(v - e0); if (d < bd) { bd = d; best = i; } });
+        prof = { energy: ch.values[best], weights: ch.weights(best) };
+      } else {
+        kPar = inp('.tb-ke').value.trim() ? kvec(inp('.tb-ke').value, m.dim - 1) : new Array(m.dim - 1).fill(0);
+        const op = m.dim === 2 ? T.parsePath('G: 0; X: 1/2; G2: 1', 1) : T.parsePath('G: 0, 0; X: 1/2, 0; M: 1/2, 1/2; G2: 0, 0', 2);
+        ob = T.openBands(m, Ny, op, m.dim === 2 ? 30 : 14);
+        const bulk: Series = { name: 'Bulk and mixed states', x: [], y: [], mode: 'points', marker: 'circle', size: 2 }, first: Series = { name: 'First edge', x: [], y: [], mode: 'points', marker: 'circle', size: 3 }, last: Series = { name: 'Last edge', x: [], y: [], mode: 'points', marker: 'circle', size: 3 };
+        ob.E.forEach((es, ik) => es.forEach((v, s) => { const w = ob!.edge[ik][s], t = w > 0.5 ? first : w < -0.5 ? last : bulk; t.x.push(ob!.x[ik]); t.y.push(v); }));
+        const c3 = chartFigure({ w: 400, h: 280, xLabel: 'k along the periodic direction', yLabel: 'energy', legend: 'below', series: [bulk, first, last].filter((s) => s.x.length), marks: ob.ticks.map((t) => ({ kind: 'vline' as const, at: t.x, dash: [2, 4], label: t.label })) }, 'Spectrum of the open structure; edge states coloured');
+        paint(q<HTMLCanvasElement>('.tb-c3'), c3); show('.tb-c3', true); figs.c3 = c3;
+        prof = T.openState(m, kPar, Ny, e0);
+      }
+      const c4 = chartFigure({ w: 400, h: 190, xLabel: 'cell along the open direction', yLabel: 'weight', legend: 'none', series: [{ name: 'weight', x: prof.weights.map((_, i) => i + 1), y: prof.weights, mode: 'both', marker: 'circle', size: 3, width: 1.5 }] }, 'Weight of the chosen state on each cell');
+      paint(q<HTMLCanvasElement>('.tb-c4'), c4); show('.tb-c4', true); figs.c4 = c4;
+      const edgeFrac = prof.weights.slice(0, 3).reduce((a, b) => a + b, 0) + prof.weights.slice(-3).reduce((a, b) => a + b, 0);
+      q('.tb-ostate').textContent = `State nearest E = ${sig(e0, 4)}: energy ${sig(prof.energy, 5)}, ${sig(edgeFrac * 100, 3)} % of its weight on the three outermost cells at each end${edgeFrac > 0.8 ? ': an edge state' : ''}.`;
+      report = [...report.slice(0, 3), { title: 'Edge states', text: [q('.tb-ostate').textContent!], figure: figs.c3 }, { title: 'The chosen edge state', figure: c4 }];
+    } catch (er) { e.textContent = (er as Error).message; e.hidden = false; }
+  }));
+
+  q('.tb-top').addEventListener('click', () => busy('.tb-top', 'Computing…', () => {
+    const e = q('.tb-terr'); e.hidden = true; if (!M) return;
+    try {
+      if (M.dim > 2) throw new Error('Berry phase and Chern number need a one- or two-dimensional model.');
+      const nocc = Math.round(+inp('.tb-nocc').value), N = Math.max(6, Math.min(80, Math.round(+inp('.tb-cn').value) || 24));
+      const t = T.topology(M, nocc, N);
+      if (t.zak !== undefined) {
+        const w = t.zak / Math.PI; q('.tb-tbig').textContent = `Zak (Berry) phase = ${sig(t.zak, 4)} rad = ${sig(w, 3)} π.`;
+        q('.tb-tnote').textContent = 'The Zak phase of a chain is quantised to 0 or π only when the unit cell is chosen symmetric about its centre (the SSH preset puts A and B at ∓1/4). π means end states are expected on an open chain.'; show('.tb-c5', false);
+      } else {
+        q('.tb-tbig').textContent = `Chern number C = ${t.chern}` + (Math.abs((t.chernRaw ?? 0) - (t.chern ?? 0)) > 0.05 ? ` (raw sum ${sig(t.chernRaw!, 4)}: the gap is small or the mesh coarse)` : '') + `. Smallest direct gap on the mesh ${sig(t.gapMin!, 3)}.`;
+        const ser: Series[] = []; const nb = t.wilson!.centres[0].length;
+        for (let b = 0; b < nb; b++) ser.push({ name: `Wannier centre ${b + 1}`, x: t.wilson!.ky, y: t.wilson!.centres.map((c) => c[b]), mode: 'points', marker: 'circle', size: 2.5 });
+        const c5 = chartFigure({ w: 400, h: 230, xLabel: 'k2 (reduced)', yLabel: 'Wannier centre', legend: nb > 3 ? 'none' : 'below', series: ser, yMin: 0, yMax: 1 }, 'Flow of the hybrid Wannier centres as k2 goes round; the number of windings is the Chern number');
+        paint(q<HTMLCanvasElement>('.tb-c5'), c5); show('.tb-c5', true); figs.c5 = c5;
+        q('.tb-tnote').textContent = 'Computed with the Fukui-Hatsugai-Suzuki lattice method (the sign follows PythTB: A = i⟨u|∇u⟩). The Wannier centres wind up C times across the zone: that winding is the Chern number, and also the number of edge channels.';
+        report = [...report.slice(0, 5), { title: q('.tb-tbig').textContent!, text: [q('.tb-tnote').textContent!], figure: c5 }];
+        return;
+      }
+      report = [...report.slice(0, 5), { title: q('.tb-tbig').textContent!, text: [q('.tb-tnote').textContent!] }];
+    } catch (er) { e.textContent = (er as Error).message; e.hidden = false; }
+  }));
+
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(calc, 250); };
+  root.querySelectorAll('textarea, .tb-par, .tb-path, .tb-el, .tb-mesh, .tb-eta, .tb-spin, .tb-proj').forEach((el) => el.addEventListener('input', later));
+  root.querySelectorAll('.tb-kp, .tb-kb').forEach((el) => el.addEventListener('input', inspect));
+  sel.addEventListener('change', () => load(T.PRESETS[+sel.value]));
+  q('.tb-csv1').addEventListener('click', () => { if (!bp) return; const rows: (string | number)[][] = [['path_x', ...bp.bands.map((_, i) => `band${i + 1}`)]]; bp.x.forEach((x, i) => rows.push([+x.toPrecision(8), ...bp!.bands.map((b) => +b[i].toPrecision(10))])); save(new Blob([csv(rows)], { type: 'text/csv' }), 'tight-binding-bands.csv', 'text/csv'); });
+  q('.tb-csv2').addEventListener('click', () => { if (!dos || !M) return; const rows: (string | number)[][] = [['energy', 'total_dos', ...(dos.proj.length ? M.names.map((n) => 'dos_' + n) : [])]]; dos.E.forEach((e, i) => rows.push([+e.toPrecision(8), +dos!.total[i].toPrecision(8), ...dos!.proj.map((p) => +p[i].toPrecision(8))])); save(new Blob([csv(rows)], { type: 'text/csv' }), 'tight-binding-dos.csv', 'text/csv'); });
+  document.addEventListener('fibub:theme', () => { for (const [k, c] of [['c1', '.tb-c1'], ['c2', '.tb-c2'], ['lat', '.tb-latfig'], ['c3', '.tb-c3'], ['c4', '.tb-c4'], ['c5', '.tb-c5']] as const) if (figs[k]) paint(q<HTMLCanvasElement>(c), figs[k]!); });
+  wireDownloads(q('.dl'), () => ({ title: 'Tight-binding model', subtitle: q('.tb-big').textContent ?? '', file: 'tight-binding', sections: report }));
+  load(T.PRESETS[0]);
+</script>

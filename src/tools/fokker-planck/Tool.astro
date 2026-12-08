@@ -1,0 +1,246 @@
+---
+// #T2012 Fokker-Planck: 1D Fokker-Planck equation solver (conservative, exponentially fitted finite volumes).
+// Runs in the browser; nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax fpc tool-ui">
+  <div class="ax-card">
+    <label>Example <select class="fp-ex" aria-label="Example"></select></label>
+    <p class="fp-plain" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>The equation</h2>
+    <div class="ax-seg" role="group" aria-label="How to describe the forces">
+      <button type="button" class="fp-mode" data-m="potential" aria-pressed="true">Potential U(x)</button>
+      <button type="button" class="fp-mode" data-m="direct" aria-pressed="false">Drift A(x) and diffusion D(x)</button>
+    </div>
+    <div class="ax-grid fp-pot" style="margin-top:10px">
+      <label>Potential U(x) <input class="fp-U" spellcheck="false" autocomplete="off" autocapitalize="off" /></label>
+      <label>Temperature kT <input class="fp-kT" inputmode="decimal" /></label>
+      <label>Friction γ <input class="fp-g" inputmode="decimal" /></label>
+    </div>
+    <div class="ax-grid fp-dir" style="margin-top:10px" hidden>
+      <label>Drift A(x) <input class="fp-A" spellcheck="false" autocomplete="off" autocapitalize="off" /></label>
+      <label>Diffusion D(x) <input class="fp-D" spellcheck="false" autocomplete="off" autocapitalize="off" /></label>
+    </div>
+    <label style="margin-top:10px">Your own numbers (name = value, separated by commas) <input class="fp-par" spellcheck="false" autocomplete="off" placeholder="for example k = 1.5, m = 1" /></label>
+    <p class="ax-help fp-eq"></p>
+    <h3>Box, walls and start</h3>
+    <div class="ax-grid">
+      <label>Left end <input class="fp-xl" inputmode="decimal" /></label>
+      <label>Right end <input class="fp-xr" inputmode="decimal" /></label>
+      <label>Left wall <select class="fp-lw"><option value="reflecting">Reflecting (bounces)</option><option value="absorbing">Absorbing (a sink)</option></select></label>
+      <label>Right wall <select class="fp-rw"><option value="reflecting">Reflecting (bounces)</option><option value="absorbing">Absorbing (a sink)</option></select></label>
+      <label>Start at x₀ <input class="fp-x0" inputmode="decimal" /></label>
+      <label>Start spread (0 = sharp) <input class="fp-s0" inputmode="decimal" /></label>
+      <label>Run until t = <input class="fp-T" inputmode="decimal" /></label>
+      <label>Grid cells <select class="fp-n"><option>200</option><option>400</option><option selected>800</option><option>1600</option></select></label>
+      <label>Time steps <select class="fp-st"><option>200</option><option selected>600</option><option>2000</option><option>6000</option></select></label>
+    </div>
+    <p class="ax-err fp-err" hidden></p>
+  </div>
+
+  <div class="ax-card fp-out">
+    <h2>Result</h2>
+    <p class="ax-big fp-big" aria-live="polite"></p>
+    <label class="fp-ts">Time t = <b class="fp-tv"></b> <input type="range" class="fp-t" min="0" max="120" step="1" value="120" aria-label="Time to look at" /></label>
+    <canvas class="ax-fig fp-c1"></canvas>
+    <canvas class="ax-fig fp-c2"></canvas>
+    <canvas class="ax-fig fp-c3"></canvas>
+    <dl class="ax-facts fp-facts"></dl>
+    <div class="fp-kr" hidden>
+      <h3>Escape over a barrier (Kramers)</h3>
+      <div class="ax-scroll"><table class="fp-ktab"></table></div>
+      <p class="ax-help fp-knote"></p>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small fp-csv">Download density at this time (CSV)</button><button type="button" class="btn secondary small fp-csv2">Download means and survival over time (CSV)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .fpc h3 { margin: 16px 0 8px; font-size: 15px; }
+  .fpc .fp-plain { margin: 10px 0 0; font-size: 15px; }
+  .fpc .fp-eq { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; }
+  .fpc .fp-ts { display: grid; gap: 4px; margin: 6px 0 4px; }
+  .fpc .fp-ts input { width: 100%; accent-color: var(--accent); }
+  .fpc .fp-U, .fpc .fp-A, .fpc .fp-D, .fpc .fp-par { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .fpc [hidden] { display: none !important; }
+  .fpc .fp-ktab td, .fpc .fp-ktab th { white-space: nowrap; }
+</style>
+
+<script>
+  import * as F from '../../lib/sci/fokker-planck';
+  import { chartFigure, type Series } from '../../lib/sci/plot';
+  import { readFormula, num } from '../../lib/sci/fractional-derivatives-ui';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.fpc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+  const sel = q<HTMLSelectElement>('.fp-ex');
+  sel.innerHTML = F.PRESETS.map((p, i) => `<option value="${i}">${p.name}</option>`).join('');
+  let mode: 'potential' | 'direct' = 'potential', preset: F.Preset | null = F.PRESETS[0], run: F.Run | null = null, figs: Figure[] = [], report: Section[] = [];
+  let setup: F.Setup | null = null, stat: Float64Array | null = null, kr: F.Kramers | null = null, simRate: number | null = null;
+  let timer = 0;
+
+  function loadPreset(p: F.Preset) {
+    preset = p; mode = p.mode;
+    q('.fp-plain').textContent = p.plain;
+    inp('.fp-U').value = p.U ?? ''; inp('.fp-kT').value = String(p.kT ?? 1); inp('.fp-g').value = String(p.gamma ?? 1);
+    inp('.fp-A').value = p.A ?? ''; inp('.fp-D').value = p.D ?? ''; inp('.fp-par').value = p.params ?? '';
+    inp('.fp-xl').value = String(p.xl); inp('.fp-xr').value = String(p.xr); q<HTMLSelectElement>('.fp-lw').value = p.left; q<HTMLSelectElement>('.fp-rw').value = p.right;
+    inp('.fp-x0').value = String(p.x0); inp('.fp-s0').value = String(p.s0); inp('.fp-T').value = String(p.T);
+    q<HTMLSelectElement>('.fp-n').value = String(p.n ?? 800);
+    syncMode(); calc();
+  }
+  function syncMode() {
+    root.querySelectorAll<HTMLElement>('.fp-mode').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === mode)));
+    q('.fp-pot').hidden = mode !== 'potential'; q('.fp-dir').hidden = mode !== 'direct';
+  }
+  const fail = (m: string) => { const e = q('.fp-err'); e.textContent = m; e.hidden = !m; };
+  function parseParams(t: string): Record<string, number> {
+    const out: Record<string, number> = {};
+    for (const part of t.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean)) {
+      const m = /^([A-Za-z_][A-Za-z_0-9]*)\s*=\s*(.+)$/.exec(part);
+      if (!m) throw new Error(`Write numbers as name = value, for example k = 1.5 (got "${part}").`);
+      const v = num(m[2]); if (!Number.isFinite(v)) throw new Error(`The value of ${m[1]} must be a number.`);
+      if (['x', 'pi', 'e'].includes(m[1])) throw new Error(`"${m[1]}" is already taken; pick another name.`);
+      out[m[1]] = v;
+    }
+    return out;
+  }
+
+  function calc() {
+    run = null;
+    try {
+      const pars = parseParams(inp('.fp-par').value), names = ['x', ...Object.keys(pars)], pv = Object.values(pars);
+      const xl = num(inp('.fp-xl').value), xr = num(inp('.fp-xr').value), x0 = num(inp('.fp-x0').value), s0 = num(inp('.fp-s0').value), T = num(inp('.fp-T').value);
+      if (![xl, xr].every(Number.isFinite) || !(xr > xl)) throw new Error('Type two numbers for the box, with the right end larger than the left end.');
+      if (!Number.isFinite(x0) || x0 < xl || x0 > xr) throw new Error('The start x₀ must lie inside the box.');
+      if (!Number.isFinite(s0) || s0 < 0) throw new Error('The start spread must be 0 or a positive number.');
+      if (!(T > 0) || T > 1e9) throw new Error('"Run until" must be a positive number.');
+      const n = +q<HTMLSelectElement>('.fp-n').value, steps = +q<HTMLSelectElement>('.fp-st').value;
+      let A: (x: number) => number, D: (x: number) => number, pot: F.Potential | null = null;
+      if (mode === 'potential') {
+        const fu = readFormula(inp('.fp-U').value, names); if (!fu.ok) throw new Error('Potential: ' + fu.msg);
+        const kT = num(inp('.fp-kT').value), gam = num(inp('.fp-g').value);
+        if (!(kT > 0) || !(gam > 0)) throw new Error('Temperature kT and friction γ must both be positive numbers.');
+        pot = { U: (x) => fu.f([x, ...pv]), kT, gamma: gam };
+        ({ A, D } = F.fromPotential(pot, xr - xl));
+        q('.fp-eq').textContent = `∂p/∂t = ∂/∂x [ (U′/γ) p + (kT/γ) ∂p/∂x ],  so A = −U′/γ and D = kT/γ = ${sig(kT / gam, 4)}`;
+      } else {
+        const fa = readFormula(inp('.fp-A').value, names), fd = readFormula(inp('.fp-D').value, names);
+        if (!fa.ok) throw new Error('Drift: ' + fa.msg); if (!fd.ok) throw new Error('Diffusion: ' + fd.msg);
+        A = (x) => fa.f([x, ...pv]); D = (x) => fd.f([x, ...pv]);
+        q('.fp-eq').textContent = '∂p/∂t = −∂/∂x [ A(x) p ] + ∂²/∂x² [ D(x) p ]   (Itô: D = b²/2 for dX = A dt + b dW)';
+      }
+      if (n * steps > 2e7) throw new Error('That is too many cells times steps; lower one of them.');
+      const left = q<HTMLSelectElement>('.fp-lw').value as F.Bc, right = q<HTMLSelectElement>('.fp-rw').value as F.Bc;
+      setup = { A, D, xl, xr, n, left, right };
+      const g = F.makeGrid(setup), p0 = F.gaussianStart(g, xl, x0, s0);
+      run = F.evolve(setup, p0, T, steps, 120);
+      stat = left === 'reflecting' && right === 'reflecting' ? F.stationary(setup, g) : null;
+      // Kramers panel (potential mode, reflecting left wall, a barrier between the start well and the target)
+      kr = null; simRate = null;
+      if (pot && left === 'reflecting') {
+        const cp = F.criticalPoints(pot.U, xl, xr), xa = cp.minima.sort((a, b) => Math.abs(a - x0) - Math.abs(b - x0))[0];
+        const xb = xa !== undefined ? cp.maxima.filter((m) => m > xa).sort((a, b) => a - b)[0] : undefined;
+        if (xa !== undefined && xb !== undefined) {
+          const beyond = cp.minima.filter((m) => m > xb).sort((a, b) => a - b)[0];
+          const xc = right === 'absorbing' ? xr : beyond;
+          if (xc !== undefined && xc > xb) {
+            kr = F.kramers(pot, xl, xa, xb, xc, xr - xl);
+            if (right === 'absorbing') simRate = F.decayRate(run.t, run.mass, 0.3, 0.03);
+          }
+        }
+      }
+      fail(''); q('.fp-out').hidden = false;
+    } catch (e) { fail((e as Error).message); q('.fp-out').hidden = true; return; }
+    show();
+  }
+
+  function show() {
+    if (!run || !setup) return;
+    const r = run, g = r.grid, k = Math.round((+inp('.fp-t').value / 120) * (r.t.length - 1)), t = r.t[k], p = r.snaps[k];
+    q('.fp-tv').textContent = sig(t, 4);
+    const last = r.t.length - 1, absorbing = setup.left === 'absorbing' || setup.right === 'absorbing';
+    const big = absorbing ? `At t = ${sig(r.t[last], 4)}, ${sig(r.mass[last] * 100, 4)} % of the probability is still inside the box.` : `At t = ${sig(r.t[last], 4)}: mean ${sig(r.mean[last], 4)}, standard deviation ${sig(r.sd[last], 4)}.`;
+    q('.fp-big').textContent = big;
+    const xs = Array.from(g.x), ser: Series[] = [{ name: `p(x, t = ${sig(t, 3)})`, x: xs, y: Array.from(p), mode: 'line', width: 2 }];
+    if (stat) ser.push({ name: 'Stationary state', x: xs, y: Array.from(stat), mode: 'line', dash: [5, 4], width: 1.5 });
+    ser.push({ name: 'Start', x: xs, y: Array.from(r.snaps[0]), mode: 'line', dash: [2, 3], width: 1.2 });
+    const c1 = chartFigure({ w: 400, h: 260, xLabel: 'x', yLabel: 'density p', legend: 'below', series: ser }, 'Probability density at the chosen time, with the stationary state and the start');
+    const fx = Array.from({ length: 241 }, (_, i) => setup!.xl + ((setup!.xr - setup!.xl) * i) / 240);
+    let c2: Figure;
+    if (mode === 'potential') {
+      const fu = readFormula(inp('.fp-U').value, ['x', ...Object.keys(parseParams(inp('.fp-par').value))]);
+      const pv = Object.values(parseParams(inp('.fp-par').value));
+      const Uy = fx.map((x) => (fu.ok ? fu.f([x, ...pv]) : NaN));
+      c2 = chartFigure({ w: 400, h: 200, xLabel: 'x', yLabel: 'potential U', legend: 'none', series: [{ name: 'U(x)', x: fx, y: Uy, mode: 'line', width: 2 }], marks: kr ? [{ kind: 'vline', at: kr.xa, dash: [3, 3] }, { kind: 'vline', at: kr.xb, dash: [3, 3] }] : [] }, 'The potential, with its well and barrier top marked when found');
+    } else {
+      c2 = chartFigure({ w: 400, h: 200, xLabel: 'x', yLabel: 'drift A and diffusion D', legend: 'below', series: [{ name: 'Drift A(x)', x: fx, y: fx.map(setup.A), mode: 'line', width: 2 }, { name: 'Diffusion D(x)', x: fx, y: fx.map(setup.D), mode: 'line', width: 2 }] }, 'Drift and diffusion against x');
+    }
+    let c3: Figure;
+    if (absorbing) {
+      const pos = r.t.map((_, i) => i).filter((i) => r.mass[i] > 1e-12);
+      c3 = chartFigure({ w: 400, h: 220, xLabel: 'time t', yLabel: 'probability left in the box', yLog: true, legend: 'none', series: [{ name: 'Survival', x: pos.map((i) => r.t[i]), y: pos.map((i) => r.mass[i]), mode: 'line', width: 2 }] }, 'Survival probability against time on a log axis');
+    } else {
+      c3 = chartFigure({ w: 400, h: 220, xLabel: 'time t', yLabel: 'mean ± one sd', legend: 'below', series: [{ name: 'Mean', x: r.t, y: r.mean, mode: 'line', width: 2 }, { name: 'Mean + sd', x: r.t, y: r.mean.map((m, i) => m + r.sd[i]), mode: 'line', dash: [4, 3], width: 1.2 }, { name: 'Mean − sd', x: r.t, y: r.mean.map((m, i) => m - r.sd[i]), mode: 'line', dash: [4, 3], width: 1.2 }] }, 'Mean and spread of the position against time');
+    }
+    paint(q<HTMLCanvasElement>('.fp-c1'), c1); paint(q<HTMLCanvasElement>('.fp-c2'), c2); paint(q<HTMLCanvasElement>('.fp-c3'), c3);
+    figs = [c1, c2, c3];
+    // facts
+    const facts: [string, string, string][] = [];
+    const mm = F.moments(g, p);
+    facts.push(['Mean position', sig(mm.mean, 5), 'average x of the probability still in the box']);
+    facts.push(['Standard deviation', sig(mm.sd, 5), 'width of the cloud']);
+    facts.push(['Probability left', sig(mm.mass, 6), absorbing ? 'what has not yet reached an absorbing wall' : 'stays 1 with reflecting walls: the scheme conserves probability']);
+    if (stat) { let l1 = 0; for (let i = 0; i < p.length; i++) l1 += Math.abs(p[i] - stat[i]) * g.h; facts.push(['Distance to stationary state', sig(l1 / 2, 3), 'half the L1 distance: 0 means the same, 1 means no overlap']); const ms = F.moments(g, stat); facts.push(['Stationary mean and sd', `${sig(ms.mean, 5)} and ${sig(ms.sd, 5)}`, 'the long-time answer on this grid']); }
+    if (absorbing) {
+      facts.push(['Escaped through the left wall', sig(r.lostLeft[k], 5), 'probability absorbed so far']); facts.push(['Escaped through the right wall', sig(r.lostRight[k], 5), 'probability absorbed so far']);
+      try { const T = F.mfptGrid(setup); const x0 = +inp('.fp-x0').value, i = Math.min(T.length - 1, Math.max(0, Math.floor((x0 - setup.xl) / g.h))); facts.push(['Mean first-passage time from x₀', sig(T[i], 5), 'average time to reach an absorbing wall, from the backward equation']); } catch { /* none */ }
+    }
+    if (preset && preset.exact === 'ou' && sameAsPreset()) {
+      const kk = 1, kT = +inp('.fp-kT').value, gm = +inp('.fp-g').value, tau = gm / kk, s0 = +inp('.fp-s0').value, x0 = +inp('.fp-x0').value;
+      facts.push(['Exact mean (spring)', sig(x0 * Math.exp(-t / tau), 5), 'x₀ e^(−t k/γ), k = 1']); facts.push(['Exact sd (spring)', sig(Math.sqrt((kT / kk) * (1 - Math.exp(-2 * t / tau)) + s0 * s0 * Math.exp(-2 * t / tau)), 5), 'sqrt of kT/k (1 − e^(−2t k/γ)) plus the start spread']);
+    }
+    if (preset && preset.exact === 'box' && sameAsPreset()) { const x0 = +inp('.fp-x0').value; let S = 0; for (let m = 1; m < 400; m += 2) S += (4 / (m * Math.PI)) * Math.sin(m * Math.PI * x0) * Math.exp(-m * m * Math.PI ** 2 * t); facts.push(['Exact survival (sine series)', sig(S, 5), 'for a sharp start at x₀ between walls at 0 and 1 with D = 1']); }
+    q('.fp-facts').replaceChildren(...facts.map(([a, b, c]) => fact(a, b, c)));
+    // Kramers
+    const krBox = q('.fp-kr'); krBox.hidden = !kr;
+    if (kr) {
+      const rows: string[][] = [['Well bottom, barrier top, target', `${sig(kr.xa, 4)}, ${sig(kr.xb, 4)}, ${sig(kr.xc, 4)}`], ['Barrier height ΔU', `${sig(kr.barrier, 4)} (= ${sig(kr.barrier / +inp('.fp-kT').value, 3)} kT)`], ['Kramers rate (formula)', sig(kr.rate, 4)], ['Exact rate 1 / (mean first-passage time)', sig(kr.exactRate, 4)], ['Mean first-passage time to the target', sig(kr.mfpt, 4)]];
+      if (simRate !== null) rows.push(['Rate from the simulated survival decay', sig(simRate, 4)]);
+      const tab = q<HTMLTableElement>('.fp-ktab'); tab.innerHTML = '<tbody></tbody>'; rows.forEach((rw) => { const tr = tab.tBodies[0].insertRow(); rw.forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j) td.className = 'r'; }); });
+      q('.fp-knote').textContent = 'Kramers (1940) overdamped rate r = √(U″(well) |U″(top)|) / (2πγ) · e^(−ΔU/kT), good when ΔU is several kT. The exact rate comes from the mean first-passage time integral, which holds at any barrier height. The formula is always a little high when the barrier is low.';
+    }
+    report = [{ title: big, text: [mode === 'potential' ? `Overdamped particle in U(x) = ${inp('.fp-U').value}, kT = ${inp('.fp-kT').value}, γ = ${inp('.fp-g').value}.` : `A(x) = ${inp('.fp-A').value}, D(x) = ${inp('.fp-D').value}.`, `Box ${inp('.fp-xl').value} to ${inp('.fp-xr').value}, walls: ${setup.left} and ${setup.right}; start at ${inp('.fp-x0').value}; ${setup.n} cells.`], facts: facts.map(([a, b]) => [a, b] as [string, string]), figure: c1 }, { title: 'Potential or forces', figure: c2 }, { title: 'Over time', figure: c3 }];
+  }
+  const sameAsPreset = () => !!preset && !dirty;
+  let dirty = false;
+
+  const later = () => { dirty = true; clearTimeout(timer); timer = window.setTimeout(calc, 200); };
+  root.querySelectorAll('input:not(.fp-t), select:not(.fp-ex)').forEach((el) => el.addEventListener('input', later));
+  q('.fp-t').addEventListener('input', show);
+  sel.addEventListener('change', () => { dirty = false; loadPreset(F.PRESETS[+sel.value]); });
+  root.querySelectorAll<HTMLElement>('.fp-mode').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.m as typeof mode; dirty = true; syncMode(); calc(); }));
+  q('.fp-csv').addEventListener('click', () => {
+    if (!run) return; const k = Math.round((+inp('.fp-t').value / 120) * (run.t.length - 1));
+    const rows: (string | number)[][] = [['x', 'density', ...(stat ? ['stationary'] : [])]];
+    Array.from(run.grid.x).forEach((x, i) => rows.push([+x.toPrecision(8), +run!.snaps[k][i].toPrecision(8), ...(stat ? [+stat[i].toPrecision(8)] : [])]));
+    save(new Blob([csv(rows)], { type: 'text/csv' }), 'fokker-planck-density.csv', 'text/csv');
+  });
+  q('.fp-csv2').addEventListener('click', () => {
+    if (!run) return; const rows: (string | number)[][] = [['t', 'probability_left', 'mean', 'sd', 'lost_left', 'lost_right']];
+    run.t.forEach((t, i) => rows.push([+t.toPrecision(8), +run!.mass[i].toPrecision(8), +run!.mean[i].toPrecision(8), +run!.sd[i].toPrecision(8), +run!.lostLeft[i].toPrecision(8), +run!.lostRight[i].toPrecision(8)]));
+    save(new Blob([csv(rows)], { type: 'text/csv' }), 'fokker-planck-time.csv', 'text/csv');
+  });
+  document.addEventListener('fibub:theme', () => { if (figs.length) { paint(q<HTMLCanvasElement>('.fp-c1'), figs[0]); paint(q<HTMLCanvasElement>('.fp-c2'), figs[1]); paint(q<HTMLCanvasElement>('.fp-c3'), figs[2]); } });
+  wireDownloads(q('.dl'), () => ({ title: 'Fokker-Planck solution', subtitle: q('.fp-big').textContent ?? '', file: 'fokker-planck', sections: report }));
+  loadPreset(F.PRESETS[0]);
+</script>

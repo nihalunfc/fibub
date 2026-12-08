@@ -93,3 +93,8 @@ coefficients (nine numbers per element, Z = 1 to 98) of the International Tables
 Table 6.1.1.4 (Maslen, Fox and O'Keefe, 1992), copied unchanged into src/lib/sci/xrd-pattern-match-ff.ts. The
 multiple alignment tool uses the BLOSUM62 substitution matrix (Henikoff and Henikoff, 1992) in
 src/lib/sci/multiple-alignment.ts.
+
+The stellar evolution tool uses the single-star formulae and coefficient tables of Hurley, Pols and Tout (2000,
+MNRAS 315, 543), translated from the SSE routines as distributed in COSMIC-PopSynth 4.3.6 (MIT licence, Copyright
+(c) 2026 COSMIC-PopSynth) into src/lib/sci/stellar-evolution-sse.ts; only the syntax was translated. Not affiliated
+with the SSE or COSMIC authors.
