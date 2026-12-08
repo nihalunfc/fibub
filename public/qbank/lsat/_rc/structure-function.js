@@ -3381,3 +3381,75 @@ return {
   ],
 };
 })();
+
+// ---- sf-semaphore-towers ----
+export const sf_semaphore_towers = (() => {
+// LSAT RC passage (history of communication, structure and function): the optical telegraph. Original, written for fibub.
+const it = rc('p3809');
+return {
+  group: 'p3809',
+  passage: { title: 'Passage: the telegraph that needed daylight', passage: `<p>In the 1790s the French government built a chain of towers across the country, each topped with a tall post and a set of movable arms. An operator in one tower moved the arms into a pattern, and the operator in the next tower, who watched through a telescope some ten or fifteen kilometres away, copied the pattern and passed it on. A message could cross the country in a few minutes, at a time when a rider needed days. The towers were called semaphores, from words meaning to carry a signal, and within a few decades similar lines had been built in Sweden, Britain, Russia and elsewhere.</p>
+<p>It is tempting to treat the system as a clumsy ancestor of the electric telegraph, and in a sense it was. But that view hides how much ingenuity went into making the lines work. Each position of the arms stood for a letter, a number or a code word, and a code book assigned whole phrases to a single signal, so that a short sequence of movements could carry a long command. Operators were trained to copy a signal exactly and never to guess at one they could not read, since an error in one tower would be repeated by every tower after it. Inspectors checked the lines for speed and accuracy, and the best crews were rewarded.</p>
+<p>The limits were as plain as the strengths. A semaphore could not work at night, in fog, in heavy rain or in a snowstorm, and in some seasons the line was idle for days. Messages were also public in the sense that anyone with a telescope could see the arms, which made the code a necessity for secrets. In the 1830s two bankers managed to learn the news from the stock exchange by bribing an operator to add a hidden sign to an ordinary message, a trick that cost the system its reputation for being above suspicion.</p>
+<p>When the electric telegraph arrived, it needed only a wire, worked in any weather and could be sent in secret, and the towers fell out of use within a few years. Yet the older system had shown what a nation could do with a network of relays and a shared code. The wires that replaced it ran, in many places, along the same routes.</p>` },
+  items: [
+    it('lsat-rcs-34029', 2, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to describe how a system of signal towers worked, what its strengths and limits were, and why it was replaced', 'to argue that the electric telegraph was never an improvement', 'to prove that semaphores were invented in Britain', 'to explain how a telescope is made', 'to compare the cost of towers in several countries'],
+      '<p>Paragraph 1 describes the towers; 2 their ingenuity; 3 their limits; 4 their replacement. {A}. The passage says the electric telegraph replaced the towers because it needed only a wire and worked in any weather ({B}).</p>'),
+    it('lsat-rcs-34030', 2, 'function', 'The first paragraph serves primarily to',
+      ['describe how the towers passed a message and how fast they did so', 'argue that riders were better than semaphores', 'explain why the towers fell out of use', 'describe the bribery of an operator', 'introduce the code book'],
+      '<p>The paragraph describes the arms, the telescope and the speed. {A}. The decline and the bribery come in the third and fourth paragraphs ({C}, {D}).</p>'),
+    it('lsat-rcs-34031', 3, 'function', 'The author mentions that an error in one tower would be repeated by every tower after it primarily in order to',
+      ['explain why operators were trained never to guess at a signal they could not read', 'argue that the system was too unreliable to use', 'show that operators were careless', 'prove that the system worked at night', 'describe how the code book was written'],
+      '<p>The sentence gives the reason for the training rule just before it: operators must never guess “since an error in one tower would be repeated by every tower after it”. {A}.</p>'),
+    it('lsat-rcs-34032', 3, 'function', 'The author mentions the two bankers in the third paragraph primarily in order to',
+      ['give an example of how a public system could be abused, to its loss of reputation', 'show that the telegraph could be sent in secret', 'argue that operators were all honest', 'describe the speed of the line', 'explain why the towers were built'],
+      '<p>The bankers’ trick is a case of the point just made, that the arms could be seen by anyone, and it “cost the system its reputation for being above suspicion”. {A}.</p>'),
+    it('lsat-rcs-34033', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A system is described, a common view of it is qualified, its limits are given with an example, and its replacement is noted together with what it left behind.', 'A theory is stated and tested against three countries.', 'A history of France is given in order of date.', 'Two systems are compared and one is preferred.', 'A series of questions is posed and answered one by one.'],
+      '<p>Paragraph 1 describes the system; 2 qualifies the view of it as a clumsy ancestor; 3 gives the limits and the example of the bankers; 4 notes the replacement and the legacy. {A}.</p>'),
+    it('lsat-rcs-34034', 4, 'function', 'The author’s statement that the electric wires “ran, in many places, along the same routes” serves primarily to',
+      ['suggest a continuity between the older system and its replacement', 'argue that the towers should have been kept', 'explain why the towers could not work at night', 'show that wires were cheaper than towers', 'introduce a new objection to the telegraph'],
+      '<p>The last paragraph says the older system had shown what a nation could do with a network of relays, and the closing sentence adds that the wires followed the same routes. {A}. The author does not argue that the towers should have been kept ({B}).</p>'),
+    it('lsat-rcs-34035', 5, 'function', 'The second paragraph’s opening claim that “it is tempting to treat the system as a clumsy ancestor” is used by the author primarily to',
+      ['introduce a view that the paragraph then qualifies by describing the ingenuity of the system', 'show that the author agrees that the towers were clumsy', 'begin a comparison of two telegraphs', 'explain why the towers were built in France', 'announce that the passage will end with a prediction'],
+      '<p>The paragraph grants that “in a sense it was” an ancestor, then adds “but that view hides how much ingenuity went into making the lines work”, and goes on to give the code book and the training. {A}. The author does not simply agree that the towers were clumsy ({B}).</p>')
+  ],
+};
+})();
+
+// ---- sf-carillon-bells ----
+export const sf_carillon_bells = (() => {
+// LSAT RC passage (music and craft, structure and function): how a carillon works and why it came to be tuned. Original, written for fibub.
+const it = rc('p3810');
+return {
+  group: 'p3810',
+  passage: { title: 'Passage: the keyboard in the tower', passage: `<p>A carillon is a set of at least twenty-three bells hung in a tower and played from a keyboard. The player sits at a console of wooden batons, which are struck with the sides of the closed fists, and a row of pedals that sound the largest bells with the feet. Each baton is joined by wire to a clapper inside a bell, so that the player can strike a single bell hard or soft and so shape a tune. The instrument grew up in the towns of the Low Countries in the sixteenth and seventeenth centuries, where bell-ringers had long chimed the hours on a few bells and now wanted something that could play a tune.</p>
+<p>The early carillons sounded poorly. A single bell does not give a pure note but a mixture of tones, some of which are not in harmony with each other, and when several bells were rung together, the clash was often unpleasant. For a church bell that rang alone it hardly mattered, but for a carillon it was a defect that no skill at the keyboard could remove. The remedy was found in the seventeenth century by two brothers who were bell-founders. They learned to shape the inside of a bell by turning away metal, so that its main tones were in tune with one another, and then to tune a whole set so that the notes of one bell agreed with those of the next.</p>
+<p>The result was an instrument that could play chords and music of some richness, but one with a particular character. A bell’s tone dies away slowly, and notes played in quick succession overlap, so the music that suits it is slow or built from simple melodies. A player cannot make a note louder after striking it, as a singer or violinist can, and so the expression lies in how hard a note is struck at the beginning. Skilled players have learned to turn these limits to advantage, and a tune that is simple on paper can acquire a depth that no other instrument gives it.</p>
+<p>Because a carillon is heard outdoors, over rooftops, its audience is not seated in front of it. People pass on a street, hear a few bars and go on. In that sense the player addresses a town and not a hall, and the best of them choose their music with the passing listener in mind.</p>` },
+  items: [
+    it('lsat-rcs-34036', 2, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to explain how a carillon is played, how its bells came to be tuned, and what kind of music suits it', 'to argue that the carillon is better than the organ', 'to describe the history of the Low Countries', 'to prove that a bell cannot sound in tune', 'to instruct the reader in how to cast a bell'],
+      '<p>Paragraph 1 describes the instrument; 2 explains the tuning; 3 describes its character; 4 the way it is heard. {A}. The passage does not compare it with the organ ({B}).</p>'),
+    it('lsat-rcs-34037', 2, 'function', 'The first paragraph serves primarily to',
+      ['describe the parts of a carillon and where the instrument began', 'argue that bell-ringers were poor musicians', 'explain how the tuning problem was solved', 'describe the audience of the player', 'compare a carillon with a church bell'],
+      '<p>The paragraph describes the bells, batons, pedals and wires, and says where the instrument grew up. {A}. The tuning is the subject of the second paragraph ({C}).</p>'),
+    it('lsat-rcs-34038', 3, 'function', 'The author mentions the church bell that rang alone in the second paragraph primarily in order to',
+      ['show that the clash of tones mattered little for a single bell but a great deal for a carillon', 'argue that church bells are better than carillons', 'explain how clappers are joined to batons', 'prove that bells cannot be tuned', 'describe the work of the two brothers'],
+      '<p>The sentence says that “for a church bell that rang alone it hardly mattered, but for a carillon it was a defect”. {A}.</p>'),
+    it('lsat-rcs-34039', 3, 'function', 'The author mentions that a player cannot make a note louder after striking it primarily in order to',
+      ['explain why expression must lie in how hard each note is struck at the start', 'argue that carillons are inferior to violins', 'show that a carillon cannot play chords', 'describe how pedals are used', 'prove that bells die away quickly'],
+      '<p>The sentence goes on, “and so the expression lies in how hard a note is struck at the beginning”. {A}. The author says the limit can be turned to advantage, so {B} misses the tone of the paragraph.</p>'),
+    it('lsat-rcs-34040', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['An instrument is described, a defect in its early form is explained together with the remedy, the character of the resulting music is discussed, and a note on its audience is added.', 'A theory of sound is stated and tested on several bells.', 'Two instruments are compared and one is chosen.', 'A history is given in order of date, with no discussion.', 'A problem is posed and shown to have no remedy.'],
+      '<p>Paragraph 1 describes the carillon; 2 gives the defect and the remedy; 3 the character of the music; 4 the audience. {A}.</p>'),
+    it('lsat-rcs-34041', 4, 'function', 'The author’s statement that a simple tune can acquire “a depth that no other instrument gives it” serves primarily to',
+      ['show that the limits of the instrument can become sources of its particular strength', 'argue that carillons should play only simple tunes', 'suggest that bells are easy to play', 'explain why the Low Countries built towers', 'introduce a new objection to the tuning of bells'],
+      '<p>The sentence follows the account of the limits and says that “skilled players have learned to turn these limits to advantage”. {A}. The author does not say that carillons should play only simple tunes, only that the music that suits them is slow or built from simple melodies ({B}).</p>'),
+    it('lsat-rcs-34042', 5, 'function', 'The final paragraph, which says that the player addresses “a town and not a hall”, functions primarily to',
+      ['draw a consequence of the instrument’s outdoor setting for the player’s choice of music', 'return to the problem of tuning', 'describe the console of the carillon', 'give an example of a famous player', 'argue that concert halls should be closed'],
+      '<p>The paragraph begins with the fact that a carillon is heard outdoors and ends with the point that the best players “choose their music with the passing listener in mind”. {A}. The tuning problem belongs to the second paragraph ({B}).</p>')
+  ],
+};
+})();

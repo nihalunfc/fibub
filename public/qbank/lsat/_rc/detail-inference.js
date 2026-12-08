@@ -4138,3 +4138,75 @@ return {
   ],
 };
 })();
+
+// ---- di-paper-watermarks ----
+export const di_paper_watermarks = (() => {
+// LSAT RC passage (history of craft, detail and inference): how watermarks are made and what they tell historians. Original, written for fibub.
+const it = rc('p3807');
+return {
+  group: 'p3807',
+  passage: { title: 'Passage: the mark inside the sheet', passage: `<p>Hold an old sheet of handmade paper up to a window and a faint design may appear: a crown, a bunch of grapes, a pair of initials. It is not printed on the paper but formed within it. A papermaker lifted each sheet from a vat of pulp on a mould, a wooden frame covered with a screen of fine wires, and a small figure of bent wire was stitched to the screen. Where the figure lay, less pulp settled, so the finished sheet was thinner there, and light passes through the thin place more readily than through the rest. The first marks of this kind appeared in Italy in the late thirteenth century, and mills soon adopted them as a way of saying whose paper it was.</p>
+<p>For historians, the marks have proved far more useful than their makers intended. A mill used one mould for a limited time, since the wire wore out or broke, and the shape of the figure changed slightly as the wire bent. Two sheets from the same mould carry marks that match closely, and a sheet from a later period of the same mill shows a mark with small differences. By comparing marks, a scholar can often tell that a letter and an undated manuscript were written on paper from the same mould, and therefore at about the same time. A date known for one can be lent to the other.</p>
+<p>The method has limits. Paper was often stored for years before use, so a sheet could be written on long after it was made, and a mark gives the earliest date for the writing, not the exact one. Mills in different places copied one another’s designs, and a mark may be shared by several that cannot be told apart without further evidence. Paper also travelled: a ream made in one country could be written on in another. A date from a watermark is therefore a clue to be weighed along with the handwriting, the ink and the contents of the text.</p>
+<p>Modern banknotes still carry a watermark, though for a different reason. The design is no longer a signature but a safeguard, since a forger who prints on ordinary paper cannot easily reproduce a picture formed within the sheet. The idea is the one the old mills used, and what once said whose paper it was now says that the note is real.</p>` },
+  items: [
+    it('lsat-rcd-34029', 2, 'detail', 'According to the passage, the finished sheet of handmade paper is thinner where the wire figure lay because',
+      ['less pulp settled there', 'the wire was pressed through the sheet', 'the ink did not reach it', 'the mould was made of wood', 'the vat was warmer in that place'],
+      '<p>The first paragraph says: “Where the figure lay, less pulp settled, so the finished sheet was thinner there”. {A}.</p>'),
+    it('lsat-rcd-34030', 2, 'detail', 'According to the passage, the first watermarks were used by mills mainly as',
+      ['a way of saying whose paper it was', 'a guard against forgery', 'a means of dating the writing on a sheet', 'a decoration for banknotes', 'a signal that the paper was imported'],
+      '<p>The first paragraph says that mills adopted them “as a way of saying whose paper it was”. {A}. Protection against forgery is the later use on banknotes ({B}), and dating is the historians’ use ({C}).</p>'),
+    it('lsat-rcd-34031', 3, 'inference', 'The passage most strongly suggests that two sheets of paper whose watermarks match closely were most probably',
+      ['made on the same mould', 'written on in the same year', 'made in different countries', 'printed by the same press', 'made from different pulp'],
+      '<p>The second paragraph says that “two sheets from the same mould carry marks that match closely”. The third adds that a sheet may be written on long after it was made, so the writing need not be of the same year. {A}, not {B}.</p>'),
+    it('lsat-rcd-34032', 3, 'inference', 'The passage most strongly suggests that a mark whose wire has bent slightly compared with another mark of the same design',
+      ['comes from a later period of the same mill’s use of the mould', 'was made before the wire was bent', 'cannot have been made by the same mill', 'proves that the paper was forged', 'shows that the sheet is older'],
+      '<p>The second paragraph says that “the shape of the figure changed slightly as the wire bent”, and that a later sheet from the same mill shows small differences. {A}. A bent wire is a sign of use over time, not of forgery ({D}).</p>'),
+    it('lsat-rcd-34033', 4, 'inference', 'The passage most strongly suggests that a manuscript written on paper with a watermark known to date from 1450',
+      ['was probably written in 1450 or later', 'was certainly written in 1450', 'was written before 1450', 'must have been written in Italy', 'cannot be dated at all'],
+      '<p>The third paragraph says that a mark “gives the earliest date for the writing, not the exact one”. {A}. It does not say that the writing was done in the year of the paper, because paper was stored ({B}).</p>'),
+    it('lsat-rcd-34034', 4, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['A date taken from a watermark is more reliable when it agrees with other evidence, such as handwriting and ink.', 'Watermarks make every undated manuscript easy to date.', 'Mills in different places never copied one another.', 'Banknote watermarks were invented before those of the mills.', 'Paper never travelled from one country to another.'],
+      '<p>The third paragraph says the date is “a clue to be weighed along with the handwriting, the ink and the contents of the text”. {A}. The passage says mills copied designs ({C}) and that paper travelled ({E}).</p>'),
+    it('lsat-rcd-34035', 5, 'application', 'A scholar finds two undated letters on paper with matching marks. The first is known to have been written in 1523. Based on the passage, which one of the following is the most reasonable conclusion about the second?',
+      ['It was probably written at about the same time, but this should be checked against other evidence because paper could be stored before use.', 'It was certainly written on the same day as the first.', 'It was certainly written in another country.', 'It was written before the paper was made.', 'It tells the scholar nothing about the first letter.'],
+      '<p>The passage says matching marks suggest the same mould and “therefore at about the same time”, with the date lent from one to the other, but it also warns that paper was stored and that a mark gives only the earliest date. {A}. The others claim more than the passage supports or deny what it says.</p>')
+  ],
+};
+})();
+
+// ---- di-avalanche-forecasting ----
+export const di_avalanche_forecasting = (() => {
+// LSAT RC passage (earth science and risk, detail and inference): how avalanche forecasters judge a snowpack. Original, written for fibub.
+const it = rc('p3808');
+return {
+  group: 'p3808',
+  passage: { title: 'Passage: reading the snowpack', passage: `<p>A mountain snowpack is not a single mass but a stack of layers, each laid down by a different storm or a different spell of weather. Some layers are dense and well bonded; others are loose, with crystals shaped like cups or feathers that grow when cold, clear nights draw heat out of the snow. A layer of that kind is weak, and when later storms bury it under a slab of stronger snow, the slab rests on a base that can fail. If something disturbs it, the slab may break away and slide. Such weak layers can lie hidden for weeks, and a hillside that looks calm may be only waiting.</p>
+<p>Forecasters try to find these layers before anyone else does. They dig pits in the snow, measure the depth and temperature of each layer, and cut small columns to see how easily a block shears free when it is tapped or loaded. They also record the weather, since a sudden rise in temperature, heavy new snow or strong wind that moves snow onto lee slopes can all increase the load. The results are condensed into a rating on a five-point scale, from low to extreme, for each region and each height on the mountain.</p>
+<p>The rating is easily misread. It describes the likelihood and size of avalanches across a region, not the safety of a particular slope, and a slope marked “moderate” may still hold a dangerous slab on one aspect and none on the next. The great majority of people caught in avalanches have triggered the slide themselves, often on a slope that looked no different from its neighbours. A forecaster can say that conditions favour slides; no one can say that a given step will be safe.</p>
+<p>For this reason forecasters stress that a rating is the start of a decision and not the end of one. A traveller who reads the forecast, checks the weather, chooses a gentler route when the rating is high, and tests the snow on small, safe slopes before committing to a large one is using it as intended. Those who treat a low rating as a licence are making the opposite mistake: confidence given by a number that was never meant to carry it.</p>` },
+  items: [
+    it('lsat-rcd-34036', 2, 'detail', 'According to the passage, weak layers of the kind described in the first paragraph often form when',
+      ['cold, clear nights draw heat out of the snow', 'warm rain falls on a hillside', 'forecasters cut small columns', 'wind builds a slab on a lee slope', 'a traveller tests a slope'],
+      '<p>The first paragraph says the cup- or feather-shaped crystals “grow when cold, clear nights draw heat out of the snow”. {A}. Wind loading and column tests are mentioned in the second paragraph in other roles ({D}, {C}).</p>'),
+    it('lsat-rcd-34037', 2, 'detail', 'According to the passage, most people caught in avalanches',
+      ['have triggered the slide themselves', 'were warned by a rating of extreme', 'were caught on slopes marked low', 'were digging pits in the snow', 'were far from any slope'],
+      '<p>The third paragraph says that “the great majority of people caught in avalanches have triggered the slide themselves”. {A}.</p>'),
+    it('lsat-rcd-34038', 3, 'inference', 'The passage most strongly suggests that a hillside that looks calm after a storm',
+      ['may still hold a buried weak layer that has not yet failed', 'is certain to avalanche within a day', 'has no snow on it', 'must be rated extreme', 'cannot have a slab on it'],
+      '<p>The first paragraph says that weak layers “can lie hidden for weeks, and a hillside that looks calm may be only waiting”. {A}. It does not say that a slide is certain or that the rating must be high ({B}, {D}).</p>'),
+    it('lsat-rcd-34039', 3, 'inference', 'The passage most strongly suggests that a rating of moderate for a region means that',
+      ['avalanches are possible there, but some slopes may be far less dangerous than others', 'every slope in the region is safe', 'every slope in the region is dangerous', 'no weak layer exists in the region', 'the forecasters did not dig any pits'],
+      '<p>The third paragraph says that a rating describes the likelihood and size of avalanches across a region and that “a slope marked ‘moderate’ may still hold a dangerous slab on one aspect and none on the next”. {A}. It is not a guarantee of safety ({B}).</p>'),
+    it('lsat-rcd-34040', 4, 'inference', 'The passage most strongly suggests that a traveller who treats a low rating as a licence to go onto any slope',
+      ['is placing more confidence in the number than it can support', 'is following the advice of forecasters', 'is certain to be caught in a slide', 'has understood the scale correctly', 'cannot trigger an avalanche'],
+      '<p>The last paragraph calls this “confidence given by a number that was never meant to carry it”. {A}. The passage does not say that the traveller is certain to be caught ({C}).</p>'),
+    it('lsat-rcd-34041', 4, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['A forecast can say that conditions favour slides without being able to say that a particular step is safe.', 'A forecast can predict exactly which slope will slide.', 'The scale has ten points.', 'Wind never affects the load on a slope.', 'Forecasters avoid digging pits.'],
+      '<p>The third paragraph says: “A forecaster can say that conditions favour slides; no one can say that a given step will be safe.” {A}. The scale has five points ({C}), and wind is one of the things that can increase the load ({D}).</p>'),
+    it('lsat-rcd-34042', 5, 'application', 'Which one of the following travellers is using the forecast in the way the passage describes as intended?',
+      ['A traveller who sees a high rating, picks a gentler route, and tests the snow on a small safe slope before trying anything larger', 'A traveller who sees a low rating and ignores the weather', 'A traveller who chooses the steepest slope because the rating is moderate', 'A traveller who believes the rating describes one slope exactly', 'A traveller who never reads the forecast but trusts a calm look'],
+      '<p>The last paragraph describes someone who “reads the forecast, checks the weather, chooses a gentler route when the rating is high, and tests the snow on small, safe slopes before committing to a large one”. {A} does so. The others either treat the rating as a licence or as an exact guide, or ignore it.</p>')
+  ],
+};
+})();

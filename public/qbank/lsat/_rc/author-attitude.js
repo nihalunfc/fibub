@@ -3453,3 +3453,75 @@ return {
   ],
 };
 })();
+
+// ---- aa-quipu-writing ----
+export const aa_quipu_writing = (() => {
+// LSAT RC passage (history of writing, author attitude): whether knotted cords were a writing system. Original, written for fibub.
+const it = rc('p3805');
+return {
+  group: 'p3805',
+  passage: { title: 'Passage: the cord and the word', passage: `<p>The Inca state, which governed millions of people across the Andes without any alphabet or script that we can read, kept its records on knotted cords called quipus. A quipu hangs a set of cords from a thick one, and each cord carries knots of several kinds in several positions. Scholars have shown that the knots record numbers: the position of a knot on a cord gives its place in a decimal count, and the type of knot gives its digit. A clerk could therefore store a census, a tally of storehouse goods or a schedule of labour in a form that another clerk could read. Many hundreds of these cords survive.</p>
+<p>Some researchers go further and say that a quipu was also a form of writing: that colour, the twist of the strands and the way cords were joined carried words and not only numbers. The claim is tempting, because Spanish chroniclers describe keepers who could recite histories and laws with a cord in the hand. But the chroniclers do not tell us what the cord did and what the keeper’s memory did. A reciter who needs a cord to remember a story has not therefore stored the story in the cord, any more than a speaker who holds notes has stored the speech on a card. Until a cord is read, in whole or in part, by someone who has not been told its content in advance, the claim remains a hope.</p>
+<p>That is not a reason to dismiss it. The numerical quipus show that the cord could hold information of a rigorous kind, and a few cords contain features, such as unusual colour patterns in places where the numbers do not need them, that no one has yet explained. Work on a growing database of measured cords is now comparing those features across hundreds of examples, which is the kind of patient work that might one day settle the matter. A careful reader would neither announce that the quipu has been deciphered nor insist that it never could be.</p>
+<p>The question deserves to be kept open, and, more importantly, to be kept honest. A claim that a cord “says” something should come with a method that others can repeat on another cord, and with the evidence of failures as well as successes. If the quipu does turn out to be more than a counting device, the discovery will be worth more for having been made carefully.</p>` },
+  items: [
+    it('lsat-rca-34029', 2, 'detail', 'According to the passage, scholars have shown that the knots of a quipu record',
+      ['numbers, with the position of a knot giving its place in a decimal count', 'the full text of Inca laws', 'the names of all the chroniclers', 'the colours of the strands', 'words in the Spanish language'],
+      '<p>The first paragraph says that “the knots record numbers: the position of a knot on a cord gives its place in a decimal count”. {A}. The claim about words is the one that the second paragraph calls unproven ({B}).</p>'),
+    it('lsat-rca-34030', 2, 'attitude', 'The author’s attitude toward the claim that quipus were a form of writing is best described as',
+      ['open-minded but cautious, since the claim is unproven yet worth pursuing', 'complete acceptance, since the chroniclers describe it', 'scorn for those who make the claim', 'indifference to whether it is true', 'certainty that it has been disproved'],
+      '<p>The author calls the claim “tempting” and “a hope” until a cord is read independently, but adds that “that is not a reason to dismiss it”. {A}. The author does not say it has been disproved ({E}).</p>', 'Taking caution about a claim as rejection of it.'),
+    it('lsat-rca-34031', 3, 'function', 'The author mentions a speaker who holds notes in the second paragraph primarily in order to',
+      ['show that a reciter’s use of a cord does not prove that the cord stored the story', 'argue that speakers should never use notes', 'prove that the chroniclers were dishonest', 'explain how knots are tied', 'suggest that the Inca had no memory'],
+      '<p>The comparison is that a reciter who needs a cord “has not therefore stored the story in the cord, any more than a speaker who holds notes has stored the speech on a card”. {A}. It questions what the chroniclers’ report proves, but does not accuse them of dishonesty ({C}).</p>'),
+    it('lsat-rca-34032', 3, 'inference', 'The passage most strongly suggests that the author would be satisfied that a quipu carries words if',
+      ['someone who had not been told its content in advance read it, in whole or in part, by a method that others could repeat', 'a chronicler said that a keeper could recite from it', 'its knots were counted and found to be decimal', 'it was found in the same place as a number cord', 'a scholar announced that it had been deciphered'],
+      '<p>The second paragraph says the claim remains a hope “until a cord is read, in whole or in part, by someone who has not been told its content in advance”, and the last paragraph asks for a method “that others can repeat on another cord”. {A}. The chroniclers’ report and the decimal count are already in hand and do not settle it ({B}, {C}).</p>'),
+    it('lsat-rca-34033', 4, 'tone', 'The author’s description of the claim as “a hope” is best understood as',
+      ['a mild way of saying that the claim lacks proof, without suggesting that it is foolish', 'a sneer at the researchers', 'a statement that the claim is certainly true', 'a quotation from a chronicler', 'an admission that the author has changed sides'],
+      '<p>The author says the claim “remains a hope” until a cord is read independently, and then adds that this “is not a reason to dismiss it”. The word marks a lack of proof, with goodwill. {A}.</p>'),
+    it('lsat-rca-34034', 4, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The claim that quipus recorded words is unproven but not to be dismissed, and it should be pursued by careful methods that others can repeat.', 'The quipu has been deciphered and records Inca histories.', 'Quipus were used only for counting and can never have recorded anything else.', 'The Spanish chroniclers invented the quipu.', 'Scholars should stop studying quipus.'],
+      '<p>The first paragraph establishes numbers; the second says the claim about words is unproven; the third and fourth say that it should be kept open and pursued carefully. {A}. The author does not say that it has been deciphered ({B}) or that it never could be ({C}).</p>'),
+    it('lsat-rca-34035', 5, 'application', 'Which one of the following reports would the author be most likely to approve as a way of advancing the claim that quipus carried words?',
+      ['A team shows that its method read an unfamiliar cord correctly, publishes the steps, and lists the cords on which the method failed', 'A scholar announces that every cord has been deciphered and gives no method', 'A museum states that its cords tell histories because the chroniclers said so', 'A writer says that cords cannot carry words because they are made of wool', 'A traveller says a keeper recited a story while holding a cord'],
+      '<p>The author asks for “a method that others can repeat on another cord, and with the evidence of failures as well as successes”. {A} does that. {B} announces a result without a method, which the author warns against.</p>')
+  ],
+};
+})();
+
+// ---- aa-barcode-agreement ----
+export const aa_barcode_agreement = (() => {
+// LSAT RC passage (business and technology, author attitude): the unglamorous agreement behind the barcode. Original, written for fibub.
+const it = rc('p3806');
+return {
+  group: 'p3806',
+  passage: { title: 'Passage: stripes by agreement', passage: `<p>The first barcode design, patented in 1952, was not a set of stripes at all but a bull’s-eye of concentric rings, and the machine that was meant to read it was the size of a desk. Its inventors had shown that a pattern could be read by light, which was a fine discovery and a useless one for decades. A scanner of that period needed a powerful lamp, a slow mechanism and a great deal of power, and no shop could have afforded one. The idea waited for a cheaper way of reading it, and the cheaper way came with the laser and the small computer.</p>
+<p>Yet the story is usually told as if the laser settled the matter. It did not. A shop that bought a scanner would gain nothing unless the products on its shelves already carried a code, and no maker would print a code until the shops could read it. Each side had a reason to wait for the other. The deadlock was broken in the early 1970s, not by an invention but by a committee: grocers, makers and their suppliers sat down and agreed on one pattern of stripes and one numbering scheme that every product would use. The first product ever scanned at a till, in 1974, was a pack of chewing gum, and, as far as anyone has recorded, no crowd gathered to watch.</p>
+<p>It is easy to find this a little deflating. We like to think that progress comes in flashes, and a committee that spent months settling the width of a margin does not look like a flash. But the agreement was the harder achievement. A machine can be improved by one firm working alone; a standard cannot be made by anyone alone, since its whole value lies in being shared. Today a code that cost nothing to invent in one sense, since the stripes are only a convention, lets a bottle made in one country be sold in another and counted at the till without a word of explanation.</p>
+<p>If there is a moral, it is that the quiet, dull work of agreeing on a convention deserves more credit than it usually gets. The inventors of the first design are remembered, and rightly. The people who argued over where to put the digits are not, and the stripes would still be on a drawing board without them.</p>` },
+  items: [
+    it('lsat-rca-34036', 2, 'detail', 'According to the passage, the first barcode design patented in 1952 was',
+      ['a bull’s-eye of concentric rings', 'a set of stripes printed on gum', 'read by a laser in every shop', 'agreed on by a committee of grocers', 'too small to see'],
+      '<p>The first paragraph says it “was not a set of stripes at all but a bull’s-eye of concentric rings”. {A}. The committee came in the early 1970s ({D}).</p>'),
+    it('lsat-rca-34037', 2, 'attitude', 'The author’s attitude toward the committee that agreed on one pattern and one numbering scheme is best described as',
+      ['appreciative, since the agreement was the harder achievement', 'scornful, since committees achieve nothing', 'indifferent to what the committee did', 'puzzled about why anyone met', 'hostile, since the committee delayed the laser'],
+      '<p>The third paragraph says that “the agreement was the harder achievement”, and the last says that the quiet work of agreeing “deserves more credit than it usually gets”. {A}. The laser was not delayed; the deadlock lay between shops and makers ({E}).</p>', 'Choosing a tone that matches the common view that the author sets out to correct.'),
+    it('lsat-rca-34038', 3, 'function', 'The author mentions that no crowd gathered to watch the first product scanned at a till primarily in order to',
+      ['add a note of gentle humour about how unremarkable the moment looked', 'prove that the scanner failed', 'show that gum was an expensive product', 'argue that the barcode was not needed', 'explain how the laser works'],
+      '<p>The remark follows the claim that the story is told as if a flash settled the matter, and “no crowd gathered to watch” is a dry way of showing how plain the moment was. {A}. It does not say that the scan failed ({B}).</p>'),
+    it('lsat-rca-34039', 3, 'inference', 'The passage most strongly suggests that, without the agreement of the early 1970s,',
+      ['shops and makers would probably have gone on waiting for one another', 'the laser would never have been invented', 'the bull’s-eye would have become the standard', 'every maker would have printed the same stripes by chance', 'chewing gum would have been the first product scanned in any case'],
+      '<p>The second paragraph says that each side “had a reason to wait for the other” and that the deadlock was broken by the committee. {A}. The laser was already available, so {B} is not supported.</p>'),
+    it('lsat-rca-34040', 4, 'tone', 'The phrase “a little deflating” in the third paragraph most strongly suggests that the author',
+      ['understands why people find the committee story less exciting than a flash of invention, while holding that it matters more', 'finds the story of the barcode disappointing and untrue', 'regrets that the stripes were ever adopted', 'is angry with the inventors of the first design', 'believes that committees should never meet'],
+      '<p>The author says it is “easy to find this a little deflating” and then argues that the agreement “was the harder achievement”. The phrase grants a natural feeling and answers it. {A}.</p>'),
+    it('lsat-rca-34041', 4, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The barcode came into use mainly through an agreement on a shared convention, whose quiet work deserves more credit than it receives.', 'The laser alone made the barcode a success.', 'The bull’s-eye design was better than stripes and should have been kept.', 'Committees are the only source of progress.', 'Chewing gum made the barcode popular.'],
+      '<p>The second and third paragraphs show that the laser did not settle the matter and the agreement did; the last states the moral. {A}. The author says the laser did not settle it ({B}) and does not say that every advance comes from committees ({D}).</p>'),
+    it('lsat-rca-34042', 5, 'application', 'Which one of the following would the author be most likely to regard as a further example of the point made in the last paragraph?',
+      ['The agreement among railway companies on one width of track, without which trains of one company could not run on another’s lines', 'A single inventor improving a lamp in a private workshop', 'A shop painting its sign a different colour each week', 'A writer composing a poem that no one reads', 'A scientist measuring the speed of light alone'],
+      '<p>The point is that agreeing on a shared convention is quiet work that deserves credit because the value lies in being shared. {A} is such a convention. The other options describe work that one person or firm can do alone, which is the contrast the author draws.</p>')
+  ],
+};
+})();
