@@ -8,7 +8,7 @@ title: "SAT solver: solve DIMACS CNF files, sudoku, n-queens and graph colouring
 seoTitle: "Online SAT solver: DIMACS CNF, CDCL, UNSAT core"
 summary: "Paste or open a DIMACS CNF file and get SATISFIABLE with a checked model, or UNSATISFIABLE with a small core of clauses that contradict each other. Compare CDCL with plain DPLL, and solve sudoku, n-queens, graph colouring and pigeonhole encodings."
 status: live
-ads: true
+ads: false
 order: 4131
 icon: check
 works: offline
