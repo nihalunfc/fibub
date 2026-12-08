@@ -3994,3 +3994,75 @@ return {
   ],
 };
 })();
+
+// ---- di-treason-definition ----
+export const di_treason_definition = (() => {
+// LSAT RC passage (law, detail and inference): why treason is defined narrowly. Original, written for fibub.
+const it = rc('p3609');
+return {
+  group: 'p3609',
+  passage: { title: 'Passage: the crime that had to be defined', passage: `<p>Treason is the most serious crime a state can charge, and for much of history it was also the vaguest. Before the fourteenth century, English kings could treat almost any act that displeased them as a betrayal. A man might be accused of treason for a hostile remark, for a quarrel with an officer or for no more than a rumour that he wished the king ill. The charge carried the confiscation of land and a cruel death, and it was a convenient weapon against rivals, since a successful prosecution gave the Crown the property of the condemned.</p>
+<p>In 1351 a statute listed the acts that would count: among them, plotting the death of the king, making war against him in his realm, and aiding his enemies, and it left other wrongs, such as a quarrel with an officer, to be dealt with as lesser offences. The statute did not remove the danger entirely, since courts later stretched its words, and the phrase about “imagining” the king’s death was applied to people who had done nothing more than speak. Yet a principle had been established: a crime against the state must be defined in advance, and in words that ordinary people can read.</p>
+<p>The writers of later constitutions took the lesson further. Some adopted the old list and added two rules intended to make a conviction hard to obtain on weak evidence: a person may be convicted only on the testimony of two witnesses to the same open act, or on a confession in open court. The rules were meant to prevent a charge from resting on a single informer’s story, which a ruler might buy or invent. The rule about an open act also prevents the punishment of thoughts, since one cannot witness a wish. Critics have objected that these rules make treason almost impossible to prove, and that real betrayals may escape punishment.</p>
+<p>The objection misses the purpose. Governments have other ways to punish spying, sabotage and violence, and ordinary criminal charges for those acts are subject to less demanding rules. What the narrow definition does is to deny the state a charge so weighty that, once it is made, people hesitate to defend the accused. Nations that have allowed their treason laws to grow wider have often found that the charge was used first against opponents and only later, if at all, against traitors, and that a fear of the charge made ordinary citizens cautious in public.</p>` },
+  items: [
+    it('lsat-rcd-34001', 2, 'detail', 'According to the passage, before the fourteenth century an English king could treat as treason',
+      ['almost any act that displeased him, even a rumour that a man wished him ill', 'only an open war against his realm', 'only an act witnessed by two people', 'nothing that was said, only what was done', 'only the plotting of a foreign army'],
+      '<p>The first paragraph says kings “could treat almost any act that displeased them as a betrayal”, including “no more than a rumour”. {A}. Two witnesses to an open act were required only later ({C}).</p>'),
+    it('lsat-rcd-34002', 2, 'detail', 'According to the passage, the statute of 1351',
+      ['listed the acts that would count as treason', 'abolished the crime of treason', 'required two witnesses to every act', 'made all speech a crime', 'ended the confiscation of land'],
+      '<p>The second paragraph says the statute “listed the acts that would count”. {A}. The two-witness rule came from later constitutions ({C}).</p>'),
+    it('lsat-rcd-34003', 3, 'inference', 'The passage most strongly suggests that treason was a convenient weapon against rivals because',
+      ['a successful prosecution gave the Crown the property of the condemned', 'rivals were always guilty of plotting', 'the charge required no trial', 'two witnesses were easy to find', 'the statute of 1351 allowed it'],
+      '<p>The first paragraph says “a successful prosecution gave the Crown the property of the condemned”. {A}. The statute came later and was meant to limit the charge ({E}).</p>'),
+    it('lsat-rcd-34004', 3, 'inference', 'Under the later rules described in the passage, which one of the following would be enough to convict a person of treason?',
+      ['A confession by the person in open court', 'The report of one informer who says that the person wished the ruler ill', 'The testimony of one witness to an open act', 'A rumour repeated by two neighbours', 'The testimony of two witnesses to different acts'],
+      '<p>The passage gives two routes: the testimony of two witnesses to the same open act, or a confession in open court. {A}. The other options fall short of both: one informer, one witness, a rumour, or two witnesses to different acts.</p>'),
+    it('lsat-rcd-34005', 4, 'inference', 'The passage most strongly suggests that the author would agree that',
+      ['a person who commits sabotage can be punished even if treason cannot be proved', 'treason should be defined as broadly as possible', 'the statute of 1351 ended the misuse of the charge', 'a charge of treason makes people more eager to defend the accused', 'a wish to harm a ruler should be punished as treason'],
+      '<p>The last paragraph says that governments “have other ways to punish spying, sabotage and violence”. {A}. The author says that courts later stretched the statute’s words ({C}).</p>'),
+    it('lsat-rcd-34006', 4, 'detail', 'The author replies to the critics who say that the rules make treason almost impossible to prove by pointing out that',
+      ['other charges, subject to less demanding rules, can be used to punish spying, sabotage and violence', 'real betrayals never occur', 'the rules apply only to kings', 'a single informer is always reliable', 'treason carries no penalty'],
+      '<p>The reply is in the last paragraph: “Governments have other ways to punish spying, sabotage and violence”. {A}.</p>'),
+    it('lsat-rcd-34007', 5, 'application', 'Which one of the following laws would the author be most likely to criticise on the grounds given in the passage?',
+      ['A law making it a capital offence to wish harm to the head of state, provable on the report of a single informer', 'A law requiring two witnesses to the same open act before anyone may be convicted of aiding an enemy in war', 'A law listing the acts that count as treason and publishing the list', 'A law allowing a confession in open court to support a conviction', 'A law that punishes spying under the ordinary criminal code'],
+      '<p>The law in {A} punishes a wish, which cannot be witnessed, and rests on a single informer. It breaks both principles of the later rules. The other options follow the definition in advance, the open-act rule or the use of ordinary charges that the author approves.</p>')
+  ],
+};
+})();
+
+// ---- di-desert-water-economy ----
+export const di_desert_water_economy = (() => {
+// LSAT RC passage (natural science, detail and inference): how kangaroo rats live without drinking. Original, written for fibub.
+const it = rc('p3610');
+return {
+  group: 'p3610',
+  passage: { title: 'Passage: the animal that does not drink', passage: `<p>In the deserts of North America live small rodents called kangaroo rats that are rarely if ever seen to drink. They live in dry scrub and sandy flats where rain may not fall for many months, and their long back legs, which give them their name, carry them in leaps across open ground. Their food is mostly dry seeds, which hold very little water, and yet in laboratory trials the animals have been kept alive and healthy for months on dried barley with no water to drink. How they manage it is a lesson in the many small economies that together make a large one.</p>
+<p>The first is a source of water inside the body. When an animal breaks down food for energy, water is one of the products, and in a kangaroo rat this metabolic water supplies much of what the animal needs. But making water this way is not enough on its own. The animal also loses water in breathing, in its droppings and in its urine, and in a desert those losses could easily exceed the gain.</p>
+<p>The second set of economies prevents the losses. The animals’ kidneys produce urine far more concentrated than that of humans, and their droppings are very dry. Their nasal passages are cooler than their lungs, so that moisture in each exhaled breath condenses on the lining of the nose and is taken back and not lost to the air. They are active at night, when the desert air is cooler, and spend the day in a burrow, where the air is more humid than outside, and where the opening is often plugged with soil. Some store seeds in the burrow, where the seeds absorb a little moisture from the humid air, so that an animal eating them takes in somewhat more water than the dry seeds would otherwise provide.</p>
+<p>None of these economies is remarkable by itself. Each is a modest saving, and a rodent of another kind may have one or two of them, and a mammal of its size without any would be in trouble. Together, however, they allow a kangaroo rat to keep its water in balance on a diet that would leave most mammals of its size dangerously dry. The importance of the humid burrow has been shown in the laboratory: animals that are fed the same seeds, but kept in very dry air, lose weight and fare much worse than those kept in moderately humid air.</p>` },
+  items: [
+    it('lsat-rcd-34008', 2, 'detail', 'According to the passage, in laboratory trials kangaroo rats have been kept healthy for months',
+      ['on dried barley with no water to drink', 'on fresh fruit and a pond', 'only in the open desert', 'with their nasal passages removed', 'in air so dry that they lost weight'],
+      '<p>The first paragraph says so. {A}. Weight loss came with the very dry air in the last paragraph, not in the barley trials ({E}).</p>'),
+    it('lsat-rcd-34009', 2, 'detail', 'According to the passage, moisture in a kangaroo rat’s exhaled breath is partly recovered because',
+      ['the nasal passages are cooler than the lungs, so moisture condenses there and is taken back', 'the animal breathes only at night', 'the burrow is plugged with soil', 'the kidneys filter the air', 'seeds absorb the moisture from the breath'],
+      '<p>The third paragraph says the nasal passages are cooler than the lungs, so moisture “condenses on the lining of the nose and is taken back”. {A}.</p>'),
+    it('lsat-rcd-34010', 3, 'inference', 'The passage suggests that metabolic water alone would not keep a kangaroo rat’s water in balance because',
+      ['in a desert the animal’s losses of water could exceed what it gains', 'the animal makes no metabolic water', 'seeds contain too much water', 'the animal drinks too often', 'the desert air is humid'],
+      '<p>The second paragraph says that the losses in breathing, droppings and urine “could easily exceed the gain”. {A}. The passage says the animal makes metabolic water in useful amounts ({B}).</p>'),
+    it('lsat-rcd-34011', 3, 'inference', 'The passage most strongly suggests that a kangaroo rat spends the day in a burrow partly because',
+      ['the air there is more humid than outside, which helps it to save water', 'it cannot see in the sunlight', 'seeds grow in burrows', 'it must drink there', 'it is too cold outside at midday'],
+      '<p>The third paragraph says that the burrow air “is more humid than outside” and the last paragraph shows that humid air helps the animals. {A}. The passage says night is cooler, not the day ({E}).</p>'),
+    it('lsat-rcd-34012', 4, 'inference', 'The passage most strongly supports which one of the following?',
+      ['A kangaroo rat fed the same seeds would probably keep its water in balance less well in very dry air than in moderately humid air.', 'A kangaroo rat cannot survive without access to water to drink.', 'Every rodent has all the economies that kangaroo rats have.', 'Kangaroo rats produce urine that is more dilute than human urine.', 'Seeds stored in a burrow lose moisture to the air.'],
+      '<p>The last paragraph reports that animals fed the same seeds do “much worse” in very dry air. {A}. The animals have been kept without water for months ({B}), and their urine is more concentrated ({D}).</p>'),
+    it('lsat-rcd-34013', 4, 'detail', 'Each of the following is mentioned in the passage as a way in which kangaroo rats save water EXCEPT',
+      ['licking dew from the leaves of desert plants at dawn', 'producing very concentrated urine', 'passing very dry droppings', 'recovering moisture from exhaled breath', 'being active at night'],
+      '<p>The passage mentions concentrated urine, dry droppings, moisture recovered in the nose and night activity. {A}, licking dew, is not mentioned.</p>'),
+    it('lsat-rcd-34014', 5, 'application', 'Which one of the following findings, if true, would most weaken the passage’s explanation of how kangaroo rats save water?',
+      ['Measurements show that the air breathed out by kangaroo rats is as moist as that breathed out by other rodents of the same size', 'Kangaroo rats are active mainly at night', 'Kangaroo rats store seeds in their burrows', 'The urine of kangaroo rats is more concentrated than that of humans', 'Burrow air is more humid than the air outside'],
+      '<p>The explanation says that the cool nasal passages recover moisture from each breath. If the exhaled air is as moist as that of other rodents, this economy is not operating. {A}. The other options restate parts of the explanation.</p>')
+  ],
+};
+})();
