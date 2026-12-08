@@ -26,7 +26,9 @@ import mp_found_property from './_rc/mp-found-property.js';
 import mp_sea_salt_balance from './_rc/mp-sea-salt-balance.js';
 import mp_buzz_pollination from './_rc/mp-buzz-pollination.js';
 import mp_punctuation from './_rc/mp-punctuation.js';
-const extra = [mp_adverse_possession, mp_fruit_fly_sleep, mp_translator, mp_duty_to_rescue, mp_coral_symbionts, mp_thin_skull, mp_whale_falls, mp_counter_monuments, mp_mailbox_rule, mp_bird_compass, mp_serial_novels, mp_gift_economies, mp_cuneiform_letters, mp_lunar_calendars, mp_plain_meaning_rule, mp_genericide, mp_weekend, mp_oxygenation, mp_limitation_periods, mp_lake_turnover, mp_river_personhood, mp_orbital_cycles, mp_found_property, mp_sea_salt_balance, mp_buzz_pollination, mp_punctuation]; // more original passages, one per file in _rc/
+import mp_promissory_estoppel from './_rc/mp-promissory-estoppel.js';
+import mp_sealed_cave_life from './_rc/mp-sealed-cave-life.js';
+const extra = [mp_adverse_possession, mp_fruit_fly_sleep, mp_translator, mp_duty_to_rescue, mp_coral_symbionts, mp_thin_skull, mp_whale_falls, mp_counter_monuments, mp_mailbox_rule, mp_bird_compass, mp_serial_novels, mp_gift_economies, mp_cuneiform_letters, mp_lunar_calendars, mp_plain_meaning_rule, mp_genericide, mp_weekend, mp_oxygenation, mp_limitation_periods, mp_lake_turnover, mp_river_personhood, mp_orbital_cycles, mp_found_property, mp_sea_salt_balance, mp_buzz_pollination, mp_punctuation, mp_promissory_estoppel, mp_sealed_cave_life]; // more original passages, one per file in _rc/
 const F = { section: 'rc', qtype: 'rc' };
 const it = (id, level, sub, q, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['lsat'], sub, facets: F, format: 'passage', group: 'p1', q: `<p>${q}</p>`, options, answer: 0, sol, trap });
 export default {
