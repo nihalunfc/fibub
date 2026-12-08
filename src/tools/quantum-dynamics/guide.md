@@ -12,7 +12,7 @@ order: 3325
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [bloch-sphere, operator-algebra, quantum-circuit, schrodinger-solver, mri-bloch-simulator, ode-solver, spin-chains, dmrg-solver]
+related: [bloch-sphere, operator-algebra, quantum-circuit, schrodinger-solver, mri-bloch-simulator, ode-solver, spin-chains, dmrg-solver, density-matrices]
 sources:
   - "Method: Lindblad (1976), On the generators of quantum dynamical semigroups, Commun. Math. Phys. 48; Gorini, Kossakowski and Sudarshan (1976), J. Math. Phys. 17; Dormand and Prince (1980) RK5(4) for the time stepping; Wootters (1998), Phys. Rev. Lett. 80, 2245 for the concurrence; Cahill and Glauber (1969), Phys. Rev. 177, 1882 for the Wigner function; Jaynes and Cummings (1963), Proc. IEEE 51. Checked against scipy (matrix exponential of the vectorised Liouvillian) and analytic formulas."
   - "Squeezing and mixed states: Kitagawa, M. and Ueda, M. (1993), Squeezed spin states, Phys. Rev. A 47, 5138; Wineland, D. J. et al. (1992), Phys. Rev. A 46, R6797; Werner, R. F. (1989), Phys. Rev. A 40, 4277; Vidal, G. and Werner, R. F. (2002), Computable measure of entanglement, Phys. Rev. A 65, 032314 (negativity). Checked against numpy and scipy in tests/research2/quantum-dynamics.mjs."

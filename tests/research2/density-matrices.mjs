@@ -1,0 +1,43 @@
+// Checks for src/lib/sci/density-matrices.ts against numpy/scipy (partial trace, partial transpose, Wootters concurrence, scipy sqrtm fidelity, logm relative entropy). Run with `node tests/research2/density-matrices.mjs`.
+import * as D from '../../src/lib/sci/density-matrices.ts';
+import { readFileSync } from 'node:fs';
+const ref = JSON.parse(readFileSync(new URL('./density-matrices.ref.json', import.meta.url)));
+const B = D.LOGS.bits; let fails = 0;
+const ok = (c, msg) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${msg}`); if (!c) fails++; };
+const near = (a, b, tol, msg) => ok(Math.abs(a - b) <= tol, `${msg} (got ${a}, want ${b})`);
+const ket = (txt) => D.buildState(txt, 'ket', D.parseList(txt).length);
+const P = (id) => D.PRESETS.find((p) => p.id === id);
+const build = (id) => { const p = P(id), dims = D.parseDims(p.dims); return { rho: D.buildState(p.text, p.mode, D.prod(dims)), dims }; };
+// 1 Bell pair
+{ const { rho, dims } = build('bell'), a = D.analyse(rho, dims, [0], B, null);
+  near(a.sA, ref.bell.S_A, 1e-12, 'Bell: entropy of one qubit = 1 bit'); near(a.negativity, ref.bell.neg, 1e-12, 'Bell: negativity 1/2'); near(a.concurrence, ref.bell.C, 1e-12, 'Bell: concurrence 1'); near(a.purity, 1, 1e-12, 'Bell: pure'); near(a.entropy, 0, 1e-12, 'Bell: S(rho) = 0'); near(a.mutual, 2, 1e-12, 'Bell: mutual information 2 bits'); }
+// 2 Werner p = 1/2 against numpy
+{ const { rho, dims } = build('werner'), a = D.analyse(rho, dims, [0], B, D.identity(4).re.length ? D.scale(D.identity(4), 0.25) : null);
+  near(a.entropy, ref.werner5.S, 1e-10, 'Werner 0.5: von Neumann entropy'); near(a.purity, ref.werner5.pur, 1e-12, 'Werner 0.5: purity 0.4375'); near(a.negativity, ref.werner5.neg, 1e-10, 'Werner 0.5: negativity 1/8'); near(a.concurrence, ref.werner5.C, 1e-6, 'Werner 0.5: concurrence (3p-1)/2 = 1/4');
+  near(a.mutual, ref.werner5.I, 1e-10, 'Werner 0.5: mutual information'); near(a.relent, ref.werner5.Dmix, 1e-9, 'Werner 0.5: relative entropy to I/4 = log2 4 - S'); const bell = build('bell').rho; near(D.fidelity(rho, bell), ref.werner5.F_bell, 1e-6, 'Werner 0.5: fidelity with the Bell pair'); near(D.traceDistance(rho, bell), ref.werner5.T_bell, 1e-9, 'Werner 0.5: trace distance to the Bell pair'); }
+// 3 separable Werner state has no entanglement
+{ const { rho, dims } = build('werner-sep'), a = D.analyse(rho, dims, [0], B, null); near(a.negativity, 0, 1e-12, 'Werner 0.3: no negativity (PPT)'); near(a.concurrence, 0, 1e-8, 'Werner 0.3: concurrence 0'); ok(a.ppt, 'Werner 0.3 flagged as PPT'); }
+// 4 three qubits: GHZ and W
+{ const { rho, dims } = build('ghz'); near(D.analyse(rho, dims, [0], B, null).sA, ref.ghz.S1, 1e-12, 'GHZ: one qubit entropy 1 bit'); near(D.analyse(rho, dims, [0], B, null).negativity, ref.ghz.neg_1_23, 1e-12, 'GHZ: negativity 1 | 23 is 1/2');
+  near(D.concurrence(D.partialTrace(rho, dims, [0, 1])), ref.ghz.C12, 1e-9, 'GHZ: pair concurrence 0 after tracing one qubit'); }
+{ const { rho, dims } = build('w'); const r12 = D.partialTrace(rho, dims, [0, 1]);
+  near(D.entropy(D.partialTrace(rho, dims, [0]), B), ref.w.S1, 1e-10, 'W: one-qubit entropy 0.9183 bits'); near(D.concurrence(r12), ref.w.C12, 1e-9, 'W: pair concurrence 2/3'); near(D.negativity(rho, dims, [0]), ref.w.neg_1_23, 1e-10, 'W: negativity 1 | 23'); near(D.negativity(r12, [2, 2], [0]), ref.w.neg12, 1e-10, 'W: pair negativity'); }
+// 5 random full-rank pair of states vs scipy sqrtm / logm
+{ const R = D.fromRows(ref.rand_R.map((r) => r.map((c) => [c[0], c[1]]))), Sg = D.fromRows(ref.rand_S.map((r) => r.map((c) => [c[0], c[1]]))), a = D.analyse(R, [2, 2], [0], B, Sg);
+  near(a.entropy, ref.rand.S, 1e-10, 'random state: entropy'); near(a.purity, ref.rand.pur, 1e-12, 'random state: purity'); near(a.sA, ref.rand.SA, 1e-10, 'random state: S(A)'); near(a.sB, ref.rand.SB, 1e-10, 'random state: S(B)');
+  near(a.concurrence, ref.rand.C, 1e-8, 'random state: concurrence (Wootters)'); near(a.negativity, ref.rand.neg, 1e-10, 'random state: negativity'); near(a.fidelity, ref.rand.F, 1e-8, 'random pair: fidelity (sqrtm)'); near(a.trace, ref.rand.T, 1e-10, 'random pair: trace distance'); near(a.relent, ref.rand.D, 1e-8, 'random pair: relative entropy (logm)'); }
+// 6 channels
+{ const { rho, dims } = build('bell');
+  const a = D.applyChannel(rho, dims, 1, 'ampdamp', 0.36); near(D.concurrence(a), ref.bell_amp.C, 1e-6, 'amplitude damping p = 0.36: concurrence = sqrt(1-p) = 0.8'); near(D.negativity(a, dims, [0]), ref.bell_amp.neg, 1e-10, 'amplitude damping: negativity'); near(D.entropy(a, B), ref.bell_amp.S, 1e-8, 'amplitude damping: entropy'); near(D.purity(a), ref.bell_amp.pur, 1e-12, 'amplitude damping: purity');
+  const d = D.applyChannel(rho, dims, 0, 'depolarising', 0.4); near(D.concurrence(d), ref.bell_dep.C, 1e-6, 'depolarising p = 0.4: concurrence 1 - p'); near(D.entropy(d, B), ref.bell_dep.S, 1e-9, 'depolarising: entropy'); near(D.fidelity(rho, d), ref.bell_dep.F, 1e-6, 'depolarising: fidelity with the input 1 - 3p/4');
+  const k = ket('1, 1, 0, 1'), f = D.applyChannel(k, [2, 2], 1, 'dephasing', 0.2); near(D.fidelity(k, f), ref.dephase.F, 1e-6, 'dephasing: fidelity'); near(D.concurrence(f), ref.dephase.C, 1e-6, 'dephasing: concurrence'); near(D.trace(f), 1, 1e-12, 'channel keeps the trace 1'); }
+// 7 qutrits, parser, errors, edge cases
+{ const { rho, dims } = build('qutrit'), a = D.analyse(rho, dims, [0], B, null); near(a.sA, ref.qutrit.S, 1e-12, 'qutrits: entropy log2 3'); near(a.negativity, ref.qutrit.neg, 1e-12, 'qutrits: negativity (d-1)/2 = 1'); ok(a.concurrence === null, 'qutrits: no concurrence'); }
+{ const c = D.parseComplex('exp(i*pi/4)/sqrt(2)'); near(c[0], 0.5, 1e-12, 'parser: exp(i pi/4)/sqrt 2 real part'); near(c[1], 0.5, 1e-12, 'parser: imaginary part'); const z = D.parseList('0.5-0.5i, 3i, 1/sqrt(2)'); ok(z.length === 3 && z[0][1] === -0.5 && z[1][1] === 3, 'parser: list of complex numbers'); }
+for (const [txt, mode, n, want] of [['1, 0, 0', 'ket', 4, '4 amplitudes'], ['0 0 0 0', 'ket', 4, 'zero'], ['1 0\n0 1', 'rho', 4, '4 rows'], ['1 1\n0 0', 'rho', 2, 'not Hermitian'], ['2 0\n0 -1', 'rho', 2, 'negative eigenvalue'], ['1 0 0 foo', 'ket', 4, 'foo']]) {
+  let msg = ''; try { D.buildState(txt, mode, n); } catch (e) { msg = e.message; } ok(msg.includes(want), `friendly error for "${txt.replace(/\n/g, '/')}": ${msg}`); }
+{ let m = ''; try { D.parseDims('2 2 2 2 2 2 2'); } catch (e) { m = e.message; } ok(m.includes('up to 64'), 'too many levels gives a message'); }
+// hermitian eigensolver with degeneracy
+{ const A = D.scale(D.identity(3), 2); const e = D.eigH(A); near(e.values[0], 2, 1e-12, 'degenerate eigenvalues'); const U = e.U; const g = D.mul(D.dagger(U), U); near(g.re[0] + g.re[4] + g.re[8], 3, 1e-12, 'eigenvectors orthonormal'); }
+const sw = D.channelSweep(build('bell').rho, [2, 2], [0], 1, 'ampdamp', B, 20); near(sw[20].concurrence, 0, 1e-6, 'sweep: Bell pair fully damped has no entanglement'); near(sw[0].purity, 1, 1e-12, 'sweep: p = 0 keeps the state');
+if (fails) { console.log(`${fails} FAILED`); process.exit(1); } console.log('all passed');

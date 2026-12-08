@@ -37,7 +37,7 @@ The point is trust. Every answer is computed twice, at two different working pre
 2. Set the digits. The result updates after you stop typing; the Stop button ends a long job.
 3. Copy the digits, download them as TXT, or download the history of this tab as CSV.
 
-Constants: pi, e, euler, catalan, phi, ln2. Functions: sqrt, cbrt, root(x,n), exp, ln, log10, log2, trig and inverse trig, hyperbolic and inverse, gamma, lgamma, factorial and the ! sign, zeta, besselj(n,x), bessely(n,x) with whole orders, erf, erfc, lambertw, agm, abs, floor, ceil, round, binomial and more.
+Constants: pi, e, euler, catalan, phi, ln2. Functions: sqrt, cbrt, root(x,n), exp, ln, log10, log2, trig and inverse trig, hyperbolic and inverse, gamma, lgamma, factorial and the ! sign, zeta, besselj(n,x), bessely(n,x) with whole orders, besseli(nu,x), besselk(nu,x), beta(a,b), erf, erfc, lambertw, agm, abs, floor, ceil, round, binomial and more.
 
 ## What each option does
 
@@ -52,6 +52,8 @@ Constants: pi, e, euler, catalan, phi, ln2. Functions: sqrt, cbrt, root(x,n), ex
 
 Numbers are m × 2^e with BigInt mantissas rounded to the working precision. exp uses argument reduction by ln 2 and repeated squaring; the logarithm is Newton's iteration on exp; sine and cosine use reduction by π/2 and double-angle formulas; arctangent halves the angle before its series; Γ uses Stirling's series with Bernoulli numbers after shifting the argument; ζ uses Borwein's algorithm; Bessel and erf use their power series with extra digits for cancellation; Lambert W uses Halley's iteration.
 
+The modified Bessel functions are added from the same power series: I_ν(x) = Σ (x/2)^(2k+ν) / (k! Γ(ν+k+1)), whose terms are all positive, and K_n(x) for a whole order n from the standard series with the logarithm and digamma terms (K_ν = π/2 (I_-ν − I_ν) / sin(πν) for a fractional order), computed with about 2.9 x extra bits to survive the cancellation. beta(a,b) = Γ(a)Γ(b)/Γ(a+b). For example besselk(1/3, 1) = 0.43843063344153436171… and beta(2.5, 7.25) are checked against mpmath at 50, 100 and 300 digits.
+
 ## A worked example
 
 e^(π√163) = 262537412640768743.99999999999925007259719818568888… It is within 7.5 × 10⁻¹³ of the integer 640320³ + 744 = 262537412640768744. Subtracting gives −7.4992740280181431112 × 10⁻¹³; at 20 digits the tool shows exactly this, because it raised the working precision until two runs agreed. ζ(3) = 1.2020569031595942853997381615114499907649862923405 and π to 1000 digits both agree with mpmath to the last digit.
@@ -59,7 +61,7 @@ e^(π√163) = 262537412640768743.99999999999925007259719818568888… It is with
 ## Limits
 
 - Real numbers only. mpmath and Mathematica also give complex results; here a square root of a negative number is reported, not computed.
-- Bessel functions take whole-number orders and |x| up to 2000; erfc up to x = 40; the factorial up to 200000.
+- besselj and bessely take whole-number orders and |x| up to 2000; besseli takes any real order (x > 0 unless the order is whole) and |x| up to 2000; besselk any real order with 0 < x up to 1000; erfc up to x = 40; the factorial up to 200000.
 - Sums, integrals and limits assume well-behaved functions. Oscillatory integrals over infinite ranges, or sums with wild terms, may be reported with fewer digits or fail.
 - The 1000-digit limit and a 60-second time limit keep the page responsive.
 
