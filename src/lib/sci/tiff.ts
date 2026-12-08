@@ -1,5 +1,5 @@
 // A small baseline TIFF / GeoTIFF reader and a float32 GeoTIFF writer. No DOM.
-// Reads: classic TIFF (not BigTIFF), little or big endian; strips or tiles; chunky or planar bands; 8, 16 and
+// Reads: classic TIFF and BigTIFF (version 43, 8-byte offsets), little or big endian; strips or tiles; chunky or planar bands; 8, 16 and
 // 32-bit unsigned or signed integers and 32 or 64-bit floats; no compression, LZW, Deflate (zlib) or PackBits;
 // horizontal (2) and floating-point (3) predictors. Not read: JPEG and other compressions, 1-bit or 12-bit data.
 import { unzlibSync, zlibSync } from 'fflate';
@@ -11,24 +11,36 @@ export type GeoInfo = {
 };
 export type Raster = { width: number; height: number; bands: Float32Array[]; bits: number; format: number; compression: number; geo: GeoInfo; geoTags: Map<number, Tag> };
 
-const SIZES: Record<number, number> = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8, 16: 8 };
+const SIZES: Record<number, number> = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8, 13: 4, 16: 8, 17: 8, 18: 8 };
 const GEO_TAGS = [33550, 33922, 34264, 34735, 34736, 34737];
 
-/** All tags of the first image (IFD) as numbers or text. */
-export function readTags(buf: ArrayBuffer, ifdAt?: number) {
+const big = (dv: DataView, at: number, le: boolean) => { const v = dv.getBigUint64(at, le); if (v > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error('This BigTIFF has an offset beyond what a browser can address.'); return Number(v); };
+
+/** Where the first image (IFD) starts, for classic TIFF and BigTIFF. */
+export function firstIfdOffset(buf: ArrayBuffer): number {
   const dv = new DataView(buf);
   if (buf.byteLength < 8) throw new Error('This file is too short to be a TIFF.');
-  const bo = dv.getUint16(0);
+  const bo = dv.getUint16(0), le = bo === 0x4949;
   if (bo !== 0x4949 && bo !== 0x4d4d) throw new Error('This is not a TIFF file.');
-  const le = bo === 0x4949, magic = dv.getUint16(2, le);
-  if (magic === 43) throw new Error('BigTIFF files are not supported yet; save the image as a classic GeoTIFF (under 4 GB).');
+  const magic = dv.getUint16(2, le);
+  if (magic === 43) { if (buf.byteLength < 16 || dv.getUint16(4, le) !== 8) throw new Error('This BigTIFF header is damaged (offset size is not 8).'); return big(dv, 8, le); }
   if (magic !== 42) throw new Error('This is not a TIFF file.');
-  const ifd = ifdAt ?? dv.getUint32(4, le), n = dv.getUint16(ifd, le), tags = new Map<number, Tag>();
+  return dv.getUint32(4, le);
+}
+
+/** All tags of one image (IFD, the first unless ifdAt is given) as numbers or text. Reads classic TIFF and BigTIFF. */
+export function readTags(buf: ArrayBuffer, ifdAt?: number) {
+  const dv = new DataView(buf), first0 = firstIfdOffset(buf), le = dv.getUint16(0) === 0x4949, isBig = dv.getUint16(2, le) === 43;
+  const ifd = ifdAt ?? first0, tags = new Map<number, Tag>();
+  if (ifd + (isBig ? 8 : 2) > buf.byteLength) throw new Error('The file ends before an image directory it points to.');
+  const n = isBig ? big(dv, ifd, le) : dv.getUint16(ifd, le), eSize = isBig ? 20 : 12, head = isBig ? 8 : 2, inl = isBig ? 8 : 4;
+  if (n > 5000 || ifd + head + n * eSize > buf.byteLength) throw new Error('An image directory in this TIFF is damaged.');
   for (let k = 0; k < n; k++) {
-    const e = ifd + 2 + k * 12, id = dv.getUint16(e, le), type = dv.getUint16(e + 2, le), count = dv.getUint32(e + 4, le);
-    const size = (SIZES[type] ?? 1) * count, off = size <= 4 ? e + 8 : dv.getUint32(e + 8, le);
+    const e = ifd + head + k * eSize, id = dv.getUint16(e, le), type = dv.getUint16(e + 2, le), count = isBig ? big(dv, e + 4, le) : dv.getUint32(e + 4, le);
+    const size = (SIZES[type] ?? 1) * count, vAt = e + (isBig ? 12 : 8), off = size <= inl ? vAt : isBig ? big(dv, vAt, le) : dv.getUint32(vAt, le);
     if (off + size > buf.byteLength) continue;
     if (type === 2) { tags.set(id, { type, count, values: new TextDecoder().decode(new Uint8Array(buf, off, count)).replace(/\0+$/, '') }); continue; }
+    if (count > 5e7) continue;
     const v: number[] = [];
     for (let i = 0; i < count; i++) {
       const p = off + i * (SIZES[type] ?? 1);
@@ -37,8 +49,10 @@ export function readTags(buf: ArrayBuffer, ifdAt?: number) {
         case 6: v.push(dv.getInt8(p)); break;
         case 3: v.push(dv.getUint16(p, le)); break;
         case 8: v.push(dv.getInt16(p, le)); break;
-        case 4: v.push(dv.getUint32(p, le)); break;
+        case 4: case 13: v.push(dv.getUint32(p, le)); break;
         case 9: v.push(dv.getInt32(p, le)); break;
+        case 16: case 18: v.push(big(dv, p, le)); break;
+        case 17: v.push(Number(dv.getBigInt64(p, le))); break;
         case 5: v.push(dv.getUint32(p, le) / dv.getUint32(p + 4, le)); break;
         case 10: v.push(dv.getInt32(p, le) / dv.getInt32(p + 4, le)); break;
         case 11: v.push(dv.getFloat32(p, le)); break;
@@ -48,7 +62,8 @@ export function readTags(buf: ArrayBuffer, ifdAt?: number) {
     }
     tags.set(id, { type, count, values: v });
   }
-  const next = ifd + 2 + n * 12 + 4 <= buf.byteLength ? dv.getUint32(ifd + 2 + n * 12, le) : 0;
+  const nAt = ifd + head + n * eSize;
+  const next = isBig ? (nAt + 8 <= buf.byteLength ? big(dv, nAt, le) : 0) : nAt + 4 <= buf.byteLength ? dv.getUint32(nAt, le) : 0;
   return { tags, le, next };
 }
 
@@ -111,6 +126,12 @@ export function geoFromTags(t: Map<number, Tag>): GeoInfo {
   return g;
 }
 
+/** Human name of a TIFF compression code, for messages. */
+export function compressionName(c: number): string {
+  const n: Record<number, string> = { 2: 'CCITT Group 3 fax', 3: 'CCITT T.4 fax', 4: 'CCITT T.6 fax', 6: 'old-style JPEG', 7: 'JPEG', 9: 'JBIG', 10: 'JBIG', 34661: 'JBIG2', 34712: 'JPEG 2000', 34887: 'LERC', 34892: 'lossy JPEG (DNG)', 50000: 'Zstandard', 50001: 'WebP', 34925: 'LZMA', 33003: 'JPEG 2000 (Aperio YCbCr)', 33005: 'JPEG 2000 (Aperio RGB)' };
+  return n[c] ?? `compression type ${c}`;
+}
+
 /** Reads the first image of a TIFF into one Float32Array per band. maxSamples guards memory. */
 export function readTiff(buf: ArrayBuffer, maxSamples = 80e6, ifdAt?: number): Raster {
   const { tags: t, le } = readTags(buf, ifdAt);
@@ -119,7 +140,7 @@ export function readTiff(buf: ArrayBuffer, maxSamples = 80e6, ifdAt?: number): R
   if (!(W > 0 && H > 0)) throw new Error('The image has no width or height.');
   if (W * H * spp > maxSamples) throw new Error(`The image is ${W} × ${H} pixels with ${spp} bands, which is too large for the browser here (limit ${Math.round(maxSamples / 1e6)} million values).`);
   if (![8, 16, 32, 64].includes(bits) || (bits === 64 && fmt !== 3)) throw new Error(`${bits}-bit samples are not supported (8, 16 or 32-bit integers and 32 or 64-bit floats are).`);
-  if (![1, 5, 8, 32946, 32773].includes(comp)) throw new Error(`This TIFF uses compression type ${comp} (${comp === 7 ? 'JPEG' : 'not supported'}). Save it uncompressed, LZW or Deflate.`);
+  if (![1, 5, 8, 32946, 32773].includes(comp)) throw new Error(`This TIFF uses ${compressionName(comp)} compression, which this page cannot read. Save it uncompressed, or with LZW, Deflate (zip) or PackBits.`);
   const tiled = t.has(322);
   const tw = tiled ? first(t, 322)! : W, th = tiled ? first(t, 323)! : first(t, 278, H)!;
   const offs = arr(t, tiled ? 324 : 273), cnts = arr(t, tiled ? 325 : 279);
