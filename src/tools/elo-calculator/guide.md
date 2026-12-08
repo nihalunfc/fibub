@@ -12,7 +12,7 @@ order: 3737
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [probability-tree, percentage-calculator, dice-roller, baseball-stats, cricket-calculator]
+related: [probability-tree, percentage-calculator, dice-roller, baseball-stats, cricket-calculator, reinforcement-learning]
 sources:
   - "Elo expected score and update formula: Arpad Elo, The Rating of Chessplayers, Past and Present (1978). FIDE itself reads the expected score from a table (table 8.1.2) that rounds this formula, so its numbers can differ by about 0.01 per game. Check the official source for the current rules."
   - "FIDE Rating Regulations effective from 1 March 2024 (handbook.fide.com/chapter/B022024), checked 2026-12-08: K = 40 for a player new to the list until 30 games, and for all players until the end of the year of their 18th birthday while rated under 2300; 20 while under 2400; 10 once a published rating has reached 2400. If games in a rating period times K exceeds 700, K is cut so that K x games is at most 700 (not applied here). A gap over 400 counts as 400 for players rated below 2650; from 1 October 2025 players rated 2650 and above use the full gap. Other values (32, 24, 16) are common choices of clubs and games, not FIDE rules."
