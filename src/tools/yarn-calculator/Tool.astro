@@ -1,0 +1,155 @@
+---
+// #T2230 Yarn calculator
+import { PROJECTS, WEIGHTS } from '../../lib/everyday/yarn-calculator';
+---
+<div class="tool-ui yc">
+  <section class="panel">
+    <h3>What you are making</h3>
+    <div class="yc-grid">
+      <label>Project
+        <select data-k="project">{Object.entries(PROJECTS).map(([k, p]) => <option value={k} selected={k === 'sweater'}>{p.name}</option>)}</select>
+      </label>
+      <label>Size
+        <select data-k="size"></select>
+      </label>
+      <label>Knit or crochet
+        <select data-k="craft"><option value="knit" selected>Knit</option><option value="crochet">Crochet (about 30% more yarn)</option></select>
+      </label>
+      <label>Measure in
+        <select data-k="unit"><option value="in" selected>Inches</option><option value="cm">Centimetres</option></select>
+      </label>
+    </div>
+    <p class="yc-hint">The size fills in the measurements below. Change any of them to match your pattern.</p>
+    <div class="yc-grid yc-dims"></div>
+  </section>
+  <section class="panel">
+    <h3>Your yarn</h3>
+    <div class="yc-grid">
+      <label>Yarn weight
+        <select data-k="weight">{Object.entries(WEIGHTS).map(([k, w]) => <option value={k} selected={k === 'medium'}>{w.name}</option>)}</select>
+      </label>
+      <label>Yarn per square inch, knitted (yards) <input data-k="perIn2" inputmode="decimal" value="0.9" /></label>
+      <label>One skein or ball holds <input data-k="skein" inputmode="decimal" value="200" /></label>
+      <label>Skein length in
+        <select data-k="skeinUnit"><option value="yd" selected>Yards</option><option value="m">Metres</option></select>
+      </label>
+      <label>One skein weighs (grams, optional) <input data-k="skeinG" inputmode="decimal" value="100" /></label>
+      <label>Extra for swatch and seams (%) <input data-k="spare" inputmode="decimal" value="10" /></label>
+    </div>
+  </section>
+  <section class="panel yc-res" aria-live="polite">
+    <p class="yc-big"></p>
+    <p class="yc-sub"></p>
+    <p class="yc-msg"></p>
+    <details><summary>Show the working</summary><ol class="yc-work"></ol></details>
+  </section>
+  <div class="yc-btns"><button type="button" class="yc-copy">Copy result</button> <button type="button" class="yc-reset">Reset</button></div>
+  <p class="yc-fine">This is an estimate. The gauge behind each yarn weight is the middle of the Craft Yarn Council's range; the yarn per square inch (0.05 yards for every stitch in 4 inches of gauge), the sizes, the 30% for crochet and the typical skein lengths are fibub's round estimates. Stitch pattern, cables, ribbing and your own tension change the real amount, so buy from one dye lot and check your pattern's yardage. Nothing you type leaves this device.</p>
+</div>
+
+<style is:inline>
+  .yc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .yc .panel { padding: 16px; }
+  .yc h3 { font-size: 16px; margin: 0 0 10px; }
+  .yc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .yc-dims { margin-top: 10px; }
+  .yc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .yc input, .yc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .yc input:focus, .yc select:focus { border-color: var(--accent); outline: none; }
+  .yc-hint, .yc-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .yc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .yc-big { font-size: 24px; font-weight: 700; }
+  .yc-msg { color: var(--muted); font-size: 14px; }
+  .yc-work { font-size: 14px; padding-left: 20px; }
+  .yc button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { PROJECTS, WEIGHTS, calc, ydPerIn2For, IN_TO_CM, YD_TO_M, CROCHET_FACTOR } from '../../lib/everyday/yarn-calculator';
+  import type { ProjectId, WeightId } from '../../lib/everyday/yarn-calculator';
+  const root = document.querySelector('.yc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(/,/g, '')));
+  const fmt = (v: number, d = 0) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const dimsBox = q('yc-dims');
+  let unit = 'in';
+  let last = '';
+  const round1 = (v: number) => String(Math.round(v * 10) / 10);
+  const fillSizes = () => {
+    const p = PROJECTS[el('project').value as ProjectId];
+    el('size').innerHTML = '';
+    for (const s of Object.keys(p.sizes)) { const o = document.createElement('option'); o.value = s; o.textContent = s; o.selected = s === p.def; el('size').appendChild(o); }
+    dimsBox.innerHTML = '';
+    p.dims.forEach((d) => { const l = document.createElement('label'); l.textContent = `${d.label} (${unit}) `; const i = document.createElement('input'); i.setAttribute('inputmode', 'decimal'); i.dataset.dim = d.k; l.appendChild(i); dimsBox.appendChild(l); });
+    fillDims();
+  };
+  const fillDims = () => {
+    const p = PROJECTS[el('project').value as ProjectId];
+    const v = p.sizes[el('size').value];
+    dimsBox.querySelectorAll('input').forEach((inp, i) => { (inp as HTMLInputElement).value = round1(unit === 'cm' ? v[i] * IN_TO_CM : v[i]); });
+  };
+  const run = () => {
+    const clear = (msg: string) => { q('yc-big').textContent = ''; q('yc-sub').textContent = ''; q('yc-msg').textContent = msg; q('yc-work').innerHTML = ''; last = ''; };
+    const p = PROJECTS[el('project').value as ProjectId];
+    const dims: number[] = [];
+    for (const inp of Array.from(dimsBox.querySelectorAll('input')) as HTMLInputElement[]) {
+      const x = num(inp.value); const name = p.dims.find((d) => d.k === inp.dataset.dim)?.label ?? 'Size';
+      if (!Number.isFinite(x) || x <= 0) return clear(`${name}: type a size more than 0.`);
+      const xin = unit === 'cm' ? x / IN_TO_CM : x;
+      if (xin > 400) return clear(`${name}: that is more than 10 metres, check the number.`);
+      dims.push(xin);
+    }
+    const per = num(el('perIn2').value), sk = num(el('skein').value), g = num(el('skeinG').value), spare = num(el('spare').value);
+    if (!Number.isFinite(per) || per <= 0) return clear('Yarn per square inch: type a number more than 0.');
+    if (!Number.isFinite(sk) || sk <= 0) return clear('Skein length: type the length on the label, more than 0.');
+    if (!Number.isFinite(spare) || spare < 0 || spare > 100) return clear('Extra: type a percentage from 0 to 100.');
+    const gOk = Number.isFinite(g) && g > 0;
+    if (el('skeinG').value.trim() !== '' && !gOk) return clear('Skein weight: type the grams on the label, or leave it empty.');
+    const skeinYd = el('skeinUnit').value === 'm' ? sk / YD_TO_M : sk;
+    const craft = el('craft').value as 'knit' | 'crochet';
+    const r = calc({ project: el('project').value as ProjectId, dimsIn: dims, weight: el('weight').value as WeightId, ydPerIn2: per, craft, spare: spare / 100, skeinYd, skeinG: gOk ? g : undefined });
+    const w = WEIGHTS[el('weight').value as WeightId];
+    q('yc-big').textContent = `${r.skeins} skein${r.skeins === 1 ? '' : 's'}: about ${fmt(r.totalYd)} yards (${fmt(r.totalM)} m)`;
+    q('yc-sub').textContent = `For a ${p.name.toLowerCase()} in ${w.name.replace(/^\d /, '').toLowerCase()} yarn, ${craft === 'crochet' ? 'crocheted' : 'knitted'}, with ${fmt(spare)}% extra.${r.grams !== null ? ` That is about ${fmt(r.grams)} g of yarn.` : ''}`;
+    q('yc-msg').textContent = r.skeinsExact > 0 && r.skeins - r.skeinsExact < 0.15 ? 'You would finish close to the end of the last skein: think about buying one more from the same dye lot.' : 'Buy all the skeins from one dye lot so the colour matches.';
+    const work = q('yc-work'); work.innerHTML = '';
+    const add = (t: string) => { const li = document.createElement('li'); li.textContent = t; work.appendChild(li); };
+    add(`Fabric area: ${p.note} = ${fmt(r.areaIn2)} square inches (${fmt(r.areaIn2 * IN_TO_CM * IN_TO_CM)} cm²).`);
+    add(`Yarn per square inch: ${per} yards${craft === 'crochet' ? ` × ${CROCHET_FACTOR} for crochet = ${fmt(r.perIn2, 2)} yards` : ''}.`);
+    add(`${fmt(r.areaIn2)} × ${fmt(r.perIn2, 2)} = ${fmt(r.baseYd)} yards, plus ${fmt(spare)}% = ${fmt(r.totalYd)} yards (× 0.9144 = ${fmt(r.totalM)} m).`);
+    add(`${fmt(r.totalYd)} ÷ ${fmt(skeinYd)} yards a skein = ${fmt(r.skeinsExact, 2)}, rounded up to ${r.skeins}.`);
+    last = `Yarn for a ${p.name.toLowerCase()} (${w.name}, ${craft}): about ${fmt(r.totalYd)} yards / ${fmt(r.totalM)} m, ${r.skeins} skeins of ${fmt(sk)} ${el('skeinUnit').value}. Estimate from fibub.com.`;
+  };
+  el('project').addEventListener('change', () => { fillSizes(); run(); });
+  el('size').addEventListener('change', () => { fillDims(); run(); });
+  el('unit').addEventListener('change', () => {
+    const to = el('unit').value; if (to === unit) return;
+    dimsBox.querySelectorAll('input').forEach((inp) => { const i = inp as HTMLInputElement; const x = num(i.value); if (Number.isFinite(x)) i.value = round1(to === 'cm' ? x * IN_TO_CM : x / IN_TO_CM); });
+    unit = to;
+    dimsBox.querySelectorAll('label').forEach((l) => { l.firstChild!.textContent = l.firstChild!.textContent!.replace(/\((in|cm)\)/, `(${unit})`); });
+    run();
+  });
+  el('weight').addEventListener('change', () => {
+    const wid = el('weight').value as WeightId;
+    el('perIn2').value = String(ydPerIn2For(wid));
+    const yd = WEIGHTS[wid].ydPer100g; el('skein').value = el('skeinUnit').value === 'm' ? String(Math.round(yd * YD_TO_M)) : String(yd); el('skeinG').value = '100';
+    run();
+  });
+  el('skeinUnit').addEventListener('change', () => { const x = num(el('skein').value); if (Number.isFinite(x)) el('skein').value = String(Math.round(el('skeinUnit').value === 'm' ? x * YD_TO_M : x / YD_TO_M)); run(); });
+  root.addEventListener('input', (e) => { if ((e.target as HTMLElement).tagName !== 'SELECT') run(); });
+  el('craft').addEventListener('change', run);
+  q('yc-reset').addEventListener('click', () => {
+    el('project').value = 'sweater'; el('craft').value = 'knit'; el('weight').value = 'medium'; el('perIn2').value = '0.9'; el('skein').value = '200'; el('skeinUnit').value = 'yd'; el('skeinG').value = '100'; el('spare').value = '10';
+    if (unit !== 'in') { el('unit').value = 'in'; unit = 'in'; }
+    fillSizes(); run();
+  });
+  const copyBtn = q('yc-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  fillSizes();
+  run();
+</script>

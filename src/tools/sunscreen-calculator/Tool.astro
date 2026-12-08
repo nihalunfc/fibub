@@ -1,0 +1,143 @@
+---
+// #T2231 Sunscreen calculator
+import { PARTS, PRESETS } from '../../lib/everyday/sunscreen-calculator';
+const swim = PRESETS.swim.parts as string[];
+---
+<div class="tool-ui ssc">
+  <section class="panel">
+    <h3>You</h3>
+    <div class="ssc-grid">
+      <label>Units
+        <select data-k="units"><option value="metric" selected>cm and kg</option><option value="us">inches and pounds</option></select>
+      </label>
+      <label><span class="ssc-hl">Height (cm)</span> <input data-k="h" inputmode="decimal" value="170" /></label>
+      <label><span class="ssc-wl">Weight (kg)</span> <input data-k="w" inputmode="decimal" value="70" /></label>
+    </div>
+  </section>
+  <section class="panel">
+    <h3>Skin the sun can reach</h3>
+    <label>Quick pick
+      <select data-k="preset">{Object.entries(PRESETS).map(([k, p]) => <option value={k} selected={k === 'swim'}>{p.name}</option>)}<option value="own">My own choice</option></select>
+    </label>
+    <fieldset class="ssc-parts"><legend>Tick each part you will cover with sunscreen</legend>
+      {Object.entries(PARTS).map(([k, p]) => <div class="ssc-ck"><input type="checkbox" id={`ssc-${k}`} data-part={k} checked={swim.includes(k)} /><label for={`ssc-${k}`}>{p.name} ({p.pct}%)</label></div>)}
+    </fieldset>
+  </section>
+  <section class="panel">
+    <h3>Your day and your bottle</h3>
+    <div class="ssc-grid">
+      <label>Going out at <input data-k="start" type="time" value="10:00" /></label>
+      <label>Hours outside <input data-k="hours" inputmode="decimal" value="6" /></label>
+      <label>Put more on every
+        <select data-k="every"><option value="120" selected>2 hours (not swimming)</option><option value="80">80 minutes (swimming, label says 80 min water resistant)</option><option value="40">40 minutes (swimming, label says 40 min)</option></select>
+      </label>
+      <label>Bottle size <input data-k="bottle" inputmode="decimal" value="200" /></label>
+      <label>Bottle size in
+        <select data-k="bunit"><option value="ml" selected>mL</option><option value="oz">fl oz</option></select>
+      </label>
+      <label>Test amount (mg per cm²) <input data-k="dose" inputmode="decimal" value="2" /></label>
+    </div>
+  </section>
+  <section class="panel ssc-res" aria-live="polite">
+    <p class="ssc-big"></p>
+    <p class="ssc-sub"></p>
+    <p class="ssc-times"></p>
+    <p class="ssc-bottle"></p>
+    <details><summary>Show the working</summary><ol class="ssc-work"></ol></details>
+  </section>
+  <div class="ssc-btns"><button type="button" class="ssc-copy">Copy result</button> <button type="button" class="ssc-reset">Reset</button></div>
+  <p class="ssc-fine">An estimate, not medical advice. Skin area uses the Mosteller formula (height × weight ÷ 3600, square root); each part's share is the "rule of nines" used for burns; the SPF on the label is measured with 2 mg of sunscreen on each cm² of skin, and 1 mL is taken as 1 g. The US FDA says an average adult or child needs at least one ounce (about 30 mL) for the whole body, to reapply at least every two hours and more often when swimming or sweating, and that sunscreen is not recommended for babies under six months: keep them in the shade and ask a doctor. Follow your product's label. Nothing you type leaves this device.</p>
+</div>
+
+<style is:inline>
+  .ssc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ssc .panel { padding: 16px; }
+  .ssc h3 { font-size: 16px; margin: 0 0 10px; }
+  .ssc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .ssc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ssc input:not([type=checkbox]), .ssc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ssc input:focus, .ssc select:focus { border-color: var(--accent); outline: none; }
+  .ssc-parts { border: 0; padding: 0; margin: 12px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 6px 12px; }
+  .ssc-parts legend { font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+  .ssc-ck { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+  .ssc-ck input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+  .ssc-ck label { display: block; color: var(--ink); font-size: 15px; }
+  .ssc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .ssc-big { font-size: 24px; font-weight: 700; }
+  .ssc-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .ssc-work { font-size: 14px; padding-left: 20px; }
+  .ssc button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { PARTS, PRESETS, calc, clock, ML_PER_FL_OZ, ML_PER_TSP } from '../../lib/everyday/sunscreen-calculator';
+  import type { PartId } from '../../lib/everyday/sunscreen-calculator';
+  const root = document.querySelector('.ssc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const boxes = Array.from(root.querySelectorAll('[data-part]')) as HTMLInputElement[];
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(/,/g, '')));
+  const fmt = (v: number, d = 0) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  let last = '';
+  const run = () => {
+    const clear = (msg: string) => { q('ssc-big').textContent = ''; q('ssc-sub').textContent = msg; q('ssc-times').textContent = ''; q('ssc-bottle').textContent = ''; q('ssc-work').innerHTML = ''; last = ''; };
+    const us = el('units').value === 'us';
+    const h = num(el('h').value), w = num(el('w').value);
+    if (!Number.isFinite(h) || h <= 0) return clear('Height: type a number more than 0.');
+    if (!Number.isFinite(w) || w <= 0) return clear('Weight: type a number more than 0.');
+    const hCm = us ? h * 2.54 : h, wKg = us ? w * 0.45359237 : w;
+    if (hCm < 40 || hCm > 250) return clear(`Height: type a height between ${us ? '16 and 98 inches' : '40 and 250 cm'}.`);
+    if (wKg < 2 || wKg > 300) return clear(`Weight: type a weight between ${us ? '4 and 660 pounds' : '2 and 300 kg'}.`);
+    const parts = boxes.filter((b) => b.checked).map((b) => b.dataset.part as PartId);
+    if (!parts.length) return clear('Tick at least one part of the body.');
+    const hours = num(el('hours').value), bottle = num(el('bottle').value), dose = num(el('dose').value);
+    if (!Number.isFinite(hours) || hours <= 0 || hours > 24) return clear('Hours outside: type a number from more than 0 up to 24.');
+    if (!Number.isFinite(bottle) || bottle <= 0) return clear('Bottle size: type a number more than 0.');
+    if (!Number.isFinite(dose) || dose <= 0 || dose > 10) return clear('Test amount: type a number more than 0 (the standard is 2).');
+    const [sh, sm] = (el('start').value || '10:00').split(':').map(Number);
+    const bottleMl = el('bunit').value === 'oz' ? bottle * ML_PER_FL_OZ : bottle;
+    const every = Number(el('every').value);
+    const r = calc({ heightCm: hCm, weightKg: wKg, parts, dose, bottleMl, hoursOut: hours, everyMin: every, startMin: sh * 60 + sm });
+    const tsp = r.tsp < 1 ? `${fmt(r.tsp, 2)} of a teaspoon` : `${fmt(r.tsp, 1)} teaspoons`;
+    q('ssc-big').textContent = `${fmt(r.ml, 1)} mL each time (${tsp})`;
+    q('ssc-sub').textContent = `For ${fmt(r.pct, 1)}% of your skin (${fmt(r.skinCm2)} cm²), at the ${fmt(dose, 1)} mg per cm² used to test SPF. That is ${fmt(r.flOz, 2)} fl oz.`;
+    q('ssc-times').textContent = `Put it on about 20 to 30 minutes before you go out, then again at ${r.times.slice(1).map(clock).join(', ') || 'no later time (you are out for less than one gap)'}; also after towelling off. ${r.times.length} application${r.times.length === 1 ? '' : 's'} today: ${fmt(r.perDayMl)} mL.`;
+    q('ssc-bottle').textContent = `A ${fmt(bottle)} ${el('bunit').value === 'oz' ? 'fl oz' : 'mL'} bottle gives about ${fmt(Math.floor(r.perBottle + 1e-9))} application${Math.floor(r.perBottle + 1e-9) === 1 ? '' : 's'} like this, enough for ${fmt(r.daysPerBottle, 1)} day${r.daysPerBottle === 1 ? '' : 's'} like today.`;
+    const work = q('ssc-work'); work.innerHTML = '';
+    const add = (t: string) => { const li = document.createElement('li'); li.textContent = t; work.appendChild(li); };
+    add(`Skin area (Mosteller): √(${fmt(hCm, 1)} cm × ${fmt(wKg, 1)} kg ÷ 3600) = ${fmt(r.bsaM2, 2)} m² = ${fmt(r.bsaM2 * 10000)} cm².`);
+    add(`Parts ticked: ${parts.map((p) => `${PARTS[p].name} ${PARTS[p].pct}%`).join(', ')} = ${fmt(r.pct, 1)}%, so ${fmt(r.skinCm2)} cm².`);
+    add(`${fmt(r.skinCm2)} cm² × ${fmt(dose, 1)} mg = ${fmt(r.grams * 1000)} mg = ${fmt(r.grams, 1)} g, about ${fmt(r.ml, 1)} mL (÷ ${ML_PER_TSP} = ${fmt(r.tsp, 2)} teaspoons).`);
+    add(`Out from ${clock(r.times[0])} for ${fmt(hours, 1)} hours, every ${every} minutes: ${r.times.map(clock).join(', ')}.`);
+    add(`Bottle: ${fmt(bottleMl)} mL ÷ ${fmt(r.ml, 1)} mL = ${fmt(r.perBottle, 1)} applications.`);
+    last = `Sunscreen: ${fmt(r.ml, 1)} mL (${tsp}) each time for ${fmt(r.pct, 1)}% of the skin; reapply at ${r.times.slice(1).map(clock).join(', ') || '-'}; ${fmt(r.perDayMl)} mL today. Estimate from fibub.com, not medical advice.`;
+  };
+  el('preset').addEventListener('change', () => {
+    const p = PRESETS[el('preset').value]; if (!p) return;
+    boxes.forEach((b) => { b.checked = p.parts.includes(b.dataset.part as PartId); });
+    run();
+  });
+  boxes.forEach((b) => b.addEventListener('change', () => { el('preset').value = Object.keys(PRESETS).find((k) => { const ps = PRESETS[k].parts; return ps.length === boxes.filter((x) => x.checked).length && boxes.every((x) => x.checked === ps.includes(x.dataset.part as PartId)); }) || 'own'; }));
+  el('units').addEventListener('change', () => {
+    const us = el('units').value === 'us';
+    const h = num(el('h').value), w = num(el('w').value);
+    if (Number.isFinite(h)) el('h').value = String(Math.round((us ? h / 2.54 : h * 2.54) * 10) / 10);
+    if (Number.isFinite(w)) el('w').value = String(Math.round((us ? w / 0.45359237 : w * 0.45359237) * 10) / 10);
+    q('ssc-hl').textContent = us ? 'Height (inches)' : 'Height (cm)'; q('ssc-wl').textContent = us ? 'Weight (pounds)' : 'Weight (kg)';
+  });
+  root.addEventListener('input', run);
+  root.addEventListener('change', run);
+  q('ssc-reset').addEventListener('click', () => {
+    el('units').value = 'metric'; q('ssc-hl').textContent = 'Height (cm)'; q('ssc-wl').textContent = 'Weight (kg)';
+    el('h').value = '170'; el('w').value = '70'; el('preset').value = 'swim'; boxes.forEach((b) => { b.checked = true; });
+    el('start').value = '10:00'; el('hours').value = '6'; el('every').value = '120'; el('bottle').value = '200'; el('bunit').value = 'ml'; el('dose').value = '2';
+    run();
+  });
+  const copyBtn = q('ssc-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  run();
+</script>

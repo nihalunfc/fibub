@@ -1,0 +1,92 @@
+---
+// #T2233 Stain removal guide
+import { STAINS, FABRICS } from '../../lib/everyday/stain-removal-guide';
+---
+<div class="tool-ui srg">
+  <section class="panel srg-np">
+    <h3>1. What is the stain?</h3>
+    <label>Search stains <input class="srg-q" type="search" placeholder="e.g. wine, curry, pen" autocomplete="off" /></label>
+    <div class="srg-chips" role="group" aria-label="Stains">
+      {Object.entries(STAINS).map(([k, s]) => <button type="button" class="srg-chip" data-stain={k} aria-pressed={k === 'coffee' ? 'true' : 'false'}>{s.name}</button>)}
+    </div>
+    <p class="srg-none" hidden>No stain matches that word. Try another, or pick "Not sure what it is".</p>
+  </section>
+  <section class="panel srg-np">
+    <h3>2. What is the fabric?</h3>
+    <label>Fabric (look at the care label)
+      <select class="srg-fab">{Object.entries(FABRICS).map(([k, f]) => <option value={k}>{f.name}</option>)}</select>
+    </label>
+  </section>
+  <section class="panel srg-res" aria-live="polite">
+    <p class="srg-big"></p>
+    <p class="srg-flag" hidden></p>
+    <h4>Do this</h4>
+    <ol class="srg-steps"></ol>
+    <h4>Never</h4>
+    <ul class="srg-never"></ul>
+    <h4 class="srg-fh">For this fabric</h4>
+    <ul class="srg-fab-notes"></ul>
+  </section>
+  <div class="srg-btns srg-np"><button type="button" class="srg-copy">Copy the steps</button> <button type="button" class="srg-print">Print</button></div>
+  <p class="srg-fine srg-np">Steps follow home-laundry guides from university extension services (Mississippi State, Texas A&amp;M AgriLife, New Mexico State, Iowa State) and the Washington State Department of Health warning on mixing bleach, in fibub's own words. Always follow the garment's care label and the product's label first. Act fast: fresh stains come out far more easily. Nothing you pick leaves this device.</p>
+</div>
+
+<style is:inline>
+  .srg { display: grid; gap: 14px; margin-bottom: 32px; }
+  .srg .panel { padding: 16px; }
+  .srg h3 { font-size: 16px; margin: 0 0 10px; }
+  .srg h4 { font-size: 15px; margin: 14px 0 4px; }
+  .srg label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .srg input, .srg select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .srg input:focus, .srg select:focus { border-color: var(--accent); outline: none; }
+  .srg-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .srg .srg-chip { min-height: 44px; padding: 8px 12px; font-size: 14px; }
+  .srg .srg-chip[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .srg .srg-chip[hidden], .srg [hidden] { display: none; }
+  .srg-none { color: var(--muted); font-size: 14px; }
+  .srg-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .srg-big { font-size: 22px; font-weight: 700; }
+  .srg-flag { font-weight: 600; border-left: 4px solid #b45309; padding: 6px 10px; }
+  .srg-steps, .srg-never, .srg-fab-notes { font-size: 15px; padding-left: 22px; margin: 0; }
+  .srg-steps li, .srg-never li, .srg-fab-notes li { margin: 4px 0; }
+  .srg-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .srg button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  @media print { .srg .srg-np { display: none; } }
+</style>
+
+<script>
+  import { plan, search } from '../../lib/everyday/stain-removal-guide';
+  import type { StainId, FabricId } from '../../lib/everyday/stain-removal-guide';
+  const root = document.querySelector('.srg') as HTMLElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const chips = Array.from(root.querySelectorAll('.srg-chip')) as HTMLButtonElement[];
+  const fab = q('srg-fab') as unknown as HTMLSelectElement;
+  let stain: StainId = 'coffee';
+  let last = '';
+  const list = (box: HTMLElement, items: string[]) => { box.innerHTML = ''; for (const t of items) { const li = document.createElement('li'); li.textContent = t; box.appendChild(li); } };
+  const run = () => {
+    const p = plan(stain, fab.value as FabricId);
+    q('srg-big').textContent = `${p.stain} on ${p.fabric.replace(/ \(washable\)$/, '').replace(/^Label says /, '').toLowerCase()}`;
+    const flag = q('srg-flag');
+    flag.hidden = !p.dryClean;
+    flag.textContent = p.dryClean ? 'Dry clean only: do not wash or soak it. Blot, then take it to a dry cleaner.' : '';
+    list(q('srg-steps'), p.steps); list(q('srg-never'), p.never); list(q('srg-fab-notes'), p.fabricNotes);
+    q('srg-fh').hidden = p.fabricNotes.length === 0;
+    last = `${p.stain} on ${p.fabric}:\n${p.steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}\nNever:\n${p.never.map((s) => `- ${s}`).join('\n')}${p.fabricNotes.length ? `\nFabric:\n${p.fabricNotes.map((s) => `- ${s}`).join('\n')}` : ''}\n(fibub.com stain removal guide; follow the care label)`;
+  };
+  chips.forEach((c) => c.addEventListener('click', () => { stain = c.dataset.stain as StainId; chips.forEach((x) => x.setAttribute('aria-pressed', String(x === c))); run(); }));
+  fab.addEventListener('change', run);
+  (q('srg-q') as HTMLInputElement).addEventListener('input', (e) => {
+    const ids = search((e.target as HTMLInputElement).value);
+    chips.forEach((c) => { c.hidden = !ids.includes(c.dataset.stain as StainId); });
+    q('srg-none').hidden = ids.length > 0;
+    if (ids.length === 1 && ids[0] !== stain) { stain = ids[0]; chips.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.stain === stain))); run(); }
+  });
+  q('srg-print').addEventListener('click', () => window.print());
+  const copyBtn = q('srg-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy the steps'; }, 1500);
+  });
+  run();
+</script>

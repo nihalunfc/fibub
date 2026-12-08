@@ -1,0 +1,152 @@
+---
+// #T2232 Life in weeks
+---
+<div class="tool-ui lw">
+  <section class="panel lw-np">
+    <h3>Your dates</h3>
+    <div class="lw-grid">
+      <label>Birth date <input data-k="birth" type="date" value="1990-06-15" /></label>
+      <label>Live to age (edit it) <input data-k="years" inputmode="numeric" value="80" /></label>
+      <label>Today <input data-k="today" type="date" /></label>
+    </div>
+    <div class="lw-ck"><input type="checkbox" id="lw-tens" checked /><label for="lw-tens">Mark every 10th birthday</label></div>
+  </section>
+  <section class="panel lw-np">
+    <h3>Milestones</h3>
+    <p class="lw-hint">Add the dates that matter to you: school, a move, a wedding, a child, a goal still ahead. They are marked on the grid and are not saved anywhere.</p>
+    <div class="lw-ms"></div>
+    <button type="button" class="lw-add">Add a milestone</button>
+  </section>
+  <section class="panel lw-res" aria-live="polite">
+    <p class="lw-big"></p>
+    <p class="lw-sub"></p>
+    <p class="lw-msg"></p>
+    <div class="lw-wrap"><canvas class="lw-canvas" role="img" aria-label="A grid of weeks: one row for each year of life, 52 squares a row"></canvas></div>
+    <p class="lw-key"><span class="lw-sw lw-sw-l"></span> Lived <span class="lw-sw lw-sw-n"></span> This week <span class="lw-sw lw-sw-m"></span> Milestone <span class="lw-sw lw-sw-f"></span> Still ahead</p>
+    <ol class="lw-mlist"></ol>
+  </section>
+  <div class="lw-btns lw-np"><button type="button" class="lw-print">Print the grid</button> <button type="button" class="lw-png">Download PNG</button> <button type="button" class="lw-copy">Copy result</button></div>
+  <p class="lw-fine lw-np">Each row is one year of your life, from one birthday to the next, cut into 52 weeks (the extra day or two joins the last week). The age you live to is yours to choose; it is not a prediction. Nothing you type leaves this device, and nothing is kept after you close the page.</p>
+</div>
+
+<style is:inline>
+  .lw { display: grid; gap: 14px; margin-bottom: 32px; }
+  .lw .panel { padding: 16px; }
+  .lw h3 { font-size: 16px; margin: 0 0 10px; }
+  .lw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+  .lw label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .lw input:not([type=checkbox]) { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .lw input:focus { border-color: var(--accent); outline: none; }
+  .lw-ck { display: flex; align-items: center; gap: 8px; margin-top: 10px; min-height: 36px; }
+  .lw-ck input { width: 20px; height: 20px; accent-color: var(--accent); }
+  .lw-ck label { display: block; color: var(--ink); font-size: 15px; }
+  .lw-hint, .lw-fine { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+  .lw-row { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr) auto; gap: 8px; margin-bottom: 8px; align-items: center; }
+  .lw-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .lw-big { font-size: 24px; font-weight: 700; }
+  .lw-msg { color: var(--muted); font-size: 14px; }
+  .lw-wrap { margin-top: 10px; }
+  .lw-canvas { display: block; width: 100%; height: auto; }
+  .lw-key { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+  .lw-sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; border: 1px solid var(--ink); vertical-align: middle; }
+  .lw-sw-l { background: var(--ink); }
+  .lw-sw-n { background: var(--accent); border-color: var(--accent); }
+  .lw-sw-m { background: #c2410c; border-color: #c2410c; }
+  .lw-mlist { font-size: 14px; padding-left: 20px; margin: 6px 0 0; }
+  .lw button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .lw-row button { padding: 8px 10px; }
+  @media print { .lw .lw-np { display: none; } .lw .panel { border: 0; } }
+</style>
+
+<script>
+  import { calc, parseDate, cellOf, birthdayAt, fmtDay, WEEKS_PER_ROW } from '../../lib/everyday/life-in-weeks';
+  const root = document.querySelector('.lw') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const canvas = q('lw-canvas') as HTMLCanvasElement;
+  const msBox = q('lw-ms');
+  const fmt = (v: number, d = 0) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const now = new Date();
+  el('today').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  let last = '';
+  const addRow = (date = '', label = '') => {
+    const row = document.createElement('div'); row.className = 'lw-row';
+    const d = document.createElement('input'); d.type = 'date'; d.value = date; d.className = 'lw-md'; d.setAttribute('aria-label', 'Milestone date');
+    const t = document.createElement('input'); t.value = label; t.className = 'lw-mt'; t.placeholder = 'What happened or will happen'; t.maxLength = 60; t.setAttribute('aria-label', 'Milestone name');
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = 'Remove'; x.addEventListener('click', () => { row.remove(); run(); });
+    row.append(d, t, x); msBox.appendChild(row);
+  };
+  type Mark = { row: number; col: number; label: string; day: number; ten?: boolean };
+  let marks: Mark[] = [];
+  let state: { years: number; lived: number; cur: { row: number; col: number } } | null = null;
+  const draw = () => {
+    if (!state) { canvas.width = 0; canvas.height = 0; return; }
+    const cs = getComputedStyle(root);
+    const ink = cs.getPropertyValue('--ink').trim() || '#111', line = cs.getPropertyValue('--line').trim() || '#ccc', accent = cs.getPropertyValue('--accent').trim() || '#1d4ed8', muted = cs.getPropertyValue('--muted').trim() || '#666', bg = cs.getPropertyValue('--bg').trim() || '#fff';
+    const W = Math.max(280, Math.min(760, (q('lw-wrap').clientWidth || 340)));
+    const gut = 26, top = 16, cell = (W - gut - 2) / WEEKS_PER_ROW;
+    const H = Math.ceil(top + state.years * cell + 4);
+    const dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); canvas.style.aspectRatio = `${W} / ${H}`;
+    const g = canvas.getContext('2d')!; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.font = '9px system-ui, sans-serif'; g.fillStyle = muted; g.textAlign = 'right'; g.textBaseline = 'middle';
+    const markAt = new Map(marks.map((m) => [m.row * WEEKS_PER_ROW + m.col, m]));
+    const gap = cell > 6 ? 1 : 0.5;
+    for (let r = 0; r < state.years; r++) {
+      if (r % 5 === 0) { g.fillStyle = muted; g.fillText(String(r), gut - 4, top + r * cell + cell / 2); }
+      for (let c = 0; c < WEEKS_PER_ROW; c++) {
+        const i = r * WEEKS_PER_ROW + c, x = gut + c * cell, y = top + r * cell, s = cell - gap;
+        const m = markAt.get(i);
+        if (m) { g.fillStyle = '#c2410c'; g.fillRect(x, y, s, s); }
+        else if (r === state.cur.row && c === state.cur.col) { g.fillStyle = accent; g.fillRect(x, y, s, s); }
+        else if (i < state.lived) { g.fillStyle = ink; g.fillRect(x, y, s, s); }
+        else { g.strokeStyle = line; g.lineWidth = Math.min(1, cell / 8); g.strokeRect(x + 0.5 * g.lineWidth, y + 0.5 * g.lineWidth, s - g.lineWidth, s - g.lineWidth); }
+      }
+    }
+    g.textAlign = 'left'; g.fillStyle = muted; g.fillText('Age', 0, 7);
+    g.textAlign = 'center'; for (const c of [1, 13, 26, 39, 52]) g.fillText(String(c), gut + (c - 0.5) * cell, 7);
+  };
+  const run = () => {
+    const years = Number(el('years').value.trim() || NaN);
+    const r = calc(el('birth').value, el('today').value, years);
+    const list = q('lw-mlist'); list.innerHTML = '';
+    if ('error' in r) { q('lw-big').textContent = ''; q('lw-sub').textContent = ''; q('lw-msg').textContent = r.error; state = null; marks = []; last = ''; draw(); return; }
+    const birth = parseDate(el('birth').value)!, today = parseDate(el('today').value)!;
+    marks = [];
+    let skipped = 0;
+    for (const row of Array.from(msBox.querySelectorAll('.lw-row'))) {
+      const d = parseDate((row.querySelector('.lw-md') as HTMLInputElement).value); const label = (row.querySelector('.lw-mt') as HTMLInputElement).value.trim() || 'Milestone';
+      if (d === null) continue;
+      if (d < birth || d >= birthdayAt(birth, years)) { skipped++; continue; }
+      marks.push({ ...cellOf(birth, d), label, day: d });
+    }
+    if ((root.querySelector('#lw-tens') as HTMLInputElement).checked) for (let a = 10; a < years; a += 10) { const d = birthdayAt(birth, a); marks.push({ row: a, col: 0, label: `${a}th birthday`, day: d, ten: true }); }
+    marks.sort((a, b) => a.day - b.day);
+    state = { years, lived: r.lived, cur: r.current };
+    q('lw-big').textContent = `${fmt(r.lived)} weeks lived, ${fmt(r.left)} to go`;
+    q('lw-sub').textContent = `Out of ${fmt(r.total)} weeks to age ${years}, you have lived ${fmt(r.pctLived, 1)}%. You are ${r.age}, ${fmt(r.daysLived)} days old, and your next birthday is in ${r.daysToBirthday} day${r.daysToBirthday === 1 ? '' : 's'} (${r.weeksToBirthday} week${r.weeksToBirthday === 1 ? '' : 's'}).`;
+    q('lw-msg').textContent = skipped ? `${skipped} milestone${skipped === 1 ? ' is' : 's are'} outside the grid (before birth or after age ${years}) and not shown.` : r.left === 0 ? `You have passed ${years}: raise the age to see more rows.` : '';
+    for (const m of marks.filter((x) => !x.ten)) { const li = document.createElement('li'); li.textContent = `${m.label}: ${fmtDay(m.day)}, age ${m.row}, week ${m.col + 1} (${m.day <= today ? 'lived' : 'ahead'})`; list.appendChild(li); }
+    last = `My life in weeks: ${fmt(r.lived)} weeks lived and ${fmt(r.left)} to go of ${fmt(r.total)} (to age ${years}), ${fmt(r.pctLived, 1)}%. Made with fibub.com.`;
+    draw();
+  };
+  root.addEventListener('input', run);
+  root.addEventListener('change', run);
+  q('lw-add').addEventListener('click', () => { addRow(); (msBox.lastElementChild!.querySelector('input') as HTMLInputElement).focus(); });
+  q('lw-print').addEventListener('click', () => window.print());
+  q('lw-png').addEventListener('click', () => {
+    if (!state) return;
+    canvas.toBlob((b) => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'life-in-weeks.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }, 'image/png');
+  });
+  const copyBtn = q('lw-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  let rt = 0; window.addEventListener('resize', () => { clearTimeout(rt); rt = window.setTimeout(draw, 150); });
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  addRow();
+  run();
+</script>
