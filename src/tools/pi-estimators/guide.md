@@ -13,7 +13,7 @@ order: 3985
 icon: curve
 works: offline
 updated: 2026-12-08
-related: [random-walk-diffusion, series-lab, numerical-methods, number-theory-toolkit, distribution-explorer, random-number-generator]
+related: [random-walk-diffusion, series-lab, numerical-methods, number-theory-toolkit, distribution-explorer, random-number-generator, monte-carlo-integration]
 sources:
   - "Buffon's needle (Buffon, 1777) and the noodle form of the result (Barbier, 1860): any curve of length L crosses lines a distance d apart 2L / (pi d) times on average. The touch-or-not chance for a needle longer than the gap is Uspensky's formula (1937)."
   - "Leibniz and Gregory (1670s), Wallis (1655), Machin (1706), Ramanujan (1914, the series for 1/pi), Archimedes (about 250 BC) and Bailey, Borwein and Plouffe (1995, the digit extraction formula). The first 50 decimals and the BBP value at position 1,000,000 (26C65E52CB4593) are the published ones."

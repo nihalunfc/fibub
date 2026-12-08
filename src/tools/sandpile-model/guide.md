@@ -12,7 +12,7 @@ order: 3923
 icon: chart
 works: offline
 updated: 2026-12-08
-related: [percolation-simulator, cellular-automata, chaos-explorer, fractal-explorer, random-walk-diffusion]
+related: [percolation-simulator, cellular-automata, chaos-explorer, fractal-explorer, random-walk-diffusion, langtons-ant]
 sources:
   - "Model: Bak, Tang and Wiesenfeld, Self-organized criticality, Physical Review Letters 59 (1987); Dhar, Self-organized critical state of sandpile automaton models, Physical Review Letters 64 (1990) for the abelian property, recurrent piles, the identity recipe and the burning test."
   - "Checks: the number of reachable piles on an n by n grid equals the number of spanning trees of the grid with a sink (OEIS A007341: 4, 192, 100352, 557568000 for n = 1 to 4); the 3 by 3 identity 212/101/212; the mean density tends to 17/8 (Priezzhev 1994). Drawings are fibub's own."

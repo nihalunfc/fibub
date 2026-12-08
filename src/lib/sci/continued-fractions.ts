@@ -152,8 +152,9 @@ export function approxError(x: Frac, p: bigint, q: bigint): number {
   const num = babs(x.p * q - p * x.q), den = x.q * q;
   return big2num(num, den);
 }
-/** Is p/q within 1/(2 q^2) of x? Then (Legendre) it is a convergent. */
-export const legendre = (x: Frac, p: bigint, q: bigint) => 2n * q * q * babs(x.p * q - p * x.q) < x.q;
+/** Is p/q within 1/(2 q^2) of x? Then (Legendre) it is a convergent.
+ *  |x.p/x.q - p/q| = |x.p q - p x.q| / (x.q q) < 1/(2 q^2)  <=>  2 q |x.p q - p x.q| < x.q. */
+export const legendre = (x: Frac, p: bigint, q: bigint) => 2n * q * babs(x.p * q - p * x.q) < x.q;
 /** Best rational approximation of x with denominator at most Q (second kind: no p'/q' with q' <= Q is closer). */
 export function bestApprox(x: Frac, Q: bigint): Frac {
   const t = cfRational(x.p, x.q), c = convergents(t);
