@@ -1,0 +1,94 @@
+---
+// #T1568 Rent increase calculator. Sums and dates in src/lib/money/rent-increase-calculator.ts.
+import { PRESETS } from '../../lib/money/rent-increase-calculator';
+---
+<div class="tool-ui ri">
+  <section class="panel">
+    <div class="ri-row">
+      <label>Where is the rental?
+        <select data-k="place">{PRESETS.map((p) => <option value={p.id}>{p.name}</option>)}</select>
+      </label>
+      <label>Current rent each month <input data-k="rent" inputmode="decimal" value="1500" /></label>
+      <label>Increase (%) <input data-k="pct" inputmode="decimal" value="2.1" /></label>
+      <label>Tenancy started or rent last went up <input data-k="last" type="date" /></label>
+      <label>Day you plan to give notice <input data-k="notice" type="date" /></label>
+      <label>Rent is due on day <input data-k="due" inputmode="numeric" value="1" /></label>
+    </div>
+    <div class="ri-row ri-own" hidden>
+      <label>Notice period <input data-k="namt" inputmode="numeric" value="90" /></label>
+      <label>in <select data-k="nunit"><option value="days">days</option><option value="months">months</option></select></label>
+    </div>
+    <p class="ri-meaning ri-pnote"></p>
+  </section>
+  <section class="panel ri-res" aria-live="polite">
+    <p class="ri-big ri-new"></p>
+    <p class="ri-line ri-inc"></p>
+    <p class="ri-line ri-when"></p>
+    <p class="ri-line ri-why"></p>
+    <p class="ri-warn ri-over" hidden></p>
+    <div class="ri-btns"><button type="button" class="ri-copy">Copy result</button></div>
+  </section>
+  <section class="panel ri-show">
+    <h3>The working</h3>
+    <ol class="ri-work"></ol>
+  </section>
+  <section class="panel">
+    <h3>The rules this uses</h3>
+    <p class="ri-rule"></p>
+    <p class="ri-src"></p>
+    <p class="ri-fine">These are summaries, not legal advice. Rules have exceptions and change, so check the official source and your lease before you give or accept a notice.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .ri { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ri .panel { padding: 16px; }
+  .ri h3 { font-size: 16px; margin: 0 0 10px; }
+  .ri-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-bottom: 10px; }
+  .ri label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ri input, .ri select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; }
+  .ri input:focus, .ri select:focus { border-color: var(--accent); outline: none; }
+  .ri-big { font-size: 24px; font-weight: 700; margin: 0 0 4px; overflow-wrap: anywhere; }
+  .ri-line { margin: 4px 0; overflow-wrap: anywhere; }
+  .ri-meaning, .ri-fine, .ri-src { font-size: 13px; color: var(--muted); margin: 6px 0 0; overflow-wrap: anywhere; }
+  .ri-rule { margin: 0; font-size: 14px; }
+  .ri-warn { font-size: 14px; color: #8a4b00; margin: 8px 0 0; }
+  html[data-theme=dark] .ri-warn { color: #ffcf8a; }
+  .ri-work { margin: 0; padding-left: 20px; font-size: 14px; display: grid; gap: 4px; }
+  .ri button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--accent); color: #fff; border-color: var(--accent); cursor: pointer; }
+  .ri-btns { margin-top: 10px; }
+</style>
+
+<script>
+  import { PRESETS, calc, longDate, money, addMonths, addDays, iso } from '../../lib/money/rent-increase-calculator';
+  const root = document.querySelector('.ri') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const today = new Date(); const t0 = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
+  el('last').value = iso(addMonths(t0, -13)); el('notice').value = iso(t0);
+  let text = '';
+  const num = (v: string) => (v.trim() === '' ? NaN : Number(v.replace(/,/g, '')));
+  const update = () => {
+    const p = PRESETS.find((x) => x.id === el('place').value)!;
+    const own = p.id === 'other'; (root.querySelector('.ri-own') as HTMLElement).hidden = !own;
+    out('ri-pnote').textContent = own ? 'Type the percentage and notice period from your lease or local law.' : `${p.name}: ${p.pct}% and ${p.noticeText} notice. You can type a different percentage to see what it would be.`;
+    out('ri-rule').textContent = p.rule; out('ri-src').textContent = p.checked ? `Source: ${p.source}. Date checked: ${p.checked}. Check the official source: ${p.url}` : p.source;
+    const nAmt = own ? num(el('namt').value) : p.noticeAmount, nUnit = own ? (el('nunit').value as 'days') : p.noticeUnit;
+    const r = calc({ rent: num(el('rent').value), pct: num(el('pct').value), lastIncrease: el('last').value, noticeDate: el('notice').value, dueDay: Math.round(num(el('due').value)), noticeAmount: nAmt, noticeUnit: nUnit, minMonths: 12, strictMonths: p.id === 'bc' });
+    const over = out('ri-over'); over.hidden = true; text = '';
+    if (!r.ok) { out('ri-new').textContent = r.msg; out('ri-inc').textContent = out('ri-when').textContent = out('ri-why').textContent = ''; root.querySelector('.ri-work')!.textContent = ''; return; }
+    if (p.pct !== null && r.pct > p.pct) { over.hidden = false; over.textContent = `${r.pct}% is more than the ${p.pct}% limit. A landlord would normally need special approval for more, so check the official source.`; }
+    out('ri-new').textContent = `New rent: $${money(r.newRent)} a month`;
+    out('ri-inc').textContent = `That is $${money(r.increase)} more a month, $${money(r.yearly)} more over a year (${r.pct}% of $${money(num(el('rent').value))}).`;
+    out('ri-when').textContent = `Earliest start date: ${longDate(r.effective)}.`;
+    out('ri-why').textContent = r.limiter === 'twelve' ? `The 12-month wait decides it: 12 months after ${longDate(el('last').value)} is ${longDate(r.eligible)}, later than the notice period allows.` : `The notice period decides it: giving notice on ${longDate(el('notice').value)} allows a start from ${longDate(r.noticeFloor)}, then it moves to the next rent due date.`;
+    const ol = root.querySelector('.ri-work') as HTMLElement; ol.textContent = '';
+    const steps = [`New rent = $${money(num(el('rent').value))} x (1 + ${r.pct} / 100) = $${money(r.newRent)}.`, `12-month rule: ${longDate(el('last').value)} + 12 months = ${longDate(r.eligible)}.`, `Notice rule: ${longDate(el('notice').value)} + ${nAmt} ${nUnit}${p.id === 'bc' ? ' (full months, so one day later)' : ''} = ${longDate(r.noticeFloor)}.`, `Take the later of the two, then move to the next rent due date (day ${Math.round(num(el('due').value))}): ${longDate(r.effective)}.`];
+    for (const s of steps) { const li = document.createElement('li'); li.textContent = s; ol.append(li); }
+    text = `${out('ri-new').textContent}. ${out('ri-inc').textContent} ${out('ri-when').textContent} (${p.name}; check the official source.)`;
+  };
+  el('place').addEventListener('change', () => { const p = PRESETS.find((x) => x.id === el('place').value)!; if (p.pct !== null) el('pct').value = String(p.pct); update(); });
+  root.addEventListener('input', update); root.addEventListener('change', update);
+  out('ri-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  update();
+</script>

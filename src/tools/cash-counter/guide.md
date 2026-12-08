@@ -13,7 +13,7 @@ order: 3193
 icon: coin
 works: offline
 updated: 2026-12-05
-related: [currency-converter, invoice-maker, fd-calculator]
+related: [currency-converter, invoice-maker, fd-calculator, petty-cash-log]
 sources:
   - "Denominations in circulation: Reserve Bank of India (rbi.org.in, banknotes and coins), Bank of Canada (bankofcanada.ca, bank notes), US Federal Reserve (federalreserve.gov, currency), Bank of England (bankofengland.co.uk, banknotes), Central Bank of the UAE (centralbank.ae). Checked 2026-12-05. Banks change what they accept, so check the official source or your bank."
   - "Bundle size: 100 notes is the usual banded bundle (a strap) in India, Canada, the US, the UK and the Gulf; banks may ask for a different size, so you can change it."
