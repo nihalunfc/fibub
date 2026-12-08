@@ -13,7 +13,7 @@ order: 3231
 icon: ruler
 works: offline
 updated: 2026-12-05
-related: [cut-list, deck-calculator, shelf-load, fence-calculator, trim-calculator, nail-size-chart]
+related: [cut-list, deck-calculator, shelf-load, fence-calculator, trim-calculator, nail-size-chart, feet-inches-calculator]
 sources:
   - "Board foot: 1 board foot = 144 cubic inches (a 1 inch by 12 inch by 1 foot board), so board feet = thickness in inches x width in inches x length in feet / 12. 1 board foot = 0.00235974 cubic metres. Standard unit of lumber measure, described by the USDA Forest Service, Forest Products Laboratory (fpl.fs.usda.gov, checked 2026-12-05)."
   - "Nominal and actual sizes: American Softwood Lumber Standard, NIST Voluntary Product Standard PS 20 (nist.gov and the American Lumber Standard Committee, checked 2026-12-05). Dressed, dry softwood: 1 in boards are 3/4 in thick; 2 in boards are 1-1/2 in; 4 in is 3-1/2 in; widths 4, 6, 8, 10 and 12 in are 3-1/2, 5-1/2, 7-1/4, 9-1/4 and 11-1/4 in. Canadian dimension lumber follows the same sizes (NLGA)."

@@ -1,0 +1,82 @@
+---
+// #T2029 PX to pt converter
+---
+<div class="tool-ui pxc">
+  <section class="panel">
+    <div class="pxc-row">
+      <label>Value <input data-k="v" inputmode="decimal" value="16" /></label>
+      <label>From
+        <select data-k="u"><option>px</option><option>pt</option><option>pc</option><option>em</option><option>rem</option><option>%</option><option>in</option><option>mm</option><option>cm</option></select>
+      </label>
+    </div>
+    <details class="pxc-more"><summary>Settings: DPI and font sizes</summary>
+      <div class="pxc-row">
+        <label>DPI (pixels per inch) <input data-k="dpi" inputmode="decimal" value="96" /></label>
+        <label>Root font size (px), for rem <input data-k="root" inputmode="decimal" value="16" /></label>
+        <label>Parent font size (px), for em and % <input data-k="parent" inputmode="decimal" value="16" /></label>
+      </div>
+      <p class="pxc-small">DPI: how many pixels make one inch. Web pages use 96, so 1 pt = 1.333 px. Print design apps often use 72 (1 px = 1 pt); print files use 300. Root font size: what 1 rem equals (browsers start at 16 px). Parent font size: what 1 em equals, and what 100% of a font size means.</p>
+    </details>
+  </section>
+  <section class="panel pxc-res" aria-live="polite">
+    <p class="pxc-big"></p>
+    <div class="pxc-grid"></div>
+    <p class="pxc-say"></p>
+    <div class="pxc-btns"><button type="button" class="pxc-copy">Copy result</button><button type="button" class="pxc-reset">Reset</button></div>
+  </section>
+  <section class="panel">
+    <h3>Common font sizes</h3>
+    <div class="pxc-tblwrap"><table class="pxc-tbl"><thead><tr><th>px</th><th>pt</th><th>em / rem</th><th>mm</th></tr></thead><tbody></tbody></table></div>
+    <p class="pxc-small">The table follows your DPI and font size settings.</p>
+  </section>
+  <p class="pxc-fine">Plain arithmetic: 1 in = 72 pt = 25.4 mm. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .pxc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pxc .panel { padding: 16px; }
+  .pxc h3 { font-size: 16px; margin: 0 0 10px; }
+  .pxc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; margin-top: 10px; }
+  .pxc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .pxc input, .pxc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .pxc input:focus, .pxc select:focus { border-color: var(--accent); outline: none; }
+  .pxc-small, .pxc-fine, .pxc-say { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .pxc-more summary { cursor: pointer; padding: 8px 0; }
+  .pxc-big { font-size: 24px; font-weight: 700; margin: 0 0 8px; overflow-wrap: anywhere; }
+  .pxc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); gap: 8px; }
+  .pxc-grid div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 14px; overflow-wrap: anywhere; }
+  .pxc-grid b { display: block; font-size: 12px; color: var(--muted); font-weight: 400; }
+  .pxc-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .pxc button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .pxc-tblwrap { overflow-x: auto; }
+  .pxc-tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .pxc-tbl th, .pxc-tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+</style>
+
+<script>
+  import { convert, UNITS, COMMON_PX, trim, type Unit } from '../../lib/everyday/px-to-pt-converter';
+  const root = document.querySelector('.pxc') as HTMLElement;
+  const k = (s: string) => root.querySelector(`[data-k="${s}"]`) as HTMLInputElement & HTMLSelectElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const DEF: Record<string, string> = { v: '16', u: 'px', dpi: '96', root: '16', parent: '16' };
+  let text = '';
+  const calc = () => {
+    q('pxc-big').textContent = ''; q('pxc-grid').innerHTML = ''; q('pxc-say').textContent = ''; text = '';
+    const o = { dpi: num(k('dpi').value), root: num(k('root').value), parent: num(k('parent').value) };
+    const from = k('u').value as Unit, v = num(k('v').value);
+    const tb = root.querySelector('.pxc-tbl tbody')!; tb.innerHTML = '';
+    const r = convert(v, from, o);
+    if (!r.ok) { q('pxc-say').textContent = r.msg; return; }
+    q('pxc-big').textContent = `${trim(v)} ${from} = ${trim(r.values.pt)} pt = ${trim(r.values.px)} px`;
+    const parts: string[] = [];
+    for (const u of UNITS) { const d = document.createElement('div'); d.innerHTML = `<b>${u}</b>${trim(r.values[u])}`; q('pxc-grid').append(d); parts.push(`${trim(r.values[u])} ${u}`); }
+    q('pxc-say').textContent = o.dpi === 96 ? 'At 96 DPI, 1 pt = 1.3333 px and 1 px = 0.75 pt.' : `At ${trim(o.dpi)} DPI, 1 pt = ${trim(o.dpi / 72)} px.`;
+    text = `${trim(v)} ${from} = ${parts.join(', ')} (${trim(o.dpi)} DPI, root ${trim(o.root)} px, parent ${trim(o.parent)} px)`;
+    for (const p of COMMON_PX) { const c = convert(p, 'px', o); if (!c.ok) continue; const tr = document.createElement('tr'); tr.innerHTML = `<td>${p}</td><td>${trim(c.values.pt)}</td><td>${trim(c.values.rem)} / ${trim(c.values.em)}</td><td>${trim(c.values.mm)}</td>`; tb.append(tr); }
+  };
+  q('pxc-copy').addEventListener('click', async (e) => { const b = e.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Copy not allowed here'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  q('pxc-reset').addEventListener('click', () => { for (const [s, v] of Object.entries(DEF)) k(s).value = v; calc(); });
+  root.addEventListener('input', calc);
+  calc();
+</script>

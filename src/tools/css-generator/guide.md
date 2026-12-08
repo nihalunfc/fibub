@@ -12,7 +12,7 @@ order: 3516
 icon: sliders
 works: offline
 updated: 2026-12-07
-related: [colour-converter, contrast-checker, code-beautifier]
+related: [colour-converter, contrast-checker, code-beautifier, px-to-pt-converter]
 sources:
   - "CSS syntax from the W3C specifications: Backgrounds and Borders, Images, and Values and Units (checked 2026-12-07). Check the official source and MDN for browser support."
 flow:

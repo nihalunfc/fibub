@@ -1,0 +1,84 @@
+---
+// #T2027 Dog crate size
+---
+<div class="tool-ui dcs">
+  <section class="panel">
+    <div class="dcs-row">
+      <label>Length: nose to base of tail <input data-k="len" inputmode="decimal" value="30" /></label>
+      <label>Height: floor to top of head <input data-k="h" inputmode="decimal" value="23" /></label>
+      <label>Unit <select data-k="unit"><option value="in">inches</option><option value="cm">cm</option></select></label>
+      <label>Extra room (2 to 4 in) <input data-k="add" inputmode="decimal" value="3" /></label>
+      <label>Weight (optional) <input data-k="wt" inputmode="decimal" value="" placeholder="lb" /></label>
+    </div>
+    <p class="dcs-small">Measure with your dog standing. Length stops at the base of the tail, not its tip. Height is to the top of the head, or to the ear tips if the ears stand up. Extra room is added to both numbers so your dog can stand, turn and lie down. Weight (in lb) only cross-checks the answer.</p>
+    <details class="dcs-pup"><summary>Puppy still growing?</summary>
+      <div class="dcs-row">
+        <label>Puppy length now <input data-k="pl" inputmode="decimal" value="" /></label>
+      </div>
+      <p class="dcs-small">Buy the crate for the adult (type the adult's length and height above) and use a divider. Type the puppy's length today to see where to set the divider.</p>
+    </details>
+  </section>
+  <section class="panel dcs-res" aria-live="polite">
+    <p class="dcs-big"></p>
+    <p class="dcs-need"></p>
+    <p class="dcs-wt"></p>
+    <p class="dcs-div"></p>
+    <ul class="dcs-sizes"></ul>
+    <p class="dcs-say"></p>
+    <div class="dcs-btns"><button type="button" class="dcs-copy">Copy result</button><button type="button" class="dcs-reset">Reset</button></div>
+  </section>
+  <p class="dcs-fine">An estimate, not a vet's advice. Crate sizes and interior heights vary by brand: check the inside size on the product page. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .dcs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .dcs .panel { padding: 16px; }
+  .dcs-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .dcs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .dcs input, .dcs select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .dcs input:focus, .dcs select:focus { border-color: var(--accent); outline: none; }
+  .dcs-small, .dcs-fine, .dcs-say { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .dcs-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .dcs-big { font-size: 24px; font-weight: 700; }
+  .dcs-pup { margin-top: 12px; }
+  .dcs-pup summary { cursor: pointer; padding: 8px 0; }
+  .dcs-sizes { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 10px 0; }
+  .dcs-sizes li { padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; color: var(--muted); }
+  .dcs-sizes li.pick { border-color: var(--accent); color: var(--ink); font-weight: 700; }
+  .dcs-sizes li.lt { text-decoration: line-through; }
+  .dcs-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .dcs button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { crate, divider, CRATES, IN_PER_CM, fmt } from '../../lib/everyday/dog-crate-size';
+  const root = document.querySelector('.dcs') as HTMLElement;
+  const k = (s: string) => root.querySelector(`[data-k="${s}"]`) as HTMLInputElement & HTMLSelectElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const DEF: Record<string, string> = { len: '30', h: '23', add: '3', wt: '', pl: '' };
+  let text = '';
+  const calc = () => {
+    for (const c of ['dcs-big', 'dcs-need', 'dcs-wt', 'dcs-div', 'dcs-say']) q(c).textContent = '';
+    q('dcs-sizes').innerHTML = ''; text = '';
+    const u = k('unit').value as 'in' | 'cm', f = u === 'cm' ? IN_PER_CM : 1;
+    const add = num(k('add').value) * f;
+    const wt = num(k('wt').value);
+    const r = crate({ length: num(k('len').value) * f, height: num(k('h').value) * f, add, weightLb: wt > 0 ? wt : undefined });
+    if (!r.ok) { q('dcs-say').textContent = r.msg; return; }
+    const d = (x: number) => `${fmt(x, u)} ${u}`;
+    q('dcs-big').textContent = r.tooBig ? 'Bigger than a standard 54 in crate' : `Get a ${r.pick} inch crate`;
+    q('dcs-need').textContent = `Inside it needs to be at least ${d(r.needLen)} long and ${d(r.needH)} high.` + (r.tooBig ? ' Look for an extra-large or giant-breed crate.' : ` A ${r.pick} in crate is about ${r.pickH} in high inside, ${d(r.spare)} longer than needed.`);
+    if (!r.tooBig && r.tight) q('dcs-say').textContent = 'A very close fit. If you are unsure, choose the next size up and use a divider.';
+    if (r.byWeight) q('dcs-wt').textContent = `By weight, charts usually suggest a ${r.byWeight} in crate` + (r.byWeight > r.pick ? ': your dog is smaller than usual for its weight, so check the measured size, but go bigger if it is still growing.' : r.byWeight < r.pick ? ': your dog is long or tall for its weight, so go with the measured size.' : ', the same as the measurements give.');
+    const pl = num(k('pl').value) * f;
+    if (pl > 0) { const v = divider({ adultCrateLen: r.pick, puppyLength: pl, add }); q('dcs-div').textContent = `Puppy divider: set it so the usable length is ${d(v.use)}, which leaves ${d(v.move)} of the ${r.pick} in crate behind the divider. Move it back as your puppy grows.`; }
+    for (const c of CRATES) { const li = document.createElement('li'); li.textContent = `${c.len} in`; if (c.len === r.pick && !r.tooBig) li.className = 'pick'; else if (c.len < r.needLen || c.h < r.needH) li.className = 'lt'; q('dcs-sizes').append(li); }
+    text = `Dog crate: ${r.tooBig ? 'larger than 54 in' : r.pick + ' in'} (needs at least ${d(r.needLen)} long and ${d(r.needH)} high).`;
+  };
+  q('dcs-copy').addEventListener('click', async (e) => { const b = e.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Copy not allowed here'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  root.addEventListener('input', calc);
+  k('unit').addEventListener('change', () => { const to = k('unit').value, m = to === 'cm' ? 2.54 : 1 / 2.54; for (const s of ['len', 'h', 'add', 'pl']) { const v = num(k(s).value); if (v > 0) k(s).value = String(Math.round(v * m * 10) / 10); } calc(); });
+  q('dcs-reset').addEventListener('click', () => { k('unit').value = 'in'; for (const [s, v] of Object.entries(DEF)) k(s).value = v; calc(); });
+  calc();
+</script>

@@ -13,7 +13,7 @@ order: 4221
 icon: scale
 works: offline
 updated: 2026-12-08
-related: [one-rep-max, body-fat-calculator, calorie-calculator, heart-rate-zones]
+related: [one-rep-max, body-fat-calculator, calorie-calculator, heart-rate-zones, barbell-plate-calculator]
 sources:
   - "IPF GL: points = total x 100 / (A - B x e^(-C x bodyweight kg)), with the constants for classic and equipped, three-lift and bench-only, men and women, from the IPF GL Coefficients 2020 table (PDF in powerlifting.sport/fileadmin/ipf/data/ipf-formula/) and a second published copy of the same table; the two agreed. Opened 2026-12-08 through a page-summary tool, not read as the original layout; check the official source."
   - "DOTS: points = total x 500 / (A x BW^4 + B x BW^3 + C x BW^2 + D x BW + E), coefficients men -0.000001093, 0.0007391293, -0.1918759221, 24.0900250, -307.75076; women -0.0000010706, 0.0005158568, -0.1126655495, 13.6175032, -57.96288. Read from one published methods page (aifithub.pages.dev, checked 2026-12-08); not confirmed against the original DOTS spreadsheet."

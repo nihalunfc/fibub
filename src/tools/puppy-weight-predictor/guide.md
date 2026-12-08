@@ -14,7 +14,7 @@ order: 4148
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [dog-age-calculator, pet-food-calculator, pet-health-record]
+related: [dog-age-calculator, pet-food-calculator, pet-health-record, dog-crate-size]
 sources:
   - "Growth bands: the share of adult weight a puppy has reached at 8, 12, 16, 20, 26, 39, 52, 78 and 104 weeks, for toy, small, medium, large and giant dogs. These are fibub's smoothed rule-of-thumb version of commonly published puppy growth guides, not copied from one table and not re-opened against an official source on 2026-12-08. Check with your vet."
   - "Size classes by adult weight (toy under 4.5 kg, small to 11 kg, medium to 23 kg, large to 45 kg, giant above) are fibub's own simple split. The plus or minus 15% range is a stated guess."
