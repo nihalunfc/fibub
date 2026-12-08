@@ -1,4 +1,4 @@
-// #T1510 Mechanism linkages
+// #T1634 Mechanism linkages
 export const path = '/science/mechanism-linkages/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/mechanism-linkages/`); await page.waitForTimeout(1200);

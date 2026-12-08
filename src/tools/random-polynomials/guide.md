@@ -1,15 +1,15 @@
 ---
 name: Random polynomials
-num: 3635
+num: 3922
 shelf: science
-code: T1511
+code: T1635
 section: pure-mathematics
 title: "Random polynomials: see where the roots of random polynomials land in the complex plane (free)"
 summary: "Draw the complex roots of many random polynomials (Littlewood plus-or-minus-one fractal, Kac circle, Weyl and elliptic ensembles or your own rule), count real roots against theory, and see how tiny coefficient changes wreck the roots of Wilkinson's polynomial."
 seoTitle: "Random polynomial roots in the complex plane"
 status: live
 ads: false
-order: 3635
+order: 3922
 icon: chart
 works: offline
 updated: 2026-12-08

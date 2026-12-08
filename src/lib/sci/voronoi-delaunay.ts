@@ -1,4 +1,4 @@
-// #T1505 Voronoi diagrams and Delaunay triangulations in the plane (pure maths, no DOM).
+// #T1629 Voronoi diagrams and Delaunay triangulations in the plane (pure maths, no DOM).
 export type Pt = { x: number; y: number; w?: number };
 export type Tri = [number, number, number];
 

@@ -1,14 +1,14 @@
 ---
 name: Optimal transport
-num: 3627
+num: 3914
 shelf: science
-code: T1503
+code: T1627
 section: applied-mathematics
 title: "Optimal transport: Wasserstein distance, Hungarian and Sinkhorn visualiser (free)"
 summary: "Move one cloud of points or histogram onto another at least cost: exact plan (Hungarian), blurred Sinkhorn plan with an epsilon slider, Wasserstein-1 and 2 distances, and displacement interpolation against a plain blend."
 status: live
 ads: false
-order: 3627
+order: 3914
 icon: sliders
 works: offline
 updated: 2026-12-08

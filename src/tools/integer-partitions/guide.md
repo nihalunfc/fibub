@@ -1,14 +1,14 @@
 ---
 name: Integer partitions
-num: 3628
+num: 3915
 shelf: science
-code: T1504
+code: T1628
 section: pure-mathematics
 title: "Integer partitions: Ferrers diagrams, p(n) and Ramanujan congruences (free)"
 summary: "Draw the Ferrers diagram of any integer partition, flip it to its conjugate, watch Euler and Glaisher turn odd parts into different parts, count p(n) exactly up to n = 5000, and test Ramanujan's congruences."
 status: live
 ads: false
-order: 3628
+order: 3915
 icon: sliders
 works: offline
 updated: 2026-12-08

@@ -1,4 +1,4 @@
-// #T1506 Point vortices: pure-maths checks. Run with `node tests/eqviz2/point-vortices.mjs`.
+// #T1630 Point vortices: pure-maths checks. Run with `node tests/eqviz2/point-vortices.mjs`.
 import assert from 'node:assert/strict';
 import * as P from '../../src/lib/sci/point-vortices.ts';
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('PASS  point-vortices: ' + m); };

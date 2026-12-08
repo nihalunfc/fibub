@@ -1,6 +1,6 @@
 ---
 name: Lyapunov fractals
-num: 3766
+num: 3930
 shelf: science
 code: T1606
 section: pure-mathematics
@@ -8,7 +8,7 @@ title: "Lyapunov fractal generator: Markus-Lyapunov pictures of the logistic map
 summary: "Draw Markus-Lyapunov fractals: the logistic, sine or Gauss map driven by a typed A and B sequence such as AABAB, coloured by the Lyapunov exponent (order or chaos), with zoom and a line plot."
 status: live
 ads: false
-order: 3766
+order: 3930
 icon: sliders
 works: offline
 updated: 2026-12-08

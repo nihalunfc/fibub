@@ -1,15 +1,15 @@
 ---
 name: Optimiser paths
-num: 3758
+num: 3919
 shelf: science
-code: T1508
+code: T1632
 section: applied-mathematics
 title: "Optimiser paths: gradient descent, momentum, Adam and Newton racing on a function of x and y (free)"
 summary: "Watch gradient descent, momentum, Nesterov, AdaGrad, RMSprop, Adam and Newton race down a contour map of any f(x, y): loss curves, step-size slider, condition number and the cases where each one fails."
 seoTitle: "Gradient descent visualiser: Adam, momentum, Newton"
 status: live
 ads: false
-order: 3758
+order: 3919
 icon: sliders
 works: offline
 updated: 2026-12-08

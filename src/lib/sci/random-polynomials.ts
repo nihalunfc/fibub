@@ -1,4 +1,4 @@
-// #T1511 Random polynomials: pure maths, no DOM. Roots of polynomials with random coefficients,
+// #T1635 Random polynomials: pure maths, no DOM. Roots of polynomials with random coefficients,
 // found with the Aberth-Ehrlich iteration (all roots at once, complex arithmetic, no overflow for |z| > 1).
 export type Kind = 'kac' | 'littlewood' | 'weyl' | 'elliptic' | 'bernoulli01' | 'rule';
 

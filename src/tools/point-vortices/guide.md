@@ -1,15 +1,15 @@
 ---
 name: Point vortices
-num: 3756
+num: 3917
 shelf: science
-code: T1506
+code: T1630
 section: applied-mathematics
 title: "Point vortex simulator: Kirchhoff equations, vortex pairs, Kármán street, Thomson rings and collapse (free)"
 summary: "Watch point vortices in a 2D ideal fluid move under the Kirchhoff equations: a travelling pair, a leapfrog, Thomson's rings, a Kármán vortex street and a chaotic four, with tracers and live checks that the Hamiltonian and impulse stay fixed."
 seoTitle: "Point vortex simulator (Kirchhoff, Kármán street)"
 status: live
 ads: false
-order: 3756
+order: 3917
 icon: orbit
 works: offline
 updated: 2026-12-08

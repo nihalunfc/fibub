@@ -1,4 +1,4 @@
-// #T1504 Integer partitions
+// #T1628 Integer partitions
 export const path = '/science/integer-partitions/';
 export default async ({ page, check, BASE, OUT }) => {
   await page.goto(`${BASE}/science/integer-partitions/`); await page.waitForTimeout(800);

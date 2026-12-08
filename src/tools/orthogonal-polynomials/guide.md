@@ -1,15 +1,15 @@
 ---
 name: Orthogonal polynomials
-num: 3626
+num: 3913
 shelf: science
-code: T1502
+code: T1626
 section: applied-mathematics
 title: "Orthogonal polynomials: plot Legendre, Chebyshev, Hermite, Laguerre and Jacobi with Gauss quadrature (free)"
 summary: "Plot Legendre, Chebyshev, Hermite, Laguerre and Jacobi polynomials with their zeros, build orthogonal polynomials for a weight you type, and compare Gaussian quadrature, Chebyshev nodes and equal spacing, including where each fails."
 seoTitle: "Orthogonal polynomials and Gauss quadrature tool"
 status: live
 ads: false
-order: 3626
+order: 3913
 icon: sigma
 works: offline
 updated: 2026-12-08

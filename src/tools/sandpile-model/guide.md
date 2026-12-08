@@ -1,6 +1,6 @@
 ---
 name: Sandpile model
-num: 3759
+num: 3923
 shelf: science
 code: T1599
 section: applied-mathematics
@@ -8,7 +8,7 @@ title: "Sandpile model: avalanches, power laws and the identity pile of the abel
 summary: "Drop grains on a grid and watch the abelian sandpile topple: avalanche sizes on a log-log chart, the pattern from 2^k grains at one site, the fractal identity pile of an N by N grid, and a demo that toppling order does not matter. Runs in your browser."
 status: live
 ads: false
-order: 3759
+order: 3923
 icon: chart
 works: offline
 updated: 2026-12-08

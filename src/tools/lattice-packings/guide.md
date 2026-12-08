@@ -1,6 +1,6 @@
 ---
 name: Lattice packings
-num: 3768
+num: 3932
 shelf: science
 code: T1608
 section: geometry-and-topology
@@ -9,7 +9,7 @@ summary: "Compare square and hexagonal packing of circles, random packing, and c
 seoTitle: "Lattice packings: circle and sphere packing densities"
 status: live
 ads: false
-order: 3768
+order: 3932
 icon: orbit
 works: offline
 updated: 2026-12-08

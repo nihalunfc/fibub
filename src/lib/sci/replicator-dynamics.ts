@@ -1,4 +1,4 @@
-// Replicator dynamics (#T1509): evolutionary games on the simplex with 2 or 3 strategies. Plain TypeScript, no DOM.
+// Replicator dynamics (#T1633): evolutionary games on the simplex with 2 or 3 strategies. Plain TypeScript, no DOM.
 //   x'_i = x_i ((A x)_i - x . A x)
 
 export type Mat = number[][];

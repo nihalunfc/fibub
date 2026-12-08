@@ -1,15 +1,15 @@
 ---
 name: Replicator dynamics
-num: 3633
+num: 3920
 shelf: science
-code: T1509
+code: T1633
 section: applied-mathematics
 title: "Replicator dynamics: evolutionary game simulator on the triangle (hawk-dove, rock-paper-scissors, free)"
 summary: "Type a payoff matrix for two or three strategies and see the replicator equation flow on the simplex: rest points, their stability, the ESS check, Moran drift in a finite population, and where numerical error breaks neutral cycles."
 seoTitle: "Replicator dynamics simulator: ESS and simplex"
 status: live
 ads: false
-order: 3633
+order: 3920
 icon: curve
 works: offline
 updated: 2026-12-08

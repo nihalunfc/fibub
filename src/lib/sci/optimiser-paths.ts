@@ -1,4 +1,4 @@
-// Optimiser paths (#T1508): gradient descent and its relatives on a function f(x, y). Plain TypeScript, no DOM.
+// Optimiser paths (#T1632): gradient descent and its relatives on a function f(x, y). Plain TypeScript, no DOM.
 // Methods: gd, momentum (heavy ball), nesterov, adagrad, rmsprop, adam, newton.
 
 export type Obj = { f: (x: number, y: number) => number; g: (x: number, y: number) => [number, number]; h: (x: number, y: number) => [number, number, number] };

@@ -1,4 +1,4 @@
-// #T1507 Euler elastica: pure-maths checks. Run with `node tests/eqviz2/elastica.mjs`.
+// #T1631 Euler elastica: pure-maths checks. Run with `node tests/eqviz2/elastica.mjs`.
 import assert from 'node:assert/strict';
 import * as E from '../../src/lib/sci/elastica.ts';
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('PASS  elastica: ' + m); };

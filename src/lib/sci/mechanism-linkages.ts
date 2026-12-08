@@ -1,4 +1,4 @@
-// Mechanism linkages (#T1510): four-bar linkage, Grashof test, coupler curves, Peaucellier-Lipkin inversor, slider-crank.
+// Mechanism linkages (#T1634): four-bar linkage, Grashof test, coupler curves, Peaucellier-Lipkin inversor, slider-crank.
 // Plain TypeScript, no DOM. Angles in radians, crank angle theta measured from the +x axis.
 
 export type Pt = [number, number];

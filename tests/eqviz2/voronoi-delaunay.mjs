@@ -1,4 +1,4 @@
-// #T1505 Voronoi diagrams: pure-maths checks. Run with `node tests/eqviz2/voronoi-delaunay.mjs`.
+// #T1629 Voronoi diagrams: pure-maths checks. Run with `node tests/eqviz2/voronoi-delaunay.mjs`.
 import assert from 'node:assert/strict';
 import * as V from '../../src/lib/sci/voronoi-delaunay.ts';
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('PASS  voronoi-delaunay: ' + m); };

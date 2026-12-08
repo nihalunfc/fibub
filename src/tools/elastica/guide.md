@@ -1,15 +1,15 @@
 ---
 name: Euler elastica
-num: 3757
+num: 3918
 shelf: science
-code: T1507
+code: T1631
 section: applied-mathematics
 title: "Euler elastica: the shape of a bent elastic rod, the buckled column and the pendulum behind it (free)"
 summary: "See the exact shape of a thin elastic rod bent by end forces: a column pushed past its buckling load, Euler's whole family of curves up to the figure-eight, and a clamped strip you drag, all from the pendulum equation."
 seoTitle: "Elastica: shape of a buckled rod (pendulum analogy)"
 status: live
 ads: false
-order: 3757
+order: 3918
 icon: curve
 works: offline
 updated: 2026-12-08

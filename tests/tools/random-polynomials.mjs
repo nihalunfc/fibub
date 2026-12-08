@@ -1,4 +1,4 @@
-// #T1511 Random polynomials
+// #T1635 Random polynomials
 export const path = '/science/random-polynomials/';
 export default async ({ page, check, BASE, OUT }) => {
   const errs = []; page.on('pageerror', (e) => errs.push(String(e)));

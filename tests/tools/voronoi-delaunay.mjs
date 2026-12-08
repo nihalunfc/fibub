@@ -1,4 +1,4 @@
-// #T1505 Voronoi diagrams
+// #T1629 Voronoi diagrams
 export const path = '/science/voronoi-delaunay/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/voronoi-delaunay/`); await page.waitForTimeout(1200);

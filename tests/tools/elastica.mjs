@@ -1,4 +1,4 @@
-// #T1507 Euler elastica
+// #T1631 Euler elastica
 export const path = '/science/elastica/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/elastica/`); await page.waitForTimeout(1200);

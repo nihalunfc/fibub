@@ -1,4 +1,4 @@
-// #T1506 Point vortices
+// #T1630 Point vortices
 export const path = '/science/point-vortices/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/point-vortices/`); await page.waitForTimeout(1500);

@@ -1,6 +1,6 @@
 ---
 name: Mandelbrot anatomy
-num: 3761
+num: 3925
 shelf: science
 code: T1601
 section: pure-mathematics
@@ -8,7 +8,7 @@ title: "Mandelbrot anatomy: bulbs, periods, external rays and Misiurewicz points
 summary: "Tap the Mandelbrot set to read the period, multiplier and internal angle of any point, see the Farey rule for bulbs, trace external rays, jump to hyperbolic centres and Misiurewicz points, and watch the matching Julia set. Runs in your browser."
 status: live
 ads: false
-order: 3761
+order: 3925
 icon: target
 works: offline
 updated: 2026-12-08

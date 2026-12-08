@@ -1,15 +1,15 @@
 ---
 name: Roulette curves
-num: 3625
+num: 3912
 shelf: science
-code: T1501
+code: T1625
 section: geometry-and-topology
 title: "Roulette curves: draw a spirograph, cycloid, rose, Lissajous figure or harmonograph (free)"
 summary: "Draw spirograph curves with gear teeth and pen offset, cycloids, rose curves, Lissajous figures, a decaying harmonograph or your own typed parametric curve, see when and why they close, and download PNG or SVG."
 seoTitle: "Spirograph and roulette curve maker, online"
 status: live
 ads: false
-order: 3625
+order: 3912
 icon: curve
 works: offline
 updated: 2026-12-08

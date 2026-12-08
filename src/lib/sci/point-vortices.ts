@@ -1,4 +1,4 @@
-// #T1506 Point vortices (Kirchhoff / Helmholtz): N singular vortices of strength Gamma_k in a 2D ideal fluid (pure maths, no DOM).
+// #T1630 Point vortices (Kirchhoff / Helmholtz): N singular vortices of strength Gamma_k in a 2D ideal fluid (pure maths, no DOM).
 // dx_k/dt = -(1/2pi) sum_j G_j (y_k - y_j)/r^2,   dy_k/dt = (1/2pi) sum_j G_j (x_k - x_j)/r^2.
 // Optionally periodic in x with period L (images summed in closed form with a cotangent).
 export type Vortices = { G: number[]; period?: number };

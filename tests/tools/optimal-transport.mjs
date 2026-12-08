@@ -1,4 +1,4 @@
-// #T1503 Optimal transport
+// #T1627 Optimal transport
 export const path = '/science/optimal-transport/';
 export default async ({ page, check, BASE, OUT }) => {
   await page.goto(`${BASE}/science/optimal-transport/`); await page.waitForTimeout(1000);

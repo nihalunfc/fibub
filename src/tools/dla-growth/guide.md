@@ -1,6 +1,6 @@
 ---
 name: Fractal growth
-num: 3760
+num: 3924
 shelf: science
 code: T1600
 section: applied-mathematics
@@ -8,7 +8,7 @@ title: "Fractal growth: diffusion-limited aggregation, Eden growth and dielectri
 summary: "Grow fractal clusters from random walkers (diffusion-limited aggregation), from random edge sites (Eden) or from a Laplace field (dielectric breakdown with a power eta), and measure their fractal dimension by mass-radius and box counting. Runs in your browser."
 status: live
 ads: false
-order: 3760
+order: 3924
 icon: curve
 works: offline
 updated: 2026-12-08

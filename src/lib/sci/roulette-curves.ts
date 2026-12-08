@@ -1,4 +1,4 @@
-// #T1501 Roulette curves: pure maths, no DOM. A roulette is the path of a point fixed to a curve that rolls along another.
+// #T1625 Roulette curves: pure maths, no DOM. A roulette is the path of a point fixed to a curve that rolls along another.
 export type P = [number, number];
 export const TAU = 2 * Math.PI;
 

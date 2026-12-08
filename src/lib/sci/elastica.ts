@@ -1,4 +1,4 @@
-// #T1507 Euler elastica: the shape of a thin elastic rod bent by end forces.
+// #T1631 Euler elastica: the shape of a thin elastic rod bent by end forces.
 // Rod of unit bending stiffness, arc length s, tangent angle theta(s). With a constant force p = (px, py) pushing on the ends,
 // the moment balance is   theta'' = -px sin(theta) + py cos(theta).   For a push along x alone this is the pendulum equation
 // theta'' + lambda sin(theta) = 0 (Kirchhoff's analogy: arc length plays the part of time).

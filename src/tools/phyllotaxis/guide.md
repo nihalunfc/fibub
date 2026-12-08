@@ -1,6 +1,6 @@
 ---
 name: Phyllotaxis spirals
-num: 3762
+num: 3926
 shelf: science
 code: T1602
 section: applied-mathematics
@@ -9,7 +9,7 @@ summary: "Place seeds with Vogel's model, turn the angle between them, and see w
 seoTitle: "Phyllotaxis and golden angle simulator"
 status: live
 ads: false
-order: 3762
+order: 3926
 icon: curve
 works: offline
 updated: 2026-12-08

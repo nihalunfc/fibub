@@ -1,4 +1,4 @@
-// #T1509 Replicator dynamics
+// #T1633 Replicator dynamics
 export const path = '/science/replicator-dynamics/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/replicator-dynamics/`); await page.waitForTimeout(1200);

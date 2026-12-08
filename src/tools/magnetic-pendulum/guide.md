@@ -1,6 +1,6 @@
 ---
 name: Magnetic pendulum
-num: 3763
+num: 3927
 shelf: science
 code: T1603
 section: applied-mathematics
@@ -9,7 +9,7 @@ summary: "Let a pendulum go over three or more magnets with friction and colour 
 seoTitle: "Magnetic pendulum fractal simulator"
 status: live
 ads: false
-order: 3763
+order: 3927
 icon: orbit
 works: offline
 updated: 2026-12-08

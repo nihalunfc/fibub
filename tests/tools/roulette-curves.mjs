@@ -1,4 +1,4 @@
-// #T1501 Roulette curves
+// #T1625 Roulette curves
 export const path = '/science/roulette-curves/';
 export default async ({ page, check, BASE, OUT }) => {
   const errs = []; page.on('pageerror', (e) => errs.push(String(e)));

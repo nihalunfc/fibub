@@ -1,6 +1,6 @@
 ---
 name: Algebraic curves
-num: 3764
+num: 3928
 shelf: science
 code: T1604
 section: pure-mathematics
@@ -9,7 +9,7 @@ summary: "Type a polynomial equation in x and y and see its curve, its singular 
 seoTitle: "Algebraic curve singular points and genus calculator"
 status: live
 ads: false
-order: 3764
+order: 3928
 icon: curve
 works: offline
 updated: 2026-12-08

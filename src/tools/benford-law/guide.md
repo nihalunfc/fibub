@@ -1,6 +1,6 @@
 ---
 name: Benford's law
-num: 3767
+num: 3931
 shelf: science
 code: T1607
 section: applied-mathematics
@@ -8,7 +8,7 @@ title: "Benford's law test: first-digit and second-digit frequencies (free)"
 summary: "Check whether numbers follow Benford's law: first-digit, second-digit and first-two-digit frequencies against log10(1 + 1/d), with chi-square and MAD conformity, built-in sequences, paste your own data, and a unit-change animation."
 status: live
 ads: false
-order: 3767
+order: 3931
 icon: chart
 works: offline
 updated: 2026-12-08

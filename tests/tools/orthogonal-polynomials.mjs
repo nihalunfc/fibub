@@ -1,4 +1,4 @@
-// #T1502 Orthogonal polynomials
+// #T1626 Orthogonal polynomials
 export const path = '/science/orthogonal-polynomials/';
 export default async ({ page, check, BASE, OUT }) => {
   const errs = []; page.on('pageerror', (e) => errs.push(String(e)));

@@ -1,4 +1,4 @@
-// #T1502 Orthogonal polynomials: pure maths, no DOM.
+// #T1626 Orthogonal polynomials: pure maths, no DOM.
 // Families, three-term recurrences, zeros and Gaussian quadrature (Golub-Welsch), Rodrigues formulas,
 // Gram-Schmidt against a typed weight, Chebyshev interpolation nodes.
 export type Family = 'legendre' | 'chebT' | 'chebU' | 'hermite' | 'laguerre' | 'jacobi';

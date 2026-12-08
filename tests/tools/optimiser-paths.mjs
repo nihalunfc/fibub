@@ -1,4 +1,4 @@
-// #T1508 Optimiser paths
+// #T1632 Optimiser paths
 export const path = '/science/optimiser-paths/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/optimiser-paths/`); await page.waitForTimeout(1200);

@@ -1,6 +1,6 @@
 ---
 name: Curvature curves
-num: 3765
+num: 3929
 shelf: science
 code: T1605
 section: geometry-and-topology
@@ -8,7 +8,7 @@ title: "Curvature curves: draw a curve from its curvature, clothoids and turning
 summary: "Build a plane curve from its curvature formula (circle, clothoid, log spiral, catenary), see the curvature comb, the total turning and whether it closes, or draw your own curve and measure it."
 status: live
 ads: false
-order: 3765
+order: 3929
 icon: curve
 works: offline
 updated: 2026-12-08

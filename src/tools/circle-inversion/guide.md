@@ -1,6 +1,6 @@
 ---
 name: Circle inversion
-num: 3770
+num: 3934
 shelf: science
 code: T1610
 section: geometry-and-topology
@@ -9,7 +9,7 @@ summary: "Drag a shape and see its image under inversion in a circle: lines and 
 seoTitle: "Circle inversion: lines to circles, gaskets and chains"
 status: live
 ads: false
-order: 3770
+order: 3934
 icon: orbit
 works: offline
 updated: 2026-12-08

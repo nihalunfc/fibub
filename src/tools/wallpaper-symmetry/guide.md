@@ -1,6 +1,6 @@
 ---
 name: Wallpaper patterns
-num: 3769
+num: 3933
 shelf: science
 code: T1609
 section: geometry-and-topology
@@ -9,7 +9,7 @@ summary: "Draw a shape in one cell and watch any of the 17 wallpaper groups (p1 
 seoTitle: "Wallpaper patterns: the 17 wallpaper groups and 7 friezes"
 status: live
 ads: false
-order: 3769
+order: 3933
 icon: pencil
 works: offline
 updated: 2026-12-08

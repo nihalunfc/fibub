@@ -1,15 +1,15 @@
 ---
 name: Voronoi diagrams
-num: 3629
+num: 3916
 shelf: science
-code: T1505
+code: T1629
 section: geometry-and-topology
 title: "Voronoi diagram maker: Delaunay triangles, empty circles, Lloyd relaxation and power diagrams (free)"
 summary: "Tap points and see the Voronoi cells, the Delaunay triangulation and its empty circles, relax the points with Lloyd's method, switch to taxicab or chessboard distance, draw a weighted power diagram and compare the nearest-neighbour graph with the minimum spanning tree."
 seoTitle: "Voronoi diagram generator with Delaunay triangulation"
 status: live
 ads: false
-order: 3629
+order: 3916
 icon: target
 works: offline
 updated: 2026-12-08

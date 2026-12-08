@@ -1,15 +1,15 @@
 ---
 name: Mechanism linkages
-num: 3634
+num: 3921
 shelf: science
-code: T1510
+code: T1634
 section: applied-mathematics
 title: "Mechanism linkages: four-bar linkage simulator with Grashof test and coupler curves (free)"
 summary: "Build a four-bar, Peaucellier-Lipkin or slider-crank linkage with typed lengths: Grashof type, coupler curve, Watt and Chebyshev straight lines, velocities, transmission angle, dead points and impossible lengths."
 seoTitle: "Four-bar linkage simulator with Grashof check"
 status: live
 ads: false
-order: 3634
+order: 3921
 icon: compass
 works: offline
 updated: 2026-12-08
