@@ -5,6 +5,12 @@ export default async ({ page, check, BASE }) => {
   // Pure maths, no browser: kWh made beyond your own use do not count as savings.
   const big = solar({ useKwh: 9000, sunHours: 4.5, panelW: 400, panelM2: 1.95, roofM2: 0, lossPct: 14, costPerW: 2.8, price: 0.16 });
   check(Math.abs(big.saving - 1440) < 1e-6 && big.yearKwh > 9000, 'solar-panel-calculator: saving is capped at your own use (1,440 at 0.16)');
+  // New with the article rooftop-pv-23-4-kwp-malaysia-yield-performance-ratio-not-applied (Dhanush G. et al. 2026, doi:10.1051/epjconf/202636301023):
+  // 36 x 650 W at 3.3 sun hours, bill 6,082 a month at 0.5068, RM 53,470. 0 % losses reproduce the paper's 28,185 kWh; its PR 0.75 gives 21,139.
+  const kl = (lossPct) => solar({ useKwh: 6082 * 12 / 0.5068, sunHours: 3.3, panelW: 650, panelM2: 650 / 228, roofM2: 36 * 650 / 228, lossPct, costPerW: 53470 / 23400, price: 0.5068 });
+  const k0 = kl(0), k25 = kl(25);
+  check(k0.panels === 36 && Math.abs(k0.yearKwh - 28185) < 1 && Math.abs(k25.yearKwh - 21139) < 1, 'solar-panel-calculator: 23.4 kWp at 3.3 h gives 28,185 kWh with 0 % losses, 21,139 with 25 %');
+  check(Math.abs(k0.saving - 14284) < 1 && Math.abs(k0.payback - 3.743) < 0.001 && Math.abs(k25.payback - 4.991) < 0.001, 'solar-panel-calculator: saving 14,284, paybacks 3.74 and 4.99 years');
   await page.goto(`${BASE}/everyday/solar-panel-calculator/`); await page.waitForTimeout(400);
   const t = async (s) => (await page.textContent(`.spc .${s}`)).trim();
   const f = (k, v) => page.fill(`.spc [data-k="${k}"]`, v);

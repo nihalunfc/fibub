@@ -82,6 +82,7 @@ import '../../styles/astro.css';
 </style>
 
 <script>
+  import { parseEq, fillBox } from '../../lib/eq-param';
   import { Sim1, Sim2, VIRIDIS, DIVERGING, colour, kdvSoliton, type Eq1, type Eq2 } from '../../lib/sci/pde-explorer';
   import { parse, variables, compile, ExprError } from '../../lib/sci/expr';
   import { niceTicks, tickLabel, OKABE_ITO } from '../../lib/sci/plot';
@@ -547,6 +548,7 @@ import '../../styles/astro.css';
   fillExamples(); setDefaults(); fillEq(); fillMisc(); fillParams(); rebuild();
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { for (let i = 0; i < 60; i++) { frame(); } playing = false; $<HTMLElement>('.pe-play').textContent = 'Play'; draw(); }
   else kick();
+  { const e = parseEq(location.search, 1)[0]; if (e) fillBox($<HTMLInputElement>('.pe-u0'), e.replace(/^u0?(\(x(,\s*y)?\))?\s*=\s*/i, '')); }
   void kdvSoliton;
   (window as any).__pe = { get sim() { return sim; } };
 </script>

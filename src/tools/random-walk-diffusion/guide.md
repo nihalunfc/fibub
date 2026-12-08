@@ -12,7 +12,7 @@ order: 7
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [ising-model, partition-function, trend-analyser, plot-maker, heat-conduction, diffusion-calculator, gillespie-simulator, distribution-explorer]
+related: [ising-model, partition-function, trend-analyser, plot-maker, heat-conduction, diffusion-calculator, gillespie-simulator, distribution-explorer, markov-chains]
 sources:
   - "Random walks, the diffusion equation and MSD = 2dDt: Einstein, A. (1905), Annalen der Physik 17, 549; standard treatment in Berg, H. C., Random Walks in Biology."
   - "MSD analysis of single-particle tracks with a localisation offset and the anomalous exponent: standard practice, for example Michalet, X. (2010), Physical Review E 82, 041914."

@@ -1,0 +1,280 @@
+---
+// #T1331 4D viewer: polytopes, rotation in six planes, shadows and slices.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax fdv">
+  <div class="ax-card">
+    <div class="ax-row">
+      <label class="fdv-exl">Shape <select class="fdv-ex" aria-label="Shape or example">
+        <optgroup label="Regular 4D shapes">
+          <option value="tes" selected>Tesseract: the 4D cube</option>
+          <option value="c16">16-cell: the 4D octahedron</option>
+          <option value="c5">5-cell: the 4D tetrahedron</option>
+          <option value="c24">24-cell: only in 4D</option>
+          <option value="c600">600-cell: the 4D icosahedron</option>
+        </optgroup>
+        <optgroup label="Surfaces living in 4D">
+          <option value="cliff">Clifford torus: a flat donut</option>
+          <option value="klein">Klein bottle with no self-crossing</option>
+          <option value="slice">Slice through a tesseract (a cube)</option>
+        </optgroup>
+        <optgroup label="Broken or strange">
+          <option value="kshadow">Klein bottle shadow: looks like it crosses itself</option>
+          <option value="near">Camera too close: perspective breaks</option>
+          <option value="empty">Slice that misses the shape</option>
+          <option value="flat">Rotating in XY only: no 4D at all</option>
+        </optgroup>
+      </select></label>
+    </div>
+    <p class="ax-help fdv-note" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="ax-row">
+      <div class="ax-seg" role="group" aria-label="How to show 4D">
+        <button type="button" data-m="persp" aria-pressed="true">Shadow (perspective)</button>
+        <button type="button" data-m="ortho" aria-pressed="false">Shadow (flat)</button>
+        <button type="button" data-m="slice" aria-pressed="false">Slice</button>
+      </div>
+    </div>
+    <canvas class="fdv-cv" role="img" aria-label="Four-dimensional shape drawn as a 3D shadow"></canvas>
+    <p class="ax-help">Drag the picture to turn the 3D view. Colour shows the fourth coordinate w: blue is low, orange is high. Sliders below turn the shape in 4D.</p>
+    <div class="ax-row fdv-opts">
+      <label class="ax-check"><input type="checkbox" class="fdv-spin" /> Spin</label>
+      <label class="fdv-sl" data-for="speed">Speed <input type="range" class="fdv-speed" min="0.1" max="3" step="0.1" value="1" aria-label="Spin speed" /></label>
+      <label class="fdv-sl fdv-cam">Eye distance <input type="range" class="fdv-d" min="0.3" max="6" step="0.05" value="2.5" aria-label="Distance of the 4D eye" /><b class="fdv-dv">2.5</b></label>
+      <label class="fdv-sl fdv-cut" hidden>Slice at w = <input type="range" class="fdv-c" min="-1.2" max="1.2" step="0.01" value="0" aria-label="Position of the slice" /><b class="fdv-cv2">0</b></label>
+    </div>
+    <p class="ax-help" style="margin:8px 0 4px">Turn in a plane: each slider spins the shape in one of the six coordinate planes (angle in degrees). Ticked planes keep spinning when Spin is on.</p>
+    <div class="fdv-rot"></div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small fdv-reset">Reset angles</button>
+      <button type="button" class="btn secondary small fdv-png">Download PNG</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>The numbers</h2>
+    <div class="ax-scroll"><table class="fdv-st"></table></div>
+    <p class="ax-help fdv-explain"></p>
+    <p class="ax-help">Counts are found by the tool itself: vertices from their coordinates, edges as the closest pairs, faces as triangles or squares, and the Euler check V − E + F − C = 0 holds for every 4D polytope. A slice shows where the shape crosses the hyperplane w = constant, the 4D version of cutting a cube with a sheet of paper. Surfaces are drawn as lines: the slice then shows as dots where the lines cross the hyperplane.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .fdv-exl { flex: 1 1 260px; max-width: 460px; }
+  .fdv-note { min-height: 1.3em; color: var(--ink); margin: 8px 0 0; }
+  .fdv-cv { display: block; width: 100%; max-width: 640px; margin: 10px auto 0; aspect-ratio: 1 / 1; border: 1px solid var(--line); border-radius: 8px; touch-action: none; cursor: grab; background: var(--bg); }
+  .fdv-opts { margin-top: 8px; }
+  .ax .fdv-sl { display: inline-flex; flex-direction: row; gap: 8px; align-items: center; font-size: 15px; }
+  .ax .fdv-sl input[type=range] { width: 130px; accent-color: var(--accent); }
+  .fdv-sl b { font-family: ui-monospace, Menlo, monospace; font-weight: 600; min-width: 2.6em; }
+  .fdv-rot { display: grid; gap: 4px 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+  .fdv-r { display: grid; grid-template-columns: 4.2em minmax(0, 1fr) 3.6em; gap: 8px; align-items: center; font-size: 15px; min-height: 40px; }
+  .fdv-r input[type=range] { width: 100%; accent-color: var(--accent); }
+  .fdv-r b { font-family: ui-monospace, Menlo, monospace; }
+  .ax .fdv-r label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  .fdv-r span { font-variant-numeric: tabular-nums; text-align: right; }
+  .fdv-st td:first-child, .fdv-st th:first-child { white-space: nowrap; }
+</style>
+
+<script>
+  import * as F from '../../lib/sci/four-d-viewer';
+  import { pagePalette, save } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.fdv')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const cv = q<HTMLCanvasElement>('.fdv-cv');
+  type Mode = 'persp' | 'ortho' | 'slice';
+  type Obj = { kind: 'poly'; p: F.Polytope } | { kind: 'surf'; name: string; lines: F.V4[][]; scale: number; info: string[][] };
+  type Ex = { obj: string; mode: Mode; ang?: number[]; d?: number; c?: number; note: string; broken?: boolean; spin?: number[] };
+  const EX: Record<string, Ex> = {
+    tes: { obj: 'tes', mode: 'persp', ang: [0, 0, 35, 0, 25, 0], spin: [2, 5], note: 'A tesseract has 16 corners, 32 edges, 24 square faces and 8 cubes. The cube inside the cube is the "far" cube seen in perspective; turn the XW or ZW sliders and the inner cube swells and swaps places with the outer one: that is the whole shape turning through the fourth dimension.' },
+    c16: { obj: 'c16', mode: 'persp', ang: [0, 0, 30, 0, 20, 0], spin: [2, 5], note: 'The 16-cell has 8 corners (plus and minus one on each axis), 24 edges, 32 triangles and 16 tetrahedra. It is the 4D relative of the octahedron, and the tesseract\'s dual.' },
+    c5: { obj: 'c5', mode: 'persp', ang: [0, 0, 20, 0, 30, 0], spin: [2, 4], note: 'The 5-cell is the simplest 4D shape: 5 corners that are all joined to each other (10 edges, 10 triangles, 5 tetrahedra), the 4D version of the tetrahedron.' },
+    c24: { obj: 'c24', mode: 'persp', ang: [0, 0, 25, 0, 30, 0], spin: [2, 5], note: 'The 24-cell has 24 corners, 96 edges, 96 triangles and 24 octahedra. It has no 3D counterpart: it is self-dual, and its corners are all the ways to write (±1, ±1, 0, 0).' },
+    c600: { obj: 'c600', mode: 'persp', ang: [0, 0, 20, 0, 30, 0], spin: [2, 5], d: 3, note: 'The 600-cell has 120 corners, 720 edges, 1200 triangles and 600 tetrahedra. Its corners are the 120 unit quaternions of the binary icosahedral group, and the golden ratio sits in their coordinates.' },
+    cliff: { obj: 'cliff', mode: 'persp', ang: [0, 0, 30, 0, 20, 0], spin: [2, 5], d: 3, note: 'The Clifford torus (cos u, sin u, cos v, sin v)/√2 sits on the 3-sphere in 4D. It is a donut with zero curvature, the only way to make a torus flat without stretching.' },
+    klein: { obj: 'klein', mode: 'persp', ang: [0, 0, 20, 0, 40, 0], spin: [2, 4], d: 3, note: 'A Klein bottle has no inside or outside. In 3D it has to cross itself, but in 4D there is room: the tube twists through w, so it never touches itself.' },
+    slice: { obj: 'tes', mode: 'slice', ang: [0, 0, 0, 0, 0, 0], c: 0, spin: [2, 5], note: 'The slice w = 0 of a tesseract is a cube. Spin the XW plane and the cube turns into longer and longer boxes, then shrinks to nothing. A 4D shape seen as a stack of 3D slices is how a 3D being would see a 4D one passing through its world.' },
+    kshadow: { obj: 'klein', mode: 'ortho', ang: [0, 0, 0, 0, 0, 0], d: 3, broken: true, spin: [], note: 'Broken: the flat shadow (dropping w) of the 4D Klein bottle crosses itself, which is why the usual picture shows a bottle going through its own neck. The crossing is only in the shadow: the colour (w) shows the two crossing sheets are at different heights. Turn XW to move them apart.' },
+    near: { obj: 'tes', mode: 'persp', ang: [0, 0, 35, 0, 25, 0], d: 0.5, broken: true, spin: [], note: 'Broken: perspective divides by (eye distance − w). When the eye is closer than a corner (distance below about 0.9 here) that division reaches zero and then turns negative: corners behind the eye cannot be drawn, so the tool hides those edges. Real cameras have the same trouble inside a room.' },
+    empty: { obj: 'tes', mode: 'slice', ang: [0, 0, 0, 0, 0, 0], c: 0.9, broken: true, spin: [], note: 'Broken: the hyperplane w = 0.9 misses the whole tesseract (at this size its w only runs from −0.5 to 0.5), so the slice is empty. A cut can also hit a corner exactly and give a single point.' },
+    flat: { obj: 'tes', mode: 'persp', ang: [40, 0, 0, 0, 0, 0], d: 2.5, broken: true, spin: [0], note: 'Broken in a quiet way: a rotation in the XY plane never touches w, so it looks like an ordinary 3D spin of a rigid object. Only planes with W (XW, YW, ZW) do something a 3D object cannot do: turn a shape inside out.' },
+  };
+
+  // objects are built once
+  const cache = new Map<string, Obj>();
+  function obj(id: string): Obj {
+    let o = cache.get(id); if (o) return o;
+    const poly = (p: F.Polytope): Obj => ({ kind: 'poly', p: F.normalise(p) });
+    if (id === 'tes') o = poly(F.tesseract());
+    else if (id === 'c16') o = poly(F.cell16());
+    else if (id === 'c5') o = poly(F.cell5());
+    else if (id === 'c24') o = poly(F.cell24());
+    else if (id === 'c600') o = poly(F.cell600());
+    else if (id === 'cliff') o = { kind: 'surf', name: 'Clifford torus', scale: 1, lines: F.surfaceLines(F.clifford, 28, 28), info: [['Lies on', 'the unit 3-sphere'], ['Curvature', '0 everywhere (flat)'], ['Area', '2π² ≈ 19.74']] };
+    else o = { kind: 'surf', name: 'Klein bottle', scale: 0.72, lines: F.surfaceLines((u, v) => F.klein4(u, v), 30, 14), info: [['Sides', 'one (no inside or outside)'], ['Euler characteristic', '0'], ['Self-crossings in 4D', 'none']] };
+    cache.set(id, o); return o;
+  }
+
+  let exId = 'tes', mode: Mode = 'persp', yaw = 0.6, pitch = -0.4, d4 = 2.5, cut = 0;
+  const ang = [0, 0, 0, 0, 0, 0], spinOn = [false, false, true, false, false, true];
+  let W = 400, raf = 0, last = 0;
+
+  // ---- rotation sliders ----
+  const rot = q('.fdv-rot');
+  F.PLANES.forEach((p, k) => {
+    const d = document.createElement('div'); d.className = 'fdv-r';
+    d.innerHTML = `<label><input type="checkbox" aria-label="Keep spinning in ${p}" /><b>${p}</b></label><input type="range" min="-180" max="180" step="1" value="0" aria-label="Angle in the ${p} plane" /><span>0°</span>`;
+    const [cb, rg] = d.querySelectorAll('input'); const sp = d.querySelector('span')!;
+    cb.checked = spinOn[k]; cb.addEventListener('change', () => { spinOn[k] = cb.checked; });
+    rg.addEventListener('input', () => { ang[k] = Number(rg.value); sp.textContent = `${rg.value}°`; draw(); });
+    rot.append(d);
+  });
+  const setAng = (a: number[]) => { a.forEach((v, k) => { ang[k] = v; const r = rot.children[k].querySelector<HTMLInputElement>('input[type=range]')!; r.value = String(v); rot.children[k].querySelector('span')!.textContent = `${Math.round(v)}°`; }); };
+  const setSpinPlanes = (list: number[]) => { F.PLANES.forEach((_, k) => { spinOn[k] = list.includes(k); rot.children[k].querySelector<HTMLInputElement>('input[type=checkbox]')!.checked = spinOn[k]; }); };
+
+  // ---- drawing ----
+  function wColour(w: number, a: number, light: boolean) {
+    const t = Math.max(0, Math.min(1, (w + 1) / 2));
+    const c0 = light ? [0, 114, 178] : [86, 180, 233], c1 = light ? [213, 94, 0] : [230, 159, 0];
+    return `rgba(${Math.round(c0[0] + (c1[0] - c0[0]) * t)},${Math.round(c0[1] + (c1[1] - c0[1]) * t)},${Math.round(c0[2] + (c1[2] - c0[2]) * t)},${a})`;
+  }
+  type P2 = { x: number; y: number; s: number; w: number } | null;
+  function to2(p3: [number, number, number], w: number, sc: number): P2 {
+    const v = F.view3(p3, yaw, pitch);
+    const r = F.project3(v, 6); if (!r) return null;
+    const half = W / 2 * 0.62;
+    return { x: W / 2 + r[0] * half * sc, y: W / 2 - r[1] * half * sc, s: r[2], w };
+  }
+  function proj4(v: F.V4, sc: number): P2 {
+    if (mode === 'ortho' || mode === 'slice') return to2([v[0], v[1], v[2]], v[3], sc);
+    const p = F.project4(v, d4); if (!p) return null;
+    return to2(p, v[3], sc);
+  }
+  let lastInfo = '';
+  function draw() {
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    W = Math.max(240, Math.round(cv.clientWidth || 360));
+    cv.width = Math.round(W * dpr); cv.height = Math.round(W * dpr);
+    const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const pal = pagePalette(), light = pal.bg === '#ffffff';
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, W);
+    const rad = ang.map((a) => (a * Math.PI) / 180);
+    const o = obj(EX[exId].obj);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    let shown = 0, hidden = 0;
+    const seg = (a: P2, b: P2, alpha: number, width: number) => {
+      if (!a || !b) { hidden++; return; }
+      ctx.strokeStyle = wColour((a.w + b.w) / 2, alpha, light); ctx.lineWidth = Math.max(0.6, width * (a.s + b.s) / 2);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); shown++;
+    };
+    if (o.kind === 'poly') {
+      const rv = o.p.verts.map((v) => F.rotate(v, rad));
+      if (mode === 'slice') {
+        const s = F.sliceW(o.p, rv, cut);
+        const pp = s.pts.map((p) => to2(p, cut, 1));
+        for (const [a, b] of s.segs) seg(pp[a], pp[b], 0.95, 2.2);
+        for (const p of pp) if (p) { ctx.fillStyle = pal.ink; ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, 7); ctx.fill(); }
+        shown = s.pts.length; lastInfo = s.pts.length ? `Slice at w = ${cut.toFixed(2)}: ${s.pts.length} corners, ${s.segs.length} edges.` : `Slice at w = ${cut.toFixed(2)} is empty: the hyperplane misses the shape.`;
+      } else {
+        const pp = rv.map((v) => proj4(v, 1));
+        const wid = o.p.verts.length > 60 ? 1.1 : 2;
+        for (const [a, b] of o.p.edges) seg(pp[a], pp[b], o.p.edges.length > 300 ? 0.55 : 0.9, wid);
+        for (const p of pp) if (p) { ctx.fillStyle = wColour(p.w, 1, light); ctx.beginPath(); ctx.arc(p.x, p.y, (o.p.verts.length > 60 ? 1.6 : 3.4) * p.s, 0, 7); ctx.fill(); }
+        lastInfo = hidden ? `${hidden} edges are behind the eye and not drawn.` : '';
+      }
+    } else {
+      const wid = 1.2;
+      for (const line of o.lines) {
+        let prev: P2 = null, pv: F.V4 | null = null;
+        for (const v0 of line) {
+          const v = F.rotate(v0.map((x) => x * o.scale) as F.V4, rad);
+          if (mode === 'slice') {
+            if (pv && (pv[3] - cut) * (v[3] - cut) < 0) {
+              const t = (pv[3] - cut) / (pv[3] - v[3]);
+              const pt = to2([0, 1, 2].map((k) => pv![k] + t * (v[k] - pv![k])) as [number, number, number], cut, 1);
+              if (pt) { ctx.fillStyle = pal.ink; ctx.beginPath(); ctx.arc(pt.x, pt.y, 2.2, 0, 7); ctx.fill(); shown++; }
+            }
+            pv = v; continue;
+          }
+          const p = proj4(v, 1);
+          if (prev && p) seg(prev, p, 0.8, wid);
+          prev = p;
+        }
+      }
+      lastInfo = mode === 'slice' ? (shown ? `Slice at w = ${cut.toFixed(2)}: ${shown} crossing points.` : `Slice at w = ${cut.toFixed(2)} is empty.`) : '';
+    }
+    if (!shown) { ctx.fillStyle = pal.muted; ctx.font = '15px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Nothing here: the slice misses the shape.', W / 2, W / 2); }
+    // key
+    ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = pal.muted; ctx.fillText('w:', 10, W - 12);
+    for (let i = 0; i < 40; i++) { ctx.fillStyle = wColour(-1 + i / 20, 1, light); ctx.fillRect(28 + i * 2, W - 20, 2, 10); }
+    ctx.fillStyle = pal.muted; ctx.fillText('−1', 28, W - 24); ctx.textAlign = 'right'; ctx.fillText('+1', 108, W - 24);
+    cv.setAttribute('aria-label', `${o.kind === 'poly' ? o.p.name : o.name}, ${mode === 'slice' ? 'a slice' : 'a shadow'} in 3D, ${shown} parts shown`);
+    q('.fdv-explain').textContent = lastInfo;
+  }
+
+  // ---- numbers table ----
+  function table() {
+    const o = obj(EX[exId].obj), t = q<HTMLTableElement>('.fdv-st');
+    let rows: string[][];
+    if (o.kind === 'poly') {
+      const c = F.counts(o.p);
+      rows = [['Shape', o.p.name], ['Schläfli symbol', o.p.schlafli], ['Vertices', String(c.v)], ['Edges', String(c.e)], ['Faces', String(c.f) + (o.p.faces[0]?.length === 4 ? ' (squares)' : ' (triangles)')], ['Cells', String(c.c)], ['V − E + F − C', String(c.euler)], ['Edge length', `${o.p.edgeLength.toFixed(4)} (corners at distance 1 from the centre)`]];
+    } else rows = [['Surface', o.name], ...o.info];
+    t.innerHTML = '<tbody></tbody>';
+    t.tBodies[0].replaceChildren(...rows.map((r) => { const tr = document.createElement('tr'); tr.innerHTML = '<th scope="row"></th><td></td>'; tr.cells[0].textContent = r[0]; tr.cells[1].textContent = r[1]; return tr; }));
+  }
+
+  // ---- state changes ----
+  function setMode(m: Mode) {
+    mode = m;
+    root.querySelectorAll<HTMLButtonElement>('.ax-seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    q('.fdv-cam').hidden = m !== 'persp'; q('.fdv-cut').hidden = m !== 'slice';
+    draw();
+  }
+  function apply(id: string) {
+    exId = id; const e = EX[id];
+    setAng(e.ang ?? [0, 0, 0, 0, 0, 0]);
+    d4 = e.d ?? 2.5; q<HTMLInputElement>('.fdv-d').value = String(d4); q('.fdv-dv').textContent = d4.toFixed(2);
+    cut = e.c ?? 0; q<HTMLInputElement>('.fdv-c').value = String(cut); q('.fdv-cv2').textContent = cut.toFixed(2);
+    setSpinPlanes(e.spin ?? [2, 5]);
+    const n = q('.fdv-note'); n.textContent = e.note; n.classList.toggle('fdv-broken', !!e.broken);
+    table(); setMode(e.mode);
+  }
+  root.querySelectorAll<HTMLButtonElement>('.ax-seg button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m as Mode)));
+  q('.fdv-ex').addEventListener('change', (e) => apply((e.target as HTMLSelectElement).value));
+  q('.fdv-d').addEventListener('input', (e) => { d4 = Number((e.target as HTMLInputElement).value); q('.fdv-dv').textContent = d4.toFixed(2); draw(); });
+  q('.fdv-c').addEventListener('input', (e) => { cut = Number((e.target as HTMLInputElement).value); q('.fdv-cv2').textContent = cut.toFixed(2); draw(); });
+  q('.fdv-reset').addEventListener('click', () => { setAng([0, 0, 0, 0, 0, 0]); yaw = 0.6; pitch = -0.4; draw(); });
+  q('.fdv-png').addEventListener('click', () => { draw(); cv.toBlob((b) => { if (b) save(b, 'four-d-view.png', 'image/png'); }); });
+
+  // ---- drag to turn the 3D view ----
+  let drag: { x: number; y: number } | null = null;
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY }; cv.style.cursor = 'grabbing'; });
+  cv.addEventListener('pointermove', (e) => { if (!drag) return; yaw += (e.clientX - drag.x) * 0.01; pitch = Math.max(-1.5, Math.min(1.5, pitch + (e.clientY - drag.y) * 0.01)); drag = { x: e.clientX, y: e.clientY }; draw(); });
+  const up = () => { drag = null; cv.style.cursor = 'grab'; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+
+  // ---- spin ----
+  const spinCb = q<HTMLInputElement>('.fdv-spin');
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  spinCb.checked = !reduce;
+  function tick(t: number) {
+    raf = 0;
+    if (!spinCb.checked || document.hidden) return;
+    const dt = last ? Math.min(0.05, (t - last) / 1000) : 0;
+    last = t;
+    const sp = Number(q<HTMLInputElement>('.fdv-speed').value) * 30;
+    const next = ang.map((a, k) => spinOn[k] ? ((a + sp * dt + 180) % 360) - 180 : a);
+    setAng(next); draw();
+    raf = requestAnimationFrame(tick);
+  }
+  const kick = () => { last = 0; if (!raf && spinCb.checked) raf = requestAnimationFrame(tick); };
+  spinCb.addEventListener('change', kick);
+  document.addEventListener('visibilitychange', kick);
+  new ResizeObserver(() => { if (Math.round(cv.clientWidth) !== W) draw(); }).observe(cv);
+  apply('tes');
+  kick();
+</script>

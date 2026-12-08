@@ -1,0 +1,241 @@
+---
+// Molecular dynamics of Lennard-Jones particles in the browser (2D or 3D, reduced units): live view, energies, temperature,
+// pressure, g(r), mean squared displacement, velocity distribution and heat capacity. The run happens in a Web Worker.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import { PRESETS } from '../../lib/sci/molecular-dynamics';
+const presets = Object.entries(PRESETS).map(([id, p]) => ({ id, name: p.name }));
+---
+<div class="ax tool-ui md">
+  <div class="ax-card">
+    <h2>Simulation</h2>
+    <div class="ax-grid">
+      <label>Example <select class="md-preset">{presets.map((p) => <option value={p.id} selected={p.id === 'liquid'}>{p.name}</option>)}<option value="custom">My own settings</option></select></label>
+    </div>
+    <p class="ax-help md-note"></p>
+    <div class="ax-row" style="margin:10px 0">
+      <button type="button" class="btn md-run">Pause</button>
+      <button type="button" class="btn secondary md-restart">Restart</button>
+      <button type="button" class="btn secondary md-reset">Reset averages</button>
+      <button type="button" class="btn secondary md-rescale">Rescale speeds to T</button>
+    </div>
+    <label>Temperature T (live) <input class="md-T" type="range" min="0.02" max="4" step="0.01" value="0.6" /> <output class="md-Tv" style="font-weight:700">0.6</output></label>
+    <p class="ax-err md-err" hidden></p>
+  </div>
+
+  <div class="ax-card md-out">
+    <div class="md-stage"><canvas class="md-view" aria-label="Live view of the particles"></canvas></div>
+    <label class="ax-check md-spinrow" style="margin-top:6px" hidden><input type="checkbox" class="md-spin" checked /> Rotate the 3D view</label>
+    <dl class="ax-facts md-facts" style="margin-top:12px"></dl>
+    <p class="ax-help md-status" aria-live="polite"></p>
+  </div>
+
+  <details class="ax-card" open>
+    <summary><b>Settings</b> (size, density, ensemble, mixture)</summary>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Dimensions <select class="md-dim"><option value="2">2D</option><option value="3">3D</option></select></label>
+      <label>Particles <input class="md-n" type="number" min="8" max="1200" step="1" value="400" /></label>
+      <label>Density (N/V) <input class="md-rho" type="number" min="0.005" max="1.3" step="0.01" value="0.7" /></label>
+      <label>Start from <select class="md-init"><option value="lattice">Crystal lattice</option><option value="random">Random (no overlaps)</option></select></label>
+      <label>Random seed <input class="md-seed" type="number" min="1" step="1" value="1" /></label>
+      <label>Ensemble <select class="md-ens"><option value="nve">NVE (energy conserved)</option><option value="berendsen">NVT Berendsen thermostat</option><option value="langevin">NVT Langevin thermostat</option><option value="nose-hoover" selected>NVT Nosé-Hoover thermostat</option><option value="npt">NPT (Berendsen thermostat and barostat)</option></select></label>
+      <label>Time step dt <input class="md-dt" type="number" min="0.0005" max="0.02" step="0.0005" value="0.005" /></label>
+      <label>Cutoff (in σ) <input class="md-rc" type="number" min="1.5" max="4" step="0.1" value="2.5" /></label>
+      <label class="md-g-tau">Thermostat time τ <input class="md-tau" type="number" min="0.05" step="0.05" value="0.5" /></label>
+      <label class="md-g-gamma">Friction γ <input class="md-gamma" type="number" min="0.05" step="0.1" value="1" /></label>
+      <label class="md-g-p">Target pressure <input class="md-p0" type="number" step="0.1" value="1" /></label>
+      <label class="md-g-p">Barostat time τP <input class="md-taup" type="number" min="0.1" step="0.1" value="2" /></label>
+    </div>
+    <h3>Second species (mixture)</h3>
+    <div class="ax-grid">
+      <label>Fraction of B <input class="md-fb" type="number" min="0" max="1" step="0.05" value="0" /></label>
+      <label>ε of B <input class="md-eb" type="number" min="0" step="0.1" value="1" /></label>
+      <label>σ of B <input class="md-sb" type="number" min="0.5" max="2" step="0.05" value="1" /></label>
+      <label>Mass of B <input class="md-mb" type="number" min="0.1" step="0.1" value="1" /></label>
+      <label>A-B attraction × <input class="md-chi" type="number" min="0" max="2" step="0.05" value="1" /></label>
+    </div>
+    <p class="ax-help">Units are reduced: ε and σ of species A and the mass are 1, so energy is in ε, distance in σ, temperature in ε/k<sub>B</sub> and time in σ√(m/ε). For argon, σ = 0.34 nm, ε/k<sub>B</sub> = 120 K, so T = 1 is 120 K and a time unit is 2.2 ps. A-B parameters follow Lorentz-Berthelot (σ is the mean, ε the geometric mean); the multiplier scales the A-B ε (1 = plain Lorentz-Berthelot, below 1 pushes A and B apart). Berendsen thermostats give the right average but not the right fluctuations; use Langevin or Nosé-Hoover for those. Changing the number, density, start or mixture restarts the run.</p>
+  </details>
+
+  <div class="ax-card md-charts">
+    <h2>Measurements</h2>
+    <canvas class="ax-fig md-f1"></canvas>
+    <canvas class="ax-fig md-f2"></canvas>
+    <canvas class="ax-fig md-f3"></canvas>
+    <canvas class="ax-fig md-f4"></canvas>
+    <canvas class="ax-fig md-f5"></canvas>
+    <p class="ax-help md-meaning"></p>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small md-copy">Copy result</button>
+      <button type="button" class="btn secondary small md-csv">Download data (CSV)</button>
+      <button type="button" class="btn secondary small md-xyz">Download this frame (XYZ)</button>
+      <button type="button" class="btn secondary small md-traj">Download trajectory (XYZ)</button>
+      <button type="button" class="btn secondary small md-import">Import a frame (XYZ)</button>
+      <input type="file" class="md-file" accept=".xyz,.txt" hidden />
+    </div>
+    <p class="ax-help">Next steps: see the same ideas on a lattice in the <a href="/science/ising-model/">Ising model</a>, a single particle's path in the <a href="/science/random-walk-diffusion/">random walk and diffusion tool</a>, and the theory in <a href="/science/kinetic-theory/">kinetic theory</a>. The trajectory is the last 400 or so samples, one every 10 steps (thinned if the run is long).</p>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .md canvas.ax-fig { max-width: 760px; margin: 8px auto 0; }
+  .md h3 { margin: 18px 0 8px; font-size: 15px; }
+  .md .md-stage { background: #000; border-radius: 8px; overflow: hidden; display: grid; place-items: center; max-width: 520px; margin: 0 auto; }
+  .md .md-view { width: 100%; max-width: 520px; height: auto; aspect-ratio: 1; display: block; }
+  .md input[type=range] { width: 100%; }
+  .md .md-facts { grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr)); gap: 8px 12px; }
+  .md .md-facts dd { font-size: 16px; }
+  .md details > summary { cursor: pointer; }
+</style>
+
+<script>
+  import { PRESETS, DEFAULTS, parseXyz, type Config } from '../../lib/sci/molecular-dynamics';
+  import { chartFigure, OKABE_ITO } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.md')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+
+  let worker: Worker | null = null, running = false, sp = new Uint8Array(0), cfg: Config = { ...DEFAULTS }, view: any = null, ch: any = null, figs: Figure[] = [], angle = 0, raf = 0, sigmaB = 1;
+  let xyzWanted = '';
+  const status = (m: string) => { q('.md-status').textContent = m; };
+  const err = (m: string) => { const e = q('.md-err'); e.textContent = m; e.hidden = !m; };
+
+  function start() {
+    worker?.terminate();
+    worker = new Worker(new URL('./md.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (ev) => {
+      const m = ev.data;
+      if (m.type === 'ready') { sp = m.sp; cfg = m.cfg; inp('.md-n').value = String(m.N); q('.md-spinrow').hidden = m.dim !== 3; }
+      else if (m.type === 'view') { view = m; draw(); facts(); }
+      else if (m.type === 'charts') { ch = m; charts(); }
+      else if (m.type === 'xyz') { save(new Blob([m.text], { type: 'chemical/x-xyz' }), m.all ? 'md-trajectory.xyz' : 'md-frame.xyz', 'text/plain'); status(`Saved ${m.frames} frame${m.frames === 1 ? '' : 's'}.`); }
+      else if (m.type === 'error') err('Something went wrong: ' + m.message);
+    };
+    worker.onerror = (e) => err('The simulation stopped: ' + (e.message || 'worker error'));
+  }
+  function readCfg(): Config | string {
+    const g = (c: string) => +inp(c).value;
+    const c: Config = { ...DEFAULTS, dim: +sel('.md-dim').value as 2 | 3, n: Math.round(g('.md-n')), density: g('.md-rho'), T: g('.md-T'), dt: g('.md-dt'), rcut: g('.md-rc'), ensemble: sel('.md-ens').value as Config['ensemble'], tau: g('.md-tau'), gamma: g('.md-gamma'), tauP: g('.md-taup'), P0: g('.md-p0'), init: sel('.md-init').value as Config['init'], seed: Math.round(g('.md-seed')) || 1, fracB: g('.md-fb'), epsB: g('.md-eb'), sigmaB: g('.md-sb'), massB: g('.md-mb'), chi: g('.md-chi') };
+    for (const [k, v] of Object.entries(c)) if (typeof v === 'number' && !Number.isFinite(v)) return 'One of the numbers is empty or not a number.';
+    if (c.n < 8) return 'Use at least 8 particles.'; if (c.n > 1200) return 'Use at most 1200 particles (the page would be too slow).';
+    if (!(c.density > 0)) return 'Density must be above 0.'; if (c.density > 1.3) return 'A density above about 1.3 squeezes the particles into each other. Try 1.2 or less.';
+    if (!(c.dt > 0) || c.dt > 0.02) return 'Time step must be between 0 and 0.02.';
+    if (c.fracB < 0 || c.fracB > 1) return 'Fraction of B must be between 0 and 1.';
+    if (c.sigmaB <= 0 || c.massB <= 0 || c.epsB < 0) return 'σ and mass of B must be above 0, and ε of B 0 or more.';
+    if (c.dim === 3 && c.n < 32) return '3D needs at least 32 particles.';
+    return c;
+  }
+  const groups = () => { const e = sel('.md-ens').value; q('.md-g-tau').hidden = e === 'nve' || e === 'langevin'; q('.md-g-gamma').hidden = e !== 'langevin'; root.querySelectorAll<HTMLElement>('.md-g-p').forEach((x) => (x.hidden = e !== 'npt')); };
+  function restart(state?: unknown) {
+    const c = readCfg(); if (typeof c === 'string') { err(c); return; } err('');
+    sigmaB = c.sigmaB; ch = null; view = null;
+    start(); worker!.postMessage({ type: 'init', cfg: c, state });
+    if (running) worker!.postMessage({ type: 'run' });
+  }
+  function setRunning(r: boolean) { running = r; q('.md-run').textContent = r ? 'Pause' : 'Run'; worker?.postMessage({ type: r ? 'run' : 'pause' }); }
+
+  // ---- live view ----
+  function draw() {
+    const cv = q<HTMLCanvasElement>('.md-view'), v = view; if (!v) return;
+    const size = Math.min(520, cv.clientWidth || 360), dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== size * dpr) { cv.width = size * dpr; cv.height = size * dpr; }
+    const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, size, size);
+    const d = v.dim, L = v.L as number[], red = document.documentElement.classList.contains('red-mode'), cols = red ? ['#a30000', '#6e0000'] : [OKABE_ITO[5], OKABE_ITO[1]];
+    if (d === 2) {
+      const sc = size / Math.max(L[0], L[1]), ox = (size - L[0] * sc) / 2, oy = (size - L[1] * sc) / 2;
+      ctx.strokeStyle = '#333'; ctx.strokeRect(ox, oy, L[0] * sc, L[1] * sc);
+      for (let i = 0; i < v.N; i++) { const s = sp[i] ? sigmaB : 1; ctx.fillStyle = cols[sp[i]]; ctx.beginPath(); ctx.arc(ox + v.pos[2 * i] * sc, oy + (L[1] - v.pos[2 * i + 1]) * sc, Math.max(1, (s / 2) * sc * 0.95), 0, 6.2832); ctx.fill(); }
+    } else {
+      const sc = (size * 0.62) / Math.max(L[0], L[1], L[2]), ca = Math.cos(angle), sa = Math.sin(angle), cx = L[0] / 2, cy = L[1] / 2, cz = L[2] / 2;
+      const idx = Array.from({ length: v.N }, (_, i) => i), z: number[] = [], X: number[] = [], Y: number[] = [];
+      for (let i = 0; i < v.N; i++) { const x = v.pos[3 * i] - cx, y = v.pos[3 * i + 1] - cy, zz = v.pos[3 * i + 2] - cz; X[i] = x * ca + zz * sa; z[i] = -x * sa + zz * ca; Y[i] = y; }
+      idx.sort((a, b) => z[a] - z[b]);
+      const depth = Math.max(L[0], L[1], L[2]);
+      for (const i of idx) { const k = 1 + (z[i] / depth) * 0.5, s = sp[i] ? sigmaB : 1; ctx.globalAlpha = 0.55 + 0.45 * (z[i] / depth + 0.5); ctx.fillStyle = cols[sp[i]]; ctx.beginPath(); ctx.arc(size / 2 + X[i] * sc * k, size / 2 - Y[i] * sc * k, Math.max(1, (s / 2) * sc * k * 0.9), 0, 6.2832); ctx.fill(); }
+      ctx.globalAlpha = 1;
+      if (inp('.md-spin').checked && running && !raf) raf = requestAnimationFrame(() => { raf = 0; angle += 0.01; if (view) draw(); });
+    }
+  }
+  function facts() {
+    const v = view; if (!v) return;
+    const V = (v.L as number[]).reduce((a, b) => a * b, 1);
+    q('.md-facts').replaceChildren(
+      fact('Step', v.step.toLocaleString('en'), `time ${sig(v.time, 4)}`),
+      fact('Temperature', sig(v.T, 4), `target ${sig(+inp('.md-T').value, 3)}; from the kinetic energy`),
+      fact('Pressure', sig(v.P, 4), 'ideal part plus virial of the forces'),
+      fact('Kinetic energy', sig(v.ke / v.N, 4), 'per particle'),
+      fact('Potential energy', sig(v.pe / v.N, 4), 'per particle'),
+      fact('Total energy', sig((v.ke + v.pe) / v.N, 4), 'per particle'),
+      fact('Density', sig(v.N / V, 4), `${v.N} particles`),
+      ...(ch ? [fact('Heat capacity', Number.isFinite(ch.cv) ? sig(ch.cv, 3) : 'collecting…', `C_V/(N k_B) from ${ch.ensemble === 'nve' ? 'kinetic' : 'total'} energy fluctuations`), fact('Diffusion D', Number.isFinite(ch.D) ? sig(ch.D, 3) : 'collecting…', 'from the slope of the MSD')] : []),
+    );
+  }
+  function charts() {
+    const c = ch; if (!c || !c.t.length) return;
+    const base = { w: 520, h: 253, font: 14 };
+    const f1 = chartFigure({ ...base, xLabel: 'Time', yLabel: 'Energy', legend: 'below', series: [
+      { name: 'Total', x: c.t, y: c.e, mode: 'line', width: 1.6, color: OKABE_ITO[6] }, { name: 'Kinetic', x: c.t, y: c.ke, mode: 'line', width: 1.2, color: OKABE_ITO[1] }, { name: 'Potential', x: c.t, y: c.pe, mode: 'line', width: 1.2, color: OKABE_ITO[0] },
+    ] }, 'Kinetic, potential and total energy against time');
+    const f2 = chartFigure({ ...base, xLabel: 'Time', yLabel: 'T and P', legend: 'below', series: [
+      { name: 'Temperature', x: c.t, y: c.T, mode: 'line', width: 1.4, color: OKABE_ITO[1] }, { name: 'Pressure', x: c.t, y: c.P, mode: 'line', width: 1.4, color: OKABE_ITO[2] },
+    ] }, 'Temperature and pressure against time');
+    const g = c.rdf, gs = [{ name: g.mixed ? 'All pairs' : 'g(r)', x: g.r, y: g.g, mode: 'line' as const, width: 1.6, color: OKABE_ITO[6] }, ...(g.mixed ? [{ name: 'A-A', x: g.r, y: g.gAA, mode: 'line' as const, width: 1.1, color: OKABE_ITO[0] }, { name: 'A-B', x: g.r, y: g.gAB, mode: 'line' as const, width: 1.1, color: OKABE_ITO[2] }, { name: 'B-B', x: g.r, y: g.gBB, mode: 'line' as const, width: 1.1, color: OKABE_ITO[1] }] : [])];
+    const f3 = chartFigure({ ...base, xLabel: 'Distance r (σ)', yLabel: 'g(r)', legend: g.mixed ? 'below' : 'none', series: gs }, 'Radial distribution function');
+    const f4 = chartFigure({ ...base, xLabel: 'Lag time', yLabel: 'Mean squared displacement', legend: 'none', series: [{ name: 'MSD', x: c.msd.t.length ? c.msd.t : [0], y: c.msd.t.length ? c.msd.msd : [0], mode: 'line', width: 1.6, color: OKABE_ITO[3] }] }, 'Mean squared displacement against lag time');
+    const f5 = chartFigure({ ...base, xLabel: 'Velocity component', yLabel: 'Probability density', legend: 'below', series: [
+      { name: 'Simulation', x: c.vel.x, y: c.vel.density, mode: 'points', marker: 'circle', size: 3, color: OKABE_ITO[1] }, { name: 'Maxwell-Boltzmann', x: c.vel.x, y: c.vel.mb, mode: 'line', width: 1.6, color: OKABE_ITO[0] },
+    ] }, 'Velocity distribution against the Maxwell-Boltzmann curve');
+    figs = [f1, f2, f3, f4, f5]; figs.forEach((f, i) => paint(q<HTMLCanvasElement>('.md-f' + (i + 1)), f));
+    q('.md-meaning').textContent = `Energy: the total stays flat in NVE and wanders slightly with a thermostat. Temperature and pressure fluctuate around their averages (means so far: T ${sig(c.meanT, 3)}, P ${sig(c.meanP, 3)}). g(r) is the chance of finding a neighbour at distance r, relative to a gas of the same density (${c.rdfFrames} snapshots averaged). MSD grows as t² for free flight, then as 2dDt in a liquid; a flat MSD means a solid. The velocity histogram should lie on the Maxwell-Boltzmann curve.`;
+  }
+
+  // ---- controls ----
+  function applyPreset(id: string) {
+    const p = PRESETS[id]; if (!p) return;
+    const c = { ...DEFAULTS, ...p.cfg } as Config;
+    sel('.md-dim').value = String(c.dim); inp('.md-n').value = String(c.n); inp('.md-rho').value = String(c.density); inp('.md-T').value = String(c.T); q('.md-Tv').textContent = String(c.T);
+    sel('.md-ens').value = c.ensemble; inp('.md-tau').value = String(c.tau); inp('.md-gamma').value = String(c.gamma); sel('.md-init').value = c.init; inp('.md-seed').value = '1';
+    inp('.md-fb').value = String(c.fracB); inp('.md-eb').value = String(c.epsB); inp('.md-sb').value = String(c.sigmaB); inp('.md-mb').value = String(c.massB); inp('.md-chi').value = String(c.chi);
+    inp('.md-dt').value = '0.005'; inp('.md-rc').value = '2.5';
+    q('.md-note').textContent = p.note; groups(); restart();
+  }
+  sel('.md-preset').addEventListener('change', () => { if (sel('.md-preset').value !== 'custom') applyPreset(sel('.md-preset').value); });
+  const custom = () => { sel('.md-preset').value = 'custom'; q('.md-note').textContent = ''; };
+  let rt = 0; const later = () => { custom(); clearTimeout(rt); rt = window.setTimeout(() => restart(), 400); };
+  for (const c of ['.md-dim', '.md-n', '.md-rho', '.md-init', '.md-seed', '.md-fb', '.md-eb', '.md-sb', '.md-mb', '.md-chi', '.md-rc']) q(c).addEventListener('change', later);
+  for (const c of ['.md-ens', '.md-tau', '.md-gamma', '.md-p0', '.md-taup', '.md-dt']) q(c).addEventListener('change', () => { groups(); custom(); const dtv = +inp('.md-dt').value; if (!(dtv > 0 && dtv <= 0.02)) { err('Time step must be between 0 and 0.02.'); return; } err(''); worker?.postMessage({ type: 'set', ensemble: sel('.md-ens').value, tau: +inp('.md-tau').value, gamma: +inp('.md-gamma').value, tauP: +inp('.md-taup').value, P0: +inp('.md-p0').value, dt: dtv }); });
+  inp('.md-T').addEventListener('input', () => { q('.md-Tv').textContent = inp('.md-T').value; worker?.postMessage({ type: 'set', T: +inp('.md-T').value }); });
+  q('.md-run').addEventListener('click', () => setRunning(!running));
+  q('.md-restart').addEventListener('click', () => restart());
+  q('.md-reset').addEventListener('click', () => worker?.postMessage({ type: 'resetStats' }));
+  q('.md-rescale').addEventListener('click', () => worker?.postMessage({ type: 'set', rescale: true }));
+  q('.md-xyz').addEventListener('click', () => worker?.postMessage({ type: 'xyz', all: false }));
+  q('.md-traj').addEventListener('click', () => { if (!ch || ch.frames < 2) { status('Run for a little longer first: the trajectory is recorded as the simulation runs.'); return; } worker?.postMessage({ type: 'xyz', all: true }); });
+  q('.md-import').addEventListener('click', () => q<HTMLInputElement>('.md-file').click());
+  q('.md-file').addEventListener('change', async (ev) => {
+    const f = (ev.target as HTMLInputElement).files?.[0]; if (!f) return;
+    const r = parseXyz(await f.text()); (ev.target as HTMLInputElement).value = '';
+    if (typeof r === 'string') { err(r); return; }
+    if (r.x.length / r.dim > 1200) { err('This file has more than 1200 atoms; the page would be too slow.'); return; }
+    sel('.md-dim').value = String(r.dim); inp('.md-n').value = String(r.x.length / r.dim); const V = r.L.reduce((a, b) => a * b, 1); inp('.md-rho').value = String(+((r.x.length / r.dim) / V).toPrecision(4));
+    inp('.md-fb').value = String(+(r.sp.filter(Boolean).length / r.sp.length).toFixed(3)); custom(); restart({ x: r.x, L: r.L, sp: r.sp }); status(`Imported ${r.sp.length} atoms (${r.dim}D). Speeds are drawn fresh for the temperature above.`);
+  });
+  q('.md-csv').addEventListener('click', () => { if (!ch) return; save(new Blob([csv([['time', 'kinetic', 'potential', 'total', 'temperature', 'pressure'], ...ch.t.map((t: number, i: number) => [+t.toFixed(5), ch.ke[i], ch.pe[i], ch.e[i], ch.T[i], ch.P[i]].map((v) => (typeof v === 'number' ? +v.toPrecision(8) : v)))])], { type: 'text/csv' }), 'md-data.csv', 'text/csv'); });
+  q('.md-copy').addEventListener('click', async () => { const t = Array.from(q('.md-facts').children).map((d) => `${d.querySelector('dt')!.textContent}: ${d.querySelector('dd')!.childNodes[0].textContent}`).join('\n'); try { await navigator.clipboard.writeText(t); status('Copied.'); } catch { status('Your browser did not allow copying.'); } });
+  document.addEventListener('fibub:theme', () => figs.forEach((f, i) => paint(q<HTMLCanvasElement>('.md-f' + (i + 1)), f)));
+  document.addEventListener('visibilitychange', () => { if (document.hidden && running) setRunning(false); });
+  window.addEventListener('pagehide', () => worker?.terminate());
+  wireDownloads(q('.dl'), () => {
+    const f = Array.from(q('.md-facts').children).map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.childNodes[0].textContent!] as [string, string]);
+    const names = ['Energies', 'Temperature and pressure', 'Radial distribution function g(r)', 'Mean squared displacement', 'Velocity distribution'];
+    const sections: Section[] = figs.length ? figs.map((fg, i) => ({ title: names[i], figure: fg, ...(i === 0 ? { text: [`${cfg.dim}D Lennard-Jones, ${view?.N ?? ''} particles, ${cfg.ensemble}, reduced units.`], facts: f } : {}) })) : [];
+    return { title: 'Molecular dynamics', subtitle: `${cfg.dim}D Lennard-Jones, ${cfg.ensemble}`, file: 'molecular-dynamics', sections };
+  });
+
+  groups(); sel('.md-preset').value = 'liquid'; applyPreset('liquid'); setRunning(true);
+</script>

@@ -12,7 +12,7 @@ order: 544
 icon: sigma
 works: offline
 updated: 2026-11-09
-related: [uncertainty-calculator, sql-playground, group-explorer, combinatorics-calculator, cipher-teacher, error-correcting-codes, symbolic-algebra, number-patterns]
+related: [uncertainty-calculator, sql-playground, group-explorer, combinatorics-calculator, cipher-teacher, error-correcting-codes, symbolic-algebra, number-patterns, exotic-algebra, constant-finder, elliptic-curves, continued-fractions]
 sources:
   - "Standard number theory (Euclid, Fermat, Euler, Gauss, Lagrange). Miller-Rabin bases from Sorenson and Webster (2015); Baillie-PSW as described by Baillie and Wagstaff (1980); Pollard rho with Brent's improvement (1980)."
   - "Checked against sympy: isprime, factorint, totient, mobius, divisor_sigma, reduced_totient, mod_inverse, solve_congruence, continued_fraction, n_order and diop_DN, on fixed and random numbers up to 10^40 and Mersenne numbers up to 2^1279 − 1."
@@ -58,6 +58,11 @@ The Modular tab opens with 7^560 mod 561 = 1. 561 = 3 × 11 × 17 is a Carmichae
 The Chinese remainder tab solves Sunzi's old puzzle, remainders 2, 3 and 2 when divided by 3, 5 and 7: x ≡ 23 (mod 105).
 
 Continued fraction of π: [3; 7, 15, 1, 292, …], whose convergents 22/7 and 355/113 are the famous approximations. √61 has period 11, and its Pell equation needs x = 1 766 319 049, y = 226 153 980.
+
+**Working through an RSA example?** Use Carmichael's λ(n) = lcm(p−1, q−1), not Euler's φ(n), when you check the
+public exponent. The two agree often enough to hide the difference on small numbers, but φ is a multiple of λ, so an
+exponent that passes the usual gcd(e, φ(n)) = 1 rule can still be 1 modulo λ(n) and leave every message unchanged.
+With p = 3 and q = 11, φ = 20 and λ = 10, and e = 11 encrypts all 33 messages to themselves. The toolkit prints both.
 
 ## Frequently asked questions
 

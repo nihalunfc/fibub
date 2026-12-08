@@ -1,0 +1,137 @@
+---
+// #T1366 Gröbner bases: Buchberger over Q or Z/p, elimination, solving, membership. Runs in the browser; nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import { GB_PRESETS } from '../../lib/sci/groebner-bases';
+const first = GB_PRESETS[0].input;
+---
+<div class="ax gbb">
+  <div class="ax-card">
+    <h2>Your system</h2>
+    <label>Example
+      <select class="gb-preset">{GB_PRESETS.map((p) => <option value={p.id}>{p.name}</option>)}</select>
+    </label>
+    <p class="ax-help gb-blurb">{GB_PRESETS[0].blurb}</p>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>What to do
+        <select class="gb-task">
+          <option value="basis">Gröbner basis, dimension and degree</option>
+          <option value="solve">Solve (all complex solutions)</option>
+          <option value="reduce">Reduce a polynomial / ideal membership</option>
+          <option value="eliminate">Eliminate variables</option>
+          <option value="implicit">Implicitise a parametrisation</option>
+          <option value="radical">Radical membership</option>
+          <option value="intersect">Intersect with a second ideal</option>
+          <option value="quotient">Quotient I : f</option>
+        </select>
+      </label>
+      <label>Numbers
+        <select class="gb-field"><option value="Q">Rationals Q (exact)</option><option value="p">Integers mod a prime p</option></select>
+      </label>
+      <label class="gb-pwrap" hidden>Prime p <input class="gb-p" type="number" min="2" value="32003" inputmode="numeric" /></label>
+      <label>Variables (first = biggest)
+        <input class="gb-vars" type="text" value={first.vars} spellcheck="false" autocomplete="off" />
+      </label>
+      <label class="gb-orderwrap">Monomial order
+        <select class="gb-order"><option value="lex">lex (for elimination and solving)</option><option value="grlex">grlex</option><option value="grevlex" selected>grevlex (usually fastest)</option></select>
+      </label>
+    </div>
+    <label style="margin-top:8px"><span class="gb-eqlabel">Equations (one per line, each = 0, or write lhs = rhs)</span>
+      <textarea class="gb-eqs" rows="4" spellcheck="false">{first.eqs}</textarea>
+    </label>
+    <label class="gb-fwrap" style="margin-top:8px" hidden><span class="gb-flabel">Polynomial f</span> <input class="gb-f" type="text" spellcheck="false" autocomplete="off" /></label>
+    <label class="gb-swrap" style="margin-top:8px" hidden>Second ideal (one generator per line)
+      <textarea class="gb-second" rows="2" spellcheck="false"></textarea>
+    </label>
+    <label class="gb-kwrap" style="margin-top:8px" hidden>Number of leading variables to eliminate <input class="gb-k" type="number" min="1" max="7" value="1" inputmode="numeric" /></label>
+    <label class="gb-pawrap" style="margin-top:8px" hidden>Parameters (the formulas on the lines above use them; the variables list holds the coordinates) <input class="gb-params" type="text" value="t" spellcheck="false" /></label>
+    <p class="ax-help">Write polynomials with + - * ^ and brackets, for example x^2*y - 3*z + 1/2. Fractions need a number below the line (x/2). Names may be longer than one letter.</p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small gb-go">Compute</button><button type="button" class="btn secondary small gb-stop" hidden>Stop</button><span class="ax-help gb-status" role="status"></span></div>
+    <p class="ax-err gb-err" hidden></p>
+  </div>
+  <div class="gb-out" hidden>
+    <div class="ax-card"><h2>Result</h2><dl class="ax-facts gb-facts"></dl>
+      <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small gb-copy">Copy basis</button><button type="button" class="btn secondary small gb-copy-py">Copy as SymPy script</button><button type="button" class="btn secondary small gb-csv">Download (CSV)</button></div>
+    </div>
+    <div class="gb-sections"></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { GB_PRESETS, type GbInput, type GbOutput } from '../../lib/sci/groebner-bases';
+  import { wireDownloads, save, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.gbb')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  let worker: Worker | null = null, reqId = 0, last: GbOutput | null = null, lastInput: GbInput | null = null, tick = 0, startedAt = 0;
+  const startWorker = () => { worker = new Worker(new URL('../../lib/sci/groebner-bases-worker.ts', import.meta.url), { type: 'module' }); worker.onmessage = onMsg; worker.onerror = () => { busy(false); fail('The calculator stopped unexpectedly. Try a simpler system.'); startWorker(); }; };
+  function busy(on: boolean) { q('.gb-stop').hidden = !on; q('.gb-status').textContent = on ? 'Working…' : ''; clearInterval(tick); if (on) { startedAt = Date.now(); tick = window.setInterval(() => { q('.gb-status').textContent = `Working… ${Math.round((Date.now() - startedAt) / 1000)} s (press Stop to cancel)`; }, 1000); } }
+  function fail(m: string) { const e = q('.gb-err'); e.textContent = m; e.hidden = false; q('.gb-out').hidden = true; last = null; }
+  const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!));
+
+  function readInput(): GbInput {
+    return { field: inp('.gb-field').value as 'Q' | 'p', p: +inp('.gb-p').value, vars: inp('.gb-vars').value, order: inp('.gb-order').value as GbInput['order'], eqs: q<HTMLTextAreaElement>('.gb-eqs').value, task: inp('.gb-task').value as GbInput['task'], f: inp('.gb-f').value, second: q<HTMLTextAreaElement>('.gb-second').value, k: +inp('.gb-k').value, params: inp('.gb-params').value };
+  }
+  function layout() {
+    const t = inp('.gb-task').value;
+    q('.gb-pwrap').hidden = inp('.gb-field').value !== 'p';
+    q('.gb-fwrap').hidden = !['reduce', 'radical', 'quotient'].includes(t);
+    q('.gb-swrap').hidden = t !== 'intersect'; q('.gb-kwrap').hidden = t !== 'eliminate'; q('.gb-pawrap').hidden = t !== 'implicit';
+    q('.gb-orderwrap').hidden = t === 'solve';
+    q('.gb-eqlabel').textContent = t === 'implicit' ? 'Parametrisation: one line per coordinate, like x = t^2 (the variables above are the coordinates)' : t === 'intersect' ? 'First ideal (one generator per line)' : 'Equations (one per line, each = 0, or write lhs = rhs)';
+    q('.gb-flabel').textContent = t === 'quotient' ? 'Polynomial f in I : f' : t === 'radical' ? 'Polynomial f to test' : 'Polynomial f to reduce';
+  }
+  let timer = 0;
+  function run() {
+    clearTimeout(timer); q('.gb-err').hidden = true;
+    if (!worker) startWorker(); busy(true);
+    lastInput = readInput(); worker!.postMessage({ id: ++reqId, input: lastInput });
+  }
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 700); q('.gb-status').textContent = 'Typing…'; };
+  function onMsg(e: MessageEvent<any>) {
+    const m = e.data; if (m.id !== reqId) return; busy(false);
+    if (!m.ok) return fail(m.error);
+    last = m.out as GbOutput; render(last);
+  }
+  function render(o: GbOutput) {
+    q('.gb-out').hidden = false;
+    q('.gb-facts').innerHTML = [...o.facts, ['Time', o.ms < 1000 ? o.ms + ' ms' : (o.ms / 1000).toFixed(1) + ' s'] as [string, string]].map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('');
+    q('.gb-sections').replaceChildren(...o.sections.map((s) => {
+      const d = document.createElement('div'); d.className = 'ax-card';
+      d.innerHTML = `<h2>${esc(s.title)}</h2>${s.note ? `<p class="ax-help">${esc(s.note)}</p>` : ''}<div class="gb-lines">${s.lines.map((l) => `<div class="gb-line">${esc(l)}</div>`).join('')}</div>`;
+      return d;
+    }));
+  }
+  const copy = async (s: string, b: HTMLElement) => { try { await navigator.clipboard.writeText(s); } catch { const t = document.createElement('textarea'); t.value = s; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); } const o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); };
+  q('.gb-copy').addEventListener('click', (e) => last && copy(last.basisText.join('\n'), e.currentTarget as HTMLElement));
+  q('.gb-copy-py').addEventListener('click', (e) => last && copy(last.basisPy, e.currentTarget as HTMLElement));
+  q('.gb-csv').addEventListener('click', () => { if (!last) return; save(new Blob([['index,polynomial', ...last.basisText.map((t, i) => `${i + 1},"${t.replace(/"/g, '""')}"`)].join('\n') + '\n'], { type: 'text/csv' }), 'groebner-basis.csv', 'text/csv'); });
+
+  function loadPreset(id: string) {
+    const p = GB_PRESETS.find((x) => x.id === id)!, i = p.input;
+    inp('.gb-task').value = i.task; inp('.gb-field').value = i.field; inp('.gb-p').value = String(i.p); inp('.gb-vars').value = i.vars; inp('.gb-order').value = i.order === 'lex' && i.task !== 'solve' ? 'lex' : i.order;
+    q<HTMLTextAreaElement>('.gb-eqs').value = i.eqs; inp('.gb-f').value = i.f; q<HTMLTextAreaElement>('.gb-second').value = i.second; inp('.gb-k').value = String(i.k); inp('.gb-params').value = i.params;
+    q('.gb-blurb').textContent = p.blurb; layout(); run();
+  }
+  q('.gb-preset').addEventListener('change', () => loadPreset(inp('.gb-preset').value));
+  ['.gb-task', '.gb-field', '.gb-order'].forEach((c) => q(c).addEventListener('change', () => { q('.gb-blurb').textContent = ''; layout(); run(); }));
+  ['.gb-vars', '.gb-eqs', '.gb-f', '.gb-second', '.gb-k', '.gb-params', '.gb-p'].forEach((c) => q(c).addEventListener('input', () => { q('.gb-blurb').textContent = ''; later(); }));
+  q('.gb-go').addEventListener('click', run);
+  q('.gb-stop').addEventListener('click', () => { worker?.terminate(); worker = null; reqId++; busy(false); fail('Stopped. Try fewer variables, a graded order (grevlex), or work modulo a prime.'); });
+  wireDownloads(q('.dl'), () => {
+    const sections: Section[] = [];
+    if (last && lastInput) { sections.push({ title: 'Input', text: [`Variables: ${lastInput.vars}`, ...lastInput.eqs.split('\n')], facts: last.facts.slice(0, 6) as [string, string][] }); for (const s of last.sections.slice(0, 6)) sections.push({ title: s.title, text: s.lines.slice(0, 40), note: s.note }); }
+    return { title: 'Gröbner bases', subtitle: lastInput ? lastInput.task : '', file: 'groebner-bases', sections };
+  });
+  inp('.gb-preset').value = GB_PRESETS[0].id; loadPreset(GB_PRESETS[0].id);
+</script>
+
+<style is:inline>
+  .gbb .gb-out { display: grid; gap: 14px; }
+  .gbb .gb-sections { display: grid; gap: 14px; }
+  .gbb .gb-lines { display: grid; gap: 4px; margin-top: 6px; }
+  .gbb .gb-line { font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; padding: 3px 0; border-bottom: 1px solid var(--line); }
+  .gbb .gb-line:last-child { border-bottom: 0; }
+</style>

@@ -1,0 +1,14 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/sla-uptime.ts';
+const P = Object.fromEntries(L.PERIODS.map((p) => [p.id, p.seconds]));
+near(L.downtimeSeconds(99.9, P.year), 31536, 0.01, '99.9% a year = 8h 45m 36s');
+eq(L.formatDuration(31536), '8 h 45 min 36 s', 'format year');
+near(L.downtimeSeconds(99.99, P.day), 8.64, 1e-6, '99.99% a day');
+near(L.downtimeSeconds(99.99, P.year) / 60, 52.56, 0.001, '99.99% a year in minutes');
+near(L.downtimeSeconds(99.9, P.month) / 60, 43.8, 0.001, '99.9% a month in minutes');
+near(L.downtimeSeconds(99, P.week), 6048, 1e-6, '99% a week = 1h40m48s');
+near(L.availabilityFromDowntime(31536, P.year), 99.9, 1e-9, 'reverse');
+ok(Number.isNaN(L.downtimeSeconds(101, P.day)), 'invalid pct');
+near(L.seriesAvailability([99.9, 99.9]), 99.8001, 1e-9, 'series');
+near(L.parallelAvailability([99, 99]), 99.99, 1e-9, 'parallel');
+eq(L.nines(99.9), 3, 'nines');

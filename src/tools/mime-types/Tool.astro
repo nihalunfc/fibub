@@ -1,0 +1,79 @@
+---
+// #T1468 MIME types. Data and search in src/lib/gaps/mime-types.ts.
+---
+<div class="tool-ui mt">
+  <section class="panel">
+    <label>Search by extension, media type or words
+      <input class="mt-q" type="search" placeholder="png, application/pdf, font, spreadsheet" autocomplete="off" />
+    </label>
+    <p class="mt-help">Type an extension (.png or photo.png), a full media type (image/png) or a word from the description. Parameters such as charset are ignored.</p>
+    <label>Only this top-level type
+      <select class="mt-g"><option value="">All types</option></select>
+    </label>
+  </section>
+  <section class="panel mt-best" aria-live="polite">
+    <p class="mt-head"></p>
+    <p class="mt-line"></p>
+    <button type="button" class="mt-copy">Copy header</button>
+  </section>
+  <section class="panel">
+    <p class="mt-count" aria-live="polite"></p>
+    <div class="mt-scroll"><table class="mt-tbl"><thead><tr><th>Extension</th><th>Media type</th><th>What it is</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <p class="mt-fine">Source: IANA media types registry (iana.org/assignments/media-types), plus common types that are not registered. Checked 2026-12-07. Check the official source for anything that must be exact. Nothing you type leaves this page.</p>
+  <p class="mt-fine"><strong>Content-Type header:</strong> a server sends it so the browser knows how to treat the bytes. A wrong one can make a file download instead of open, or stop a script from running. Add <code>X-Content-Type-Options: nosniff</code> so browsers trust it.</p>
+</div>
+
+<style is:inline>
+  .mt { display: grid; gap: 14px; margin-bottom: 32px; }
+  .mt .panel { padding: 16px; display: grid; gap: 10px; }
+  .mt label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .mt input, .mt select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .mt input:focus, .mt select:focus { border-color: var(--accent); outline: none; }
+  .mt p { margin: 0; }
+  .mt-help, .mt-fine, .mt-count { color: var(--muted); font-size: 13px; }
+  .mt-head { font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+  .mt-line { overflow-wrap: anywhere; font-family: ui-monospace, monospace; font-size: 14px; }
+  .mt button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; justify-self: start; }
+  .mt-scroll { overflow-x: auto; }
+  .mt-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .mt-tbl th, .mt-tbl td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .mt-tbl td:nth-child(2) { overflow-wrap: anywhere; word-break: break-all; min-width: 160px; font-family: ui-monospace, monospace; font-size: 13px; }
+  .mt-tbl tbody tr { cursor: pointer; }
+</style>
+
+<script>
+  import { ROWS, GROUPS, search, byExtension, byMime, header, cleanMime, type MimeRow } from '../../lib/gaps/mime-types';
+  const root = document.querySelector('.mt') as HTMLElement;
+  const q = root.querySelector('.mt-q') as HTMLInputElement;
+  const g = root.querySelector('.mt-g') as HTMLSelectElement;
+  const body = root.querySelector('.mt-tbl tbody') as HTMLElement;
+  const best = root.querySelector('.mt-best') as HTMLElement;
+  const head = root.querySelector('.mt-head') as HTMLElement;
+  const line = root.querySelector('.mt-line') as HTMLElement;
+  const count = root.querySelector('.mt-count') as HTMLElement;
+  const copy = root.querySelector('.mt-copy') as HTMLButtonElement;
+  GROUPS.forEach((x) => g.insertAdjacentHTML('beforeend', `<option value="${x}">${x}/</option>`));
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
+  let current = '';
+  const show = (r: MimeRow | undefined, text: string) => {
+    best.hidden = !text;
+    head.textContent = text; line.textContent = r ? header(r) : '';
+    current = r ? header(r) : '';
+    copy.hidden = !r;
+  };
+  const update = () => {
+    const term = q.value.trim();
+    const list = search(term, g.value);
+    const shown = list.slice(0, 80);
+    body.innerHTML = shown.map((r) => `<tr data-e="${esc(r.ext)}"><td>.${esc(r.ext)}</td><td>${esc(r.mime)}</td><td>${esc(r.what)}</td></tr>`).join('');
+    count.textContent = list.length ? `${list.length} match${list.length === 1 ? '' : 'es'} out of ${ROWS.length}${list.length > 80 ? ' (showing the first 80)' : ''}. Tap a row to see its header.` : 'Nothing matches. Try fewer letters, or a word like image or video.';
+    const asMime = term.includes('/') ? byMime(term) : [];
+    if (asMime.length) show(asMime[0], `${cleanMime(term)} is used by ${asMime.map((r) => '.' + r.ext).join(', ')}`);
+    else { const e = term ? byExtension(term) : undefined; if (e) show(e, `.${e.ext} is ${e.mime}`); else show(undefined, ''); }
+  };
+  body.addEventListener('click', (ev) => { const tr = (ev.target as HTMLElement).closest('tr'); if (!tr) return; const r = byExtension(tr.dataset.e || ''); if (r) show(r, `.${r.ext} is ${r.mime}`); });
+  copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(current); copy.textContent = 'Copied'; setTimeout(() => (copy.textContent = 'Copy header'), 1500); } catch { copy.textContent = 'Copy failed'; } });
+  q.addEventListener('input', update); g.addEventListener('input', update);
+  update();
+</script>

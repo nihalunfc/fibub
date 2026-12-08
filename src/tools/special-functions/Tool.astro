@@ -9,10 +9,10 @@ import '../../styles/astro.css';
     </label>
     <div class="sf-params"></div>
     <div class="ax-grid" style="margin-top:12px">
-      <label>x from <input class="sf-a" inputmode="decimal" spellcheck="false" /></label>
-      <label>x to <input class="sf-b" inputmode="decimal" spellcheck="false" /></label>
-      <label>y from <input class="sf-ya" inputmode="decimal" spellcheck="false" placeholder="auto" /></label>
-      <label>y to <input class="sf-yb" inputmode="decimal" spellcheck="false" placeholder="auto" /></label>
+      <label><span class="sf-lx">x from</span> <input class="sf-a" inputmode="decimal" spellcheck="false" /></label>
+      <label><span class="sf-lx2">x to</span> <input class="sf-b" inputmode="decimal" spellcheck="false" /></label>
+      <label class="sf-yl">y from <input class="sf-ya" inputmode="decimal" spellcheck="false" placeholder="auto" /></label>
+      <label class="sf-yl">y to <input class="sf-yb" inputmode="decimal" spellcheck="false" placeholder="auto" /></label>
     </div>
     <div class="ax-row" style="margin-top:10px">
       <div class="ax-seg"><button type="button" class="sf-zin" aria-label="Zoom in">+</button><button type="button" class="sf-zout" aria-label="Zoom out">−</button></div>
@@ -39,12 +39,12 @@ import '../../styles/astro.css';
 
   <div class="ax-card">
     <h2>Value at a point</h2>
-    <div class="ax-grid"><label>x = <input class="sf-at" inputmode="decimal" spellcheck="false" value="1.5" /></label></div>
+    <div class="ax-grid"><label><span class="sf-lat">x =</span> <input class="sf-at" inputmode="decimal" spellcheck="false" value="1.5" /></label></div>
     <div class="sf-vals"></div>
     <h2 style="margin-top:18px">Special points</h2>
     <p class="sf-pts ax-help"></p>
-    <h2 style="margin-top:18px">Table of values</h2>
-    <div class="ax-scroll"><table class="sf-tbl"></table></div>
+    <div class="sf-tb"><h2 style="margin-top:18px">Table of values</h2>
+    <div class="ax-scroll"><table class="sf-tbl"></table></div></div>
   </div>
 </div>
 
@@ -68,6 +68,8 @@ import '../../styles/astro.css';
 
 <script>
   import * as S from '../../lib/sci/special-functions';
+  import * as M from '../../lib/sci/special-functions-more';
+  import { phaseColour } from '../../lib/sci/complex-plotter';
   import { niceTicks, tickLabel, OKABE_ITO } from '../../lib/sci/plot';
   import { sig, csv } from '../../lib/sci/num';
   import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
@@ -76,7 +78,7 @@ import '../../styles/astro.css';
   type Curve = { name: string; f: (x: number) => number };
   type Fn = {
     id: string; group: string; name: string; params?: Par[]; range: [number, number]; eq: string; where: string; domain?: string;
-    curves: (p: Record<string, number>) => Curve[]; poles?: (a: number, b: number, p: Record<string, number>) => number[]; zerosKnown?: string;
+    curves: (p: Record<string, number>) => Curve[]; cx?: (p: Record<string, number>) => (re: number, im: number) => S.Cx; cxNote?: string; poles?: (a: number, b: number, p: Record<string, number>) => number[]; zerosKnown?: string;
   };
   const N = (k = 'n', label = 'Order n', max = 12, def = 2): Par => ({ k, label, min: 0, max, step: 1, def });
   const ints = (a: number, b: number, test: (n: number) => boolean) => { const o: number[] = []; for (let n = Math.ceil(a); n <= b && o.length < 60; n++) if (test(n)) o.push(n); return o; };
@@ -122,6 +124,20 @@ import '../../styles/astro.css';
       eq: 'ζ(s) = Σ_{n≥1} n^(−s) for s > 1; continued to other s by ζ(s) = 2^s π^(s−1) sin(πs/2) Γ(1−s) ζ(1−s)', where: 'Prime numbers (the Euler product ζ(s) = Π 1/(1 − p^(−s))), ζ(2) = π²/6, the Casimir effect, regularising divergent sums (ζ(−1) = −1/12), string theory.', domain: 'A simple pole at s = 1 (the harmonic series). Zeros at the negative even integers −2, −4, −6, …' },
     { id: 'zetacrit', group: 'Zeta and friends', name: 'Zeta on the critical line, |ζ(½+it)| and Z(t)', range: [0, 50], curves: () => [{ name: '|ζ(½+it)|', f: (t) => { const z = S.czeta([0.5, t]); return Math.hypot(z[0], z[1]); } }, { name: 'Z(t)', f: S.zetaZ }],
       eq: 'Z(t) = e^(iθ(t)) ζ(½ + it), with θ(t) = arg Γ(¼ + it/2) − (t/2) ln π;  Z is real, and |Z(t)| = |ζ(½+it)|', where: 'The Riemann Hypothesis says every non-trivial zero of ζ lies on this line, so Z(t) crosses zero at each one (14.1347, 21.0220, 25.0109, …). Prime counting, random matrices, quantum chaos.', domain: 'x here is the height t. The zeros of Z are the heights of the non-trivial zeros of ζ.', zerosKnown: 'zeta' },
+    { id: 'gammainc', group: 'Gamma family', name: 'Incomplete gamma P(a, x) and Q(a, x)', params: [{ k: 'a', label: 'Shape a', min: 0.1, max: 12, step: 0.1, def: 2 }], range: [0, 12], curves: (p) => [{ name: `P(${p.a}, x)`, f: (x) => M.gammaInc(p.a, x).P }, { name: `Q(${p.a}, x)`, f: (x) => M.gammaInc(p.a, x).Q }],
+      eq: 'P(a, x) = (1/Γ(a)) ∫₀ˣ t^(a−1) e^(−t) dt,   Q(a, x) = 1 − P(a, x)  (regularised)', where: 'The chi-squared and gamma distributions (the chi-squared cumulative distribution with k degrees of freedom is P(k/2, x/2)), Poisson tail sums, radiative transfer, P(½, x) = erf(√x).', domain: 'Defined for a > 0 and x ≥ 0. P rises from 0 to 1 and Q falls from 1 to 0; the rise happens near x = a.' },
+    { id: 'jacobi', group: 'Elliptic functions', name: 'Jacobi sn, cn and dn', params: [{ k: 'm', label: 'Parameter m = k²', min: 0, max: 1, step: 0.01, def: 0.3 }], range: [-10, 10], curves: (p) => [{ name: `sn(u | ${p.m})`, f: (u) => M.jacobi(u, p.m).sn }, { name: `cn(u | ${p.m})`, f: (u) => M.jacobi(u, p.m).cn }, { name: `dn(u | ${p.m})`, f: (u) => M.jacobi(u, p.m).dn }],
+      eq: 'sn(u | m) = sin φ,  cn(u | m) = cos φ,  dn(u | m) = √(1 − m sin²φ),  where u = ∫₀^φ dθ / √(1 − m sin²θ)', where: 'The exact swing of a pendulum (θ = 2 arcsin(k sn(ωt | k²))), the shape of a bent elastic rod, soliton waves (cnoidal waves), spinning tops, elliptic-curve parametrisation, filter design (elliptic filters).', domain: 'x here is u. The curves repeat with period 4K(m) (the quarter period K is shown on the complete-elliptic graph). At m = 0 they are sin, cos and 1; at m = 1 they become tanh, sech and sech.' },
+    { id: 'jacobiam', group: 'Elliptic functions', name: 'Jacobi amplitude am(u | m)', params: [{ k: 'm', label: 'Parameter m = k²', min: 0, max: 1, step: 0.01, def: 0.3 }], range: [-10, 10], curves: (p) => [{ name: `am(u | ${p.m})`, f: (u) => M.jacobiAm(u, p.m) }, { name: 'u (for comparison)', f: (u) => u }],
+      eq: 'φ = am(u | m) is the angle with u = F(φ | m) = ∫₀^φ dθ / √(1 − m sin²θ);  sn u = sin am u,  cn u = cos am u', where: 'The amplitude is the angle the pendulum or the rotor has turned through: it climbs steadily with wiggles, gaining π every 2K(m). Put φ in, read u (the elliptic integral of the first kind); put u in, read φ.', domain: 'Grows without bound: am(u + 2K) = am(u) + π. At m = 0 it is the straight line u; at m = 1 it is the Gudermannian gd(u) = arctan(sinh u).' },
+    { id: 'hyp2f1', group: 'Hypergeometric', name: 'Gauss hypergeometric 2F1(a, b; c; x)', params: [{ k: 'a', label: 'a', min: -6, max: 6, step: 0.1, def: 1 }, { k: 'b', label: 'b', min: -6, max: 6, step: 0.1, def: 1 }, { k: 'c', label: 'c', min: -6, max: 6, step: 0.1, def: 2 }], range: [-6, 0.99], curves: (p) => [{ name: `2F1(${p.a}, ${p.b}; ${p.c}; x)`, f: (x) => M.hyp2F1Real(p.a, p.b, p.c, x) }], poles: (a, b) => (a <= 1 && b >= 1 ? [1] : []),
+      eq: '2F1(a, b; c; x) = Σ_{k≥0} (a)ₖ (b)ₖ / ((c)ₖ k!) · xᵏ  for |x| < 1, continued to x < 1 by 2F1(a, b; c; x) = (1 − x)^(−a) 2F1(a, c − b; c; x / (x − 1))', where: 'Nearly everything: 2F1(1, 1; 2; x) = −ln(1 − x)/x, 2F1(½, ½; 1; k²) = 2K(k)/π, 2F1(−n, b; c; x) are the Jacobi and Legendre polynomials, the Legendre functions, the arcsine and incomplete beta function, the Schwarz triangle maps.', domain: 'x = 1 is a branch point and x > 1 lies on the branch cut: the values there are complex and this graph leaves them out. c = 0, −1, −2, … is undefined unless a or b stops the series first. Try 2F1(1, 1; 2; x) against −ln(1 − x)/x, or c = b (it collapses to (1 − x)^(−a)).' },
+    { id: 'cgamma', group: 'Complex argument (colour map)', name: 'Gamma Γ(z) for complex z', range: [-5, 5], curves: () => [], cx: () => (re, im) => M.cgamma([re, im]),
+      eq: 'Γ(z) = ∫₀^∞ t^(z−1) e^(−t) dt for Re z > 0, continued to the whole plane except 0, −1, −2, … by Γ(z+1) = z Γ(z)', cxNote: 'Colour is the direction of Γ(z), brightness its size (black = zero, white = infinity). Γ has no zeros, so there is no black point; the white points are the poles at 0, −1, −2, … The real axis shows the usual graph. Check: Γ(i) = −0.1549 − 0.4980i.', where: 'Analytic number theory, the zeta function, string theory, the Barnes G function, anything that needs factorials of non-integers and complex numbers alike.', domain: 'Poles at 0, −1, −2, …; never zero.' },
+    { id: 'cbessel', group: 'Complex argument (colour map)', name: 'Bessel J_ν(z) for complex z', params: [{ k: 'n', label: 'Order ν', min: 0, max: 8, step: 0.1, def: 0 }], range: [-9, 9], curves: () => [], cx: (p) => (re, im) => (Math.hypot(re, im) <= 14 ? M.besselJc(p.n, [re, im]) : [NaN, NaN]),
+      eq: 'J_ν(z) = Σ (−1)^k / (k! Γ(k+ν+1)) · (z/2)^(2k+ν)  (power series, valid for every z)', cxNote: 'Colour is the direction of J_ν(z), brightness its size. On the real axis J_ν oscillates, with a zero where every colour meets. Off the axis it grows like e^|Im z|. Grey: beyond |z| = 14, where the series loses accuracy. For non-whole ν there is a branch cut along the negative real axis.', where: 'The real graph is the shape of a drum; the complex one explains modified Bessel functions: J_0(iy) = I_0(y), the real function that grows like e^y.', domain: 'ν ≥ 0. For non-integer ν the principal branch is used (cut along the negative real axis).' },
+    { id: 'chyp', group: 'Complex argument (colour map)', name: 'Hypergeometric 2F1(a, b; c; z) for complex z', params: [{ k: 'a', label: 'a', min: -6, max: 6, step: 0.1, def: 1 }, { k: 'b', label: 'b', min: -6, max: 6, step: 0.1, def: 1 }, { k: 'c', label: 'c', min: -6, max: 6, step: 0.1, def: 2 }], range: [-4, 4], curves: () => [], cx: (p) => (re, im) => M.hyp2F1(p.a, p.b, p.c, [re, im]) ?? [NaN, NaN],
+      eq: '2F1(a, b; c; z) = Σ (a)ₖ (b)ₖ / ((c)ₖ k!) zᵏ for |z| < 1; continued to the left half-plane (Pfaff) and near z = 1 (connection formula)', cxNote: 'Colour is the direction of 2F1, brightness its size. With a = b = 1, c = 2 it is −ln(1 − z)/z: a branch cut runs from z = 1 to the right, where the colours jump. Grey: not computed (the cut itself, and the region to the right of z = 1 beyond |z| > 1, which needs more transformations than this tool carries).', where: 'The same family as the real graph: logarithms, arcsines, elliptic integrals and orthogonal polynomials all appear for particular a, b, c. The singular points are z = 0, 1 and ∞.', domain: 'Branch point at z = 1; the cut is drawn along z > 1.' },
     { id: 'lambert', group: 'Other functions', name: 'Lambert W (both real branches)', range: [-0.5, 6], curves: () => [{ name: 'W₀(x)', f: (x) => S.lambertW(x, 0) }, { name: 'W₋₁(x)', f: (x) => S.lambertW(x, -1) }],
       eq: 'W(x) e^(W(x)) = x  (W is the inverse of w ↦ w e^w)', where: 'Delay differential equations, projectile motion with drag, Wien\'s displacement law, diode circuits, counting trees in combinatorics.', domain: 'Not real for x < −1/e ≈ −0.3679. W₀ ≥ −1 for x ≥ −1/e; W₋₁ ≤ −1 exists only for −1/e ≤ x < 0, falling to −∞ at 0.', poles: (a, b) => (a <= 0 && b >= 0 ? [0] : []) },
     { id: 'elliptic', group: 'Other functions', name: 'Complete elliptic K(k) and E(k)', range: [-1, 1], curves: () => [{ name: 'K(k)', f: (k) => S.ellipticKE(k).K }, { name: 'E(k)', f: (k) => S.ellipticKE(k).E }], poles: (a, b) => [-1, 1].filter((v) => v >= a && v <= b),
@@ -155,6 +171,18 @@ import '../../styles/astro.css';
   const COL = (pal: Palette) => pal.red ? ['#a30000', '#c00000', '#7a0000'] : pal.bg === '#ffffff' ? [OKABE_ITO[0], OKABE_ITO[1], OKABE_ITO[2]] : ['#56B4E9', '#E69F00', '#5fd3a8'];
   const fmt = (v: number, n = 6) => { if (!Number.isFinite(v)) return v === Infinity ? '∞' : v === -Infinity ? '−∞' : 'not defined'; const t = sig(v, n); return /e|×/i.test(t) ? t : t.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''); };
   const num = (s: string) => { const t = s.trim().replace(',', '.').replace(/π/g, 'pi'); if (!t) return NaN; const m = /^([+-]?[\d.]+(?:e[+-]?\d+)?)?\s*\*?\s*(pi)?$/i.exec(t.replace(/\s/g, '')); if (m && (m[1] || m[2])) return (m[1] ? Number(m[1]) : 1) * (m[2] ? Math.PI : 1); return Number(t); };
+  const parseCx = (s: string): S.Cx => {
+    const t = s.trim().replace(/\s+/g, '').replace(',', '.').replace(/π/g, 'pi').toLowerCase(); if (!t) return [NaN, NaN];
+    const N = '(?:\\d+\\.?\\d*(?:e[+-]?\\d+)?|\\.\\d+|pi)', val = (x: string) => (x === '' || x === '+' ? 1 : x === '-' ? -1 : Number(x.replace(/pi/, String(Math.PI)).replace(/^([+-]?)\*?/, '$1')));
+    const num1 = (x: string) => { const m = /^([+-]?)(\d*\.?\d*(?:e[+-]?\d+)?|pi)$/.exec(x); return m ? (m[2] === 'pi' ? (m[1] === '-' ? -Math.PI : Math.PI) : Number(x)) : NaN; };
+    void N; void val;
+    let m = /^([+-]?[^+-]*(?:e[+-]?\d+)?)([+-][^+-]*?)i$/.exec(t.replace(/(\d)e([+-])(\d)/g, '$1e$2$3'));
+    if (/^[+-]?[^+-]*i$/.test(t) && !/(^|[^\d.])pi$|\dpi$/.test(t) && !/[+-].*[+-]/.test(t.replace(/e[+-]/g, 'e')) && !/^[^+-]+[+-]/.test(t.replace(/^[+-]/, ''))) { const c = t.slice(0, -1); return [0, c === '' || c === '+' ? 1 : c === '-' ? -1 : num1(c)]; }
+    m = /^([+-]?[\d.]+(?:e[+-]?\d+)?|[+-]?pi)([+-](?:[\d.]+(?:e[+-]?\d+)?|pi)?)i$/.exec(t);
+    if (m) { const im = m[2] === '+' ? 1 : m[2] === '-' ? -1 : num1(m[2]); return [num1(m[1]), im]; }
+    return [num1(t), 0];
+  };
+  const cxs = (z: S.Cx, n = 6) => { const r = fmt(z[0], n), i = fmt(Math.abs(z[1]), n); return Number.isFinite(z[0]) && Number.isFinite(z[1]) ? `${r} ${z[1] < 0 ? '−' : '+'} ${i}i` : 'not computed here'; };
   const showErr = (m: string) => { const e = q('.sf-err'); e.textContent = m; e.hidden = !m; };
 
   function setFunction(id: string, keepRange = false) {
@@ -174,6 +202,11 @@ import '../../styles/astro.css';
     }));
     if (!keepRange) { xa = fn.range[0]; xb = fn.range[1]; ya = NaN; yb = NaN; q<HTMLInputElement>('.sf-ya').value = ''; q<HTMLInputElement>('.sf-yb').value = ''; }
     probe = null;
+    const cxm = !!fn.cx;
+    q('.sf-lx').textContent = cxm ? 'Re from' : 'x from'; q('.sf-lx2').textContent = cxm ? 'Re to' : 'x to'; q('.sf-lat').textContent = cxm ? 'z =' : 'x =';
+    root.querySelectorAll<HTMLElement>('.sf-yl').forEach((e) => (e.hidden = cxm)); q('.sf-tb').hidden = cxm;
+    q<HTMLInputElement>('.sf-at').value = cxm ? '1+i' : q<HTMLInputElement>('.sf-at').value === '1+i' ? '1.5' : q<HTMLInputElement>('.sf-at').value;
+    q('.sf-trace').textContent = '';
     recompute();
   }
 
@@ -188,6 +221,11 @@ import '../../styles/astro.css';
     if (xb - xa > 1e4) { showErr('That range is very large. Keep it under 10,000 wide.'); return; }
     showErr('');
     for (const p of fn.params ?? []) if (!Number.isFinite(P[p.k])) P[p.k] = p.def;
+    if (fn.cx) {
+      curves = []; data = { x: [], ys: [] }; poles = []; zeros = []; bad = []; probe = null;
+      q('.sf-leg').textContent = 'Colour shows the direction of the value, brightness its size.';
+      q('.sf-pts').textContent = fn.cxNote ?? ''; values(); draw(); return;
+    }
     curves = fn.curves(P);
     const n = 900;
     const xs: number[] = [], ys: number[][] = curves.map(() => []);
@@ -242,8 +280,18 @@ import '../../styles/astro.css';
     q('.sf-pts').textContent = parts.join(' ');
   }
   function values() {
-    const x = num(q<HTMLInputElement>('.sf-at').value);
     const box = q('.sf-vals');
+    if (fn.cx) {
+      const z = parseCx(q<HTMLInputElement>('.sf-at').value);
+      if (!Number.isFinite(z[0]) || !Number.isFinite(z[1])) { box.textContent = 'Type a complex number, such as 1+2i, -0.5i or 3.'; return; }
+      const v = fn.cx(P)(z[0], z[1]), ok = Number.isFinite(v[0]) && Number.isFinite(v[1]);
+      const d = document.createElement('div'); d.className = 'sf-val';
+      d.innerHTML = '<span></span><code></code>';
+      d.querySelector('span')!.textContent = 'f(' + cxs(z, 8) + ') =';
+      d.querySelector('code')!.textContent = ok ? cxs(v, 10) + `   (size ${fmt(Math.hypot(v[0], v[1]), 8)}, angle ${fmt((Math.atan2(v[1], v[0]) * 180) / Math.PI, 6)}°)` : 'not computed at this point';
+      box.replaceChildren(d); return;
+    }
+    const x = num(q<HTMLInputElement>('.sf-at').value);
     if (!Number.isFinite(x)) { box.textContent = 'Type a number for x.'; return; }
     box.replaceChildren(...curves.map((c) => {
       let v = NaN; try { v = c.f(x); } catch { /* undefined */ }
@@ -319,22 +367,37 @@ import '../../styles/astro.css';
     }
     ctx.restore();
   }
+  function drawCx(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette, labels = 1) {
+    const f = fn.cx!(P), scale = Math.min(1, Math.sqrt(90000 / (w * h))), iw = Math.max(2, Math.round(w * scale)), ih = Math.max(2, Math.round(h * scale));
+    const hh = ((xb - xa) * (h / w)) / 2, img = new ImageData(iw, ih), u = new Uint32Array(img.data.buffer);
+    for (let j = 0; j < ih; j++) { const im = hh - ((j + 0.5) / ih) * 2 * hh; for (let i = 0; i < iw; i++) { const v = f(xa + ((i + 0.5) / iw) * (xb - xa), im); u[j * iw + i] = phaseColour(v[0], v[1], { rings: true, lines: false }); } }
+    const tmp = document.createElement('canvas'); tmp.width = iw; tmp.height = ih; tmp.getContext('2d')!.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(tmp, 0, 0, w, h);
+    const X = (re: number) => ((re - xa) / (xb - xa)) * w, Y = (im: number) => h / 2 - (im / (2 * hh)) * h;
+    ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(0), 0); ctx.lineTo(X(0), h); ctx.moveTo(0, Y(0)); ctx.lineTo(w, Y(0)); ctx.stroke();
+    const xt = niceTicks(xa, xb, Math.max(3, Math.round(w / 90))), st = xt.length > 1 ? xt[1] - xt[0] : 1;
+    ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round'; ctx.lineWidth = 3.5;
+    if (labels) for (const v of xt) { if (Math.abs(v) < st * 1e-6) continue; const x = X(v); if (x < 12 || x > w - 12) continue; ctx.beginPath(); ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.moveTo(x, Y(0) - 3); ctx.lineTo(x, Y(0) + 3); ctx.lineWidth = 1; ctx.stroke(); ctx.lineWidth = 3.5; const t = tickLabel(v, st); ctx.strokeStyle = '#fff'; ctx.strokeText(t, x, Math.min(h - 16, Y(0) + 5)); ctx.fillStyle = '#000'; ctx.fillText(t, x, Math.min(h - 16, Y(0) + 5)); }
+    if (labels) { ctx.textAlign = 'left'; ctx.textBaseline = 'top'; for (const [t, x, y] of [['Re z →', w - 52, Math.min(h - 18, Y(0) - 18)], ['Im z ↑', X(0) + 5, 4]] as [string, number, number][]) { ctx.strokeStyle = '#fff'; ctx.strokeText(t, x, Math.max(2, y)); ctx.fillStyle = '#000'; ctx.fillText(t, x, Math.max(2, y)); } }
+    void pal;
+  }
   function paint() {
     W = Math.max(260, Math.round(cv.clientWidth || cv.parentElement!.clientWidth || 600)); H = Math.round(W * 0.7);
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.aspectRatio = `${W} / ${H}`;
     const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawInto(ctx, W, H, pagePalette());
-    cv.setAttribute('aria-label', `Graph of ${curves.map((c) => c.name).join(' and ')} for x from ${fmt(xa)} to ${fmt(xb)}`);
+    if (fn.cx) drawCx(ctx, W, H, pagePalette(), 1); else drawInto(ctx, W, H, pagePalette());
+    cv.setAttribute('aria-label', fn.cx ? `Colour map of ${fn.name} for Re z from ${fmt(xa)} to ${fmt(xb)}` : `Graph of ${curves.map((c) => c.name).join(' and ')} for x from ${fmt(xa)} to ${fmt(xb)}`);
   }
   const draw = () => requestAnimationFrame(paint);
   function readProbe(e: PointerEvent | MouseEvent) {
     const r = cv.getBoundingClientRect(); probe = xa + ((e.clientX - r.left) / r.width) * (xb - xa);
+    if (fn.cx) { const im = (0.5 - (e.clientY - r.top) / r.height) * (xb - xa) * (r.height / r.width), z: S.Cx = [probe, im], v = fn.cx(P)(z[0], z[1]); q('.sf-trace').textContent = `f(${cxs(z, 4)}) = ${cxs(v, 7)}`; probe = null; return; }
     q('.sf-trace').textContent = curves.map((c) => { let v = NaN; try { v = c.f(probe!); } catch { /* none */ } return `${c.name.replace('(x)', '')}(${fmt(probe!, 5)}) = ${Number.isFinite(v) ? fmt(v, 8) : 'not defined'}`; }).join('   ');
     draw();
   }
   cv.addEventListener('pointerdown', readProbe); cv.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || e.buttons) readProbe(e); });
-  cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(), f = Math.exp(Math.max(-1, Math.min(1, e.deltaY * 0.002))), c = xa + ((e.clientX - r.left) / r.width) * (xb - xa); xa = c - (c - xa) * f; xb = c + (xb - c) * f; recompute(); }, { passive: false });
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(), f = Math.exp(Math.max(-1, Math.min(1, e.deltaY * 0.002))), c = fn.cx ? (xa + xb) / 2 : xa + ((e.clientX - r.left) / r.width) * (xb - xa); xa = c - (c - xa) * f; xb = c + (xb - c) * f; recompute(); }, { passive: false });
 
   // ---------- Controls ----------
   sel.addEventListener('change', () => setFunction(sel.value));
@@ -351,16 +414,21 @@ import '../../styles/astro.css';
   q('.sf-png').addEventListener('click', () => {
     const c = document.createElement('canvas'), w = 1200, h = 840; c.width = w; c.height = h + 70;
     const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
-    x.save(); x.translate(0, 70); drawInto(x, w, h, LIGHT, false); x.restore();
+    x.save(); x.translate(0, 70); if (fn.cx) drawCx(x, w, h, LIGHT, 1); else drawInto(x, w, h, LIGHT, false); x.restore();
     x.fillStyle = '#000'; x.font = '600 30px system-ui, sans-serif'; x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillText(`${fn.name}${(fn.params ?? []).map((p) => `, ${p.k} = ${P[p.k]}`).join('')}   (fibub.com)`, 14, 36);
     c.toBlob((b) => { if (b) save(b, `${fn.id}.png`, 'image/png'); });
   });
   q('.sf-csv').addEventListener('click', () => {
+    if (fn.cx) {
+      const f = fn.cx(P), rows: (string | number)[][] = [['re', 'im', 'f_re', 'f_im', 'abs']], hh = ((xb - xa) * 0.7) / 2;
+      for (let j = 0; j <= 30; j++) for (let i = 0; i <= 60; i++) { const re = xa + ((xb - xa) * i) / 60, im = hh - (2 * hh * j) / 30, v = f(re, im), g = (t: number) => (Number.isFinite(t) ? +t.toPrecision(10) : ''); rows.push([+re.toPrecision(8), +im.toPrecision(8), g(v[0]), g(v[1]), g(Math.hypot(v[0], v[1]))]); }
+      save(new Blob([csv(rows)], { type: 'text/csv' }), `${fn.id}.csv`, 'text/csv'); return;
+    }
     const rows: (string | number)[][] = [['x', ...curves.map((c) => c.name)]];
     for (let i = 0; i < data.x.length; i += 2) rows.push([+data.x[i].toPrecision(12), ...data.ys.map((y) => (Number.isFinite(y[i]) ? +y[i].toPrecision(12) : ''))]);
     save(new Blob([csv(rows)], { type: 'text/csv' }), `${fn.id}.csv`, 'text/csv');
   });
   new ResizeObserver(() => { if (Math.round(cv.clientWidth) !== W) draw(); }).observe(cv);
-  new MutationObserver(() => { q('.sf-leg').replaceChildren(...curves.map((c, j) => { const sp = document.createElement('span'); sp.innerHTML = '<i class="sf-sw"></i>'; (sp.firstChild as HTMLElement).style.background = COL(pagePalette())[j % 3]; sp.append(c.name); return sp; })); draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  new MutationObserver(() => { if (!fn.cx) q('.sf-leg').replaceChildren(...curves.map((c, j) => { const sp = document.createElement('span'); sp.innerHTML = '<i class="sf-sw"></i>'; (sp.firstChild as HTMLElement).style.background = COL(pagePalette())[j % 3]; sp.append(c.name); return sp; })); draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
   setFunction('besselj');
 </script>

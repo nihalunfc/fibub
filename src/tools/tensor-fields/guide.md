@@ -12,7 +12,7 @@ order: 3304
 icon: orbit
 works: offline
 updated: 2026-12-06
-related: [vector-field-plotter, matrix-calculator, matrix-transform, function-grapher, vector-lab-3d, eigen-visualiser, surface-plotter, equation-atlas]
+related: [vector-field-plotter, matrix-calculator, matrix-transform, function-grapher, vector-lab-3d, eigen-visualiser, surface-plotter, equation-atlas, tensor-calculator]
 sources:
   - "Kirsch solution for a circular hole in a plate under uniaxial tension (classical elasticity, 1898); Flamant solution for a point load on a half-plane (1892); Tissot indicatrix and the standard Mercator, equirectangular, Lambert cylindrical equal-area and Mollweide projection formulas (Snyder, Map Projections: A Working Manual, USGS 1987). Drawings are fibub's own."
   - "Checked against the closed forms: stress concentration factor 3 at the hole, Flamant radial stress -2P/(pi r), Mercator cosh^2(y), and det = 1 for the equal-area maps."

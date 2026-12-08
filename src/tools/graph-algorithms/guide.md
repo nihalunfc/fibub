@@ -12,7 +12,7 @@ order: 556
 icon: link
 works: offline
 updated: 2026-11-09
-related: [network-metrics, transportation-assignment, combinatorics-calculator, sql-playground, plot-maker, logic-simplifier, vehicle-routing, project-scheduler, matrix-calculator, social-network-analysis]
+related: [network-metrics, transportation-assignment, combinatorics-calculator, sql-playground, plot-maker, logic-simplifier, vehicle-routing, project-scheduler, matrix-calculator, social-network-analysis, markov-chains]
 sources:
   - "Standard textbook algorithms (Dijkstra, Bellman-Ford, BFS, DFS, Kruskal, Prim, Edmonds-Karp, greedy and DSatur colouring, Brandes betweenness, Kahn's topological sort, Fruchterman-Reingold layout), written by fibub."
   - "Checked against networkx 3.7 (BSD licence) on the examples and on 100 random graphs, directed and undirected: distances, search orders, spanning tree weights, flow values, colourings, centralities and topological orders all equal."
@@ -31,6 +31,10 @@ A graph is a set of points (nodes) joined by lines (edges): towns and roads, com
 - **Shortest path** with **Dijkstra** (weights of 0 or more) or **Bellman-Ford** (negative weights allowed; it reports a negative cycle if there is one).
 - **Breadth-first** and **depth-first search** from a start node, with the visiting order and the search tree.
 - **Minimum spanning tree** by **Kruskal** or **Prim**: the cheapest set of edges joining every node.
+  This is not the same as the tree Dijkstra builds. The minimum spanning tree is the cheapest way to join everything
+  up; the shortest-path tree is the set of edges the shortest routes from one node actually use. On a small road
+  network they often disagree about which road to keep, and travelling along the spanning tree can be far longer
+  than the shortest route. Use the spanning tree for laying cable, Dijkstra for getting somewhere.
 - **Maximum flow** (Edmonds-Karp) from a source to a sink, with the **minimum cut** that proves it.
 - **Colouring**: greedy (largest degree first) and **DSatur**, so no two neighbours share a colour.
 - **Centrality**: degree, betweenness and closeness, normalised to 0–1.

@@ -1,0 +1,386 @@
+---
+// Transit fitter: paste or open a light curve, search the period (box least squares), fit a limb-darkened transit model
+// (Mandel & Agol 2002), get uncertainties from the fit or an MCMC, and see each transit's time. All in the browser.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax tool-ui tf">
+  <div class="ax-card">
+    <h2>Light curve</h2>
+    <label>Columns: time (days), flux, and (optional) flux uncertainty <textarea class="tf-in" rows="5" spellcheck="false" placeholder="time,flux,flux_err"></textarea></label>
+    <DataFile target=".tf-in" maxMB={20} maxCols={12} maxRows={100000} />
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small tf-fitsbtn">Open a TESS or Kepler light-curve FITS</button>
+      <input type="file" class="tf-fits" accept=".fits,.fit,.gz" hidden />
+      <button type="button" class="btn secondary small tf-demo">Load the example (synthetic)</button>
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Time column <select class="tf-cx"></select></label>
+      <label>Flux column <select class="tf-cy"></select></label>
+      <label>Uncertainty column <select class="tf-ce"></select></label>
+      <label>Exposure time (minutes) <input class="tf-exp" type="number" min="0" step="any" value="10" /></label>
+      <label>Sub-samples per exposure <input class="tf-nss" type="number" min="1" max="30" step="1" value="3" /></label>
+      <label>Star radius (solar radii) <input class="tf-rs" type="number" min="0.05" step="any" value="1" /></label>
+    </div>
+    <label class="ax-check" style="margin-top:8px"><input type="checkbox" class="tf-clip" checked /> Drop flux spikes more than 5 sigma above the median</label>
+    <p class="ax-help">Exposure time and sub-samples average the model over each exposure, which matters for 10 minute or longer cadence (use 1 for 2 minute data, or set the exposure to 0). Flux is divided by its median. Time can be in any day-based system (JD, BJD, BTJD); this tool does not convert between them. The example is made up (a Saturn-sized planet on a 3.4 day orbit around a Sun-like star, plus noise).</p>
+    <p class="ax-help tf-parse"></p>
+    <p class="ax-err tf-err" hidden></p>
+  </div>
+
+  <div class="ax-card tf-blscard">
+    <h2>1. Find the period</h2>
+    <div class="ax-grid">
+      <label>Shortest period (days) <input class="tf-pmin" type="number" min="0.1" step="any" value="1" /></label>
+      <label>Longest period (days) <input class="tf-pmax" type="number" min="0.2" step="any" value="8" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small tf-bls">Search for the period (BLS)</button>
+      <label class="ax-check"><input type="checkbox" class="tf-auto" checked /> Search and fit automatically when data change</label>
+    </div>
+    <p class="ax-help tf-blsout" aria-live="polite"></p>
+    <canvas class="ax-fig tf-figb"></canvas>
+    <p class="ax-help">Box least squares slides a box-shaped dip over the data folded at each trial period and keeps the period where the dip is most significant. If you already know the period, untick the box, type it below and press Fit.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Fit the transit</h2>
+    <div class="ax-scroll"><table class="tf-par"></table></div>
+    <label class="ax-check" style="margin-top:8px"><input type="checkbox" class="tf-userho" /> Fit the stellar density instead of a/R*</label>
+    <p class="ax-help tf-ldline"></p>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn tf-fit">Fit</button>
+      <label>MCMC steps <input class="tf-steps" type="number" min="200" max="20000" step="100" value="2000" style="width:90px" /></label>
+      <button type="button" class="btn secondary tf-mcmc">Run MCMC for uncertainties</button>
+      <button type="button" class="btn secondary tf-stop" hidden>Stop</button>
+    </div>
+    <p class="ax-help tf-status" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card tf-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big tf-big"></p>
+    <div class="ax-scroll"><table class="tf-tab"></table></div>
+    <h3>Derived</h3>
+    <dl class="ax-facts tf-facts"></dl>
+    <canvas class="ax-fig tf-fig1"></canvas>
+    <canvas class="ax-fig tf-fig2"></canvas>
+    <canvas class="ax-fig tf-fig3"></canvas>
+    <h3>Transit times</h3>
+    <canvas class="ax-fig tf-fig4"></canvas>
+    <div class="ax-scroll"><table class="tf-ttv"></table></div>
+    <p class="ax-help tf-ttvnote"></p>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small tf-copy">Copy result</button>
+      <button type="button" class="btn secondary small tf-csv">Download model and residuals (CSV)</button>
+      <button type="button" class="btn secondary small tf-csv2">Download transit times (CSV)</button>
+      <button type="button" class="btn secondary small tf-csv3" hidden>Download MCMC samples (CSV)</button>
+    </div>
+    <p class="ax-help">Next steps: plan the next transit with the <a href="/science/transit-planner/">transit planner</a>, or compare with radial velocities in the <a href="/science/radial-velocity-fitter/">radial velocity fitter</a>. The model is a circular orbit; the fit assumes independent Gaussian noise.</p>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .tf canvas.ax-fig { max-width: 760px; margin: 8px auto 0; }
+  .tf h3 { margin: 18px 0 8px; font-size: 15px; }
+  .tf textarea { width: 100%; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+  .tf .tf-par input[type=number] { width: 8.5em !important; min-width: 8.5em; }
+  .tf .tf-par td, .tf .tf-par th { white-space: nowrap; padding: 3px 8px 3px 0; text-align: left; }
+  .tf .tf-par td.m { white-space: normal; color: var(--muted); font-size: 13px; min-width: 9em; }
+  .tf .tf-tab td, .tf .tf-ttv td, .tf .tf-ttv th { white-space: nowrap; }
+  .tf .tf-out a { color: var(--accent); }
+</style>
+
+<script>
+  import { numericColumns, sig, csv, pm } from '../../lib/sci/num';
+  import { chartFigure, OKABE_ITO } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { demoLightCurve, lightCurveFromColumns, normalise, readLightCurveFits, stateToParams, derive, transitFlux, uToQ, qToU, durations, linearEphemeris, R_SUN_KM, R_EARTH_KM, R_JUP_KM, type FitState, type ParamName, type FitOptions, type TransitTime } from '../../lib/sci/transit-fitter';
+
+  const root = document.querySelector<HTMLElement>('.tf')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+
+  // ---- parameters table ----
+  type Row = { n: ParamName; label: string; unit: string; meaning: string; free: boolean };
+  const ROWS: Row[] = [
+    { n: 't0', label: 't₀', unit: 'days', meaning: 'Mid-time of one transit (same time system as your data)', free: true },
+    { n: 'P', label: 'P', unit: 'days', meaning: 'Orbital period', free: true },
+    { n: 'k', label: 'Rp/R*', unit: '', meaning: 'Planet radius over star radius; the depth is about k²', free: true },
+    { n: 'aR', label: 'a/R*', unit: '', meaning: 'Orbit size in stellar radii; sets how long the transit lasts', free: true },
+    { n: 'rho', label: 'ρ*', unit: 'g/cm³', meaning: 'Mean stellar density (replaces a/R*)', free: true },
+    { n: 'b', label: 'b', unit: '', meaning: 'Impact parameter: 0 crosses the centre, 1 grazes the edge', free: true },
+    { n: 'q1', label: 'q₁', unit: '', meaning: 'Limb darkening (Kipping 2013), between 0 and 1', free: false },
+    { n: 'q2', label: 'q₂', unit: '', meaning: 'Limb darkening (Kipping 2013), between 0 and 1', free: false },
+    { n: 'f0', label: 'f₀', unit: '', meaning: 'Baseline flux out of transit', free: true },
+    { n: 'slope', label: 'slope', unit: '/day', meaning: 'Linear trend of the baseline', free: false },
+  ];
+  const tab = q<HTMLTableElement>('.tf-par');
+  tab.innerHTML = '<thead><tr><th>Parameter</th><th>Value</th><th>Fit it</th><th>What it means</th></tr></thead><tbody></tbody>';
+  for (const r of ROWS) {
+    const tr = tab.tBodies[0].insertRow(); tr.dataset.n = r.n;
+    tr.innerHTML = `<td></td><td><input type="number" step="any" class="tf-v-${r.n}" /></td><td><input type="checkbox" class="tf-f-${r.n}" ${r.free ? 'checked' : ''} aria-label="Fit ${r.label}" /></td><td class="m"></td>`;
+    tr.cells[0].textContent = r.label + (r.unit ? ` (${r.unit})` : ''); tr.cells[3].textContent = r.meaning;
+  }
+  const val = (n: ParamName) => +inp(`.tf-v-${n}`).value;
+  const setVal = (n: ParamName, v: number) => { inp(`.tf-v-${n}`).value = String(+v.toPrecision(8)); };
+  const isFree = (n: ParamName) => inp(`.tf-f-${n}`).checked;
+  const useRho = () => inp('.tf-userho').checked;
+  const state = (): FitState => Object.fromEntries(ROWS.map((r) => [r.n, val(r.n)])) as FitState;
+  const showRows = () => { for (const tr of Array.from(tab.tBodies[0].rows)) { const n = tr.dataset.n; tr.hidden = (n === 'rho' && !useRho()) || (n === 'aR' && useRho()); } const [u1, u2] = qToU(val('q1'), val('q2')); q('.tf-ldline').textContent = `Limb darkening in the usual form: u₁ = ${u1.toFixed(3)}, u₂ = ${u2.toFixed(3)} (quadratic law). Leave q₁ and q₂ unticked to keep them fixed; a typical Sun-like star at TESS wavelengths is u₁ ≈ 0.4, u₂ ≈ 0.25.`; };
+
+  // ---- worker ----
+  let worker: Worker | null = null, nextId = 1; const pending = new Map<number, { res: (v: any) => void; rej: (e: Error) => void; prog?: (m: any) => void }>();
+  function getWorker() {
+    if (worker) return worker;
+    worker = new Worker(new URL('./tf.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (ev) => { const m = ev.data, p = pending.get(m.id); if (!p) return; if (m.type === 'progress') p.prog?.(m); else { pending.delete(m.id); m.type === 'error' ? p.rej(new Error(m.message)) : p.res(m); } };
+    worker.onerror = (e) => { for (const p of pending.values()) p.rej(new Error(e.message || 'The worker failed.')); pending.clear(); worker = null; };
+    return worker;
+  }
+  const run = (msg: Record<string, unknown>, prog?: (m: any) => void) => new Promise<any>((res, rej) => { const id = nextId++; pending.set(id, { res, rej, prog }); getWorker().postMessage({ ...msg, id }); });
+  const stopWorker = () => { worker?.terminate(); worker = null; for (const p of pending.values()) p.rej(new Error('stopped')); pending.clear(); };
+
+  // ---- data ----
+  let cols: { headers: string[]; cols: number[][]; rows: number } = { headers: [], cols: [], rows: 0 };
+  let lc: { t: number[]; y: number[]; e: number[] } | null = null, notes: string[] = [];
+  let fit: { state: FitState; err: Partial<Record<ParamName, number>>; chi2: number; dof: number; names: ParamName[]; converged: boolean; iterations: number } | null = null;
+  let mc: { names: ParamName[]; summary: Record<string, number[]>; samples: number[][]; accept: number; n: number; steps: number } | null = null;
+  let edited = false; let times: TransitTime[] = [], figs: Figure[] = [], report: Section[] = [], modelRows: (string | number)[][] = [], busy = false, token = 0;
+
+  function readColumns() {
+    const prevN = cols.headers.join('|'); cols = numericColumns(q<HTMLTextAreaElement>('.tf-in').value);
+    const same = prevN === cols.headers.join('|'), keep = same ? [sel('.tf-cx').value, sel('.tf-cy').value, sel('.tf-ce').value] : ['', '', ''], n = cols.headers.length;
+    const opts = (extra: boolean) => [...(extra ? [new Option('None', '-1')] : []), ...cols.headers.map((h, i) => new Option(h, String(i)))];
+    sel('.tf-cx').replaceChildren(...opts(false)); sel('.tf-cy').replaceChildren(...opts(false)); sel('.tf-ce').replaceChildren(...opts(true));
+    const ok = (v: string, d: number) => (v !== '' && +v < n ? v : String(d));
+    sel('.tf-cx').value = ok(keep[0], 0); sel('.tf-cy').value = ok(keep[1], Math.min(1, n - 1)); sel('.tf-ce').value = keep[2] === '-1' ? '-1' : ok(keep[2], n > 2 ? 2 : -1);
+    q('.tf-parse').textContent = cols.rows ? `${cols.rows.toLocaleString('en')} rows, ${n} column${n === 1 ? '' : 's'}.` : '';
+  }
+  const fail = (m: string) => { const e = q('.tf-err'); e.textContent = m; e.hidden = false; q('.tf-out').hidden = true; report = []; };
+  function loadData(): boolean {
+    q('.tf-err').hidden = true;
+    if (cols.headers.length < 2) { fail('Paste at least two columns: time and flux.'); return false; }
+    const r = lightCurveFromColumns(cols.cols, +sel('.tf-cx').value, +sel('.tf-cy').value, +sel('.tf-ce').value);
+    if (typeof r === 'string') { fail(r); return false; }
+    const n = normalise({ ...r, notes: [] }); notes = n.notes;
+    let { t, y, e } = n;
+    if (inp('.tf-clip').checked) {
+      const s = [...y].sort((a, b) => a - b), med = s[s.length >> 1], mad = [...y.map((v) => Math.abs(v - med))].sort((a, b) => a - b)[y.length >> 1] * 1.4826;
+      const keep = y.map((v) => v < med + 5 * Math.max(mad, 1e-9)); const drop = keep.filter((k) => !k).length;
+      if (drop) { t = t.filter((_, i) => keep[i]); y = y.filter((_, i) => keep[i]); e = e.filter((_, i) => keep[i]); notes.push(`${drop} spike${drop === 1 ? '' : 's'} dropped.`); }
+    }
+    if (t[t.length - 1] - t[0] <= 0) { fail('All the times are the same.'); return false; }
+    lc = { t, y, e }; return true;
+  }
+  const opts = (): FitOptions => ({ free: ROWS.map((r) => r.n).filter((n) => isFree(n) && !(n === 'rho' && !useRho()) && !(n === 'aR' && useRho())), useRho: useRho(), exp: Math.max(0, +inp('.tf-exp').value || 0) / 1440, nss: Math.max(1, Math.min(30, Math.round(+inp('.tf-nss').value || 1))) });
+  const status = (m: string) => { q('.tf-status').textContent = m; };
+
+  // ---- outputs ----
+  function render() {
+    if (!lc) return;
+    const s = state(), o = opts(), p = stateToParams(s, useRho());
+    const bad = ['t0', 'P', 'k', 'b', 'q1', 'q2', 'f0'].some((n) => !Number.isFinite(val(n as ParamName))) || !(p.P > 0) || !(p.aR > 1) || !(p.k > 0) || !(s.q1 > 0 && s.q1 <= 1 && s.q2 >= 0 && s.q2 <= 1) || !Number.isFinite(p.aR);
+    const out = q('.tf-out');
+    if (bad) { q('.tf-status').textContent = 'Check the parameters: P and k must be positive, a/R* above 1, q₁ and q₂ between 0 and 1.'; out.hidden = true; return; }
+    out.hidden = false;
+    const model = lc.t.map((t) => transitFlux(t, p, o.exp, o.nss));
+    const base = lc.t.map((t) => p.f0 + (p.slope ?? 0) * (t - p.t0));
+    const d = derive(p), dur = Number.isFinite(d.T14) ? d.T14 : 0.3;
+    const rs = Math.max(0.01, +inp('.tf-rs').value || 1);
+    let chi2 = 0; lc.y.forEach((v, i) => { chi2 += ((v - model[i]) / lc!.e[i]) ** 2; });
+    const nfree = o.free.length, dof = Math.max(1, lc.t.length - nfree), red = chi2 / dof;
+    const fitted = !!fit && !edited; const scale = fitted ? Math.sqrt(Math.max(1, red)) : 1;
+    const E = (n: ParamName) => (fitted ? (fit?.err[n] ?? NaN) : NaN) * scale;
+    q('.tf-big').textContent = fitted ? `Rp/R* = ${pm(s.k, E('k') || 0)}, depth ${sig(d.depth * 1e6, 4)} ppm, χ²/dof = ${sig(red, 3)}` : 'Your values (not fitted yet): press Fit';
+    const rowsT = ROWS.filter((r) => !(r.n === 'rho' && !useRho()) && !(r.n === 'aR' && useRho()));
+    const head = ['Parameter', 'Fit value', 'Uncertainty (fit)', ...(mc ? ['MCMC median (+ / −)'] : [])];
+    const trs = rowsT.map((r) => {
+      const e = isFree(r.n) && fitted ? E(r.n) : NaN, m = mc?.summary[r.n];
+      return [r.label + (r.unit ? ` (${r.unit})` : ''), sig(s[r.n], 7), Number.isFinite(e) ? sig(e, 3) : (isFree(r.n) ? '–' : 'fixed'), ...(mc ? [m ? `${sig(m[1], 6)} (+${sig(m[2] - m[1], 2)} / −${sig(m[1] - m[0], 2)})` : '–'] : [])];
+    });
+    const t = q<HTMLTableElement>('.tf-tab');
+    t.innerHTML = '<thead><tr></tr></thead><tbody></tbody>';
+    head.forEach((h, j) => { const th = document.createElement('th'); th.textContent = h; if (j) th.className = 'r'; t.tHead!.rows[0].append(th); });
+    trs.forEach((rw) => { const tr = t.tBodies[0].insertRow(); rw.forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j) td.className = 'r'; }); });
+    const rpE = s.k * rs * R_SUN_KM / R_EARTH_KM, rpJ = s.k * rs * R_SUN_KM / R_JUP_KM, rpErr = Number.isFinite(E('k')) ? E('k') / s.k : 0;
+    const facts = [
+      fact('Depth', `${sig(d.depth * 1e6, 4)} ppm`, 'how much starlight is blocked at mid-transit (limb darkening makes it a little more than k²)'),
+      fact('T₁₄', Number.isFinite(d.T14) ? `${sig(d.T14 * 24, 4)} h` : 'no transit', 'first to last contact'),
+      fact('T₂₃', Number.isFinite(d.T23) ? `${sig(d.T23 * 24, 4)} h` : 'grazing', 'flat-bottom part (second to third contact)'),
+      fact('Inclination', `${sig(d.inc, 4)}°`, 'cos i = b ÷ (a/R*)'),
+      fact('Stellar density', `${sig(d.rho, 3)} g/cm³`, `${sig(d.rho / 1.41, 3)} × the Sun`),
+      fact('Planet radius', `${sig(rpE, 3)} Earth radii`, `${sig(rpJ, 3)} Jupiter radii, for a star of ${sig(rs, 3)} solar radii${rpErr ? `; ±${sig(rpErr * 100, 2)} %` : ''}`),
+      fact('Transits in data', String(times.length || '–'), 'with enough points to time'),
+      fact('χ²', sig(chi2, 5), `${dof} degrees of freedom${fit ? (fit.converged ? '' : ', not fully converged') : ''}${scale > 1 ? `; uncertainties scaled by ${sig(scale, 3)}` : ''}`),
+    ];
+    q('.tf-facts').replaceChildren(...facts);
+
+    // figures
+    const W = Math.min(p.P / 2, 2.4 * dur), per = p.P;
+    const ph = lc.t.map((tt) => { let x = (tt - p.t0) % per; if (x > per / 2) x -= per; if (x < -per / 2) x += per; return x; });
+    const sel1: number[] = []; ph.forEach((x, i) => { if (Math.abs(x) <= W) sel1.push(i); });
+    const det = (i: number) => lc!.y[i] / base[i];
+    const px = sel1.map((i) => ph[i] * 24), py = sel1.map(det), pe = sel1.map((i) => lc!.e[i] / base[i]);
+    const nb = Math.max(8, Math.min(60, Math.round((2 * W) / (dur / 12)))), bw = (2 * W * 24) / nb, bx: number[] = [], by: number[] = [], be: number[] = [];
+    for (let b = 0; b < nb; b++) { const lo = -W * 24 + b * bw, idx = px.map((x, i) => (x >= lo && x < lo + bw ? i : -1)).filter((i) => i >= 0); if (idx.length >= 2) { const m = idx.reduce((a, i) => a + py[i], 0) / idx.length, v = idx.reduce((a, i) => a + (py[i] - m) ** 2, 0) / (idx.length - 1); bx.push(lo + bw / 2); by.push(m); be.push(Math.sqrt(v / idx.length)); } }
+    const mx = Array.from({ length: 300 }, (_, i) => -W * 24 + (2 * W * 24 * i) / 299), my = mx.map((x) => transitFlux(p.t0 + x / 24, { ...p, f0: 1, slope: 0 }, o.exp, o.nss));
+    const f1 = chartFigure({ w: 520, h: 322, font: 14, xLabel: 'Hours from mid-transit', yLabel: 'Relative flux', legend: 'below', series: [
+      { name: 'Data', x: px, y: py, mode: 'points', marker: 'circle', size: 1.6, color: '#9a9a9a' },
+      { name: 'Binned', x: bx, y: by, yErr: be, mode: 'points', marker: 'circle', size: 3.2, color: OKABE_ITO[1] },
+      { name: 'Model', x: mx, y: my, mode: 'line', width: 2, color: OKABE_ITO[0] },
+    ] }, 'Phase-folded light curve with the transit model');
+    const rx = bx, ry = bx.map((x, i) => (by[i] - transitFlux(p.t0 + x / 24, { ...p, f0: 1, slope: 0 }, o.exp, o.nss)) * 1e6);
+    const f2 = chartFigure({ w: 520, h: 230, font: 14, xLabel: 'Hours from mid-transit', yLabel: 'Residual (ppm), binned', legend: 'none', series: [
+      { name: 'Residual', x: sel1.map((i) => ph[i] * 24), y: sel1.map((i) => (det(i) - transitFlux(lc!.t[i], { ...p, f0: 1, slope: 0 }, o.exp, o.nss)) * 1e6), mode: 'points', marker: 'circle', size: 1.4, color: '#b5b5b5' },
+      { name: 'Binned', x: rx, y: ry, yErr: be.map((v) => v * 1e6), mode: 'points', marker: 'circle', size: 3.2, color: OKABE_ITO[1] },
+    ], marks: [{ kind: 'hline', at: 0 }] }, 'Residuals of the phase-folded fit');
+    const step = Math.max(1, Math.floor(lc.t.length / 4000)), ix = lc.t.map((_, i) => i).filter((i) => i % step === 0);
+    const f3 = chartFigure({ w: 520, h: 253, font: 14, xLabel: 'Time (days)', yLabel: 'Relative flux', legend: 'none', series: [
+      { name: 'Data', x: ix.map((i) => lc!.t[i]), y: ix.map((i) => lc!.y[i]), mode: 'points', marker: 'circle', size: 1.4, color: '#9a9a9a' },
+      { name: 'Model', x: ix.map((i) => lc!.t[i]), y: ix.map((i) => model[i]), mode: 'line', width: 1.5, color: OKABE_ITO[0] },
+    ] }, 'Full light curve with the model');
+    paint(q<HTMLCanvasElement>('.tf-fig1'), f1); paint(q<HTMLCanvasElement>('.tf-fig2'), f2); paint(q<HTMLCanvasElement>('.tf-fig3'), f3);
+    figs = [f1, f2, f3];
+    modelRows = [['time', 'flux', 'flux_err', 'model', 'residual', 'phase_days'], ...lc.t.map((tt, i) => [tt, lc!.y[i], lc!.e[i], +model[i].toPrecision(9), +(lc!.y[i] - model[i]).toPrecision(6), +ph[i].toPrecision(9)])];
+    renderTtv(p);
+    const fr = facts.map((dd) => [dd.querySelector('dt')!.textContent!, dd.querySelector('dd')!.childNodes[0].textContent!] as [string, string]);
+    report = [{ title: q('.tf-big').textContent!, text: [`${lc.t.length} points, ${o.free.length} free parameters; ${notes.join(' ')}`], table: { head, rows: trs, align: ['l', 'r', 'r', ...(mc ? ['r' as const] : [])] }, facts: fr, figure: f1 }, { title: 'Residuals', figure: f2 }, { title: 'Full light curve', figure: f3 }];
+  }
+  let ttvFig: Figure | null = null;
+  function renderTtv(p: ReturnType<typeof stateToParams>) {
+    const tt = q<HTMLTableElement>('.tf-ttv');
+    const lin = linearEphemeris(times);
+    if (!lin) { tt.innerHTML = ''; paint(q<HTMLCanvasElement>('.tf-fig4'), chartFigure({ w: 520, h: 184, font: 14, series: [] }, 'No transit times')); q('.tf-ttvnote').textContent = times.length ? 'Need at least two timed transits for an O−C plot.' : 'Press Fit to time each transit.'; ttvFig = null; return; }
+    const oc = lin.oc.map((v) => v * 1440), er = times.map((r) => r.err * 1440);
+    const f4 = chartFigure({ w: 520, h: 230, font: 14, xLabel: 'Epoch (transit number)', yLabel: 'O − C (minutes)', legend: 'none', series: [{ name: 'O−C', x: times.map((r) => r.epoch), y: oc, yErr: er, mode: 'points', marker: 'circle', size: 3.5 }], marks: [{ kind: 'hline', at: 0 }] }, 'Observed minus calculated transit times');
+    paint(q<HTMLCanvasElement>('.tf-fig4'), f4); ttvFig = f4;
+    tt.innerHTML = '<thead><tr><th>Epoch</th><th class="r">Mid-time</th><th class="r">± (min)</th><th class="r">O−C (min)</th></tr></thead><tbody></tbody>';
+    times.forEach((r, i) => { const tr = tt.tBodies[0].insertRow(); [String(r.epoch), sig(r.tc, 9), sig(er[i], 3), sig(oc[i], 3)].forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j) td.className = 'r'; }); });
+    const chi = lin.oc.reduce((a, v, i) => a + (v / Math.max(times[i].err, 1e-9)) ** 2, 0), dof = Math.max(1, times.length - 2);
+    q('.tf-ttvnote').textContent = `Each transit is fitted alone with the shape fixed and a free baseline. Straight-line ephemeris: P = ${sig(lin.P, 8)} ± ${sig(lin.Perr, 2)} d, T₀ = ${sig(lin.T0, 9)}. χ²/dof of the line = ${sig(chi / dof, 3)}${times.length > 2 ? (chi / dof > 3 ? ' (times scatter more than their errors: possible timing variations, or underestimated errors)' : ' (no sign of timing variations)') : ''}.`;
+    void p;
+  }
+
+  // ---- pipeline ----
+  const setBusy = (b: boolean, stop = false) => { busy = b; q('.tf-stop').hidden = !stop; for (const c of ['.tf-fit', '.tf-mcmc', '.tf-bls']) q<HTMLButtonElement>(c).disabled = b; };
+  async function doBls() {
+    if (!lc) return;
+    const my = ++token;
+    status('Searching periods…');
+    const r = await run({ type: 'bls', t: lc.t, y: lc.y, e: lc.e, pmin: Math.max(0.1, +inp('.tf-pmin').value || 1), pmax: Math.max(0.2, +inp('.tf-pmax').value || 8) });
+    if (my !== token) return;
+    const b = r.best, k = Math.sqrt(Math.max(b.depth, 1e-6)), bb = 0.3;
+    const aR = Math.max(2, Math.sqrt(Math.max((1 + k) ** 2 - bb * bb, 0.1)) / Math.sin(Math.min(1.4, (Math.PI * Math.max(b.duration, 0.01)) / b.P)) * 1.0);
+    setVal('t0', b.t0); setVal('P', b.P); setVal('k', Math.min(0.45, k)); setVal('aR', aR); setVal('b', bb); setVal('rho', 1.4 * (aR / 215) ** 3 * (365.25 / b.P) ** 2 * 1); setVal('f0', 1);
+    q('.tf-blsout').textContent = `Best period ${sig(b.P, 6)} d, depth ${sig(b.depth * 1e6, 3)} ppm, box width ${sig(b.duration * 24, 3)} h, strength (SDE) ${sig(b.sde, 3)}${b.sde < 6 ? '. That is weak: the dip may not be a real periodic transit.' : '.'}`;
+    const per = Array.from(r.periods as Float64Array), pw = Array.from(r.power as Float64Array);
+    const f = chartFigure({ w: 520, h: 230, font: 14, xLabel: 'Trial period (days)', yLabel: 'BLS power (Δχ²)', legend: 'none', series: [{ name: 'BLS', x: per, y: pw, mode: 'line', width: 1 }], marks: [{ kind: 'vline', at: b.P, color: OKABE_ITO[1], dash: [4, 4] }] }, 'Box least squares periodogram');
+    paint(q<HTMLCanvasElement>('.tf-figb'), f);
+  }
+  async function doFit(multi = true) {
+    if (!lc) return;
+    const my = ++token, o = opts(), s = state();
+    status('Fitting…');
+    const r = await run({ type: 'fit', data: { t: lc.t, y: lc.y, e: lc.e }, start: s, opts: o, multi: multi && isFree('b') });
+    if (my !== token) return;
+    fit = r.fit; mc = null; edited = false; q('.tf-csv3').hidden = true;
+    for (const n of ROWS.map((x) => x.n)) setVal(n, fit!.state[n]);
+    if (useRho()) { /* a/R* follows from the density */ }
+    else setVal('rho', 1.4 * (fit!.state.aR / 215.03) ** 3 * (365.25 / fit!.state.P) ** 2);
+    status('Timing each transit…');
+    const tr = await run({ type: 'ttv', data: { t: lc.t, y: lc.y, e: lc.e }, state: fit!.state, opts: o });
+    if (my !== token) return;
+    times = tr.times; render();
+    status(`Fit finished in ${fit!.iterations} iterations${fit!.converged ? '' : ' (stopped before it fully settled; press Fit again)'}.`);
+  }
+  async function analyse(auto: boolean) {
+    if (busy) return;
+    if (!loadData()) return;
+    setBusy(true); status('Working…');
+    try {
+      fit = null; mc = null; times = [];
+      if (!auto || inp('.tf-auto').checked) { await doBls(); }
+      showRows(); await doFit();
+    } catch (e) { if ((e as Error).message !== 'stopped') status('Something went wrong: ' + (e as Error).message); }
+    setBusy(false);
+  }
+
+  q('.tf-fit').addEventListener('click', async () => {
+    if (busy) return; if (!lc && !loadData()) return; setBusy(true);
+    try { await doFit(); } catch (e) { if ((e as Error).message !== 'stopped') status('Something went wrong: ' + (e as Error).message); }
+    setBusy(false);
+  });
+  q('.tf-bls').addEventListener('click', async () => {
+    if (busy) return; if (!loadData()) return; setBusy(true);
+    try { await doBls(); showRows(); render(); status('Period found. Press Fit to fit the transit.'); } catch (e) { if ((e as Error).message !== 'stopped') status('Something went wrong: ' + (e as Error).message); }
+    setBusy(false);
+  });
+  q('.tf-mcmc').addEventListener('click', async () => {
+    if (busy) return; if (!lc && !loadData()) return;
+    if (!fit) { status('Fit first, then run the MCMC from the best fit.'); return; }
+    setBusy(true, true);
+    const o = opts(), steps = Math.max(200, Math.min(20000, Math.round(+inp('.tf-steps').value || 2000)));
+    try {
+      const r = await run({ type: 'mcmc', data: { t: lc!.t, y: lc!.y, e: lc!.e }, start: fit.state, names: fit.names, err: fit.err, opts: o, steps, seed: 1 }, (m) => status(`MCMC: ${m.done} of ${m.total} steps, acceptance ${(m.accept * 100).toFixed(0)} %…`));
+      mc = { names: r.names, summary: r.summary, samples: r.samples, accept: r.accept, n: r.n, steps };
+      q('.tf-csv3').hidden = false; render();
+      status(`MCMC finished: ${r.n.toLocaleString('en')} samples after burn-in, acceptance ${(r.accept * 100).toFixed(0)} % (20 to 50 % is healthy). Medians and 16th to 84th percentile ranges are in the table.`);
+    } catch (e) { status((e as Error).message === 'stopped' ? 'MCMC stopped.' : 'Something went wrong: ' + (e as Error).message); }
+    setBusy(false);
+  });
+  q('.tf-stop').addEventListener('click', () => { stopWorker(); });
+
+  // ---- inputs ----
+  const demo = () => {
+    const d = demoLightCurve(7);
+    q<HTMLTextAreaElement>('.tf-in').value = ['time,flux,flux_err', ...d.t.map((t, i) => `${t},${d.y[i]},${d.e[i]}`)].join('\n');
+    inp('.tf-exp').value = '10'; inp('.tf-nss').value = '3'; inp('.tf-rs').value = '1'; inp('.tf-pmin').value = '1'; inp('.tf-pmax').value = '8';
+    readColumns();
+  };
+  let timer = 0;
+  const changed = () => { readColumns(); clearTimeout(timer); timer = window.setTimeout(() => { if (inp('.tf-auto').checked) analyse(true); else { loadData(); } }, 700); };
+  q('.tf-in').addEventListener('input', changed);
+  ['.tf-cx', '.tf-cy', '.tf-ce'].forEach((c) => sel(c).addEventListener('change', () => { lc = null; analyse(false); }));
+  q('.tf-clip').addEventListener('change', () => analyse(false));
+  q('.tf-demo').addEventListener('click', () => { stopWorker(); setBusy(false); demo(); analyse(false); });
+  q('.tf-fitsbtn').addEventListener('click', () => q<HTMLInputElement>('.tf-fits').click());
+  q('.tf-fits').addEventListener('change', async (ev) => {
+    const f = (ev.target as HTMLInputElement).files?.[0]; if (!f) return;
+    try {
+      let b = new Uint8Array(await f.arrayBuffer());
+      if (b[0] === 0x1f && b[1] === 0x8b) { const { gunzipSync } = await import('fflate'); b = gunzipSync(b); }
+      const r = normalise(readLightCurveFits(b));
+      q<HTMLTextAreaElement>('.tf-in').value = ['time,flux,flux_err', ...r.t.map((t, i) => `${+t.toPrecision(10)},${+r.y[i].toPrecision(8)},${+r.e[i].toPrecision(5)}`)].join('\n');
+      inp('.tf-exp').value = '0'; inp('.tf-nss').value = '1';
+      const span = r.t[r.t.length - 1] - r.t[0]; inp('.tf-pmax').value = String(+Math.min(Math.max(span / 2, 1), 30).toPrecision(3)); inp('.tf-pmin').value = '0.5';
+      readColumns(); q('.tf-parse').textContent += ` ${r.label}. ${r.notes.join(' ')}`; await analyse(false);
+    } catch (e) { fail((e as Error).message); }
+    (ev.target as HTMLInputElement).value = '';
+  });
+  // parameter edits: show the model at once, without refitting
+  let pt = 0;
+  tab.addEventListener('input', () => { edited = true; clearTimeout(pt); pt = window.setTimeout(() => { showRows(); if (lc && !busy) { render(); status('Showing your values. Press Fit to fit again.'); } }, 250); });
+  q('.tf-userho').addEventListener('change', () => { if (useRho()) setVal('rho', 1.4 * (val('aR') / 215.03) ** 3 * (365.25 / val('P')) ** 2); else setVal('aR', Math.cbrt((val('rho') / 1.4) * (val('P') / 365.25) ** 2) * 215.03); showRows(); if (lc) render(); });
+  for (const c of ['.tf-exp', '.tf-nss', '.tf-rs']) q(c).addEventListener('input', () => { if (lc && !busy) render(); });
+
+  // ---- downloads ----
+  q('.tf-csv').addEventListener('click', () => { if (modelRows.length) save(new Blob([csv(modelRows)], { type: 'text/csv' }), 'transit-fit.csv', 'text/csv'); });
+  q('.tf-csv2').addEventListener('click', () => { const lin = linearEphemeris(times); save(new Blob([csv([['epoch', 'mid_time', 'error_days', 'o_minus_c_minutes'], ...times.map((r, i) => [r.epoch, +r.tc.toPrecision(10), +r.err.toPrecision(4), lin ? +(lin.oc[i] * 1440).toPrecision(5) : ''])])], { type: 'text/csv' }), 'transit-times.csv', 'text/csv'); });
+  q('.tf-csv3').addEventListener('click', () => { if (mc) save(new Blob([csv([mc.names as string[], ...mc.samples.map((r) => r.map((v) => +v.toPrecision(8)))])], { type: 'text/csv' }), 'transit-mcmc-samples.csv', 'text/csv'); });
+  q('.tf-copy').addEventListener('click', async () => {
+    const lines = [q('.tf-big').textContent!, ...Array.from(q<HTMLTableElement>('.tf-tab').rows).map((r) => Array.from(r.cells).map((c) => c.textContent).join('\t')), ...Array.from(q('.tf-facts').children).map((d) => `${d.querySelector('dt')!.textContent}: ${d.querySelector('dd')!.childNodes[0].textContent}`)];
+    try { await navigator.clipboard.writeText(lines.join('\n')); status('Copied.'); } catch { status('Your browser did not allow copying.'); }
+  });
+  document.addEventListener('fibub:theme', () => { if (lc && !q('.tf-out').hidden) { figs.forEach((f, i) => paint(q<HTMLCanvasElement>('.tf-fig' + (i + 1)), f)); if (ttvFig) paint(q<HTMLCanvasElement>('.tf-fig4'), ttvFig); } });
+  wireDownloads(q('.dl'), () => ({ title: 'Transit fit', subtitle: q('.tf-big').textContent ?? '', file: 'transit-fit', sections: report }));
+
+  // ---- start ----
+  for (const [n, v] of [['t0', 0], ['P', 3], ['k', 0.1], ['aR', 8], ['rho', 1.4], ['b', 0.3], ['q1', 0.36], ['q2', 0.3], ['f0', 1], ['slope', 0]] as [ParamName, number][]) setVal(n, v);
+  void uToQ; void durations;
+  showRows(); demo(); analyse(false);
+</script>

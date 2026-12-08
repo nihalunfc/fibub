@@ -11,8 +11,8 @@ ads: true
 order: 548
 icon: curve
 works: offline
-updated: 2026-11-09
-related: [plot-maker, period-finder, trend-analyser, chaos-explorer, numerical-methods, pathway-ode-builder, lotka-volterra-simulator, epidemic-model, coupled-oscillators, vector-field-plotter, eigen-visualiser, pde-explorer, equation-atlas]
+updated: 2026-12-07
+related: [plot-maker, period-finder, trend-analyser, chaos-explorer, numerical-methods, pathway-ode-builder, lotka-volterra-simulator, epidemic-model, coupled-oscillators, vector-field-plotter, eigen-visualiser, pde-explorer, equation-atlas, poincare-sections, numerical-integrators]
 sources:
   - "Methods: Dormand and Prince (1980) RK5(4) pair with Shampine's (1986) dense output, step control as SciPy's solve_ivp RK45; classic RK4; explicit finite differences (FTCS, leapfrog). Example systems are textbook models with round, made-up parameter values."
 flow:
@@ -48,6 +48,33 @@ The default is the Van der Pol oscillator, x' = y, y' = μ(1 − x²)y − x wit
 
 In the heat equation playground, with D = 0.1, 51 grid points (Δx = 0.02) and Δt = 0.001, the number r = DΔt/Δx² is 0.25, below the limit of ½, so the scheme is stable. The middle of the bar falls from 1 to 0.61045 at t = 0.5; the exact answer is e^(−0.05π²) = 0.61050. Change Δt to 0.0025 (r = 0.625) and the numbers blow up.
 
+## Following equilibria as a parameter moves (bifurcation continuation)
+
+The sweep above simulates and records where the system ends up, so it only shows stable behaviour and jumps over folds. **Follow the equilibria** works differently: it walks along the curve of equilibria itself, in small steps along the curve's own length (pseudo-arclength continuation), correcting each step with Newton's method. That lets it go round a turn where the curve doubles back, and follow unstable branches too. At every point it works out the Jacobian's eigenvalues: the line is **solid where all have negative real part (stable) and dashed where not**. It marks and lists:
+
+- a **fold** (saddle-node), where the curve turns back and two equilibria meet and vanish: a diamond;
+- a **Hopf point**, where a pair of complex eigenvalues crosses the imaginary axis, so a steady state starts to oscillate: a square, with the frequency of the arriving oscillation;
+- a **transcritical** point (two branches cross and swap stability) and a **pitchfork** (one branch splits in three): when it reaches one it switches to the crossing branches by itself.
+
+Pick the parameter, From, To and the variable to show in the boxes of the bifurcation section, then press the button. The search for equilibria uses the phase portrait's window and the start values of the variables that are not plotted.
+
+**Worked example.** Choose the example "Pitchfork: x' = rx − x³" and press the button. For r < 0 only x = 0 exists and it is stable (solid). At r = 0 it turns dashed (unstable) and two new solid branches x = ±√r appear: at r = 2 they sit at ±1.41421. For the Brusselator (a = 1) the equilibrium (x, y) = (a, b/a) turns unstable at b = 1 + a² = 2, with oscillation frequency a = 1 (a Hopf point). For x' = r + x − x³ the two folds are at r = ±2/(3√3) = ±0.3849.
+
+**Broken on purpose.**
+- *A fold turns the curve back.* In "Fold turning back" a plain sweep of r from −1 to 1 jumps between the upper and lower branch at the folds and never shows the middle, unstable branch. Continuation follows the curve round both turns.
+- *A Hopf where the equilibrium stays but a cycle appears.* In the Selkov example the continuation line just turns dashed at b ≈ 0.346 and solid again at b ≈ 0.849; the cycle that lives between them is not an equilibrium, so it is not on the curve. Tick "Also show the swings of cycles" and the simulated peaks and troughs are added as dots.
+- The tool only follows equilibria it can find from Newton starts in and around the window, and it does not follow cycles, so a diagram can miss isolated branches.
+
+## Basins of attraction
+
+A **basin of attraction** is the set of start points that end up at the same attractor. **Draw the basins** runs a grid of start points (30 to 120 per side) across the phase portrait's window. Each is followed with fixed-step RK4 and coloured by the stable equilibrium it reaches (found automatically); grey means the run escapes to infinity and dark means it had not settled by the end time (a cycle, chaos or just slow). The work is done in short slices so the page stays usable, and you can stop it. For one equation you get a coloured strip.
+
+**Worked example.** For x' = x − x³ the strip is split exactly at x = 0: starts above go to +1, below go to −1. For the damped Duffing double well x' = v, v' = −0.3v + x − x³, the two wells (±1, 0) share the plane, separated by a curve that spirals out of the saddle at the origin (its stable manifold). Starts very near that curve are sensitive to tiny changes.
+
+**Broken on purpose: a fractal boundary.** For a forced pendulum, θ' = w, w' = −sin θ − 0.1w + A cos(Ωt), the equations depend on time, so the tool advances every start by whole forcing periods (a Poincaré, or stroboscopic, map) and colours it by the state it settles into. Type the forcing period (2π/Ω) and mark θ as the angle variable. The boundary between colours is fractal: zooming (change the window) never gives a clean edge, so a finer grid keeps finding new detail and the colour of a start point close to the edge cannot be trusted. The dark cells did not settle into a steady swing.
+
+**How these were checked.** Folds at r = ±2/(3√3) for x' = r + x − x³; the pitchfork of x' = rx − x³ and its branches ±√r; the Brusselator's Hopf at b = 1 + a² with frequency a; van der Pol's Hopf at μ = 0; the two Hopf points of the Selkov model, b² = (1 − 2a ± √(1 − 8a))/2 (Strogatz, *Nonlinear Dynamics*); basins of x' = x − x³ and of the damped Duffing oscillator (point symmetry).
+
 ## How the maths was checked
 
 RK45 was compared with SciPy 1.18.1: for the Van der Pol example at SciPy's default tolerance, both take 52 steps and 434 evaluations and agree to 10⁻¹¹; dense output at chosen times agrees to 10⁻¹³. The Lorenz system agrees with SciPy's DOP853 at tight tolerance. Eigenvalues were compared with NumPy, and the heat and wave schemes with the same schemes written in NumPy and with exact solutions.
@@ -63,7 +90,7 @@ RK45 was compared with SciPy 1.18.1: for the Van der Pol example at SciPy's defa
   constant times the step is below about 2.79 (plain Euler, 2). If a published model gives you both a step size
   and its coefficients, that inequality checks one against the other before you run anything.
 - A **centre** found by the linear test may really be a slow spiral: the nonlinear terms decide.
-- The bifurcation diagram follows one path: it can miss branches you never visit. It does not do numerical continuation of unstable cycles.
+- The simulated bifurcation diagram follows one path: it can miss branches you never visit. The equilibrium continuation follows equilibria only, not cycles (unstable or stable).
 - For the heat equation the explicit scheme needs r = DΔt/Δx² ≤ ½; for the wave equation the Courant number cΔt/Δx must be ≤ 1. Halving Δx means a four times smaller step for heat.
 
 ## Frequently asked questions

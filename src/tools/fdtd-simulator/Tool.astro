@@ -1,0 +1,368 @@
+---
+// #T1303 FDTD simulator: 1D layered stacks (spectra vs exact transfer matrix) and 2D TMz scenes in real time, in the browser.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax fdc">
+  <div class="ax-card">
+    <div class="ax-row"><span class="ax-seg" role="group" aria-label="Mode"><button type="button" class="fd-mode" data-m="1d" aria-pressed="true">1D: layered stack</button><button type="button" class="fd-mode" data-m="2d" aria-pressed="false">2D: shapes and waves</button></span></div>
+
+    <div class="fd-p1" style="margin-top:12px">
+      <h2>Layered stack (1D)</h2>
+      <div class="ax-grid">
+        <label>Example <select class="f1-pre"></select></label>
+        <label>Medium the light comes from (n) <input class="f1-nin" inputmode="decimal" value="1" /></label>
+        <label>Medium behind the stack (n) <input class="f1-nsub" inputmode="decimal" value="1.5" /></label>
+        <label>Repeat the layers <input class="f1-rep" inputmode="numeric" value="1" /></label>
+      </div>
+      <label style="margin-top:10px"><span>Layers from front to back, one per line: refractive index, then thickness in wavelengths, or <code>qw</code> for a quarter wave and <code>hw</code> for a half wave (at frequency 1).</span> <textarea class="f1-layers" rows="4" spellcheck="false" autocomplete="off"></textarea></label>
+      <div class="ax-grid" style="margin-top:10px">
+        <label>Cells per wavelength <input class="f1-ppw" inputmode="numeric" value="60" /></label>
+        <label>Courant number S <input class="f1-S" inputmode="decimal" value="0.5" /></label>
+        <label>Boundaries <select class="f1-bc"><option value="pml">PML (matched layer)</option><option value="mur">Mur (first order)</option></select></label>
+        <label>Lowest frequency <input class="f1-fmin" inputmode="decimal" value="0.4" /></label>
+        <label>Highest frequency <input class="f1-fmax" inputmode="decimal" value="1.6" /></label>
+        <label>Frequency points <input class="f1-nf" inputmode="numeric" value="121" /></label>
+      </div>
+      <p class="ax-help">Frequency 1 means wavelength 1: all lengths are in vacuum wavelengths and c = 1. The Courant number S = c·Δt/Δx is the fraction of a cell the light moves in one time step; in 1D the scheme is stable for S ≤ 1.</p>
+      <p class="ax-err f1-err" hidden></p>
+      <div class="f1-out" hidden>
+        <p class="ax-big f1-big"></p>
+        <dl class="ax-facts f1-facts"></dl>
+        <canvas class="ax-fig f1-spec" style="margin-top:12px"></canvas>
+        <p class="ax-help">Dots: FDTD (Fourier transform of the recorded pulse). Dashed lines: the exact transfer-matrix result for the same layers. Frequencies where the pulse has almost no energy are left out.</p>
+        <h3>The pulse inside the stack</h3>
+        <div class="ax-row"><button type="button" class="btn secondary small f1-play">Play</button><input type="range" class="f1-slide" min="0" max="0" value="0" style="flex:1;min-width:140px" aria-label="Time" /></div>
+        <canvas class="ax-fig f1-snap" style="margin-top:8px"></canvas>
+        <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small f1-csv">Spectra (CSV)</button><button type="button" class="btn secondary small f1-svg">Spectra (SVG)</button><button type="button" class="btn secondary small f1-copy">Copy the results</button></div>
+        <Downloads />
+      </div>
+    </div>
+
+    <div class="fd-p2" hidden style="margin-top:12px">
+      <h2>Waves and shapes (2D, TMz)</h2>
+      <div class="ax-grid">
+        <label>Example <select class="f2-pre"></select></label>
+        <label>Width (wavelengths) <input class="f2-w" inputmode="decimal" value="12" /></label>
+        <label>Height (wavelengths) <input class="f2-h" inputmode="decimal" value="8" /></label>
+        <label>Cells per wavelength <input class="f2-ppw" inputmode="numeric" value="20" /></label>
+        <label>Courant number S <input class="f2-S" inputmode="decimal" value="0.5" /></label>
+      </div>
+      <label style="margin-top:10px"><span>Shapes, one per line (n is a refractive index, or <code>metal</code> for a perfect conductor; sizes in wavelengths). Later lines draw on top.</span> <textarea class="f2-scene" rows="5" spellcheck="false" autocomplete="off"></textarea></label>
+      <div class="ax-row" style="margin-top:6px"><span class="ax-help" style="margin:0">Add:</span><span class="f2-add ax-row"></span></div>
+      <h3>Source</h3>
+      <div class="ax-grid">
+        <label>Kind <select class="f2-sk"><option value="line">Line (plane wave)</option><option value="beam">Gaussian beam</option><option value="point">Point</option></select></label>
+        <label>Time signal <select class="f2-sc"><option value="cw">Continuous wave</option><option value="pulse">Short pulse</option></select></label>
+        <label>Frequency <input class="f2-f0" inputmode="decimal" value="1" /></label>
+        <label class="f2-bww">Pulse half-bandwidth <input class="f2-bw" inputmode="decimal" value="0.5" /></label>
+        <label>Position x <input class="f2-sx" inputmode="decimal" value="1.5" /></label>
+        <label>Position y (centre) <input class="f2-sy" inputmode="decimal" value="4" /></label>
+        <label class="f2-slw">Length of the line <input class="f2-sl" inputmode="decimal" value="8" /></label>
+      </div>
+      <div class="ax-row" style="margin-top:8px"><label class="ax-check"><input type="checkbox" class="f2-mon" /> Monitor line (flux)</label></div>
+      <div class="ax-grid f2-monf" style="margin-top:6px" hidden>
+        <label>Monitor x <input class="f2-mx" inputmode="decimal" value="10" /></label>
+        <label>Monitor from y <input class="f2-my0" inputmode="decimal" value="1" /></label>
+        <label>Monitor to y <input class="f2-my1" inputmode="decimal" value="7" /></label>
+        <label class="f2-spw">Spectrum from <input class="f2-fa" inputmode="decimal" value="0.3" /></label>
+        <label class="f2-spw">Spectrum to <input class="f2-fb" inputmode="decimal" value="1.1" /></label>
+        <label class="ax-check f2-spw" style="align-self:end"><input type="checkbox" class="f2-norm" checked /> Divide by an empty run</label>
+      </div>
+      <p class="ax-help">The Courant number S = c·Δt/Δx is how far the wave moves per step, in cells. In 2D the scheme blows up above S = 1/√2 = 0.707; 0.5 is a safe default. Smaller S costs more steps for no gain in accuracy. Use at least 15 cells per wavelength in air, more where n is large (the wavelength inside is 1/n).</p>
+      <p class="ax-err f2-err" hidden></p>
+      <div class="f2-out" hidden>
+        <div class="ax-row" style="margin-top:6px"><button type="button" class="btn small f2-play">Pause</button><button type="button" class="btn secondary small f2-step">Step</button><button type="button" class="btn secondary small f2-step50">+50 steps</button><button type="button" class="btn secondary small f2-reset">Reset</button>
+          <label class="ax-check">Speed <select class="f2-speed" style="width:auto"><option value="2">slow</option><option value="6" selected>normal</option><option value="16">fast</option><option value="40">very fast</option></select></label>
+          <label class="ax-check">Show <select class="f2-view" style="width:auto"><option value="ez">Field Ez</option><option value="avg">Time-average intensity</option></select></label></div>
+        <label style="margin-top:8px">Colour gain <input type="range" class="f2-gain" min="0" max="100" value="50" /></label>
+        <canvas class="ax-fig f2-cv" style="margin-top:10px;border:1px solid var(--line)"></canvas>
+        <p class="ax-help f2-info"></p>
+        <p class="ax-err f2-stop" hidden></p>
+        <div class="f2-fluxbox" hidden>
+          <h3>Flux through the monitor line</h3>
+          <p class="ax-big f2-flux" style="font-size:18px"></p>
+          <canvas class="ax-fig f2-spec" style="margin-top:8px" hidden></canvas>
+          <p class="ax-help f2-spechelp"></p>
+        </div>
+        <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small f2-png">Save the picture (PNG)</button><button type="button" class="btn secondary small f2-csv" hidden>Flux spectrum (CSV)</button><button type="button" class="btn secondary small f2-ravg">Restart the time average</button></div>
+        <Downloads />
+      </div>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .fdc h2 { margin: 0 0 10px; font-size: 17px; }
+  .fdc h3 { margin: 20px 0 8px; font-size: 15px; }
+  .fdc code { font-size: 13px; }
+  .fdc .f2-cv { image-rendering: auto; }
+</style>
+
+<script>
+  import * as F from '../../lib/sci/fdtd-simulator';
+  import { sig, csv } from '../../lib/sci/num';
+  import { drawChart, canvasPainter, svgPainter, OKABE_ITO, type Chart, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.fdc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const sel = (c: string) => q<HTMLSelectElement>(c), inp = (c: string) => q<HTMLInputElement>(c);
+  const num = (c: string) => Number(inp(c).value.replace(',', '.'));
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '–');
+  const setFacts = (el: HTMLElement, list: [string, string, string?][]) => el.replaceChildren(...list.map(([k, v, s]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (s) { const e = document.createElement('small'); e.textContent = s; dd.append(e); } return d; }));
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+  type SvgFig = Figure & { svg: () => string };
+  function mkFig(build: (pal: Palette) => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): SvgFig {
+    return {
+      w, h, alt,
+      draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(pal), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); },
+      svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(LIGHT), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return P.toString(); },
+    };
+  }
+
+  // ---------- mode switch ----------
+  let mode: '1d' | '2d' = '1d';
+  for (const b of root.querySelectorAll<HTMLButtonElement>('.fd-mode')) b.addEventListener('click', () => {
+    mode = b.dataset.m as '1d' | '2d';
+    root.querySelectorAll('.fd-mode').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    q('.fd-p1').hidden = mode !== '1d'; q('.fd-p2').hidden = mode !== '2d';
+    if (mode === '2d' && !sim2) start2(); if (mode === '1d') paused2 = true, setPlay2();
+  });
+
+  // ================= 1D =================
+  type P1 = { name: string; nin: number; nsub: number; layers: string; rep?: number; ppw?: number; f?: [number, number] };
+  const bragg = (n1: number, n2: number) => `${n1} qw\n${n2} qw`;
+  const P1S: P1[] = [
+    { name: 'Quarter-wave antireflection coating on glass', nin: 1, nsub: 1.5, layers: '1.2247 qw', f: [0.4, 1.6] },
+    { name: 'Bragg mirror: 4 pairs of n = 3.5 and 1.5', nin: 1, nsub: 1, layers: bragg(3.5, 1.5), rep: 4, ppw: 120, f: [0.4, 1.6] },
+    { name: 'One glass surface (Fresnel reflection)', nin: 1, nsub: 1.5, layers: '1.5 5', ppw: 60, f: [0.4, 1.6] },
+    { name: 'Fabry-Perot slab: n = 2.5, thickness 1.4', nin: 1, nsub: 1, layers: '2.5 1.4', ppw: 60, f: [0.4, 1.6] },
+    { name: 'Two-layer broadband coating on glass', nin: 1, nsub: 1.52, layers: '1.38 qw\n2.1 hw', f: [0.4, 1.6] },
+  ];
+  sel('.f1-pre').replaceChildren(...P1S.map((p, i) => new Option(p.name, String(i))), new Option('My own stack', 'own'));
+  function loadP1(i: number) { const p = P1S[i]; inp('.f1-nin').value = String(p.nin); inp('.f1-nsub').value = String(p.nsub); q<HTMLTextAreaElement>('.f1-layers').value = p.layers; inp('.f1-rep').value = String(p.rep ?? 1); inp('.f1-ppw').value = String(p.ppw ?? 60); inp('.f1-fmin').value = String(p.f?.[0] ?? 0.4); inp('.f1-fmax').value = String(p.f?.[1] ?? 1.6); }
+  let r1: F.Result1 | null = null, fig1: SvgFig | null = null, fig1b: SvgFig | null = null, rep1: Section[] = [], sum1 = '', playing1 = 0;
+  function parseLayers(text: string, rep: number): F.Layer[] {
+    const out: F.Layer[] = [];
+    text.split(/\r?\n/).forEach((raw, i) => {
+      const s = raw.replace(/#.*$/, '').trim(); if (!s) return;
+      const [a, b] = s.split(/[\s,;]+/); const n = Number(a);
+      if (!Number.isFinite(n) || !b) throw new Error(`Line ${i + 1}: write the refractive index, then the thickness, like "1.5 0.25" or "1.5 qw".`);
+      const d = b === 'qw' ? 0.25 / n : b === 'hw' ? 0.5 / n : Number(b);
+      if (!Number.isFinite(d)) throw new Error(`Line ${i + 1}: "${b}" is not a thickness (use a number of wavelengths, qw or hw).`);
+      out.push({ n, d });
+    });
+    const all: F.Layer[] = []; for (let k = 0; k < rep; k++) all.push(...out);
+    return all;
+  }
+  let t1 = 0;
+  function sched1() { clearTimeout(t1); t1 = window.setTimeout(run1, 350); }
+  for (const c of ['.f1-nin', '.f1-nsub', '.f1-layers', '.f1-rep', '.f1-ppw', '.f1-S', '.f1-fmin', '.f1-fmax', '.f1-nf']) q(c).addEventListener('input', () => { sel('.f1-pre').value = 'own'; sched1(); });
+  sel('.f1-bc').addEventListener('change', () => { sel('.f1-pre').value = 'own'; sched1(); });
+  sel('.f1-pre').addEventListener('change', () => { if (sel('.f1-pre').value !== 'own') { loadP1(Number(sel('.f1-pre').value)); sched1(); } });
+  function run1() {
+    const err = q('.f1-err'); err.hidden = true;
+    let spec: F.Spec1;
+    try {
+      const rep = Math.round(num('.f1-rep')); if (!(rep >= 1 && rep <= 30)) throw new Error('Repeat the layers between 1 and 30 times.');
+      spec = { nIn: num('.f1-nin'), nSub: num('.f1-nsub'), layers: parseLayers(q<HTMLTextAreaElement>('.f1-layers').value, rep), ppw: Math.round(num('.f1-ppw')), S: num('.f1-S'), bc: sel('.f1-bc').value as 'pml' | 'mur', fmin: num('.f1-fmin'), fmax: num('.f1-fmax'), nf: Math.round(num('.f1-nf')) };
+      if ([spec.nIn, spec.nSub, spec.S, spec.fmin, spec.fmax].some((v) => !Number.isFinite(v))) throw new Error('Type a number in every box.');
+      const cells = spec.layers.reduce((a, l) => a + Math.max(1, Math.round(l.d * spec.ppw)), 0); if (cells > 20000) throw new Error('The stack is longer than 20,000 cells. Use fewer cells per wavelength or thinner layers.');
+      r1 = F.run1d(spec);
+    } catch (e) { err.textContent = (e as Error).message; err.hidden = false; q('.f1-out').hidden = true; return; }
+    const r = r1!; q('.f1-out').hidden = false;
+    q('.f1-big').textContent = r.stable ? `FDTD and the transfer matrix agree within ${fmt(100 * Math.max(r.maxErrR, r.maxErrT), 2)} % (reflectance and transmittance)` : 'The simulation became unstable. Lower the Courant number.';
+    setFacts(q('.f1-facts'), [
+      ['Largest difference in R', fmt(r.maxErrR, 3), 'FDTD minus exact, over the frequencies shown'], ['Largest difference in T', fmt(r.maxErrT, 3)],
+      ['Worst R + T − 1', fmt(r.maxSumDev, 3), 'energy conservation (0 for a lossless stack)'], ['Grid', `${r.cells} cells of ${fmt(r.dx, 3)}`, `${r.steps} time steps of ${fmt(r.dt, 3)}`],
+      ['Stack on the grid', `${r.layerCells.reduce((a, b) => a + b, 0)} cells`, 'thicknesses are rounded to whole cells; the exact curve uses the rounded values'],
+    ]);
+    const ok = r.valid;
+    const pick = (a: number[]) => a.map((v, i) => (ok[i] ? v : NaN));
+    fig1 = mkFig((pal) => ({ h: 360, xLabel: 'Frequency (c / wavelength)', yLabel: 'Fraction of the power', yMin: 0, yMax: 1.05, legend: 'below', series: [
+      { name: 'R (FDTD)', x: r.f, y: pick(r.R), mode: 'points', marker: 'circle', size: 2.4 }, { name: 'T (FDTD)', x: r.f, y: pick(r.T), mode: 'points', marker: 'open-square', size: 2.4 },
+      { name: 'R (exact)', x: r.f, y: pick(r.Rexact), mode: 'line', dash: [6, 3], width: 1.5 }, { name: 'T (exact)', x: r.f, y: pick(r.Texact), mode: 'line', dash: [6, 3], width: 1.5 },
+    ] }), 720, 390, 'Reflectance and transmittance against frequency');
+    paint(q<HTMLCanvasElement>('.f1-spec'), fig1);
+    const sl = inp('.f1-slide'); sl.max = String(Math.max(0, r.frames.length - 1)); sl.value = String(Math.min(Number(sl.value), r.frames.length - 1)); snap1();
+    sum1 = [`FDTD 1D: ${spec.layers.length} layers, ${spec.ppw} cells per wavelength, Courant ${spec.S}, ${spec.bc.toUpperCase()}`, `Largest |R_fdtd - R_exact| = ${fmt(r.maxErrR, 3)}, largest |T_fdtd - T_exact| = ${fmt(r.maxErrT, 3)}, worst |R+T-1| = ${fmt(r.maxSumDev, 3)}`].join('\n');
+    rep1 = [{ title: 'Setup', text: [sum1, `Layers (n, thickness in wavelengths): ${spec.layers.map((l) => `${l.n} / ${fmt(l.d, 4)}`).join(', ')}`] }, { title: 'Reflection and transmission', figure: fig1 }, ...(fig1b ? [{ title: 'The pulse in the stack', figure: fig1b }] : [])];
+  }
+  function snap1() {
+    if (!r1 || !r1.frames.length) return;
+    const r = r1, fr = r.frames[Math.min(Number(inp('.f1-slide').value), r.frames.length - 1)], x = Array.from(fr.ez, (_, i) => i * r.dx);
+    fig1b = mkFig((pal) => ({ h: 280, xLabel: 'Position (wavelengths)', yLabel: 'Ez', legend: 'none', series: [{ name: '', x, y: Array.from(fr.ez), mode: 'line', width: 1.4 }], marks: [{ kind: 'vline', at: r.xStack[0] * r.dx, color: colors(pal)[1], label: 'stack' }, { kind: 'vline', at: r.xStack[1] * r.dx, color: colors(pal)[1] }], yMin: -1.2, yMax: 1.2 }), 720, 280, `Field at step ${fr.step}`);
+    paint(q<HTMLCanvasElement>('.f1-snap'), fig1b);
+    if (rep1.length > 2) rep1[2] = { title: `The pulse in the stack (step ${fr.step})`, figure: fig1b }; else if (rep1.length === 2) rep1.push({ title: 'The pulse in the stack', figure: fig1b });
+  }
+  inp('.f1-slide').addEventListener('input', snap1);
+  q('.f1-play').addEventListener('click', () => {
+    if (playing1) { cancelAnimationFrame(playing1); playing1 = 0; q('.f1-play').textContent = 'Play'; return; }
+    q('.f1-play').textContent = 'Pause'; const sl = inp('.f1-slide'); let k = Number(sl.value) >= Number(sl.max) ? 0 : Number(sl.value);
+    const tick = () => { sl.value = String(k); snap1(); k++; if (k > Number(sl.max)) { playing1 = 0; q('.f1-play').textContent = 'Play'; return; } playing1 = requestAnimationFrame(tick); };
+    playing1 = requestAnimationFrame(tick);
+  });
+  q('.f1-csv').addEventListener('click', () => { if (!r1) return; const r = r1; save(new Blob([csv([['frequency', 'R_fdtd', 'T_fdtd', 'R_exact', 'T_exact', 'incident_amplitude'], ...r.f.map((f, i) => [f, r.R[i], r.T[i], r.Rexact[i], r.Texact[i], r.incident[i]])])], { type: 'text/csv' }), 'fdtd-1d-spectra.csv', 'text/csv'); });
+  q('.f1-svg').addEventListener('click', () => { if (fig1) save(new Blob([fig1.svg()], { type: 'image/svg+xml' }), 'fdtd-1d-spectra.svg', 'image/svg+xml'); });
+  q('.f1-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(sum1); } catch { /* blocked */ } });
+  wireDownloads(q('.fd-p1 .dl'), () => ({ title: 'FDTD simulator (1D)', subtitle: q('.f1-big').textContent ?? '', file: 'fdtd-1d', sections: rep1 }));
+
+  // ================= 2D =================
+  type P2 = { name: string; w: number; h: number; ppw: number; scene: string; sk: 'line' | 'beam' | 'point'; cw: boolean; f0: number; sx: number; sy: number; sl: number; mon?: [number, number, number]; spec?: [number, number]; view: 'ez' | 'avg'; bw?: number };
+  const P2S: P2[] = [
+    { name: 'Double slit', w: 12, h: 8, ppw: 20, scene: 'doubleslit x=4 w=0.25 d=2.4 a=0.5 y=4', sk: 'line', cw: true, f0: 1, sx: 1.5, sy: 4, sl: 8, mon: [10.5, 0.5, 7.5], view: 'avg' },
+    { name: 'Waveguide bend', w: 12, h: 8, ppw: 25, scene: 'wire n=3 x1=0.5 y1=2 x2=5 y2=2 w=0.5\nwire n=3 x1=5 y1=2 x2=5 y2=5.5 w=0.5\nwire n=3 x1=5 y1=5.5 x2=11.5 y2=5.5 w=0.5', sk: 'point', cw: true, f0: 1, sx: 1.2, sy: 2, sl: 0, mon: [10.5, 4.5, 6.5], view: 'ez' },
+    { name: 'Lens focusing a beam', w: 12, h: 8, ppw: 20, scene: 'lens n=1.5 x=4 y=4 h=4.4 t=1', sk: 'beam', cw: true, f0: 1, sx: 1.2, sy: 4, sl: 6.5, view: 'avg' },
+    { name: 'Prism bending a beam', w: 12, h: 8, ppw: 20, scene: 'tri n=1.6 x1=4.5 y1=2 x2=4.5 y2=6 x3=7 y3=2', sk: 'beam', cw: true, f0: 1, sx: 1.2, sy: 4, sl: 4, view: 'avg' },
+    { name: 'Photonic crystal band gap (pulse spectrum)', w: 11, h: 9, ppw: 25, scene: 'crystal n=3.4 x=5.5 y=4.5 r=0.1 a=0.5 cols=6 rows=14', sk: 'line', cw: false, f0: 0.7, bw: 0.4, sx: 1.5, sy: 4.5, sl: 8, mon: [9, 1.5, 7.5], spec: [0.3, 1.1], view: 'ez' },
+  ];
+  sel('.f2-pre').replaceChildren(...P2S.map((p, i) => new Option(p.name, String(i))), new Option('My own scene', 'own'));
+  const ADDS: [string, string][] = [['rectangle', 'rect n=2 x=6 y=4 w=2 h=1'], ['circle', 'circle n=1.5 x=6 y=4 r=1'], ['slab', 'slab n=2 x=6 w=1'], ['double slit', 'doubleslit x=5 w=0.2 d=1.5 a=0.3'], ['waveguide piece', 'wire n=3 x1=2 y1=4 x2=8 y2=4 w=0.5'], ['prism', 'tri n=1.5 x1=5 y1=2 x2=5 y2=6 x3=8 y3=2'], ['photonic crystal', 'crystal n=3.4 x=6 y=4 r=0.2 a=0.6 cols=6 rows=8'], ['lens', 'lens n=1.6 x=5 y=4 h=4 t=1'], ['metal block', 'rect n=metal x=6 y=4 w=1 h=2']];
+  q('.f2-add').replaceChildren(...ADDS.map(([name, line]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn secondary small'; b.textContent = name; b.addEventListener('click', () => { const t = q<HTMLTextAreaElement>('.f2-scene'); t.value = (t.value.trim() ? t.value.replace(/\s*$/, '\n') : '') + line + '\n'; sel('.f2-pre').value = 'own'; sched2(); }); return b; }));
+  function loadP2(i: number) {
+    const p = P2S[i]; inp('.f2-w').value = String(p.w); inp('.f2-h').value = String(p.h); inp('.f2-ppw').value = String(p.ppw); q<HTMLTextAreaElement>('.f2-scene').value = p.scene;
+    sel('.f2-sk').value = p.sk; sel('.f2-sc').value = p.cw ? 'cw' : 'pulse'; inp('.f2-f0').value = String(p.f0); inp('.f2-bw').value = String(p.bw ?? 0.5); inp('.f2-sx').value = String(p.sx); inp('.f2-sy').value = String(p.sy); inp('.f2-sl').value = String(p.sl);
+    inp('.f2-mon').checked = !!p.mon; if (p.mon) { inp('.f2-mx').value = String(p.mon[0]); inp('.f2-my0').value = String(p.mon[1]); inp('.f2-my1').value = String(p.mon[2]); }
+    if (p.spec) { inp('.f2-fa').value = String(p.spec[0]); inp('.f2-fb').value = String(p.spec[1]); }
+    sel('.f2-view').value = p.view; syncForm2();
+  }
+  function syncForm2() { const pulse = sel('.f2-sc').value === 'pulse', pt = sel('.f2-sk').value === 'point'; q('.f2-bww').hidden = !pulse; q('.f2-slw').hidden = pt; q('.f2-monf').hidden = !inp('.f2-mon').checked; for (const e of root.querySelectorAll<HTMLElement>('.f2-spw')) e.hidden = !pulse; }
+
+  let sim2: F.Sim2D | null = null, ref2: number[] | null = null, ref2Wait = false, paused2 = false, raf2 = 0, vmax = 0, frameN = 0, view2: 'ez' | 'avg' = 'ez', opts2: F.Opts2 | null = null, shapes2: F.Shape[] = [];
+  let off: HTMLCanvasElement | null = null, specFig: SvgFig | null = null, specRows: (string | number)[][] = [], rep2: Section[] = [];
+  let t2 = 0;
+  function sched2() { clearTimeout(t2); t2 = window.setTimeout(start2, 400); }
+  for (const c of ['.f2-w', '.f2-h', '.f2-ppw', '.f2-S', '.f2-scene', '.f2-f0', '.f2-bw', '.f2-sx', '.f2-sy', '.f2-sl', '.f2-mx', '.f2-my0', '.f2-my1', '.f2-fa', '.f2-fb']) q(c).addEventListener('input', () => { sel('.f2-pre').value = 'own'; sched2(); });
+  for (const c of ['.f2-sk', '.f2-sc']) sel(c).addEventListener('change', () => { sel('.f2-pre').value = 'own'; syncForm2(); sched2(); });
+  for (const c of ['.f2-mon', '.f2-norm']) inp(c).addEventListener('change', () => { syncForm2(); sched2(); });
+  sel('.f2-pre').addEventListener('change', () => { if (sel('.f2-pre').value !== 'own') { loadP2(Number(sel('.f2-pre').value)); start2(); } });
+  sel('.f2-view').addEventListener('change', () => { view2 = sel('.f2-view').value as 'ez' | 'avg'; vmax = 0; draw2(true); });
+  const setPlay2 = () => { q('.f2-play').textContent = paused2 ? 'Play' : 'Pause'; };
+  q('.f2-play').addEventListener('click', () => { paused2 = !paused2; setPlay2(); if (!paused2) loop2(); });
+  q('.f2-step').addEventListener('click', () => { paused2 = true; setPlay2(); sim2?.step(1); draw2(true); });
+  q('.f2-step50').addEventListener('click', () => { paused2 = true; setPlay2(); sim2?.step(50); draw2(true); });
+  q('.f2-reset').addEventListener('click', () => start2());
+  q('.f2-ravg').addEventListener('click', () => { sim2?.resetAverage(); draw2(true); });
+  q('.f2-gain').addEventListener('input', () => draw2(true));
+  q('.f2-png').addEventListener('click', () => { q<HTMLCanvasElement>('.f2-cv').toBlob((b) => { if (b) save(b, 'fdtd-2d.png', 'image/png'); }); });
+  q('.f2-csv').addEventListener('click', () => { if (specRows.length) save(new Blob([csv(specRows)], { type: 'text/csv' }), 'fdtd-flux-spectrum.csv', 'text/csv'); });
+
+  function build2(): F.Opts2 {
+    const w = num('.f2-w'), h = num('.f2-h'), ppw = Math.round(num('.f2-ppw'));
+    if (![w, h, ppw].every(Number.isFinite) || !(w > 0 && h > 0) || !(ppw >= 8 && ppw <= 80)) throw new Error('Type a width and height above 0 and 8 to 80 cells per wavelength.');
+    const nx = Math.round(w * ppw), ny = Math.round(h * ppw);
+    if (nx > 400 || ny > 400) throw new Error(`That is ${nx} × ${ny} cells; the limit is 400 × 400. Use a smaller area or fewer cells per wavelength.`);
+    shapes2 = F.parseScene(q<HTMLTextAreaElement>('.f2-scene').value);
+    const { eps, metal } = F.rasterize(shapes2, nx, ny, 1 / ppw);
+    const f0 = num('.f2-f0'); if (!(f0 > 0.05 && f0 < 4)) throw new Error('Use a source frequency between 0.05 and 4.');
+    const source: F.Source2 = { kind: sel('.f2-sk').value as F.Source2['kind'], x: num('.f2-sx'), y: num('.f2-sy'), length: num('.f2-sl') || 0, f0, cw: sel('.f2-sc').value === 'cw', bw: num('.f2-bw') };
+    if (![source.x, source.y].every(Number.isFinite) || source.x <= 0 || source.x >= w || source.y <= 0 || source.y >= h) throw new Error('Put the source inside the area (0 < x < width, 0 < y < height).');
+    if (!source.cw && !(source.bw > 0)) throw new Error('The pulse half-bandwidth must be above 0.');
+    let monitor: F.Monitor2 | undefined;
+    if (inp('.f2-mon').checked) { monitor = { x: num('.f2-mx'), y0: num('.f2-my0'), y1: num('.f2-my1'), fmin: num('.f2-fa'), fmax: num('.f2-fb'), nf: 80 }; if (![monitor.x, monitor.y0, monitor.y1].every(Number.isFinite) || monitor.x <= 0 || monitor.x >= w || !(monitor.y1 > monitor.y0)) throw new Error('Place the monitor line inside the area, with "to y" above "from y".'); if (!source.cw && !(monitor.fmax > monitor.fmin && monitor.fmin > 0)) throw new Error('The spectrum range must have "to" above "from", both above 0.'); }
+    return { nx, ny, ppw, S: num('.f2-S'), npml: 12, eps, metal, source, monitor };
+  }
+  function start2() {
+    clearTimeout(t2); cancelAnimationFrame(raf2);
+    const err = q('.f2-err'); err.hidden = true; q('.f2-stop').hidden = true;
+    try { opts2 = build2(); sim2 = new F.Sim2D(opts2); } catch (e) { err.textContent = (e as Error).message; err.hidden = false; q('.f2-out').hidden = true; sim2 = null; return; }
+    q('.f2-out').hidden = false; vmax = 0; frameN = 0; ref2 = null; specRows = []; specFig = null; paused2 = false; setPlay2();
+    const o = opts2!, pulse = !o.source.cw, mon = !!o.monitor;
+    q('.f2-fluxbox').hidden = !mon; q('.f2-spec').hidden = true; q('.f2-csv').hidden = true; q('.f2-spechelp').textContent = '';
+    off = document.createElement('canvas'); off.width = o.nx; off.height = o.ny;
+    const cv = q<HTMLCanvasElement>('.f2-cv'); cv.width = o.nx * 2; cv.height = o.ny * 2; cv.style.aspectRatio = `${o.nx} / ${o.ny}`;
+    view2 = sel('.f2-view').value as 'ez' | 'avg';
+    if (mon && pulse && inp('.f2-norm').checked) {
+      // run an empty grid first so the flux can be divided by the incident flux
+      const empty = new F.Sim2D({ ...o, eps: new Float64Array(o.nx * o.ny).fill(1), metal: new Uint8Array(o.nx * o.ny) });
+      const tau = 1 / (Math.PI * o.source.bw), tStop = 8 * tau + (o.nx / o.ppw + 2) * 1.2, n = Math.ceil(tStop / empty.dt);
+      ref2Wait = true; q('.f2-info').textContent = 'Running an empty grid first (for the incident flux)…';
+      const go = () => { const t0 = performance.now(); while (empty.steps < n && performance.now() - t0 < 24) empty.step(4); if (sim2 === null || opts2 !== o) return; if (empty.steps >= n) { ref2 = empty.fluxSpectrum(); ref2Wait = false; loop2(); } else requestAnimationFrame(go); };
+      requestAnimationFrame(go);
+    } else loop2();
+  }
+  function loop2() {
+    cancelAnimationFrame(raf2);
+    const tick = () => {
+      if (!sim2 || paused2 || ref2Wait) return;
+      const t0 = performance.now(), per = Number(sel('.f2-speed').value);
+      sim2.step(per);
+      if (performance.now() - t0 > 40 && per > 2) sel('.f2-speed').value = per > 16 ? '16' : per > 6 ? '6' : '2';
+      draw2(false);
+      if (sim2.unstable) { paused2 = true; setPlay2(); q('.f2-stop').textContent = 'The fields blew up (numerical instability). Lower the Courant number and reset.'; q('.f2-stop').hidden = false; return; }
+      raf2 = requestAnimationFrame(tick);
+    };
+    raf2 = requestAnimationFrame(tick);
+  }
+
+  function colorMap(pal: Palette) {
+    const bg = pal.bg === '#ffffff' ? [255, 255, 255] : pal.red ? [0, 0, 0] : [12, 12, 12];
+    return { bg, pos: pal.red ? [210, 0, 0] : [213, 94, 0], neg: pal.red ? [100, 0, 0] : [0, 114, 178], metal: pal.bg === '#ffffff' ? [70, 70, 70] : pal.red ? [60, 0, 0] : [150, 150, 150], diel: pal.bg === '#ffffff' ? [120, 120, 120] : [110, 110, 110] };
+  }
+  let epsMaxCache: [Float64Array, number] | null = null;
+  function epsMaxOf(e: Float64Array) { if (epsMaxCache?.[0] !== e) { let m = 1; for (let k = 0; k < e.length; k++) if (e[k] > m) m = e[k]; epsMaxCache = [e, m]; } return epsMaxCache[1]; }
+  function draw2(force: boolean) {
+    if (!sim2 || !opts2 || !off) return;
+    frameN++;
+    const s = sim2, o = opts2, pal = (document.documentElement.dataset.theme === 'dark' ? { bg: '#0a0a0a', red: false } : { bg: '#ffffff', red: false }) as Palette;
+    const redMode = document.documentElement.classList.contains('red-mode'); pal.red = redMode; if (redMode) pal.bg = '#000000';
+    const cmap = colorMap(pal), ctx = off.getContext('2d')!, img = ctx.createImageData(o.nx, o.ny), data = img.data;
+    const field = view2 === 'avg' ? s.avg : s.ez, scale = view2 === 'avg' ? 1 / Math.max(1, s.avgN) : 1;
+    if (force || frameN % 8 === 1 || vmax === 0) {
+      const sample: number[] = []; for (let k = 0; k < field.length; k += 5) sample.push(Math.abs(field[k]) * scale);
+      sample.sort((a, b) => a - b); const p = sample[Math.floor(sample.length * (view2 === 'avg' ? 0.995 : 0.998))] || 1e-12;
+      vmax = vmax === 0 || force ? p : Math.max(p, vmax * 0.97);
+    }
+    const gain = Math.pow(10, (Number(inp('.f2-gain').value) - 50) / 50), vm = Math.max(vmax / gain, 1e-12), epsMax = epsMaxOf(o.eps);
+    for (let j = 0; j < o.ny; j++) for (let i = 0; i < o.nx; i++) {
+      const k = j * o.nx + i, p = ((o.ny - 1 - j) * o.nx + i) * 4; let r: number, g: number, b: number;
+      if (o.metal[k]) { [r, g, b] = cmap.metal; }
+      else {
+        const e = Math.min(1, (Math.sqrt(o.eps[k]) - 1) / Math.max(0.5, Math.sqrt(epsMax) - 1)), base = [cmap.bg[0] + (cmap.diel[0] - cmap.bg[0]) * 0.22 * e, cmap.bg[1] + (cmap.diel[1] - cmap.bg[1]) * 0.22 * e, cmap.bg[2] + (cmap.diel[2] - cmap.bg[2]) * 0.22 * e];
+        const v = (field[k] * scale) / vm;
+        if (view2 === 'avg') { const a = Math.min(1, Math.max(0, v)), tg = cmap.pos; r = base[0] + (tg[0] - base[0]) * a; g = base[1] + (tg[1] - base[1]) * a; b = base[2] + (tg[2] - base[2]) * a; }
+        else { const a = Math.min(1, Math.abs(v)), tg = v >= 0 ? cmap.pos : cmap.neg; r = base[0] + (tg[0] - base[0]) * a; g = base[1] + (tg[1] - base[1]) * a; b = base[2] + (tg[2] - base[2]) * a; }
+      }
+      data[p] = r; data[p + 1] = g; data[p + 2] = b; data[p + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    const cv = q<HTMLCanvasElement>('.f2-cv'), c2 = cv.getContext('2d')!, W = cv.width, H = cv.height;
+    c2.imageSmoothingEnabled = true; c2.drawImage(off, 0, 0, W, H);
+    const sx = W / o.nx, sy = H / o.ny, ink = pal.bg === '#ffffff' ? '#111' : '#eee';
+    c2.save(); c2.strokeStyle = ink; c2.fillStyle = ink; c2.lineWidth = 1.5;
+    const src = o.source, x0 = (src.x / (o.nx / o.ppw)) * W, yc = H - (src.y / (o.ny / o.ppw)) * H;
+    if (src.kind === 'point') { c2.beginPath(); c2.arc(x0, yc, 4, 0, 7); c2.stroke(); } else { const half = (src.length / 2 / (o.ny / o.ppw)) * H; c2.setLineDash([2, 3]); c2.beginPath(); c2.moveTo(x0, yc - half); c2.lineTo(x0, yc + half); c2.stroke(); }
+    if (o.monitor) { const m = o.monitor, mx = (m.x / (o.nx / o.ppw)) * W; c2.setLineDash([6, 4]); c2.beginPath(); c2.moveTo(mx, H - (m.y0 / (o.ny / o.ppw)) * H); c2.lineTo(mx, H - (m.y1 / (o.ny / o.ppw)) * H); c2.stroke(); }
+    c2.setLineDash([]); const bar = o.ppw * 2 * sx / 2; c2.fillRect(14, H - 18, bar * 1, 3); c2.font = '12px system-ui, sans-serif'; c2.fillText('1 wavelength', 14, H - 24); c2.restore(); void sy;
+    q('.f2-info').textContent = `Time ${fmt(s.t, 4)} (${fmt(s.t * o.source.f0, 3)} periods), step ${s.steps}. Grid ${o.nx} × ${o.ny} cells, Δx = 1/${o.ppw} wavelength, Δt = ${fmt(s.dt, 3)} (Courant number ${fmt(s.S, 3)}). ${view2 === 'ez' ? 'Orange is positive Ez, blue negative.' : `Mean of Ez² over ${s.avgN} steps (starts after 6 periods).`} Grey: dielectric (darker = higher n); dark blocks: metal.`;
+    if (o.monitor) fluxUI();
+    buildRep2();
+  }
+  function fluxUI() {
+    const s = sim2!, o = opts2!, pulse = !o.source.cw;
+    q('.f2-flux').textContent = pulse ? '' : `Mean power through the line: ${fmt(s.flux, 4)} (source amplitude 1, rightward positive)`;
+    if (!pulse) return;
+    if (frameN % 10 !== 0 && specFig) return;
+    const sp = s.fluxSpectrum(), f = s.monFreqs; let y: number[], label: string;
+    if (ref2) { const mr = Math.max(...ref2.map(Math.abs)); y = sp.map((v, i) => (Math.abs(ref2![i]) > 0.02 * mr ? v / ref2![i] : NaN)); label = 'Transmission (flux divided by the empty-grid flux)'; }
+    else { const mx = Math.max(...sp.map(Math.abs), 1e-30); y = sp.map((v) => v / mx); label = 'Flux spectrum (relative)'; }
+    specFig = mkFig(() => ({ h: 320, xLabel: 'Frequency (c / wavelength)', yLabel: ref2 ? 'Transmission' : 'Relative flux', legend: 'none', series: [{ name: '', x: f, y, mode: 'both', marker: 'circle', size: 2, width: 1.6 }], yMin: ref2 ? 0 : undefined, yMax: ref2 ? 1.2 : undefined }), 720, 320, label);
+    q('.f2-spec').hidden = false; paint(q<HTMLCanvasElement>('.f2-spec'), specFig); q('.f2-csv').hidden = false;
+    q('.f2-spechelp').textContent = label + '. It keeps filling in while the pulse crosses the monitor; wait until the field has left the box. Dips near zero are band gaps: waves of those frequencies cannot pass.';
+    specRows = [['frequency', ref2 ? 'transmission' : 'relative_flux', 'flux_raw'], ...f.map((fr, i) => [fr, y[i], sp[i]])];
+  }
+  function buildRep2() {
+    if (!opts2 || !sim2) return;
+    const o = opts2, s = sim2, cvOff = off!;
+    const fig: Figure = { w: o.nx, h: o.ny, alt: 'Field map', draw: (ctx, W, H) => { ctx.drawImage(cvOff, 0, 0, W, H); } };
+    rep2 = [{ title: 'Setup', text: [`2D TMz FDTD, ${o.nx} × ${o.ny} cells, ${o.ppw} cells per wavelength, Courant ${fmt(s.S, 3)}, CPML ${o.npml} cells`, `Source: ${o.source.kind}, ${o.source.cw ? 'continuous wave' : 'pulse'} at frequency ${o.source.f0}`, `Scene:`, ...q<HTMLTextAreaElement>('.f2-scene').value.split('\n').filter(Boolean)] }, { title: `Field at time ${fmt(s.t, 4)}`, figure: fig }, ...(specFig ? [{ title: 'Flux spectrum', figure: specFig }] : [])];
+  }
+  new MutationObserver(() => { if (mode === '2d') draw2(true); else { if (fig1) paint(q<HTMLCanvasElement>('.f1-spec'), fig1); if (fig1b) paint(q<HTMLCanvasElement>('.f1-snap'), fig1b); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cancelAnimationFrame(raf2); else if (!paused2 && mode === '2d') loop2(); });
+  if (window.IntersectionObserver) new IntersectionObserver((es) => { if (!es[0].isIntersecting) { cancelAnimationFrame(raf2); } else if (!paused2 && mode === '2d' && sim2) loop2(); }).observe(root);
+
+  loadP1(0); run1(); loadP2(0); syncForm2();
+  // the Word/PDF/PNG buttons of the 2D mode share one report; the 2D panel has no separate Downloads row, so 2D saves its own picture
+  wireDownloads(q('.fd-p2 .dl'), () => ({ title: 'FDTD simulator (2D)', subtitle: q('.f2-info').textContent ?? '', file: 'fdtd-2d', sections: rep2 }));
+</script>

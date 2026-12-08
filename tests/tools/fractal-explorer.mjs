@@ -69,6 +69,44 @@ export default async ({ page, check, BASE, OUT, readFileSync }) => {
   check((await facts()).includes('Similarity dimension2 '), 'fractal: dragon dimension 2');
   { const [d] = await Promise.all([page.waitForEvent('download'), page.click(R + '.fx-big')]); const f = OUT + 'dragon.png'; await d.saveAs(f); const b = readFileSync(f); check(b.readUInt32BE(16) === 2400 && d.suggestedFilename() === 'dragon-2400.png', 'fractal: IFS PNG 2400 × 1800'); }
   // Phone screenshot.
+  // ---- Upgrade: Newton, burning ship, multibrot, Phoenix, tricorn ----
+  const mode = async (m) => { await page.click(R + `.fx-mode button[data-m="${m}"]`); await done(); };
+  const swatches = async () => { const set = new Set(); for (const [fx, fy] of [[0.8, 0.5], [0.2, 0.2], [0.2, 0.8], [0.35, 0.5], [0.65, 0.3], [0.65, 0.7]]) { const p = await pixel(fx, fy); if (p.join() !== '0,0,0') set.add(p.map((v) => Math.round(v / 40)).join()); } return set.size; };
+  await mode('newton');
+  { const f = await facts(); check(f.includes('Degree3') && f.includes('Basins (colours)3') && f.includes('Pixels that never settled') && (await page.isVisible(R + '.fx-nw')), `fractal: Newton z^3 - 1 has 3 roots and basins (${f.slice(0, 220)})`); }
+  check((await swatches()) >= 3, 'fractal: Newton shows three colours');
+  await page.fill(R + '.fx-poly', 'z^4 - 1'); await page.press(R + '.fx-poly', 'Enter'); await done();
+  check((await facts()).includes('Degree4') && (await facts()).includes('Basins (colours)4'), 'fractal: typed polynomial z^4 - 1');
+  await page.fill(R + '.fx-poly', 'sin(z)'); await page.press(R + '.fx-poly', 'Enter'); await page.waitForTimeout(200);
+  check((await page.textContent(R + '.fx-err')).includes('cannot contain sin'), 'fractal: Newton refuses a non-polynomial');
+  await page.click(R + '.fx-exs button[data-ex="2"]'); await done();
+  { const f = await facts(); check(f.includes('(×2)') && (await page.textContent(R + '.fx-why')).includes('halves the error') && await page.isVisible(R + '.fx-why'), `fractal: double-root example explains itself (${f.slice(0, 160)})`); }
+  await page.click(R + '.fx-exs button[data-ex="3"]'); await done();
+  { const inside = +/never settled([\d.]+) %/.exec(await facts())?.[1]; check(inside > 0.5, `fractal: z^3 - 2z + 2 has a black 2-cycle trap (${inside} %)`); }
+  await page.click(R + '.fx-exs button[data-ex="4"]'); await done();
+  check((await facts()).includes('Width of the view0.3') && (await page.textContent(R + '.fx-why')).includes('stays real'), 'fractal: z^2 + 1 on the real axis example');
+  await page.screenshot({ path: OUT + 'fractal-newton.png' });
+  await mode('ship');
+  { const f = await facts(); const pc = +/inside the set([\d.]+) %/.exec(f)?.[1]; check(pc > 3 && pc < 30 && f.includes('Iterations'), `fractal: burning ship drawn (${pc} % inside)`); }
+  await page.click(R + '.fx-exs button[data-ex="1"]'); await done();
+  check((await facts()).includes('Width of the view0.08') && await page.isVisible(R + '.fx-why'), 'fractal: ship mast example');
+  await mode('multibrot');
+  await page.fill(R + '.fx-d', '0.5'); await page.press(R + '.fx-d', 'Enter'); await page.waitForTimeout(200);
+  check((await page.textContent(R + '.fx-err')).includes('between 1.1 and 12'), 'fractal: multibrot power checked');
+  await page.click(R + '.fx-exs button[data-ex="2"]'); await done();
+  check(+(await page.inputValue(R + '.fx-d')) === 2.5 && (await page.textContent(R + '.fx-why')).includes('principal branch'), 'fractal: multibrot d = 2.5 and the branch cut');
+  { const a = await pixel(0.5, 0.5); check(a.join() === '0,0,0', 'fractal: multibrot centre is inside'); }
+  await mode('phoenix');
+  { const f = await facts(); check(+/inside the set([\d.]+) %/.exec(f)?.[1] > 0.5, `fractal: Phoenix classic has an inside (${f.slice(0, 200)})`); }
+  await page.click(R + '.fx-exs button[data-ex="3"]'); await done();
+  check(/inside the set0 %/.test(await facts()), 'fractal: Phoenix with p = -1.2 has no set');
+  await mode('tricorn');
+  { const f = await facts(); const pc = +/inside the set([\d.]+) %/.exec(f)?.[1]; check(pc > 1 && pc < 30, `fractal: tricorn drawn (${pc} %)`); }
+  await page.setViewportSize({ width: 375, height: 800 });
+  await mode('newton'); await page.click(R + '.fx-exs button[data-ex="0"]'); await done();
+  await page.locator(R + '.fx-mode2').evaluate((e) => e.scrollIntoView({ block: 'start' })); await page.screenshot({ path: OUT + 'fractal-newton-375.png' });
+  check(await page.evaluate(() => document.documentElement.scrollWidth) <= 375, 'fractal: new modes fit 375 px');
+  await page.setViewportSize({ width: 1000, height: 900 });
   await page.setViewportSize({ width: 375, height: 800 }); await page.click(R + '.fx-mode button[data-m="mandelbrot"]'); await done();
   await cv.evaluate((e) => e.scrollIntoView({ block: 'center' })); await page.screenshot({ path: OUT + 'fractal-explorer-375.png' });
   check(await page.evaluate(() => document.documentElement.scrollWidth) <= 375, 'fractal: fits 375 px');

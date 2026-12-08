@@ -1,0 +1,573 @@
+---
+// #T1327 Transform visualiser: Laplace, z, Hilbert, Mellin and Radon transforms you can see.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax tv">
+  <div class="ax-card">
+    <div class="ax-seg tv-modes" role="group" aria-label="Transform">
+      <button type="button" data-m="laplace" aria-pressed="true">Laplace</button>
+      <button type="button" data-m="z" aria-pressed="false">z-transform</button>
+      <button type="button" data-m="hilbert" aria-pressed="false">Hilbert</button>
+      <button type="button" data-m="mellin" aria-pressed="false">Mellin</button>
+      <button type="button" data-m="radon" aria-pressed="false">Radon (CT)</button>
+    </div>
+    <label class="tv-fl">Example <select class="tv-ex" aria-label="Example"></select></label>
+    <div class="tv-par"></div>
+    <div class="tv-in tv-in-laplace">
+      <div class="ax-grid">
+        <label>Top N(s), highest power first <input class="tv-num" spellcheck="false" inputmode="text" value="1" /></label>
+        <label>Bottom D(s), highest power first <input class="tv-den" spellcheck="false" inputmode="text" value="1, 1" /></label>
+      </div>
+      <p class="ax-help">Type coefficients with commas. "1, 2, 5" means s² + 2s + 5. Real numbers only.</p>
+    </div>
+    <div class="tv-in tv-in-z" hidden>
+      <div class="ax-grid">
+        <label>Top b0, b1, b2 … (powers of z⁻¹) <input class="tv-b" spellcheck="false" value="1" /></label>
+        <label>Bottom a0, a1, a2 … <input class="tv-a" spellcheck="false" value="1, -0.8" /></label>
+      </div>
+      <p class="ax-help">This is the difference equation a0·y[n] + a1·y[n−1] + … = b0·x[n] + b1·x[n−1] + …</p>
+      <label class="tv-par-row">Frequency ω <input class="tv-w" type="range" min="0" max="3.14159" step="0.01" value="0.8" aria-label="Frequency" /><output class="tv-wv"></output></label>
+    </div>
+    <div class="tv-in tv-in-hilbert" hidden>
+      <div class="ax-grid">
+        <label>f(t) = <input class="tv-ft" spellcheck="false" autocapitalize="off" value="cos(2*t)" /></label>
+        <label>Window: t from −T to T, T = <input class="tv-T" inputmode="decimal" value="20" /></label>
+      </div>
+    </div>
+    <div class="tv-in tv-in-mellin" hidden>
+      <div class="ax-grid">
+        <label>f(x) = <input class="tv-fx" spellcheck="false" autocapitalize="off" value="exp(-x)" /></label>
+        <label>s from <input class="tv-s0" inputmode="decimal" value="-1" /></label>
+        <label>s to <input class="tv-s1" inputmode="decimal" value="5" /></label>
+        <label>Read at s = <input class="tv-sat" inputmode="decimal" value="2.5" /></label>
+      </div>
+    </div>
+    <div class="tv-in tv-in-radon" hidden>
+      <div class="ax-grid">
+        <label>Object <select class="tv-ph"><option value="disc">One disc</option><option value="two">Two discs</option><option value="ell">A tilted ellipse</option><option value="sl" selected>Shepp-Logan head phantom</option></select></label>
+        <label>Filter <select class="tv-fil"><option value="ramlak" selected>Ram-Lak (sharpest)</option><option value="shepplogan">Shepp-Logan</option><option value="hann">Hann (smoother)</option><option value="none">None (plain back-projection)</option></select></label>
+        <label>Angles seen <select class="tv-span"><option value="180" selected>All (0 to 180°)</option><option value="120">0 to 120°</option><option value="90">0 to 90°</option><option value="60">0 to 60°</option></select></label>
+        <label>Number of angles: <output class="tv-nav"></output><input class="tv-nang" type="range" min="3" max="360" step="1" value="120" aria-label="Number of angles" /></label>
+        <label>Noise: <output class="tv-nzv"></output><input class="tv-nz" type="range" min="0" max="0.5" step="0.01" value="0" aria-label="Noise" /></label>
+      </div>
+    </div>
+    <p class="tv-note"></p>
+    <p class="ax-err tv-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="tv-figs">
+      <figure><canvas class="tv-c1" role="img"></canvas><figcaption class="tv-cap1"></figcaption></figure>
+      <figure><canvas class="tv-c2" role="img"></canvas><figcaption class="tv-cap2"></figcaption></figure>
+      <figure><canvas class="tv-c3" role="img"></canvas><figcaption class="tv-cap3"></figcaption></figure>
+      <figure class="tv-f4"><canvas class="tv-c4" role="img"></canvas><figcaption class="tv-cap4"></figcaption></figure>
+    </div>
+    <p class="tv-probe ax-help" aria-live="polite"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary tv-png">PNG</button><button type="button" class="btn secondary tv-csv">CSV</button><button type="button" class="btn secondary small tv-copy">Copy result</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>What the numbers say</h2>
+    <dl class="ax-facts tv-facts"></dl>
+    <p class="tv-formula"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .tv-fl { display: flex; flex-direction: column; font-weight: 600; margin-top: 12px; }
+  .tv-par { display: grid; gap: 8px; margin-top: 10px; }
+  .tv-par:empty { display: none; }
+  .tv-par-row, .tv-p { display: grid; grid-template-columns: 5.5em minmax(0, 1fr) 4.5em; gap: 10px; align-items: center; font-size: 15px; }
+  .tv-par-row { margin-top: 10px; }
+  .tv-par input[type=range], .tv-par-row input[type=range], .tv-in input[type=range] { width: 100%; accent-color: var(--accent); }
+  .tv-in { margin-top: 12px; }
+  .tv-in label { display: flex; flex-direction: column; font-size: 14px; gap: 4px; }
+  .tv-in label.tv-par-row { display: grid; flex-direction: unset; }
+  .tv-note { margin: 12px 0 0; font-size: 15px; overflow-wrap: anywhere; }
+  .tv-note b { color: var(--bad); }
+  .tv-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+  .tv-figs figure { margin: 0; min-width: 0; }
+  .tv-figs canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; cursor: crosshair; image-rendering: auto; }
+  .tv-figs canvas.tv-pix { image-rendering: pixelated; }
+  .tv-figs figcaption { font-size: 13px; color: var(--muted); margin-top: 4px; overflow-wrap: anywhere; }
+  .tv-f4[hidden], .tv-figs figure[hidden] { display: none; }
+  .tv-probe { min-height: 1.4em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; margin: 10px 0 0; font-size: 14px; }
+  .tv-formula { font-family: ui-serif, Georgia, serif; font-size: 16px; overflow-wrap: anywhere; margin: 10px 0 0; }
+  .tv-p input[type=number], .tv-p .tv-pv { width: 100%; min-width: 0; }
+</style>
+
+<script>
+  import * as T from '../../lib/sci/transform-visualiser';
+  import { axes, polyline, dot, cross, COLS, sizeCanvas, heat, viridis, grey, stackPng } from '../../lib/sci/transform-visualiser-plot';
+  import { parse, variables, compile } from '../../lib/sci/expr';
+  import { gamma } from '../../lib/sci/special-functions';
+  import { sig, csv } from '../../lib/sci/num';
+  import { pagePalette, save } from '../../lib/report';
+
+  type Par = { k: string; label: string; min: number; max: number; step: number; def: number };
+  const A = (k: string, label: string, min: number, max: number, step: number, def: number): Par => ({ k, label, min, max, step, def });
+  const root = document.querySelector<HTMLElement>('.tv')!;
+  const q = <E extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as E;
+  const qi = (c: string) => q<HTMLInputElement>(c);
+  const fmt = (v: number, n = 5) => { if (!Number.isFinite(v)) return 'not defined'; const t = sig(v, n); return /e|×/i.test(t) ? t : t.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''); };
+  const cfmt = (z: T.C) => `${fmt(z[0], 4)}${z[1] < 0 ? ' − ' : ' + '}${fmt(Math.abs(z[1]), 4)}i`;
+  const showErr = (m: string) => { const e = q('.tv-err'); e.textContent = m; e.hidden = !m; };
+  const nums = (s: string): number[] => { const a = s.replace(/[−–]/g, '-').split(/[,;\s]+/).filter(Boolean).map(Number); if (!a.length || a.some((v) => !Number.isFinite(v))) throw new Error('Type numbers separated by commas, for example 1, 2, 5.'); return a; };
+  const polyText = (co: number[], v = 's') => {
+    const n = co.length - 1, out: string[] = [];
+    co.forEach((c, i) => { if (c === 0) return; const p = n - i, a = Math.abs(c), body = (a === 1 && p > 0 ? '' : fmt(a, 4)) + (p > 0 ? v + (p > 1 ? '^' + p : '') : ''); out.push((c < 0 ? '−' : out.length ? '+' : '') + (out.length && c >= 0 ? ' + ' : c < 0 && out.length ? ' ' : '') + body); });
+    return out.length ? out.join('').replace(/−/g, (m, i) => (i === 0 ? '−' : '− ')).replace(/\+ \+/g, '+').replace(/ {2,}/g, ' ') : '0';
+  };
+
+  type Pre = { id: string; label: string; group: string; params?: Par[]; note: string; why?: string };
+  type Mode = 'laplace' | 'z' | 'hilbert' | 'mellin' | 'radon';
+  let mode: Mode = 'laplace';
+  const P: Record<string, number> = {};
+  const cv = [1, 2, 3, 4].map((i) => q<HTMLCanvasElement>(`.tv-c${i}`));
+  const cap = [1, 2, 3, 4].map((i) => q(`.tv-cap${i}`));
+  let csvRows: (string | number)[][] = [];
+  let copyText = '';
+  let redraw: () => void = () => {};
+
+  // ---------------- Laplace ----------------
+  const LAPLACE: (Pre & { make: (p: Record<string, number>) => { num: number[]; den: number[] } })[] = [
+    { id: 'exp', group: 'Everyday pairs', label: '1/(s + a): a decaying exponential', params: [A('a', 'a', -1, 4, 0.1, 1)], make: (p) => ({ num: [1], den: [1, p.a] }), note: 'One pole at s = −a. The further left it sits, the faster e^(−at) dies away. Slide a below 0 and the pole crosses to the right half and the signal grows.' },
+    { id: 'step', group: 'Everyday pairs', label: '1/s: the unit step', make: () => ({ num: [1], den: [1, 0] }), note: 'A pole at the origin means the signal never decays and never grows: it stays at 1.' },
+    { id: 'ramp', group: 'Everyday pairs', label: '1/s²: the ramp t', make: () => ({ num: [1], den: [1, 0, 0] }), note: 'A double pole at the origin gives f(t) = t, a signal that grows steadily.' },
+    { id: 'sine', group: 'Everyday pairs', label: 'ω/(s² + ω²): a pure sine', params: [A('w', 'ω', 0.5, 8, 0.1, 3)], make: (p) => ({ num: [p.w], den: [1, 0, p.w * p.w] }), note: 'Two poles on the imaginary axis at ±iω. They give an oscillation that goes on for ever at frequency ω.' },
+    { id: 'cos', group: 'Everyday pairs', label: 's/(s² + ω²): a pure cosine', params: [A('w', 'ω', 0.5, 8, 0.1, 3)], make: (p) => ({ num: [1, 0], den: [1, 0, p.w * p.w] }), note: 'The same two poles as the sine, but a zero at the origin shifts the phase by a quarter turn.' },
+    { id: 'damped', group: 'Everyday pairs', label: 'ω/((s+a)² + ω²): a damped sine', params: [A('a', 'a', 0, 3, 0.05, 0.5), A('w', 'ω', 0.5, 8, 0.1, 3)], make: (p) => ({ num: [p.w], den: [1, 2 * p.a, p.a * p.a + p.w * p.w] }), note: 'A pair of poles at −a ± iω. The real part sets how fast it fades, the imaginary part how fast it rings.' },
+    { id: 'spring', group: 'Everyday pairs', label: '1/(s² + 2ζω s + ω²): mass on a spring', params: [A('z', 'ζ (damping)', 0, 2, 0.05, 0.3), A('w', 'ω', 0.5, 6, 0.1, 2)], make: (p) => ({ num: [1], den: [1, 2 * p.z * p.w, p.w * p.w] }), note: 'Under 1 the poles are a complex pair (it rings), at 1 they merge into a double pole (critical damping), above 1 they split along the real axis (sluggish).' },
+    { id: 'twostep', group: 'Everyday pairs', label: '1/(s(s+a)): a step response that levels off', params: [A('a', 'a', 0.2, 4, 0.1, 1)], make: (p) => ({ num: [1], den: [1, p.a, 0] }), note: 'The pole at 0 gives the final level 1/a; the pole at −a gives the approach to it.' },
+    { id: 'zero', group: 'Everyday pairs', label: '(s + z)/((s+1)(s+2)): what a zero does', params: [A('z', 'zero z', -1, 4, 0.1, 3)], make: (p) => ({ num: [1, p.z], den: [1, 3, 2] }), note: 'Zeros shape how much of each pole\'s signal you get. Set z = 1 and the zero sits on the pole at −1 and cancels it exactly.' },
+    { id: 'rhp', group: 'Broken or strange', label: '1/(s − a): a pole in the right half-plane', params: [A('a', 'a', 0.1, 2, 0.05, 0.7)], make: (p) => ({ num: [1], den: [1, -p.a] }), note: 'The signal e^(at) grows without limit.', why: 'A pole on the right means the system is unstable: any push makes it run away. The transform exists only for Re s > a, so the left half-plane is outside the region of convergence.' },
+    { id: 'resonance', group: 'Broken or strange', label: '1/(s² + 1)²: a repeated pole on the imaginary axis', make: () => ({ num: [1], den: [1, 0, 2, 0, 1] }), note: 'The signal is (sin t − t cos t)/2 and its swing grows like t.', why: 'One pair of poles on the imaginary axis is a steady oscillation, but a repeated pair is resonance: the wiggle keeps growing. Poles sitting exactly on the boundary are not safe when repeated.' },
+    { id: 'improper', group: 'Broken or strange', label: 's²/(s + 1): more s on top than bottom', make: () => ({ num: [1, 0, 0], den: [1, 1] }), note: 'F(s) grows with s, so f(t) contains impulses.', why: 'When the top has a higher power than the bottom, partial fractions leave a polynomial in s. Each power of s stands for a derivative of the impulse δ(t), which is not an ordinary function. The plot shows only the ordinary part.' },
+    { id: 'hidden', group: 'Broken or strange', label: '(s − 1)/((s − 1 − ε)(s + 2)): a nearly cancelled unstable pole', params: [A('e', 'ε', 0, 0.3, 0.005, 0.02)], make: (p) => ({ num: [1, -1], den: polyMul([1, -1 - p.e], [1, 2]) }), note: 'At ε = 0 the zero cancels the pole and f(t) = e^(−2t). With ε even tiny, a growing e^((1+ε)t) appears with a tiny weight.', why: 'On paper a pole and zero at the same spot cancel. In a real system they never sit exactly together, so the hidden unstable mode is still there, small at first, then it takes over.' },
+  ];
+  function polyMul(a: number[], b: number[]) { const o = new Array(a.length + b.length - 1).fill(0); a.forEach((x, i) => b.forEach((y, j) => (o[i + j] += x * y))); return o; }
+
+  let lpNum = [1], lpDen = [1, 1], lpProbe: T.C | null = null, lpInv: T.Inverse | null = null, lpT = { n: 0 } as { n: number }, lpTs: number[] = [], lpYs: number[] = [];
+  let lpAx: ReturnType<typeof axes> | null = null;
+  function laplaceRead(): boolean {
+    try { lpNum = nums(qi('.tv-num').value); lpDen = nums(qi('.tv-den').value); } catch (e) { showErr((e as Error).message); return false; }
+    lpDen = T.trimPoly(lpDen); lpNum = T.trimPoly(lpNum);
+    if (lpDen.length < 2 && lpDen[0] === 0) { showErr('The bottom cannot be zero.'); return false; }
+    if (lpDen.length > 9 || lpNum.length > 9) { showErr('Keep the degree at 8 or below.'); return false; }
+    if (lpNum.length === 1 && lpNum[0] === 0) { showErr('The top is zero, so f(t) = 0 everywhere.'); return false; }
+    if (lpDen.length === 1) { showErr('The bottom needs at least one power of s (a constant gives just an impulse).'); return false; }
+    showErr(''); return true;
+  }
+  function laplaceDraw() {
+    if (!laplaceRead()) return;
+    const pal = pagePalette(), col = COLS(pal);
+    const inv = (lpInv = T.laplaceInverse(lpNum, lpDen));
+    const poles = inv.poles, zeros = inv.zeros;
+    // s-plane
+    let R = 2; for (const p of poles) R = Math.max(R, Math.abs(p.z[0]), Math.abs(p.z[1])); for (const z of zeros) R = Math.max(R, Math.abs(z[0]), Math.abs(z[1]));
+    R = R * 1.3;
+    { const { ctx, W, H } = sizeCanvas(cv[0], 1); const ax = (lpAx = axes(ctx, W, H, pal, [-R, R], [-R, R], { xlabel: 'real part (decay or growth)', ylabel: 'imaginary part (ringing)' }));
+      ctx.fillStyle = pal.red ? 'rgba(163,0,0,.12)' : pal.bg === '#ffffff' ? 'rgba(20,108,52,.09)' : 'rgba(116,211,145,.1)'; ctx.fillRect(ax.l, ax.t, ax.X(0) - ax.l, ax.b - ax.t);
+      ctx.fillStyle = pal.muted; ctx.font = '11.5px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('stable side', ax.l + 6, ax.t + 4); ctx.textAlign = 'right'; ctx.fillText('unstable side', ax.r - 6, ax.t + 4);
+      for (const z of zeros) dot(ctx, ax.X(z[0]), ax.Y(z[1]), 6, pal.bg, col[2], 2.2);
+      for (const p of poles) { cross(ctx, ax.X(p.z[0]), ax.Y(p.z[1]), 6.5, col[1]); if (p.m > 1) { ctx.fillStyle = col[1]; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText('×' + p.m, ax.X(p.z[0]) + 8, ax.Y(p.z[1]) - 4); } }
+      if (lpProbe) { dot(ctx, ax.X(lpProbe[0]), ax.Y(lpProbe[1]), 4.5, col[0], pal.bg, 1.5); }
+      cv[0].setAttribute('aria-label', `s-plane with ${poles.length} pole groups and ${zeros.length} zeros`);
+    }
+    cap[0].textContent = 'The s-plane. Crosses are poles (where F blows up), circles are zeros. Left of the vertical axis the signal fades; right of it, it grows. Tap to read F(s).';
+    // time signal
+    const minDecay = Math.min(...poles.map((p) => Math.abs(p.z[0])).filter((v) => v > 1e-6), Infinity), maxGrow = Math.max(0, ...poles.map((p) => p.z[0]));
+    const maxW = Math.max(0.5, ...poles.map((p) => Math.abs(p.z[1])));
+    let Tm = Number.isFinite(minDecay) ? 5 / minDecay : 20; if (maxGrow > 1e-6) Tm = Math.min(Tm, 7 / maxGrow); if (maxW > 0.5) Tm = Math.max(Tm, 8 * Math.PI / maxW); if (maxW > 0.5 && Tm > 60 * Math.PI / maxW) Tm = 60 * Math.PI / maxW; Tm = Math.min(Math.max(Tm, 3), 200);
+    const n = 700; lpTs = []; lpYs = [];
+    for (let i = 0; i <= n; i++) { const t = (Tm * i) / n; lpTs.push(t); lpYs.push(inv.at(t)); }
+    { const { ctx, W, H } = sizeCanvas(cv[1], 0.62);
+      let lo = Math.min(0, ...lpYs), hi = Math.max(0, ...lpYs); if (!(hi > lo)) { lo = -1; hi = 1; } const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+      const ax = axes(ctx, W, H, pal, [0, Tm], [lo, hi], { xlabel: 'time t', ylabel: 'f(t)' });
+      polyline(ctx, ax, lpTs, lpYs, col[0], 2.4);
+      cv[1].setAttribute('aria-label', 'The time signal f(t)');
+    }
+    cap[1].textContent = 'The signal f(t) that has this transform, found by partial fractions (one exponential per pole).';
+    // frequency response
+    { const mags = [...poles.map((p) => T.cabs(p.z)), ...zeros.map(T.cabs)].filter((v) => v > 1e-9);
+      const lo10 = Math.floor(Math.log10(Math.min(...mags, 1)) - 0.7), hi10 = Math.ceil(Math.log10(Math.max(...mags, 1)) + 0.7);
+      const ws: number[] = [], db: number[] = [];
+      for (let i = 0; i <= 400; i++) { const w = 10 ** (lo10 + ((hi10 - lo10) * i) / 400), z = T.rationalAt(lpNum, lpDen, [0, w]), m = T.cabs(z); ws.push(w); db.push(m > 0 && Number.isFinite(m) ? Math.max(-120, 20 * Math.log10(m)) : NaN); }
+      const fin = db.filter(Number.isFinite); let lo = Math.min(...fin), hi = Math.max(...fin); if (!(hi > lo + 1)) { lo -= 5; hi += 5; } const pad = (hi - lo) * 0.1;
+      const { ctx, W, H } = sizeCanvas(cv[2], 0.55); const ax = axes(ctx, W, H, pal, [10 ** lo10, 10 ** hi10], [lo - pad, hi + pad], { xlabel: 'frequency ω (log scale)', ylabel: '|F(iω)| in dB', logx: true });
+      polyline(ctx, ax, ws, db, col[0], 2.2);
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = pal.muted; ctx.lineWidth = 1;
+      for (const p of poles) if (Math.abs(p.z[1]) > 1e-6) { const x = ax.X(Math.abs(p.z[1])); ctx.beginPath(); ctx.moveTo(x, ax.t); ctx.lineTo(x, ax.b); ctx.stroke(); }
+      ctx.setLineDash([]);
+      cv[2].setAttribute('aria-label', 'Size of F along the imaginary axis');
+    }
+    cap[2].textContent = 'How strongly the system answers each frequency (F along the imaginary axis, in decibels). Peaks sit above poles that are close to the axis; dashed lines mark pole frequencies.';
+    cv[3].parentElement!.hidden = true;
+    // facts
+    const stableAll = poles.every((p) => p.z[0] < -1e-7), onAxis = poles.filter((p) => Math.abs(p.z[0]) <= 1e-7), anyRight = poles.some((p) => p.z[0] > 1e-7);
+    const marginal = !anyRight && onAxis.length > 0 && onAxis.every((p) => p.m === 1);
+    const verdict = stableAll ? 'Stable: f(t) dies away' : anyRight ? 'Unstable: f(t) grows without limit' : marginal ? 'Marginal: f(t) neither fades nor grows' : 'Unstable: a repeated pole on the axis makes f(t) grow';
+    const cls = stableAll ? 'good' : marginal ? 'warn' : 'bad';
+    let fin = 'f(t) does not settle to one value';
+    const sFs = (s: number) => { const z = T.rationalAt(lpNum, lpDen, [s, 0]); return s * z[0]; };
+    if (stableAll || (!anyRight && onAxis.length === 1 && onAxis[0].z[1] === 0 && onAxis[0].m === 1)) { const v = sFs(1e-9); fin = Math.abs(v) < 1e-7 ? '0' : fmt(v, 6); }
+    const dom = poles.slice().filter((p) => p.z[0] < -1e-9).sort((a, b) => b.z[0] - a.z[0])[0];
+    const f0 = inv.strictlyProper ? fmt(inv.at(0), 5) : 'not an ordinary function';
+    const facts: [string, string, string?][] = [
+      ['Verdict', verdict, cls],
+      ['Poles', poles.map((p) => (p.m > 1 ? `${cfmt(p.z).replace(/ \+ 0i$/, '')} (×${p.m})` : cfmt(p.z).replace(/ [+−] 0i$/, ''))).join(',  ')],
+      ['Zeros', zeros.length ? zeros.map((z) => cfmt(z).replace(/ [+−] 0i$/, '')).join(',  ') : 'none'],
+      ['f(0+)', f0], ['Final value f(∞)', fin],
+    ];
+    if (dom) { facts.push(['Slowest decay', `time constant ${fmt(1 / Math.abs(dom.z[0]), 4)}, settles in about ${fmt(4 / Math.abs(dom.z[0]), 3)}`]); if (Math.abs(dom.z[1]) > 1e-9) facts.push(['Dominant ring', `ω = ${fmt(Math.abs(dom.z[1]), 4)} rad/s, damping ratio ζ = ${fmt(-dom.z[0] / T.cabs(dom.z), 3)}`]); }
+    q('.tv-facts').innerHTML = facts.map(([k, v, c]) => `<div><dt>${k}</dt><dd${c ? ` class="tv-${c}"` : ''}></dd></div>`).join('');
+    q('.tv-facts').querySelectorAll('dd').forEach((d, i) => (d.textContent = facts[i][1]));
+    const fText = `F(s) = (${polyText(lpNum)}) / (${polyText(lpDen)})`, tText = 'f(t) = ' + T.laplaceFormula(inv) + '   (t ≥ 0)';
+    q('.tv-formula').textContent = fText + '\n' + tText; (q('.tv-formula') as HTMLElement).style.whiteSpace = 'pre-wrap';
+    copyText = fText + '\n' + tText + '\nPoles: ' + facts[1][1];
+    csvRows = [['t', 'f(t)'], ...lpTs.map((t, i) => [+t.toPrecision(10), +lpYs[i].toPrecision(10)])];
+    if (!lpProbe) q('.tv-probe').textContent = 'Tap the s-plane to read F(s) at that point.';
+  }
+  cv[0].addEventListener('pointerdown', (e) => {
+    const r = cv[0].getBoundingClientRect();
+    if (mode === 'laplace' && lpAx) {
+      const x = lpAx.ix(e.clientX - r.left), y = lpAx.iy(e.clientY - r.top); lpProbe = [x, y];
+      const F = T.rationalAt(lpNum, lpDen, [x, y]), m = T.cabs(F);
+      q('.tv-probe').textContent = `At s = ${cfmt([x, y])}:  |F| = ${Number.isFinite(m) ? fmt(m, 5) : 'infinite'}${Number.isFinite(m) ? `, phase = ${fmt((Math.atan2(F[1], F[0]) * 180) / Math.PI, 4)}°` : ' (that is a pole)'}.  The nearer you are to a pole, the bigger |F| gets.`;
+      redraw();
+    } else if (mode === 'z' && zAx) { const x = zAx.ix(e.clientX - r.left), y = zAx.iy(e.clientY - r.top); let w = Math.atan2(Math.abs(y), x); w = Math.max(0, Math.min(Math.PI, w)); qi('.tv-w').value = String(w); redraw(); }
+  });
+
+  // ---------------- z-transform ----------------
+  const ZP: (Pre & { make: (p: Record<string, number>) => { b: number[]; a: number[] } })[] = [
+    { id: 'lp', group: 'Everyday filters', label: 'One-pole low-pass: y[n] = (1−a)x[n] + a·y[n−1]', params: [A('a', 'a', -1.2, 1.2, 0.01, 0.8)], make: (p) => ({ b: [1 - p.a], a: [1, -p.a] }), note: 'One pole at z = a. Close to 1 it smooths strongly; at a = 0 it does nothing. Push a beyond 1 and the pole leaves the unit circle: the output explodes.' },
+    { id: 'ma', group: 'Everyday filters', label: 'Moving average of N samples', params: [A('n', 'N', 1, 16, 1, 4)], make: (p) => ({ b: new Array(Math.round(p.n)).fill(1 / Math.round(p.n)), a: [1] }), note: 'No poles except at the origin, so it can never be unstable. Its zeros sit on the unit circle and wipe out the frequencies 2πk/N exactly.' },
+    { id: 'res', group: 'Everyday filters', label: 'Resonator: poles at r·e^(±iθ)', params: [A('r', 'radius r', 0, 1.15, 0.01, 0.9), A('th', 'angle θ (°)', 0, 180, 1, 60)], make: (p) => ({ b: [1], a: [1, -2 * p.r * Math.cos((p.th * Math.PI) / 180), p.r * p.r] }), note: 'The angle sets the pitch it rings at, the radius how long it rings. Move the frequency marker ω over the pole angle and the gain peaks.' },
+    { id: 'notch', group: 'Everyday filters', label: 'Notch filter: zeros on the circle, poles just inside', params: [A('r', 'radius r', 0.5, 0.995, 0.005, 0.95), A('th', 'angle θ (°)', 5, 175, 1, 50)], make: (p) => { const c = Math.cos((p.th * Math.PI) / 180); return { b: [1, -2 * c, 1], a: [1, -2 * p.r * c, p.r * p.r] }; }, note: 'The zeros on the circle remove one frequency completely (a hum, for example); the poles close by keep everything else almost untouched.' },
+    { id: 'echo', group: 'Everyday filters', label: 'Echo: y[n] = x[n] + g·x[n−D]', params: [A('g', 'g', -1, 1, 0.05, 0.6), A('d', 'delay D', 1, 12, 1, 5)], make: (p) => { const d = Math.round(p.d), b = new Array(d + 1).fill(0); b[0] = 1; b[d] = p.g; return { b, a: [1] }; }, note: 'An echo has D zeros spread round a circle of radius |g|^(1/D), which makes a comb of dips in the frequency response.' },
+    { id: 'fib', group: 'Everyday filters', label: 'Fibonacci: y[n] = x[n] + y[n−1] + y[n−2]', make: () => ({ b: [1], a: [1, -1, -1] }), note: 'The impulse response is 1, 1, 2, 3, 5, 8, … The poles are the golden ratio 1.618 and −0.618; the larger one is outside the circle, so the numbers grow by 1.618 each step.' },
+    { id: 'osc', group: 'Broken or strange', label: 'Poles exactly on the circle: a never-ending oscillator', params: [A('th', 'angle θ (°)', 10, 170, 1, 45)], make: (p) => ({ b: [1], a: [1, -2 * Math.cos((p.th * Math.PI) / 180), 1] }), note: 'The impulse response is a sine wave that never fades.', why: 'A pole on the unit circle sits exactly at the edge of stability. A single push gives an endless ring, and pushing at that very frequency makes the output grow without limit.' },
+    { id: 'acc', group: 'Broken or strange', label: 'Accumulator: y[n] = y[n−1] + x[n]', make: () => ({ b: [1], a: [1, -1] }), note: 'The pole at z = 1 turns every input into a running total.', why: 'A bounded input (a constant 1) gives an output 1, 2, 3, … that grows for ever. One pole on the circle at z = 1 is enough to make the system unbounded for some inputs.' },
+    { id: 'blow', group: 'Broken or strange', label: 'Pole outside the circle: a = 1.1', make: () => ({ b: [1], a: [1, -1.1] }), note: 'The response is 1.1^n, a runaway.', why: 'Poles outside the unit circle give responses that grow every step. In a real filter, rounding errors alone would set this off.' },
+  ];
+  let zAx: ReturnType<typeof axes> | null = null, zSys: T.ZSys | null = null, zH: number[] = [];
+  function zDraw() {
+    let b: number[], a: number[];
+    try { b = nums(qi('.tv-b').value); a = nums(qi('.tv-a').value); } catch (e) { showErr((e as Error).message); return; }
+    if (a[0] === 0) { showErr('a0 cannot be zero: it is the coefficient of y[n].'); return; }
+    if (a.length > 10 || b.length > 24) { showErr('Keep a to 10 numbers and b to 24.'); return; }
+    showErr('');
+    const pal = pagePalette(), col = COLS(pal), sys = (zSys = T.zSystem(b, a));
+    const w = Number(qi('.tv-w').value), ev = T.zFreq(b, a, w), mag = T.cabs(ev);
+    q('.tv-wv').textContent = fmt(w, 3);
+    let R = 1.6; for (const p of [...sys.poles, ...sys.zeros]) R = Math.max(R, T.cabs(p) * 1.15); R = Math.min(R, 6);
+    { const { ctx, W, H } = sizeCanvas(cv[0], 1); const ax = (zAx = axes(ctx, W, H, pal, [-R, R], [-R, R], { xlabel: 'real part', ylabel: 'imaginary part' }));
+      ctx.beginPath(); ctx.arc(ax.X(0), ax.Y(0), ax.X(1) - ax.X(0), 0, 7); ctx.fillStyle = pal.red ? 'rgba(163,0,0,.12)' : pal.bg === '#ffffff' ? 'rgba(20,108,52,.09)' : 'rgba(116,211,145,.1)'; ctx.fill(); ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.5; ctx.stroke();
+      const px = ax.X(Math.cos(w)), py = ax.Y(Math.sin(w));
+      ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]); ctx.strokeStyle = col[1]; for (const p of sys.poles) { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(ax.X(p[0]), ax.Y(p[1])); ctx.stroke(); }
+      ctx.strokeStyle = col[2]; for (const z of sys.zeros) { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(ax.X(z[0]), ax.Y(z[1])); ctx.stroke(); } ctx.setLineDash([]);
+      for (const z of sys.zeros) dot(ctx, ax.X(z[0]), ax.Y(z[1]), 6, pal.bg, col[2], 2.2);
+      for (const p of sys.poles) cross(ctx, ax.X(p[0]), ax.Y(p[1]), 6.5, col[1]);
+      dot(ctx, px, py, 5.5, col[0], pal.bg, 1.5);
+      cv[0].setAttribute('aria-label', 'z-plane with unit circle, poles and zeros');
+    }
+    cap[0].textContent = 'The z-plane. The shaded disc is the unit circle: poles (crosses) inside it mean stable. The blue dot is the frequency ω; dashed lines are its distances to poles and zeros. Tap to move it.';
+    const N = 48; zH = T.zImpulse(b, a, N + 1);
+    { const { ctx, W, H } = sizeCanvas(cv[1], 0.62); let lo = Math.min(0, ...zH), hi = Math.max(0, ...zH); if (!(hi > lo)) { lo = -1; hi = 1; } const pad = (hi - lo) * 0.1; const ax = axes(ctx, W, H, pal, [-0.5, N + 0.5], [lo - pad, hi + pad], { xlabel: 'sample n', ylabel: 'h[n]' });
+      ctx.strokeStyle = col[0]; ctx.lineWidth = 1.6; ctx.beginPath(); zH.forEach((v, i) => { ctx.moveTo(ax.X(i), ax.Y(0)); ctx.lineTo(ax.X(i), ax.Y(v)); }); ctx.stroke(); zH.forEach((v, i) => dot(ctx, ax.X(i), ax.Y(v), 3, col[0], null));
+      cv[1].setAttribute('aria-label', 'Impulse response h[n]'); }
+    cap[1].textContent = 'The impulse response h[n]: what comes out when you put in a single 1 and then zeros.';
+    const ws: number[] = [], ms: number[] = [];
+    for (let i = 0; i <= 300; i++) { const ww = (Math.PI * i) / 300; ws.push(ww); ms.push(T.cabs(T.zFreq(b, a, ww))); }
+    { const fin = ms.filter((v) => Number.isFinite(v)); let hi = Math.max(...fin, 1e-9); if (hi > 1e6) hi = 1e6; const { ctx, W, H } = sizeCanvas(cv[2], 0.55); const ax = axes(ctx, W, H, pal, [0, Math.PI], [0, hi * 1.08], { xlabel: 'frequency ω (radians per sample, 0 to π)', ylabel: '|H(e^iω)|' });
+      polyline(ctx, ax, ws, ms.map((v) => Math.min(v, hi * 2)), col[0], 2.4); dot(ctx, ax.X(w), ax.Y(Math.min(mag, hi * 1.05)), 5, col[0], pal.bg, 1.5);
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = pal.muted; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(ax.X(w), ax.t); ctx.lineTo(ax.X(w), ax.b); ctx.stroke(); ctx.setLineDash([]);
+      cv[2].setAttribute('aria-label', 'Frequency response'); }
+    cap[2].textContent = 'The frequency response: how much of each frequency passes. It is the z-plane evaluated round the top half of the unit circle.';
+    cv[3].parentElement!.hidden = true;
+    // facts
+    const kz = (() => { const mk = (c: number[]) => { const M = Math.max(a.length, b.length), o = new Array(M).fill(0); c.forEach((v, k) => (o[k] = v)); return T.trimPoly(o)[0]; }; return mk(b) / mk(a); })();
+    let prodZ = Math.abs(kz), prodP = 1; for (const z of sys.zeros) prodZ *= T.cabs(T.csub([Math.cos(w), Math.sin(w)], z)); for (const p of sys.poles) prodP *= T.cabs(T.csub([Math.cos(w), Math.sin(w)], p));
+    const marginal = !sys.stable && sys.maxPole < 1 + 1e-7;
+    const facts: [string, string, string?][] = [
+      ['Verdict', sys.stable ? 'Stable: h[n] fades' : marginal ? 'Marginal: a pole sits on the unit circle' : 'Unstable: h[n] grows', sys.stable ? 'good' : marginal ? 'warn' : 'bad'],
+      ['Poles', sys.poles.length ? sys.poles.map((p) => cfmt(p).replace(/ [+−] 0i$/, '') + ` (|z| = ${fmt(T.cabs(p), 3)})`).join(',  ') : 'none'],
+      ['Zeros', sys.zeros.length ? sys.zeros.map((z) => cfmt(z).replace(/ [+−] 0i$/, '')).join(',  ') : 'none'],
+      [`At ω = ${fmt(w, 3)}`, `|H| = ${fmt(mag, 5)}, phase ${fmt((Math.atan2(ev[1], ev[0]) * 180) / Math.PI, 4)}°`],
+      ['From the picture', `|gain| × (distances to zeros) ÷ (distances to poles) = ${fmt(prodP > 0 ? prodZ / prodP : Infinity, 5)}`],
+    ];
+    q('.tv-facts').innerHTML = facts.map(([k, , c]) => `<div><dt>${k}</dt><dd${c ? ` class="tv-${c}"` : ''}></dd></div>`).join('');
+    q('.tv-facts').querySelectorAll('dd').forEach((d, i) => (d.textContent = facts[i][1]));
+    const hz = `H(z) = (${polyText(b, 'z⁻¹').replace(/\^(\d+)/g, '^$1')}) / (${polyText(a, 'z⁻¹')})`;
+    // coefficients are in increasing powers of z^-1 here, so write them that way
+    const incr = (c: number[]) => c.map((v, k) => (v === 0 ? '' : `${v < 0 ? '−' : '+'} ${fmt(Math.abs(v), 4)}${k ? 'z^(−' + k + ')' : ''}`)).filter(Boolean).join(' ').replace(/^\+ /, '');
+    const ftext = `H(z) = (${incr(b) || '0'}) / (${incr(a)})`; void hz;
+    q('.tv-formula').textContent = ftext + '\nh[n] = ' + zH.slice(0, 8).map((v) => fmt(v, 4)).join(', ') + ', …'; (q('.tv-formula') as HTMLElement).style.whiteSpace = 'pre-wrap';
+    copyText = ftext + '\nPoles: ' + facts[1][1] + '\nZeros: ' + facts[2][1];
+    csvRows = [['n', 'h[n]'], ...zH.map((v, i) => [i, +v.toPrecision(10)])];
+    q('.tv-probe').textContent = `At ω = ${fmt(w, 3)} the gain is ${fmt(mag, 4)}. Move the slider (or tap the z-plane) to sweep round the circle.`;
+  }
+
+  // ---------------- Hilbert ----------------
+  type Hx = { id: string; label: string; group: string; f: string; T: number; exact?: (t: number) => number; note: string; why?: string };
+  const HIL: Hx[] = [
+    { id: 'cos', group: 'Known pairs', label: 'cos(2t): its Hilbert transform is sin(2t)', f: 'cos(2*t)', T: 18.8495559215, exact: (t) => Math.sin(2 * t), note: 'The Hilbert transform turns every cosine into a sine of the same frequency: a quarter-turn phase shift. Together f + i·Hf is the "analytic signal".' },
+    { id: 'lor', group: 'Known pairs', label: '1/(1+t²): becomes t/(1+t²)', f: '1/(1+t^2)', T: 200, exact: (t) => t / (1 + t * t), note: 'An even bump becomes an odd S-shape. The tails fall only like 1/t, so a wide window is needed for the FFT method to be accurate.' },
+    { id: 'sinc', group: 'Known pairs', label: 'sin(t)/t: becomes (1−cos t)/t', f: 'sin(t)/t', T: 200, exact: (t) => (t === 0 ? 0 : (1 - Math.cos(t)) / t), note: 'A classic pair from tables. The result is smooth even though sin(t)/t has a removable gap at 0.' },
+    { id: 'am', group: 'Known pairs', label: 'AM radio signal: envelope and phase', f: '(1+0.5*cos(t))*cos(12*t)', T: 30, note: 'The Hilbert transform gives the envelope √(f² + Hf²) of a modulated signal: the slow (1 + 0.5 cos t) hidden in the fast wave. The dashed line is that envelope.' },
+    { id: 'chirp', group: 'Known pairs', label: 'A chirp whose pitch rises', f: 'exp(-t^2/60)*cos(t^2/2)', T: 20, note: 'The analytic signal also gives the instantaneous frequency, which here rises steadily.' },
+    { id: 'box', group: 'Broken or strange', label: 'Box pulse: logarithmic spikes at the edges', f: '0.5-0.5*tanh(2000*(abs(t)-3))', T: 20, exact: (t) => (Math.abs(t - 3) < 1e-9 || Math.abs(t + 3) < 1e-9 ? NaN : Math.log(Math.abs((t + 3) / (t - 3))) / Math.PI), note: 'The exact answer is (1/π)·ln|(t+3)/(t−3)|.', why: 'A jump is a place where f is not smooth. The Hilbert integral picks up the 1/(t−τ) from both sides of the jump and the answer goes to infinity (slowly, like a logarithm). The FFT version shows large spikes at ±3.' },
+    { id: 'one', group: 'Broken or strange', label: 'A constant: the Hilbert transform is 0', f: '1+0*t', T: 10, exact: () => 0, note: 'A constant has no oscillation to shift, so the answer is 0. In fact the transform ignores any constant (DC) part.' },
+    { id: 'ramp', group: 'Broken or strange', label: 't: the FFT treats it as a sawtooth', f: 't', T: 10, note: 'The true transform of t is not defined (the integral does not converge).', why: 'An FFT assumes the window repeats. The ramp t then becomes a sawtooth with a jump at the ends, so you see the box-pulse spikes at ±T. Always use signals that fade to 0 inside the window.' },
+  ];
+  let hSrc = '', hT = 20, hX: Float64Array | null = null, hF: Float64Array | null = null, hH: Float64Array | null = null, hAx: ReturnType<typeof axes> | null = null, hExact: ((t: number) => number) | undefined;
+  const NH = 1 << 13;
+  function compileExpr(src: string, name: string): ((v: number) => number) | null {
+    try {
+      const node = parse(src), vs = variables(node);
+      if (vs.some((v) => v !== name)) { showErr(`Only the letter ${name} can be used. "${vs.find((v) => v !== name)}" is not known.`); return null; }
+      const f = compile(node, [name]); return (v) => f([v]);
+    } catch (e) { showErr(((e as Error).message || 'That formula could not be read') + '.'); return null; }
+  }
+  function hilbertDraw() {
+    showErr('');
+    const Tw = Number(qi('.tv-T').value.replace(',', '.'));
+    if (!Number.isFinite(Tw) || Tw <= 0 || Tw > 1e4) { showErr('T must be a positive number, at most 10000.'); return; }
+    const f = compileExpr(qi('.tv-ft').value, 't'); if (!f) return;
+    const x = new Float64Array(NH), ts = new Float64Array(NH);
+    for (let i = 0; i < NH; i++) { ts[i] = -Tw + (2 * Tw * i) / NH; const v = f(ts[i]); x[i] = Number.isFinite(v) ? v : 0; if (!Number.isFinite(v)) { showErr('f(t) is not a number at some points (for example at t = 0); those points are set to 0.'); } }
+    const h = T.hilbert(x); hT = Tw; hF = x; hH = h; hX = ts;
+    const pal = pagePalette(), col = COLS(pal), env = new Float64Array(NH); for (let i = 0; i < NH; i++) env[i] = Math.hypot(x[i], h[i]);
+    const step = Math.max(1, Math.floor(NH / 900)), sx: number[] = [], sf: number[] = [], sh: number[] = [], se: number[] = [];
+    for (let i = 0; i < NH; i += step) { sx.push(ts[i]); sf.push(x[i]); sh.push(h[i]); se.push(env[i]); }
+    let hi = Math.max(...sf, ...sh.map(Math.abs), 1e-9), lo = Math.min(...sf, ...sh, 0); if (hi > 6 * Math.max(...sf.map(Math.abs), 1e-9)) hi = 6 * Math.max(...sf.map(Math.abs)); lo = Math.max(lo, -hi);
+    { const { ctx, W, H } = sizeCanvas(cv[0], 0.6); const ax = (hAx = axes(ctx, W, H, pal, [-Tw, Tw], [lo * 1.1 - 0.02 * hi, hi * 1.1], { xlabel: 't', ylabel: 'value' }));
+      polyline(ctx, ax, sx, se, pal.muted, 1.4, [5, 4]); polyline(ctx, ax, sx, sf, col[0], 2.2); polyline(ctx, ax, sx, sh, col[1], 2.2);
+      if (hExact) { const ex = sx.map((t) => hExact!(t)); polyline(ctx, ax, sx, ex, pal.ink, 1, [2, 3]); }
+      cv[0].setAttribute('aria-label', 'f, its Hilbert transform and the envelope'); }
+    cap[0].innerHTML = '<span style="color:' + col[0] + '">■</span> f(t) &nbsp; <span style="color:' + col[1] + '">■</span> its Hilbert transform &nbsp; dashed grey: envelope √(f² + Hf²)' + (hExact ? ' &nbsp; dotted black: the exact answer from tables' : '') + '. Tap to read.';
+    cv[1].parentElement!.hidden = true; cv[2].parentElement!.hidden = true; cv[3].parentElement!.hidden = true;
+    // frequency of the analytic signal (phase derivative), for the second figure
+    let err = NaN;
+    if (hExact) { err = 0; let cnt = 0; for (let i = 0; i < NH; i++) { if (Math.abs(ts[i]) > Tw * 0.5) continue; const e = hExact(ts[i]); if (!Number.isFinite(e)) continue; err = Math.max(err, Math.abs(e - h[i])); cnt++; } if (!cnt) err = NaN; }
+    const facts: [string, string, string?][] = [
+      ['Samples', `${NH} points on [−${fmt(Tw)}, ${fmt(Tw)}]`],
+      ['Largest |Hf|', fmt(Math.max(...Array.from(h).map(Math.abs)), 5)],
+      ['Largest envelope', fmt(Math.max(...Array.from(env)), 5)],
+    ];
+    if (Number.isFinite(err)) facts.push(['Compared with the exact answer', `largest difference ${fmt(err, 3)} over the middle half of the window`, err < 0.02 ? 'good' : 'warn']);
+    q('.tv-facts').innerHTML = facts.map(([k, , c]) => `<div><dt>${k}</dt><dd${c ? ` class="tv-${c}"` : ''}></dd></div>`).join('');
+    q('.tv-facts').querySelectorAll('dd').forEach((d, i) => (d.textContent = facts[i][1]));
+    q('.tv-formula').textContent = 'H[f](t) = (1/π) · PV ∫ f(τ)/(t − τ) dτ   =   multiply the spectrum by −i·sign(ω)'; (q('.tv-formula') as HTMLElement).style.whiteSpace = 'normal';
+    copyText = `f(t) = ${qi('.tv-ft').value}, window ±${Tw}, ${facts.map((f) => f[0] + ': ' + f[1]).join('; ')}`;
+    csvRows = [['t', 'f', 'Hf', 'envelope'], ...Array.from({ length: Math.floor(NH / step) }, (_, k) => [+ts[k * step].toPrecision(8), +x[k * step].toPrecision(8), +h[k * step].toPrecision(8), +env[k * step].toPrecision(8)])];
+    if (!q('.tv-probe').textContent) q('.tv-probe').textContent = 'Tap the graph to read values.';
+    void hSrc;
+  }
+  cv[0].addEventListener('pointermove', hover); cv[0].addEventListener('pointerdown', hover);
+  function hover(e: PointerEvent) {
+    const r = cv[0].getBoundingClientRect(), px = e.clientX - r.left;
+    if (mode === 'hilbert' && hAx && hX && hF && hH) { const t = hAx.ix(px), i = Math.max(0, Math.min(NH - 1, Math.round(((t + hT) / (2 * hT)) * NH))); q('.tv-probe').textContent = `t = ${fmt(hX[i], 5)}:  f = ${fmt(hF[i], 5)},  Hf = ${fmt(hH[i], 5)},  envelope = ${fmt(Math.hypot(hF[i], hH[i]), 5)}`; }
+    if (mode === 'mellin' && mAx) { const s = mAx.ix(px), v = mNum(s); q('.tv-probe').textContent = `s = ${fmt(s, 4)}:  integral = ${v.converges ? fmt(v.value, 8) : 'diverges (the integral does not exist here)'}${mClosed ? `,  formula = ${fmt(mClosed(s), 8)}` : ''}`; }
+  }
+
+  // ---------------- Mellin ----------------
+  type Mx = { id: string; label: string; group: string; f: string; closed?: (s: number) => number; strip?: [number, number]; s: [number, number]; note: string; why?: string };
+  const MEL: Mx[] = [
+    { id: 'exp', group: 'Known pairs', label: 'e^(−x): the Gamma function', f: 'exp(-x)', closed: (s) => gamma(s), strip: [0, Infinity], s: [-1, 5], note: 'M[e^(−x)](s) = Γ(s). The Mellin transform is where the Gamma function comes from. The integral converges for s > 0; the Gamma function continues the curve to the left, with poles at 0, −1, −2, …' },
+    { id: 'geo', group: 'Known pairs', label: '1/(1+x): π/sin(πs)', f: '1/(1+x)', closed: (s) => Math.PI / Math.sin(Math.PI * s), strip: [0, 1], s: [-1, 2], note: 'The integral converges only in the strip 0 < s < 1, where it equals π/sin(πs). Outside, the formula still makes sense (it is the analytic continuation) but the integral does not.' },
+    { id: 'gauss', group: 'Known pairs', label: 'e^(−x²): ½·Γ(s/2)', f: 'exp(-x^2)', closed: (s) => 0.5 * gamma(s / 2), strip: [0, Infinity], s: [-1, 6], note: 'Substitute u = x² in the Gamma integral to see this one by hand.' },
+    { id: 'sq', group: 'Known pairs', label: '1/(1+x)²: π(1−s)/sin(πs)', f: '1/(1+x)^2', closed: (s) => (Math.PI * (1 - s)) / Math.sin(Math.PI * s), strip: [0, 2], s: [-1, 3], note: 'Converges for 0 < s < 2. At s = 1 the formula looks like 0/0 but the limit is 1 (a removable gap).' },
+    { id: 'lor', group: 'Known pairs', label: '1/(1+x²): π/(2 sin(πs/2))', f: '1/(1+x^2)', closed: (s) => Math.PI / (2 * Math.sin((Math.PI * s) / 2)), strip: [0, 2], s: [-1, 3], note: 'Converges for 0 < s < 2.' },
+    { id: 'one', group: 'Broken or strange', label: 'The constant 1: no Mellin transform at all', f: '1+0*x', s: [-2, 3], note: 'There is no s for which the integral converges.', why: 'x^(s−1) blows up at one end or the other for every s: for s > 0 the integral to infinity diverges, for s ≤ 0 the integral near zero diverges. The two strips do not overlap, so the strip of convergence is empty.' },
+    { id: 'expp', group: 'Broken or strange', label: 'e^x: grows too fast', f: 'exp(x)', s: [-2, 3], note: 'Nothing converges.', why: 'e^x beats every power of x as x grows, so the integral to infinity diverges for every s.' },
+    { id: 'strip', group: 'Broken or strange', label: '1/(1+x) outside its strip: the formula is not the integral', f: '1/(1+x)', closed: (s) => Math.PI / Math.sin(Math.PI * s), strip: [0, 1], s: [-1, 3], note: 'Slide the cursor to s = 1.5: the integral diverges but π/sin(πs) happily gives a number.', why: 'The formula is the analytic continuation. It is a different object from the integral, which is only defined inside the strip.' },
+  ];
+  let mAx: ReturnType<typeof axes> | null = null, mClosed: ((s: number) => number) | undefined, mF: ((x: number) => number) | null = null, mStrip: [number, number] | undefined;
+  const mNum = (s: number) => mellinCalc(s);
+  function mellinCalc(s: number) { return T.mellinReal(mF!, s, 40, 0.02); }
+  function mellinDraw() {
+    showErr('');
+    const f = compileExpr(qi('.tv-fx').value, 'x'); if (!f) return; mF = f;
+    const s0 = Number(qi('.tv-s0').value.replace(',', '.')), s1 = Number(qi('.tv-s1').value.replace(',', '.')), sa = Number(qi('.tv-sat').value.replace(',', '.'));
+    if (!(s1 > s0) || !Number.isFinite(s0) || !Number.isFinite(s1) || s1 - s0 > 40) { showErr('Choose s from smaller than s to (a width of at most 40).'); return; }
+    const pal = pagePalette(), col = COLS(pal), n = 160, ss: number[] = [], conv: number[] = [], all: number[] = [], clo: number[] = [];
+    let first = NaN, last = NaN;
+    for (let i = 0; i <= n; i++) { const s = s0 + ((s1 - s0) * i) / n, r = mellinCalc(s); ss.push(s); if (r.converges && Number.isFinite(r.value)) { conv.push(r.value); if (Number.isNaN(first)) first = s; last = s; } else conv.push(NaN); all.push(r.value); clo.push(mClosed ? mClosed(s) : NaN); }
+    const vals = [...conv, ...clo].filter((v) => Number.isFinite(v)); let hi = 6, lo = -6;
+    if (vals.length) { const sorted = vals.slice().sort((a, b) => a - b); hi = Math.min(sorted[Math.floor(sorted.length * 0.95)] * 1.3 + 0.5, 50); lo = Math.max(sorted[Math.floor(sorted.length * 0.05)] * 1.3 - 0.5, -50); if (lo > 0) lo = -0.1 * hi; if (hi < 0) hi = 0.1; }
+    { const { ctx, W, H } = sizeCanvas(cv[0], 0.62); const ax = (mAx = axes(ctx, W, H, pal, [s0, s1], [lo, hi], { xlabel: 's', ylabel: 'M(s)' }));
+      if (Number.isFinite(first)) { ctx.fillStyle = pal.red ? 'rgba(163,0,0,.12)' : pal.bg === '#ffffff' ? 'rgba(20,108,52,.09)' : 'rgba(116,211,145,.1)'; ctx.fillRect(ax.X(first), ax.t, ax.X(last) - ax.X(first), ax.b - ax.t); }
+      if (mClosed) polyline(ctx, ax, ss, clo, col[1], 2, [6, 4]);
+      polyline(ctx, ax, ss, conv, col[0], 2.6);
+      if (Number.isFinite(sa) && sa >= s0 && sa <= s1) { ctx.setLineDash([4, 4]); ctx.strokeStyle = pal.muted; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(ax.X(sa), ax.t); ctx.lineTo(ax.X(sa), ax.b); ctx.stroke(); ctx.setLineDash([]); }
+      cv[0].setAttribute('aria-label', 'Mellin transform against s'); }
+    cap[0].innerHTML = '<span style="color:' + col[0] + '">■</span> the integral, where it converges (shaded strip)' + (mClosed ? ' &nbsp; <span style="color:' + col[1] + '">- -</span> the closed formula, continued beyond the strip' : '') + '. Tap to read.';
+    cv[1].parentElement!.hidden = true; cv[2].parentElement!.hidden = true; cv[3].parentElement!.hidden = true;
+    const r = Number.isFinite(sa) ? mellinCalc(sa) : { value: NaN, converges: false, edge: NaN };
+    const facts: [string, string, string?][] = [
+      ['Strip where the integral converges (found numerically)', Number.isFinite(first) ? `from about ${fmt(first, 3)} to ${fmt(last, 3)} (limited to the s range shown)` : 'nowhere in this range', Number.isFinite(first) ? 'good' : 'bad'],
+      [`The integral at s = ${fmt(sa, 4)}`, Number.isFinite(sa) ? (r.converges ? fmt(r.value, 10) : 'diverges here') : 'type a number', r.converges ? undefined : 'bad'],
+    ];
+    if (mClosed && Number.isFinite(sa)) facts.push([`The formula at s = ${fmt(sa, 4)}`, fmt(mClosed(sa), 10)]);
+    q('.tv-facts').innerHTML = facts.map(([k, , c]) => `<div><dt>${k}</dt><dd${c ? ` class="tv-${c}"` : ''}></dd></div>`).join('');
+    q('.tv-facts').querySelectorAll('dd').forEach((d, i) => (d.textContent = facts[i][1]));
+    q('.tv-formula').textContent = 'M[f](s) = ∫₀^∞ x^(s−1) f(x) dx     (computed with x = e^u and the trapezoid rule)'; (q('.tv-formula') as HTMLElement).style.whiteSpace = 'normal';
+    copyText = `Mellin transform of ${qi('.tv-fx').value} at s = ${fmt(sa)}: ${r.converges ? fmt(r.value, 10) : 'diverges'}`;
+    csvRows = [['s', 'integral', 'closed formula'], ...ss.map((s, i) => [+s.toPrecision(8), Number.isFinite(conv[i]) ? +conv[i].toPrecision(10) : '', Number.isFinite(clo[i]) ? +clo[i].toPrecision(10) : ''])];
+    void mStrip; void all;
+    if (!q('.tv-probe').textContent) q('.tv-probe').textContent = 'Tap the graph to read values.';
+  }
+
+  // ---------------- Radon / CT ----------------
+  const DISC: T.Ellipse[] = [{ rho: 1, a: 0.5, b: 0.5, x0: 0, y0: 0, phi: 0 }];
+  const PHANTOMS: Record<string, T.Ellipse[]> = {
+    disc: DISC,
+    two: [{ rho: 1, a: 0.35, b: 0.35, x0: -0.35, y0: 0.2, phi: 0 }, { rho: 0.6, a: 0.25, b: 0.25, x0: 0.4, y0: -0.3, phi: 0 }],
+    ell: [{ rho: 1, a: 0.7, b: 0.3, x0: 0, y0: 0, phi: 35 }],
+    sl: T.SHEPP_LOGAN,
+  };
+  type Rx = { id: string; label: string; group: string; ph: string; fil: string; span: number; nang: number; nz: number; note: string; why?: string };
+  const RAD: Rx[] = [
+    { id: 'good', group: 'Good scans', label: 'Shepp-Logan head: 180 angles, filtered', ph: 'sl', fil: 'ramlak', span: 180, nang: 180, nz: 0, note: 'The projections of each angle are filtered with a ramp, then smeared back across the image. The sum is a near-perfect copy.' },
+    { id: 'disc', group: 'Good scans', label: 'A disc: every projection is the same half-circle', ph: 'disc', fil: 'ramlak', span: 180, nang: 90, nz: 0, note: 'The Radon transform of a disc of radius R is 2√(R² − s²) at every angle, so the sinogram is a set of identical vertical bands.' },
+    { id: 'ell', group: 'Good scans', label: 'A tilted ellipse: a sine-shaped band', ph: 'ell', fil: 'ramlak', span: 180, nang: 120, nz: 0, note: 'A shape that is off-centre or elongated traces a wave in the sinogram. This is why it is called a sinogram.' },
+    { id: 'raw', group: 'Broken or strange', label: 'No filter: plain back-projection is blurry', ph: 'sl', fil: 'none', span: 180, nang: 180, nz: 0, note: 'Smearing the raw projections back gives a blurred copy.', why: 'Plain back-projection spreads every point over a star of lines, which adds a 1/r halo around everything. The ramp filter exists to cancel exactly that halo.' },
+    { id: 'few', group: 'Broken or strange', label: 'Only 12 angles: streaks', ph: 'sl', fil: 'ramlak', span: 180, nang: 12, nz: 0, note: 'The image is covered in straight streaks.', why: 'Each missing view leaves a gap in the data. Roughly as many angles as pixels across are needed; with far fewer, the reconstruction has streak artefacts.' },
+    { id: 'wedge', group: 'Broken or strange', label: 'Only 0 to 60 degrees: a missing wedge', ph: 'sl', fil: 'ramlak', span: 60, nang: 90, nz: 0, note: 'Edges that run along the unseen directions smear out.', why: 'With only part of the half-turn measured, the Fourier data has a missing wedge, and the Radon transform cannot be inverted uniquely. The image is stretched along the missing directions. This is what limits tomosynthesis and electron tomography.' },
+    { id: 'noise', group: 'Broken or strange', label: 'Noise: the ramp filter boosts it', ph: 'sl', fil: 'ramlak', span: 180, nang: 180, nz: 0.2, note: 'The reconstruction looks grainy.', why: 'Inverting the Radon transform is mildly ill-posed: the ramp filter multiplies high frequencies by their size, which is where noise lives. A smoother filter (Hann) trades sharpness for less noise.' },
+  ];
+  let rImg: Float64Array | null = null, rSino: Float64Array | null = null, rN = 129, rND = 129, rNA = 120, rSel: [number, number] = [0.4, 0.2];
+  let rSpan = Math.PI, rEl = PHANTOMS.sl, sinoAx: ReturnType<typeof axes> | null = null;
+  const NIMG = 129, NDET = 129;
+  function radonDraw() {
+    showErr('');
+    const pal = pagePalette(), col = COLS(pal);
+    const ph = (q<HTMLSelectElement>('.tv-ph')).value, fil = (q<HTMLSelectElement>('.tv-fil')).value as T.RampFilter;
+    const spanDeg = Number(q<HTMLSelectElement>('.tv-span').value), nang = Number(qi('.tv-nang').value), nz = Number(qi('.tv-nz').value);
+    q('.tv-nav').textContent = String(nang); q('.tv-nzv').textContent = nz.toFixed(2);
+    rEl = PHANTOMS[ph]; rSpan = (spanDeg * Math.PI) / 180; rNA = nang;
+    const sino = T.sinogram(rEl, nang, NDET, rSpan); rSino = sino.slice();
+    let mx = 0; for (const v of sino) mx = Math.max(mx, Math.abs(v));
+    if (nz > 0) T.addNoise(sino, nz * mx * 0.25, 11);
+    const rec = T.backproject(sino, nang, NDET, NIMG, fil, rSpan); rImg = rec;
+    const truth = new Float64Array(NIMG * NIMG);
+    for (let iy = 0; iy < NIMG; iy++) for (let ix = 0; ix < NIMG; ix++) truth[iy * NIMG + ix] = T.phantomAt(rEl, -1 + ((ix + 0.5) * 2) / NIMG, 1 - ((iy + 0.5) * 2) / NIMG);
+    let tmax = 0; for (const v of truth) tmax = Math.max(tmax, v);
+    const lo = ph === 'sl' ? -0.05 : -0.05 * tmax, hi = ph === 'sl' ? 1.05 : 1.05 * tmax;
+    const sinoMax = mx;
+    // 0: the object with the chosen line, 1: sinogram, 2: reconstruction, 3: a row profile
+    heat(cv[0], truth, NIMG, NIMG, lo, hi, grey);
+    cv[0].classList.add('tv-pix'); cv[2].classList.add('tv-pix');
+    { const ctx = cv[0].getContext('2d')!; const [th, s] = rSel; const cx = NIMG / 2, sc = NIMG / 2; ctx.strokeStyle = col[1]; ctx.lineWidth = 1.5; ctx.beginPath();
+      const px = (x: number, y: number) => [cx + x * sc, cx - y * sc]; const [x1, y1] = px(s * Math.cos(th) - 2 * Math.sin(th), s * Math.sin(th) + 2 * Math.cos(th)), [x2, y2] = px(s * Math.cos(th) + 2 * Math.sin(th), s * Math.sin(th) - 2 * Math.cos(th)); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+    cap[0].textContent = 'The object (grey = density). The orange line is the X-ray path picked on the sinogram: the transform adds up the density along it.';
+    // sinogram: theta across, s up
+    { const { ctx, W, H } = sizeCanvas(cv[1], 0.75); cv[1].classList.remove('tv-pix');
+      const ax = (sinoAx = axes(ctx, W, H, pal, [0, spanDeg], [-1, 1], { xlabel: 'angle θ (degrees)', ylabel: 'detector position s', noGrid: true }));
+      const tmp = document.createElement('canvas'); const dat = new Float64Array(nang * NDET); // rows s (top = +1), cols angle
+      for (let k = 0; k < nang; k++) for (let j = 0; j < NDET; j++) dat[(NDET - 1 - j) * nang + k] = sino[k * NDET + j];
+      heat(tmp, dat, nang, NDET, 0, sinoMax || 1, viridis);
+      ctx.imageSmoothingEnabled = false; ctx.drawImage(tmp, ax.l, ax.t, ax.r - ax.l, ax.b - ax.t);
+      ctx.strokeStyle = pal.bg; ctx.lineWidth = 3; const mxp = ax.X((rSel[0] * 180) / Math.PI), myp = ax.Y(rSel[1]); if (mxp >= ax.l && mxp <= ax.r) { dot(ctx, mxp, myp, 6, col[1], pal.bg, 2); }
+      cv[1].setAttribute('aria-label', 'Sinogram'); }
+    cap[1].textContent = 'The sinogram: one column per viewing angle, brighter = more total density along that line. Tap it to pick a line.';
+    // reconstruction (same scale as truth)
+    heat(cv[2], rec, NIMG, NIMG, lo, hi, grey);
+    cap[2].textContent = 'The reconstruction from the (filtered) sinogram, same grey scale as the object.';
+    // profile through the middle row
+    { cv[3].parentElement!.hidden = false; const { ctx, W, H } = sizeCanvas(cv[3], 0.5); const row = Math.round(NIMG / 2), xs: number[] = [], yt: number[] = [], yr: number[] = [];
+      for (let ix = 0; ix < NIMG; ix++) { xs.push(-1 + ((ix + 0.5) * 2) / NIMG); yt.push(truth[row * NIMG + ix]); yr.push(rec[row * NIMG + ix]); }
+      const top = Math.max(...yt, ...yr, 0.1), bot = Math.min(...yt, ...yr, 0), ax = axes(ctx, W, H, pal, [-1, 1], [bot - 0.05, top + 0.05], { xlabel: 'position x along the middle row', ylabel: 'density' });
+      polyline(ctx, ax, xs, yt, pal.muted, 1.6, [5, 4]); polyline(ctx, ax, xs, yr, col[0], 2.2); cv[3].setAttribute('aria-label', 'Density along the middle row, true and reconstructed'); }
+    cap[3].textContent = 'Density along the middle row: dashed grey = truth, blue = reconstruction. Ripples next to sharp edges are normal (Gibbs); streaks and an offset are not.';
+    let err = 0, nn = 0, nrm = 0; for (let i = 0; i < truth.length; i++) { const x = (i % NIMG) / NIMG * 2 - 1, y = Math.floor(i / NIMG) / NIMG * 2 - 1; if (x * x + y * y < 0.95) { err += (rec[i] - truth[i]) ** 2; nrm += truth[i] ** 2; nn++; } }
+    const rel = Math.sqrt(err / Math.max(nrm, 1e-12));
+    const [th, s] = rSel, line = T.radon(rEl, th, s);
+    const facts: [string, string, string?][] = [
+      ['Picked line', `θ = ${fmt((th * 180) / Math.PI, 4)}°, s = ${fmt(s, 3)}`], ['Radon transform there', fmt(line, 6)],
+      ['Sinogram size', `${nang} angles × ${NDET} detectors`],
+      ['Error of the reconstruction', `${fmt(rel * 100, 3)}% (root-mean-square, relative to the object)`, rel < 0.2 ? 'good' : rel < 0.5 ? 'warn' : 'bad'],
+    ];
+    if (ph === 'disc') facts.push(['Exact value for the disc', `2√(R² − s²) = ${fmt(Math.abs(s) < 0.5 ? 2 * Math.sqrt(0.25 - s * s) : 0, 6)}`]);
+    q('.tv-facts').innerHTML = facts.map(([k, , c]) => `<div><dt>${k}</dt><dd${c ? ` class="tv-${c}"` : ''}></dd></div>`).join('');
+    q('.tv-facts').querySelectorAll('dd').forEach((d, i) => (d.textContent = facts[i][1]));
+    q('.tv-formula').textContent = 'Rf(θ, s) = ∫ f(x, y) over the line x cos θ + y sin θ = s;   f is rebuilt as the back-projection of the ramp-filtered Rf.'; (q('.tv-formula') as HTMLElement).style.whiteSpace = 'normal';
+    copyText = `Radon: ${ph}, ${nang} angles over ${spanDeg} degrees, filter ${fil}, noise ${nz}; reconstruction error ${fmt(rel * 100, 3)}%`;
+    const prof = rec.slice(Math.round(NIMG / 2) * NIMG, Math.round(NIMG / 2) * NIMG + NIMG);
+    csvRows = [['x', 'true density', 'reconstructed'], ...Array.from(prof).map((v, i) => [+(-1 + ((i + 0.5) * 2) / NIMG).toFixed(5), truth[Math.round(NIMG / 2) * NIMG + i], +v.toPrecision(8)])];
+    q('.tv-probe').textContent = `Picked line θ = ${fmt((th * 180) / Math.PI, 4)}°, s = ${fmt(s, 3)}: the exact Radon transform is ${fmt(line, 6)}.`;
+    void rN; void rND; void rImg; void rSino;
+  }
+  cv[1].addEventListener('pointerdown', (e) => {
+    if (mode !== 'radon' || !sinoAx) return; const r = cv[1].getBoundingClientRect(), spanDeg = Number(q<HTMLSelectElement>('.tv-span').value);
+    const th = Math.max(0, Math.min(spanDeg, sinoAx.ix(e.clientX - r.left))), s = Math.max(-1, Math.min(1, sinoAx.iy(e.clientY - r.top))); rSel = [(th * Math.PI) / 180, s]; radonDraw();
+  });
+
+  // ---------------- wiring ----------------
+  const sel = q<HTMLSelectElement>('.tv-ex');
+  const lists: Record<Mode, Pre[] | any[]> = { laplace: LAPLACE, z: ZP, hilbert: HIL, mellin: MEL, radon: RAD };
+  function fillSelect() {
+    const list = lists[mode] as { id: string; label: string; group: string }[], groups = [...new Set(list.map((e) => e.group))];
+    sel.innerHTML = (mode === 'laplace' || mode === 'z' ? '<option value="custom">Your own (use the boxes)</option>' : mode === 'hilbert' || mode === 'mellin' ? '<option value="custom">Your own formula</option>' : '') + groups.map((g) => `<optgroup label="${g}">${list.filter((e) => e.group === g).map((e) => `<option value="${e.id}">${e.label}</option>`).join('')}</optgroup>`).join('');
+  }
+  function buildParams(params: Par[] | undefined, onChange: () => void) {
+    const box = q('.tv-par'); for (const k of Object.keys(P)) delete P[k];
+    box.replaceChildren(...(params ?? []).map((p) => {
+      P[p.k] = p.def; const d = document.createElement('label'); d.className = 'tv-p'; d.innerHTML = '<span></span><input type="range" /><input class="tv-pv" inputmode="decimal" />';
+      d.querySelector('span')!.textContent = p.label + ' ='; const [rg, nb] = d.querySelectorAll('input'); rg.min = String(p.min); rg.max = String(p.max); rg.step = String(p.step); rg.value = String(p.def); nb.value = String(p.def);
+      rg.dataset.k = p.k; nb.dataset.k = p.k; rg.setAttribute('aria-label', 'Slider for ' + p.label); nb.setAttribute('aria-label', p.label);
+      const upd = (src: HTMLInputElement) => { const v = Number(src.value.replace(',', '.')); if (!Number.isFinite(v)) return; P[p.k] = v; (src === rg ? nb : rg).value = String(v); onChange(); };
+      rg.addEventListener('input', () => upd(rg)); nb.addEventListener('input', () => upd(nb)); return d;
+    }));
+  }
+  const showWhy = (pre: { note: string; why?: string }) => { const n = q('.tv-note'); n.innerHTML = ''; n.append(document.createTextNode(pre.note)); if (pre.why) { const b = document.createElement('b'); b.textContent = ' Why it breaks: '; n.append(b, document.createTextNode(pre.why)); } };
+  function applyExample() {
+    q('.tv-probe').textContent = ''; showErr('');
+    const id = sel.value, list = lists[mode] as any[], e = list.find((x) => x.id === id);
+    if (mode === 'laplace') {
+      if (!e) { buildParams(undefined, () => {}); q('.tv-note').textContent = 'Your own transfer function. Type the coefficients of the top and bottom.'; return redraw(); }
+      const go = () => { const r = e.make(P); qi('.tv-num').value = r.num.map((v: number) => +v.toPrecision(8)).join(', '); qi('.tv-den').value = r.den.map((v: number) => +v.toPrecision(8)).join(', '); laplaceDraw(); };
+      buildParams(e.params, go); showWhy(e); lpProbe = null; go();
+    } else if (mode === 'z') {
+      if (!e) { buildParams(undefined, () => {}); q('.tv-note').textContent = 'Your own filter. Type the b and a coefficients.'; return redraw(); }
+      const go = () => { const r = e.make(P); qi('.tv-b').value = r.b.map((v: number) => +v.toPrecision(8)).join(', '); qi('.tv-a').value = r.a.map((v: number) => +v.toPrecision(8)).join(', '); zDraw(); };
+      buildParams(e.params, go); showWhy(e); go();
+    } else if (mode === 'hilbert') {
+      buildParams(undefined, () => {}); if (!e) { hExact = undefined; q('.tv-note').textContent = 'Your own signal f(t). Use t as the variable, for example sin(3*t)*exp(-t^2/10).'; return redraw(); }
+      qi('.tv-ft').value = e.f; qi('.tv-T').value = String(e.T); hExact = e.exact; showWhy(e); hilbertDraw();
+    } else if (mode === 'mellin') {
+      buildParams(undefined, () => {}); if (!e) { mClosed = undefined; q('.tv-note').textContent = 'Your own f(x) for x > 0. Use x as the variable.'; return redraw(); }
+      qi('.tv-fx').value = e.f; qi('.tv-s0').value = String(e.s[0]); qi('.tv-s1').value = String(e.s[1]); mClosed = e.closed; mStrip = e.strip; qi('.tv-sat').value = e.strip ? String(e.strip[1] === Infinity ? e.strip[0] + 2.5 : (e.strip[0] + e.strip[1]) / 2) : '1.5'; if (e.id === 'strip') qi('.tv-sat').value = '1.5'; showWhy(e); mellinDraw();
+    } else {
+      buildParams(undefined, () => {}); if (!e) return; (q<HTMLSelectElement>('.tv-ph')).value = e.ph; (q<HTMLSelectElement>('.tv-fil')).value = e.fil; (q<HTMLSelectElement>('.tv-span')).value = String(e.span); qi('.tv-nang').value = String(e.nang); qi('.tv-nz').value = String(e.nz); showWhy(e); radonDraw();
+    }
+  }
+  function setMode(m: Mode) {
+    mode = m; root.querySelectorAll<HTMLElement>('.tv-modes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    root.querySelectorAll<HTMLElement>('.tv-in').forEach((d) => (d.hidden = !d.classList.contains('tv-in-' + m)));
+    cv.forEach((c) => (c.parentElement!.hidden = false)); cv[3].parentElement!.hidden = true; cv.forEach((c) => c.classList.remove('tv-pix'));
+    cv.forEach((c) => { c.style.display = ''; });
+    fillSelect(); const first = (lists[m] as any[])[0].id; sel.value = first; applyExample();
+  }
+  redraw = () => { if (mode === 'laplace') laplaceDraw(); else if (mode === 'z') zDraw(); else if (mode === 'hilbert') hilbertDraw(); else if (mode === 'mellin') mellinDraw(); else radonDraw(); };
+  root.querySelectorAll<HTMLElement>('.tv-modes button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m as Mode)));
+  sel.addEventListener('change', applyExample);
+  const toCustom = () => { if (mode === 'laplace' || mode === 'z') { if (sel.value !== 'custom') { sel.value = 'custom'; buildParams(undefined, () => {}); q('.tv-note').textContent = 'Your own entries.'; } } else if (mode === 'hilbert' || mode === 'mellin') { if (sel.value !== 'custom') { sel.value = 'custom'; q('.tv-note').textContent = 'Your own formula.'; hExact = undefined; mClosed = undefined; } } };
+  let raf = 0; const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(redraw); };
+  root.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.matches('.tv-num, .tv-den, .tv-b, .tv-a, .tv-ft, .tv-fx')) toCustom();
+    if (t.matches('.tv-par input')) return;
+    if (t.matches('.tv-ph, .tv-fil, .tv-span, .tv-nang, .tv-nz')) { if (t.matches('.tv-nang, .tv-nz')) { /* live */ } }
+    later();
+  });
+  root.addEventListener('change', (e) => { if ((e.target as HTMLElement).matches('.tv-ph, .tv-fil, .tv-span')) later(); });
+  q('.tv-png').addEventListener('click', async () => { const pal = pagePalette(); const b = await stackPng(cv.filter((c) => !c.parentElement!.hidden), 'Transform visualiser: ' + sel.selectedOptions[0]?.textContent, '#ffffff', '#000000'); void pal; if (b) save(b, `transform-${mode}.png`, 'image/png'); });
+  q('.tv-csv').addEventListener('click', () => save(new Blob([csv(csvRows)], { type: 'text/csv' }), `transform-${mode}.csv`, 'text/csv'));
+  q('.tv-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text above'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  let lastW = 0; new ResizeObserver(() => { const w = Math.round(root.clientWidth); if (w !== lastW) { lastW = w; later(); } }).observe(root);
+  new MutationObserver(() => later()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  (window as any).__tv = { get mode() { return mode; }, T };
+  setMode('laplace');
+</script>

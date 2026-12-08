@@ -1,0 +1,134 @@
+---
+// #T1461 Notepad
+---
+<div class="tool-ui np">
+  <div class="np-keep panel">
+    <label class="np-ck"><input type="checkbox" class="np-keepbox" /> Keep notes on this device</label>
+    <p class="np-help">Off by default. While it is off, your notes live only in this tab and are gone when you close it (the page asks first if there is text). When it is on, the notes are saved in this browser on this device only, never sent anywhere.</p>
+    <button type="button" class="np-clearall">Clear all notes</button>
+  </div>
+  <div class="np-main">
+    <aside class="np-side">
+      <button type="button" class="np-new">New note</button>
+      <ul class="np-list" aria-label="Your notes"></ul>
+    </aside>
+    <div class="np-edit">
+      <textarea class="np-text" aria-label="Note text" placeholder="Start typing..." spellcheck="true"></textarea>
+      <p class="np-stats" aria-live="polite"></p>
+      <div class="np-find">
+        <label>Find <input class="np-q" type="search" placeholder="Find in this note" /></label>
+        <label class="np-ck"><input type="checkbox" class="np-case" /> Match case</label>
+        <button type="button" class="np-next">Find next</button>
+        <span class="np-fcount" aria-live="polite"></span>
+      </div>
+      <div class="np-btns">
+        <button type="button" class="np-txt">Download .txt</button>
+        <button type="button" class="np-md">Download .md</button>
+        <label class="np-open">Open a .txt file <input type="file" class="np-file" accept=".txt,.md,text/plain,text/markdown" /></label>
+        <button type="button" class="np-del">Delete note</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .np { display: grid; gap: .75rem; margin-bottom: 32px; }
+  .np .panel { padding: 14px; }
+  .np-help { margin: 6px 0 10px; font-size: 14px; color: var(--muted); }
+  .np-ck { display: flex; gap: 8px; align-items: center; font-weight: 600; min-height: 44px; }
+  .np input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }
+  .np-main { display: grid; grid-template-columns: 220px 1fr; gap: .75rem; }
+  @media (max-width: 640px) { .np-main { grid-template-columns: 1fr; } }
+  .np-side { display: grid; gap: .5rem; align-content: start; min-width: 0; }
+  .np-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 40vh; overflow-y: auto; }
+  .np-list button { width: 100%; text-align: left; font: inherit; font-size: 14px; padding: 10px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .np-list button[aria-current="true"] { border-color: var(--accent); font-weight: 700; }
+  .np-edit { display: grid; gap: .5rem; min-width: 0; }
+  .np-text { font: inherit; padding: 10px; min-height: 280px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; resize: vertical; }
+  .np-stats, .np-fcount { margin: 0; font-size: 14px; color: var(--muted); }
+  .np-find { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; }
+  .np-find label { display: grid; gap: .25rem; font-weight: 600; font-size: 14px; }
+  .np-find input[type="search"] { font: inherit; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); min-width: 0; width: 180px; max-width: 100%; }
+  .np-btns { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+  .np button, .np-open { font: inherit; font-size: 14px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-sizing: border-box; }
+  .np-open input { max-width: 190px; font-size: 13px; }
+</style>
+
+<script>
+  import { stats, findAll, titleOf, fileName, newId, parseStored, hasText } from '../../lib/gaps/online-notepad';
+  import type { Note } from '../../lib/gaps/online-notepad';
+  const KEY = 'fibub-notepad-v1';
+  const root = document.querySelector('.np') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const text = $<HTMLTextAreaElement>('.np-text'), list = $<HTMLElement>('.np-list'), st = $<HTMLElement>('.np-stats');
+  const keep = $<HTMLInputElement>('.np-keepbox'), q = $<HTMLInputElement>('.np-q'), cs = $<HTMLInputElement>('.np-case'), fc = $<HTMLElement>('.np-fcount');
+  let notes: Note[] = [], cur = '', pos = -1;
+  // Stored notes are read only if the visitor ticked the box before (the tick itself is the same opt-in).
+  try { if (localStorage.getItem(KEY + '-on') === '1') { keep.checked = true; notes = parseStored(localStorage.getItem(KEY)); } } catch { /* storage blocked */ }
+  if (!notes.length) notes = [{ id: 'n1', text: '', updated: Date.now() }];
+  cur = notes[0].id;
+  const active = () => notes.find((n) => n.id === cur) as Note;
+  const save = () => {
+    try {
+      if (keep.checked) { localStorage.setItem(KEY + '-on', '1'); localStorage.setItem(KEY, JSON.stringify(notes)); }
+    } catch { /* storage full or blocked */ }
+  };
+  const drawList = () => {
+    list.textContent = '';
+    for (const n of notes) {
+      const li = document.createElement('li'), b = document.createElement('button');
+      b.type = 'button'; b.textContent = titleOf(n.text); if (n.id === cur) b.setAttribute('aria-current', 'true');
+      b.addEventListener('click', () => { cur = n.id; load(); });
+      li.append(b); list.append(li);
+    }
+  };
+  const drawStats = () => {
+    const s = stats(text.value);
+    st.textContent = s.words + ' words, ' + s.chars + ' characters (' + s.charsNoSpaces + ' without spaces), ' + s.lines + ' lines';
+  };
+  const load = () => { text.value = active().text; pos = -1; fc.textContent = ''; drawList(); drawStats(); };
+  text.addEventListener('input', () => { const n = active(); n.text = text.value; n.updated = Date.now(); drawStats(); drawList(); save(); });
+  $<HTMLElement>('.np-new').addEventListener('click', () => { const id = newId(notes.map((n) => n.id)); notes.unshift({ id, text: '', updated: Date.now() }); cur = id; load(); save(); text.focus(); });
+  $<HTMLElement>('.np-del').addEventListener('click', () => {
+    notes = notes.filter((n) => n.id !== cur);
+    if (!notes.length) notes = [{ id: 'n1', text: '', updated: Date.now() }];
+    cur = notes[0].id; load(); save();
+  });
+  $<HTMLElement>('.np-clearall').addEventListener('click', () => {
+    notes = [{ id: 'n1', text: '', updated: Date.now() }]; cur = 'n1';
+    try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '-on'); } catch { /* ignore */ }
+    keep.checked = false; load();
+  });
+  keep.addEventListener('change', () => {
+    if (keep.checked) save();
+    else { try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '-on'); } catch { /* ignore */ } }
+  });
+  const dl = (ext: 'txt' | 'md') => {
+    const blob = new Blob([text.value], { type: ext === 'md' ? 'text/markdown' : 'text/plain' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName(text.value, ext);
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  $<HTMLElement>('.np-txt').addEventListener('click', () => dl('txt'));
+  $<HTMLElement>('.np-md').addEventListener('click', () => dl('md'));
+  $<HTMLInputElement>('.np-file').addEventListener('change', async (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
+    const id = newId(notes.map((n) => n.id));
+    notes.unshift({ id, text: await f.text(), updated: Date.now() }); cur = id; load(); save();
+    (e.target as HTMLInputElement).value = '';
+  });
+  const find = (next: boolean) => {
+    const hits = findAll(text.value, q.value, cs.checked);
+    if (!q.value) { fc.textContent = ''; return; }
+    if (!hits.length) { fc.textContent = 'No matches'; return; }
+    const after = next ? hits.findIndex((h) => h > pos) : hits.findIndex((h) => h >= pos);
+    const i = after >= 0 ? after : 0;
+    pos = hits[i]; fc.textContent = 'Match ' + (i + 1) + ' of ' + hits.length;
+    if (next) { text.focus(); text.setSelectionRange(pos, pos + q.value.length); }
+  };
+  q.addEventListener('input', () => { pos = -1; find(false); });
+  cs.addEventListener('change', () => { pos = -1; find(false); });
+  $<HTMLElement>('.np-next').addEventListener('click', () => find(true));
+  q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); find(true); } });
+  window.addEventListener('beforeunload', (e) => { if (!keep.checked && hasText(notes)) { e.preventDefault(); e.returnValue = ''; } });
+  load();
+</script>

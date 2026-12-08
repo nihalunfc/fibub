@@ -1,0 +1,83 @@
+// Checks for src/lib/sci/quantum-dynamics.ts against scipy (matrix exponential of the vectorised Liouvillian) and analytic cases.
+// Run with `node tests/research2/quantum-dynamics.mjs`.
+import * as Q from '../../src/lib/sci/quantum-dynamics.ts';
+let fails = 0;
+const ok = (c, msg) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${msg}`); if (!c) fails++; };
+const near = (a, b, tol, msg) => ok(Math.abs(a - b) <= tol, `${msg} (got ${a}, want ${b})`);
+function run(model, tEnd, nt = 40, rtol = 1e-9, atol = 1e-11) { const s = new Q.Solver(model, tEnd, nt, rtol, atol); while (!s.run(1000)); if (s.error) throw new Error(s.error); return s; }
+const last = (s) => s.rho[s.rho.length - 1];
+const ex = (m, r, i) => Q.expect(r, m.obs[i].op);
+
+// 1 qubit with drive, T1 and T2 against scipy expm (Delta 0.3, Omega 1.2, T1 5, T2 3, start e, t 2.5)
+{
+  const m = Q.buildModel('qubit', { delta: 0.3, omega: 1.2, T1: 5, T2: 3, nth: 0, theta: 0, phi: 0 }, 'e'), s = run(m, 2.5), r = last(s);
+  near(ex(m, r, 0), 0.1542997065348743, 1e-7, 'qubit <sx> at t = 2.5'); near(ex(m, r, 1), 0.1946630089088629, 1e-7, 'qubit <sy>'); near(ex(m, r, 2), -0.5360530158134299, 1e-7, 'qubit <sz>');
+  near(Q.trace(r, 2), 1, 1e-9, 'trace stays 1');
+}
+// 2 Rabi oscillations: <sz>(t) = 1 - 2 (W^2/WR^2) sin^2(WR t / 2) (detuned, no damping)
+{
+  const D = 0.7, W = 1.3, WR = Math.hypot(D, W), m = Q.buildModel('qubit', { delta: D, omega: W, T1: 0, T2: 0, nth: 0, theta: 0, phi: 0 }, 'e'), s = run(m, 6, 60);
+  let worst = 0; s.t.forEach((t, i) => { worst = Math.max(worst, Math.abs(ex(m, s.rho[i], 2) - (1 - 2 * (W * W) / (WR * WR) * Math.sin(WR * t / 2) ** 2))); });
+  ok(worst < 1e-7, `Rabi formula for <sz> at 61 times (largest difference ${worst.toExponential(2)})`);
+}
+// 3 T1 decay: <sz> = -1 + 2 exp(-t/T1); Ramsey: <sx> = cos(D t) exp(-t/T2)
+{
+  const m = Q.buildModel('qubit', { delta: 0, omega: 0, T1: 4, T2: 0, nth: 0, theta: 0, phi: 0 }, 'e'), s = run(m, 8, 16);
+  ok(s.t.every((t, i) => Math.abs(ex(m, s.rho[i], 2) - (-1 + 2 * Math.exp(-t / 4))) < 1e-7), 'T1 decay: <sz> = -1 + 2 exp(-t/T1)');
+  const m2 = Q.buildModel('qubit', { delta: 2, omega: 0, T1: 0, T2: 3, nth: 0, theta: 0, phi: 0 }, '+'), s2 = run(m2, 6, 30);
+  ok(s2.t.every((t, i) => Math.abs(ex(m2, s2.rho[i], 0) - Math.cos(2 * t) * Math.exp(-t / 3)) < 1e-7), 'Ramsey: <sx> = cos(Delta t) exp(-t/T2)');
+  const hot = run(Q.buildModel('qubit', { delta: 0, omega: 0, T1: 1, T2: 0, nth: 1, theta: 0, phi: 0 }, 'g'), 30, 5); // thermal equilibrium P(e) = n/(2n+1)
+  near((1 + ex(Q.buildModel('qubit', { delta: 0, omega: 0, T1: 1, T2: 0, nth: 1, theta: 0, phi: 0 }, 'g'), last(hot), 2)) / 2, 1 / 3, 1e-6, 'thermal bath: excited population n/(2n+1) = 1/3');
+}
+// 4 two qubits (XX+YY, T1 8, T2 6) against scipy: populations, purity, concurrence
+{
+  const m = Q.buildModel('two', { d1: 0.5, d2: -0.2, o1: 0, o2: 0, J: 1, T1: 8, T2: 6, nth: 0 }, 'eg', 'xy'), r = last(run(m, 1.3, 26));
+  const dg = Q.diag(r, 4), want = [0, 0.168525682911, 0.681490407315, 0.149983909775];
+  ok(dg.every((v, i) => Math.abs(v - want[i]) < 1e-7), 'two qubits: populations match scipy'); near(Q.purity(r, 4), 0.6430807009595678, 1e-7, 'two qubits: purity'); near(Q.concurrence(r), 0.5054808536551578, 1e-6, 'two qubits: concurrence (Wootters)');
+  const bell = Q.pureRho(Q.buildModel('two', { d1: 0, d2: 0, o1: 0, o2: 0, J: 0, T1: 0, T2: 0, nth: 0 }, 'phi+', 'zz').psi);
+  near(Q.concurrence(bell), 1, 1e-9, 'Bell state: concurrence 1'); near(Q.reducedEntropy(bell, 2, 2), 1, 1e-9, 'Bell state: entanglement entropy 1 bit');
+  // Werner state p|Phi+><Phi+| + (1-p) I/4 has concurrence (3p-1)/2
+  const w = { re: bell.re.map((v) => 0.6 * v), im: bell.im.slice() }; for (let i = 0; i < 4; i++) w.re[i * 4 + i] += 0.4 / 4;
+  near(Q.concurrence(w), (3 * 0.6 - 1) / 2, 1e-9, 'Werner state p = 0.6: concurrence 0.4');
+  // swap: eg -> ge with exchange coupling J at t = pi/(2J)
+  const sw = Q.buildModel('two', { d1: 0, d2: 0, o1: 0, o2: 0, J: 1, T1: 0, T2: 0, nth: 0 }, 'eg', 'xy'), rs = last(run(sw, Math.PI / 2, 4));
+  near(Q.diag(rs, 4)[2], 1, 1e-7, 'exchange coupling swaps |eg> to |ge> at t = pi/(2J)');
+}
+// 5 Jaynes-Cummings against scipy (N = 10, delta 0.4, g 1, kappa 0.1, gamma 0.05, t = 3) and the vacuum Rabi frequency
+{
+  const m = Q.buildModel('jc', { N: 10, delta: 0.4, g: 1, kappa: 0.1, gamma: 0.05, nth: 0, are: 0, aim: 0, nfock: 0 }, 'e-fock'), r = last(run(m, 3, 30));
+  near(ex(m, r, 0), 0.5882406888999322, 1e-7, 'JC: <sz> with losses'); near(ex(m, r, 2), 0.005243922903319435, 1e-7, 'JC: photon number');
+  near(Q.reducedEntropy(r, 2, 10), 0.7335326758194332, 1e-6, 'JC: entropy of the atom (python eigvalsh)');
+  const v = Q.buildModel('jc', { N: 6, delta: 0, g: 1.5, kappa: 0, gamma: 0, nth: 0, are: 0, aim: 0, nfock: 0 }, 'e-fock'), s = run(v, 4, 80);
+  ok(s.t.every((t, i) => Math.abs(ex(v, s.rho[i], 1) - Math.cos(1.5 * t) ** 2) < 1e-7), 'vacuum Rabi: P(excited) = cos^2(g t), frequency 2g');
+  
+}
+// 6 damped coherent state and the driven cavity's steady state
+{
+  const m = Q.buildModel('cavity', { N: 30, delta: 0.5, eps: 0, kappa: 0.2, nth: 0, are: 2, aim: 0, nfock: 0 }, 'coh'), r = last(run(m, 3, 12));
+  near(ex(m, r, 0), 4 * Math.exp(-0.6), 1e-7, 'damped coherent state: <n> = |alpha|^2 exp(-kappa t)'); near(ex(m, r, 0), 2.195246544376105, 1e-7, '... and the scipy value');
+  const d = Q.buildModel('cavity', { N: 30, delta: 0.3, eps: 0.5, kappa: 0.4, nth: 0, are: 0, aim: 0, nfock: 0 }, 'vac'), ss = Q.steadyState(d);
+  near(ex(d, ss, 0), 1.9230769230769230, 1e-9, 'steady state: <n> = eps^2 / (kappa^2/4 + Delta^2) = 1.923077');
+  const long = last(run(d, 60, 6, 1e-8, 1e-10)); near(ex(d, long, 0), 1.9230769230769230, 1e-4, 'long evolution reaches the same steady state');
+}
+// 7 spin 1 against scipy
+{
+  const m = Q.buildModel('spin', { j: 1, delta: 1, omega: 0.8, chi: 0.3, gam: 0.1, gph: 0.05, theta: 90, phi: 0, mstart: 1 }, 'coh'), r = last(run(m, 2, 20));
+  near(ex(m, r, 0), -0.24791165881218086, 1e-7, 'spin-1: <Jx>'); near(ex(m, r, 1), 0.4023462510336488, 1e-7, '<Jy>'); near(ex(m, r, 2), 0.5445146924195323, 1e-7, '<Jz>');
+}
+// 8 Wigner function: vacuum, Fock 1, coherent state peak and normalisation
+{
+  const N = 20, vac = Q.pureRho(Q.fockKet(N, 0)), f1 = Q.pureRho(Q.fockKet(N, 1));
+  near(Q.wigner(vac, N, [0], [0])[0][0], 1 / Math.PI, 1e-12, 'Wigner of the vacuum at the origin 1/pi'); near(Q.wigner(f1, N, [0], [0])[0][0], -1 / Math.PI, 1e-12, 'Wigner of |1> at the origin -1/pi');
+  const al = { re: 1.2, im: -0.8 }, coh = Q.pureRho(Q.coherentKet(N, al.re, al.im)), x0 = Math.SQRT2 * al.re, p0 = Math.SQRT2 * al.im;
+  near(Q.wigner(coh, N, [x0], [p0])[0][0], 1 / Math.PI, 1e-6, 'coherent state: peak 1/pi at (sqrt2 Re a, sqrt2 Im a)');
+  near(Q.wigner(coh, N, [x0], [-p0])[0][0], Math.exp(-((2 * p0) ** 2)) / Math.PI, 1e-6, '... and a Gaussian of unit width around it');
+  const xs = Array.from({ length: 121 }, (_, i) => -6 + i * 0.1), W = Q.wigner(Q.pureRho(Q.fockKet(N, 3)), N, xs, xs); let tot = 0; for (const row of W) for (const v of row) tot += v; near(tot * 0.01, 1, 1e-6, 'Wigner of |3> integrates to 1');
+}
+// 9 edge cases
+{
+  let e = ''; try { Q.buildModel('qubit', { delta: 0, omega: 1, T1: 1, T2: 5, nth: 0, theta: 0, phi: 0 }, 'e'); } catch (x) { e = x.message; } ok(e.startsWith('T2 cannot be longer'), 'T2 > 2 T1 gives a friendly message');
+  e = ''; try { Q.buildModel('cavity', { N: 4, delta: 0, eps: 0, kappa: 0, nth: 0, are: 0, aim: 0, nfock: 9 }, 'fock'); } catch (x) { e = x.message; } ok(e.includes('needs at least 10 levels'), 'Fock number beyond N gives a friendly message');
+  e = ''; try { Q.steadyState(Q.buildModel('cavity', { N: 4, delta: 0, eps: 0, kappa: 0, nth: 0, are: 0, aim: 0, nfock: 0 }, 'vac')); } catch (x) { e = x.message; } ok(e.includes('not unique'), 'undamped system: steady state is not unique');
+}
+console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);

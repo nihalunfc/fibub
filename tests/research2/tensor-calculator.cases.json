@@ -1,0 +1,14 @@
+[
+ {"id":"sphere","coords":"theta, phi","metric":"a^2, a^2 sin(theta)^2","full":false,"point":[0.9,0.4],"consts":{"a":1.3}},
+ {"id":"polar","coords":"r, theta","metric":"1, r^2","full":false,"point":[1.7,0.4],"consts":{}},
+ {"id":"schwarzschild","coords":"t, r, theta, phi","metric":"-(1-2M/r), 1/(1-2M/r), r^2, r^2 sin(theta)^2","full":false,"point":[0.3,3.1,0.9,0.5],"consts":{"M":0.7}},
+ {"id":"flrw","coords":"t, x, y, z","metric":"-1, a(t)^2, a(t)^2, a(t)^2","full":false,"point":[0.8,0.1,0.2,0.3],"consts":{}},
+ {"id":"rn","coords":"t, r, theta, phi","metric":"-(1-2M/r+Q^2/r^2), 1/(1-2M/r+Q^2/r^2), r^2, r^2 sin(theta)^2","full":false,"point":[0.3,3.4,1.2,0.5],"consts":{"M":0.9,"Q":0.6}},
+ {"id":"desitter","coords":"t, r, theta, phi","metric":"-(1-r^2/L^2), 1/(1-r^2/L^2), r^2, r^2 sin(theta)^2","full":false,"point":[0.3,0.8,1.2,0.5],"consts":{"L":1.6}},
+ {"id":"godel","coords":"t, x, y, z","metric":"-1, 0, 0, -exp(x)\n0, 1, 0, 0\n0, 0, 1, 0\n-exp(x), 0, 0, -exp(2x)/2","full":true,"point":[0.3,0.4,0.5,0.6],"consts":{}},
+ {"id":"kasner","coords":"t, x, y, z","metric":"-1, t^2, t^4, t^6","full":false,"point":[1.3,0.4,0.5,0.6],"consts":{}},
+ {"id":"sqrt","coords":"x, y","metric":"1, sqrt(1+x^2)","full":false,"point":[0.7,0.2],"consts":{}},
+ {"id":"logatan","coords":"x, y","metric":"1+atan(x), ln(x)^2 + y^2","full":false,"point":[1.7,0.8],"consts":{}},
+ {"id":"offdiag2d","coords":"x, y","metric":"1, x\nx, 1+x^2+y^2","full":true,"point":[0.7,0.9],"consts":{}},
+ {"id":"hyper","coords":"chi, theta, phi","metric":"a^2, a^2 sinh(chi)^2, a^2 sinh(chi)^2 sin(theta)^2","full":false,"point":[0.8,1.1,0.4],"consts":{"a":1.2}}
+]

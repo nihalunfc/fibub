@@ -1,0 +1,116 @@
+---
+// #T1426 RICE scoring. Maths in src/lib/gaps/rice-scoring.ts.
+---
+<div class="tool-ui rs">
+  <section class="panel">
+    <label>Scoring method
+      <select class="rs-mode"><option value="rice">RICE (reach x impact x confidence / effort)</option><option value="ice">ICE (impact x confidence x ease)</option></select>
+    </label>
+    <p class="rs-help rs-modehelp"></p>
+    <div class="rs-scroll"><table class="rs-tbl rice">
+      <thead><tr>
+        <th><button type="button" class="rs-sort" data-k="name">Idea</button></th>
+        <th class="c-reach"><button type="button" class="rs-sort" data-k="reach">Reach</button></th>
+        <th><button type="button" class="rs-sort" data-k="impact">Impact</button></th>
+        <th><button type="button" class="rs-sort" data-k="conf">Confidence %</button></th>
+        <th class="c-effort"><button type="button" class="rs-sort" data-k="effort">Effort</button></th>
+        <th class="c-ease"><button type="button" class="rs-sort" data-k="ease">Ease</button></th>
+        <th><button type="button" class="rs-sort" data-k="score">Score</button></th>
+        <th>Rank</th><th></th>
+      </tr></thead>
+      <tbody class="rs-body"></tbody>
+    </table></div>
+    <div class="rs-btns"><button type="button" class="rs-add">Add an idea</button><button type="button" class="rs-copy">Copy as CSV</button></div>
+    <p class="rs-say" aria-live="polite"></p>
+  </section>
+  <p class="rs-fine">Click a column name to sort by it (click again to flip). Scores only compare ideas scored the same way, so keep the same scales for every row. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .rs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .rs .panel { padding: 16px; display: grid; gap: 10px; }
+  .rs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .rs input, .rs select { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .rs input:focus, .rs select:focus { border-color: var(--accent); outline: none; }
+  .rs-help, .rs-say, .rs-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .rs-scroll { overflow-x: auto; }
+  .rs-tbl { border-collapse: collapse; font-size: 14px; min-width: 640px; width: 100%; }
+  .rs-tbl th { text-align: left; padding: 2px; }
+  .rs-tbl td { padding: 3px; }
+  .rs-tbl td input { min-width: 64px; }
+  .rs-tbl td:first-child input { min-width: 140px; }
+  .rs-tbl.rice .c-ease, .rs-tbl.ice .c-reach, .rs-tbl.ice .c-effort { display: none; }
+  .rs-sc { font-weight: 700; white-space: nowrap; padding: 0 6px; }
+  .rs button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .rs-tbl th button { border: none; background: none; font-weight: 600; padding: 4px; min-height: 0; color: var(--muted); text-decoration: underline; }
+  .rs-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+</style>
+
+<script>
+  import { rank, sortBy, toCsv, type Idea, type Mode, type SortKey } from '../../lib/gaps/rice-scoring';
+  const root = document.querySelector('.rs') as HTMLElement;
+  const q = <T extends HTMLElement>(c: string) => root.querySelector('.' + c) as T;
+  const body = q('rs-body'), tbl = q('rs-tbl');
+  const modeEl = q<HTMLSelectElement>('rs-mode');
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(/,/g, '')));
+  const f = (x: number) => (+x.toFixed(2)).toLocaleString('en-US');
+  type Row = { idea: Idea; raw: Record<string, string> };
+  const mk = (name: string, reach: string, impact: string, conf: string, effort: string, ease: string): Row => ({ idea: { name, reach: num(reach), impact: num(impact), conf: num(conf), effort: num(effort), ease: num(ease) }, raw: { reach, impact, conf, effort, ease } });
+  let rows: Row[] = [mk('Better search', '2000', '2', '80', '4', '6'), mk('Dark mode', '500', '1', '100', '1', '9'), mk('Referral page', '800', '0.5', '50', '2', '5')];
+  let lastSort: { k: SortKey; dir: 1 | -1 } | null = null;
+  let csv = '';
+  const HELP: Record<Mode, string> = {
+    rice: 'Reach: people or events per period. Impact: 3 massive, 2 high, 1 medium, 0.5 low, 0.25 minimal. Confidence: 100, 80 or 50 percent. Effort: person-weeks or any unit you use for all rows.',
+    ice: 'Impact: 1 to 10. Confidence: 0 to 100 percent. Ease: 1 (very hard) to 10 (very easy). Score = impact x confidence x ease.',
+  };
+  const keys = ['reach', 'impact', 'conf', 'effort', 'ease'] as const;
+
+  const render = () => {
+    body.innerHTML = '';
+    rows.forEach((r, i) => {
+      const tr = document.createElement('tr');
+      tr.dataset.i = String(i);
+      tr.innerHTML = '<td><input data-f="name" aria-label="Idea" /></td>' + keys.map((k) => `<td class="c-${k}"><input data-f="${k}" inputmode="decimal" aria-label="${k}" /></td>`).join('') + '<td class="rs-sc"></td><td class="rs-rk"></td><td><button type="button" class="rs-x" aria-label="Remove this idea">x</button></td>';
+      (tr.querySelector('[data-f=name]') as HTMLInputElement).value = r.idea.name;
+      keys.forEach((k) => ((tr.querySelector(`[data-f=${k}]`) as HTMLInputElement).value = r.raw[k]));
+      body.appendChild(tr);
+    });
+    refresh();
+  };
+  const refresh = () => {
+    const mode = modeEl.value as Mode;
+    tbl.classList.toggle('rice', mode === 'rice'); tbl.classList.toggle('ice', mode === 'ice');
+    root.querySelectorAll('tbody td.c-reach, tbody td.c-effort').forEach((td) => ((td as HTMLElement).style.display = mode === 'ice' ? 'none' : ''));
+    root.querySelectorAll('tbody td.c-ease').forEach((td) => ((td as HTMLElement).style.display = mode === 'rice' ? 'none' : ''));
+    q('rs-modehelp').textContent = HELP[mode];
+    const ranked = rank(rows.map((r) => r.idea), mode);
+    body.querySelectorAll('tr').forEach((tr, i) => {
+      (tr.querySelector('.rs-sc') as HTMLElement).textContent = Number.isFinite(ranked[i].score) ? f(ranked[i].score) : '-';
+      (tr.querySelector('.rs-rk') as HTMLElement).textContent = ranked[i].rank ? String(ranked[i].rank) : '';
+    });
+    const sorted = sortBy(ranked, 'score', -1);
+    csv = toCsv(sorted, mode);
+    const top = sorted[0];
+    q('rs-say').textContent = top && top.rank ? `Top idea: ${top.idea.name || 'unnamed'} with a score of ${f(top.score)}.` : 'Fill in the numbers to see a score. Effort must be more than 0.';
+  };
+  body.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement, tr = t.closest('tr') as HTMLElement, r = rows[Number(tr.dataset.i)], k = t.dataset.f!;
+    if (k === 'name') r.idea.name = t.value; else { r.raw[k] = t.value; (r.idea as any)[k] = num(t.value); }
+    refresh();
+  });
+  body.addEventListener('click', (e) => { const t = e.target as HTMLElement; if (t.classList.contains('rs-x') && rows.length > 1) { rows.splice(Number((t.closest('tr') as HTMLElement).dataset.i), 1); render(); } });
+  modeEl.addEventListener('input', refresh);
+  q('rs-add').addEventListener('click', () => { rows.push(mk('', '', '', '', '', '')); render(); });
+  root.querySelectorAll('.rs-sort').forEach((b) => b.addEventListener('click', () => {
+    const k = (b as HTMLElement).dataset.k as SortKey;
+    const dir: 1 | -1 = lastSort && lastSort.k === k ? (-lastSort.dir as 1 | -1) : k === 'name' ? 1 : -1;
+    lastSort = { k, dir };
+    const mode = modeEl.value as Mode;
+    const ranked = rank(rows.map((r) => r.idea), mode);
+    const order = sortBy(ranked, k, dir).map((x) => x.idea);
+    rows = order.map((idea) => rows.find((r) => r.idea === idea)!);
+    render();
+  }));
+  q('rs-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(csv); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy as CSV'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  render();
+</script>

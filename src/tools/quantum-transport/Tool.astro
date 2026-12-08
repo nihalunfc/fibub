@@ -1,0 +1,217 @@
+---
+// #T1357 Quantum transport: tight-binding scattering devices with leads, in the browser.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax qtc">
+  <div class="ax-card">
+    <h2>Device</h2>
+    <div class="ax-grid">
+      <label>Example <select class="qt-pre"></select></label>
+      <label>Shape <select class="qt-shape"><option value="wire">Wire (rectangle)</option><option value="qpc">Quantum point contact</option><option value="ring">Ring</option><option value="cross">Cross</option><option value="dot">Quantum dot</option><option value="chain">1D chain</option></select></label>
+      <label title="Sites along the current">Length L <input class="qt-L" inputmode="numeric" /></label>
+      <label title="Sites across the wire">Width W <input class="qt-W" inputmode="numeric" /></label>
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label class="qt-gapw" title="Width of the constriction or the openings (QPC, dot) or of the arms (cross), in sites">Opening / arm width <input class="qt-gap" inputmode="decimal" /></label>
+      <label class="qt-taperw" title="How gradually the QPC narrows (sites)">Taper length <input class="qt-taper" inputmode="decimal" /></label>
+      <label class="qt-ringw" title="Inner radius of the ring in sites">Ring inner radius <input class="qt-rin" inputmode="decimal" /></label>
+      <label class="qt-ringw" title="Outer radius of the ring in sites">Ring outer radius <input class="qt-rout" inputmode="decimal" /></label>
+      <label title="Anderson disorder: each site energy is random within plus or minus half of this (units of the hopping t)">Disorder strength <input class="qt-dis" inputmode="decimal" /></label>
+      <label title="Seed of the random numbers, so a run can be repeated">Random seed <input class="qt-seed" inputmode="numeric" /></label>
+      <label title="Magnetic flux through one lattice square, in units of h/e (Peierls phases)">Field φ (flux per square) <input class="qt-phi" inputmode="decimal" /></label>
+    </div>
+    <label style="margin-top:10px">Potential V(x, y) added to every site <input class="qt-formula" spellcheck="false" placeholder="e.g. 0.5*exp(-((x-20)^2+(y-10)^2)/20)   (names: x, y, L, W, xc, yc, pi)" /></label>
+    <p class="ax-help qt-note"></p>
+    <p class="ax-err qt-err" hidden></p>
+    <canvas class="ax-fig qt-f0" style="margin-top:8px"></canvas>
+    <p class="ax-help">The device in lattice sites (x runs left to right, the leads are the same wire continued to infinity on both sides). Energies are in units of the hopping t; E = 0 is the bottom of the clean band. Orange or blue sites carry an extra potential.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Conductance</h2>
+    <div class="ax-grid">
+      <label>Sweep <select class="qt-sw"><option value="E">Energy E</option><option value="phi">Field φ at a fixed energy</option></select></label>
+      <label>From <input class="qt-from" inputmode="decimal" /></label>
+      <label>To <input class="qt-to" inputmode="decimal" /></label>
+      <label>Points <input class="qt-n" inputmode="numeric" /></label>
+      <label class="qt-Ew" title="Energy used by the field sweep and by the maps below">Energy E <input class="qt-E" inputmode="decimal" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small qt-run">Compute conductance</button><button type="button" class="btn secondary small qt-stop" hidden>Stop</button><span class="ax-help qt-prog" style="margin:0"></span></div>
+    <div class="qt-out" hidden>
+      <p class="ax-big qt-big"></p>
+      <canvas class="ax-fig qt-f1"></canvas>
+      <p class="ax-help qt-help"></p>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small qt-csv">Data (CSV)</button><button type="button" class="btn secondary small qt-svg">Plot (SVG)</button><button type="button" class="btn secondary small qt-copy">Copy summary</button></div>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Maps at one energy</h2>
+    <p class="ax-help" style="margin-top:0">Local density of states (where electrons of this energy can be) and the current of electrons injected from the left lead, at the energy E set above.</p>
+    <div class="ax-row" style="margin-top:6px"><button type="button" class="btn small qt-map">Make the maps</button><span class="ax-help qt-mprog" style="margin:0"></span></div>
+    <div class="qt-mout" hidden>
+      <dl class="ax-facts qt-mfacts" style="margin-top:10px"></dl>
+      <h3>Local density of states</h3>
+      <canvas class="ax-fig qt-f2"></canvas>
+      <h3>Current density</h3>
+      <canvas class="ax-fig qt-f3"></canvas>
+      <p class="ax-help qt-mhelp"></p>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small qt-mcsv">Map data (CSV)</button></div>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .qtc h3 { margin: 18px 0 8px; font-size: 15px; }
+  .qtc .qt-formula { font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+</style>
+
+<script>
+  import * as Q from '../../lib/sci/quantum-transport';
+  import { sig, csv } from '../../lib/sci/num';
+  import { drawChart, canvasPainter, svgPainter, OKABE_ITO, type Chart, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.qtc')!;
+  const q = <E extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as E;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '–');
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4']);
+  type Fig = Figure & { svg?: () => string };
+  function chartFig(build: () => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Fig {
+    return {
+      w, h, alt,
+      draw: (ctx, W, H, pal) => drawChart(canvasPainter(ctx), { ...build(), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }),
+      svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return P.toString(); },
+    };
+  }
+  /** Grid picture of per-site values (x across, y up) over a mask; optional arrows. */
+  function gridFig(L: number, W: number, mask: number[], val: (i: number) => number, mode: 'seq' | 'div', arrows: { jx: number[]; jy: number[] } | null, alt: string): Fig {
+    let mx = 0; for (let i = 0; i < L * W; i++) if (mask[i]) mx = Math.max(mx, Math.abs(val(i))); mx = mx || 1;
+    const h = Math.max(120, Math.min(520, Math.round(640 * W / L) + 30));
+    return {
+      w: 640, h, alt,
+      draw: (ctx, Wd, Hd, pal) => {
+        const cell = Math.min((Wd - 4) / L, (Hd - 24) / W), ox = (Wd - cell * L) / 2, oy = 6;
+        const bg = pal.bg === '#ffffff' ? [255, 255, 255] : pal.red ? [0, 0, 0] : [10, 10, 10], pos = pal.red ? [200, 0, 0] : [213, 94, 0], neg = pal.red ? [90, 0, 0] : [0, 114, 178], acc = pal.red ? [200, 0, 0] : [0, 114, 178];
+        const faint = pal.bg === '#ffffff' ? [243, 243, 243] : [28, 28, 28];
+        for (let x = 0; x < L; x++) for (let y = 0; y < W; y++) {
+          const i = x * W + y, px = ox + x * cell, py = oy + (W - 1 - y) * cell;
+          if (!mask[i]) { ctx.fillStyle = `rgb(${faint[0]},${faint[1]},${faint[2]})`; ctx.fillRect(px, py, cell + 0.5, cell + 0.5); continue; }
+          const v = val(i) / mx, a = Math.min(1, Math.abs(v)), t = mode === 'seq' ? acc : v >= 0 ? pos : neg, a2 = mode === 'seq' ? Math.sqrt(Math.max(0, v)) : a;
+          ctx.fillStyle = `rgb(${Math.round(bg[0] + (t[0] - bg[0]) * a2)},${Math.round(bg[1] + (t[1] - bg[1]) * a2)},${Math.round(bg[2] + (t[2] - bg[2]) * a2)})`; ctx.fillRect(px, py, cell + 0.5, cell + 0.5);
+        }
+        if (arrows) {
+          let jm = 0; for (let i = 0; i < L * W; i++) if (mask[i]) jm = Math.max(jm, Math.hypot(arrows.jx[i], arrows.jy[i])); jm = jm || 1;
+          const step = Math.max(1, Math.round(5 / cell)); ctx.strokeStyle = pal.ink; ctx.fillStyle = pal.ink; ctx.lineWidth = 1;
+          for (let x = 0; x < L; x += step) for (let y = 0; y < W; y += step) { const i = x * W + y; if (!mask[i]) continue; const f = Math.hypot(arrows.jx[i], arrows.jy[i]) / jm; if (f < 0.08) continue; const len = Math.min(step * cell * 0.9, cell * 4) * Math.sqrt(f), dx = arrows.jx[i], dy = arrows.jy[i], d = Math.hypot(dx, dy), cx = ox + (x + 0.5) * cell, cy = oy + (W - 1 - y + 0.5) * cell, ux = dx / d, uy = -dy / d;
+            ctx.beginPath(); ctx.moveTo(cx - ux * len / 2, cy - uy * len / 2); ctx.lineTo(cx + ux * len / 2, cy + uy * len / 2); ctx.stroke(); ctx.beginPath(); ctx.moveTo(cx + ux * len / 2, cy + uy * len / 2); ctx.lineTo(cx + ux * len / 2 - ux * 3 + uy * 2, cy + uy * len / 2 - uy * 3 - ux * 2); ctx.lineTo(cx + ux * len / 2 - ux * 3 - uy * 2, cy + uy * len / 2 - uy * 3 + ux * 2); ctx.fill(); }
+        }
+        const P = canvasPainter(ctx); P.text(ox, Hd - 4, 'left lead', 11, pal.muted, 'start', 'bottom'); P.text(ox + cell * L, Hd - 4, 'right lead', 11, pal.muted, 'end', 'bottom');
+      },
+    };
+  }
+
+  type Preset = Q.Preset;
+  const pre = sel('.qt-pre');
+  pre.replaceChildren(...Q.PRESETS.map((p, i) => new Option(p.name, String(i))), new Option('My own device', 'own'));
+  function loadPreset(i: number) {
+    const P = Q.PRESETS[i], p = P.p; sel('.qt-shape').value = p.shape; inp('.qt-L').value = String(p.L); inp('.qt-W').value = String(p.W);
+    inp('.qt-gap').value = String(p.gap ?? p.arm ?? Math.max(1, Math.round(p.W / 4))); inp('.qt-taper').value = String(p.taper ?? 5); inp('.qt-rin').value = String(p.rIn ?? 6); inp('.qt-rout').value = String(p.rOut ?? 10);
+    inp('.qt-dis').value = String(p.disorder ?? 0); inp('.qt-seed').value = String(p.seed ?? 1); inp('.qt-phi').value = String(p.phi ?? 0); inp('.qt-formula').value = p.formula ?? '';
+    sel('.qt-sw').value = P.sweep; inp('.qt-from').value = String(P.from); inp('.qt-to').value = String(P.to); inp('.qt-n').value = String(P.n); inp('.qt-E').value = String(P.E); q('.qt-note').textContent = P.note; fields();
+  }
+  function fields() {
+    const s = sel('.qt-shape').value; for (const c of ['.qt-gapw']) q(c).hidden = !['qpc', 'dot', 'cross'].includes(s); q('.qt-taperw').hidden = s !== 'qpc'; for (const l of root.querySelectorAll<HTMLElement>('.qt-ringw')) l.hidden = s !== 'ring';
+    q('.qt-W').closest('label')!.hidden = s === 'chain'; q('.qt-Ew').hidden = false;
+  }
+  const num = (c: string) => Number(inp(c).value.replace(',', '.'));
+  function params(): Q.Params {
+    const shape = sel('.qt-shape').value as Q.Shape, L = Math.round(num('.qt-L')), W = shape === 'chain' ? 1 : Math.round(num('.qt-W'));
+    if (!(L >= 3 && L <= 120)) throw new Error('Length must be a whole number from 3 to 120 sites.');
+    if (shape !== 'chain' && !(W >= 1 && W <= 60)) throw new Error('Width must be a whole number from 1 to 60 sites.');
+    const p: Q.Params = { shape, L, W, disorder: num('.qt-dis') || 0, seed: Math.round(num('.qt-seed')) || 1, phi: num('.qt-phi') || 0, formula: inp('.qt-formula').value };
+    if (!Number.isFinite(p.disorder!) || p.disorder! < 0) throw new Error('Disorder must be 0 or more.');
+    if (shape === 'qpc' || shape === 'dot') { p.gap = num('.qt-gap'); p.taper = num('.qt-taper'); if (!(p.gap >= 0)) throw new Error('Type an opening width of 0 or more.'); }
+    if (shape === 'cross') p.arm = num('.qt-gap');
+    if (shape === 'ring') { p.rIn = num('.qt-rin'); p.rOut = num('.qt-rout'); if (!(p.rIn > 0 && p.rOut > p.rIn)) throw new Error('The outer radius must be larger than the inner radius (both above 0).'); }
+    if (L * W > 3000) throw new Error('This device has too many sites (length x width above 3000). Make it smaller.');
+    return p;
+  }
+  let device: Q.Device | null = null, figs: Record<string, Fig> = {}, report: Section[] = [], sweepData: { x: number[]; T: number[]; N: number[]; ref: number[]; name: string } | null = null, mapsData: { L: number; W: number; mask: number[]; ldos: number[]; jx: number[]; jy: number[] } | null = null, summary = '';
+  const showErr = (m: string) => { const e = q('.qt-err'); e.textContent = m; e.hidden = !m; };
+  function preview() {
+    try { const p = params(); device = Q.buildDevice(p); showErr(''); } catch (e) { showErr((e as Error).message); device = null; return; }
+    const D = device!, mask = Array.from(D.mask), v = (i: number) => D.Vclean[i] - D.eps0;
+    figs.f0 = gridFig(D.L, D.W, mask, v, 'div', null, 'The device: occupied sites and added potential'); paint(q<HTMLCanvasElement>('.qt-f0'), figs.f0);
+  }
+  let timer = 0; const schedule = () => { clearTimeout(timer); timer = window.setTimeout(preview, 250); };
+  pre.addEventListener('change', () => { if (pre.value !== 'own') { loadPreset(Number(pre.value)); preview(); run(); } });
+  for (const c of ['.qt-L', '.qt-W', '.qt-gap', '.qt-taper', '.qt-rin', '.qt-rout', '.qt-dis', '.qt-seed', '.qt-phi', '.qt-formula']) inp(c).addEventListener('input', () => { pre.value = 'own'; schedule(); });
+  sel('.qt-shape').addEventListener('change', () => { pre.value = 'own'; fields(); schedule(); });
+
+  // ---------------- worker
+  let worker: Worker | null = null;
+  const stop = () => { worker?.terminate(); worker = null; q('.qt-stop').hidden = true; q('.qt-prog').textContent = ''; q('.qt-mprog').textContent = ''; q('.qt-run').removeAttribute('disabled'); q('.qt-map').removeAttribute('disabled'); };
+  q('.qt-stop').addEventListener('click', stop);
+  const W2 = () => { worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }); return worker; };
+  function run() {
+    let p: Q.Params; try { p = params(); } catch (e) { showErr((e as Error).message); return; }
+    const sw = sel('.qt-sw').value as 'E' | 'phi', a = num('.qt-from'), b = num('.qt-to'), n = Math.round(num('.qt-n')), E = num('.qt-E');
+    if (![a, b, E].every(Number.isFinite) || !(n >= 2 && n <= 800)) { showErr('Type a range, 2 to 800 points and an energy.'); return; }
+    if (sw === 'phi' && !Number.isFinite(E)) { showErr('Type the energy for the field sweep.'); return; }
+    try { Q.buildDevice(p); } catch (e) { showErr((e as Error).message); return; } showErr('');
+    stop(); q('.qt-stop').hidden = false; q('.qt-run').setAttribute('disabled', ''); q('.qt-prog').textContent = 'Working…';
+    const xs = Array.from({ length: n }, (_, i) => a + ((b - a) * i) / (n - 1)), w = W2();
+    w.onmessage = (ev) => {
+      const d = ev.data; if (d.kind === 'progress') { q('.qt-prog').textContent = `Working… ${Math.round(100 * d.f)} %`; return; }
+      if (d.kind === 'error') { showErr(d.message); stop(); return; }
+      stop(); sweepData = { x: xs, T: d.T, N: d.N, ref: d.ref, name: sw === 'E' ? 'Energy E (t)' : 'Field φ (flux per square, h/e)' }; showSweep(sw, E, p);
+    };
+    w.onerror = () => { showErr('The calculation failed.'); stop(); };
+    w.postMessage({ kind: 'sweep', p, sweep: sw, xs, E });
+  }
+  q('.qt-run').addEventListener('click', run);
+  function showSweep(sw: 'E' | 'phi', E: number, p: Q.Params) {
+    const d = sweepData!; q('.qt-out').hidden = false;
+    const ser: Series[] = [{ name: 'T (conductance in units of 2e²/h)', x: d.x, y: d.T, mode: 'line', color: OKABE_ITO[0], width: 1.8 }];
+    if (d.N.length) ser.push({ name: 'open channels of the lead', x: d.x, y: d.N, mode: 'line', color: OKABE_ITO[1], width: 1.2, dash: [4, 3] });
+    if (d.ref.length) ser.push({ name: 'transfer matrix (separate method)', x: d.x, y: d.ref, mode: 'line', color: OKABE_ITO[2], width: 1.2, dash: [2, 3] });
+    figs.f1 = chartFig(() => ({ xLabel: d.name, yLabel: 'T = G / (2e²/h)', series: ser.map((s) => ({ ...s })), legend: 'below', yMin: 0, grid: true }), 720, 380 + (ser.length > 2 ? 18 : 0), 'Transmission against the sweep variable');
+    paint(q<HTMLCanvasElement>('.qt-f1'), figs.f1);
+    const mx = Math.max(...d.T), at = d.x[d.T.indexOf(mx)];
+    q('.qt-big').textContent = `Largest T = ${fmt(mx, 4)} at ${sw === 'E' ? 'E' : 'φ'} = ${fmt(at, 4)}`;
+    const GS = 7.748091729e-5; summary = `${sel('.qt-shape').selectedOptions[0].textContent}, ${p.L} x ${p.W} sites\nLargest T = ${fmt(mx, 5)} (G = ${fmt(2 * mx * GS * 1e6, 4)} µS... 2e²/h = 77.48 µS)\n${d.name} from ${fmt(d.x[0], 4)} to ${fmt(d.x[d.x.length - 1], 4)}`;
+    q('.qt-help').textContent = (sw === 'E' ? 'Each unit of T is one open channel, so a clean wire climbs in integer steps of 2e²/h (the factor 2 counts the two spin directions). Dips below the dashed line of open channels are reflection from the shape or the disorder.' : `Conductance against the field at E = ${fmt(E, 3)}. In a ring the oscillations repeat every flux quantum h/e through the ring; in a wide wire the plateaus are quantum Hall edge channels.`) + ` One unit of T is 2e²/h = 77.48 µS.`;
+    report = [{ title: 'Device', text: [`${sel('.qt-shape').selectedOptions[0].textContent}, ${p.L} x ${p.W} sites`, `Disorder ${p.disorder}, field φ = ${p.phi}`, p.formula ? `Potential: ${p.formula}` : 'No added potential'], figure: figs.f0 }, { title: 'Conductance', facts: [['Largest T', fmt(mx, 5)], ['At', fmt(at, 5)]], figure: figs.f1 }];
+    if (mapsData && figs.f2) report.push({ title: 'Local density of states', figure: figs.f2 }, { title: 'Current density', figure: figs.f3 });
+  }
+  q('.qt-map').addEventListener('click', () => {
+    let p: Q.Params; try { p = params(); } catch (e) { showErr((e as Error).message); return; } const E = num('.qt-E'); if (!Number.isFinite(E)) { showErr('Type an energy.'); return; }
+    try { Q.buildDevice(p); } catch (e) { showErr((e as Error).message); return; } showErr('');
+    stop(); q('.qt-map').setAttribute('disabled', ''); q('.qt-mprog').textContent = 'Working…'; const w = W2();
+    w.onmessage = (ev) => {
+      const d = ev.data; if (d.kind === 'error') { showErr(d.message); stop(); return; } stop(); mapsData = d;
+      q('.qt-mout').hidden = false;
+      figs.f2 = gridFig(d.L, d.W, d.mask, (i: number) => d.ldos[i], 'seq', null, 'Local density of states'); figs.f3 = gridFig(d.L, d.W, d.mask, (i: number) => Math.hypot(d.jx[i], d.jy[i]), 'seq', { jx: d.jx, jy: d.jy }, 'Current density');
+      paint(q<HTMLCanvasElement>('.qt-f2'), figs.f2); paint(q<HTMLCanvasElement>('.qt-f3'), figs.f3);
+      const f: [string, string][] = [['Energy', fmt(E, 4)], ['Transmission T', fmt(d.T, 5)], ['Reflection R', fmt(d.R, 5)], ['Open channels (left lead)', fmt(d.N, 4)], ['R + T', fmt(d.R + d.T, 5)]];
+      q('.qt-mfacts').replaceChildren(...f.map(([k, v]) => { const x = document.createElement('div'); x.innerHTML = '<dt></dt><dd></dd>'; x.querySelector('dt')!.textContent = k; x.querySelector('dd')!.textContent = v; return x; }));
+      q('.qt-mhelp').textContent = `R + T equals the number of open channels (${fmt(d.N, 3)}): no electron is lost. The density map includes states entering from both leads; the arrows show where the current from the left lead flows (longer arrows, more current).`;
+      report = report.filter((s) => !['Local density of states', 'Current density'].includes(s.title)); if (figs.f1) report.push({ title: 'Local density of states', figure: figs.f2 }, { title: 'Current density', figure: figs.f3 });
+    };
+    w.onerror = () => { showErr('The calculation failed.'); stop(); };
+    w.postMessage({ kind: 'maps', p, E });
+  });
+  new MutationObserver(() => { for (const [k, c] of [['f0', '.qt-f0'], ['f1', '.qt-f1'], ['f2', '.qt-f2'], ['f3', '.qt-f3']] as const) if (figs[k]) paint(q<HTMLCanvasElement>(c), figs[k]); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+
+  q('.qt-csv').addEventListener('click', () => { if (!sweepData) return; const d = sweepData, rows: (string | number)[][] = [[d.name, 'T', ...(d.N.length ? ['channels'] : []), ...(d.ref.length ? ['T_transfer_matrix'] : [])]]; d.x.forEach((x, i) => rows.push([x, d.T[i], ...(d.N.length ? [d.N[i]] : []), ...(d.ref.length ? [d.ref[i]] : [])])); save(new Blob([csv(rows)], { type: 'text/csv' }), 'quantum-transport.csv', 'text/csv'); });
+  q('.qt-svg').addEventListener('click', () => { const f = figs.f1; if (f?.svg) save(new Blob([f.svg()], { type: 'image/svg+xml' }), 'quantum-transport.svg', 'image/svg+xml'); });
+  q('.qt-mcsv').addEventListener('click', () => { if (!mapsData) return; const d = mapsData, rows: (string | number)[][] = [['x', 'y', 'ldos', 'jx', 'jy']]; for (let x = 0; x < d.L; x++) for (let y = 0; y < d.W; y++) if (d.mask[x * d.W + y]) rows.push([x, y, d.ldos[x * d.W + y], d.jx[x * d.W + y], d.jy[x * d.W + y]]); save(new Blob([csv(rows)], { type: 'text/csv' }), 'quantum-transport-maps.csv', 'text/csv'); });
+  q('.qt-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); const b = q('.qt-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* clipboard blocked */ } });
+  wireDownloads(q('.dl'), () => ({ title: 'Quantum transport', subtitle: q('.qt-big').textContent ?? '', file: 'quantum-transport', sections: report }));
+  void (0 as unknown as Preset);
+  loadPreset(1); pre.value = '1'; preview(); run();
+</script>

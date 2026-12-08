@@ -1,0 +1,259 @@
+---
+// #T1360 Fisher forecast: parameter errors, error ellipses and combined experiments from a typed model.
+// Nothing is uploaded; the example data are made up.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax fff">
+  <div class="ax-card">
+    <h2>Model and experiment</h2>
+    <div class="ax-grid">
+      <label style="grid-column:1/-1">Example <select class="ff-pre">
+        <option value="line">Straight line</option>
+        <option value="sn">Supernova distance modulus: Ωm, w and an offset (series to z²)</option>
+        <option value="peak">Gaussian peak</option>
+        <option value="decay">Exponential decay</option>
+      </select></label>
+    </div>
+    <label style="margin-top:10px">Model, y = <input class="ff-f" type="text" spellcheck="false" autocomplete="off" /></label>
+    <p class="ax-help">A formula in x with named parameters, for example <code>A*exp(-x/tau)</code>. Every name other than x becomes a parameter (note: <code>log</code> is the base-10 logarithm, <code>ln</code> the natural one).</p>
+    <label style="margin-top:10px"><span>Experiment A: where you measure, x, and the error σ of y (two columns)</span> <textarea class="ff-a" rows="6" spellcheck="false"></textarea></label>
+    <DataFile target=".ff-a" maxMB={5} maxCols={4} maxRows={5000} />
+    <label class="ax-check" style="margin-top:8px"><input type="checkbox" class="ff-usecov" /> I have a full covariance matrix of the data for experiment A (replaces σ)</label>
+    <label class="ff-covw" hidden><span>Covariance matrix of A's data (one row per x, in the same order)</span> <textarea class="ff-cov" rows="4" spellcheck="false"></textarea></label>
+    <h3>Parameters</h3>
+    <div class="ax-scroll"><table class="ff-pt"><thead><tr><th>Parameter</th><th class="r">Fiducial value</th><th class="r">Gaussian prior σ (optional)</th><th>Fixed</th></tr></thead><tbody></tbody></table></div>
+    <p class="ax-help">The fiducial value is the true model the forecast is made around. A prior adds knowledge from elsewhere (for example "Ωm is known to ±0.02"). Ticking Fixed holds the parameter at its value, which gives the conditional errors of the others.</p>
+    <h3>More experiments (optional)</h3>
+    <label><span>Experiment B: x and σ, same model</span> <textarea class="ff-b" rows="4" spellcheck="false" placeholder="x, sigma (leave empty for none)"></textarea></label>
+    <label><span>An extra Fisher matrix to add (n × n, rows in the order of the parameter table)</span> <textarea class="ff-ex" rows="3" spellcheck="false" placeholder="paste a matrix, for example from another forecast (leave empty for none)"></textarea></label>
+    <h3>Derivatives</h3>
+    <div class="ax-grid">
+      <label>Relative step <input class="ff-h" inputmode="decimal" value="0.0001" /></label>
+      <label>Scheme <select class="ff-m"><option value="central">Central difference</option><option value="richardson">Richardson (central, extrapolated)</option><option value="forward">Forward difference</option></select></label>
+    </div>
+    <p class="ax-help ff-sthelp"></p>
+    <h3>Derived parameters (optional)</h3>
+    <label><span>One per line: name = formula in the parameters</span> <textarea class="ff-der" rows="2" spellcheck="false"></textarea></label>
+    <p class="ax-err ff-err" hidden></p>
+  </div>
+
+  <div class="ax-card ff-out" hidden>
+    <h2>Forecast</h2>
+    <p class="ax-big ff-big" aria-live="polite"></p>
+    <div class="ax-scroll"><table class="ff-tab"></table></div>
+    <div class="ff-warn"></div>
+    <dl class="ax-facts ff-facts" style="margin-top:12px"></dl>
+    <p class="ax-help">Marginalised: the error when the other parameters are also free (the honest forecast). Conditional: the error if all the others were known exactly, always smaller; the gap shows how much the parameters trade off.</p>
+    <h3>Triangle plot of error ellipses</h3>
+    <canvas class="ax-fig ff-fig1"></canvas>
+    <p class="ax-help">Diagonal: the marginal Gaussian of each parameter. Below: the 1σ (dark) and 2σ (light) regions of each pair, after marginalising the rest. A tilted ellipse means the two parameters are correlated. With a second experiment or prior, the combined ellipses are drawn over the first experiment's.</p>
+    <h3>Matrices</h3>
+    <div class="ax-scroll"><table class="ff-mat"></table></div>
+    <div class="ff-derout" hidden>
+      <h3>Derived parameters</h3>
+      <div class="ax-scroll"><table class="ff-dertab"></table></div>
+    </div>
+    <h3>Figure of merit</h3>
+    <div class="ax-grid"><label>Pair or all <select class="ff-fom"></select></label></div>
+    <p class="ax-help ff-fomtxt"></p>
+    <h3>Check against an MCMC run</h3>
+    <div class="ax-row"><button type="button" class="btn secondary small ff-mc">Run the check</button><span class="ax-help ff-mcs" style="margin:0" aria-live="polite"></span></div>
+    <div class="ax-scroll"><table class="ff-mctab"></table></div>
+    <p class="ax-help">Samples the likelihood these inputs imply and compares the spread with the Fisher errors. They agree when the model is close to linear over the error range; where they differ, the Fisher forecast is too optimistic or too pessimistic. For real data use the <a href="/science/mcmc-fitter/">MCMC fitter</a>.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small ff-copy">Copy result</button><button type="button" class="btn secondary small ff-csv">Download matrices (CSV)</button></div>
+    <p class="ax-help">Related: a least-squares fit with the <a href="/science/curve-fitter/">curve fitter</a>, or distances and times for the supernova example from the <a href="/science/cosmology-calculator/">cosmology calculator</a>.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as FF from '../../lib/sci/fisher-forecast';
+  import { trianglePlot } from '../../lib/sci/fisher-forecast-draw';
+  import { numericColumns, num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.fff')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const rangeTxt = (a: number, b: number, n: number, s: number) => 'x\tsigma\n' + Array.from({ length: n }, (_, i) => `${+(a + ((b - a) * i) / (n - 1)).toPrecision(6)}\t${s}`).join('\n');
+  const Q = '(0.5+1.5*w*(1-Om))', J = '(1+4.5*w*(1+w)*(1-Om))';
+  const SN = `5*log(4282.75*x*(1+0.5*(1-${Q})*x-(1-${Q}-3*${Q}^2+${J})*x^2/6))+M+25`;
+  type Pre = { f: string; data: string; th: Record<string, number>; prior?: Record<string, number>; derived?: string };
+  const PRE: Record<string, Pre> = {
+    line: { f: 'a + b*x', data: rangeTxt(0, 10, 11, 0.5), th: { a: 1, b: 2 }, derived: 'intercept_at_5 = a + 5*b' },
+    sn: { f: SN, data: rangeTxt(0.02, 1, 40, 0.12), th: { Om: 0.3, w: -1, M: 0 }, prior: { M: 0.05 }, derived: 'q0 = 0.5 + 1.5*w*(1-Om)' },
+    peak: { f: 'A*exp(-(x-mu)^2/(2*s^2))', data: rangeTxt(0, 10, 21, 0.4), th: { A: 10, mu: 5, s: 1.5 }, derived: 'fwhm = 2.3548*s' },
+    decay: { f: 'A*exp(-x/tau)', data: rangeTxt(0, 12, 13, 0.2), th: { A: 5, tau: 3 }, derived: 'half_life = tau*ln(2)' },
+  };
+  let params: string[] = [], rows = new Map<string, { th: string; prior: string; fixed: boolean }>();
+  let report: Section[] = [], figs: (Figure | null)[] = [null], copyText = '', csvText = '', timer = 0, last: { exps: FF.Setup[]; theta: number[]; free: number[]; priors: (number | null)[]; extra: FF.Mat | null; names: string[]; marg: number[] } | null = null, mcId = 0;
+
+  const fail = (m: string) => { q('.ff-err').textContent = m; q('.ff-err').hidden = false; q('.ff-out').style.opacity = '0.5'; };
+  function buildRows() {
+    let ps: string[] = []; try { ps = FF.formulaParams(inp('.ff-f').value); } catch { /* shown on run */ }
+    params = ps; const tb = q<HTMLTableElement>('.ff-pt').tBodies[0]; tb.replaceChildren();
+    for (const n of ps) {
+      if (!rows.has(n)) rows.set(n, { th: '1', prior: '', fixed: false });
+      const r = rows.get(n)!, tr = tb.insertRow(); tr.dataset.key = n; tr.insertCell().textContent = n;
+      const mk = (v: string, lab: string) => { const c = tr.insertCell(); c.className = 'r'; const e = document.createElement('input'); e.value = v; e.inputMode = 'decimal'; e.setAttribute('aria-label', `${lab} of ${n}`); c.append(e); return e; };
+      mk(r.th, 'Fiducial value'); mk(r.prior, 'Prior σ');
+      const c = tr.insertCell(); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = r.fixed; cb.setAttribute('aria-label', `Fix ${n}`); c.append(cb);
+    }
+  }
+  function setPreset(id: string) {
+    const p = PRE[id]; inp('.ff-f').value = p.f; inp('.ff-a').value = p.data; inp('.ff-b').value = ''; inp('.ff-ex').value = ''; inp('.ff-der').value = p.derived ?? '';
+    rows = new Map(); for (const [k, v] of Object.entries(p.th)) rows.set(k, { th: String(v), prior: p.prior?.[k] !== undefined ? String(p.prior[k]) : '', fixed: false });
+    q<HTMLInputElement>('.ff-usecov').checked = false; q('.ff-covw').hidden = true; buildRows();
+  }
+  function readXY(text: string, label: string): { x: number[]; s: number[] } | string {
+    const c = numericColumns(text);
+    if (c.headers.length < 2) return `${label}: paste two columns, x and σ.`;
+    const x: number[] = [], s: number[] = [];
+    for (let r = 0; r < c.rows; r++) {
+      const a = c.cols[0][r], b = c.cols[1][r]; if (Number.isNaN(a) && Number.isNaN(b)) continue;
+      if (!Number.isFinite(a) || !Number.isFinite(b)) return `${label}, row ${r + 1}: x and σ must be numbers.`;
+      if (!(b > 0)) return `${label}, row ${r + 1}: σ must be above 0.`;
+      x.push(a); s.push(b);
+    }
+    if (x.length < 1) return `${label}: need at least one point.`;
+    if (x.length > 5000) return `${label}: up to 5000 points.`;
+    return { x, s };
+  }
+  function parseCov(text: string, m: number): FF.Mat | string {
+    const M = FF.parseMatrix(text, m); if (typeof M === 'string') return `Covariance: ${M.replace('(one row per parameter, in the order of the parameter table)', '(one row per data point)')}`;
+    const inv = FF.inverse(M); if (!inv) return 'Covariance: the matrix cannot be inverted.'; return inv;
+  }
+
+  function run() {
+    clearTimeout(timer); q('.ff-err').hidden = true; q('.ff-out').style.opacity = '1';
+    const formula = inp('.ff-f').value.trim(); if (!formula) return fail('Type a formula.');
+    let ps: string[]; try { ps = FF.formulaParams(formula); } catch (e) { return fail(`Formula: ${(e as Error).message}.`); }
+    if (!ps.length) return fail('The formula needs at least one parameter besides x.');
+    if (ps.join() !== params.join()) buildRows();
+    const theta: number[] = [], priors: (number | null)[] = [], fixed: boolean[] = [];
+    for (const tr of Array.from(q<HTMLTableElement>('.ff-pt').tBodies[0].rows)) {
+      const ins = tr.querySelectorAll('input'); const key = tr.dataset.key!;
+      const t = num(ins[0].value), pr = ins[1].value.trim() === '' ? null : num(ins[1].value);
+      if (!Number.isFinite(t)) return fail(`Fiducial value of ${key}: type a number.`);
+      if (pr !== null && !(pr > 0)) return fail(`Prior σ of ${key}: type a number above 0, or leave it empty.`);
+      theta.push(t); priors.push(pr); fixed.push(ins[2].checked); rows.set(key, { th: ins[0].value, prior: ins[1].value, fixed: ins[2].checked });
+    }
+    const rel = num(inp('.ff-h').value), method = sel('.ff-m').value as FF.Stepping;
+    if (!(rel >= 1e-9 && rel <= 0.5)) return fail('Relative step: between 1e-9 and 0.5 (1e-4 is a good start).');
+    q('.ff-sthelp').textContent = method === 'forward' ? 'Forward differences are first-order accurate: use a small step, or switch to central.' : method === 'richardson' ? 'Two central differences (step and half step) combined to cancel the leading error term.' : 'Central differences are second-order accurate; the step is this fraction of each fiducial value.';
+    const A = readXY(inp('.ff-a').value, 'Experiment A'); if (typeof A === 'string') return fail(A);
+    let cinvA: FF.Mat | null = null;
+    if (q<HTMLInputElement>('.ff-usecov').checked) { const r = parseCov(inp('.ff-cov').value, A.x.length); if (typeof r === 'string') return fail(r); cinvA = r; }
+    const exps: FF.Setup[] = [{ formula, params: ps, theta, x: A.x, sigma: cinvA ? null : A.s, cinv: cinvA, rel, method }];
+    if (inp('.ff-b').value.trim()) { const B = readXY(inp('.ff-b').value, 'Experiment B'); if (typeof B === 'string') return fail(B); exps.push({ ...exps[0], x: B.x, sigma: B.s, cinv: null }); }
+    let extra: FF.Mat | null = null;
+    if (inp('.ff-ex').value.trim()) { const m = FF.parseMatrix(inp('.ff-ex').value, ps.length); if (typeof m === 'string') return fail(`Extra Fisher matrix: ${m}`); extra = m; }
+    const free = ps.map((_, i) => i).filter((i) => !fixed[i]);
+    if (!free.length) return fail('Every parameter is fixed. Untick Fixed for at least one.');
+    let Fs: FF.Mat[], stab = 0;
+    try { Fs = exps.map((e) => FF.fisherOf(e).F); stab = Math.max(...exps.map((e) => FF.stability(e).worst)); } catch (e) { return fail((e as Error).message); }
+    const Fprior = FF.addPriors(Fs[0].map((r) => r.map(() => 0)), priors);
+    const total = FF.addMatrices(...Fs, Fprior, ...(extra ? [extra] : []));
+    const Ff = FF.subMatrix(total, free), names = free.map((i) => ps[i]), th = free.map((i) => theta[i]);
+    const E = FF.errors(Ff);
+    if (!E) return fail('The Fisher matrix cannot be inverted: some parameters are degenerate (they change the model in the same way) or have no effect. Add a prior, fix one of them, or add data that separates them.');
+    last = { exps, theta, free, priors, extra, names, marg: E.marg };
+    q('.ff-out').hidden = false;
+    q('.ff-big').textContent = names.map((n, k) => `${n} = ${sig(th[k], 4)} ± ${sig(E.marg[k], 3)}`).join(',  ');
+    // table: per experiment marginal errors
+    const layers: { name: string; cov: FF.Mat }[] = [];
+    const covOf = (F: FF.Mat) => FF.errors(FF.subMatrix(F, free));
+    const sepE = Fs.map((F, i) => ({ name: i === 0 ? 'A alone' : 'B alone', e: covOf(F) }));
+    const head = ['Parameter', 'Fiducial', 'Marginalised σ', 'Conditional σ', 'σ / |value|', ...(exps.length > 1 || priors.some(Boolean) || extra ? ['A alone (σ)'] : [])];
+    const trows = names.map((n, k) => [n, sig(th[k], 5), sig(E.marg[k], 4), sig(E.cond[k], 4), th[k] !== 0 ? `${sig((100 * E.marg[k]) / Math.abs(th[k]), 3)} %` : '–', ...(head.length > 5 ? [sepE[0].e ? sig(sepE[0].e.marg[k], 4) : 'degenerate alone'] : [])]);
+    const tab = q<HTMLTableElement>('.ff-tab'); tab.innerHTML = '<thead><tr></tr></thead><tbody></tbody>';
+    head.forEach((h, j) => { const t = document.createElement('th'); t.textContent = h; if (j) t.className = 'r'; tab.tHead!.rows[0].append(t); });
+    trows.forEach((rw) => { const tr = tab.tBodies[0].insertRow(); rw.forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j) td.className = 'r'; }); });
+    const w: string[] = [];
+    if (stab > 1e-3) w.push(`The derivatives are not stable: changing the step by a factor of 2 to 4 changes the Fisher matrix by up to ${sig(stab * 100, 2)} %. Try a smaller step, or the Richardson scheme.`);
+    if (Math.max(...E.corr.flatMap((r, i) => r.map((v, j) => (i === j ? 0 : Math.abs(v))))) > 0.98) w.push('Two parameters are almost perfectly correlated (|r| > 0.98), so their marginalised errors are very large. A prior or extra data on one of them will help.');
+    if (fixed.some(Boolean)) w.push(`Fixed at their fiducial values: ${ps.filter((_, i) => fixed[i]).join(', ')}.`);
+    q('.ff-warn').replaceChildren(...w.map((x) => { const p = document.createElement('p'); p.className = 'ax-err'; p.textContent = x; return p; }));
+    const fact = (k: string, v: string, sm = '') => { const e = document.createElement('div'); e.innerHTML = '<dt></dt><dd></dd>'; e.querySelector('dt')!.textContent = k; const dd = e.querySelector('dd')!; dd.textContent = v; if (sm) { const s = document.createElement('small'); s.textContent = sm; dd.append(s); } return e; };
+    q('.ff-facts').replaceChildren(fact('Derivative stability', stab < 1e-6 ? 'excellent' : stab < 1e-3 ? 'good' : 'poor', `largest change of F over steps ×0.25 to ×4: ${stab.toExponential(1)}`), fact('Data points', exps.map((e) => e.x.length).join(' + ')), fact('Largest correlation', sig(Math.max(...E.corr.flatMap((r, i) => r.map((v, j) => (i === j ? 0 : Math.abs(v))))), 3)));
+    // layers: first experiment alone (+ nothing), then combined
+    const single = Fs.length === 1 && !extra && !priors.some(Boolean);
+    if (!single && sepE[0].e) layers.push({ name: 'A alone', cov: sepE[0].e.cov });
+    layers.push({ name: single ? 'forecast' : 'combined', cov: E.cov });
+    const fig = trianglePlot(names, th, layers); figs = [fig]; paint(q<HTMLCanvasElement>('.ff-fig1'), fig);
+    // matrices
+    const mt = q<HTMLTableElement>('.ff-mat'); mt.innerHTML = '';
+    const addMat = (title: string, M: FF.Mat) => { const hr = mt.insertRow(); const th0 = document.createElement('th'); th0.textContent = title; th0.colSpan = names.length + 1; hr.append(th0); const h2 = mt.insertRow(); h2.insertCell(); names.forEach((n) => { const c = document.createElement('th'); c.textContent = n; c.className = 'r'; h2.append(c); }); M.forEach((r, i) => { const tr = mt.insertRow(); const t = document.createElement('th'); t.textContent = names[i]; tr.append(t); r.forEach((v) => { const td = tr.insertCell(); td.className = 'r'; td.textContent = sig(v, 4); }); }); };
+    addMat('Fisher matrix F (total)', Ff); addMat('Covariance F⁻¹', E.cov); addMat('Correlation', E.corr);
+    // derived
+    const dl = inp('.ff-der').value.split('\n').map((l) => l.trim()).filter(Boolean); let derRows: string[][] = [];
+    q('.ff-derout').hidden = true;
+    if (dl.length) {
+      try {
+        const nm: string[] = [], fs: string[] = [];
+        for (const l of dl) { const m = /^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)$/.exec(l); if (!m) throw new Error(`Derived parameter "${l}": write it as name = formula.`); nm.push(m[1]); fs.push(m[2]); }
+        const dj = FF.derivedJacobian(fs, names, th, 1e-5);
+        // freeze fixed parameters: formulas may use only the free ones plus fixed names -> not supported, so require free names
+        const Cd = FF.transformCov(E.cov, dj.J);
+        derRows = nm.map((n, k) => [n, fs[k], sig(dj.values[k], 5), sig(Math.sqrt(Cd[k][k]), 4)]);
+        const dt = q<HTMLTableElement>('.ff-dertab'); dt.innerHTML = '<thead><tr><th>Name</th><th>Formula</th><th class="r">Value</th><th class="r">σ (J C Jᵀ)</th></tr></thead><tbody></tbody>';
+        derRows.forEach((rw) => { const tr = dt.tBodies[0].insertRow(); rw.forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j > 1) td.className = 'r'; }); });
+        q('.ff-derout').hidden = false;
+      } catch (e) { w.push(`Derived parameters: ${(e as Error).message}. Use only the parameter names that are free in the table.`); q('.ff-warn').append(Object.assign(document.createElement('p'), { className: 'ax-err', textContent: w[w.length - 1] })); }
+    }
+    // figure of merit
+    const fomSel = sel('.ff-fom'), cur = fomSel.value; fomSel.replaceChildren();
+    const opts: [string, number[]][] = []; if (names.length >= 2) { for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) opts.push([`${names[i]} and ${names[j]}`, [i, j]]); } if (names.length > 2) opts.push(['all parameters', names.map((_, i) => i)]); if (names.length === 1) opts.push([names[0], [0]]);
+    opts.forEach(([l], i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = l; fomSel.append(o); });
+    fomSel.value = opts.some((_, i) => String(i) === cur) ? cur : '0';
+    const showFom = () => { const o = opts[Number(fomSel.value)]; if (!o) return; const v = FF.figureOfMerit(E.cov, o[1]); q('.ff-fomtxt').textContent = Number.isFinite(v) ? `FoM = 1 / sqrt(det C) = ${sig(v, 4)} for ${o[0]}: the inverse area of the marginal error ellipse (as in the Dark Energy Task Force definition, which uses w0 and wa). Bigger is better.` : 'The figure of merit is not defined here.'; };
+    fomSel.onchange = showFom; showFom();
+    // copy and CSV
+    copyText = `Fisher forecast of y = ${formula}\n` + names.map((n, k) => `${n} = ${sig(th[k], 5)} ± ${sig(E.marg[k], 4)} (conditional ± ${sig(E.cond[k], 4)})`).join('\n');
+    const mcsv: (string | number)[][] = [['parameter', 'fiducial', 'marginalised_sigma', 'conditional_sigma'], ...names.map((n, k) => [n, th[k], E.marg[k], E.cond[k]]), [], ['covariance', ...names], ...E.cov.map((r, i) => [names[i], ...r]), [], ['fisher', ...names], ...Ff.map((r, i) => [names[i], ...r])];
+    csvText = csv(mcsv);
+    report = [{ title: 'Parameter forecast', text: [`Model y = ${formula}; ${exps.map((e, i) => `experiment ${i ? 'B' : 'A'}: ${e.x.length} points`).join(', ')}${extra ? '; extra Fisher matrix added' : ''}; relative step ${rel} (${method}).`], table: { head, rows: trows, align: head.map((_, j) => (j ? 'r' : 'l')) as ('l' | 'r')[] }, note: w.join(' ') || undefined, figure: fig }, ...(derRows.length ? [{ title: 'Derived parameters', table: { head: ['Name', 'Formula', 'Value', 'σ'], rows: derRows, align: ['l', 'l', 'r', 'r'] as ('l' | 'r')[] } }] : [])];
+    q('.ff-mctab').innerHTML = ''; q('.ff-mcs').textContent = '';
+  }
+
+  async function mcmc() {
+    if (!last) return; const id = ++mcId; const L = last, steps = 4000;
+    q('.ff-mcs').textContent = 'Sampling…'; q('.ff-mc').toggleAttribute('disabled', true);
+    try {
+      const lp = FF.mcmcLnProb(L.exps, L.theta, L.free, L.priors, L.extra);
+      const { sampler } = FF.startMcmc(lp, L.free.map((i) => L.theta[i]), L.free, L.marg, steps, 5);
+      while (sampler.steps() < steps) { for (let i = 0; i < 250 && sampler.steps() < steps; i++) sampler.step(); q('.ff-mcs').textContent = `Step ${sampler.steps()} of ${steps}`; await new Promise((r) => setTimeout(r, 0)); if (id !== mcId) return; }
+      const m = FF.mcmcErrors(sampler.chain(), 1000);
+      const tab = q<HTMLTableElement>('.ff-mctab'); tab.innerHTML = '<thead><tr><th>Parameter</th><th class="r">Fisher σ</th><th class="r">MCMC σ</th><th class="r">Ratio</th><th class="r">MCMC mean − fiducial</th></tr></thead><tbody></tbody>';
+      L.names.forEach((n, k) => { const tr = tab.tBodies[0].insertRow(); [n, sig(L.marg[k], 4), sig(m.std[k], 4), sig(m.std[k] / L.marg[k], 3), sig(m.mean[k] - L.theta[L.free[k]], 3)].forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j) td.className = 'r'; }); });
+      const worst = Math.max(...m.std.map((s, k) => Math.abs(s / L.marg[k] - 1)));
+      q('.ff-mcs').textContent = worst < 0.08 ? 'Done. The posterior is close to Gaussian: the Fisher forecast is reliable here.' : 'Done. The spread differs from the Fisher errors by more than 8 %: the model is non-linear over this range, so trust the sampler.';
+    } catch (e) { q('.ff-mcs').textContent = `The check failed: ${(e as Error).message}`; }
+    q('.ff-mc').toggleAttribute('disabled', false);
+  }
+
+  const schedule = () => { clearTimeout(timer); timer = window.setTimeout(run, 400); };
+  sel('.ff-pre').addEventListener('change', () => { setPreset(sel('.ff-pre').value); run(); });
+  inp('.ff-f').addEventListener('input', () => { buildRows(); schedule(); });
+  ['.ff-a', '.ff-b', '.ff-ex', '.ff-cov', '.ff-der', '.ff-h'].forEach((c) => inp(c).addEventListener('input', schedule)); sel('.ff-m').addEventListener('change', schedule);
+  q('.ff-pt').addEventListener('input', schedule); q('.ff-pt').addEventListener('change', schedule);
+  q<HTMLInputElement>('.ff-usecov').addEventListener('change', () => { q('.ff-covw').hidden = !q<HTMLInputElement>('.ff-usecov').checked; schedule(); });
+  q('.ff-mc').addEventListener('click', mcmc);
+  q('.ff-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'fisher-forecast.csv', 'text/csv'));
+  q('.ff-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.ff-copy').textContent = 'Copied'; } catch { q('.ff-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.ff-copy').textContent = 'Copy result'; }, 1500); });
+  document.addEventListener('fibub:theme', () => { if (figs[0]) paint(q<HTMLCanvasElement>('.ff-fig1'), figs[0]); });
+  setPreset('line'); run();
+  wireDownloads(q('.dl'), () => ({ title: 'Fisher forecast', subtitle: q('.ff-big').textContent ?? '', file: 'fisher-forecast', sections: report }));
+</script>
+
+<style is:inline>
+  .fff h3 { margin: 18px 0 8px; font-size: 15px; }
+  .fff a { color: var(--accent); }
+  .fff .ff-pt input[type=text], .fff .ff-pt input:not([type]), .fff .ff-pt input[inputmode] { min-width: 90px; padding: 5px 7px; }
+  .fff .ff-pt td, .fff .ff-pt th, .fff .ff-tab td, .fff .ff-mat td, .fff .ff-mat th, .fff .ff-mctab td, .fff .ff-dertab td { white-space: nowrap; }
+  .fff .ff-big { font-size: clamp(16px, 4vw, 22px); overflow-wrap: anywhere; }
+  .fff .ff-warn p { margin: 6px 0; }
+  .fff textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+</style>

@@ -1,0 +1,113 @@
+---
+// #T1424 Uptime budget. Maths in src/lib/gaps/sla-uptime.ts.
+---
+<div class="tool-ui su">
+  <section class="panel">
+    <h3>1. How much downtime does my uptime allow?</h3>
+    <label>Availability (uptime) %
+      <input class="su-pct" inputmode="decimal" value="99.9" />
+    </label>
+    <p class="su-help">Try 99, 99.9, 99.95 or 99.99. The table shows the most downtime you can have and still meet that promise.</p>
+    <div class="su-scroll"><table class="su-tbl"><thead><tr><th>Period</th><th>Allowed downtime</th></tr></thead><tbody class="su-body"></tbody></table></div>
+    <p class="su-say" aria-live="polite"></p>
+    <div class="su-btns"><button type="button" class="su-copy">Copy table</button></div>
+  </section>
+  <section class="panel">
+    <h3>2. What uptime did I actually get?</h3>
+    <div class="su-row">
+      <label>Downtime <input class="su-dt" inputmode="decimal" value="43.8" /></label>
+      <label>Unit
+        <select class="su-unit"><option value="1">seconds</option><option value="60" selected>minutes</option><option value="3600">hours</option></select>
+      </label>
+      <label>Over one
+        <select class="su-per"></select>
+      </label>
+    </div>
+    <p class="su-big su-rev" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>3. Combine several parts</h3>
+    <label>How the parts are connected
+      <select class="su-mode"><option value="series">In a chain (all must work)</option><option value="parallel">Copies (any one is enough)</option></select>
+    </label>
+    <p class="su-help">In a chain, such as a website that needs a server, a database and a network, the weakest part drags the total down. With copies, such as two servers behind a load balancer, one can fail and the service stays up (this assumes failures are independent).</p>
+    <div class="su-parts"></div>
+    <div class="su-btns"><button type="button" class="su-add">Add a part</button></div>
+    <p class="su-big su-comb" aria-live="polite"></p>
+    <p class="su-say su-comb2"></p>
+  </section>
+  <p class="su-fine">Year = 365 days; a month is a twelfth of a year. Check your own provider's contract for how it counts downtime and which outages are excluded. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .su { display: grid; gap: 14px; margin-bottom: 32px; }
+  .su .panel { padding: 16px; display: grid; gap: 10px; }
+  .su h3 { font-size: 16px; margin: 0; }
+  .su label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .su input, .su select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .su input:focus, .su select:focus { border-color: var(--accent); outline: none; }
+  .su-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 12px; }
+  .su-help, .su-say, .su-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .su-big { font-size: 22px; font-weight: 700; margin: 0; overflow-wrap: anywhere; }
+  .su-scroll { overflow-x: auto; }
+  .su-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .su-tbl th, .su-tbl td { text-align: left; padding: 6px; border-bottom: 1px solid var(--line); }
+  .su button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .su-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .su-part { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+</style>
+
+<script>
+  import { PERIODS, downtimeSeconds, availabilityFromDowntime, formatDuration, seriesAvailability, parallelAvailability, nines } from '../../lib/gaps/sla-uptime';
+  const root = document.querySelector('.su') as HTMLElement;
+  const q = <T extends HTMLElement>(c: string) => root.querySelector('.' + c) as T;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(/,/g, '').replace('%', '')));
+  const fmtPct = (p: number) => (+p.toFixed(6)).toString() + '%';
+  let text = '';
+
+  const pct = q<HTMLInputElement>('su-pct');
+  const calc1 = () => {
+    const p = num(pct.value);
+    const body = q('su-body');
+    if (!(p >= 0 && p <= 100)) { body.innerHTML = ''; q('su-say').textContent = 'Type a number from 0 to 100.'; text = ''; return; }
+    const rows = PERIODS.map((x) => [x.label, formatDuration(downtimeSeconds(p, x.seconds))]);
+    body.innerHTML = rows.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+    const nn = nines(p);
+    q('su-say').textContent = p >= 100 ? 'Exactly 100% means no downtime at all, which no real service can promise.' : `That is "${nn} nine${nn === 1 ? '' : 's'}" of availability.`;
+    text = `Availability ${fmtPct(p)}\n` + rows.map((r) => `${r[0]}: ${r[1]}`).join('\n');
+  };
+  pct.addEventListener('input', calc1);
+
+  const per = q<HTMLSelectElement>('su-per');
+  per.innerHTML = PERIODS.map((x) => `<option value="${x.id}"${x.id === 'month' ? ' selected' : ''}>${x.label.replace('Per ', '')}</option>`).join('');
+  const calc2 = () => {
+    const p = PERIODS.find((x) => x.id === per.value)!;
+    const sec = num(q<HTMLInputElement>('su-dt').value) * Number(q<HTMLSelectElement>('su-unit').value);
+    const a = availabilityFromDowntime(sec, p.seconds);
+    q('su-rev').textContent = Number.isFinite(a) ? `Uptime: ${fmtPct(a)}` : 'Type a downtime that fits inside the period.';
+  };
+  ['su-dt', 'su-unit', 'su-per'].forEach((c) => q(c).addEventListener('input', calc2));
+
+  const parts = q('su-parts');
+  const addPart = (v: string) => {
+    const d = document.createElement('div');
+    d.className = 'su-part';
+    d.innerHTML = '<label>Part availability % <input class="su-p" inputmode="decimal" /></label><button type="button" class="su-x" aria-label="Remove this part">Remove</button>';
+    (d.querySelector('input') as HTMLInputElement).value = v;
+    parts.appendChild(d);
+  };
+  const calc3 = () => {
+    const vals = [...parts.querySelectorAll<HTMLInputElement>('.su-p')].map((i) => num(i.value));
+    const mode = q<HTMLSelectElement>('su-mode').value;
+    const a = mode === 'series' ? seriesAvailability(vals) : parallelAvailability(vals);
+    q('su-comb').textContent = Number.isFinite(a) ? `Combined: ${fmtPct(a)}` : 'Type each part as a number from 0 to 100.';
+    q('su-comb2').textContent = Number.isFinite(a) ? `Allowed downtime a year: ${formatDuration(downtimeSeconds(a, 365 * 86400))}. Allowed a month: ${formatDuration(downtimeSeconds(a, (365 * 86400) / 12))}.` : '';
+  };
+  parts.addEventListener('input', calc3);
+  parts.addEventListener('click', (e) => { const t = e.target as HTMLElement; if (t.classList.contains('su-x') && parts.children.length > 1) { t.closest('.su-part')!.remove(); calc3(); } });
+  q('su-add').addEventListener('click', () => { addPart('99.9'); calc3(); });
+  q('su-mode').addEventListener('input', calc3);
+  q('su-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy table'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  addPart('99.9'); addPart('99.95');
+  calc1(); calc2(); calc3();
+</script>

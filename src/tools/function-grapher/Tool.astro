@@ -74,6 +74,8 @@ import '../../styles/astro.css';
     </div>
     <p class="ax-help fg-hint">Drag to move. Pinch, scroll or use + and − to zoom. Tap a curve to read its values.</p>
     <p class="fg-trace" aria-live="polite"></p>
+    <div class="ax-row" style="margin-top:6px"><button type="button" class="btn secondary small fg-link">Copy link</button></div>
+    <p class="ax-help fg-linkmsg" aria-live="polite" hidden></p>
     <details class="fg-win">
       <summary>Window</summary>
       <div class="ax-grid">
@@ -136,6 +138,7 @@ import '../../styles/astro.css';
   import { readCurve, readSurface, constant, sampleExplicit, sampleParametric, samplePolar, contour, keyPoints, crossings, crossingsImplicit, rootsOf, surfaceGrid, project, KIND_LABEL, type CurveSpec, type Fns, type Piece, type Grid, type KeyPoint } from '../../lib/sci/grapher';
   import { niceTicks, tickLabel, canvasPainter, svgPainter, OKABE_ITO, type Painter } from '../../lib/sci/plot';
   import { sig, num } from '../../lib/sci/num';
+  import { parseEq, eqLink } from '../../lib/eq-param';
   import { pagePalette, LIGHT, save, type Palette } from '../../lib/report';
 
   const root = document.querySelector<HTMLElement>('.fg')!;
@@ -580,4 +583,35 @@ import '../../styles/astro.css';
   new ResizeObserver(() => { const w = Math.round(cv.clientWidth); if (w && w !== W) redraw(true); }).observe(cv);
   new MutationObserver(() => { renderList(); paintAll(); keyTable(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
   load('cubic');
+
+  // ---------- Share: ?eq=a&eq=b opens the page drawn; "Copy link" writes it ----------
+  function currentEqs(): string[] {
+    if (mode === '3d') { const z = q<HTMLInputElement>('.fg-z').value.trim(); return z ? ['z = ' + z] : []; }
+    return rows.map((r) => r.src.trim()).filter(Boolean);
+  }
+  q('.fg-link').addEventListener('click', async () => {
+    const eqs = currentEqs(), m = q('.fg-linkmsg');
+    const url = eqLink(location.origin + location.pathname, eqs);
+    m.hidden = false;
+    if (!eqs.length) { m.textContent = 'Type a formula first, then copy the link.'; return; }
+    try { await navigator.clipboard.writeText(url); m.textContent = 'Link copied. It opens this page with your formulas drawn. (Sliders and the window are not included.)'; }
+    catch { m.textContent = 'Copy this link: ' + url; }
+    history.replaceState(null, '', url);
+  });
+  {
+    const eqs = parseEq(location.search);
+    if (eqs.length) {
+      const zi = eqs.findIndex((e) => /^z\s*=/i.test(e));
+      if (zi >= 0 && zi === eqs.length - 1 && eqs.length === 1) {
+        q<HTMLInputElement>('.fg-z').value = eqs[0].replace(/^z\s*=\s*/i, '');
+        setMode('3d');
+      } else {
+        rows = eqs.slice(0, MAX).map((src) => ({ src, spec: null, err: '' }));
+        params = {}; trace = null;
+        renderList(); q('.fg-params').replaceChildren();
+        if (mode !== '2d') setMode('2d'); else update();
+      }
+      q<HTMLSelectElement>('.fg-ex').value = '';
+    }
+  }
 </script>

@@ -1,0 +1,101 @@
+---
+// #T1404 Stock Average. Maths in src/lib/gaps/stock-average-calculator.ts.
+---
+<div class="tool-ui sav">
+  <section class="panel">
+    <h3>Your buys</h3>
+    <div class="sav-head"><span>Shares</span><span>Price each</span><span>Fee</span><span></span></div>
+    <div class="sav-rows"></div>
+    <div class="sav-btns"><button type="button" class="sav-add">Add a buy</button><button type="button" class="sav-reset">Reset</button></div>
+    <p class="sav-help">Fee is the broker fee for that buy, in money (optional). Fees are added to your cost.</p>
+  </section>
+  <section class="panel sav-res" aria-live="polite">
+    <p class="sav-big sav-main"></p>
+    <p class="sav-line sav-l1"></p>
+    <div class="sav-btns"><button type="button" class="sav-copy">Copy result</button></div>
+  </section>
+  <section class="panel">
+    <h3>Buy more to reach a target average</h3>
+    <div class="sav-two">
+      <label>Price you would buy at <input data-k="bp" inputmode="decimal" value="40" /></label>
+      <label>Target average price <input data-k="target" inputmode="decimal" value="45" /></label>
+      <label>Fee for that buy (optional) <input data-k="bfee" inputmode="decimal" value="0" /></label>
+    </div>
+    <p class="sav-line sav-l2" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>Profit at a price</h3>
+    <div class="sav-two">
+      <label>Current price <input data-k="cur" inputmode="decimal" value="55" /></label>
+      <label>Fee to sell (optional) <input data-k="sfee" inputmode="decimal" value="0" /></label>
+    </div>
+    <p class="sav-line sav-l3" aria-live="polite"></p>
+  </section>
+  <p class="sav-fine">Average cost is total money spent (with fees) divided by total shares. Taxes are not included. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .sav { display: grid; gap: 14px; margin-bottom: 32px; }
+  .sav .panel { padding: 16px; }
+  .sav h3 { font-size: 16px; margin: 0 0 10px; }
+  .sav-head, .sav-r { display: grid; grid-template-columns: 1fr 1fr 1fr 44px; gap: 8px; align-items: center; }
+  .sav-head { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .sav-r { margin-bottom: 8px; }
+  .sav label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .sav input { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .sav input:focus { border-color: var(--accent); outline: none; }
+  .sav-two { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .sav-help, .sav-fine { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .sav-res p, .sav-line { margin: 8px 0 0; overflow-wrap: anywhere; }
+  .sav-big { font-size: 24px; font-weight: 700; margin: 0; }
+  .sav button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .sav .sav-del { padding: 0; min-width: 44px; }
+  .sav-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+</style>
+
+<script>
+  import { average, buyToReach, profitAt } from '../../lib/gaps/stock-average-calculator';
+  const root = document.querySelector('.sav') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const rowsBox = out('sav-rows');
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(/,/g, '')));
+  let summary = '';
+  const addRow = (q = '', p = '', f = '') => {
+    const d = document.createElement('div'); d.className = 'sav-r';
+    d.innerHTML = `<input class="sq" inputmode="decimal" aria-label="Shares" /><input class="sp" inputmode="decimal" aria-label="Price each" /><input class="sf" inputmode="decimal" aria-label="Fee" placeholder="0" /><button type="button" class="sav-del" aria-label="Remove this buy">x</button>`;
+    (d.querySelector('.sq') as HTMLInputElement).value = q; (d.querySelector('.sp') as HTMLInputElement).value = p; (d.querySelector('.sf') as HTMLInputElement).value = f;
+    rowsBox.appendChild(d);
+  };
+  const calc = () => {
+    const buys: { qty: number; price: number; fee: number }[] = [];
+    let bad = false;
+    rowsBox.querySelectorAll('.sav-r').forEach((r) => {
+      const q = (r.querySelector('.sq') as HTMLInputElement).value.trim(), p = (r.querySelector('.sp') as HTMLInputElement).value.trim(), f = (r.querySelector('.sf') as HTMLInputElement).value.trim();
+      if (!q && !p && !f) return;
+      const b = { qty: num(q), price: num(p), fee: f ? num(f) : 0 };
+      if (!(b.qty > 0) || !(b.price >= 0) || !(b.fee >= 0)) { bad = true; return; }
+      buys.push(b);
+    });
+    const none = (m: string) => { out('sav-main').textContent = m; ['sav-l1', 'sav-l2', 'sav-l3'].forEach((c) => (out(c).textContent = '')); summary = ''; };
+    if (bad) return none('Each buy needs shares above 0 and a price and fee of 0 or more.');
+    if (!buys.length) return none('Add your buys: shares and price each.');
+    const a = average(buys);
+    out('sav-main').textContent = `Average price ${n(a.avg, 4)}`;
+    out('sav-l1').textContent = `${n(a.qty, 4).replace(/\.?0+$/, '')} shares for a total cost of ${n(a.cost)}${a.fees > 0 ? ` (fees ${n(a.fees)} included)` : ''}.`;
+    const t = buyToReach(a.qty, a.cost, num(el('bp').value), num(el('target').value), num(el('bfee').value || '0'));
+    out('sav-l2').textContent = t.ok ? (t.shares === 0 ? 'You already have that average.' : `Buy ${n(Math.ceil(t.shares - 1e-9), 0)} more shares (${n(t.shares, 2)} exactly) at ${n(num(el('bp').value))}. That costs about ${n(t.spend)} and brings your average to ${n(num(el('target').value))}. Whole shares only: ${n(Math.ceil(t.shares - 1e-9), 0)}.`) : (t.why || '');
+    const p = profitAt(a.qty, a.cost, num(el('cur').value), num(el('sfee').value || '0'));
+    out('sav-l3').textContent = Number.isFinite(p.profit) ? `Worth ${n(p.value)}. ${p.profit >= 0 ? 'Profit' : 'Loss'} ${n(Math.abs(p.profit))} (${n(p.pct, 2)}%). You break even at ${n(p.breakEven, 4)} a share.` : 'Enter the current price.';
+    summary = [`Average price ${n(a.avg, 4)}`, `Shares ${n(a.qty, 4)}`, `Total cost ${n(a.cost)}`].join('\n');
+  };
+  const reset = () => { rowsBox.innerHTML = ''; addRow('100', '50'); addRow('50', '40'); addRow(); calc(); };
+  rowsBox.addEventListener('input', calc);
+  rowsBox.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('.sav-del'); if (b) { b.parentElement!.remove(); calc(); } });
+  root.querySelectorAll('[data-k]').forEach((i) => i.addEventListener('input', calc));
+  out('sav-add').addEventListener('click', () => { addRow(); (rowsBox.lastElementChild!.querySelector('.sq') as HTMLInputElement).focus(); });
+  out('sav-reset').addEventListener('click', reset);
+  out('sav-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(summary); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  reset();
+</script>

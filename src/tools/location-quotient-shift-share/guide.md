@@ -61,6 +61,7 @@ The example is a made-up region of 34,950 jobs in 2015 and 39,200 in 2025, compa
 - Use the finest industry list you have, the same in every column. Coarse groups hide specialisation and make the LQ method undercount basic jobs.
 - The reference area should be the larger economy the region trades within. Leaving the region inside the reference totals is usual and fine.
 - A new industry (no jobs in year 1) has no growth rate, so all its jobs go to the regional shift.
+- A table of location quotients checks itself. Because each region's industry shares add to one, the reference area's own shares weighted by that region's quotients must come to exactly 1, for every region. More regions than industries means the reference mix is over-determined, so a published LQ table can be solved back for the mix it came from — and if that solution needs a negative share, the table is not internally consistent.
 - LQ basic jobs are a floor estimate: the method assumes the same spending pattern everywhere and that a region with LQ below 1 exports nothing. Treat the multiplier as a rough guide, not a forecast.
 
 ## FAQ

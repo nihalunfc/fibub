@@ -1,6 +1,13 @@
 // #T1264 Pet food calculator
+import { rer, plan } from '../../src/lib/everyday/pet-food-calculator.ts';
 export const path = '/everyday/pet-food-calculator/';
 export default async ({ page, check, BASE }) => {
+  // the maths on its own: Marchi et al. (2025), 438 dogs (blog: dog-energy-needs-brazil-438-dogs-85-kcal-neutered-below-rer-factors)
+  const near = (a, b, t) => Math.abs(a - b) <= t;
+  const a = plan(15, 1.6, 3600, 'kg', 2, 10), b = plan(15, 84.98 / 70, 3600, 'kg', 2, 10);
+  check(near(rer(15), 533.5, 0.05) && near(a.der, 853.7, 0.05) && near(a.amount, 213.4, 0.05), 'pet-food-calculator: 15 kg neutered dog -> RER 533.5, 853.7 kcal, 213.4 g (3,600 kcal/kg, 10% treats)');
+  check(near(b.der, 647.7, 0.05) && near(b.amount, 161.9, 0.05) && near((1.6 * 70) / 84.98 - 1, 0.318, 0.0005), 'pet-food-calculator: paper neutered mean 84.98 kcal/kg^0.75 -> 647.7 kcal, 161.9 g; factor 1.6 is 31.8% higher');
+  if (!page) return;
   await page.goto(`${BASE}/everyday/pet-food-calculator/`); await page.waitForTimeout(300);
   const t = async (s) => (await page.textContent(`.pfc .pfc-${s}`)).trim();
   check((await t('main')) === 'About 157 g of food a day' && (await t('per')).includes('79 g'), 'pet-food-calculator: 10 kg neutered dog, 3,600 kcal/kg -> 157 g a day, 79 g a meal');

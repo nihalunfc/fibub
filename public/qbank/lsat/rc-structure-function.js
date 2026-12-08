@@ -3,7 +3,21 @@ import { place } from './_util.js';
 import sf_default_pensions from './_rc/sf-default-pensions.js';
 import sf_rock_art from './_rc/sf-rock-art.js';
 import sf_class_actions from './_rc/sf-class-actions.js';
-const extra = [sf_default_pensions, sf_rock_art, sf_class_actions]; // more original passages, one per file in _rc/
+import sf_time_banks from './_rc/sf-time-banks.js';
+import sf_mapmaking from './_rc/sf-mapmaking.js';
+import sf_eyewitness_memory from './_rc/sf-eyewitness-memory.js';
+import sf_crater_counting from './_rc/sf-crater-counting.js';
+import sf_oral_history from './_rc/sf-oral-history.js';
+import sf_dialect_levelling from './_rc/sf-dialect-levelling.js';
+import sf_sediment_dna from './_rc/sf-sediment-dna.js';
+import sf_glacier_surges from './_rc/sf-glacier-surges.js';
+import sf_regulatory_sandboxes from './_rc/sf-regulatory-sandboxes.js';
+import sf_aquifer_recharge from './_rc/sf-aquifer-recharge.js';
+import sf_census_undercount from './_rc/sf-census-undercount.js';
+import sf_folk_song_collecting from './_rc/sf-folk-song-collecting.js';
+import sf_footnotes from './_rc/sf-footnotes.js';
+import sf_parking from './_rc/sf-parking.js';
+const extra = [sf_default_pensions, sf_rock_art, sf_class_actions, sf_time_banks, sf_mapmaking, sf_eyewitness_memory, sf_crater_counting, sf_oral_history, sf_dialect_levelling, sf_sediment_dna, sf_glacier_surges, sf_regulatory_sandboxes, sf_aquifer_recharge, sf_census_undercount, sf_folk_song_collecting, sf_footnotes, sf_parking]; // more original passages, one per file in _rc/
 const F = { section: 'rc', qtype: 'rc' };
 const it = (id, level, sub, q, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['lsat'], sub, facets: F, format: 'passage', group: 'p1', q: `<p>${q}</p>`, options, answer: 0, sol, trap });
 export default {

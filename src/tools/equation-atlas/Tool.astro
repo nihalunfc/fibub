@@ -72,7 +72,7 @@ import '../../styles/astro.css';
 </style>
 
 <script>
-  import { classify, FAMILIES, GROUPS, TOOLS, toolUrl, mulberry, type Result, type Preview } from '../../lib/sci/equation-atlas';
+  import { classify, FAMILIES, GROUPS, TOOLS, toolUrl, eqFor, EQ_TOOLS, mulberry, type Result, type Preview } from '../../lib/sci/equation-atlas';
   import { readCurve, sampleExplicit, sampleParametric, samplePolar, contour } from '../../lib/sci/grapher';
   import { RAMP_HEIGHT } from '../../lib/sci/surface-plotter';
   import { niceTicks, tickLabel, OKABE_ITO } from '../../lib/sci/plot';
@@ -179,7 +179,7 @@ import '../../styles/astro.css';
   const EX = ["y = sin(x) / x", 'x^2 + y^2 = 4', "y' = x - y", "y'' + 0.4y' + 4y = 0", 'u_t = u_xx', 'u_tt = 4 u_xx', 'z = x^2 - y^2', 'F = (y, -x)', 'x^2 - 5x + 6 = 0', 'y > x^2', 'sum 1/n^2, n=1..inf', 'x_(n+1) = 3.7 x_n (1 - x_n)', 'dX = mu X dt + sigma X dW', 'r = cos(3 theta)', 'x^2 + 1 = 0'];
   q('.ea-chips').append(...EX.map((e) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = e; b.onclick = () => { box_.value = e; run(); }; return b; }));
   let last: Result | null = null;
-  const link = (id: string) => { const t = TOOLS[id]; const a = document.createElement('a'); a.href = toolUrl(id); a.textContent = t.name; return a; };
+  const link = (id: string, eq?: string) => { const t = TOOLS[id]; const a = document.createElement('a'); a.href = toolUrl(id, eq); a.textContent = t.name; return a; };
   function run() {
     const r = classify(box_.value); last = r;
     err.hidden = true; res.hidden = !box_.value.trim();
@@ -187,10 +187,10 @@ import '../../styles/astro.css';
     q('.ea-kind').textContent = r.label;
     q('.ea-facts').replaceChildren(...r.facts.map((f) => { const li = document.createElement('li'); li.textContent = f; return li; }));
     const open = q<HTMLAnchorElement>('.ea-open');
-    if (r.tool) { open.hidden = false; open.href = toolUrl(r.tool.id); open.textContent = `Open ${r.tool.name}`; } else open.hidden = true;
+    if (r.tool) { open.hidden = false; open.href = toolUrl(r.tool.id, r.eq); open.textContent = `Open ${r.tool.name}`; } else open.hidden = true;
     q('.ea-copy').hidden = !r.tool;
-    q('.ea-gonote').textContent = r.tool ? 'Copy the equation, open the tool and paste it in.' : '';
-    const alt = q('.ea-alt'); alt.replaceChildren(); if (r.alt.length || r.toolNote) { alt.append('Also: '); r.alt.forEach((a) => alt.append(link(a.id))); if (r.toolNote) alt.append(document.createTextNode(r.toolNote)); }
+    q('.ea-gonote').textContent = r.tool ? (EQ_TOOLS.has(r.tool.id) && eqFor(r.tool.id, r.eq) ? 'The tool opens with your equation already typed in.' : 'Copy the equation, open the tool and paste it in.') : '';
+    const alt = q('.ea-alt'); alt.replaceChildren(); if (r.alt.length || r.toolNote) { alt.append('Also: '); r.alt.forEach((a) => alt.append(link(a.id, r.eq))); if (r.toolNote) alt.append(document.createTextNode(r.toolNote)); }
     drawPreview(r.preview);
   }
   function drawPreview(pr?: Preview) {

@@ -34,4 +34,7 @@ export default async ({ page, check, BASE }) => {
   await page.selectOption('.pe .pe-ex', { label: 'Heat: a hot spot spreads out (1D)' }); await page.waitForTimeout(500);
   await page.fill('.pe .pe-u0', 'q+1'); await page.waitForTimeout(600);
   check((await txt('.pe-err')).includes('"q"') && !(await page.textContent('.pe')).includes('NaN'), 'pde-explorer: unknown letter gives a friendly message, no NaN');
+  // ?eq= prefill
+  await page.goto(`${BASE}/science/pde-explorer/?eq=exp(-30*(x-0.3)%5E2)`); await page.waitForTimeout(1200);
+  check((await page.inputValue('.pe .pe-u0')) === 'exp(-30*(x-0.3)^2)', 'pde-explorer: ?eq= fills the start shape');
 };

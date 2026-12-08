@@ -1,0 +1,15 @@
+import { near, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/dcf-valuation.ts';
+const a = { flows: [100, 110, 121], rate: 10, terminal: 'gordon', growth: 2, multiple: 0, netDebt: 200, shares: 50 };
+const o = L.dcf(a);
+near(o.sumPv, 272.7273, 0.001, 'sum of PVs');
+near(o.terminal, 1542.75, 0.001, 'Gordon terminal value');
+near(o.terminalPv, 1159.0834, 0.01, 'PV of terminal');
+near(o.ev, 1431.8107, 0.01, 'enterprise value');
+near(o.perShare, (o.ev - 200) / 50, 1e-9, 'per share');
+const m = L.dcf({ ...a, terminal: 'multiple', multiple: 8 });
+near(m.terminal, 968, 1e-9, 'exit multiple TV');
+ok(!L.dcf({ ...a, rate: 2 }).ok, 'rate must exceed growth');
+const g = L.growFlows(100, 10, 3); near(g[2], 121, 1e-9, 'grown flows');
+const gr = L.grid(a, [9, 10, 11], [1, 2, 3]); near(gr[1][1], o.perShare, 1e-9, 'grid centre matches');
+ok(gr[0][0] > gr[0][2], 'higher rate gives lower value');

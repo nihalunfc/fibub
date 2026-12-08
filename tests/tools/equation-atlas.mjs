@@ -8,7 +8,7 @@ export default async ({ page, check, BASE }) => {
   await type('u_t = u_xx');
   check((await kind()).includes('parabolic') && (await page.textContent('.ea .ea-open')).includes('PDE explorer'), 'equation-atlas: u_t = u_xx is parabolic and opens the PDE explorer');
   await type("y' = -2y");
-  check((await kind()).includes('order 1, linear') && (await page.getAttribute('.ea .ea-open', 'href')) === '/learn/slope-field/', 'equation-atlas: y\' = -2y is first order linear, links to the slope field');
+  check((await kind()).includes('order 1, linear') && (await page.getAttribute('.ea .ea-open', 'href')) === '/learn/slope-field/?eq=-2y', 'equation-atlas: y\' = -2y is first order linear, links to the slope field');
   check((await painted()) > 100, 'equation-atlas: slope field preview is drawn');
   await type('x^2 - 5x + 6 = 0');
   check((await page.textContent('.ea .ea-facts')).includes('2, 3') && (await painted()) > 100, 'equation-atlas: roots 2 and 3 found and plotted');
@@ -29,4 +29,11 @@ export default async ({ page, check, BASE }) => {
   await page.locator('.ea .ea-card').first().scrollIntoViewIfNeeded(); await page.waitForTimeout(600);
   const drawn = await page.evaluate(() => { const c = document.querySelector('.ea-cards canvas'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 0; i < d.length; i += 4 * 9) if (d[i] !== d[0] || d[i + 1] !== d[1]) k++; return k; });
   check(drawn > 50, 'equation-atlas: first card has a drawing');
+  // Links carry the typed equation.
+  await page.fill('.ea .ea-box', 'e^x = 3x'); await page.waitForTimeout(500);
+  check((await page.getAttribute('.ea .ea-open', 'href')) !== null, 'equation-atlas: open link set for e^x = 3x');
+  await page.fill('.ea .ea-box', 'y = sin(x) / x'); await page.waitForTimeout(500);
+  check(decodeURIComponent(await page.getAttribute('.ea .ea-open', 'href')).replace(/\+/g, ' ').endsWith('/science/function-grapher/?eq=y = sin(x) / x'), 'equation-atlas: Open carries the typed equation to the grapher');
+  await page.fill('.ea .ea-box', 'x^2 - 5x + 6 = 0'); await page.waitForTimeout(500);
+  check((await page.locator('.ea .ea-alt a').evaluateAll((a) => a.map((x) => x.getAttribute('href')))).some((h) => h.includes('function-grapher') && h.includes('eq=y')), 'equation-atlas: the Also link to the grapher carries y = x^2 - 5x + 6');
 };

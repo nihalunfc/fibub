@@ -1,6 +1,16 @@
 // #T1204 Baby growth
+import { register } from 'node:module';
+// growth.ts imports its table without the .ts ending (as Astro allows); add it so plain Node can load it.
+register('data:text/javascript,' + encodeURIComponent(`export async function resolve(s, c, next) { try { return await next(s, c); } catch (e) { if (/^\\.{1,2}\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + '.ts', c); throw e; } }`));
+const { lms, zScore } = await import('../../src/lib/everyday/growth.ts');
 export const path = '/everyday/baby-growth-percentile/';
 export default async ({ page, check, BASE }) => {
+  // the maths on its own: Al-Qerem et al. (2025) Jordan growth charts, Table 1 (blog: jordan-infant-growth-charts-0-2-years-shorter-than-who-z-score-check)
+  const near = (a, b, t) => Math.abs(a - b) <= t;
+  check(near(zScore(74.6, lms('lfa', 'g', 12.55)), -0.03, 0.005) && near(zScore(76.0, lms('lfa', 'b', 12.55)), -0.16, 0.005), 'baby-growth-percentile: Jordan 360-404 d means, length z girls -0.03, boys -0.16 at 12.55 months');
+  check(near(zScore(9.6, lms('wfa', 'g', 12.55)), 0.46, 0.005) && near(zScore(10.2, lms('wfa', 'b', 12.55)), 0.39, 0.005), 'baby-growth-percentile: Jordan 360-404 d means, weight z girls 0.46, boys 0.39');
+  check(near(lms('wfl', 'b', 45)[1], 2.441, 1e-9) && near(zScore(3.8, lms('wfl', 'b', 45)), 4.46, 0.005) && near(zScore(2.72, lms('wfl', 'g', 45)), 1.09, 0.005), 'baby-growth-percentile: WHO wfl median 45 cm boy 2.441 kg; 3.8 kg -> z 4.46; girl 2.72 kg -> z 1.09');
+  if (!page) return;
   await page.goto(`${BASE}/everyday/baby-growth-percentile/`); await page.waitForTimeout(400);
   const rows = async () => (await page.locator('.bgp tbody tr').allTextContents());
   let r = await rows();
