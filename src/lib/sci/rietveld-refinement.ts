@@ -275,3 +275,88 @@ export function examplePattern(mk: (name: string) => Phase): { text: string; tru
   const y = simulate(t, x, 0, 20261208, 1);
   return { text: '2theta\tintensity\n' + x.map((v, i) => `${v}\t${Math.round(y[i])}`).join('\n'), truth: t };
 }
+
+// ---------- peak-table mode: refine the cell against a printed peak list ----------
+export type ListPeak = { x: number; I?: number; hkl?: [number, number, number] };
+/** Lines of "position [intensity [h k l]]". Position is 2theta (deg) or d (Å), as the caller says. Lines that are not numbers are skipped. */
+export function parsePeakList(text: string): { peaks: ListPeak[]; skipped: number } {
+  const peaks: ListPeak[] = []; let skipped = 0;
+  for (const raw of text.split(/\r?\n/)) {
+    const l = raw.trim(); if (!l) continue;
+    const c = l.split(/[\t;, ]+/).filter(Boolean).map((v) => Number(v.replace(/[−–]/g, '-')));
+    if (!c.length || !Number.isFinite(c[0]) || !(c[0] > 0)) { skipped++; continue; }
+    const p: ListPeak = { x: c[0] };
+    if (c.length >= 2 && Number.isFinite(c[1]) && c[1] >= 0) p.I = c[1];
+    if (c.length >= 5 && c.slice(2, 5).every((v) => Number.isInteger(v))) p.hkl = [c[2], c[3], c[4]];
+    peaks.push(p);
+  }
+  peaks.sort((a, b) => a.x - b.x); return { peaks, skipped };
+}
+export type PeakRow = { obs2t: number; calc2t: number; diff2t: number; obsD: number; calcD: number; hkl: number[]; mult: number; Iobs: number; Icalc: number; given: boolean };
+export type PeakFit = {
+  params: { name: string; value: number; esd: number }[]; cell: Cell; V: number; Vesd: number; zero: number; zeroEsd: number; fitZero: boolean;
+  rows: PeakRow[]; unassigned: ListPeak[]; n: number; p: number; rms2t: number; chi2red: number; maxAbs2t: number; rounds: number;
+};
+/** Refine the free lattice parameters (and optionally a 2theta zero shift) of `phase` so that its Bragg angles fit a list of peak positions.
+ * Each listed peak is assigned to the nearest allowed reflection of the current cell within `tol` degrees of 2theta (each reflection used once), unless its hkl is given; the assignment is repeated with the refined cell until it stops changing.
+ * Weighted least squares on 2theta with weights 1/sigma²; the esd are sqrt(diag((J'WJ)^-1) x chi2red), chi2red = sum w r² / (n - p), so sigma only sets the relative weights. kind 'd' converts d spacings to 2theta with lambda first (no zero shift is fitted then). */
+export function refineCellToPeaks(phase: Phase, list: ListPeak[], o: { lambda: number; kind?: 'tt' | 'd'; sigma?: number; fitZero?: boolean; tol?: number; mono?: number }): PeakFit {
+  const lam = o.lambda, kind = o.kind ?? 'tt', sigma = o.sigma && o.sigma > 0 ? o.sigma : 0.02, tol = o.tol ?? 0.3, fitZero = !!o.fitZero && kind === 'tt';
+  const obs = list.map((q) => ({ ...q, tt: kind === 'd' ? ttOf(q.x, lam) : q.x })).filter((q) => Number.isFinite(q.tt) && q.tt > 0 && q.tt < 180);
+  if (obs.length < 2) throw new Error('I need at least 2 peaks with positions that make sense for this wavelength.');
+  const m = newModel([phase], { x: [1, 2], y: [1, 1] }, { comps: [{ lambda: lam, weight: 1 }], nb: 2, mono: o.mono ?? 0, leBail: false });
+  const np = phase.free.length + (fitZero ? 1 : 0);
+  if (obs.length <= np) throw new Error(`The ${phase.sys} cell has ${phase.free.length} free lattice parameter${phase.free.length > 1 ? 's' : ''}${fitZero ? ' plus the zero shift' : ''}, so I need more than ${np} peaks (you gave ${obs.length}).`);
+  let zero = 0, assign: { i: number; h: number[]; mult: number; F2: number; given: boolean }[] = [], rounds = 0, J: number[][] = [], cov: number[][] | null = null;
+  const dOf = (c: number[], h: number[]) => 1 / Math.sqrt(q3(recipMetric(cellOf(phase, c)) as Mat3, h));
+  const ttModel = (c: number[], z: number, h: number[]) => { const s = lam / (2 * dOf(c, h)); return s >= 1 ? NaN : (2 * Math.asin(s)) / RAD + z; };
+  for (; rounds < 8; rounds++) {
+    const L = lines(m, 0), used = new Set<number>(), next: typeof assign = [];
+    const cand: { i: number; j: number; dd: number }[] = [];
+    obs.forEach((q, i) => {
+      if (q.hkl) { const dh = dOf(m.cell[0], q.hkl); let j = -1; L.d.forEach((d, k) => { if (Math.abs(d - dh) < 1e-6 * dh) j = k; }); next.push({ i, h: q.hkl, mult: j >= 0 ? L.mult[j] : NaN, F2: j >= 0 ? L.F2[j] : NaN, given: true }); return; }
+      L.d.forEach((d, j) => { if (!(L.F2[j] > 1e-6)) return; const t = ttOf(d, lam); if (Number.isFinite(t)) { const dd = Math.abs(t + zero - q.tt); if (dd <= tol) cand.push({ i, j, dd }); } });
+    });
+    cand.sort((a, b) => a.dd - b.dd); const doneI = new Set<number>();
+    for (const c of cand) { if (doneI.has(c.i) || used.has(c.j)) continue; doneI.add(c.i); used.add(c.j); next.push({ i: c.i, h: L.h[c.j], mult: L.mult[c.j], F2: L.F2[c.j], given: false }); }
+    next.sort((a, b) => a.i - b.i);
+    const same = next.length === assign.length && next.every((a, k) => a.i === assign[k].i && a.h.join() === assign[k].h.join());
+    assign = next;
+    if (assign.length <= np) throw new Error(`Only ${assign.length} of your ${obs.length} peaks match a reflection of this structure within ${tol}° of 2θ. Check the cell, space group, wavelength and the column you pasted.`);
+    // Gauss-Newton on (cell parameters, zero)
+    const free = phase.free, nf = free.length;
+    let p = [...m.cell[0], ...(fitZero ? [zero] : [])];
+    const resid = (v: number[]) => assign.map((a) => (obs[a.i].tt - ttModel(v.slice(0, nf), fitZero ? v[nf] : zero, a.h)) / sigma);
+    let r = resid(p), cost = r.reduce((s, v) => s + v * v, 0), lamLM = 1e-4;
+    for (let it = 0; it < 60; it++) {
+      J = p.map((pv, j) => { const h = 1e-6 * Math.max(Math.abs(pv), 1e-2), a = p.slice(), b = p.slice(); a[j] += h; b[j] -= h; const ra = resid(a), rb = resid(b); return ra.map((v, i) => (v - rb[i]) / (2 * h)); }); // d r / d p
+      const H = p.map((_, a) => p.map((_, b) => J[a].reduce((s, v, i) => s + v * J[b][i], 0))), g = p.map((_, a) => J[a].reduce((s, v, i) => s + v * r[i], 0));
+      let moved = false;
+      for (let tr = 0; tr < 10; tr++) {
+        const Hd = H.map((row, a) => row.map((v, b) => (a === b ? v * (1 + lamLM) + 1e-30 : v))), dl = solveSPD(Hd, g.map((v) => -v)); if (!dl) { lamLM *= 10; continue; }
+        const q = p.map((v, j) => v + dl[j]), rq = resid(q), cq = rq.reduce((s, v) => s + v * v, 0);
+        if (Number.isFinite(cq) && cq <= cost) { const rel = (cost - cq) / Math.max(cost, 1e-300); p = q; r = rq; cost = cq; lamLM = Math.max(lamLM / 5, 1e-12); moved = rel > 1e-12; break; } lamLM *= 8;
+      }
+      if (!moved) break;
+    }
+    m.cell[0] = p.slice(0, nf); if (fitZero) zero = p[nf];
+    J = p.map((pv, j) => { const h = 1e-6 * Math.max(Math.abs(pv), 1e-2), a = p.slice(), b = p.slice(); a[j] += h; b[j] -= h; const ra = resid(a), rb = resid(b); return ra.map((v, i) => (v - rb[i]) / (2 * h)); });
+    cov = invSPD(p.map((_, a) => p.map((_, b) => J[a].reduce((s, v, i) => s + v * J[b][i], 0))));
+    (m as any)._cost = cost;
+    if (same) break;
+  }
+  const nf = phase.free.length, n = assign.length, cost = (m as any)._cost as number, chi2red = cost / (n - np);
+  const esd = (j: number) => (cov ? Math.sqrt(Math.max(cov[j][j], 0) * chi2red) : NaN);
+  const cellNow = cellOf(phase, m.cell[0]), V = volume(cellNow);
+  // volume esd by the delta method with the parameter covariance
+  const Vf = (c: number[]) => volume(cellOf(phase, c)); let Vesd = NaN;
+  if (cov) { const g = m.cell[0].map((v, j) => { const h = 1e-6 * Math.max(Math.abs(v), 1e-2), a = m.cell[0].slice(), b = m.cell[0].slice(); a[j] += h; b[j] -= h; return (Vf(a) - Vf(b)) / (2 * h); }); let s = 0; for (let a = 0; a < nf; a++) for (let b = 0; b < nf; b++) s += g[a] * cov[a][b] * g[b]; Vesd = Math.sqrt(Math.max(s * chi2red, 0)); }
+  const Lp = (tt: number) => lorentzPolarisation(((tt - zero) * RAD) / 2, o.mono ?? 0);
+  const rowsRaw = assign.map((a) => { const q = obs[a.i], tc = ttModel(m.cell[0], zero, a.h), dc = dOf(m.cell[0], a.h); return { q, a, tc, dc, Ic: a.mult * a.F2 * Lp(tc) }; });
+  const maxObs = Math.max(...rowsRaw.map((r) => r.q.I ?? 0), 0), maxCalc = Math.max(...rowsRaw.map((r) => (Number.isFinite(r.Ic) ? r.Ic : 0)), 0);
+  const rows: PeakRow[] = rowsRaw.map((r) => ({ obs2t: r.q.tt, calc2t: r.tc, diff2t: r.q.tt - r.tc, obsD: lam / (2 * Math.sin((r.q.tt - zero) * RAD / 2)), calcD: r.dc, hkl: r.a.h, mult: r.a.mult, Iobs: maxObs > 0 && r.q.I !== undefined ? (100 * r.q.I) / maxObs : NaN, Icalc: maxCalc > 0 && Number.isFinite(r.Ic) ? (100 * r.Ic) / maxCalc : NaN, given: r.a.given }));
+  const used = new Set(assign.map((a) => a.i)), unassigned = obs.filter((_, i) => !used.has(i)).map((q) => ({ x: q.x, I: q.I, hkl: q.hkl }));
+  const params = [...phase.free.map((k, i) => ({ name: k as string, value: m.cell[0][i], esd: esd(i) })), ...(fitZero ? [{ name: 'zero shift (°)', value: zero, esd: esd(nf) }] : [])];
+  const rms2t = Math.sqrt(rows.reduce((s, r) => s + r.diff2t ** 2, 0) / n);
+  return { params, cell: cellNow, V, Vesd, zero, zeroEsd: fitZero ? esd(nf) : NaN, fitZero, rows, unassigned, n, p: np, rms2t, chi2red, maxAbs2t: Math.max(...rows.map((r) => Math.abs(r.diff2t))), rounds: rounds + 1 };
+}

@@ -165,3 +165,34 @@ export function exampleCurve(): Curve {
   for (let i = 1; i <= 50; i++) { const f = 1 - i / 50, hh = hf + (hh0 - hf) * Math.pow(f, 1 / m); h.push(hh + 0.3 * rnd()); P.push(Math.max(0, B * Math.pow(Math.max(hh - hf, 0), m)) + 0.0004 * rnd()); t.push(time); time += 0.4; }
   return { h, P, t };
 }
+
+export const BETAS: { value: number; label: string }[] = [
+  { value: 1, label: '1.000 (original 1992 convention, axisymmetric)' },
+  { value: 1.034, label: '1.034 (Berkovich, King 1987)' },
+  { value: 1.012, label: '1.012 (Vickers, Hay et al.)' },
+];
+export type Direct = { S: number; hc?: number; A?: number; Pmax?: number };
+export type DirectResult = { S: number; hc: number; A: number; Er: number; E: number; H: number; ErByBeta: { beta: number; Er: number; E: number }[]; warnings: string[] };
+/** Reduced modulus (GPa) from stiffness (mN/nm), area (nm²) and beta: Er = sqrt(pi) S / (2 beta sqrt(A)). */
+export const reducedModulus = (S: number, A: number, beta: number): number => (Math.sqrt(Math.PI) / (2 * beta)) * S / Math.sqrt(A) * GPA;
+/** Sample modulus from Er by removing the indenter: 1/Er = (1-nu²)/E + (1-nui²)/Ei. NaN when the indenter is not stiffer. */
+export const sampleModulus = (Er: number, nu: number, nuI: number, Ei: number): number => { const inv = 1 / Er - (1 - nuI * nuI) / Ei; return inv > 0 ? (1 - nu * nu) / inv : NaN; };
+/** "S and hc in, Er and H out": a reported contact stiffness (mN/nm) with either the contact depth hc (nm; area from the tip function) or the contact area A (nm²), and optionally Pmax (mN) for the hardness. Uses o.C, o.beta, o.nu, o.nuI and o.Ei. */
+export function fromStiffness(d: Direct, o: Opts): DirectResult {
+  const warnings: string[] = [];
+  if (!(d.S > 0)) throw new Error('The contact stiffness S must be above zero.');
+  let A = d.A, hc = d.hc;
+  if (A === undefined || !Number.isFinite(A)) {
+    if (!(hc !== undefined && hc > 0)) throw new Error('Give either the contact depth hc or the contact area A.');
+    A = area(hc, o.C);
+  } else if (!(A > 0)) throw new Error('The contact area must be above zero.');
+  else if (hc === undefined || !Number.isFinite(hc)) { // invert the area function for hc by bisection (A rises with hc)
+    let lo = 1e-6, hi = 1e6; for (let i = 0; i < 200; i++) { const mid = Math.sqrt(lo * hi); if (area(mid, o.C) < A) lo = mid; else hi = mid; } hc = Math.sqrt(lo * hi);
+  }
+  if (!(A > 0)) throw new Error('The area function gave a non-positive contact area at this depth. Check its coefficients.');
+  const Er = reducedModulus(d.S, A, o.beta), E = sampleModulus(Er, o.nu, o.nuI, o.Ei);
+  if (!Number.isFinite(E)) warnings.push('The indenter is not stiffer than the sample at these settings, so the sample modulus cannot be separated from the reduced modulus.');
+  const H = d.Pmax !== undefined && d.Pmax > 0 ? (d.Pmax / A) * GPA : NaN;
+  const ErByBeta = BETAS.map((b) => { const e = reducedModulus(d.S, A!, b.value); return { beta: b.value, Er: e, E: sampleModulus(e, o.nu, o.nuI, o.Ei) }; });
+  return { S: d.S, hc: hc ?? NaN, A, Er, E, H, ErByBeta, warnings };
+}

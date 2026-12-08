@@ -43,6 +43,8 @@ export const GROUPS: Record<string, G> = {
   CF3: { alk: [26, 3, -2, 0], ar: [2.6, -3.1, 0.4, 3.4], vin: [6, 0], sig: 1.1, ho: [0.32, 0.14, 0.20], hv: [0.7, 0.3, 0.3] },
   SH: { alk: [11, 12, -4, 0], ar: [2.2, 0.7, 0.4, -3.1], vin: [-0.5, -1], sig: 1.64, ho: [-0.08, -0.16, -0.22], hv: [0.2, 0, 0] },
   SR: { alk: [20, 7, -3, 0], ar: [10, -1.9, 0.2, -3.6], vin: [-0.5, -1], sig: 1.64, ho: [-0.08, -0.10, -0.24], hv: [0.2, 0, 0] },
+  // silicon (SiMe3 and similar), fitted to allyl-, phenyl-, phenylethynyl- and benzyloxy-silane data: see KNOWN below
+  Si: { alk: [4.5, 2, -0.5, 0], ar: [10.9, 4.9, -0.6, 0.4], vin: [15, 8], sig: -0.8, ho: [0.24, 0.05, 0.05], hv: [0.5, 0.2, 0.6] },
   other: { alk: Z4, ar: Z4, vin: [0, 0], sig: 0.5, ho: [0, 0, 0], hv: [0, 0, 0] },
 };
 const grp = (k: string): Required<G> => { const g = GROUPS[k] ?? GROUPS.other; return { alk: g.alk ?? Z4, ar: g.ar ?? Z4, vin: g.vin ?? [0, 0], sig: g.sig ?? 0, ho: g.ho ?? [0, 0, 0], hv: g.hv ?? [0, 0, 0] }; };
@@ -56,7 +58,7 @@ export type Confidence = 'good' | 'rough' | 'none';
 export type CShift = { atoms: number[]; delta: number; err: number; kind: string; note: string; conf: Confidence };
 export type JInfo = { n: number; J: number; lo: number; hi: number; type: string };
 export type HShift = { atoms: number[]; delta: number; n: number; err: number; kind: string; note: string; exch: boolean; mult: string; J: JInfo[]; conf: Confidence };
-export type Prediction = { formula: string; nC: number; nH: number; c: CShift[]; h: HShift[]; warnings: string[]; classes: number[] };
+export type Prediction = { formula: string; nC: number; nH: number; c: CShift[]; h: HShift[]; si: SiShift[]; warnings: string[]; classes: number[] };
 
 class Ctx {
   m: Mol; env: Env; aro: Aro; nb: number[][]; ord: Map<string, number>; ringOf: number[][];
@@ -87,6 +89,7 @@ function groupOf(c: Ctx, x: number, from: number): string {
   if (el === 'O') {
     if (!others.length) return 'OH';
     const o = others[0];
+    if (c.el(o) === 'Si') return 'OH'; // silyl ethers behave like the alcohol (TBSO-CH2Ph 65.0, benzyl alcohol 65.2)
     if (c.isAr(o)) return 'OPh'; if (c.isCarbonyl(o)) return 'OAc'; return 'OR';
   }
   if (el === 'N') {
@@ -95,6 +98,7 @@ function groupOf(c: Ctx, x: number, from: number): string {
     return c.hs(x) === 2 ? 'NH2' : 'NR2';
   }
   if (el === 'S') return c.hs(x) > 0 && !others.length ? 'SH' : 'SR';
+  if (el === 'Si') return 'Si';
   if (el === 'C') {
     if (c.isAr(x)) return 'Ph';
     if (c.isCarbonyl(x)) {
@@ -127,6 +131,97 @@ export function classes(c: Ctx): number[] {
   return cls;
 }
 
+
+// ------------------------------------------------------------------ silicon and ortho helpers
+
+const ALKYLG = ['Me', 'Et', 'iPr', 'tBu'];
+type SiEnv = { O: number; Cl: number; N: number; aryl: number; yne: number; vin: number; tBu: number; alkyl: number; me: number; siO: boolean; H: number };
+/** What sits on a silicon atom, leaving out atom `skip`. */
+function siEnv(c: Ctx, si: number, skip = -1): SiEnv {
+  const e: SiEnv = { O: 0, Cl: 0, N: 0, aryl: 0, yne: 0, vin: 0, tBu: 0, alkyl: 0, me: 0, siO: false, H: c.hs(si) };
+  for (const n of c.nb[si]) {
+    if (n === skip) continue; const el = c.el(n);
+    if (el === 'O') { e.O++; if (c.nb[n].some((w) => w !== si && c.el(w) === 'Si')) e.siO = true; }
+    else if (el === 'Cl') e.Cl++; else if (el === 'N') e.N++;
+    else if (el === 'C') {
+      if (c.isAr(n)) e.aryl++; else if (c.nb[n].some((w) => c.bo(n, w) === 3)) e.yne++;
+      else if (c.nb[n].some((w) => c.bo(n, w) === 2 && c.isC(w))) e.vin++;
+      else { e.alkyl++; const heavy = c.nb[n].filter((w) => w !== si); if (!heavy.length) e.me++; else if (heavy.length === 3 && heavy.every((w) => c.isSp3C(w) && c.nb[w].length === 1)) e.tBu++; }
+    }
+  }
+  return e;
+}
+/** 13C of the carbons that sit on silicon or inside a tert-butyl group on silicon (SiMe3 and TBS-like groups). */
+function siCarbon(c: Ctx, i: number): { d: number; note: string } | null {
+  const si = c.nb[i].find((n) => c.el(n) === 'Si');
+  if (si !== undefined && c.nb[i].length === 1 && c.hs(i) === 3) {
+    const e = siEnv(c, si, i);
+    if (e.tBu && e.O) return { d: -5.3, note: 'Si-CH3 of a tert-butyldimethylsilyl ether' };
+    if (e.tBu) return { d: -4.5, note: 'Si-CH3 of a tert-butyldimethylsilyl group' };
+    if (e.Cl) return { d: 3.2, note: 'Si-CH3 next to Si-Cl' };
+    if (e.O) return { d: e.siO ? 2.0 : e.O > 1 ? -2.5 : 1.2, note: e.siO ? 'Si-CH3 of a disiloxane' : e.O > 1 ? 'Si-CH3 of a dialkoxysilane' : 'Si-CH3 of a trimethylsilyl ether' };
+    if (e.yne) return { d: 0.0, note: 'Si-CH3 of an alkynylsilane' };
+    if (e.aryl) return { d: -1.1, note: 'Si-CH3 of an arylsilane' };
+    if (e.vin) return { d: -1.3, note: 'Si-CH3 of a vinylsilane' };
+    if (e.alkyl === 3 && e.me === 3) return { d: 0.0, note: 'Si-CH3 of tetramethylsilane' };
+    return { d: -1.5, note: 'Si-CH3 of an alkylsilane' };
+  }
+  const q = c.nb[i].find((n) => c.el(n) === 'Si');
+  if (q !== undefined && c.nb[i].length === 4 && c.nb[i].filter((w) => w !== q).every((w) => c.nb[w].length === 1)) { const e = siEnv(c, q, i); return { d: e.O ? 18.3 : 16.7, note: 'quaternary C of a tert-butyl on silicon' }; }
+  if (c.nb[i].length === 1 && c.hs(i) === 3) { const q2 = c.nb[i][0]; if (c.isC(q2) && c.nb[q2].length === 4 && c.nb[q2].some((w) => c.el(w) === 'Si')) { const sj = c.nb[q2].find((w) => c.el(w) === 'Si')!; const e = siEnv(c, sj, q2); return { d: e.O ? 25.9 : 26.5, note: 'CH3 of a tert-butyl on silicon' }; } }
+  return null;
+}
+/** 1H of the same groups. */
+function siProton(c: Ctx, i: number): { d: number; note: string } | null {
+  const si = c.nb[i].find((n) => c.el(n) === 'Si');
+  if (si !== undefined && c.nb[i].length === 1 && c.hs(i) === 3) {
+    const e = siEnv(c, si, i);
+    if (e.tBu) return { d: 0.05, note: 'Si-CH3 of a tert-butyldimethylsilyl group' };
+    if (e.Cl) return { d: 0.4, note: 'Si-CH3 next to Si-Cl' };
+    if (e.O) return { d: 0.08, note: 'Si-CH3 of a silyl ether' };
+    if (e.aryl) return { d: 0.25, note: 'Si-CH3 of an arylsilane' };
+    if (e.yne) return { d: 0.2, note: 'Si-CH3 of an alkynylsilane' };
+    if (e.vin) return { d: 0.1, note: 'Si-CH3 of a vinylsilane' };
+    return { d: 0.0, note: 'Si-CH3 of an alkylsilane' };
+  }
+  if (c.nb[i].length === 1 && c.hs(i) === 3) { const q2 = c.nb[i][0]; if (c.isC(q2) && c.nb[q2].length === 4 && c.nb[q2].some((w) => c.el(w) === 'Si')) return { d: 0.9, note: 'CH3 of a tert-butyl on silicon' }; }
+  return null;
+}
+export type SiShift = { atoms: number[]; delta: number; err: number; note: string };
+/** Typical 29Si shifts (ppm from TMS) by what is on the silicon: a table of environments, not an additive model; good to about 5 ppm for the listed ones, much worse for others. */
+function siShift(c: Ctx, si: number): { d: number; err: number; note: string } {
+  const e = siEnv(c, si);
+  if (e.H) return { d: -20, err: 25, note: 'Si-H: no rule, rough guess (-10 to -70)' };
+  if (e.O === 4) return { d: -82, err: 6, note: 'tetra-alkoxysilane (Q0)' };
+  if (e.O === 3) return { d: -41, err: 6, note: 'trialkoxysilane' };
+  if (e.O === 2 && e.alkyl === 2) return { d: -4, err: 5, note: 'dialkoxydialkylsilane' };
+  if (e.O === 1 && e.siO && e.alkyl === 3) return { d: 7, err: 4, note: 'siloxane Me3Si-O-Si' };
+  if (e.O === 1 && e.tBu && e.alkyl === 3) return { d: 19, err: 4, note: 'tert-butyldimethylsilyl ether' };
+  if (e.O === 1 && e.alkyl === 3) return { d: 17, err: 4, note: 'trialkylsilyl ether' };
+  if (e.Cl === 1 && e.alkyl === 3) return { d: 30, err: 4, note: 'trialkylchlorosilane' };
+  if (e.yne === 1 && e.alkyl === 3) return { d: -18, err: 4, note: 'alkynyl-trialkylsilane' };
+  if (e.aryl === 1 && e.alkyl === 3) return { d: -4.5, err: 4, note: 'aryl-trialkylsilane' };
+  if (e.vin === 1 && e.alkyl === 3) return { d: -7, err: 5, note: 'vinyl-trialkylsilane' };
+  if (e.alkyl === 4 && e.me === 4) return { d: 0, err: 1, note: 'tetramethylsilane (the reference)' };
+  if (e.alkyl === 4) return { d: 1.5, err: 4, note: 'tetra-alkylsilane' };
+  return { d: 0, err: 25, note: 'no rule for this silicon environment: rough guess' };
+}
+/** Substituents on the ring neighbours of the ring atom that carries carbonyl carbon `co`. */
+function orthoSubs(c: Ctx, co: number): string[] {
+  const a = c.nb[co].find((n) => c.isAr(n)); if (a === undefined) return [];
+  const ring = c.aro.rings.find((r) => r.includes(a)); if (!ring) return [];
+  const out: string[] = [];
+  for (const o of c.nb[a]) if (ring.includes(o)) for (const s of c.nb[o]) if (!ring.includes(s) && !c.aro.rings.some((r) => r.includes(o) && r.includes(s))) out.push(groupOf(c, s, o));
+  return out;
+}
+const isAlkylish = (g: string) => ALKYLG.includes(g) || g === 'Ph' || g === 'vinyl';
+/** Twist of an aryl ketone out of the ring plane by ortho groups: extra deshielding of the C=O and of the alpha carbon (fitted to 2'-methyl-, 2'-methoxy- and 2'-chloro-acetophenone and mesityl methyl ketone). */
+export function orthoKetone(subs: string[]): { co: number; alpha: number } {
+  if (!subs.length) return { co: 0, alpha: 0 };
+  if (subs.length >= 2) return { co: 8, alpha: 5.5 };
+  return isAlkylish(subs[0]) ? { co: 3.4, alpha: 3.0 } : { co: 2.0, alpha: 4.8 };
+}
+
 // ------------------------------------------------------------------ carbon-13
 
 function carbonylShift(c: Ctx, i: number): { d: number; err: number; note: string } {
@@ -143,7 +238,8 @@ function carbonylShift(c: Ctx, i: number): { d: number; err: number; note: strin
   if (hal) return { d: conj ? 168 : 171, err: 4, note: 'acid chloride' };
   if (!rest.length) return { d: conj ? 192 : 201, err: 4, note: 'aldehyde' };
   const ringAdj = ring === 5 ? 11 : ring === 4 ? 4 : ring === 6 ? 3 : 0;
-  return { d: 208 - (nAr >= 2 ? 12 : conj ? 10 : 0) + ringAdj, err: 5, note: 'ketone' };
+  const ort = hetN || hal ? { co: 0, alpha: 0 } : orthoKetone(orthoSubs(c, i));
+  return { d: 208 - (nAr >= 2 ? 12 : conj ? 10 : 0) + ringAdj + (nAr === 1 ? ort.co : 0), err: ort.co ? 4 : 5, note: ort.co ? 'ketone twisted out of the ring plane by an ortho group' : 'ketone' };
 }
 
 function alkeneC(c: Ctx, i: number): { d: number; err: number; note: string } {
@@ -182,6 +278,8 @@ function aromaticC(c: Ctx, i: number): { d: number; err: number; note: string; c
     if (ar.includes(s) || c.aro.rings.some((r) => r.includes(a) && r.includes(s))) continue;
     const k = a === i ? 0 : dist(i, a), g = grp(groupOf(c, s, a)); if (k > 3) continue;
     const idx = k === 0 ? 0 : k === 1 ? 1 : k === 2 ? 2 : 3; if (hetero.length === 1 || !hetero.length || true) d += g.ar[idx];
+    // ortho pair: a ketone next to an O or N group is twisted, so its ipso carbon loses the conjugation shielding (2'-methoxyacetophenone: 128.3, not 123)
+    if (k === 0 && ['COR', 'ArCO'].includes(groupOf(c, s, a)) && c.isCarbonyl(s) && orthoSubs(c, s).some((og) => ['OR', 'OH', 'OPh', 'NH2', 'NR2', 'NHAc'].includes(og))) d += 5;
   }
   return { d, err: 3.5, note, conf };
 }
@@ -192,10 +290,12 @@ function sp3C(c: Ctx, i: number): { d: number; err: number; note: string } {
   while (q.length) {
     const u = q.shift()!; if (dist[u] >= 4) continue;
     for (const w of c.nb[u]) {
-      if (dist[w] >= 0) continue; dist[w] = dist[u] + 1; par[w] = u; q.push(w); const dd = dist[w];
+      if (dist[w] >= 0) continue; dist[w] = dist[u] + 1; par[w] = u; const dd = dist[w];
       const pk = kind[u];
+      if (c.el(w) === 'Si') { kind[w] = 'si'; if (pk === 'sp3') d += GROUPS.Si.alk![dd - 1] ?? 0; continue; } // the methyls on silicon are not alkane neighbours
+      q.push(w);
       if (c.isSp3C(w)) { if (pk === 'sp3' || pk === 'hetero') { kind[w] = 'sp3'; d += ALK_C[dd - 1]; } else kind[w] = 'internal'; }
-      else if (pk === 'sp3') { kind[w] = c.isC(w) ? 'cgroup' : 'hetero'; if (dd <= 4) d += grp(groupOf(c, w, u)).alk[dd - 1] ?? 0; }
+      else if (pk === 'sp3') { kind[w] = c.isC(w) ? 'cgroup' : 'hetero'; if (dd <= 4) d += grp(groupOf(c, w, u)).alk[dd - 1] ?? 0; if (dd === 1 && c.isCarbonyl(w)) d += orthoKetone(orthoSubs(c, w)).alpha + (c.nb[u].length === 1 ? 3.3 : 0) /* a methyl on a carbonyl is about 3.3 ppm above the alkane rule (acetone, acetophenone, ethyl acetate) */; if (dd === 1 && c.el(w) === 'O' && c.nb[w].some((x) => x !== u && c.isAr(x)) && c.nb[u].length === 1) d += 2.4; }
       else kind[w] = 'internal';
     }
   }
@@ -206,6 +306,8 @@ function sp3C(c: Ctx, i: number): { d: number; err: number; note: string } {
   return { d, err: 3.5, note: 'sp3 carbon' };
 }
 
+/** Alkyne 13C increments (alpha on the same carbon, beta on the other) from acetylene 71.9: methyl 7.2/-5.0, other alkyl, phenyl 11.6/5.3, silyl 16.5/21.5 (fitted to propyne, 1-butyne, phenylacetylene, diphenylacetylene and PhC#C-SiMe3). */
+const YNE: Record<string, [number, number]> = { Me: [7.2, -5.0], Et: [12.5, -4.3], iPr: [17, -4], tBu: [21, -4], Ph: [11.6, 5.3], Si: [16.5, 21.5] };
 function predictC(c: Ctx, i: number): { d: number; err: number; note: string; kind: string; conf: Confidence } {
   if (c.isAr(i)) { const r = aromaticC(c, i); return { ...r, kind: 'aromatic' }; }
   if (c.isCarbonyl(i)) { const r = carbonylShift(c, i); return { ...r, kind: 'carbonyl', conf: 'good' }; }
@@ -213,6 +315,9 @@ function predictC(c: Ctx, i: number): { d: number; err: number; note: string; ki
     const t = c.nb[i].find((n) => c.bo(i, n) === 3)!;
     if (c.el(t) === 'N') return { d: c.nb[i].some((n) => c.isAr(n)) ? 118.5 : 119, err: 4, note: 'nitrile carbon', kind: 'nitrile', conf: 'good' };
     const h = c.hs(i), ar = c.nb[i].some((n) => c.isAr(n)) || c.nb[t].some((n) => c.isAr(n));
+    // additive rule from acetylene (71.9): substituents on this carbon (alpha) and on the other (beta); needs every group to be in the table
+    const mine = c.nb[i].filter((n) => n !== t).map((n) => groupOf(c, n, i)), theirs = c.nb[t].filter((n) => n !== i).map((n) => groupOf(c, n, t));
+    if ([...mine, ...theirs].every((g) => YNE[g])) return { d: 71.9 + mine.reduce((a, g) => a + YNE[g][0], 0) + theirs.reduce((a, g) => a + YNE[g][1], 0), err: 4, note: h ? 'terminal alkyne CH' : 'alkyne carbon', kind: 'alkyne', conf: 'rough' };
     return { d: h ? (ar ? 77 : 68) : c.nb[t].filter((n) => n !== i).length === 0 ? (ar ? 83.5 : 84.5) : ar ? 83 : 80, err: 5, note: h ? 'terminal alkyne CH' : 'alkyne carbon', kind: 'alkyne', conf: 'rough' };
   }
   if (c.nb[i].some((n) => c.bo(i, n) === 2)) {
@@ -220,6 +325,7 @@ function predictC(c: Ctx, i: number): { d: number; err: number; note: string; ki
     return { d: 155, err: 15, note: 'C=N or other double bond: no rule, rough guess', kind: 'other', conf: 'none' };
   }
   if (!c.isSp3C(i)) return { d: 100, err: 40, note: 'no rule for this carbon', kind: 'other', conf: 'none' };
+  const sc = siCarbon(c, i); if (sc) return { d: sc.d, err: 1.5, note: sc.note, kind: 'sp3', conf: 'good' };
   const r = sp3C(c, i); return { ...r, kind: 'sp3', conf: 'good' };
 }
 
@@ -277,14 +383,17 @@ function predictH(c: Ctx, i: number): HRaw[] {
     return out;
   }
   if (!c.isSp3C(i)) return out;
+  const sp = siProton(c, i); if (sp) { out.push({ atom: i, delta: sp.d, n: h, err: 0.15, kind: 'sp3', note: sp.note, exch: false, conf: 'good' }); return out; }
   const subs = c.nb[i].filter((n) => !c.isSp3C(n) || false), groupsNon = subs.map((n) => groupOf(c, n, i)), sigs = groupsNon.map((g) => grp(g).sig);
   const nonAlkyl = groupsNon.filter((g) => !['Me', 'Et', 'iPr', 'tBu'].includes(g));
-  const ss = nonAlkyl.map((g) => grp(g).sig), tot = ss.reduce((a, b) => a + b, 0);
+  // with a second group present, silicon's sigma is about -0.1 (allyl- and benzyl-silane CH2: 1.5 and 2.1), alone it is -0.8
+  const ss = nonAlkyl.map((g) => (g === 'Si' && nonAlkyl.length >= 2 ? -0.1 : grp(g).sig)), tot = ss.reduce((a, b) => a + b, 0);
   void sigs;
   let d: number; const ring = c.inRingSize(i);
   const rbase: Record<number, number> = { 3: 0.3, 4: 1.96, 5: 1.5, 6: 1.35 };
   if (nonAlkyl.length >= 2) d = 0.23 + tot; else d = (h === 3 ? 0.86 : h === 2 ? (rbase[c.inRingSize(i)] ?? 1.20) : 1.50) + 0.85 * tot;
   d += betaSig(c, i);
+  if (h === 3 && c.nb[i].length === 1 && c.el(c.nb[i][0]) === 'O' && c.nb[c.nb[i][0]].some((x) => c.isAr(x))) d += 0.17; // methyl aryl ether: 3.78, not 3.61
   void ring;
   out.push({ atom: i, delta: d, n: h, err: 0.35, kind: 'sp3', note: h === 3 ? 'CH3' : h === 2 ? 'CH2' : 'CH', exch: false, conf: 'good' });
   return out;
@@ -350,7 +459,7 @@ export function predict(m: Mol): Prediction {
   if (!m.atoms.length) throw new NmrError('The structure is empty.');
   const c = new Ctx(m), cls = classes(c), warnings: string[] = [];
   if (c.env.over.some(Boolean)) warnings.push('An atom has more bonds than its valence allows, so the hydrogen count may be wrong.');
-  const unsupported = new Set<string>(); m.atoms.forEach((a) => { if (!['C', 'H', 'N', 'O', 'F', 'Cl', 'Br', 'I', 'S'].includes(a.el)) unsupported.add(a.el); });
+  const unsupported = new Set<string>(); m.atoms.forEach((a) => { if (!['C', 'H', 'N', 'O', 'F', 'Cl', 'Br', 'I', 'S', 'Si'].includes(a.el)) unsupported.add(a.el); });
   if (unsupported.size) warnings.push(`No rules for ${[...unsupported].join(', ')}: carbons next to these atoms are rough guesses.`);
   // carbon
   const cRaw = m.atoms.map((_, i) => (c.isC(i) ? { i, ...predictC(c, i) } : null)).filter(Boolean) as ({ i: number } & ReturnType<typeof predictC>)[];
@@ -388,7 +497,10 @@ export function predict(m: Mol): Prediction {
   }
   hs.sort((a, b) => b.delta - a.delta);
   const nH = c.env.h.reduce((s, v) => s + v, 0);
-  return { formula: describe(m).text, nC: cRaw.length, nH, c: cs, h: hs, warnings, classes: cls };
+  const siMap = new Map<number, SiShift>();
+  m.atoms.forEach((a, i) => { if (a.el !== 'Si') return; const r = siShift(c, i), ex = siMap.get(cls[i]); if (ex) ex.atoms.push(i); else siMap.set(cls[i], { atoms: [i], delta: r.d, err: r.err, note: r.note }); });
+  if (siMap.size) warnings.push('Silicon: the 1H and 13C shifts of SiMe3 and tert-butyldimethylsilyl groups are tabulated values, and 29Si is a table of typical shifts (about 5 ppm); other silicon environments are rough.');
+  return { formula: describe(m).text, nC: cRaw.length, nH, c: cs, h: hs, si: [...siMap.values()].sort((a, b) => b.delta - a.delta), warnings, classes: cls };
 }
 
 export const label = (atoms: number[]) => atoms.map((a) => a + 1).join(',');
@@ -422,6 +534,39 @@ export function compare(pred: number[], meas: number[], skip: number): { pairs: 
   pairs.reverse();
   const d = pairs.filter((p) => p.diff !== null).map((p) => p.diff as number);
   return { pairs, mae: d.length ? d.reduce((s, v) => s + Math.abs(v), 0) / d.length : NaN, rmsd: d.length ? Math.sqrt(d.reduce((s, v) => s + v * v, 0) / d.length) : NaN, max: d.length ? Math.max(...d.map(Math.abs)) : NaN, n: d.length };
+}
+
+/** Well-known compounds with typical literature shifts in CDCl3 (the usual SDBS / Pretsch-table values; the last digit varies between papers), so the page can show the typical error of the rules.
+ *  c: all 13C signals; h: the non-exchangeable 1H signals (one value per signal). */
+export type Known = { name: string; smiles: string; c: number[]; h: number[]; rules: string; /** a rule was adjusted using this compound, so its error is a best case */ fitted: boolean };
+export const KNOWN: Known[] = [
+  { name: 'Toluene', smiles: 'Cc1ccccc1', c: [137.8, 129.1, 128.3, 125.4, 21.4], h: [7.2, 2.34], rules: 'benzene and methyl increments', fitted: false },
+  { name: 'Acetophenone', smiles: 'CC(=O)c1ccccc1', c: [198.1, 137.1, 133.0, 128.5, 128.3, 26.5], h: [7.95, 7.55, 7.45, 2.6], rules: 'aryl ketone, methyl on carbonyl', fitted: true },
+  { name: 'Ethyl acetate', smiles: 'CCOC(C)=O', c: [171.1, 60.4, 21.0, 14.2], h: [4.12, 2.04, 1.26], rules: 'ester, methyl on carbonyl', fitted: true },
+  { name: 'Anisole', smiles: 'COc1ccccc1', c: [159.9, 129.5, 120.7, 114.0, 55.1], h: [7.28, 6.93, 6.88, 3.78], rules: 'methyl aryl ether', fitted: true },
+  { name: 'Styrene', smiles: 'C=Cc1ccccc1', c: [137.6, 136.9, 128.5, 127.8, 126.2, 113.8], h: [6.72, 5.75, 5.23], rules: 'alkene', fitted: false },
+  { name: 'Tetramethylsilane', smiles: 'C[Si](C)(C)C', c: [0.0], h: [0.0], rules: 'the reference: SiMe3 on alkyl', fitted: true },
+  { name: 'Hexamethyldisiloxane', smiles: 'C[Si](C)(C)O[Si](C)(C)C', c: [2.0], h: [0.07], rules: 'Si-CH3 of a disiloxane', fitted: true },
+  { name: 'Phenyltrimethylsilane', smiles: 'C[Si](C)(C)c1ccccc1', c: [139.4, 133.4, 128.8, 127.9, -1.1], h: [7.5, 7.3, 0.25], rules: 'silyl on a benzene ring', fitted: true },
+  { name: 'Allyltrimethylsilane', smiles: 'C=CC[Si](C)(C)C', c: [134.9, 112.7, 23.2, -2.0], h: [5.8, 4.85, 1.5, 0.0], rules: 'alpha effect of silicon on CH2', fitted: true },
+  { name: 'Trimethyl(phenylethynyl)silane', smiles: 'C[Si](C)(C)C#Cc1ccccc1', c: [132.1, 128.6, 128.3, 123.2, 105.2, 94.2, 0.0], h: [7.45, 7.3, 0.26], rules: 'internal alkyne with silicon', fitted: true },
+  { name: 'Benzyl tert-butyldimethylsilyl ether', smiles: 'CC(C)(C)[Si](C)(C)OCc1ccccc1', c: [141.1, 128.3, 127.0, 126.4, 65.0, 26.0, 18.5, -5.2], h: [7.3, 4.74, 0.94, 0.10], rules: 'TBS ether (the benzene ring is a known weak spot)', fitted: true },
+  { name: 'Diphenylacetylene', smiles: 'c1ccccc1C#Cc1ccccc1', c: [131.6, 128.3, 128.2, 123.3, 89.4], h: [7.53, 7.35], rules: 'diaryl alkyne', fitted: true },
+  { name: "2'-Methylacetophenone", smiles: 'CC(=O)c1ccccc1C', c: [201.6, 138.4, 137.7, 131.9, 131.5, 129.4, 125.6, 29.5, 21.5], h: [7.6, 7.4, 7.25, 2.55, 2.5], rules: 'ortho-substituted aryl ketone', fitted: true },
+  { name: "2'-Methoxyacetophenone", smiles: 'CC(=O)c1ccccc1OC', c: [199.8, 158.9, 133.7, 130.3, 128.3, 120.5, 111.6, 55.4, 31.7], h: [7.7, 7.45, 6.97, 6.97, 3.9, 2.61], rules: 'ortho-substituted aryl ketone', fitted: true },
+  { name: '1-Phenyl-1-propyne', smiles: 'CC#Cc1ccccc1', c: [131.5, 128.1, 127.5, 123.9, 85.9, 79.3, 4.3], h: [7.4, 7.28, 2.05], rules: 'aryl alkyl alkyne (not used to fit)', fitted: false },
+  { name: "2'-Chloroacetophenone (C=O and CH3 only)", smiles: 'CC(=O)c1ccccc1Cl', c: [200.4, 30.6], h: [2.64], rules: 'ortho halogen on an aryl ketone (not used to fit)', fitted: false },
+];
+export type KnownRow = { name: string; smiles: string; rules: string; fitted: boolean; cN: number; cMae: number; cMax: number; hN: number; hMae: number; hMax: number };
+/** Predict every compound in KNOWN and pair the signals with the measured ones (same pairing as the comparison on the page). */
+export function knownCheck(list: Known[] = KNOWN): { rows: KnownRow[]; cMae: number; hMae: number; heldC: number; heldH: number } {
+  const rows = list.map((k) => {
+    const p = predict(parseStructure(k.smiles)), rc = compare(p.c.map((x) => x.delta), k.c, 15), rh = compare(p.h.filter((x) => !x.exch).map((x) => x.delta), k.h, 1.5);
+    return { name: k.name, smiles: k.smiles, rules: k.rules, fitted: k.fitted, cN: rc.n, cMae: rc.mae, cMax: rc.max, hN: rh.n, hMae: rh.mae, hMax: rh.max };
+  });
+  const mean = (f: (r: KnownRow) => number, w: (r: KnownRow) => number) => rows.reduce((s, r) => s + f(r) * w(r), 0) / rows.reduce((s, r) => s + w(r), 0);
+  const held = rows.filter((r) => !r.fitted), hm = (f: (r: KnownRow) => number, w: (r: KnownRow) => number) => held.reduce((s, r) => s + f(r) * w(r), 0) / Math.max(1, held.reduce((s, r) => s + w(r), 0));
+  return { rows, cMae: mean((r) => r.cMae, (r) => r.cN), hMae: mean((r) => r.hMae, (r) => r.hN), heldC: hm((r) => r.cMae, (r) => r.cN), heldH: hm((r) => r.hMae, (r) => r.hN) };
 }
 
 export const EXAMPLES: { name: string; smiles: string }[] = [
