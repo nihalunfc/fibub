@@ -73,7 +73,7 @@ import '../../styles/astro.css';
 <script>
   import { analyse, maskRect, maskEllipse, maskPolygon, subtractBg, modeLevel, costesRandomisation, exampleChannels, type Pt, type ColocResult } from '../../lib/sci/colocalisation';
   import type { Plane } from '../../lib/sci/microscopy-stack';
-  import { loadFile, byName } from '../../lib/sci/microscopy-load';
+  import { loadFile, byName, withNotes } from '../../lib/sci/microscopy-load';
   import { pagePalette, save, fileSafe } from '../../lib/report';
 
   const root = document.querySelector<HTMLElement>('.cl')!;
@@ -98,14 +98,14 @@ import '../../styles/astro.css';
   async function open(files: File[]) {
     err('');
     try {
-      files.sort(byName); const pl: Plane[] = []; let w = 0, h = 0, bits = 8;
+      files.sort(byName); const pl: Plane[] = [], nts: { notes?: string[]; file?: string }[] = []; let w = 0, h = 0, bits = 8;
       for (const f of files) {
-        const l = await loadFile(f); if (!w) { w = l.w; h = l.h; bits = l.bits; } else if (l.w !== w || l.h !== h) throw new Error(`${f.name} is ${l.w} × ${l.h}, not ${w} × ${h}. Both channels must be the same size.`);
+        const l = await loadFile(f); nts.push({ notes: l.notes, file: f.name }); if (!w) { w = l.w; h = l.h; bits = l.bits; } else if (l.w !== w || l.h !== h) throw new Error(`${f.name} is ${l.w} × ${l.h}, not ${w} × ${h}. Both channels must be the same size.`);
         l.planes.forEach((p, i) => pl.push({ name: l.rgb ? p.name : l.planes.length > 1 ? `${l.name} #${i + 1}` : l.name, data: p.data }));
       }
       if (pl.length < 2) throw new Error('Only one channel found. Open a colour picture, a TIFF with two or more channels, or two single-channel pictures together (select both files).');
       name = files[0].name.replace(/\.[^.]+$/, '');
-      setSources(w, h, pl, `${pl.length} channels of ${w} × ${h} pixels, ${bits}-bit.`);
+      setSources(w, h, pl, withNotes(`${pl.length} channels of ${w} × ${h} pixels, ${bits}-bit.`, ...nts));
     } catch (e) { err(e instanceof Error ? e.message : 'Could not read that file.'); }
   }
   q('.cl-open').addEventListener('click', () => q<HTMLInputElement>('.cl-file').click());

@@ -196,7 +196,7 @@ import '../../styles/astro.css';
   q('.idc-open').addEventListener('click', () => inp('.idc-file').click());
   inp('.idc-file').addEventListener('change', async (e) => {
     const f = (e.target as HTMLInputElement).files?.[0]; (e.target as HTMLInputElement).value = ''; if (!f) return;
-    try { q('.idc-info').textContent = 'Reading ...'; const g = await loadGrey(f); if (g.w * g.h > 4.2e6) throw new Error(`That image is ${g.w} × ${g.h}. Up to about 2000 × 2000 pixels works here: crop it first.`); name = f.name.replace(/\.[^.]+$/, ''); setImage({ w: g.w, h: g.h, data: g.data }, `${g.w} × ${g.h} pixels, ${g.bits}-bit.`); }
+    try { q('.idc-info').textContent = 'Reading ...'; const g = await loadGrey(f); if (g.w * g.h > 4.2e6) throw new Error(`That image is ${g.w} × ${g.h}. Up to about 2000 × 2000 pixels works here: crop it first.`); name = f.name.replace(/\.[^.]+$/, ''); setImage({ w: g.w, h: g.h, data: g.data }, withNotes(`${g.w} × ${g.h} pixels, ${g.bits}-bit.`, g)); }
     catch (er) { showErr(er instanceof Error ? er.message : 'Could not read that file.'); q('.idc-info').textContent = ''; }
   });
   q('.idc-ex').addEventListener('click', example);
@@ -264,7 +264,7 @@ import '../../styles/astro.css';
 <script>
   import { gaussianPsf3, bornWolfPsf, measuredPsf3, sigmaXYFromNA, sigmaZFromNA, axialZero, checkOptics, psfFwhm3, zScaleOf, costOf, MAX_PADDED, pickZ, stackFrom, writeStackTiff, mip, slice3, exampleBeads3, type Vol } from '../../lib/sci/deconvolution-3d';
   import { readStack, autoRange } from '../../lib/sci/microscopy-stack';
-  import { loadGrey, loadStack, byName, pngBlob } from '../../lib/sci/microscopy-load';
+  import { loadGrey, loadStack, withNotes, byName, pngBlob } from '../../lib/sci/microscopy-load';
   import { save, fileSafe } from '../../lib/report';
   import { sig } from '../../lib/sci/num';
 
@@ -346,7 +346,7 @@ import '../../styles/astro.css';
     const s = await loadStack(f, 80e6); if (s.planes.length < 2) throw new Error('That TIFF has one plane. For a single image use "Open an image" above; for a stack it needs several pages.');
     hyper = s; const p = pickZ(s), fill = (sel: string, n: number, lab: string) => { const e = q<HTMLSelectElement>(sel); e.innerHTML = Array.from({ length: n }, (_, i) => `<option value="${i}">${lab} ${i + 1}</option>`).join(''); };
     fill('.idz-ch', p.channels, 'Channel'); fill('.idz-fr', p.frames, 'Time point'); q('.idz-chl').hidden = p.channels < 2; q('.idz-frl').hidden = p.frames < 2;
-    const n = note(s, p.vol); setStack(p.vol, n.text + (p.channels > 1 || p.frames > 1 ? ` The file has ${p.channels} channel(s) and ${p.frames} time point(s): pick one below.` : '') + (p.zSwapped ? ' The file counts its planes as time points; they are taken as slices.' : ''), n.xy, n.z);
+    const n = note(s, p.vol); setStack(p.vol, withNotes(n.text, s) + (p.channels > 1 || p.frames > 1 ? ` The file has ${p.channels} channel(s) and ${p.frames} time point(s): pick one below.` : '') + (p.zSwapped ? ' The file counts its planes as time points; they are taken as slices.' : ''), n.xy, n.z);
   }
   q('.idz-open').addEventListener('click', () => inp('.idz-file').click());
   inp('.idz-file').addEventListener('change', async (e) => { const f = (e.target as HTMLInputElement).files?.[0]; (e.target as HTMLInputElement).value = ''; if (!f) return; try { await openFile(f); } catch (er) { showErr(er instanceof Error ? er.message : 'Could not read that file.'); q('.idz-info').textContent = ''; } });

@@ -21,5 +21,5 @@ export async function listVendorImages(f: Blob & { name?: string }): Promise<str
 /** A vendor file as the `Stack` shape `readStack` returns (for the tools that read a whole stack in one go). */
 export async function readVendorStack(f: Blob & { name?: string }, maxSamples: number, opts: ReadOpts = {}): Promise<Stack> {
   const m = await readVendor(f, (f.name ?? 'image').replace(/\.[^.]+$/, ''), maxSamples, opts), L = m.layout ?? { channels: 1, slices: m.planes.length, frames: 1 };
-  return { w: m.w, h: m.h, planes: m.planes, bits: m.bits, channels: L.channels, slices: L.slices, frames: L.frames, cal: m.cal, note: 'ND2/LIF' };
+  return { w: m.w, h: m.h, planes: m.planes, bits: m.bits, channels: L.channels, slices: L.slices, frames: L.frames, cal: m.cal, note: 'ND2/LIF', notes: m.note ? [m.note] : undefined };
 }

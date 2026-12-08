@@ -72,7 +72,7 @@ import '../../styles/astro.css';
 <script>
   import { project, merge, orthogonal, MODES, exampleStack, minMax, COLOURS, type Mode, type Colour } from '../../lib/sci/stack-projection';
   import { writeGreyTiff, autoRange, type Plane } from '../../lib/sci/microscopy-stack';
-  import { loadFile, byName, putRgba, pngBlob } from '../../lib/sci/microscopy-load';
+  import { loadFile, withNotes, byName, putRgba, pngBlob } from '../../lib/sci/microscopy-load';
   import { save, fileSafe } from '../../lib/report';
 
   const root = document.querySelector<HTMLElement>('.sp')!;
@@ -175,9 +175,9 @@ import '../../styles/astro.css';
   async function open(files: File[]) {
     err('');
     try {
-      files.sort(byName); const all: Plane[] = []; let w = 0, h = 0, cal = {} as { pixelSize?: number; unit?: string; zSpacing?: number }, bits = 8, nch = 1;
+      files.sort(byName); const all: Plane[] = [], nts: { notes?: string[]; file?: string }[] = []; let w = 0, h = 0, cal = {} as { pixelSize?: number; unit?: string; zSpacing?: number }, bits = 8, nch = 1;
       for (const f of files) {
-        const l = await loadFile(f);
+        const l = await loadFile(f); nts.push({ notes: l.notes, file: f.name });
         if (!w) { w = l.w; h = l.h; cal = l.cal; bits = l.bits; if (files.length === 1) nch = l.rgb ? 3 : 1; } else if (l.w !== w || l.h !== h) throw new Error(`${f.name} is ${l.w} × ${l.h}, not ${w} × ${h}. All slices must be the same size.`);
         if (files.length > 1 && l.planes.length > 1) nch = l.planes.length;
         all.push(...l.planes);
@@ -185,7 +185,7 @@ import '../../styles/astro.css';
       if (!all.length) throw new Error('No image found in the file.');
       name = files[0].name.replace(/\.[^.]+$/, '');
       all.forEach((p, i) => (p.name = `Plane ${i + 1}`));
-      setStack(w, h, all, `${files.length === 1 ? files[0].name : files.length + ' files'}: ${all.length} plane${all.length > 1 ? 's' : ''} of ${w} × ${h}, ${bits}-bit${cal.pixelSize ? `, pixel ${+cal.pixelSize.toPrecision(4)} ${cal.unit}` : ''}. If this stack has several channels, say how many below.`, cal, nch);
+      setStack(w, h, all, withNotes(`${files.length === 1 ? files[0].name : files.length + ' files'}: ${all.length} plane${all.length > 1 ? 's' : ''} of ${w} × ${h}, ${bits}-bit${cal.pixelSize ? `, pixel ${+cal.pixelSize.toPrecision(4)} ${cal.unit}` : ''}.`, ...nts) + ' If this stack has several channels, say how many below.', cal, nch);
     } catch (e) { err(e instanceof Error ? e.message : 'Could not read that file.'); }
   }
   q('.sp-open').addEventListener('click', () => q<HTMLInputElement>('.sp-file').click());

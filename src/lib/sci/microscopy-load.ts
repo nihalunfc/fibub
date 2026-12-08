@@ -48,11 +48,17 @@ export async function loadFile(f: File, maxSamples = 150e6, opts: { /** which im
 }
 
 /** Grey (luminance) of a picture file, for tools that want one plane per image. Colour pictures become 0.299 R + 0.587 G + 0.114 B; TIFF keeps its first plane. */
-export async function loadGrey(f: File): Promise<{ w: number; h: number; data: Float32Array; bits: number; cal: Calibration; name: string }> {
+export async function loadGrey(f: File): Promise<{ w: number; h: number; data: Float32Array; bits: number; cal: Calibration; name: string; notes?: string[] }> {
   const l = await loadFile(f);
-  if (l.planes.length >= 3 && l.rgb) { const [r, g, b] = l.planes.map((p) => p.data), o = new Float32Array(l.w * l.h); for (let i = 0; i < o.length; i++) o[i] = 0.299 * r[i] + 0.587 * g[i] + 0.114 * b[i]; return { w: l.w, h: l.h, data: o, bits: 8, cal: l.cal, name: l.name }; }
-  return { w: l.w, h: l.h, data: l.planes[0].data, bits: l.bits, cal: l.cal, name: l.name };
+  if (l.planes.length >= 3 && l.rgb) { const [r, g, b] = l.planes.map((p) => p.data), o = new Float32Array(l.w * l.h); for (let i = 0; i < o.length; i++) o[i] = 0.299 * r[i] + 0.587 * g[i] + 0.114 * b[i]; return { w: l.w, h: l.h, data: o, bits: 8, cal: l.cal, name: l.name, notes: l.notes }; }
+  return { w: l.w, h: l.h, data: l.planes[0].data, bits: l.bits, cal: l.cal, name: l.name, notes: l.notes };
 }
+
+/** Puts the remarks a reader made about a file (which image of several was loaded, levels skipped, tiles stitched, files still needed) after a tool's own info line, so they show in the box the tool already has. With several files each remark starts with the file's name. */
+export const withNotes = (info: string, ...from: { notes?: string[]; file?: string }[]) => {
+  const multi = from.length > 1, out = from.flatMap((x) => (x.notes ?? []).map((n) => (multi && x.file ? `${x.file}: ${n}` : n)));
+  return out.length ? `${info} ${out.join(' ')}` : info;
+};
 
 /** Natural file-name order (img2 before img10). */
 export const byName = (a: File, b: File) => a.name.localeCompare(b.name, undefined, { numeric: true });
@@ -88,7 +94,13 @@ export async function listSeries(f: File): Promise<string[]> { return /\.(nd2|li
 
 /** A whole stack in the shape `readStack` returns: a TIFF as before, or a Nikon ND2 or Leica LIF file. */
 export async function loadStack(f: File, maxSamples = 150e6, opts: { series?: number } = {}) {
-  return /\.(nd2|lif)$/i.test(f.name) ? (await import('./microscopy-vendor.ts')).readVendorStack(f, maxSamples, opts) : readStack(await f.arrayBuffer(), maxSamples);
+  if (/\.(nd2|lif)$/i.test(f.name)) return (await import('./microscopy-vendor.ts')).readVendorStack(f, maxSamples, opts);
+  if (f.size > TIFF_BYTES_MAX && (isTiff(f) || /\.czi$/i.test(f.name))) throw tooBig(f);
+  const buf = /\.czi$/i.test(f.name) ? null : await f.arrayBuffer();
+  if (buf && !/<(\w+:)?OME[\s>]/.test(String(readTags(buf).tags.get(270)?.values ?? '').slice(0, 4000))) return readStack(buf, maxSamples);
+  // Zeiss CZI and OME-TIFF go through loadFile, which reads their own metadata (sizes, pixel size, channel/slice/time order)
+  const l = await loadFile(f, maxSamples, opts), L = l.layout ?? { channels: 1, slices: l.planes.length, frames: 1 };
+  return { w: l.w, h: l.h, planes: l.planes, bits: l.bits, channels: L.channels, slices: L.slices, frames: L.frames, cal: l.cal, note: '', notes: l.notes };
 }
 
 /** The file kinds every microscopy tool can open, for an `accept=` attribute. */
