@@ -13,7 +13,7 @@ order: 3099
 icon: chart
 works: offline
 updated: 2026-11-23
-related: [heart-rate-zones, live-trackers, step-counter, pace-calculator, training-load]
+related: [heart-rate-zones, live-trackers, step-counter, pace-calculator, training-load, rowing-split-calculator]
 sources:
   - "Bluetooth SIG GATT specifications: Heart Rate Service (Heart Rate Measurement 0x2A37), Cycling Power Service (Cycling Power Measurement 0x2A63) and Fitness Machine Service 1.0 (Indoor Bike Data 0x2AD2, Rower Data 0x2AD1). Field layouts and units follow the published specs; parsers written by fibub and checked with sample packets in tests/device.mjs."
   - "Connections use the browser's Web Bluetooth API, available in Chrome and Edge on Android, Windows, macOS and ChromeOS (MDN compatibility table, checked 2026-11-23)."

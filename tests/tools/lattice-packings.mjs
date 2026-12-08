@@ -40,8 +40,18 @@ export default async ({ page, check, BASE }) => {
   await page.locator('.lp .lp-lay').nth(2).click(); await page.waitForTimeout(300); check(await page.evaluate(() => window.__lp.seq) === 'ABBCABAC', 'lattice-packings: tapping layer 3 changes A to B (' + await page.evaluate(() => window.__lp.seq) + ')');
   check((await txt('.lp-verdict')).includes('directly on top'), 'lattice-packings: two equal layers in a row flagged');
   await ex('Broken: layers stacked straight on top'); f = await F(); check(f['Packing density'].startsWith('0.6046') && f['Touching neighbours (middle layer)'].startsWith('8'), 'lattice-packings: AAAAAA has density 0.6046 and 8 neighbours: ' + f['Packing density']);
+  // typed basis in 4 and 5 dimensions (#173) and the next shell (#171); phone width
+  await page.setViewportSize({ width: 375, height: 800 });
+  await ex('A lattice from four vectors (D4)'); f = await F(); check(await page.locator('.lp .lp-vi').count() === 16 && f['Touching neighbours (kissing number)'].startsWith('24'), 'lattice-packings: D4 from four typed vectors has 24 neighbours: ' + f['Touching neighbours (kissing number)']);
+  check(Math.abs(D(f) - Math.PI ** 2 / 16) < 1e-4, 'lattice-packings: D4 density pi^2/16 = 0.6169 (' + f['Packing density'] + ')');
+  await ex('A lattice from five vectors (D4 and a unit line)'); f = await F(); check(await page.locator('.lp .lp-vi').count() === 25 && f['Touching neighbours (kissing number)'].startsWith('2 ') && f['Next shell up'].startsWith('24 vectors'), 'lattice-packings: D4 + unit line: 2 touching, then 24 in the next shell: ' + f['Touching neighbours (kissing number)'] + ' / ' + f['Next shell up']);
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'lattice-packings: five-vector page does not scroll sideways at 375 px');
+  check(await page.evaluate(() => [...document.querySelectorAll('.lp .lp-vi')].every((i) => i.getBoundingClientRect().right <= window.innerWidth)), 'lattice-packings: every one of the 25 boxes is on screen at 375 px');
+  await page.locator('.lp .lp-vi').nth(24).fill('0'); await page.waitForTimeout(400); check((await txt('.lp-verdict')).includes('dependent'), 'lattice-packings: a zero row in the five-vector lattice is flagged: ' + await txt('.lp-verdict'));
+  await page.setViewportSize({ width: 1280, height: 800 });
   // high dimensions
   await ex('Packings in higher dimensions (E8, Leech)'); check(await page.locator('.lp .lp-table tbody tr').count() === 9, 'lattice-packings: 9 rows of dimensions');
   const tb = await txt('.lp-table'); check(tb.includes('240') && tb.includes('196,560') && tb.includes('0.2537') && tb.includes('0.001930'), 'lattice-packings: E8 240, Leech 196,560, densities 0.2537 and 0.001930');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('.lp .lp-png')]); check(dl.suggestedFilename().endsWith('.png'), 'lattice-packings: PNG download');
+  await page.setViewportSize({ width: 375, height: 800 }); // leave the page as the runner found it, so its own phone-width check is read at 375 px
 };

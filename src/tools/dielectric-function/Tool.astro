@@ -19,6 +19,8 @@ import DataFile from '../../components/DataFile.astro';
       <label>ε∞ (high-frequency constant) <input class="df-einf" inputmode="decimal" value="1" /></label>
       <label>Add a part <select class="df-add"><option value="">Choose to add…</option><option value="drude">Drude (free carriers)</option><option value="lorentz">Lorentz oscillator</option><option value="tl">Tauc-Lorentz</option><option value="cauchy">Cauchy (transparent)</option><option value="sellmeier">Sellmeier (transparent)</option></select></label>
     </div>
+    <div class="ax-grid" style="margin-top:8px"><label>Unit for frequency-type values (ωp, γ, ω₀, E₀ ...) <select class="df-punit"><option value="eV">eV</option><option value="THz">THz (frequency ν, not angular)</option><option value="rad/s">rad/s</option><option value="cm-1">cm⁻¹</option></select></label></div>
+    <p class="ax-help">Papers quote ωp and γ in eV, THz, rad/s or cm⁻¹, often without saying which. Pick the unit your paper uses and type its numbers as printed; every table, label and result then uses that unit. Inside, the tool always works in eV. Check: ωp = 9 eV is 2176 THz, 1.367×10¹⁶ rad/s and 72 590 cm⁻¹.</p>
     <div class="df-comps"></div>
     <p class="ax-help">The dielectric function is the sum ε(ω) = ε∞ + the parts below. Tick "fit" on any value to let the fitter move it between its min and max. Energies in eV; Cauchy and Sellmeier use µm.</p>
     <p class="ax-err df-err" hidden></p>
@@ -115,6 +117,10 @@ import DataFile from '../../components/DataFile.astro';
 
   let model: D.Model = { einf: 1, comps: [] };
   let unit: D.Unit = 'eV';
+  let punit: D.FreqUnit = 'eV'; // unit the parameter boxes are shown in (the model is always in eV)
+  const PU = () => D.FREQ_UNITS.find((u) => u.id === punit)!.label.replace(/ \(.*\)/, '');
+  const isE = (c: D.Comp, j: number) => D.COMP_INFO[c.kind].unit[j] === 'eV';
+  const dv = (c: D.Comp, j: number, v: number) => (isE(c, j) ? D.energyToUnit(v, punit) : v), uv = (c: D.Comp, j: number, v: number) => (isE(c, j) ? D.energyFromUnit(v, punit) : v);
   let figs: Figure[] = [], report: Section[] = [], csvText = '', copyText = '', kcsv = '';
   const FIGS = ['.df-f1', '.df-f2', '.df-f3', '.df-f4', '.df-f5', '.df-f6'];
 
@@ -141,8 +147,8 @@ import DataFile from '../../components/DataFile.astro';
       const tb = document.createElement('table'); tb.className = 'df-pt'; tb.innerHTML = '<thead><tr></tr></thead><tbody></tbody>';
       info.pn.forEach((pn, j) => {
         const tr = tb.tBodies[0].insertRow();
-        const lab = tr.insertCell(); lab.textContent = `${pn}${info.unit[j] ? ' (' + info.unit[j] + ')' : ''}`; lab.style.whiteSpace = 'nowrap';
-        const mkIn = (v: number, label: string, f: (x: number) => void) => { const td = tr.insertCell(); td.className = 'r'; const e = document.createElement('input'); e.value = fmt(v); e.inputMode = 'decimal'; e.setAttribute('aria-label', `${label} of ${pn} in part ${ci + 1}`); e.addEventListener('input', () => { const x = num(e.value); if (Number.isFinite(x)) f(x); }); td.append(e); return e; };
+        const lab = tr.insertCell(); lab.textContent = `${pn}${info.unit[j] ? ' (' + (isE(c, j) ? PU() : info.unit[j]) + ')' : ''}`; lab.style.whiteSpace = 'nowrap';
+        const mkIn = (v: number, label: string, f: (x: number) => void) => { const td = tr.insertCell(); td.className = 'r'; const e = document.createElement('input'); e.value = fmt(dv(c, j, v)); e.inputMode = 'decimal'; e.setAttribute('aria-label', `${label} of ${pn} in part ${ci + 1}`); e.addEventListener('input', () => { const x = num(e.value); if (Number.isFinite(x)) f(uv(c, j, x)); }); td.append(e); return e; };
         const ev = mkIn(c.p[j], 'Value', (x) => { c.p[j] = x; update(); }); ev.dataset.ci = String(ci); ev.dataset.j = String(j);
         const tdf = tr.insertCell(); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!c.free?.[j]; cb.setAttribute('aria-label', `Fit ${pn} of part ${ci + 1}`); cb.addEventListener('change', () => { c.free![j] = cb.checked; }); tdf.append(cb);
         mkIn(c.lo![j], 'Minimum', (x) => { c.lo![j] = x; }); mkIn(c.hi![j], 'Maximum', (x) => { c.hi![j] = x; });
@@ -152,7 +158,7 @@ import DataFile from '../../components/DataFile.astro';
     });
   }
   function syncInputs() {
-    root.querySelectorAll<HTMLInputElement>('.df-pt input[data-ci]').forEach((e) => { e.value = fmt(model.comps[+e.dataset.ci!].p[+e.dataset.j!]); });
+    root.querySelectorAll<HTMLInputElement>('.df-pt input[data-ci]').forEach((e) => { const c = model.comps[+e.dataset.ci!], j = +e.dataset.j!; e.value = fmt(dv(c, j, c.p[j])); });
     inp('.df-einf').value = fmt(model.einf);
   }
   function setPreset(id: string) {
@@ -232,7 +238,12 @@ import DataFile from '../../components/DataFile.astro';
     const zlist = zc.filter((z) => z.rising).map((z) => `${sig(D.toUnit(z.E, unit), 4)} ${unitLabel()}`);
     facts.push(['ε₁ crosses zero (rising)', zlist.length ? zlist.slice(0, 3).join(', ') : 'none in range', 'where a metal turns transparent: the screened plasma edge']);
     const dr = model.comps.find((c) => c.kind === 'drude');
-    if (dr) facts.push(['Plasma frequency ωp', `${sig(dr.p[0], 4)} eV`, `screened: ${sig(dr.p[0] / Math.sqrt(Math.max(1e-9, model.einf)), 4)} eV (ωp/√ε∞); ${sig(dr.p[0] * D.CM, 4)} cm⁻¹; n = ${sig(dr.p[0] ** 2 * Math.PI * D.NEFF_PER_EV2 / 2 / 1e6, 3)} per cm³ with m* = mₑ`]);
+    const all4 = (e: number) => `${sig(e, 4)} eV = ${sig(D.evToTHz(e), 4)} THz = ${sig(D.evToRadPerS(e), 4)} rad/s = ${sig(D.evToWavenumber(e), 4)} cm⁻¹`;
+    if (dr) facts.push(['Plasma frequency ωp', all4(dr.p[0]), `screened: ${sig(dr.p[0] / Math.sqrt(Math.max(1e-9, model.einf)), 4)} eV (ωp/√ε∞); n = ${sig(D.densityFromPlasma(dr.p[0]) / 1e6, 3)} per cm³ with m* = mₑ (ε∞ = 1 in the bare Drude formula)`]);
+    if (dr && dr.p[1] > 0) {
+      facts.push(['Scattering rate γ', all4(dr.p[1]), `scattering time τ = ħ/γ = ${sig(6.582119569e-16 / dr.p[1] * 1e15, 3)} fs`]);
+      const rho = D.rhoDCMicroOhmCm(model); if (Number.isFinite(rho)) facts.push(['d.c. resistivity from the Drude part', `${sig(rho, 4)} µΩ·cm = ${sig(rho * 1e-8, 4)} Ω·m`, `ρ = γ / (ε₀ ωp²), all Drude parts in parallel; compare with a four-probe measurement. Conductivity ${sig(1e8 / rho, 4)} S/m`]);
+    }
     const lp = D.peaks(s.x, s.loss, 0.2).slice(0, 2); if (lp.length) facts.push(['Loss-function peaks', lp.map((p) => `${sig(p.x, 4)} ${unitLabel()}`).join(', '), 'plasmons and longitudinal modes']);
     const ap = D.peaks(s.x, s.eps.map((e) => e[1]), 0.2).slice(0, 3); if (ap.length) facts.push(['ε₂ peaks', ap.map((p) => `${sig(p.x, 4)} ${unitLabel()}`).join(', '), 'absorption bands']);
     const mid = Math.floor(s.x.length / 2);
@@ -292,12 +303,15 @@ import DataFile from '../../components/DataFile.astro';
       try {
         const fl = D.freeList(model); if (!fl.length) { q('.df-fitstat').textContent = ''; return ferr('Tick "Fit" on at least one value above.'); }
         for (const f of fl) { const v = f.get(); if (v < f.lo || v > f.hi) { f.set(Math.min(f.hi, Math.max(f.lo, v))); } }
-        const names = fl.map((f) => f.name), start = fl.map((f) => f.get());
+        const fcs: { c: D.Comp; j: number }[] = []; model.comps.forEach((c) => c.p.forEach((_, j) => { if (c.free && c.free[j] !== false) fcs.push({ c, j }); }));
+        const fe = (i: number) => { const x = fcs[i - (fl.length - fcs.length)]; return !!x && isE(x.c, x.j); }; // einf (if free) comes first and is not an energy
+        const fu = (i: number, v: number) => (fe(i) ? D.energyToUnit(v, punit) : v);
+        const names = fl.map((f, i) => f.name + (fe(i) ? ` (${PU()})` : '')), start = fl.map((f) => f.get());
         const r = D.fitModel(model, fitSetup(E));
         syncInputs(); update();
         const tb = q<HTMLTableElement>('.df-fittab'); tb.hidden = false;
         tb.innerHTML = '<thead><tr><th>Parameter</th><th class="r">Start</th><th class="r">Fitted</th><th class="r">± (1σ)</th></tr></thead><tbody></tbody>';
-        names.forEach((n, i) => { const tr = tb.tBodies[0].insertRow(); [n, sig(start[i], 5), sig(r.p[i], 6), Number.isFinite(r.se[i]) ? sig(r.se[i], 2) : 'not determined'].forEach((t, j) => { const td = tr.insertCell(); td.textContent = t; if (j) td.className = 'r'; }); });
+        names.forEach((n, i) => { const tr = tb.tBodies[0].insertRow(); [n, sig(fu(i, start[i]), 5), sig(fu(i, r.p[i]), 6), Number.isFinite(r.se[i]) ? sig(fu(i, r.se[i]), 2) : 'not determined'].forEach((t, j) => { const td = tr.insertCell(); td.textContent = t; if (j) td.className = 'r'; }); });
         const atBound = fl.filter((f, i) => Math.abs(r.p[i] - f.lo) < 1e-9 * Math.max(1, Math.abs(f.lo)) || Math.abs(r.p[i] - f.hi) < 1e-9 * Math.max(1, Math.abs(f.hi))).map((f) => f.name);
         q('.df-fitstat').textContent = `${r.message} RMS residual ${sig(r.rms, 3)}, ${r.iterations} iterations, ${r.dof} degrees of freedom.${atBound.length ? ' At a limit: ' + atBound.join(', ') + ' (widen Min or Max).' : ''}`;
         drawFit(E);
@@ -366,6 +380,7 @@ import DataFile from '../../components/DataFile.astro';
   let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(update, 180); };
   sel('.df-pre').addEventListener('change', () => { setPreset(sel('.df-pre').value); update(); });
   sel('.df-add').addEventListener('change', () => { const k = sel('.df-add').value as D.CompKind; if (k) { model.comps.push(mk(k, D.COMP_INFO[k].def.slice())); sel('.df-add').value = ''; buildComps(); update(); } });
+  sel('.df-punit').addEventListener('change', () => { punit = sel('.df-punit').value as D.FreqUnit; buildComps(); update(); });
   sel('.df-unit').addEventListener('change', () => {
     const old = unit, nu = sel('.df-unit').value as D.Unit, a = num(inp('.df-from').value), b = num(inp('.df-to').value);
     if (Number.isFinite(a) && Number.isFinite(b) && a > 0 && b > 0) { const ea = D.fromUnit(a, old), eb = D.fromUnit(b, old), xa = D.toUnit(ea, nu), xb = D.toUnit(eb, nu); inp('.df-from').value = String(+Math.min(xa, xb).toPrecision(4)); inp('.df-to').value = String(+Math.max(xa, xb).toPrecision(4)); }

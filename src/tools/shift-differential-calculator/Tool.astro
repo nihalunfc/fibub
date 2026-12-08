@@ -1,0 +1,101 @@
+---
+// #T2142 Shift differential calculator shift-differential-calculator
+---
+<div class="tool-ui mc">
+  <section class="panel">
+    <h2>Your week</h2>
+    <div class="mc-grid">
+      <label>Currency symbol <select data-k="cur"><option value="USD">$ US dollar</option><option value="CAD">$ Canadian dollar</option><option value="GBP">£ Pound</option><option value="EUR">€ Euro</option><option value="INR">₹ Rupee</option><option value="AED">AED dirham</option></select></label>
+      <label>Base hourly rate <input data-k="rate" inputmode="decimal" value="20" /></label>
+      <label>Day hours (no extra pay) <input data-k="day" inputmode="decimal" value="24" /></label>
+      <label>Night hours <input data-k="night" inputmode="decimal" value="12" /></label>
+      <label>Weekend hours <input data-k="weekend" inputmode="decimal" value="8" /></label>
+      <label>Holiday hours <input data-k="holiday" inputmode="decimal" value="0" /></label>
+    </div>
+    <h2 style="margin-top:16px">Extra pay for each shift</h2>
+    <div class="mc-grid">
+      <label>Night extra <input data-k="nightv" inputmode="decimal" value="2.5" /></label>
+      <label>Night extra is <select data-k="nightm"><option value="flat">a flat amount per hour</option><option value="pct">a percent of the base rate</option></select></label>
+      <label>Weekend extra <input data-k="weekendv" inputmode="decimal" value="10" /></label>
+      <label>Weekend extra is <select data-k="weekendm"><option value="flat">a flat amount per hour</option><option value="pct" selected>a percent of the base rate</option></select></label>
+      <label>Holiday extra <input data-k="holidayv" inputmode="decimal" value="100" /></label>
+      <label>Holiday extra is <select data-k="holidaym"><option value="flat">a flat amount per hour</option><option value="pct" selected>a percent of the base rate</option></select></label>
+    </div>
+    <h2 style="margin-top:16px">Overtime</h2>
+    <div class="mc-grid">
+      <label>Overtime starts after (hours a week) <input data-k="otafter" inputmode="decimal" value="40" /></label>
+      <label>Overtime multiplier <input data-k="otmult" inputmode="decimal" value="1.5" /></label>
+      <label class="chk"><input type="checkbox" data-k="otdiff" checked /> Work overtime from the blended rate (extras included)</label>
+    </div>
+    <p class="mc-hint">Put the hours of each kind you work in one week. A shift that is both night and weekend: count it under the one your employer pays, or split the hours. Type 0 in "Overtime starts after" for no overtime. The overtime box decides whether the extra half is worked out on your base rate or on the average rate with the shift extras in it; employers and countries differ, so check your contract.</p>
+  </section>
+  <section class="mc-out" aria-live="polite"></section>
+  <p class="mc-fine">Plain arithmetic with the numbers you type; no outside rates. How overtime and shift extras combine depends on your country, contract and union agreement: check the official source (for the US, the Department of Labor "regular rate" guidance; for Canada, your province's employment standards). Not payroll or legal advice. Nothing you type leaves this page.</p>
+</div>
+<style is:inline>
+  .mc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .mc > *, .mc-out > * { min-width: 0; }
+  .mc h2 { margin: 0 0 12px; font-size: 18px; }
+  .mc .panel { padding: 16px; }
+  .mc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .mc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .mc input:not([type=checkbox]), .mc select { font: inherit; color: var(--ink); padding: 10px 11px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .mc input:focus, .mc select:focus { border-color: var(--accent); outline: none; }
+  .mc label.chk { display: flex; gap: 10px; align-items: center; min-height: 44px; color: var(--ink); }
+  .mc label.chk input { width: 22px; height: 22px; flex: none; }
+  .mc-hint, .mc-fine { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .mc-out { display: grid; gap: 12px; }
+  .mc-line { margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  .mc-warn { margin: 0; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 10px; font-size: 14px; }
+  .mc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .mc-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .mc-stats span { font-size: 13px; color: var(--muted); }
+  .mc-stats b { font-size: 19px; overflow-wrap: anywhere; }
+  .mc-stats .good b { color: var(--good); }
+  .mc-work { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .mc-work summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+  .mc-work dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; margin: 8px 0 0; font-size: 14px; }
+  .mc-work dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .mc-tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+  .mc table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .mc caption { text-align: left; font-weight: 600; padding: 10px 10px 4px; }
+  .mc th, .mc td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  .mc th:first-child, .mc td:first-child { text-align: left; }
+  .mc th { font-size: 12px; color: var(--muted); }
+  .mc-notes { margin: 0; padding-left: 20px; font-size: 14px; color: var(--muted); }
+  .mc-btns { margin: 0; }
+  .mc-ok { margin: 0; font-size: 14px; color: var(--good); }
+  .mc-ok:empty { display: none; }
+  @media (max-width: 640px) { .mc-stats b { font-size: 17px; } }
+  .mc label[hidden] { display: none; }
+</style>
+<script>
+  import { mount, fmt } from '../../lib/money/calcpage.ts';
+  import { shiftPay, type Mode } from '../../lib/money/shift-differential-calculator.ts';
+  const root = document.querySelector('.mc') as HTMLElement;
+  mount(root, (v) => {
+    const $ = fmt(v.s('cur'));
+    const rate = v.n('rate');
+    if (v.blank('rate') || rate <= 0) return { line: 'Type your base hourly rate, more than 0.' };
+    if (rate > 100000) return { line: 'That rate looks too large. Type the pay for one hour.' };
+    const hrs = ['day', 'night', 'weekend', 'holiday'].map((k) => v.n(k));
+    if (hrs.some((h) => h < 0)) return { line: 'Hours cannot be negative.' };
+    if (hrs.reduce((a, b) => a + b, 0) <= 0) return { line: 'Type the hours you work in the week, in at least one box.' };
+    if (hrs.reduce((a, b) => a + b, 0) > 168) return { line: 'A week has only 168 hours. Check the hours.' };
+    const d = (k: string) => ({ value: Math.max(0, v.n(k + 'v')), mode: v.s(k + 'm') as Mode });
+    const r = shiftPay({ rate, day: hrs[0], night: hrs[1], weekend: hrs[2], holiday: hrs[3], nightDiff: d('night'), weekendDiff: d('weekend'), holidayDiff: d('holiday'), otAfter: v.n('otafter'), otMult: v.n('otmult'), otIncludesDiff: v.b('otdiff') });
+    const notes: string[] = [];
+    if (r.otHours > 0) notes.push(`${r.otHours} hours are over ${v.n('otafter')} a week, so overtime adds ${$(r.otPremium)} on top of the straight pay.`);
+    else if (v.n('otafter') > 0) notes.push(`No overtime: ${r.hours} hours is not over ${v.n('otafter')}.`);
+    notes.push('Differentials are worked on the base rate; a percent extra of 100% means double the base rate for those hours.');
+    return {
+      line: `Your week pays about ${$(r.gross)} for ${r.hours} hours, an effective ${$(r.effective)} an hour (base rate ${$(rate)}).`,
+      stats: [['Weekly pay before tax', $(r.gross), 'good'], ['Effective hourly rate', $(r.effective)], ['Extra from shift differentials', $(r.diffTotal)], ['Overtime premium', $(r.otPremium)], ['Pay without extras', $(r.baseOnly)], ['Over 52 weeks', $(r.perYear)]],
+      table: { title: 'Pay by kind of shift', head: ['Shift', 'Hours', 'Rate', 'Pay'], rows: r.kinds.filter((k) => k.hours > 0).map((k) => [k.name, String(k.hours), $(k.rate), $(k.pay)]) },
+      work: [['Straight pay (all hours at their rate)', $(r.straight)], ['Blended rate (straight pay / hours)', $(r.regularRate)], ['Overtime hours', String(r.otHours)], ['Overtime premium', $(r.otPremium)], ['Weekly total', $(r.gross)]],
+      notes,
+      copy: `Shift pay: ${$(r.gross)} a week for ${r.hours} hours (effective ${$(r.effective)}/h; base ${$(rate)}/h; differentials ${$(r.diffTotal)}; overtime premium ${$(r.otPremium)}).`,
+      csv: [['Shift', 'Hours', 'Rate', 'Pay'], ...r.kinds.map((k) => [k.name, String(k.hours), k.rate.toFixed(2), k.pay.toFixed(2)]), ['Overtime premium', String(r.otHours), '', r.otPremium.toFixed(2)], ['Total', String(r.hours), r.effective.toFixed(2), r.gross.toFixed(2)]], csvName: 'shift-pay.csv',
+    };
+  });
+</script>

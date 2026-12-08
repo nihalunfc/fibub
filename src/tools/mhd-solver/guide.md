@@ -14,7 +14,7 @@ order: 4124
 icon: wave
 works: offline
 updated: 2026-12-08
-related: [plasma-waves, shock-tube, lattice-boltzmann, stellar-structure, plasma-parameters, pic-simulator]
+related: [plasma-waves, shock-tube, lattice-boltzmann, stellar-structure, plasma-parameters, pic-simulator, dynamo-models]
 sources:
   - "Brio, M. and Wu, C. C. (1988), Journal of Computational Physics 75, 400: the MHD shock tube. Ryu, D. and Jones, T. W. (1995), Astrophysical Journal 442, 228 (the one-dimensional test problems); Dai, W. and Woodward, P. R. (1994), Journal of Computational Physics 115, 485."
   - "Miyoshi, T. and Kusano, K. (2005), Journal of Computational Physics 208, 315: the HLLD approximate Riemann solver. Harten, Lax and van Leer (1983), SIAM Review 25, 35 (HLL)."

@@ -3,14 +3,22 @@
 export const MU0 = 4e-7 * Math.PI;
 export const G_FREE = 2.00231930436; // free-electron g factor (CODATA)
 const GAMMA_FREE = 1.760859630e11; // electron gyromagnetic ratio |gamma_e| in rad s^-1 T^-1 at g = G_FREE
-export let GAMMA = GAMMA_FREE; // gamma = g mu_B / hbar, rad s^-1 T^-1 (changed by setGFactor)
+export let GAMMA = GAMMA_FREE; // module DEFAULT gamma = g mu_B / hbar, rad s^-1 T^-1 (changed only by the deprecated setGFactor)
 export let GAMMA0 = MU0 * GAMMA; // in m A^-1 s^-1
-/** Set the g factor (gamma = g mu_B / hbar, so gamma scales with g). Call before the dynamics and resonance functions; returns false for a bad g. */
+/**
+ * DEPRECATED, and GLOBAL: sets the module-wide default g factor (gamma = g mu_B / hbar), so every later call in the session that does not carry
+ * its own `Cfg.g` is affected until you call it again. The safe way is the per-config field `Cfg.g` (and the optional `g` argument of `kittel.*` and
+ * `linewidthFWHM`), which never touches the module default. Returns false for a bad g.
+ */
 export function setGFactor(g: number): boolean {
   if (!(g > 0.5 && g < 10)) return false;
   GAMMA = (GAMMA_FREE * g) / G_FREE; GAMMA0 = MU0 * GAMMA; return true;
 }
 export const gFactor = () => (GAMMA * G_FREE) / GAMMA_FREE;
+const validG = (g: unknown): g is number => typeof g === 'number' && g > 0.5 && g < 10;
+/** gamma in rad s^-1 T^-1 for a config: its own g if it has one, else the module default */
+const gammaOf = (c?: { g?: number }): number => (c && validG(c.g) ? (GAMMA_FREE * c.g) / G_FREE : GAMMA);
+const gamma0Of = (c?: { g?: number }): number => (c && validG(c.g) ? MU0 * gammaOf(c) : GAMMA0);
 
 export type V3 = [number, number, number];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -27,7 +35,8 @@ export const MATERIALS: Material[] = [
   { name: 'CoFeB (thin-film electrode)', Ms: 1.1e6, K1: 0, A: 1.5e-11, alpha: 0.005 },
   { name: 'Nd2Fe14B (hard magnet)', Ms: 1.28e6, K1: 4.9e6, A: 0.77e-11, alpha: 0.05 },
   { name: 'FePt (L10, recording media)', Ms: 1.1e6, K1: 6.6e6, A: 1.0e-11, alpha: 0.05 },
-  { name: 'YIG (yttrium iron garnet)', Ms: 1.4e5, K1: 0, A: 0.4e-11, alpha: 3e-4 },
+  { name: 'YIG (yttrium iron garnet)', Ms: 0.176 / MU0, // mu0 Ms = 0.176 T, the textbook room-temperature value, so Ms = 140 056 A/m (this was typed as 1.4e5 until 2026-12-08)
+     K1: 0, A: 0.4e-11, alpha: 3e-4 },
 ];
 
 // ---------------------------------------------------------------- demagnetising factors
@@ -117,31 +126,51 @@ export function swAstroid(n = 200): { hpar: number[]; hperp: number[] } {
 export const swStates = (hpar: number, hperp: number) => (Math.abs(hpar) ** (2 / 3) + Math.abs(hperp) ** (2 / 3) < 1 ? 2 : 1);
 
 // ---------------------------------------------------------------- macrospin dynamics
-export type Cfg = { Ms: number; K1: number; N: V3; alpha: number };
+/**
+ * Macrospin configuration (SI). Ms in A/m, K1 uniaxial anisotropy in J/m^3 (easy axis +z when K1 > 0), N the demagnetising factors along x, y, z.
+ * Optional `K1c`: cubic anisotropy constant in J/m^3, energy density K1c (mx^2 my^2 + my^2 mz^2 + mz^2 mx^2) with the crystal axes along the lab x, y, z.
+ * K1c > 0 makes the <100> directions easy (iron), K1c < 0 makes <111> easy (nickel). Absent or 0: the uniaxial path is unchanged.
+ * Optional `g`: this config's g factor (default: the module default, free-electron g). Unlike setGFactor it leaks nowhere.
+ */
+export type Cfg = { Ms: number; K1: number; N: V3; alpha: number; K1c?: number; g?: number };
+
+/** gradient of the cubic energy density K1c (mx^2 my^2 + my^2 mz^2 + mz^2 mx^2) with respect to m (J/m^3) */
+function cubGrad(m: V3, K: number): V3 {
+  const x2 = m[0] * m[0], y2 = m[1] * m[1], z2 = m[2] * m[2];
+  return [2 * K * m[0] * (y2 + z2), 2 * K * m[1] * (x2 + z2), 2 * K * m[2] * (x2 + y2)];
+}
+/** bilinear form a . Hessian(cubic energy at m) . b (J/m^3) */
+function cubHess(a: V3, b: V3, m: V3, K: number): number {
+  const x2 = m[0] * m[0], y2 = m[1] * m[1], z2 = m[2] * m[2];
+  return 2 * K * ((y2 + z2) * a[0] * b[0] + (x2 + z2) * a[1] * b[1] + (x2 + y2) * a[2] * b[2] + 2 * m[0] * m[1] * (a[0] * b[1] + a[1] * b[0]) + 2 * m[0] * m[2] * (a[0] * b[2] + a[2] * b[0]) + 2 * m[1] * m[2] * (a[1] * b[2] + a[2] * b[1]));
+}
+const cubEnergy = (m: V3, K: number) => K * (m[0] ** 2 * m[1] ** 2 + m[1] ** 2 * m[2] ** 2 + m[2] ** 2 * m[0] ** 2);
 
 /** Effective field (A/m) on the unit magnetisation m: applied + uniaxial anisotropy (easy axis z) + demagnetising field. */
 export function heff(m: V3, c: Cfg, H: V3): V3 {
   const hk = (2 * c.K1) / (MU0 * c.Ms);
+  if (c.K1c) { const g = cubGrad(m, c.K1c), f = -1 / (MU0 * c.Ms); return [H[0] - c.N[0] * c.Ms * m[0] + f * g[0], H[1] - c.N[1] * c.Ms * m[1] + f * g[1], H[2] + hk * m[2] - c.N[2] * c.Ms * m[2] + f * g[2]]; }
   return [H[0] - c.N[0] * c.Ms * m[0], H[1] - c.N[1] * c.Ms * m[1], H[2] + hk * m[2] - c.N[2] * c.Ms * m[2]];
 }
 /** energy density in J/m^3, measured so that it is zero for m along the easy axis with no field and no demagnetising energy */
 export function energy(m: V3, c: Cfg, H: V3): number {
+  if (c.K1c) return c.K1 * (1 - m[2] * m[2]) + cubEnergy(m, c.K1c) + 0.5 * MU0 * c.Ms * c.Ms * (c.N[0] * m[0] ** 2 + c.N[1] * m[1] ** 2 + c.N[2] * m[2] ** 2) - MU0 * c.Ms * dot(m, H);
   return c.K1 * (1 - m[2] * m[2]) + 0.5 * MU0 * c.Ms * c.Ms * (c.N[0] * m[0] ** 2 + c.N[1] * m[1] ** 2 + c.N[2] * m[2] ** 2) - MU0 * c.Ms * dot(m, H);
 }
 function llg(m: V3, c: Cfg, H: V3): V3 {
-  const he = heff(m, c, H), mxh = cross(m, he), mxmxh = cross(m, mxh), f = -GAMMA0 / (1 + c.alpha * c.alpha);
+  const he = heff(m, c, H), mxh = cross(m, he), mxmxh = cross(m, mxh), f = -gamma0Of(c) / (1 + c.alpha * c.alpha);
   return [f * (mxh[0] + c.alpha * mxmxh[0]), f * (mxh[1] + c.alpha * mxmxh[1]), f * (mxh[2] + c.alpha * mxmxh[2])];
 }
 export type Trace = { t: number[]; m: V3[]; e: number[]; steps: number; dt: number };
 
 /** Integrate the Landau-Lifshitz-Gilbert equation with RK4 (renormalising m each step). Field vector H in A/m, constant after t = 0. */
 export function llgTimestep(c: Cfg, H: V3): number {
-  const hk = (2 * Math.abs(c.K1)) / (MU0 * c.Ms), hmag = Math.hypot(...H), nmax = c.Ms * Math.max(...c.N, 0);
-  return (2 * Math.PI) / (GAMMA0 * (hmag + hk + nmax + 1)) / 60;
+  const hk = (2 * Math.abs(c.K1) + 4 * Math.abs(c.K1c ?? 0)) / (MU0 * c.Ms), hmag = Math.hypot(...H), nmax = c.Ms * Math.max(...c.N, 0);
+  return (2 * Math.PI) / (gamma0Of(c) * (hmag + hk + nmax + 1)) / 60;
 }
 export function simulateLLG(m0: V3, c: Cfg, H: V3, tEnd: number, nOut = 600, dtMax?: number): Trace {
-  const hk = (2 * Math.abs(c.K1)) / (MU0 * c.Ms), hmag = Math.hypot(...H), nmax = c.Ms * Math.max(...c.N, 0);
-  const wmax = GAMMA0 * (hmag + hk + nmax + 1);
+  const hk = (2 * Math.abs(c.K1) + 4 * Math.abs(c.K1c ?? 0)) / (MU0 * c.Ms), hmag = Math.hypot(...H), nmax = c.Ms * Math.max(...c.N, 0);
+  const wmax = gamma0Of(c) * (hmag + hk + nmax + 1);
   let dt = Math.min(dtMax ?? Infinity, (2 * Math.PI) / wmax / 60);
   const total = Math.ceil(tEnd / dt);
   if (total > 4e6) dt = tEnd / 4e6;
@@ -167,9 +196,10 @@ export function switchingTime(tr: Trace): number {
 /** Local minimum of the energy on the unit sphere by projected gradient descent from a given start. */
 export function relaxM(c: Cfg, H: V3, start: V3): V3 {
   let m = norm(start);
-  const scale = Math.max(1, MU0 * c.Ms * Math.hypot(...H), Math.abs(c.K1), 0.5 * MU0 * c.Ms * c.Ms * Math.max(...c.N));
+  const scale = Math.max(1, MU0 * c.Ms * Math.hypot(...H), Math.abs(c.K1) + 2 * Math.abs(c.K1c ?? 0), 0.5 * MU0 * c.Ms * c.Ms * Math.max(...c.N));
   const grad = (v: V3): V3 => { // dE/dm projected on the tangent plane
     const g: V3 = [MU0 * c.Ms * c.Ms * c.N[0] * v[0] - MU0 * c.Ms * H[0], MU0 * c.Ms * c.Ms * c.N[1] * v[1] - MU0 * c.Ms * H[1], MU0 * c.Ms * c.Ms * c.N[2] * v[2] - 2 * c.K1 * v[2] - MU0 * c.Ms * H[2]];
+    if (c.K1c) { const cg = cubGrad(v, c.K1c); g[0] += cg[0]; g[1] += cg[1]; g[2] += cg[2]; }
     const gn = dot(g, v); return [g[0] - gn * v[0], g[1] - gn * v[1], g[2] - gn * v[2]];
   };
   let step = 0.5 / scale;
@@ -184,7 +214,8 @@ export function relaxM(c: Cfg, H: V3, start: V3): V3 {
   for (let k = 0; k < 6; k++) {
     const g = grad(m), t = Math.abs(m[2]) < 0.9 ? ([0, 0, 1] as V3) : ([1, 0, 0] as V3), e1 = norm(cross(t, m)), e2 = cross(m, e1);
     const Q = (a: V3, b: V3) => MU0 * c.Ms * c.Ms * (c.N[0] * a[0] * b[0] + c.N[1] * a[1] * b[1] + c.N[2] * a[2] * b[2]) - 2 * c.K1 * a[2] * b[2];
-    const lam = Q(m, m) - MU0 * c.Ms * dot(H, m), h11 = Q(e1, e1) - lam, h22 = Q(e2, e2) - lam, h12 = Q(e1, e2), det = h11 * h22 - h12 * h12;
+    const kc = c.K1c ?? 0, lam = Q(m, m) - MU0 * c.Ms * dot(H, m) + (kc ? 4 * cubEnergy(m, kc) : 0); // m . grad(E_cubic) = 4 E_cubic (homogeneous, degree 4)
+    const h11 = Q(e1, e1) + (kc ? cubHess(e1, e1, m, kc) : 0) - lam, h22 = Q(e2, e2) + (kc ? cubHess(e2, e2, m, kc) : 0) - lam, h12 = Q(e1, e2) + (kc ? cubHess(e1, e2, m, kc) : 0), det = h11 * h22 - h12 * h12;
     if (!(h11 > 0 && det > 0)) break;
     const g1 = dot(g, e1), g2 = dot(g, e2), d1 = -(h22 * g1 - h12 * g2) / det, d2 = -(h11 * g2 - h12 * g1) / det;
     const cand = norm([m[0] + d1 * e1[0] + d2 * e2[0], m[1] + d1 * e1[1] + d2 * e2[1], m[2] + d1 * e1[2] + d2 * e2[2]]);
@@ -203,10 +234,10 @@ export function resonance(c: Cfg, H: V3, starts?: V3[]): Resonance {
   const t = Math.abs(e3[2]) < 0.9 ? ([0, 0, 1] as V3) : ([1, 0, 0] as V3);
   const e1 = norm(cross(t, e3)), e2 = cross(e3, e1);
   const q = (a: V3, b: V3) => MU0 * c.Ms * c.Ms * (c.N[0] * a[0] * b[0] + c.N[1] * a[1] * b[1] + c.N[2] * a[2] * b[2]) - 2 * c.K1 * a[2] * b[2];
-  const lam = q(e3, e3) - MU0 * c.Ms * dot(H, e3);
-  const Euu = q(e1, e1) - lam, Evv = q(e2, e2) - lam, Euv = q(e1, e2);
+  const kc = c.K1c ?? 0, lam = q(e3, e3) - MU0 * c.Ms * dot(H, e3) + (kc ? 4 * cubEnergy(e3, kc) : 0);
+  const Euu = q(e1, e1) + (kc ? cubHess(e1, e1, m0, kc) : 0) - lam, Evv = q(e2, e2) + (kc ? cubHess(e2, e2, m0, kc) : 0) - lam, Euv = q(e1, e2) + (kc ? cubHess(e1, e2, m0, kc) : 0);
   const det = Euu * Evv - Euv * Euv, stable = Euu > 0 && Evv > 0 && det > 0;
-  const omega = stable ? (GAMMA / c.Ms) * Math.sqrt(det) : 0;
+  const omega = stable ? (gammaOf(c) / c.Ms) * Math.sqrt(det) : 0;
   return { f: omega / (2 * Math.PI), omega, m0, stable, Euu, Evv, Euv };
 }
 
@@ -221,13 +252,13 @@ export function resonanceField(c: Cfg, f: number, thetaH: number, bmax = 5): num
 
 /** Textbook Kittel frequencies in Hz for B = mu0 H (tesla) and mu0 Ms (tesla). */
 export const kittel = {
-  filmInPlane: (B: number, mu0Ms: number) => (GAMMA / (2 * Math.PI)) * Math.sqrt(B * (B + mu0Ms)),
-  filmPerpendicular: (B: number, mu0Ms: number) => (GAMMA / (2 * Math.PI)) * (B - mu0Ms),
-  sphere: (B: number) => (GAMMA / (2 * Math.PI)) * B,
+  filmInPlane: (B: number, mu0Ms: number, g?: number) => (gammaOf({ g }) / (2 * Math.PI)) * Math.sqrt(B * (B + mu0Ms)),
+  filmPerpendicular: (B: number, mu0Ms: number, g?: number) => (gammaOf({ g }) / (2 * Math.PI)) * (B - mu0Ms),
+  sphere: (B: number, g?: number) => (gammaOf({ g }) / (2 * Math.PI)) * B,
 };
 /** Gilbert-damping linewidth: full width at half maximum of the absorption in mu0 H (tesla), and peak-to-peak of the derivative */
-export const linewidthFWHM = (f: number, alpha: number) => (2 * alpha * 2 * Math.PI * f) / GAMMA;
-export const linewidthPP = (f: number, alpha: number) => linewidthFWHM(f, alpha) / Math.sqrt(3);
+export const linewidthFWHM = (f: number, alpha: number, g?: number) => (2 * alpha * 2 * Math.PI * f) / gammaOf({ g });
+export const linewidthPP = (f: number, alpha: number, g?: number) => linewidthFWHM(f, alpha, g) / Math.sqrt(3);
 
 // ---------------------------------------------------------------- domain walls
 export type Wall = { exchangeLength: number; delta: number; width: number; sigma: number; lex: number; Q: number; rc: number; hk: number };

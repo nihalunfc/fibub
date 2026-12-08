@@ -70,4 +70,12 @@ const sino = T.sinogram(disc, 180, 129), rec = T.backproject(sino, 180, 129, 65,
 near(rec[32 * 65 + 32], 1, 0.06, 'fbp'); near(rec[3 * 65 + 3], 0, 0.06, 'fbpout'); ok('filtered back-projection of a disc gives 1 inside, 0 outside');
 const sl = T.sinogram(T.SHEPP_LOGAN, 360, 257), r2 = T.backproject(sl, 360, 257, 129, 'shepplogan');
 near(r2[64 * 129 + 64], T.phantomAt(T.SHEPP_LOGAN, 1 / 129 * 0, 0) , 0.12, 'sl'); ok('Shepp-Logan centre value close to the true 0.2 (band-limited)');
+// (#163) coefficient order option; default is unchanged (highest first). s^2+2s+5 has roots -1 +- 2i; the same list read lowest-first is 5s^2+2s+1 with roots (-1 +- 2i)/5 (reciprocals)
+{ const srt = (r) => r.slice().sort((a, b) => a[1] - b[1]);
+  const hi = srt(T.polyRoots([1, 2, 5])), hi2 = srt(T.polyRoots([1, 2, 5], 'highest-first')), lo = srt(T.polyRoots([5, 2, 1], 'lowest-first')), rev = srt(T.polyRoots([1, 2, 5], 'lowest-first'));
+  near(hi[0][0], -1, 1e-9, 'default re'); near(hi[0][1], -2, 1e-9, 'default im'); near(hi2[1][1], 2, 1e-9, 'explicit highest-first same as default');
+  near(lo[0][0], -1, 1e-9, 'lowest-first [5,2,1] gives -1 re'); near(lo[1][1], 2, 1e-9, 'lowest-first [5,2,1] gives +2i');
+  near(rev[0][0], -0.2, 1e-9, '[1,2,5] read lowest-first is 5s^2+2s+1: re -0.2'); near(rev[1][1], 0.4, 1e-9, '[1,2,5] read lowest-first: im 0.4');
+  assert.throws(() => T.polyRoots([1, 2, 5], 'upside-down'), /order must be/); ok('unknown order throws');
+  const a = T.laplaceInverse([1], [1, 2]), b = T.laplaceInverse([1], [2, 1], 'lowest-first'); near(a.at(1), b.at(1), 1e-12, 'laplaceInverse lowest-first agrees'); near(a.at(1), Math.exp(-2), 1e-12, 'e^-2'); ok('orders agree'); }
 console.log(`transform-visualiser: ${n} checks passed`);

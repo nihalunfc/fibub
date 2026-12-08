@@ -10,7 +10,7 @@ import '../../styles/astro.css';
     <p class="ax-help bc-why"></p>
     <div class="ax-row bc-opts">
       <label>Thing to colour <select class="bc-obj" aria-label="Thing to colour">
-        <option value="ring">Beads on a ring</option><option value="faces">Faces of a cube</option><option value="vertices">Corners of a cube</option><option value="edges">Edges of a cube</option><option value="grid">Square board</option><option value="ttt">Tic-tac-toe board</option>
+        <option value="ring">Beads on a ring</option><option value="faces">Faces of a cube</option><option value="vertices">Corners of a cube</option><option value="edges">Edges of a cube</option><option value="box">Box of cells (m × m × m)</option><option value="grid">Square board</option><option value="ttt">Tic-tac-toe board</option>
       </select></label>
       <label class="bc-nw">Size <input class="bc-n" type="number" min="1" max="30" step="1" value="6" inputmode="numeric" aria-label="Number of beads or board side" /></label>
       <label class="bc-kw">Colours <input class="bc-k" type="number" min="1" max="10" step="1" value="2" inputmode="numeric" aria-label="Number of colours" /></label>
@@ -101,6 +101,8 @@ import '../../styles/astro.css';
     { name: '3 by 3 black and white board, turns and flips: 102', obj: 'grid', n: 3, k: 2, flip: true, why: 'The 8 symmetries of a square turn 512 colourings into 102 patterns (140 if flipping a board over is not allowed).' },
     { name: 'Tic-tac-toe: every board and boards from real games (765)', obj: 'ttt', n: 3, k: 3, flip: true, legal: true, why: 'Fill each of 9 squares with blank, X or O: 19,683 boards, 2,862 up to symmetry. Only 5,478 can happen in a real game, and they make 765 patterns: the classic number. Burnside counts all boards; the filter is applied by listing the patterns.' },
     { name: 'Broken: too many patterns to list (20 beads, 3 colours)', obj: 'ring', n: 20, k: 3, flip: true, broken: true, why: 'There are 3.5 billion colourings, so no list or gallery is possible: the formula still gives the exact count instantly. This is the point of Burnside: counting without listing.' },
+    { name: 'Box of 2 × 2 × 2 cells, 3 colours: 333', obj: 'box', n: 2, k: 3, flip: false, why: 'A 2 × 2 × 2 box of cells is the same as the 8 corners of a cube: 6,561 colourings fall into 333 patterns when you may turn the box.' },
+    { name: 'Box of 3 × 3 × 3 cells, 2 colours: 5,605,504', obj: 'box', n: 3, k: 2, flip: false, why: 'Twenty-seven cells in two colours: 134,217,728 colourings, 5,605,504 patterns when you may turn the box (2,852,288 if mirror images count as the same).' },
   ];
   exSel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
 
@@ -108,13 +110,13 @@ import '../../styles/astro.css';
   let legalSet: Set<string> | null = null;
 
   function build(): { sh: B.Shape; sh2: B.Shape } {
-    const mk = (fl: boolean): B.Shape => obj === 'ring' ? B.ring(boardN, fl) : obj === 'faces' || obj === 'vertices' || obj === 'edges' ? B.cube(obj, fl) : B.square(obj === 'ttt' ? 3 : boardN, fl, obj === 'ttt' ? TTT : undefined);
+    const mk = (fl: boolean): B.Shape => obj === 'ring' ? B.ring(boardN, fl) : obj === 'faces' || obj === 'vertices' || obj === 'edges' ? B.cube(obj, fl) : obj === 'box' ? B.box(boardN, fl) : B.square(obj === 'ttt' ? 3 : boardN, fl, obj === 'ttt' ? TTT : undefined);
     return { sh: mk(flips), sh2: mk(!flips) };
   }
   function recompute() {
     const err = $('.bc-err') as HTMLElement; err.hidden = true;
     obj = objSel.value; let n = Math.round(Number(nIn.value)), kk = Math.round(Number(kIn.value));
-    const maxN = obj === 'ring' ? 30 : 6, minN = obj === 'ring' ? 1 : 2;
+    const maxN = obj === 'ring' ? 30 : obj === 'box' ? 4 : 6, minN = obj === 'ring' ? 1 : 2;
     const msg: string[] = [];
     if (!Number.isFinite(n) || n < minN) { n = minN; msg.push(`Size must be a whole number from ${minN} to ${maxN}.`); } else if (n > maxN) { n = maxN; msg.push(`Size is limited to ${maxN} here.`); }
     if (obj === 'ttt') kk = 3; else if (!Number.isFinite(kk) || kk < 1) { kk = 1; msg.push('Colours must be a whole number from 1 to 10.'); } else if (kk > 10) { kk = 10; msg.push('Colours are limited to 10.'); }

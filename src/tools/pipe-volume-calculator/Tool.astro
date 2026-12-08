@@ -1,0 +1,118 @@
+---
+// #T2153 Pipe volume
+---
+<div class="tool-ui pvc">
+  <section class="panel">
+    <h3>The pipe</h3>
+    <div class="pvc-row">
+      <label>Material
+        <select data-k="mat"></select>
+      </label>
+      <label class="pvc-sz">Nominal size (inches)
+        <select data-k="size"></select>
+      </label>
+      <label class="pvc-idf" hidden>Inside diameter (inches) <input data-k="idin" inputmode="decimal" value="0.75" /></label>
+      <label>Length
+        <input data-k="len" inputmode="decimal" value="50" />
+      </label>
+      <label>Length unit
+        <select data-k="lu"><option value="ft">feet</option><option value="m">metres</option></select>
+      </label>
+      <label>Number of runs <input data-k="runs" inputmode="numeric" value="1" /></label>
+      <label>Flow when you open the tap (litres per minute) <input data-k="flow" inputmode="decimal" value="6" /></label>
+    </div>
+  </section>
+  <section class="panel pvc-res" aria-live="polite" data-result>
+    <p class="pvc-big pvc-vol"></p>
+    <p class="pvc-wt"></p>
+    <p class="pvc-per"></p>
+    <p class="pvc-time"></p>
+    <p class="pvc-say"></p>
+  </section>
+  <details class="panel">
+    <summary>Volume per foot and per metre, every size of this material</summary>
+    <div class="pvc-wrap"><table class="pvc-tbl pvc-t"><thead><tr><th>Size</th><th>Inside dia.</th><th>Gal per ft</th><th>L per m</th></tr></thead><tbody></tbody></table></div>
+  </details>
+  <div class="pvc-btns"><button type="button" class="main" data-copy>Copy result</button><button type="button" class="pvc-reset">Reset</button></div>
+  <p class="pvc-fine">Inside diameters are typical published values: ASTM B88 copper wall thicknesses, ASTM F876 PEX, schedule 40 and 80 pipe tables (ASME B36.10, ASTM D1785). Makers differ by a hundredth of an inch or so, so type your pipe's own inside diameter for an exact answer. Water is taken as 0.998 kg per litre. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .pvc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pvc .panel { padding: 16px; }
+  .pvc h3 { font-size: 16px; margin: 0 0 10px; }
+  .pvc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .pvc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .pvc input, .pvc select { font: inherit; color: var(--ink); padding: 10px 11px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .pvc input[type="checkbox"] { width: auto; min-height: 0; }
+  .pvc input:focus, .pvc select:focus { border-color: var(--accent); outline: none; }
+  .pvc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .pvc-big { font-size: 24px; font-weight: 700; }
+  .pvc-say, .pvc-fine { color: var(--muted); font-size: 14px; }
+  .pvc-fine { font-size: 13px; margin: 0; }
+  .pvc button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .pvc button.main { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .pvc-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pvc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; padding: 0; list-style: none; }
+  .pvc-chips li { font-size: 13px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); }
+  .pvc-chips li.pick { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); font-weight: 700; }
+  .pvc-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .pvc-tbl th, .pvc-tbl td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  .pvc-tbl tr.now td { font-weight: 700; background: var(--accent-soft); }
+  .pvc-wrap { overflow-x: auto; }
+  .pvc [hidden] { display: none; }
+</style>
+
+<script>
+  import { MATERIALS, GAL_L, FT_M, sizesOf, insideDia, litresPerMetre, galPerFoot, pipe, flushSeconds } from '../../lib/everyday/pipe-volume-calculator';
+  const root = document.querySelector('.pvc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k='${k}']`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const copyBtn = root.querySelector('[data-copy]') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => { const t = (root.querySelector('[data-result]') as HTMLElement).innerText.trim(); try { await navigator.clipboard.writeText(t); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Press Ctrl+C to copy'; } setTimeout(() => (copyBtn.textContent = 'Copy result'), 1500); });
+  const mat = el('mat'), size = el('size');
+  for (const m of MATERIALS) { const o = document.createElement('option'); o.value = m.id; o.textContent = m.name; mat.append(o); }
+  { const o = document.createElement('option'); o.value = 'custom'; o.textContent = 'My own inside diameter'; mat.append(o); }
+  const fillSizes = () => {
+    const keep = size.value; size.innerHTML = '';
+    for (const s of sizesOf(mat.value)) { const o = document.createElement('option'); o.value = s; o.textContent = s + ' in'; size.append(o); }
+    if (sizesOf(mat.value).includes(keep)) size.value = keep; else if (sizesOf(mat.value).includes('3/4')) size.value = '3/4';
+  };
+  const dur = (s: number) => (s < 90 ? `${n(s, 0)} seconds` : s < 5400 ? `${n(s / 60, 1)} minutes` : `${n(s / 3600, 1)} hours`);
+  const table = () => {
+    const body = root.querySelector('.pvc-t tbody') as HTMLElement; body.innerHTML = '';
+    for (const s of sizesOf(mat.value)) {
+      const id = insideDia(mat.value, s), tr = document.createElement('tr'); if (s === size.value) tr.className = 'now';
+      for (const c of [s + ' in', n(id, 3) + ' in', n(galPerFoot(id), 4), n(litresPerMetre(id), 3)]) { const td = document.createElement('td'); td.textContent = c; tr.append(td); }
+      body.append(tr);
+    }
+  };
+  const calc = () => {
+    const custom = mat.value === 'custom';
+    (root.querySelector('.pvc-sz') as HTMLElement).hidden = custom; (root.querySelector('.pvc-idf') as HTMLElement).hidden = !custom;
+    const idIn = custom ? num(el('idin').value) : insideDia(mat.value, size.value);
+    const len = num(el('len').value), runs = el('runs').value.trim() === '' ? 1 : num(el('runs').value);
+    const lenM = el('lu').value === 'ft' ? len * FT_M : len;
+    const clear = (m: string) => { for (const c of ['pvc-vol', 'pvc-wt', 'pvc-per', 'pvc-time']) out(c).textContent = ''; out('pvc-say').textContent = m; };
+    table();
+    if (!(idIn > 0)) return clear('Type the inside diameter in inches (a number above 0).');
+    if (idIn > 60) return clear('That inside diameter is over 60 inches: check the number.');
+    if (!(len > 0)) return clear('Type the pipe length (a number above 0).');
+    if (!(runs >= 1) || runs > 1000) return clear('Runs must be a whole number from 1 to 1000.');
+    const p = pipe(idIn, lenM, Math.floor(runs));
+    out('pvc-vol').textContent = `${n(p.gal, p.gal < 10 ? 2 : 1)} US gal = ${n(p.litres, p.litres < 10 ? 2 : 1)} litres of water`;
+    out('pvc-wt').textContent = `Weight of the water: ${n(p.kg, 1)} kg = ${n(p.lb, 1)} lb.`;
+    out('pvc-per').textContent = `Per foot: ${n(galPerFoot(idIn), 4)} gal (${n(galPerFoot(idIn) * GAL_L * 1000, 1)} mL). Per metre: ${n(p.lPerM, 3)} litres.`;
+    const fl = num(el('flow').value);
+    out('pvc-time').textContent = fl > 0 ? `Emptying or filling it at ${n(fl, 1)} L/min takes about ${dur(flushSeconds(p.litres, fl))}. For a hot water line, that is about how long the cold water in the pipe takes to run out before hot arrives.` : '';
+    out('pvc-say').textContent = `Working: π ÷ 4 × (${n(idIn, 3)} in × 0.0254)² × ${n(lenM * Math.floor(runs), 2)} m = ${n(p.litres, 3)} litres.`;
+  };
+  mat.addEventListener('change', () => { fillSizes(); calc(); });
+  size.addEventListener('change', calc);
+  el('lu').addEventListener('change', calc);
+  for (const k of ['idin', 'len', 'runs', 'flow']) el(k).addEventListener('input', calc);
+  (root.querySelector('.pvc-reset') as HTMLElement).addEventListener('click', () => { mat.value = 'copper-l'; fillSizes(); size.value = '3/4'; el('len').value = '50'; el('lu').value = 'ft'; el('runs').value = '1'; el('flow').value = '6'; el('idin').value = '0.75'; calc(); });
+  mat.value = 'copper-l'; fillSizes(); size.value = '3/4'; calc();
+</script>

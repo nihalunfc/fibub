@@ -13,7 +13,7 @@ order: 3322
 icon: sigma
 works: offline
 updated: 2026-12-08
-related: [schwarzschild-orbits, spacetime-diagram, tensor-fields, symbolic-algebra, gw-chirp, elastic-tensor]
+related: [schwarzschild-orbits, spacetime-diagram, tensor-fields, symbolic-algebra, gw-chirp, elastic-tensor, geometric-algebra]
 sources:
   - "Misner, C. W., Thorne, K. S. and Wheeler, J. A. (1973), Gravitation, W. H. Freeman: the sign and index conventions used here (R^a_bcd = ∂_c Γ^a_db − ..., R_bd = R^a_bad, G_ab = R_ab − R g_ab / 2). Carroll, S. M. (2004), Spacetime and Geometry, Addison-Wesley, chapters 3 and 7 for the example metrics."
   - "Checked against sympy for 12 metrics (sphere, polar plane, Schwarzschild, FLRW, Reissner-Nordström, de Sitter, Gödel, Kasner-type, and metrics with sqrt, ln, atan, sinh and off-diagonal terms): every Christoffel, Riemann, Ricci and Einstein component, R and K agree to better than 1e-9 at a test point."

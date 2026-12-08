@@ -25,9 +25,18 @@ export function trimPoly(co: number[]): number[] {
   return co.slice(i);
 }
 
-/** All complex roots of a real polynomial (highest power first): zeros at 0 are split off, the rest by Durand-Kerner. */
-export function polyRoots(coIn: number[]): C[] {
-  let co = trimPoly(coIn.slice());
+/** Order of a coefficient list: 'highest-first' is [a_n, ..., a_1, a_0] (a_n s^n + ... + a_0, the default); 'lowest-first' is [a_0, a_1, ..., a_n]. */
+export type CoefOrder = 'highest-first' | 'lowest-first';
+/** Put a coefficient list into the library's own order (highest power first). The list is copied, never changed. */
+export const toHighestFirst = (c: ArrayLike<number>, order: CoefOrder = 'highest-first'): number[] => (order === 'lowest-first' ? Array.from(c).reverse() : Array.from(c));
+/**
+ * All complex roots of a real polynomial: zeros at 0 are split off, the rest by Durand-Kerner.
+ * `order` says how `coIn` is written: 'highest-first' (the default, so existing calls do not change): [a_n, ..., a_0], or 'lowest-first': [a_0, ..., a_n].
+ * Papers print both; a reversed vector gives the reciprocal roots (1/z), a confident wrong answer, so name the order when it is not highest-first.
+ */
+export function polyRoots(coIn: number[], order: CoefOrder = 'highest-first'): C[] {
+  if (order !== 'highest-first' && order !== 'lowest-first') throw new Error(`polyRoots: order must be 'highest-first' or 'lowest-first', got ${String(order)}`);
+  let co = trimPoly(toHighestFirst(coIn, order));
   if (co.length < 2 || co.every((c) => c === 0)) return [];
   const roots: C[] = [];
   while (co.length > 1 && co[co.length - 1] === 0) { roots.push([0, 0]); co = co.slice(0, -1); }
@@ -110,9 +119,9 @@ export type Inverse = {
   gain: number; at: (t: number) => number;
 };
 
-/** Inverse Laplace transform of N(s)/D(s) (real coefficients, highest power first) by partial fractions. */
-export function laplaceInverse(numIn: number[], denIn: number[]): Inverse {
-  const den = trimPoly(denIn), num = trimPoly(numIn);
+/** Inverse Laplace transform of N(s)/D(s) (real coefficients, highest power first unless `order` says 'lowest-first') by partial fractions. */
+export function laplaceInverse(numIn: number[], denIn: number[], order: CoefOrder = 'highest-first'): Inverse {
+  const den = trimPoly(toHighestFirst(denIn, order)), num = trimPoly(toHighestFirst(numIn, order));
   const lead = den[0];
   const zeros = polyRoots(num), gain = num[0] / lead;
   const { q, r } = polyDiv(num, den);

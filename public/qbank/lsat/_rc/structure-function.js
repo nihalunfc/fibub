@@ -2985,3 +2985,255 @@ return {
   ],
 };
 })();
+
+// ---- sf-street-photography ----
+export const sf_street_photography = (() => {
+// LSAT RC passage (humanities, structure and function): candid street photographs and the claim that they are honest. Original, written for fibub.
+const it = rc('p3311');
+return {
+  group: 'p3311',
+  passage: { title: 'Passage: the honest snapshot and the stranger in the frame', passage: `<p>For the first decades of photography, a portrait required a sitter to hold still for many seconds, usually with the head braced and the face composed. The results look stiff to modern eyes, and they were: no one could photograph a person in the middle of a laugh or a quarrel. That changed in the early twentieth century, when small cameras and faster film allowed photographers to work in the street, unseen and in a fraction of a second. A new kind of picture appeared, of strangers caught in the course of ordinary lives, and the word “candid” soon became a compliment. With it came a claim that has outlasted the first admirers of the form: the unposed picture is the honest one. Some of its admirers also saw the form as a kind of respect for ordinary life.</p>
+<p>The claim has a plain appeal. A person who poses decides how to look, and the picture records a decision. A person who does not know she is being photographed seems to have no such control, and the photograph seems to show how she really was. Photographers of the early period often wrote as though their art were mostly a matter of being in the right place and ready, so that the moment would present itself and the shutter would simply record it.</p>
+<p>The claim does not survive a look at how the pictures were made. A street photographer may take dozens of frames to get one he likes, and choose the one in which a gesture is clearest or a shadow falls well. He decides where to stand, when to press the shutter and what to leave outside the edge, and he later discards nearly everything. The stranger in the frame did not choose how to look, but the photographer chose almost everything else. A candid picture is therefore no less shaped than a posed one; the shaping has only passed from the sitter to the photographer.</p>
+<p>This does not make the form dishonest. It makes it a different kind of record. A street photograph is best read as the meeting of a stranger’s unguarded moment and a photographer’s way of seeing, and it tells us at least as much about the second as about the first. It also raises a question that the posed portrait did not, namely what the photographer owes to a person who never agreed to take part. The best practitioners have answered it in different ways, but none of them could pretend that the question did not arise.</p>` },
+  items: [
+    it('lsat-rcs-31001', 2, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A development in technology is described, a claim that came with it is stated and then criticised, and a revised understanding is offered.', 'A technique is described and then compared with several others in turn.', 'A series of famous photographs is discussed in chronological order.', 'A theory is proposed and then supported by laboratory experiments.', 'An argument is stated and then repeated in stronger terms.'],
+      '<p>Paragraph 1 describes the technology and the claim; paragraph 2 states the claim’s appeal; paragraph 3 criticises it; paragraph 4 offers a different reading. {A}.</p>'),
+    it('lsat-rcs-31002', 2, 'function of a paragraph', 'The primary function of the second paragraph is to',
+      ['explain why the claim that unposed photographs are honest seems plausible', 'refute the claim that unposed photographs are honest', 'describe the technology of early cameras', 'present the author’s conclusion', 'give examples of famous street photographs'],
+      '<p>The second paragraph begins “The claim has a plain appeal” and gives the reasoning behind it. The refutation comes in the third paragraph. {A}.</p>'),
+    it('lsat-rcs-31003', 3, 'function', 'The author mentions that a sitter in early photography had to hold still “for many seconds” primarily in order to',
+      ['show the technical limit that small cameras and faster film later removed', 'argue that early portraits were more honest than later ones', 'criticise sitters for being stiff', 'explain why street photographs are popular', 'suggest that photography has not changed'],
+      '<p>The detail sets up the change described in the next sentences: small cameras and faster film allowed photographers to work in the street. {A}.</p>'),
+    it('lsat-rcs-31004', 3, 'function', 'The author’s statement that a photographer “later discards nearly everything” serves primarily to',
+      ['support the point that a candid picture is the product of many choices', 'show that street photographers waste film', 'argue that posed portraits are better', 'suggest that photographers are dishonest', 'explain how small cameras work'],
+      '<p>The sentence belongs to the list of the photographer’s choices: where to stand, when to press, what to leave out, and what to discard. {A}.</p>'),
+    it('lsat-rcs-31005', 4, 'function', 'The third paragraph’s sentence “The stranger in the frame did not choose how to look, but the photographer chose almost everything else” serves primarily to',
+      ['restate the claim in paragraph two in a way that shows where the control actually lies', 'introduce a new example of a photograph', 'concede that the claim is correct', 'explain how cameras were improved', 'contrast two historical periods'],
+      '<p>The sentence takes the point of the second paragraph, that the sitter lacks control, and shows that the photographer holds it instead. {A}.</p>'),
+    it('lsat-rcs-31006', 4, 'function of a paragraph', 'The primary function of the last paragraph is to',
+      ['suggest a way of understanding street photographs that avoids the false claim and raises a question about duty', 'repeat the criticism made in the third paragraph', 'argue that street photography should be abandoned', 'give a history of the question of consent', 'describe how photographers select frames'],
+      '<p>The last paragraph says the form is “a different kind of record” and then raises the question of what is owed to the stranger. {A}. It does not call for abandoning the form ({C}).</p>'),
+    it('lsat-rcs-31007', 5, 'function', 'The author’s remark that the best practitioners “could not pretend that the question did not arise” serves primarily to',
+      ['indicate that the question about the photographer’s duty is a serious one that any honest practitioner must face', 'show that all photographers agree on the answer', 'argue that photographers have done wrong', 'suggest that the question is unanswerable', 'imply that photographers should stop working in the street'],
+      '<p>The remark closes the paragraph by stressing that the question cannot be avoided, though the answers differ (“in different ways”). {A}. It does not say that all agree ({B}).</p>')
+  ],
+};
+})();
+
+// ---- sf-ultimatum-game ----
+export const sf_ultimatum_game = (() => {
+// LSAT RC passage (social science, structure and function): a bargaining experiment and what it shows about fairness. Original, written for fibub.
+const it = rc('p3312');
+return {
+  group: 'p3312',
+  passage: { title: 'Passage: a bargaining game played in many places', passage: `<p>Economists and psychologists have a simple experiment for studying fairness. One player, the proposer, is given a sum of money and may offer any part of it to a second player, the responder. The responder may accept, in which case each keeps what was agreed, or refuse, in which case both get nothing. The game is played once, between strangers, so there is no reason to build a reputation. Standard theory says that the proposer should offer the smallest amount allowed and that the responder, who is better off with something than nothing, should accept. That is not what happens. In university laboratories, proposers commonly offer close to half, and responders often reject offers below about a fifth of the sum, giving up real money to punish a split that they find unfair.</p>
+<p>For some years these results were taken as a discovery about human nature: people everywhere, it was said, carry a taste for fairness that outweighs narrow self-interest. The finding was cited in discussions of everything from wages to taxes, and the game became a standard teaching example. Some writers even proposed that evolution had built a taste for fairness into us.</p>
+<p>The picture changed when researchers played the game in small communities around the world, among herders, foragers and farmers. The results varied much more than the laboratory results had suggested. In some groups proposers offered far less than half and responders accepted. In a few, proposers offered more than half, and responders turned down large offers, apparently from a worry that a gift would create an obligation. Across the communities, the amounts offered tended to follow the way people made their living: groups that depended on trading and cooperating with people outside the family offered more than those whose work was done in small households.</p>
+<p>These findings do not show that people lack a sense of fairness. They show that the sense of fairness people bring to the game is not a fixed quantity but a set of expectations learned in their own communities about what a reasonable split looks like. A laboratory result tells us what a particular kind of student expects of a stranger, and no more. It would be a mistake to treat any result of this kind as a measurement of a universal trait, and equally a mistake to conclude that the game teaches nothing. What it measures, it measures well: the norms that people bring to a meeting with someone they will not see again.</p>` },
+  items: [
+    it('lsat-rcs-31008', 2, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['An experiment and a standard prediction are described, an early interpretation is reported, later findings challenge it, and a revised conclusion is drawn.', 'A theory is stated and then confirmed by a series of experiments.', 'Two experiments are compared, and the second is shown to be superior.', 'A historical account of a game is followed by a prediction of its uses.', 'A series of findings is listed with no conclusion.'],
+      '<p>Paragraph 1 describes the game and the prediction; paragraph 2 reports the early interpretation; paragraph 3 describes the later findings; paragraph 4 draws the conclusion. {A}.</p>'),
+    it('lsat-rcs-31009', 2, 'function of a paragraph', 'The primary function of the second paragraph is to',
+      ['report how the laboratory results were first interpreted', 'describe the rules of the game', 'present the author’s own conclusion', 'give the results of experiments in small communities', 'criticise economists for ignoring fairness'],
+      '<p>The second paragraph says what the laboratory results were “taken as” and how they were used. The author’s conclusion is in the last paragraph. {A}.</p>'),
+    it('lsat-rcs-31010', 3, 'function', 'The author mentions that “standard theory” predicts the proposer will offer the smallest amount primarily in order to',
+      ['set up a contrast with what the experiments found', 'show that economists are mistaken about everything', 'explain why the responder rejects offers', 'argue that fairness has no value', 'give an example of an offer that responders accept'],
+      '<p>The prediction is stated, then “That is not what happens”. {A}.</p>'),
+    it('lsat-rcs-31011', 3, 'function', 'The author’s mention of responders who “turned down large offers” serves primarily to',
+      ['show that the results in some communities differed from the usual pattern in an unexpected direction', 'prove that generous offers are always rejected', 'argue that responders lack self-interest', 'explain how proposers choose their offers', 'suggest that the game cannot be played in small communities'],
+      '<p>The detail belongs to the variety described in the third paragraph: in a few communities, the departure from the laboratory pattern ran the other way. {A}. The author says it happened “in a few” ({B}).</p>'),
+    it('lsat-rcs-31012', 4, 'function', 'The author’s statement that offers “tended to follow the way people made their living” serves primarily to',
+      ['suggest an explanation for the differences among the communities', 'show that herders are more generous than farmers', 'argue that wealth causes fairness', 'explain why laboratory results are uniform', 'prove that responders reject low offers'],
+      '<p>The statement offers a pattern in the data that may explain the variation: groups dependent on cooperation with outsiders offered more. {A}. The author does not say herders are more generous ({B}).</p>'),
+    it('lsat-rcs-31013', 4, 'function of a paragraph', 'The primary function of the last paragraph is to',
+      ['say what the results show and what they do not show about fairness and about the game', 'present a new experiment', 'criticise the laboratory results as dishonest', 'argue that the game should no longer be used', 'repeat the description of the game'],
+      '<p>The final paragraph says the findings “do not show that people lack a sense of fairness”, warns against treating a result as a universal trait, and says what the game does measure. {A}. It does not say the game is useless ({D}).</p>'),
+    it('lsat-rcs-31014', 5, 'function', 'The author’s phrase “someone they will not see again” serves primarily to',
+      ['indicate that the game’s results concern norms for dealings with strangers, not for dealings with people one will meet again', 'show that proposers and responders are always friends', 'suggest that the game is illegal', 'argue that fairness requires repeated meetings', 'imply that the game has no rules'],
+      '<p>The phrase limits what the game measures: the norms people bring to a one-off meeting with a stranger. {A}. It does not say anything about friendship ({B}).</p>')
+  ],
+};
+})();
+
+// ---- sf-roman-aqueducts ----
+export const sf_roman_aqueducts = (() => {
+// LSAT RC passage (humanities, structure and function): the buried channel behind the famous aqueduct arches. Original, written for fibub.
+const it = rc('p3411');
+return {
+  group: 'p3411',
+  passage: { title: 'Passage: the arches and the channel beneath', passage: `<p>The image that most people hold of a Roman aqueduct is a tall bridge of stone arches striding across a valley, and a number of such bridges do stand, in Spain, France and Italy, among the best-known ruins of the ancient world. The image is not false, but it gives a misleading impression of how water reached a Roman town. The great majority of an aqueduct’s length, often more than nine-tenths of it, lay in a channel cut into the ground or built just below the surface, running from a spring or a stream in the hills to a tank at the edge of the town. The arches belonged to the few stretches where the channel had to cross a valley that could not be skirted.</p>
+<p>The real difficulty lay in the slope. Water in an open channel will flow only if the channel falls steadily, but it will erode its bed if it falls too fast. Surveyors therefore had to hold the channel to a fall of perhaps a few metres for every thousand over distances of many kilometres, using little more than sighting rods, a levelling bench filled with water and a plumb-line. Where a hill stood in the way, they preferred to dig a tunnel, sometimes from both ends at once, and the two crews had to meet. Errors of a few centimetres could spoil the work. There are surviving tunnels in which the two halves meet at a visible kink, and which nonetheless carried water.</p>
+<p>Why, then, do the arches dominate our picture? Part of the answer is that they are what survives. A buried channel is easily broken, silted or ploughed away once the water stops, while a stone bridge is too massive to be worth removing and too solid to fall. Part of the answer is also that the arches were meant to be admired: the builders spent money on them and on their dignity, because a bridge was seen by every traveller, while the channel was seen by no one. The ruins that remain are thus a record of what the Romans chose to display, in addition to what they built.</p>
+<p>None of this diminishes the arches. But a visitor who stops at the bridge, however handsome, has seen the exception and missed the rule. The achievement lay in the long, quiet, almost level line of the buried channel, laid out by people who could not see the end of it, and in the patience that kept it sound for centuries.</p>` },
+  items: [
+    it('lsat-rcs-32001', 2, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A familiar image is described and qualified, the real difficulty of the work is explained, the image’s dominance is accounted for, and a conclusion is drawn about where the achievement lay.', 'A theory of Roman engineering is stated and then confirmed by a series of experiments.', 'Several aqueducts are compared in turn and ranked by their height.', 'A history of Roman towns is followed by a prediction about their future.', 'A conclusion is stated and then repeated with a new example in each paragraph.'],
+      '<p>Paragraph 1 gives the image and its misleading effect; paragraph 2 explains the slope problem; paragraph 3 says why arches dominate; paragraph 4 concludes. {A}.</p>'),
+    it('lsat-rcs-32002', 2, 'function of a paragraph', 'The primary function of the second paragraph is to',
+      ['describe the difficulty that lay in the work on the buried channel', 'argue that the arches were not stone', 'explain why aqueducts were abandoned', 'give an account of the towns served', 'criticise the surveyors for their errors'],
+      '<p>The paragraph begins “The real difficulty lay in the slope” and describes how surveyors met it. {A}. The kink is mentioned as a sign of success despite error, not as criticism ({E}).</p>'),
+    it('lsat-rcs-32003', 3, 'function', 'The author mentions tunnels in which the two halves “meet at a visible kink” primarily in order to',
+      ['show that the work was so exact that even a flawed meeting could still carry water', 'prove that Roman builders were careless', 'argue that tunnels were better than arches', 'explain why valleys could not be skirted', 'suggest that aqueducts seldom worked'],
+      '<p>The sentence follows the remark that errors of centimetres could spoil the work; the tunnels are evidence of how fine the margin was and that it was nonetheless met well enough. {A}. They “nonetheless carried water”, so they were not failures ({E}).</p>'),
+    it('lsat-rcs-32004', 3, 'function', 'The author’s statement that a visitor who stops at the bridge “has seen the exception and missed the rule” serves primarily to',
+      ['point out that the arches are the unusual part of an aqueduct and the buried channel the usual part', 'suggest that visitors should avoid the ruins', 'argue that arches were seldom built', 'show that bridges were more costly than channels', 'imply that visitors cannot see aqueducts'],
+      '<p>The first paragraph says that nine-tenths or more lay below the surface and the arches “belonged to the few stretches” crossing valleys. {A}. The author does not say arches were rare in the sense of seldom built at all ({C}); some do stand.</p>'),
+    it('lsat-rcs-32005', 4, 'function of a paragraph', 'The primary function of the third paragraph is to',
+      ['offer reasons why the arches dominate the popular image of aqueducts', 'argue that the arches should be demolished', 'describe how the channel was surveyed', 'show that the Romans did not value the arches', 'compare Roman aqueducts with those of other peoples'],
+      '<p>The paragraph opens with the question “Why, then, do the arches dominate our picture?” and gives two reasons: survival and display. {A}. The builders spent money on the arches because they valued them ({D}).</p>'),
+    it('lsat-rcs-32006', 4, 'function', 'The author’s observation that a stone bridge is “too massive to be worth removing” serves primarily to',
+      ['help explain why arches survive in greater numbers than buried channels', 'show that bridges were built poorly', 'argue that the Romans removed their channels', 'suggest that arches were built after the channels', 'indicate that bridges carried more water'],
+      '<p>The observation belongs to the first reason given in the third paragraph: arches are “what survives”. {A}.</p>'),
+    it('lsat-rcs-32007', 5, 'function', 'The final sentence’s reference to “people who could not see the end of it” serves primarily to',
+      ['emphasise how demanding it was to keep a line almost level over a distance the builders could not survey in one view', 'suggest that the builders were unskilled', 'argue that the aqueduct was never finished', 'show that the builders disliked their work', 'imply that the arches were hidden from view'],
+      '<p>The phrase recalls the second paragraph: a fall of a few metres per thousand over many kilometres, set out with simple instruments. {A}. It praises the builders and does not question their skill ({B}).</p>')
+  ],
+};
+})();
+
+// ---- sf-eclipse-records ----
+export const sf_eclipse_records = (() => {
+// LSAT RC passage (natural science, structure and function): ancient eclipse reports and the slowing of the Earth’s spin. Original, written for fibub.
+const it = rc('p3412');
+return {
+  group: 'p3412',
+  passage: { title: 'Passage: old shadows and the turning Earth', passage: `<p>Eclipses can be predicted so exactly that astronomers can say where on Earth the Moon’s shadow fell on a given afternoon three thousand years ago. Yet the prediction depends on an assumption: that the Earth has turned at a steady rate. If the planet spins a little more slowly than it once did, the shadow of an old eclipse arrives later, and so falls farther to the west than a calculation based on a steady spin would show. That shift gives historians of astronomy an unusual opportunity. A record by an ancient observer that a total eclipse darkened a particular city is a datum about the Earth’s spin, provided that the record can be trusted. Because total eclipses are rare at any one place, even a single clear record is valuable.</p>
+<p>Records of this kind come from several civilisations. Babylonian astronomers pressed their observations into clay tablets; Chinese court astronomers kept dated reports for more than two thousand years; and chronicles in Europe and the Arab world noted eclipses that frightened or inspired the people who saw them. By comparing the place where an old record says the eclipse was seen with the place that a calculation for a steady spin would put it, researchers can work out how far the Earth’s rotation has drifted. The answer is that the day has grown longer, by a small fraction of a second over a thousand years, and that over thousands of years the effect adds up to hours of lost time.</p>
+<p>The method has pitfalls. An old report may say only that the sun was “eaten”, without saying whether it was total; the calendar in use may be uncertain by a day or more; and a scribe may have copied an event from an earlier text, and a few reports were altered later to suit a ruler’s wishes. A single record can therefore mislead. The strength of the method lies in numbers. When dozens of independent records from several civilisations are used together, the errors tend to point in different directions, while the true drift points in the same one.</p>
+<p>The finding agrees with what the tides would predict: the Moon’s pull on the oceans acts as a brake on the Earth’s turning. The records of eclipses have thus given modern physics a measurement that no instrument made in the last few centuries could have supplied, and they have done so because people long ago thought a darkened sun worth writing down.</p>` },
+  items: [
+    it('lsat-rcs-32008', 2, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A method is introduced, the sources of evidence are described, its weaknesses and the way they are overcome are discussed, and the result is related to a physical explanation.', 'A theory is proposed and then rejected on the basis of ancient records.', 'Several civilisations are compared and ranked according to the accuracy of their astronomers.', 'A single eclipse is described in detail and then generalised.', 'A prediction is stated and then repeated in each paragraph.'],
+      '<p>Paragraph 1 introduces the method; paragraph 2 describes the records and the result; paragraph 3 gives pitfalls and the remedy; paragraph 4 relates the finding to the tides. {A}.</p>'),
+    it('lsat-rcs-32009', 2, 'function of a paragraph', 'The primary function of the second paragraph is to',
+      ['describe the sources of the records and what the comparison with calculation shows', 'warn of the pitfalls of the method', 'explain the cause of the Earth’s slowing', 'argue that the ancient astronomers were more accurate than modern ones', 'give a history of the calendar'],
+      '<p>The second paragraph names the civilisations that kept records and says what the comparison reveals about the day’s length. The pitfalls follow in the third paragraph ({B}) and the tides in the last ({C}).</p>'),
+    it('lsat-rcs-32010', 3, 'function', 'The author’s qualification that the record must be one “that can be trusted” serves primarily to',
+      ['anticipate the discussion of the pitfalls of using ancient reports', 'show that the author doubts every ancient record', 'argue that only Babylonian records are reliable', 'explain why eclipses can be predicted', 'suggest that the method has been abandoned'],
+      '<p>The qualification at the end of the first paragraph prepares for the third paragraph, which explains how reports can mislead and how the method copes. {A}. The author does not doubt every record ({B}).</p>'),
+    it('lsat-rcs-32011', 3, 'function', 'The author mentions that an old report may say only that the sun was “eaten” primarily in order to',
+      ['give an example of a record that is too vague to show whether an eclipse was total', 'show that ancient observers were frightened', 'argue that ancient reports are never useful', 'explain why the Moon’s shadow moves west', 'suggest that the sun was actually eaten'],
+      '<p>The example is the first of the pitfalls: a report that does not say whether the eclipse was total. {A}. The author goes on to say the method gains strength from numbers, so records are not useless ({C}).</p>'),
+    it('lsat-rcs-32012', 4, 'function', 'The sentence “The strength of the method lies in numbers” serves primarily to',
+      ['introduce the way that the pitfalls of single records are overcome', 'repeat that single records can mislead', 'show that the method has no weaknesses', 'argue that records should be destroyed', 'conclude the discussion of the tides'],
+      '<p>The preceding sentence says a single record can mislead; this one begins the remedy, which the next sentence explains by the pointing of errors in different directions. {A}.</p>'),
+    it('lsat-rcs-32013', 4, 'function of a paragraph', 'The primary function of the last paragraph is to',
+      ['connect the finding to a physical cause and say what the old records have contributed', 'introduce a new method of measuring eclipses', 'criticise the earlier paragraphs', 'argue that instruments are better than records', 'describe the pitfalls of the method'],
+      '<p>The paragraph links the slowing to the Moon’s pull on the oceans and states what the records have supplied. {A}. It praises the records and does not argue that instruments are better ({D}).</p>'),
+    it('lsat-rcs-32014', 5, 'function', 'The author’s phrase “because people long ago thought a darkened sun worth writing down” serves primarily to',
+      ['suggest that the value of the records came from the observers’ habit of recording what frightened or interested them', 'argue that ancient observers understood the physics of eclipses', 'imply that modern scientists have little to contribute', 'show that the records are unreliable', 'explain why the Earth has slowed'],
+      '<p>The phrase ends the passage by tying the modern measurement to the ancient habit of noting an eclipse, which the second paragraph says “frightened or inspired” observers. {A}. It does not say they understood the physics ({B}).</p>')
+  ],
+};
+})();
+
+// ---- sf-fairy-circles ----
+export const sf_fairy_circles = (() => {
+// LSAT RC passage (natural science, structure and function): bare circles in the Namib grasslands and rival explanations. Original, written for fibub.
+const it = rc('p3510');
+return {
+  group: 'p3510',
+  passage: { title: 'Passage: the bare circles in the grass', passage: `<p>In a belt of dry grassland along the edge of the Namib Desert, the ground is dotted with thousands of round bare patches, each a few metres across and ringed by taller grass. From the air the pattern is strikingly regular, with the circles spaced almost as evenly as the cells of a honeycomb. Little rain falls there, and the grass between the circles is often dry and pale for most of the year, while the circles stay bare from one season to the next. Local people have long told stories about them, and they have come to be called fairy circles. For decades, scientists have disagreed about what makes them.</p>
+<p>One explanation points to insects. Sand termites, it is argued, live under each circle and eat the roots of the grass that sprouts there, leaving a bare patch above. Supporters of this view note that termite nests have been found under many circles and that termites are known to change the soil around them in other places. But critics reply that nests are also found under ground that has no circles, and that the circles are not everywhere in the territory of the termites in question. The presence of the animals, on this reply, does not show that they are the cause.</p>
+<p>A second explanation makes no appeal to any animal. In dry country, rain that falls on bare ground runs off and soaks in around the edges, so that plants at the margin of a patch receive more water than they would in an unbroken carpet. Plants near a bare patch therefore grow well, while those further off, left with too little water, die back, until the grass settles into a regular pattern of tall rings and bare centres. Mathematical models of this process produce patterns very like those seen from the air, and the same kind of pattern has been found in dry places on other continents, where termites of this kind are absent.</p>
+<p>The two accounts need not exclude each other. Some researchers suggest that termites may begin a patch by killing the plants in a small area, and that the self-organising effect of water then maintains and spaces the circles. Evidence that would decide the matter is hard to collect, because the circles take decades to form and decline, and the places where they occur are remote. For now the safest statement is that the regular spacing is well explained by competition for water, while the question of what begins a circle remains open.</p>` },
+  items: [
+    it('lsat-rcs-33001', 2, 'function', 'The primary function of the first paragraph is to',
+      ['describe the circles and say that their cause is disputed', 'argue that the circles are caused by termites', 'argue that the circles are caused by water', 'give a history of local stories', 'propose a mathematical model'],
+      '<p>The first paragraph describes the circles and ends by saying scientists have disagreed about what makes them. {A}. The explanations come in later paragraphs ({B}, {C}).</p>'),
+    it('lsat-rcs-33002', 2, 'detail', 'According to the passage, critics of the termite explanation point out that',
+      ['nests are also found under ground that has no circles', 'termites do not eat the roots of any plant', 'termites are found only in Africa', 'no nests have ever been found under circles', 'the circles occur only in the territory of the termites'],
+      '<p>The second paragraph says so. {A}. Nests have been found under many circles ({D}).</p>'),
+    it('lsat-rcs-33003', 3, 'function', 'The author’s reference to dry places on other continents serves primarily to',
+      ['provide support for the explanation based on competition for water', 'show that termites live on every continent', 'argue that the circles are not real', 'suggest that the models are wrong', 'explain why local people tell stories'],
+      '<p>The sentence says the pattern is found “where termites of this kind are absent”, which supports a cause that does not need them. {A}.</p>'),
+    it('lsat-rcs-33004', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A phenomenon is described, two explanations are presented with their difficulties, and the author suggests that they may be combined and states what remains unknown.', 'A theory is stated and proved in each paragraph.', 'A history of the term “fairy circles” is followed by a prediction.', 'Two phenomena are compared and one is rejected.', 'A single experiment is described in detail.'],
+      '<p>Paragraph 1 describes; 2 gives the termite view and its critics; 3 the water view; 4 a combination and the open question. {A}.</p>'),
+    it('lsat-rcs-33005', 4, 'function', 'The last paragraph serves primarily to',
+      ['suggest that the explanations may be complementary and say which part of the question remains open', 'show that the termite explanation is correct', 'show that the water explanation is false', 'describe how to collect evidence easily', 'argue that the circles do not decline'],
+      '<p>The paragraph says that the accounts “need not exclude each other” and ends by saying that “what begins a circle remains open”. {A}.</p>'),
+    it('lsat-rcs-33006', 4, 'inference', 'The passage most strongly suggests that if termites were removed from an area with circles, supporters of the water explanation would expect that',
+      ['the regular spacing of the circles would probably remain', 'the circles would vanish at once', 'the grass would die', 'the termites would return within a year', 'the models would be shown to be false'],
+      '<p>On the water account, the pattern arises without any animal. {A}. The combined view might allow that termites start a patch, but the spacing would still be maintained by water.</p>'),
+    it('lsat-rcs-33007', 5, 'application', 'Which one of the following findings would most strengthen the explanation that termites begin the circles?',
+      ['Newly forming bare patches were all found to have sand termites killing the plants there in their first months', 'Circles occur in dry places with no termites', 'Termite nests are found under some ground without circles', 'Water runs off bare ground', 'Local people tell stories about the circles'],
+      '<p>The question concerns how a circle begins. Finding termites at the very start of new patches would support the proposal. {A}. The other options are already in the passage or favour the other explanation.</p>')
+  ],
+};
+})();
+
+// ---- sf-mere-exposure ----
+export const sf_mere_exposure = (() => {
+// LSAT RC passage (social science, structure and function): the effect of repeated exposure on liking. Original, written for fibub.
+const it = rc('p3511');
+return {
+  group: 'p3511',
+  passage: { title: 'Passage: why the familiar comes to please', passage: `<p>Psychologists have long observed that people tend to like things better after meeting them several times. In a typical experiment, volunteers are shown a series of unfamiliar shapes, some once and some many times, and later asked which they prefer. Experimenters vary the order of the shapes and choose ones that volunteers have no reason to like or dislike beforehand, so that the result cannot be put down to the particular shapes chosen. The shapes seen most often are generally rated higher, even when the volunteers cannot recall having seen them at all. The result has been repeated with nonsense words, with melodies and with photographs of strangers, and it is known as the mere-exposure effect, which has since been studied in many countries and age groups.</p>
+<p>The name is chosen with care. The claim is not that people like what is good for them, or what is easy to understand, but that exposure alone, without any reward or explanation, is enough to raise liking a little. The effect is small, and it is not found for every kind of stimulus. When a thing is disliked at the start, a few meetings may make the dislike stronger, and when exposure is very frequent in a short time, liking begins to fall and can turn into boredom. The best results come from moderate exposure spread over time.</p>
+<p>The effect has a plausible explanation. A thing that has been met before is processed more easily, and the ease is pleasant, whether or not the person notices it. Something new requires a little more effort, and that effort can register as a faint unease. On this view the pleasure does not belong to the object but to the act of recognising it, so that the same object may please or not depending on how often the mind has met it.</p>
+<p>The finding has practical uses that are not always welcome. Advertisers who place a brand name before the public again and again may expect a small gain in liking even when no one remembers the advertisement. Politicians who are better known may be favoured by voters who have no other reason to prefer them. Yet it would be wrong to conclude that people are simply creatures of habit. The effect is modest, it weakens with boredom and it is overridden by what people learn about the thing they have grown used to. Familiarity opens a door; what lies behind it still decides whether the visitor stays.</p>` },
+  items: [
+    it('lsat-rcs-33008', 2, 'function', 'The primary function of the first paragraph is to',
+      ['describe a typical experiment and name the effect it demonstrates', 'argue that familiarity always increases liking', 'propose an explanation for the effect', 'criticise advertisers', 'present the author’s main conclusion'],
+      '<p>The first paragraph describes the experiment and gives the name of the effect. {A}. The explanation is in the third paragraph ({C}).</p>'),
+    it('lsat-rcs-33009', 2, 'detail', 'According to the passage, the best results come from',
+      ['moderate exposure spread over time', 'very frequent exposure in a short time', 'a single exposure only', 'exposure to disliked things', 'exposure that is explained to the viewer'],
+      '<p>The second paragraph says so. {A}. Very frequent exposure in a short time can turn into boredom ({B}).</p>'),
+    it('lsat-rcs-33010', 3, 'function', 'The author’s statement that “when a thing is disliked at the start, a few meetings may make the dislike stronger” serves primarily to',
+      ['mark a limit on the effect', 'show that people like things they dislike', 'argue that the effect is large', 'explain how recognition works', 'support the claim that advertisers should repeat messages'],
+      '<p>The sentence is one of the cases in which the effect does not hold. {A}.</p>'),
+    it('lsat-rcs-33011', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['An effect is described, its limits are given, an explanation is offered, and the author discusses its uses and warns against exaggerating it.', 'A theory is stated, then refuted.', 'Two experiments are compared and one is preferred.', 'A history of advertising is followed by a proof.', 'An example is given in each paragraph.'],
+      '<p>Paragraph 1 describes; 2 gives the limits; 3 an explanation; 4 practical uses and a warning. {A}.</p>'),
+    it('lsat-rcs-33012', 4, 'function', 'The third paragraph serves primarily to',
+      ['offer a possible explanation of the effect in terms of ease of recognition', 'show that the effect does not exist', 'give a list of objects that people like', 'argue that new things should be avoided', 'describe how advertisements are made'],
+      '<p>The paragraph begins “The effect has a plausible explanation” and describes ease of processing. {A}.</p>'),
+    it('lsat-rcs-33013', 4, 'inference', 'The passage most strongly suggests that a brand name seen frequently by someone who cannot recall the advertisements',
+      ['may nevertheless be liked a little better by that person', 'will be hated by that person', 'will make no impression at all', 'will be remembered exactly', 'will be liked less after every viewing'],
+      '<p>The fourth paragraph says that advertisers “may expect a small gain in liking even when no one remembers the advertisement”. {A}.</p>'),
+    it('lsat-rcs-33014', 5, 'application', 'Which one of the following would most weaken the explanation offered in the third paragraph?',
+      ['Volunteers rated shapes seen often no higher than shapes seen once, even though they recognised the first more quickly', 'Volunteers rated familiar shapes higher than unfamiliar ones', 'Volunteers could not recall having seen the shapes', 'Volunteers tired of shapes shown very frequently', 'Volunteers disliked some shapes from the start'],
+      '<p>The explanation says that ease of recognition produces the pleasure. If quicker recognition does not raise liking, the explanation is weakened. {A}. The other options match the passage’s description or leave the explanation intact.</p>')
+  ],
+};
+})();
+
+// ---- sf-ekphrasis ----
+export const sf_ekphrasis = (() => {
+// LSAT RC passage (humanities, structure and function): poems about works of art and what they do. Original, written for fibub.
+const it = rc('p3512');
+return {
+  group: 'p3512',
+  passage: { title: 'Passage: the poem that describes a painting', passage: `<p>Poets have written about works of art for as long as there have been poems and works of art. The tradition is found in many languages, and poems about pictures were written in China long before the word ekphrasis was applied to such work in Europe. The old name for the practice is ekphrasis, a Greek word for a vivid description, and it covers poems about paintings, statues, vases and buildings. A reader might expect such poems to serve as a kind of guide to the work, telling someone who has not seen it what it looks like. Some do. But the best of them do something that no guide could.</p>
+<p>A first thing they do is to look slowly. A painting can be taken in at a glance, while a poem must move from one detail to the next, in an order the poet chooses. By describing a hand before a face, or a distant hill before a nearby tree, the poet leads the reader’s eye in a way that the painter did not require and perhaps did not intend. Slowness also lets the poem notice what a hurried viewer would pass over, such as a shadow, a small animal in a corner or an object held loosely in a hand. The poem is thus a second way of seeing, not a copy of the first. A reader who then looks at the painting often finds that it has changed.</p>
+<p>A second thing they do is to speak for what is silent. A figure in a painting cannot answer a question, and a statue cannot tell what it knows. The poet may give it a voice, imagine what it thinks or say what the artist could not. This is a risk, for the poet may impose a meaning that the work will not bear. But when it succeeds, the result is more than description: it is a conversation between two arts, with the reader as a third party who overhears it.</p>
+<p>Critics have sometimes complained that such poems are parasites, living on the reputation of the works they describe. The charge has less force than it seems. A poem about a painting may be read with no knowledge of the painting at all, and the best examples are read long after the original has been damaged or lost. In these cases it is the painting that lives by the poem. The relation is not that of a host and a parasite, but of two works that each give the other something it lacked.</p>` },
+  items: [
+    it('lsat-rcs-33015', 2, 'function', 'The primary function of the first paragraph is to',
+      ['introduce the practice of ekphrasis and suggest that its best examples do more than describe', 'argue that ekphrasis should be abolished', 'give a history of Greek poetry', 'prove that paintings are better than poems', 'criticise readers of poems'],
+      '<p>The first paragraph names the practice and ends by saying that the best poems do “something that no guide could”. {A}.</p>'),
+    it('lsat-rcs-33016', 2, 'detail', 'According to the passage, a poem about a painting can lead the reader’s eye by',
+      ['describing details in an order the poet chooses', 'copying the painting exactly', 'forbidding the reader to look at the painting', 'describing only the frame', 'describing the painter'],
+      '<p>The second paragraph says so. {A}.</p>'),
+    it('lsat-rcs-33017', 3, 'function', 'The author’s contrast between a painting that “can be taken in at a glance” and a poem that “must move from one detail to the next” serves primarily to',
+      ['explain how a poem can offer a way of seeing different from the painting’s', 'argue that paintings are too quick to understand', 'suggest that poems are slower to write', 'show that painters do not choose details', 'support the claim that poems should be short'],
+      '<p>The contrast leads to the conclusion that the poem is “a second way of seeing”. {A}.</p>'),
+    it('lsat-rcs-33018', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A practice is introduced, two things its best examples do are described, and a criticism of the practice is answered.', 'A theory is stated and then applied to a single painting.', 'Two poems are compared and one is preferred.', 'A history of the practice is followed by a prediction.', 'An objection is stated and then accepted.'],
+      '<p>Paragraph 1 introduces; 2 and 3 describe the two things; 4 answers the complaint that the poems are parasites. {A}.</p>'),
+    it('lsat-rcs-33019', 4, 'function', 'The third paragraph serves primarily to',
+      ['describe a second thing that successful poems of this kind do and note a risk that comes with it', 'argue that statues can speak', 'show that poets should avoid painters', 'give examples of poems about statues', 'criticise the idea that poems may speak'],
+      '<p>The paragraph says poems speak for what is silent, notes “This is a risk”, and says the result can be a conversation. {A}.</p>'),
+    it('lsat-rcs-33020', 4, 'inference', 'The passage most strongly suggests that the author believes the charge that ekphrastic poems are parasites',
+      ['overlooks the fact that a poem may outlive the work it describes', 'is wholly correct', 'applies only to poems about buildings', 'has been made by every critic', 'is supported by the best poems'],
+      '<p>The last paragraph says the charge “has less force than it seems” and that the original may be “damaged or lost” while the poem endures. {A}.</p>'),
+    it('lsat-rcs-33021', 5, 'application', 'Which one of the following would the author be most likely to regard as a successful example of the second thing described in the passage?',
+      ['A poem in which a marble figure is imagined to speak of what it has seen over the centuries, bringing out a meaning the sculptor never stated', 'A poem that lists the dimensions of a painting and the price paid for it', 'A poem that copies a museum’s catalogue entry', 'A poem that advises readers not to visit museums', 'A poem that describes only the weather on the day it was written'],
+      '<p>The second thing is to “speak for what is silent” by giving a figure a voice or by saying what the artist could not. {A}. The other options merely list facts or are unrelated.</p>')
+  ],
+};
+})();

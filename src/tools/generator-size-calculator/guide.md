@@ -14,7 +14,7 @@ order: 4080
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [wire-size-calculator, electricity-cost, battery-pack-calculator, power-calculator, propane-tank-calculator]
+related: [wire-size-calculator, electricity-cost, battery-pack-calculator, power-calculator, propane-tank-calculator, ups-runtime-calculator]
 sources:
   - "Method: standard generator-sizing practice (add the running watts, add the largest single starting surge, keep the continuous load under about 80% of the rating). Appliance watts are fibub's rounded typical examples, not a standard: read your own nameplate. Fuel use (0.45 L/kWh petrol, 0.33 diesel, 0.55 liquid propane at full load, with an idle burn of a quarter of that) is a rough fibub estimate, editable. Not re-opened against a maker datasheet; check the official source."
 flow:

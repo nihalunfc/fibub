@@ -47,4 +47,11 @@ ok('Schwarz-Christoffel rectangle: prevertices 1 and 1/k go to K and K + iK\' (K
 const tri = M.triangleSC(); const t0 = M.scMap(tri, [1e-13, 1e-14]), t1 = M.scMap(tri, [1 - 1e-13, 1e-14]); near(M.cabs(M.csub(t1, t0)), 5.29991625, 1e-3, 'side');
 const mid = M.scMap(tri, [0.5, 0.0]); near(M.cabs(M.csub(t1, t0)) / 2, M.cabs(M.csub(t1, mid)), 1e-3, 'half');
 ok('Schwarz-Christoffel triangle side = Beta(1/3,1/3) = 5.2999');
+// (#157, #158) cross ratio with a point at the pole (the limit); angle units
+{ const inv = { a: [0, 0], b: [1, 0], c: [1, 0], d: [0, 0] }, P = [[0, 0], [1, 0], [2, 0], [3, 0]]; // w = 1/z sends 0 to infinity
+  const img = P.map((z) => M.mobApply(inv, z)); if (img[0] !== null) throw new Error('0 should map to infinity');
+  const before = M.crossRatio(...P); near(before[0], 4 / 3, 1e-12, 'cross ratio of 0,1,2,3 is 4/3'); const after = M.crossRatio(...img); near(after[0], 4 / 3, 1e-12, 'cross ratio with the image at infinity (null) is the same 4/3'); near(after[1], 0, 1e-12, 'imaginary part 0');
+  for (let k = 0; k < 4; k++) { const Q = [[0.3, 0.2], [2, -1], [-1, 1], [0.5, 4]], R = Q.map((z) => z); R[k] = null; const lim = M.crossRatio(...R); const pert = Q.map((z) => z); pert[k] = [1e12, -1e12]; const approx = M.crossRatio(...pert); near(lim[0], approx[0], 1e-6, `point ${k + 1} at infinity equals the limit (real)`); near(lim[1], approx[1], 1e-6, `point ${k + 1} at infinity equals the limit (imag)`); }
+  let threw = false; try { M.crossRatio(null, [1, 0], null, [2, 0]); } catch (e) { threw = /coincide/.test(e.message); } if (!threw) throw new Error('two infinities should throw');
+  const a = M.imageAngle(sq, [1.3, 0.4], [1, 0], [0, 1]); near(a.angleRad, Math.PI / 2, 1e-4, 'angleRad is in radians'); near(a.angle, 90, 1e-2, 'angle stays in degrees'); near(a.angleRad * 180 / Math.PI, a.angle, 1e-12, 'angle and angleRad agree'); near(a.beforeRad, Math.PI / 2, 1e-12, 'beforeRad is in radians'); }
 console.log(n + ' groups passed');

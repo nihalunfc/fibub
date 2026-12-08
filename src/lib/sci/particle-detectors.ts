@@ -12,7 +12,7 @@ export const ELEMENTS: Record<string, { Z: number; A: number }> = {
   Na: { Z: 11, A: 22.99 }, Mg: { Z: 12, A: 24.305 }, Al: { Z: 13, A: 26.982 }, Si: { Z: 14, A: 28.085 }, P: { Z: 15, A: 30.974 }, S: { Z: 16, A: 32.06 }, Cl: { Z: 17, A: 35.45 }, Ar: { Z: 18, A: 39.948 }, K: { Z: 19, A: 39.098 }, Ca: { Z: 20, A: 40.078 },
   Ti: { Z: 22, A: 47.867 }, Fe: { Z: 26, A: 55.845 }, Ni: { Z: 28, A: 58.693 }, Cu: { Z: 29, A: 63.546 }, Zn: { Z: 30, A: 65.38 }, Ga: { Z: 31, A: 69.723 }, Ge: { Z: 32, A: 72.63 }, Kr: { Z: 36, A: 83.798 }, Y: { Z: 39, A: 88.906 }, Zr: { Z: 40, A: 91.224 },
   Mo: { Z: 42, A: 95.95 }, Ag: { Z: 47, A: 107.87 }, Sn: { Z: 50, A: 118.71 }, I: { Z: 53, A: 126.9 }, Xe: { Z: 54, A: 131.29 }, Cs: { Z: 55, A: 132.91 }, Ba: { Z: 56, A: 137.33 }, Ce: { Z: 58, A: 140.12 }, Gd: { Z: 64, A: 157.25 }, Lu: { Z: 71, A: 174.97 },
-  W: { Z: 74, A: 183.84 }, Pt: { Z: 78, A: 195.08 }, Au: { Z: 79, A: 196.97 }, Tl: { Z: 81, A: 204.38 }, Pb: { Z: 82, A: 207.2 }, Bi: { Z: 83, A: 208.98 }, U: { Z: 92, A: 238.03 },
+  Cr: { Z: 24, A: 51.996 }, Mn: { Z: 25, A: 54.938 }, W: { Z: 74, A: 183.84 }, Pt: { Z: 78, A: 195.08 }, Au: { Z: 79, A: 196.97 }, Tl: { Z: 81, A: 204.38 }, Pb: { Z: 82, A: 207.2 }, Bi: { Z: 83, A: 208.98 }, U: { Z: 92, A: 238.03 },
 };
 
 /** Parse a chemical formula such as PbWO4 or Bi4Ge3O12 into element counts. */
@@ -52,6 +52,31 @@ export const MATERIALS: { id: string; name: string; formula: string; density: nu
   { id: 'si', name: 'Silicon', formula: 'Si', density: 2.329 }, { id: 'c', name: 'Carbon (graphite)', formula: 'C', density: 2.0 }, { id: 'be', name: 'Beryllium', formula: 'Be', density: 1.848 }, { id: 'lar', name: 'Liquid argon', formula: 'Ar', density: 1.396 },
   { id: 'water', name: 'Water', formula: 'H2O', density: 1.0 }, { id: 'ps', name: 'Polystyrene scintillator', formula: 'C8H8', density: 1.06 }, { id: 'air', name: 'Air (N2 + O2, no argon)', formula: 'N1.56O0.42', density: 0.001205, gas: true },
 ];
+// ---------- alloys: composition by mass fraction -> atoms and ideal-mixture density, all computed from the elements (no typed alloy numbers except the nominal recipe)
+/** density of the pure element in g/cm^3 near 20 C (used only for the ideal-mixture alloy density) */
+export const ELEMENT_DENSITY: Record<string, number> = { Al: 2.699, Mg: 1.738, Si: 2.329, Cu: 8.96, Zn: 7.14, Fe: 7.874, Cr: 7.19, Ni: 8.908, Mn: 7.21, Sn: 7.31, Pb: 11.35 };
+/** Turn mass fractions (any positive scale; they are normalised) into a per-atom formula the parser reads, e.g. { Cu: 0.7, Zn: 0.3 } -> 'Cu0.011014Zn0.0045884'. */
+export function alloyFormula(massFractions: Record<string, number>): string {
+  const tot = Object.values(massFractions).reduce((a, b) => a + b, 0); if (!(tot > 0)) throw new Error('An alloy needs mass fractions above 0.');
+  return Object.entries(massFractions).map(([e, w]) => { if (!ELEMENTS[e]) throw new Error(`Unknown element "${e}".`); return `${e}${+(w / tot / ELEMENTS[e].A).toPrecision(7)}`; }).join('');
+}
+/** Ideal-mixture density (g/cm^3): 1 / sum(w_i / rho_i) over the elements. Real alloys are usually a few per cent denser, so type a datasheet value if you have one. */
+export function alloyDensity(massFractions: Record<string, number>): number {
+  const tot = Object.values(massFractions).reduce((a, b) => a + b, 0); let inv = 0;
+  for (const [e, w] of Object.entries(massFractions)) { const r = ELEMENT_DENSITY[e]; if (!r) throw new Error(`No elemental density for ${e}.`); inv += w / tot / r; }
+  return 1 / inv;
+}
+export type AlloyPreset = { id: string; name: string; massFractions: Record<string, number>; note: string };
+/** Nominal compositions (mass fractions, the balance is the first element) of alloys that detector papers use; Z/A, X0 and density follow from the elements. */
+export const ALLOY_PRESETS: AlloyPreset[] = [
+  { id: 'brass', name: 'Brass (70 Cu / 30 Zn)', massFractions: { Cu: 70, Zn: 30 }, note: 'cartridge brass, nominal' },
+  { id: 'ss304', name: 'Stainless steel 304', massFractions: { Fe: 69.5, Cr: 19, Ni: 9.5, Mn: 2 }, note: 'nominal, carbon and trace elements left out' },
+  { id: 'al6061', name: 'Aluminium 6061', massFractions: { Al: 97.92, Mg: 1, Si: 0.6, Cu: 0.28, Cr: 0.2 }, note: 'nominal mid-range composition' },
+  { id: 'solder', name: 'Lead-tin solder (40 Pb / 60 Sn)', massFractions: { Sn: 60, Pb: 40 }, note: '60/40 solder, nominal' },
+];
+/** The alloy presets as ordinary material entries (formula and density computed), with the composition text for display. */
+export const ALLOY_MATERIALS = ALLOY_PRESETS.map((a) => ({ id: a.id, name: a.name, formula: alloyFormula(a.massFractions), density: +alloyDensity(a.massFractions).toPrecision(4), composition: Object.entries(a.massFractions).map(([e, w]) => `${e} ${w} %`).join(', ') + ' by mass (' + a.note + ')' }));
+
 /** Properties of a material from its formula (by atoms) and density in g/cm^3. gas picks the gas version of the critical energy. */
 export function material(m: Material): MatInfo {
   const atoms = parseFormula(m.formula); if (!(m.density > 0)) throw new Error('Type a density above 0 g/cm3.');
@@ -121,6 +146,24 @@ export function shower(E: number, mat: MatInfo, kind: 'e' | 'gamma'): Shower {
 export const calResolution = (E: number, a: number, b: number, c: number) => Math.sqrt((a * a) / E + b * b + (c / E) ** 2);
 /** Stochastic term from photoelectron statistics: a = sqrt(1/Y) with Y photoelectrons per GeV, times an excess noise factor F. */
 export const stochasticFromPhotoelectrons = (Y: number, F = 1) => Math.sqrt(F / Y);
+/**
+ * THE PHOTON-STATISTICS FLOOR of the stochastic term, a_floor in sqrt(GeV) (multiply by 100 for per cent times sqrt(GeV)): the Poisson noise of the detected
+ * photoelectrons alone, sigma_E / E = a_floor / sqrt(E) with E in GeV. No real calorimeter can have a smaller stochastic term than this for its light yield.
+ * Single channel: a_floor = sqrt(1 / Y) (Y photoelectrons per GeV; excessNoise F multiplies the variance).
+ * Dual readout: pass the Cherenkov light yield Y_C (photoelectrons per GeV) and the dual-readout chi = (1 - (h/e)_S) / (1 - (h/e)_C); the event energy is
+ * E = (S - chi C) / (1 - chi), so a_floor = sqrt(F / Y_S + chi^2 F / Y_C) / |1 - chi| (S and C photoelectron counts independent and Poisson).
+ * With Y_C omitted or 0 it is the single-channel value; chi is then ignored.
+ */
+export function photonStatisticsFloor(Y_S: number, Y_C = 0, chi = 0, excessNoise = 1): number {
+  if (!(Y_S > 0)) throw new Error('Photoelectrons per GeV must be above 0.');
+  if (!(Y_C > 0)) return Math.sqrt(excessNoise / Y_S);
+  if (chi === 1) throw new Error('chi = 1 cannot be inverted (the two channels respond identically).');
+  return Math.sqrt(excessNoise / Y_S + (chi * chi * excessNoise) / Y_C) / Math.abs(1 - chi);
+}
+/** Same as photonStatisticsFloor(Y_S, Y_C, chi): the dual-readout combined stochastic term in sqrt(GeV). */
+export const combinedStochastic = (Y_S: number, Y_C: number, chi: number, excessNoise = 1) => photonStatisticsFloor(Y_S, Y_C, chi, excessNoise);
+/** Noise amplification of the dual-readout combination over a single channel that sees all the light (Y_S + Y_C photoelectrons per GeV): a_floor / sqrt(1 / (Y_S + Y_C)). */
+export const dualReadoutAmplification = (Y_S: number, Y_C: number, chi: number) => photonStatisticsFloor(Y_S, Y_C, chi) * Math.sqrt(Y_S + Y_C);
 
 // ---------- tracker (Gluckstern)
 export type Tracker = { N: number; L: number; sigma: number; B: number; pT: number; mass: number; xOverX0: number };

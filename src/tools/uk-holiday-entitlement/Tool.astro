@@ -1,0 +1,80 @@
+---
+// #T2139 UK holiday entitlement
+---
+<div class="tool-ui uhe">
+  <section class="panel">
+    <h2>How you work</h2>
+    <div class="uhe-grid">
+      <label>Type of work <select data-k="mode"><option value="regular">Regular days each week</option><option value="irregular">Irregular hours or part of the year</option></select></label>
+      <label class="uhe-r">Days you work a week <input data-k="dpw" inputmode="decimal" value="5" /></label>
+      <label class="uhe-r">Hours in a working day (optional) <input data-k="hpd" inputmode="decimal" value="8" /></label>
+      <label class="uhe-r">Months worked in the leave year (12 = whole year) <input data-k="months" inputmode="decimal" value="12" /></label>
+      <label class="uhe-i" hidden>Hours worked in the pay period <input data-k="hours" inputmode="decimal" value="1000" /></label>
+      <label class="uhe-i" hidden>Accrual rate (%) <input data-k="acc" inputmode="decimal" value="12.07" /></label>
+    </div>
+    <p class="uhe-help">Regular: 5.6 weeks of your usual week, never more than 28 days. Starting or leaving part-way: a twelfth of the year for each month worked. Irregular hours: 12.07% of the hours you work.</p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="uhe-say"></p>
+    <p class="uhe-big"></p>
+    <ul class="uhe-notes"></ul>
+    <div class="uhe-scroll"><table><thead><tr><th>Item</th><th>Value</th></tr></thead><tbody class="uhe-rows"></tbody></table></div>
+    <p class="uhe-actions"><button type="button" class="btn uhe-copy">Copy result</button></p>
+  </section>
+  <p class="uhe-help">Statutory holiday: GOV.UK (5.6 weeks a year, capped at 28 days; irregular-hours and part-year workers build up leave from hours worked). The 12.07% accrual rate and the monthly share for starters and leavers are standard practice and are not shown on the GOV.UK pages checked: check the official source. Bank holidays can count towards your leave. Your contract may give more. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .uhe { display: grid; gap: 14px; margin-bottom: 32px; }
+  .uhe .panel { padding: 16px; }
+  .uhe h2 { font-size: 17px; margin: 0 0 10px; }
+  .uhe-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
+  .uhe label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .uhe input, .uhe select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; }
+  .uhe-big { font-size: 28px; font-weight: 700; margin: 0 0 6px; color: var(--accent); }
+  .uhe-say { margin: 0 0 8px; } .uhe-say:empty, .uhe-notes:empty { display: none; }
+  .uhe-notes { margin: 8px 0 12px; padding-left: 20px; display: grid; gap: 4px; }
+  .uhe-scroll { overflow-x: auto; }
+  .uhe table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .uhe th, .uhe td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--line); }
+  .uhe th:first-child, .uhe td:first-child { text-align: left; }
+  .uhe-help { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .uhe-actions { margin: 12px 0 0; }
+.uhe [hidden] { display: none; }
+</style>
+
+<script>
+  import { regular, irregular, fractionFromMonths } from '../../lib/money/uk-holiday-entitlement';
+
+  const money = (n: number) => '£' + n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const root = document.querySelector<HTMLElement>('.uhe')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const num = (k: string) => { const v = parseFloat((q<HTMLInputElement>('[data-k=' + k + ']').value || '').replace(/,/g, '')); return Number.isFinite(v) ? v : NaN; };
+  let text = '';
+  q('.uhe-copy').addEventListener('click', () => { navigator.clipboard?.writeText(text); q('.uhe-copy').textContent = 'Copied'; setTimeout(() => (q('.uhe-copy').textContent = 'Copy result'), 1500); });
+  root.addEventListener('input', () => update()); root.addEventListener('change', () => update());
+
+  const sync = () => { const irr = q<HTMLSelectElement>('[data-k=mode]').value === 'irregular'; root.querySelectorAll<HTMLElement>('.uhe-r').forEach((e) => (e.hidden = irr)); root.querySelectorAll<HTMLElement>('.uhe-i').forEach((e) => (e.hidden = !irr)); };
+  function update() {
+    sync();
+    const irr = q<HTMLSelectElement>('[data-k=mode]').value === 'irregular';
+    const say = q('.uhe-say'), big = q('.uhe-big'), rows = q('.uhe-rows'), notes = q('.uhe-notes');
+    if (irr) {
+      const h = num('hours');
+      if (!(h > 0)) { say.textContent = 'Enter the hours you worked.'; big.textContent = ''; rows.innerHTML = ''; notes.innerHTML = ''; text = ''; return; }
+      const r = irregular({ hours: h, accrual: num('acc') });
+      say.textContent = 'You build up holiday as you work.'; big.textContent = r.hours.toLocaleString('en-GB') + ' hours of paid holiday';
+      rows.innerHTML = '<tr><td>Hours worked</td><td>' + h + '</td></tr><tr><td>Holiday hours</td><td>' + r.hours + '</td></tr>'; notes.innerHTML = '';
+      text = 'UK holiday: ' + r.hours + ' hours for ' + h + ' hours worked.';
+      return;
+    }
+    const d = num('dpw');
+    if (!(d > 0)) { say.textContent = 'Enter the days you work each week.'; big.textContent = ''; rows.innerHTML = ''; notes.innerHTML = ''; text = ''; return; }
+    const m = num('months'); const r = regular({ daysPerWeek: d, hoursPerDay: num('hpd'), fraction: fractionFromMonths(Number.isFinite(m) ? m : 12) });
+    say.textContent = 'Your statutory holiday, including any bank holidays your employer counts.'; big.textContent = r.days + ' days';
+    notes.innerHTML = (r.capped ? '<li>Capped at 28 days.</li>' : '') + '<li>Rounded up to the next half day: ' + r.daysRounded + ' days.</li>';
+    rows.innerHTML = '<tr><td>Full year</td><td>' + r.fullDays + ' days</td></tr><tr><td>For your months</td><td>' + r.days + ' days</td></tr>' + (r.hours ? '<tr><td>In hours</td><td>' + r.hours + ' hours</td></tr>' : '');
+    text = 'UK statutory holiday: ' + r.days + ' days (' + r.daysRounded + ' rounded up).';
+  }
+  update();
+</script>

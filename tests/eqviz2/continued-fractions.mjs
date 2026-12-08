@@ -58,3 +58,15 @@ console.log(n + ' groups passed');
 // 12 large inputs: 150-digit square roots and a 2000-digit integer root
 assert.equal(C.isqrt(10n ** 400n), 10n ** 200n); assert.equal(C.isqrt(10n ** 400n - 1n), 10n ** 200n - 1n); assert.deepEqual(C.constantTerms('sqrt2', 150).terms.slice(0, 5).map(Number), [1, 2, 2, 2, 2]);
 console.log('ok large isqrt');
+// 13 (#159) bestApprox says whether it returned a convergent or a semiconvergent; (#160) Legendre bound regression: 2 q |x.p q - p x.q| < x.q, i.e. q^2 |x - p/q| < 1/2
+{ const pi = C.parseNumber('3.14159265358979323846264338327950288');
+  const a = C.bestApprox(pi, 100n); assert.equal(`${a.p}/${a.q}`, '311/99'); assert.equal(a.kind, 'semiconvergent');
+  const b = C.bestApprox(pi, 100n, { convergentsOnly: true }); assert.equal(`${b.p}/${b.q}`, '22/7'); assert.equal(b.kind, 'convergent');
+  assert.ok(C.approxError(pi, a.p, a.q) < C.approxError(pi, b.p, b.q));
+  assert.equal(C.bestApprox(pi, 113n).kind, 'convergent'); assert.equal(`${C.bestApprox(pi, 113n).p}`, '355');
+  assert.equal(C.bestApprox(pi, 10n).kind, 'convergent');
+  const X = C.parseNumber('0.584962500721156181453738943947816508'); // log2(3/2)
+  for (const [p, q] of [[1n, 2n], [3n, 5n], [7n, 12n], [31n, 53n]]) assert.equal(C.legendre(X, p, q), true, `Legendre certifies ${p}/${q}`);
+  for (const [p, q] of [[2n, 3n], [4n, 7n], [10n, 17n]]) assert.equal(C.legendre(X, p, q), false, `Legendre must not certify ${p}/${q}`);
+  assert.equal(C.legendre(pi, 22n, 7n), true); assert.equal(C.legendre(pi, 11n, 4n), false); }
+console.log('ok bestApprox kind and legendre regression');

@@ -13,7 +13,7 @@ order: 3348
 icon: sliders
 works: offline
 updated: 2026-12-07
-related: [distribution-explorer, ode-solver, chaos-explorer, pde-explorer, numerical-methods, equation-atlas, delay-equations, neural-fields, branching-processes]
+related: [distribution-explorer, ode-solver, chaos-explorer, pde-explorer, numerical-methods, equation-atlas, delay-equations, neural-fields, branching-processes, fokker-planck]
 sources:
   - "Euler–Maruyama and Milstein schemes: Kloeden and Platen, Numerical Solution of Stochastic Differential Equations (Springer, 1992). Strong order 1/2 and 1."
   - "Exact moments: Brownian motion, Ornstein–Uhlenbeck and geometric Brownian motion (Oksendal, Stochastic Differential Equations, 6th ed., chapter 5); Cox, Ingersoll and Ross, Econometrica 53 (1985) for the CIR mean and variance. Fokker–Planck equation from Risken, The Fokker–Planck Equation (Springer, 1989)."

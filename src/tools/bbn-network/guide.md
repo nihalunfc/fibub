@@ -13,7 +13,7 @@ order: 4044
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [cosmology-calculator, cosmic-recombination, nuclear-levels, stopping-power]
+related: [cosmology-calculator, cosmic-recombination, nuclear-levels, stopping-power, nuclear-burning]
 sources:
   - "Wagoner, R. V., Fowler, W. A. and Hoyle, F. (1967), On the synthesis of elements at very high temperatures, The Astrophysical Journal 148, 3; Smith, M. S., Kawano, L. H. and Malaney, R. A. (1993), Experimental, computational and observational analysis of primordial nucleosynthesis, ApJS 85, 219; Kawano, L. (1992), Let's go: early universe II, Fermilab-Pub-92/04-A (the structure of such codes)."
   - "Cyburt, R. H. et al. (2010), The JINA REACLIB database, The Astrophysical Journal Supplement 189, 240 (thermonuclear rates; BBN evaluations from Descouvemont et al. 2004, Atomic Data and Nuclear Data Tables 88, 203, Ando et al. 2006, Cyburt and Davids 2008 and Gianluca et al. 2017)."

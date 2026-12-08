@@ -1,0 +1,213 @@
+---
+// #T2081 Nuclear burning: Gamow window, rates from S-factors and REACLIB fits, pp chains, CN cycle, triple alpha, energy generation.
+// Nothing is uploaded; everything is computed in this browser tab.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax nbn">
+  <div class="ax-card">
+    <h2>1. Gamow window and rate from an S-factor</h2>
+    <div class="ax-grid">
+      <label>Reaction <select class="nb-pre"></select></label>
+      <label>Z of nucleus 1 <input class="nb-z1" inputmode="numeric" value="1" /></label>
+      <label>Mass number A1 <input class="nb-a1" inputmode="numeric" value="1" /></label>
+      <label>Z of nucleus 2 <input class="nb-z2" inputmode="numeric" value="1" /></label>
+      <label>Mass number A2 <input class="nb-a2" inputmode="numeric" value="1" /></label>
+      <label>Temperature (million K) <input class="nb-T" inputmode="decimal" value="15" /></label>
+      <label>S(0) (keV b) <input class="nb-s0" inputmode="decimal" value="4.01e-22" /></label>
+      <label>S′(0) (b) <input class="nb-s1" inputmode="decimal" value="4.49e-24" /></label>
+      <label>S″(0) (b/keV) <input class="nb-s2" inputmode="decimal" value="0" /></label>
+    </div>
+    <p class="ax-big nb-gbig"></p>
+    <div class="ax-scroll"><table class="nb-gtable"></table></div>
+    <canvas class="ax-fig nb-gf"></canvas>
+    <p class="ax-help">The Maxwell tail e<sup>−E/kT</sup> falls with energy and the tunnelling factor e<sup>−√(E<sub>G</sub>/E)</sup> rises, so their product has a narrow peak, the <b>Gamow peak</b>, where nearly all reactions happen: at E₀ = (E<sub>G</sub>(kT)²/4)<sup>1/3</sup> with 1/e width Δ = 4√(E₀kT/3). E<sub>G</sub> = 2μc²(παZ₁Z₂)². The rate is N<sub>A</sub>⟨σv⟩ = N<sub>A</sub> √(8/πμ) (kT)<sup>−3/2</sup> ∫ S(E) e<sup>−E/kT − √(E<sub>G</sub>/E)</sup> dE, integrated numerically with S(E) = S(0) + S′E + ½S″E². The temperature sensitivity ν in rate ∝ T<sup>ν</sup> is about (τ − 2)/3 with τ = 3E₀/kT. Presets are the Solar Fusion II (2011) recommended S-factors. The curves below are scaled to share one plot.</p>
+    <p class="ax-err nb-gerr" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Rates from published fits (REACLIB)</h2>
+    <div class="ax-grid">
+      <label>Reaction <select class="nb-rx"></select></label>
+      <label>Temperature (million K) <input class="nb-rT" inputmode="decimal" value="15" /></label>
+      <label>Plot from (MK) <input class="nb-rlo" inputmode="decimal" value="5" /></label>
+      <label>to (MK) <input class="nb-rhi" inputmode="decimal" value="100" /></label>
+    </div>
+    <p class="ax-big nb-rbig"></p>
+    <div class="ax-scroll"><table class="nb-rtable"></table></div>
+    <canvas class="ax-fig nb-rf"></canvas>
+    <p class="ax-help nb-rnote"></p>
+    <p class="ax-err nb-rerr" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>3. Energy generation in a star</h2>
+    <div class="ax-grid">
+      <label>Example <select class="nb-ep"></select></label>
+      <label>Density ρ (g/cm³) <input class="nb-rho" inputmode="decimal" value="150" /></label>
+      <label>Temperature (million K) <input class="nb-eT" inputmode="decimal" value="15.7" /></label>
+      <label>Hydrogen X <input class="nb-X" inputmode="decimal" value="0.34" /></label>
+      <label>Helium Y <input class="nb-Y" inputmode="decimal" value="0.64" /></label>
+      <label>Carbon + nitrogen XCN <input class="nb-XCN" inputmode="decimal" value="0.004" /></label>
+      <label>Plot from (MK) <input class="nb-elo" inputmode="decimal" value="8" /></label>
+      <label>to (MK) <input class="nb-ehi" inputmode="decimal" value="40" /></label>
+    </div>
+    <label class="ax-check" style="margin-top:8px"><input type="checkbox" class="nb-scr" checked /> Include weak electron screening (Salpeter)</label>
+    <p class="ax-err nb-eerr" hidden></p>
+    <div class="nb-eout" hidden>
+      <p class="ax-big nb-ebig"></p>
+      <div class="ax-scroll"><table class="nb-etable"></table></div>
+      <h3>Energy generation against temperature</h3><canvas class="ax-fig nb-ef"></canvas>
+      <p class="ax-help nb-enote"></p>
+      <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small nb-copy">Copy result</button><button type="button" class="btn secondary small nb-csv">Download the curves (CSV)</button><select class="nb-fig" aria-label="Figure to save"><option value="1">Gamow window</option><option value="2">Rate against T</option><option value="3">Energy generation</option></select><button type="button" class="btn secondary small nb-png">PNG</button><button type="button" class="btn secondary small nb-svg">SVG</button></div>
+      <Downloads />
+    </div>
+  </div>
+</div>
+
+<script>
+  import { gamow, gamowIntegrand, rateFromS, S_PRESETS, REACTIONS, rate, reaction, nuOf, screenH, zetaOf, ppChain, cnCycle, heBurn, ppCnoCrossover, H_BURN_MEV_PER_G, Q_HE4, C, type Comp } from '../../lib/sci/nuclear-burning';
+  import { drawChart, svgPainter, canvasPainter, OKABE_ITO, type Chart, type Series } from '../../lib/sci/plot';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.nbn')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const ex = (v: number, n = 3) => (Number.isFinite(v) ? (v === 0 ? '0' : Math.abs(v) >= 1e-3 && Math.abs(v) < 1e5 ? sig(v, n) : v.toExponential(n - 1)) : '–');
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000', '#900000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+  type F = Figure & { svg: () => string };
+  function mkFig(build: () => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): F {
+    return {
+      w, h, alt,
+      draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); },
+      svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return P.toString(); },
+    };
+  }
+  const logspace = (lo: number, hi: number, n: number) => Array.from({ length: n }, (_, i) => lo * (hi / lo) ** (i / (n - 1)));
+  const figs: (F | null)[] = [null, null, null]; let csvText = '', copyText = '', report: Section[] = [];
+  const err = (c: string, m: string) => { q(c).textContent = m; q(c).hidden = !m; };
+
+  // ---------------- 1. Gamow
+  S_PRESETS.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel('.nb-pre').append(o); });
+  { const o = document.createElement('option'); o.value = 'custom'; o.textContent = 'My own (type below)'; sel('.nb-pre').append(o); }
+  function gamowShow() {
+    const Z1 = Math.round(num(inp('.nb-z1').value)), A1 = num(inp('.nb-a1').value), Z2 = Math.round(num(inp('.nb-z2').value)), A2 = num(inp('.nb-a2').value), T6 = num(inp('.nb-T').value);
+    const s = { S0: num(inp('.nb-s0').value), S1: num(inp('.nb-s1').value) || 0, S2: num(inp('.nb-s2').value) || 0 };
+    if (!(Z1 >= 1 && Z1 <= 40 && Z2 >= 1 && Z2 <= 40) || !(A1 >= 1 && A2 >= 1) || !(T6 >= 1 && T6 <= 20000)) { err('.nb-gerr', 'Use charges from 1 to 40, mass numbers of at least 1 and a temperature from 1 to 20,000 million K.'); return; }
+    err('.nb-gerr', ''); const T9 = T6 / 1000, g = gamow(Z1, A1, Z2, A2, T9);
+    const haveS = Number.isFinite(s.S0) && s.S0 > 0, r = haveS ? rateFromS(s, Z1, A1, Z2, A2, T9) : NaN;
+    const nuNum = haveS ? nuOf((t) => rateFromS(s, Z1, A1, Z2, A2, t), T9) : NaN;
+    q('.nb-gbig').textContent = `Gamow peak at ${ex(g.E0, 4)} keV (kT = ${ex(g.kT, 4)} keV)` + (haveS ? `, rate N_A⟨σv⟩ = ${ex(r, 4)} cm³ mol⁻¹ s⁻¹` : '.');
+    const rows: [string, string, string][] = [['Gamow energy E_G', `${ex(g.EG, 5)} keV`, '2 μ c² (π α Z₁Z₂)²'], ['Peak energy E₀', `${ex(g.E0, 4)} keV`, `${ex(g.E0 / g.kT, 3)} times kT`], ['Width Δ (1/e, full)', `${ex(g.Delta, 4)} keV`, `window runs from about ${ex(Math.max(g.E0 - g.Delta / 2, 0), 3)} to ${ex(g.E0 + g.Delta / 2, 3)} keV`], ['τ = 3E₀/kT', ex(g.tau, 4), 'the Gamow exponent: the rate is about e^(−τ)'], ['ν from the peak, (τ − 2)/3', ex(g.nu, 3), 'rate ∝ T^ν']];
+    if (haveS) rows.push(['ν from the numerical rate', ex(nuNum, 3), 'the slope d ln rate / d ln T from the integral']);
+    const pre = S_PRESETS.find((p) => p.id === sel('.nb-pre').value);
+    const map: Record<string, string> = { pp: 'pp', he3he3: 'he3he3', he3he4: 'he3he4', be7p: 'be7p', n14p: 'n14p' };
+    if (pre && haveS && map[pre.id] && T9 >= 0.005 && T9 <= 10) rows.push(['REACLIB fit for the same reaction', ex(rate(map[pre.id], T9), 4), `${ex(100 * (r / rate(map[pre.id], T9) - 1), 3)} % from the S-factor integral`]);
+    const tab = q<HTMLTableElement>('.nb-gtable'); tab.innerHTML = '<thead><tr><th>Quantity</th><th class="r">Value</th><th>Meaning</th></tr></thead><tbody></tbody>';
+    for (const row of rows) { const tr = tab.tBodies[0].insertRow(); row.forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j === 1) td.className = 'r'; }); }
+    const E = logspace(g.E0 / 40, g.E0 + 12 * g.kT + 6 * g.Delta, 200), pk = gamowIntegrand(g, g.E0);
+    // scale the Maxwell tail and the tunnelling factor so all three curves fit on one linear plot
+    const tail = E.map((e) => Math.exp(-e / g.kT)), tun = E.map((e) => Math.exp(-Math.sqrt(g.EG / e))), prod = E.map((e) => gamowIntegrand(g, e) / pk), tmax = Math.max(...tun);
+    figs[0] = mkFig(() => ({ xLabel: 'energy E (keV)', yLabel: 'relative size', xLog: true, legend: 'below' as const, series: [{ name: 'Maxwell tail', x: E, y: tail, mode: 'line', dash: [5, 4], color: '#777777', width: 1.5 }, { name: 'tunnelling (scaled)', x: E, y: tun.map((v) => v / tmax), mode: 'line', dash: [2, 3], color: '#777777', width: 1.5 }, { name: 'Gamow peak (scaled to 1)', x: E, y: prod, mode: 'line' }], marks: [{ kind: 'vline', at: g.E0, color: '#777777', dash: [2, 3], label: 'E₀' }] }), 720, 300, 'Gamow window');
+    paint(q<HTMLCanvasElement>('.nb-gf'), figs[0]!);
+  }
+  function fillPreset() {
+    const p = S_PRESETS.find((x) => x.id === sel('.nb-pre').value); if (!p) return;
+    inp('.nb-z1').value = String(p.Z1); inp('.nb-a1').value = String(p.A1); inp('.nb-z2').value = String(p.Z2); inp('.nb-a2').value = String(p.A2);
+    inp('.nb-s0').value = String(p.s.S0); inp('.nb-s1').value = String(p.s.S1); inp('.nb-s2').value = String(p.s.S2);
+    inp('.nb-T').value = { pp: '15', he3he3: '15', he3he4: '20', be7p: '20', n14p: '25' }[p.id] ?? '15'; gamowShow();
+  }
+  sel('.nb-pre').addEventListener('change', fillPreset);
+  for (const c of ['.nb-z1', '.nb-a1', '.nb-z2', '.nb-a2', '.nb-T', '.nb-s0', '.nb-s1', '.nb-s2']) inp(c).addEventListener('input', () => { if (c !== '.nb-T') sel('.nb-pre').value = 'custom'; gamowShow(); });
+
+  // ---------------- 2. REACLIB
+  REACTIONS.forEach((r) => { const o = document.createElement('option'); o.value = r.id; o.textContent = r.name; sel('.nb-rx').append(o); });
+  sel('.nb-rx').value = 'n14p'; inp('.nb-rT').value = '20';
+  function rateShow() {
+    const r = reaction(sel('.nb-rx').value), T6 = num(inp('.nb-rT').value), lo = num(inp('.nb-rlo').value), hi = num(inp('.nb-rhi').value);
+    if (!(T6 >= 5 && T6 <= 10000) || !(lo >= 5 && hi > lo && hi <= 10000)) { err('.nb-rerr', 'Use temperatures from 5 to 10,000 million K (the range of the fits is about 10 MK to 10,000 MK; below that the fits are extrapolated) and a plot range with the lower end first.'); return; }
+    err('.nb-rerr', ''); const T9 = T6 / 1000, v = rate(r.id, T9), nu = nuOf((t) => rate(r.id, t), T9);
+    q('.nb-rbig').textContent = `${r.name} at ${T6} MK: ${ex(v, 4)} ${r.unit}`;
+    const rows: [string, string, string][] = [['Rate', `${ex(v, 4)} ${r.unit}`, `REACLIB label ${r.label}`], ['Temperature sensitivity ν', ex(nu, 3), 'rate ∝ T^ν at this temperature']];
+    if (r.kind === 'weak') rows.push(['Mean life / half-life', `${ex(1 / v, 4)} s / ${ex(Math.LN2 / v, 4)} s`, 'decay of the nucleus']);
+    rows.push(['Energy released Q', `${ex(r.Q, 5)} MeV`, r.kind === 'weak' || r.kind === 'ec' ? 'including the neutrino energy' : 'per reaction']);
+    const tab = q<HTMLTableElement>('.nb-rtable'); tab.innerHTML = '<thead><tr><th>Quantity</th><th class="r">Value</th><th>Note</th></tr></thead><tbody></tbody>';
+    for (const row of rows) { const tr = tab.tBodies[0].insertRow(); row.forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j === 1) td.className = 'r'; }); }
+    const T = logspace(lo / 1000, hi / 1000, 80), y = T.map((t) => rate(r.id, t));
+    const ser: Series[] = [{ name: `${r.name} (REACLIB ${r.label})`, x: T.map((t) => t * 1000), y, mode: 'line' }];
+    const pre = S_PRESETS.find((p) => p.id === sel('.nb-rx').value);
+    if (pre) ser.push({ name: 'from S-factor (Solar Fusion II)', x: T.map((t) => t * 1000), y: T.map((t) => rateFromS(pre.s, pre.Z1, pre.A1, pre.Z2, pre.A2, t)), mode: 'line', dash: [5, 4], color: '#777777', width: 1.5 });
+    figs[1] = mkFig(() => ({ xLabel: 'temperature (million K)', yLabel: r.unit, xLog: true, yLog: true, legend: 'below' as const, series: ser, marks: [{ kind: 'vline', at: T6, color: '#777777', dash: [2, 3], label: 'T' }] }), 720, 300, 'Rate against temperature');
+    paint(q<HTMLCanvasElement>('.nb-rf'), figs[1]!);
+    q('.nb-rnote').textContent = (r.note ? r.note + ' ' : '') + 'Fit: rate = Σ exp(a₀ + a₁/T₉ + a₂ T₉^(−1/3) + a₃ T₉^(1/3) + a₄ T₉ + a₅ T₉^(5/3) + a₆ ln T₉) over the fit\'s sets (non-resonant and resonant terms). Triple alpha is per mole squared (three bodies); weak rates are per second.' + (T6 < 10 ? ' Below 10 MK the fit is extrapolated: treat the value as rough.' : '');
+  }
+  sel('.nb-rx').addEventListener('change', rateShow); for (const c of ['.nb-rT', '.nb-rlo', '.nb-rhi']) inp(c).addEventListener('input', rateShow);
+
+  // ---------------- 3. energy generation
+  const EP = [
+    { id: 'sun', name: 'Centre of the Sun (approximate)', rho: 150, T: 15.7, X: 0.34, Y: 0.64, XCN: 0.004, lo: 8, hi: 40 },
+    { id: 'f', name: '1.5 solar-mass star, core (illustrative)', rho: 80, T: 22, X: 0.7, Y: 0.28, XCN: 0.008, lo: 10, hi: 50 },
+    { id: 'm', name: 'Massive star, core (illustrative)', rho: 10, T: 35, X: 0.7, Y: 0.28, XCN: 0.008, lo: 15, hi: 60 },
+    { id: 'he', name: 'Helium core of a red giant (illustrative)', rho: 1e4, T: 100, X: 0, Y: 1, XCN: 0, lo: 60, hi: 250 },
+  ];
+  EP.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel('.nb-ep').append(o); });
+  const custom = () => { const o = sel('.nb-ep'); if (![...o.options].some((x) => x.value === 'custom')) { const c = document.createElement('option'); c.value = 'custom'; c.textContent = 'My own'; o.append(c); } o.value = 'custom'; };
+  function setEP() { const p = EP.find((x) => x.id === sel('.nb-ep').value); if (!p) return; inp('.nb-rho').value = String(p.rho); inp('.nb-eT').value = String(p.T); inp('.nb-X').value = String(p.X); inp('.nb-Y').value = String(p.Y); inp('.nb-XCN').value = String(p.XCN); inp('.nb-elo').value = String(p.lo); inp('.nb-ehi').value = String(p.hi); energyShow(); }
+  function energyShow() {
+    const rho = num(inp('.nb-rho').value), T6 = num(inp('.nb-eT').value), X = num(inp('.nb-X').value), Y = num(inp('.nb-Y').value), XCN = num(inp('.nb-XCN').value), lo = num(inp('.nb-elo').value), hi = num(inp('.nb-ehi').value), scr = inp('.nb-scr').checked;
+    if (!(rho > 0 && rho <= 1e9)) return err('.nb-eerr', 'The density must be above 0 and at most 10⁹ g/cm³.');
+    if (!(T6 >= 5 && T6 <= 2000)) return err('.nb-eerr', 'The temperature must be 5 to 2000 million K.');
+    if (!(X >= 0 && Y >= 0 && XCN >= 0) || X + Y + XCN > 1.0001) return err('.nb-eerr', 'The mass fractions X, Y and XCN must each be 0 or more and add up to at most 1.');
+    if (!(lo >= 5 && hi > lo && hi <= 2000)) return err('.nb-eerr', 'Plot range: 5 to 2000 million K, lower end first.');
+    err('.nb-eerr', ''); q('.nb-eout').hidden = false;
+    const c: Comp = { X, Y, XCN }, T9 = T6 / 1000, pp = ppChain(rho, T9, c, scr), cn = cnCycle(rho, T9, c, scr), he = heBurn(rho, T9, c, scr);
+    const eps = (X > 0 ? pp.eps : 0) + (X > 0 && XCN > 0 ? cn.eps : 0), ehe = Y > 0 ? he.eps3a : 0, tot = eps + ehe;
+    const zeta = zetaOf(c), H = screenH(1, 1, rho, T9, zeta), cross = X > 0 && XCN > 0 ? ppCnoCrossover(rho, c, scr) : NaN;
+    q('.nb-ebig').textContent = `Total energy generation ${ex(tot, 4)} erg g⁻¹ s⁻¹ (pp ${ex(X > 0 ? pp.eps : 0, 3)}, CN ${ex(X > 0 && XCN > 0 ? cn.eps : 0, 3)}, triple alpha ${ex(ehe, 3)}).`;
+    const rows: [string, string, string][] = [];
+    if (X > 0) {
+      rows.push(['pp chains: energy generation', `${ex(pp.eps, 4)} erg g⁻¹ s⁻¹`, `${ex(pp.fNu * 100, 3)} % of the energy leaves as neutrinos (already subtracted)`], ['   branch shares I / II / III', `${ex(100 * pp.fI, 3)} / ${ex(100 * pp.fII, 3)} / ${ex(100 * pp.fIII, 3)} %`, 'of the helium made: 3He+3He, 3He+4He then e⁻ capture, 3He+4He then proton capture'], ['   3He abundance (steady state)', `${ex(pp.Y3 * 3, 3)} by mass`, 'the 3He that balances its making (p+p) and burning (3He+3He, 3He+4He); needs time to settle at low T'], ['   proton lifetime against p+p', `${ex(pp.tauP / 3.156e7, 3)} years`, '1 / (ρ X N_A⟨σv⟩)']);
+      if (XCN > 0) rows.push(['CN cycle: energy generation', `${ex(cn.eps, 4)} erg g⁻¹ s⁻¹`, 'about 1.7 MeV of the 26.73 MeV per cycle leaves as neutrinos (subtracted)'], ['   equilibrium 12C/13C', ex(cn.ratio1213, 3), 'in equilibrium the abundance of each nucleus is proportional to 1 / (its proton-capture rate)'], ['   equilibrium 14N/15N', ex(cn.ratio1415, 3), '14N(p,γ) is the slowest step, so nearly all of the CN nuclei pile up as 14N'], ['   14N mass fraction of the CN nuclei', `${ex(100 * cn.XCNO.n14 / XCN, 3)} %`, 'time to get there is about the 14N(p,γ) lifetime of 12C-13C: see the next row'], ['   time for one trip round the cycle', `${ex(cn.tauCycle / 3.156e7, 3)} years`, 'sum of the 1 / λ of the four proton captures (the slowest sets the pace)']);
+      const burn = eps > 0 ? (X * (H_BURN_MEV_PER_G(Q_HE4)) * (1 - 0.03)) / eps : NaN; // erg per g of H burned x X / eps
+      rows.push(['Hydrogen burning time (at this rate)', `${ex(burn / 3.156e7, 3)} years`, 'energy released by burning all the hydrogen (about 0.7 % of mc²) divided by ε; rough, ignores neutrino share differences']);
+    }
+    if (Y > 0) rows.push(['Triple alpha: energy generation', `${ex(ehe, 4)} erg g⁻¹ s⁻¹`, `7.275 MeV per ¹²C made; helium lifetime against 3α ${ex(he.tauAlpha / 3.156e7, 3)} years`], ['   12C(α,γ)16O destruction lifetime of a 12C nucleus', `${ex(1 / he.lamC / 3.156e7, 3)} years`, '1 / (ρ Y_α N_A⟨σv⟩): compare with the 3α time to see how much 12C survives']);
+    rows.push(['Screening exponent H for p+p', ex(H, 3), scr ? `rates are multiplied by e^(H Z₁Z₂ /1); weak screening is only good for H below about 0.1` : 'screening switched off']);
+    if (Number.isFinite(cross)) rows.push(['CN equals pp at', `${ex(cross / 1e6, 3)} million K`, 'for this density and composition (the Sun\'s core is just below it: about 17 million K is the usual round figure)']);
+    const tab = q<HTMLTableElement>('.nb-etable'); tab.innerHTML = '<thead><tr><th>Quantity</th><th class="r">Value</th><th>Note</th></tr></thead><tbody></tbody>';
+    for (const row of rows) { const tr = tab.tBodies[0].insertRow(); row.forEach((cc, j) => { const td = tr.insertCell(); td.textContent = cc; if (j === 1) td.className = 'r'; }); }
+    const Ts = logspace(lo / 1000, hi / 1000, 90), ser: Series[] = [];
+    const pos = (a: number[]) => a.map((v) => (v > 1e-30 ? v : 1e-30));
+    if (X > 0) ser.push({ name: 'pp chains', x: Ts.map((t) => t * 1000), y: pos(Ts.map((t) => ppChain(rho, t, c, scr).eps)), mode: 'line' });
+    if (X > 0 && XCN > 0) ser.push({ name: 'CN cycle', x: Ts.map((t) => t * 1000), y: pos(Ts.map((t) => cnCycle(rho, t, c, scr).eps)), mode: 'line' });
+    if (Y > 0) ser.push({ name: 'triple alpha', x: Ts.map((t) => t * 1000), y: pos(Ts.map((t) => heBurn(rho, t, c, scr).eps3a)), mode: 'line' });
+    figs[2] = mkFig(() => ({ xLabel: 'temperature (million K)', yLabel: 'ε (erg g⁻¹ s⁻¹)', xLog: true, yLog: true, legend: 'below' as const, series: ser, marks: [{ kind: 'vline', at: T6, color: '#777777', dash: [2, 3], label: 'now' }] }), 720, 300, 'Energy generation against temperature');
+    paint(q<HTMLCanvasElement>('.nb-ef'), figs[2]!);
+    q('.nb-enote').textContent = 'All rates are per gram of gas at the density and composition you typed; neutrino losses are subtracted. The pp and CN lines assume the abundances are in their local steady state (3He for pp, the CN nuclei for the cycle), the 13N and 15O decays are instant, and the NO cycle and the hot CNO cycle are left out. The triple-alpha line uses pure rates without screening.';
+    const head = ['T_MK', 'eps_pp', 'eps_CN', 'eps_3alpha'], r2: (string | number)[][] = [head];
+    Ts.forEach((t) => r2.push([t * 1000, X > 0 ? ppChain(rho, t, c, scr).eps : 0, X > 0 && XCN > 0 ? cnCycle(rho, t, c, scr).eps : 0, Y > 0 ? heBurn(rho, t, c, scr).eps3a : 0])); csvText = csv(r2);
+    copyText = `${q('.nb-ebig').textContent}\nρ = ${rho} g/cm³, T = ${T6} MK, X = ${X}, Y = ${Y}, XCN = ${XCN}.\n${rows.map((r) => `${r[0].trim()}: ${r[1]}`).join('\n')}`;
+    report = [{ title: 'Result', text: [q('.nb-ebig').textContent!] }, { title: 'Energy generation', table: { head: ['Quantity', 'Value', 'Note'], rows: rows.map((r) => [r[0].trim(), r[1], r[2]]), align: ['l', 'r', 'l'] } }, { title: 'Energy generation against temperature', figure: figs[2]! }, ...(figs[0] ? [{ title: 'Gamow window', figure: figs[0] }] : []), ...(figs[1] ? [{ title: 'Rate against temperature', figure: figs[1] }] : [])];
+  }
+  sel('.nb-ep').addEventListener('change', setEP);
+  for (const c of ['.nb-rho', '.nb-eT', '.nb-X', '.nb-Y', '.nb-XCN', '.nb-elo', '.nb-ehi']) inp(c).addEventListener('input', () => { if (!['.nb-elo', '.nb-ehi'].includes(c)) custom(); energyShow(); });
+  inp('.nb-scr').addEventListener('change', energyShow);
+  q('.nb-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'nuclear-burning.csv', 'text/csv'));
+  q('.nb-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.nb-copy').textContent = 'Copied'; } catch { q('.nb-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.nb-copy').textContent = 'Copy result'; }, 1500); });
+  q('.nb-svg').addEventListener('click', () => { const f = figs[Number(sel('.nb-fig').value) - 1]; if (f) save(new Blob([f.svg()], { type: 'image/svg+xml' }), 'nuclear-burning-figure.svg', 'image/svg+xml'); });
+  q('.nb-png').addEventListener('click', () => { const cv = q<HTMLCanvasElement>(['.nb-gf', '.nb-rf', '.nb-ef'][Number(sel('.nb-fig').value) - 1]); cv.toBlob((b) => { if (b) save(b, 'nuclear-burning-figure.png', 'image/png'); }); });
+  document.addEventListener('fibub:theme', () => { ['.nb-gf', '.nb-rf', '.nb-ef'].forEach((cl, i) => { const f = figs[i]; if (f && q(cl).offsetParent) paint(q<HTMLCanvasElement>(cl), f); }); });
+  void C; void zetaOf;
+  sel('.nb-pre').value = 'pp'; fillPreset(); rateShow(); setEP();
+  wireDownloads(q('.dl'), () => ({ title: 'Nuclear burning', subtitle: q('.nb-ebig').textContent ?? '', file: 'nuclear-burning', sections: report }));
+</script>
+
+<style is:inline>
+  .nbn h3 { margin: 18px 0 8px; font-size: 15px; }
+  .nbn .nb-gbig, .nbn .nb-rbig, .nbn .nb-ebig { font-size: clamp(14px, 3.4vw, 18px); overflow-wrap: anywhere; }
+  .nbn .nb-fig { width: auto; padding: 6px 8px; }
+  .nbn table td, .nbn table th { text-align: left; vertical-align: top; padding: 4px 8px; }
+  .nbn table td.r { text-align: right; white-space: nowrap; }
+  .nbn [hidden] { display: none !important; }
+</style>

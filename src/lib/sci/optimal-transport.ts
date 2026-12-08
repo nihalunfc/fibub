@@ -182,3 +182,55 @@ export function linearBlend(A: Pt[], a: number[], B: Pt[], b: number[], t: numbe
 export function rng(seed: number) { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 /** Equal-width histogram bins on [0,1]: bin centres. */
 export const binCentres = (n: number) => Array.from({ length: n }, (_, i) => (i + 0.5) / n);
+
+// ---------- A cost matrix typed or pasted in ----------
+export type CostProblem =
+  | { ok: true; C: number[][]; s: number[]; d: number[]; a: number[]; b: number[]; total: number; maxC: number; notes: string[] }
+  | { ok: false; error: string };
+export const MAX_COST_SIDE = 50;
+/**
+ * Read a pasted cost matrix (rows on lines, cells split by spaces, commas, semicolons or tabs) with optional supplies (one per row) and demands (one per column).
+ * Rules: the matrix must be rectangular, every cost a finite number at least 0, at most 50 x 50. A blank supply or demand list means equal amounts.
+ * If only one list is given the other is equal amounts with the same total. If both are given and their totals differ, the demands are scaled by
+ * (supply total / demand total) so the problem balances, and a note says so. `a` and `b` are the masses scaled to add to 1 (what the solvers take);
+ * multiply a plan by `total` to get it back in the pasted units.
+ */
+export function parseCostProblem(cText: string, sText = '', dText = '', max = MAX_COST_SIDE): CostProblem {
+  const rows = cText.split(/\r?\n/).map((l) => l.trim()).filter((l) => l.length);
+  if (!rows.length) return { ok: false, error: 'Paste the cost matrix: one row per line, one number per column.' };
+  const C: number[][] = [];
+  for (let i = 0; i < rows.length; i++) {
+    const cells = rows[i].split(/[\s,;]+/).filter((c) => c.length);
+    const r: number[] = [];
+    for (const c of cells) { const v = Number(c); if (!Number.isFinite(v)) return { ok: false, error: `Row ${i + 1} has "${c}", which is not a number.` }; if (v < 0) return { ok: false, error: `Row ${i + 1} has a negative cost (${c}). Costs must be 0 or more.` }; r.push(v); }
+    C.push(r);
+  }
+  const n = C.length, m = C[0].length;
+  for (let i = 1; i < n; i++) if (C[i].length !== m) return { ok: false, error: `The matrix is not rectangular: row 1 has ${m} numbers but row ${i + 1} has ${C[i].length}.` };
+  if (n > max || m > max) return { ok: false, error: `The matrix is ${n} x ${m}; the limit is ${max} x ${max}.` };
+  const list = (t: string, len: number, what: string): number[] | null | string => {
+    const cells = t.split(/[\s,;]+/).filter((c) => c.length);
+    if (!cells.length) return null;
+    if (cells.length !== len) return `${what} has ${cells.length} numbers but the matrix has ${len} ${what === 'Supplies' ? 'rows' : 'columns'}.`;
+    const v = cells.map(Number);
+    if (v.some((x) => !Number.isFinite(x))) return `${what} must all be numbers.`;
+    if (v.some((x) => x < 0)) return `${what} must be 0 or more.`;
+    if (!(v.reduce((x, y) => x + y, 0) > 0)) return `${what} add to 0: there is nothing to move.`;
+    return v;
+  };
+  const sv = list(sText, n, 'Supplies'), dv = list(dText, m, 'Demands');
+  if (typeof sv === 'string') return { ok: false, error: sv };
+  if (typeof dv === 'string') return { ok: false, error: dv };
+  const notes: string[] = [];
+  const sum = (v: number[]) => v.reduce((x, y) => x + y, 0);
+  let s: number[], d: number[];
+  if (sv && dv) {
+    s = sv; d = dv;
+    const ts = sum(s), td = sum(d);
+    if (Math.abs(ts - td) > 1e-9 * Math.max(ts, td)) { d = d.map((x) => (x * ts) / td); notes.push(`Supplies add to ${+ts.toPrecision(8)} but demands to ${+td.toPrecision(8)}. The demands were scaled by ${+(ts / td).toPrecision(6)} so that both match; check this is what you meant.`); }
+  } else if (sv) { s = sv; d = new Array(m).fill(sum(sv) / m); notes.push('No demands given: every column asks for the same amount.'); }
+  else if (dv) { d = dv; s = new Array(n).fill(sum(dv) / n); notes.push('No supplies given: every row offers the same amount.'); }
+  else { s = new Array(n).fill(1 / n); d = new Array(m).fill(1 / m); notes.push('No supplies or demands given: all equal, adding to 1.'); }
+  const total = sum(s);
+  return { ok: true, C, s, d, a: s.map((x) => x / total), b: d.map((x) => x / sum(d)), total, maxC: Math.max(0, ...C.flat()), notes };
+}

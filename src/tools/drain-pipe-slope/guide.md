@@ -14,7 +14,7 @@ order: 4167
 icon: ruler
 works: offline
 updated: 2026-12-08
-related: [concrete-calculator, unit-converter, square-footage-calculator, slope-calculator, ramp-calculator]
+related: [concrete-calculator, unit-converter, square-footage-calculator, slope-calculator, ramp-calculator, pipe-volume-calculator]
 sources:
   - "Minimum slopes for horizontal drains: IPC 704.1 (1/4 in per ft up to 2.5 in pipe, 1/8 in per ft for 3 to 6 in, 1/16 in per ft for 8 in and larger); UPC 708.1 (1/4 in per ft, with 1/8 in allowed for 4 in and larger where 1/4 is impractical, and 1/16 in for 8 in and larger); Canadian National Plumbing Code (1 in 50 up to 75 mm, 1 in 100 above). Taken from the codes as commonly published and NOT re-opened on 2026-12-08; check the official source (the current code and your local building or plumbing authority), because local amendments are common."
 flow:

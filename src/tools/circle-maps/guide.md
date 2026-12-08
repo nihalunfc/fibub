@@ -13,7 +13,7 @@ order: 4110
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [chaos-explorer, kuramoto-model, coupled-oscillators, lyapunov-fractal, continued-fractions]
+related: [chaos-explorer, kuramoto-model, coupled-oscillators, lyapunov-fractal, continued-fractions, symplectic-maps]
 sources:
   - "Arnold, V. I. (1961), Small denominators I: on the mapping of a circle into itself, Izv. Akad. Nauk SSSR Ser. Mat. 25: the circle map and the tongues of rational rotation number."
   - "Jensen, M. H., Bak, P. and Bohr, T. (1983), Complete devil's staircase, fractal dimension and universality of mode-locking structure in the circle map, Physical Review Letters 50, 1637: K = 1, the golden-mean point Omega = 0.6066606... and the staircase whose gaps have dimension about 0.87."

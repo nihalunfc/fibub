@@ -14,8 +14,9 @@ import '../../styles/astro.css';
       <div class="ax-seg" role="group" aria-label="What to move">
         <button type="button" data-mode="2d" aria-pressed="true">Points</button>
         <button type="button" data-mode="1d" aria-pressed="false">Histograms</button>
+        <button type="button" data-mode="cm" aria-pressed="false">Cost matrix</button>
       </div>
-      <div class="ax-seg" role="group" aria-label="Cost of moving one unit">
+      <div class="ax-seg ot-pseg" role="group" aria-label="Cost of moving one unit">
         <button type="button" data-p="1" aria-pressed="false">Distance (W1)</button>
         <button type="button" data-p="2" aria-pressed="true">Distance squared (W2)</button>
       </div>
@@ -34,7 +35,26 @@ import '../../styles/astro.css';
     <p class="ax-err ot-err" hidden></p>
   </div>
 
-  <div class="ax-card">
+  <div class="ax-card ot-cm" hidden>
+    <h2>Your own cost matrix</h2>
+    <p class="ax-help">Paste the cost of sending one unit from each source (one row per line) to each target (one number per column): spaces, commas, semicolons or tabs between numbers. Supplies (one per row) and demands (one per column) are optional; if you leave them out, every row and every column gets the same amount.</p>
+    <label>Cost matrix
+      <textarea class="ot-cm-c" rows="6" spellcheck="false" aria-label="Cost matrix, one row per line" placeholder="4 5 5 7&#10;8 7 5 4&#10;9 6 4 5&#10;3 2 9 3"></textarea>
+    </label>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Supplies, one per row (optional)
+        <input type="text" class="ot-cm-s" inputmode="decimal" aria-label="Supplies, one per row" placeholder="100 120 150 130" />
+      </label>
+      <label>Demands, one per column (optional)
+        <input type="text" class="ot-cm-d" inputmode="decimal" aria-label="Demands, one per column" placeholder="140 130 90 140" />
+      </label>
+    </div>
+    <p class="ax-help">If the supplies and demands add to different totals, the demands are scaled to match the supplies and a note tells you the factor. The blur slider below is relative to your largest cost.</p>
+    <div class="ot-cm-notes ax-help" aria-live="polite"></div>
+    <div class="ot-cm-out"></div>
+  </div>
+
+  <div class="ax-card ot-viz">
     <div class="ot-edit2d">
       <div class="ax-row">
         <div class="ax-seg" role="group" aria-label="What a tap does">
@@ -59,7 +79,7 @@ import '../../styles/astro.css';
     <p class="ot-explain ax-help"></p>
   </div>
 
-  <div class="ax-card">
+  <div class="ax-card ot-viz">
     <h2>Moving between the two</h2>
     <div class="ax-row">
       <label style="flex:1;min-width:200px">Time t: <b class="ot-tv">0.50</b>
@@ -94,6 +114,12 @@ import '../../styles/astro.css';
   .ot input[type=range] { width: 100%; accent-color: var(--accent); }
   .ot .ot-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; }
   .ot [hidden] { display: none !important; }
+  .ot .ot-cm textarea { width: 100%; box-sizing: border-box; font: 14px ui-monospace, monospace; }
+  .ot .ot-tbl { overflow-x: auto; margin-top: 10px; }
+  .ot .ot-tbl table { border-collapse: collapse; font-size: 14px; }
+  .ot .ot-tbl th, .ot .ot-tbl td { border: 1px solid var(--line); padding: 4px 8px; text-align: right; }
+  .ot .ot-tbl td.hot { font-weight: 700; }
+  .ot .ot-tbl td.zero { color: var(--muted); }
   .ot .ax-facts dd { font-size: 17px; }
 </style>
 
@@ -102,8 +128,8 @@ import '../../styles/astro.css';
   import { csv } from '../../lib/sci/num';
   import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
 
-  type Mode = '2d' | '1d';
-  type Ex = { label: string; mode: Mode; p?: 1 | 2; plan?: 'exact' | 'sink'; eps?: number; log?: boolean; heavy?: number; A?: O.Pt[]; B?: O.Pt[]; hA?: number[]; hB?: number[]; t?: number; note: string };
+  type Mode = '2d' | '1d' | 'cm';
+  type Ex = { label: string; mode: Mode; p?: 1 | 2; plan?: 'exact' | 'sink'; eps?: number; log?: boolean; heavy?: number; A?: O.Pt[]; B?: O.Pt[]; cm?: { c: string; s?: string; d?: string }; hA?: number[]; hB?: number[]; t?: number; note: string };
   const NB = 24, MAXPTS = 40;
   const r = O.rng(7);
   const blob = (cx: number, cy: number, s: number, n: number, seed: number): O.Pt[] => { const g = O.rng(seed); const out: O.Pt[] = []; for (let i = 0; i < n; i++) { const u = g() * 2 * Math.PI, v = Math.sqrt(-2 * Math.log(1 - g() * 0.98)) * s; out.push([Math.min(0.97, Math.max(0.03, cx + v * Math.cos(u))), Math.min(0.97, Math.max(0.03, cy + v * Math.sin(u)))]); } return out; };
@@ -120,6 +146,8 @@ import '../../styles/astro.css';
     { label: 'One point to many', mode: '2d', p: 2, A: [[0.15, 0.5]], B: ring(0.75, 0.5, 0.2, 8), eps: 0.05, note: 'A single point of mass 1 splits equally among eight targets. The plan is one row, the cost is the average squared distance.' },
     { label: 'Histograms: one bump slides right', mode: '1d', p: 1, hA: gauss(0.25, 0.07), hB: gauss(0.7, 0.07), eps: 0.01, note: 'In one dimension the best plan simply keeps order: the k-th piece of A goes to the k-th piece of B. W1 is the area between the two cumulative curves, here about 0.45.' },
     { label: 'Histograms: one bump into two', mode: '1d', p: 2, hA: gauss(0.5, 0.06), hB: add(gauss(0.2, 0.05), gauss(0.8, 0.05)), eps: 0.01, note: 'The single bump splits in half, one half going left and the other right. Linear blending never does this; it just fades.' },
+    { label: 'A published cost matrix (4 x 4 transport problem, least cost 1880)', mode: 'cm', plan: 'exact', eps: 0.05, cm: { c: '4 5 5 7\n8 7 5 4\n9 6 4 5\n3 2 9 3', s: '100 120 150 130', d: '140 130 90 140' }, note: 'A cost table from a published transport problem: four stocks and four needs. The exact plan costs 1880 (the paper\'s own answer). Change any number to try your own.' },
+    { label: 'Broken: supplies and demands that do not match', mode: 'cm', plan: 'exact', eps: 0.05, cm: { c: '2 3 1\n5 4 8', s: '30 20', d: '10 10 10' }, note: 'Supplies add to 50 but demands to 30. The tool scales the demands up by 50 / 30 so the problem balances, and says so; it does not silently drop 20 units.' },
     { label: 'Broken: epsilon too small, plain Sinkhorn underflows', mode: '2d', p: 2, A: blob(0.2, 0.25, 0.05, 10, 71), B: blob(0.8, 0.75, 0.05, 10, 81), eps: 0.0006, log: false, note: 'The method computes exp(-cost / epsilon). With epsilon this small that is exp(-hundreds), which rounds to 0 in a computer, so a division by zero follows. Tick "Log-domain" to rescue it.' },
     { label: 'Broken: small epsilon, log-domain, still slow', mode: '2d', p: 2, A: blob(0.3, 0.5, 0.15, 12, 91), B: blob(0.7, 0.5, 0.15, 12, 93), eps: 0.003, log: true, note: 'No underflow, but the sweeps shrink the error very slowly when epsilon is small: after the allowed sweeps the plan still misses the row and column sums. Smaller epsilon means more sweeps (roughly 1 / epsilon).' },
     { label: 'Broken: histograms with different totals', mode: '1d', p: 1, hA: gauss(0.3, 0.08).map((x) => x * 1), hB: gauss(0.7, 0.08).map((x) => x * 0.25), eps: 0.01, note: 'A weighs four times as much as B. Optimal transport needs equal totals, so both are rescaled to 1 first: the answer is about a different problem. Unbalanced transport (not covered here) lets mass be created or destroyed at a price.' },
@@ -130,7 +158,7 @@ import '../../styles/astro.css';
   const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
   const qa = <T extends HTMLElement = HTMLElement>(s: string) => Array.from(root.querySelectorAll(s)) as T[];
   const S = {
-    mode: '2d' as Mode, p: 2 as 1 | 2, plan: 'exact' as 'exact' | 'sink', epsPos: 66, log: false, heavy: 1, tap: 'A' as 'A' | 'B' | 'X', t: 0.5,
+    mode: '2d' as Mode, cm: { c: '', s: '', d: '' }, p: 2 as 1 | 2, plan: 'exact' as 'exact' | 'sink', epsPos: 66, log: false, heavy: 1, tap: 'A' as 'A' | 'B' | 'X', t: 0.5,
     A: [] as O.Pt[], B: [] as O.Pt[], hA: [] as number[], hB: [] as number[],
   };
   type Res = {
@@ -147,6 +175,39 @@ import '../../styles/astro.css';
     const cs = O.binCentres(NB), A: O.Pt[] = [], B: O.Pt[] = [], wa: number[] = [], wb: number[] = [];
     cs.forEach((x, i) => { if (S.hA[i] > 0.004) { A.push([x, 0]); wa.push(S.hA[i]); } if (S.hB[i] > 0.004) { B.push([x, 0]); wb.push(S.hB[i]); } });
     return { A, B, wa, wb };
+  }
+  // ---------- a pasted cost matrix: no pictures, a table of the plan ----------
+  function renderCm() {
+    R = null;
+    q<HTMLTextAreaElement>('.ot-cm-c').value = S.cm.c; q<HTMLInputElement>('.ot-cm-s').value = S.cm.s; q<HTMLInputElement>('.ot-cm-d').value = S.cm.d;
+    const notes = q('.ot-cm-notes'), out = q('.ot-cm-out'), pills = q('.ot-pills'), facts = q('.ot-facts'), exp = q('.ot-explain');
+    q('.ot-legend').textContent = ''; exp.textContent = 'Cost = what you pasted, so W1 and W2 do not apply here: the cost is the cheapest total of amount times cost.';
+    const pr = O.parseCostProblem(S.cm.c, S.cm.s, S.cm.d);
+    if (!pr.ok) { notes.textContent = ''; out.innerHTML = ''; pills.innerHTML = pill('warn', pr.error); facts.innerHTML = ''; text = pr.error; csvRows = [['source', 'target', 'amount']]; return; }
+    const { C, a, b, total, maxC, s, d } = pr, n = C.length, m = C[0].length;
+    const ex = O.solveExact(a, b, C), plan = ex.plan.map((r) => r.map((x) => x * total)), exc = ex.cost * total;
+    const zeroMass = a.some((x) => x <= 0) || b.some((x) => x <= 0);
+    const scale = maxC > 0 ? maxC : 1, sk = zeroMass ? null : O.sinkhorn(a, b, C.map((r) => r.map((x) => x / scale)), eps(), { maxIter: S.log ? 1500 : 3000, log: S.log });
+    const skPlan = sk && !sk.underflow ? sk.plan.map((r) => r.map((x) => x * total)) : null, skc = sk && !sk.underflow ? sk.cost * scale * total : NaN;
+    const shown = S.plan === 'sink' && skPlan ? skPlan : plan;
+    notes.innerHTML = pr.notes.map((t) => `<div>${t.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</div>`).join('');
+    const ps: string[] = [ex.method === 'hungarian' ? pill('good', 'Exact: Hungarian, one-to-one') : pill('warn', 'Exact: min-cost flow (amounts split)')];
+    if (!sk) ps.push(pill('warn', 'Sinkhorn skipped: it needs every supply and demand above 0'));
+    else if (sk.underflow) ps.push(pill('bad', 'Sinkhorn underflowed: epsilon is too small for the plain method'));
+    else if (!sk.converged) ps.push(pill('warn', `Sinkhorn not converged after ${sk.iterations} sweeps (error ${fmt(sk.error, 3)})`));
+    else ps.push(pill('good', `Sinkhorn converged in ${sk.iterations} sweeps`));
+    pills.innerHTML = ps.join('');
+    const item = (t: string, v: string, sm = '') => `<div><dt>${t}</dt><dd>${v}${sm ? `<small>${sm}</small>` : ''}</dd></div>`;
+    const nzc = plan.reduce((t, r) => t + r.filter((x) => x > 1e-9 * total).length, 0);
+    facts.innerHTML = item('Least total cost', fmt(exc, 6), 'exact') + item('Sinkhorn cost', Number.isFinite(skc) ? fmt(skc, 6) : 'not defined', Number.isFinite(skc) ? `${fmt(((skc - exc) / Math.max(exc, 1e-12)) * 100, 2)}% above exact` : '') + item('Amount moved', fmt(total, 6)) + item('Links used', String(nzc), `of ${n * m} possible`);
+    const cell = (v: number) => (v > 1e-9 * total ? `<td class="hot">${+v.toPrecision(6)}</td>` : '<td class="zero">0</td>');
+    let h = `<div class="ot-tbl"><table><caption class="ax-help" style="text-align:left">${S.plan === 'sink' && skPlan ? 'Sinkhorn (blurred) plan' : 'Exact plan'}: amount sent from each row to each column</caption><thead><tr><th scope="col"></th>${d.map((x, j) => `<th scope="col">to ${j + 1}<br><small>needs ${+x.toPrecision(6)}</small></th>`).join('')}<th scope="col">sent</th></tr></thead><tbody>`;
+    shown.forEach((r, i) => { h += `<tr><th scope="row">from ${i + 1}<br><small>has ${+s[i].toPrecision(6)}</small></th>${r.map(cell).join('')}<td>${+r.reduce((x, y) => x + y, 0).toPrecision(6)}</td></tr>`; });
+    h += `<tr><th scope="row">received</th>${shown[0].map((_, j) => `<td>${+shown.reduce((x, r) => x + r[j], 0).toPrecision(6)}</td>`).join('')}<td></td></tr></tbody></table></div>`;
+    out.innerHTML = h;
+    csvRows = [['source', 'target', 'amount', 'unit cost']];
+    shown.forEach((r, i) => r.forEach((v, j) => { if (v > 1e-9 * total) csvRows.push([i + 1, j + 1, v, C[i][j]]); }));
+    text = `Optimal transport, ${n} x ${m} cost matrix: least total cost ${fmt(exc, 6)} (exact, ${ex.method === 'hungarian' ? 'Hungarian' : 'min-cost flow'}), ${nzc} links used.`;
   }
   function compute() {
     const { A, B, wa, wb } = build();
@@ -228,16 +289,21 @@ import '../../styles/astro.css';
   // ---------- results ----------
   function pill(cls: string, t: string) { return `<span class="ax-pill ${cls}">${t}</span>`; }
   function render() {
-    compute();
+    if (S.mode !== 'cm') compute();
     q('.ot-epsv').textContent = fmt(eps(), 4);
     q('.ot-tv').textContent = S.t.toFixed(2);
     q('.ot-heavyv').textContent = `${S.heavy}x`;
     qa('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === S.mode)));
-    qa('[data-p]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.p) === S.p)));
+    q('.ot-cm-c').addEventListener('input', (e) => { S.cm.c = (e.target as HTMLTextAreaElement).value; q('.ot-exnote').textContent = ''; later(); });
+  q('.ot-cm-s').addEventListener('input', (e) => { S.cm.s = (e.target as HTMLInputElement).value; q('.ot-exnote').textContent = ''; later(); });
+  q('.ot-cm-d').addEventListener('input', (e) => { S.cm.d = (e.target as HTMLInputElement).value; q('.ot-exnote').textContent = ''; later(); });
+  qa('[data-p]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.p) === S.p)));
     qa('[data-plan]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.plan === S.plan)));
     qa('[data-tap]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tap === S.tap)));
     q<HTMLInputElement>('.ot-log').checked = S.log; q<HTMLInputElement>('.ot-eps-r').value = String(S.epsPos); q<HTMLInputElement>('.ot-heavy-r').value = String(S.heavy);
     q('.ot-edit2d').hidden = S.mode !== '2d'; q('.ot-edit1d').hidden = S.mode !== '1d';
+    q('.ot-cm').hidden = S.mode !== 'cm'; qa('.ot-viz').forEach((el) => (el.hidden = S.mode === 'cm')); q('.ot-pseg').hidden = S.mode === 'cm';
+    if (S.mode === 'cm') { renderCm(); return; }
     const mc = q('.ot-cv-main'); mc.classList.toggle('d1', S.mode === '1d'); mc.classList.toggle('d2', S.mode === '2d');
     q('.ot-legend').innerHTML = S.mode === '2d' ? `<span><i style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${COLA};margin-right:5px"></i>A (circles): ${S.A.length} points</span><span><i style="display:inline-block;width:11px;height:11px;background:${COLB};margin-right:5px"></i>B (squares): ${S.B.length} points</span><span>Line thickness = mass sent. Size of a dot = its mass.</span>` : `<span><i style="display:inline-block;width:11px;height:11px;background:${COLA};margin-right:5px"></i>A (top)</span><span><i style="display:inline-block;width:11px;height:11px;background:${COLB};margin-right:5px"></i>B (bottom)</span><span>Line thickness = mass sent from a bar to a bar.</span>`;
     const pills = q('.ot-pills'), facts = q('.ot-facts'), exp = q('.ot-explain');
@@ -271,11 +337,11 @@ import '../../styles/astro.css';
   function load(e: Ex) {
     stop(); S.mode = e.mode; if (e.p) S.p = e.p; S.plan = e.plan ?? 'exact'; S.log = e.log ?? false; S.heavy = e.heavy ?? 1;
     if (e.eps) S.epsPos = Math.max(0, Math.min(100, (Math.log10(e.eps) + 3.3) / 0.033));
-    if (e.mode === '2d') { S.A = (e.A ?? []).map((p) => [...p] as O.Pt); S.B = (e.B ?? []).map((p) => [...p] as O.Pt); } else { const mx = Math.max(...(e.hA ?? [1]), ...(e.hB ?? [1]), 1e-9); S.hA = (e.hA ?? []).map((x) => x / mx); S.hB = (e.hB ?? []).map((x) => x / mx); }
+    if (e.mode === 'cm') { S.cm = { c: e.cm?.c ?? '', s: e.cm?.s ?? '', d: e.cm?.d ?? '' }; } else if (e.mode === '2d') { S.A = (e.A ?? []).map((p) => [...p] as O.Pt); S.B = (e.B ?? []).map((p) => [...p] as O.Pt); } else { const mx = Math.max(...(e.hA ?? [1]), ...(e.hB ?? [1]), 1e-9); S.hA = (e.hA ?? []).map((x) => x / mx); S.hB = (e.hB ?? []).map((x) => x / mx); }
     q('.ot-exnote').textContent = e.note; render();
   }
   sel.addEventListener('change', () => { const i = Number(sel.value); if (i >= 0) load(EX[i]); });
-  qa('[data-mode]').forEach((b) => b.addEventListener('click', () => { const m = b.dataset.mode as Mode; if (m === S.mode) return; S.mode = m; if (m === '1d' && !S.hA.some((x) => x > 0)) { S.hA = gauss(0.3, 0.07); S.hB = gauss(0.7, 0.07); } if (m === '2d' && !S.A.length && !S.B.length) { S.A = blob(0.3, 0.3, 0.09, 12, 5); S.B = blob(0.7, 0.7, 0.09, 12, 9); } q('.ot-exnote').textContent = ''; stop(); render(); }));
+  qa('[data-mode]').forEach((b) => b.addEventListener('click', () => { const m = b.dataset.mode as Mode; if (m === S.mode) return; S.mode = m; if (m === '1d' && !S.hA.some((x) => x > 0)) { S.hA = gauss(0.3, 0.07); S.hB = gauss(0.7, 0.07); } if (m === 'cm' && !S.cm.c.trim()) S.cm = { c: EX.find((x) => x.mode === 'cm')!.cm!.c, s: '', d: '' }; if (m === '2d' && !S.A.length && !S.B.length) { S.A = blob(0.3, 0.3, 0.09, 12, 5); S.B = blob(0.7, 0.7, 0.09, 12, 9); } q('.ot-exnote').textContent = ''; stop(); render(); }));
   qa('[data-p]').forEach((b) => b.addEventListener('click', () => { S.p = Number(b.dataset.p) as 1 | 2; render(); }));
   qa('[data-plan]').forEach((b) => b.addEventListener('click', () => { S.plan = b.dataset.plan as 'exact' | 'sink'; render(); }));
   qa('[data-tap]').forEach((b) => b.addEventListener('click', () => { S.tap = b.dataset.tap as 'A' | 'B' | 'X'; render(); }));
@@ -317,6 +383,7 @@ import '../../styles/astro.css';
   q('.ot-copy').addEventListener('click', async (e) => { const b = e.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { q('.ot-trace').textContent = text; b.textContent = 'Select the text below'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
   q('.ot-csv').addEventListener('click', () => save(new Blob([csv(csvRows as any)], { type: 'text/csv' }), 'optimal-transport-plan.csv', 'text/csv'));
   q('.ot-png').addEventListener('click', () => {
+    if (S.mode === 'cm') { q('.ot-trace').textContent = 'There is no picture for a cost matrix: use CSV of the plan or Copy result.'; return; }
     const c = document.createElement('canvas'), w = 1000, h = S.mode === '2d' ? 1000 : 520; c.width = w; c.height = h + 70; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
     drawMain(x, w, h, LIGHT); x.fillStyle = '#000'; x.font = '600 26px system-ui, sans-serif'; x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillText(text.slice(0, 74) + '   (fibub.com)', 14, h + 36);
     c.toBlob((b) => { if (b) save(b, 'optimal-transport.png', 'image/png'); });

@@ -1,0 +1,190 @@
+---
+// #T2036 Phonon transport: lattice thermal conductivity kappa(T) from the phonon Boltzmann equation (relaxation-time approximation, Callaway/Holland).
+// Nothing is uploaded; everything is computed in this browser tab.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax ptr">
+  <div class="ax-card">
+    <h2>Material and scattering</h2>
+    <div class="ax-grid">
+      <label>Example <select class="pt-pre"></select></label>
+      <label>Dispersion <select class="pt-disp"><option value="bvk">Sine (Born-von Karman)</option><option value="debye">Linear (Debye)</option></select></label>
+      <label>Lattice constant (angstrom) <input class="pt-a" inputmode="decimal" /></label>
+      <label>Atoms per cubic cell <input class="pt-nc" inputmode="decimal" /></label>
+    </div>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Branches (name, low-q sound speed in m/s, how many)<textarea class="pt-br" rows="3" spellcheck="false"></textarea></label>
+      <label>Isotopes (mass in u, fraction): sets the isotope scattering<textarea class="pt-iso" rows="3" spellcheck="false" placeholder="empty = no isotope scattering"></textarea></label>
+    </div>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Umklapp strength B (s/K)<input class="pt-bu" inputmode="decimal" /></label>
+      <label>Umklapp temperature θ (K)<input class="pt-th" inputmode="decimal" /></label>
+      <label>Umklapp divisor a (rate ∝ e^(−θ/aT))<input class="pt-au" inputmode="decimal" /></label>
+      <label>Normal-process strength B_N (0 = none)<input class="pt-bn" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help">Rate = B ω² T e^(−θ/aT) for Umklapp, A ω⁴ for isotopes (A from the isotope table), B_N ω² T³ for normal processes, v/L for the sample surface. The rates are added (Matthiessen's rule).</p>
+    <p class="ax-help pt-note"></p>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Sample <select class="pt-shape"><option value="bulk">Bulk (no boundary)</option><option value="cylinder">Round wire or rod (diameter)</option><option value="square">Square wire (side)</option><option value="film">Film, in plane (thickness)</option></select></label>
+      <label>Size (nm; 1 mm = 1000000) <input class="pt-size" inputmode="decimal" /></label>
+      <label>Surface specularity p (0 rough, near 1 mirror) <input class="pt-p" inputmode="decimal" /></label>
+      <label>Temperature range (K) <input class="pt-tr" value="10 800" /></label>
+      <label>Look at temperature (K) <input class="pt-t0" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-err pt-err" hidden></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small pt-run">Calculate</button></div>
+    <h3>Fit Umklapp to a measurement</h3>
+    <div class="ax-grid" style="max-width:560px"><label>Measured κ (W/m/K) <input class="pt-fk" inputmode="decimal" value="148" /></label><label>at temperature (K) <input class="pt-ft" inputmode="decimal" value="300" /></label></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small pt-fit">Fit B so the sample matches</button><span class="ax-help pt-fitmsg" style="margin:0" aria-live="polite"></span></div>
+  </div>
+
+  <div class="ax-card pt-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big pt-big"></p>
+    <dl class="ax-facts pt-facts"></dl>
+    <h3>Conductivity against temperature</h3><canvas class="ax-fig pt-f1"></canvas>
+    <p class="ax-help">Solid: your sample. Dashed: the same material in bulk (no surface scattering). At low temperature long-wavelength phonons dominate and the surface sets the limit, so κ rises as T³ then peaks; at high T Umklapp scattering makes κ fall roughly as 1/T.</p>
+    <h3>Conductivity against sample size</h3><canvas class="ax-fig pt-f2"></canvas>
+    <p class="ax-help pt-sinfo"></p>
+    <h3>Which phonons carry the heat</h3><canvas class="ax-fig pt-f3"></canvas>
+    <p class="ax-help pt-ainfo"></p>
+    <h3>Scattering rates of the first branch</h3><canvas class="ax-fig pt-f4"></canvas>
+    <p class="ax-help">Rate of each process for phonons of the first branch at the chosen temperature. The fastest process sets the lifetime at that frequency.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small pt-copy">Copy result</button><button type="button" class="btn secondary small pt-csv">Download data (CSV)</button><select class="pt-fig" aria-label="Figure to save"><option value="1">kappa(T)</option><option value="2">Size effect</option><option value="3">Accumulation</option><option value="4">Rates</option></select><button type="button" class="btn secondary small pt-png">PNG</button><button type="button" class="btn secondary small pt-svg">SVG</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as P from '../../lib/sci/phonon-transport';
+  import { drawChart, svgPainter, canvasPainter, OKABE_ITO, type Chart } from '../../lib/sci/plot';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.ptr')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c), ta = (c: string) => q<HTMLTextAreaElement>(c);
+  let figs: (Figure & { svg: () => string })[] = [], report: Section[] = [], csvText = '', copyText = '';
+  P.PRESETS.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel('.pt-pre').append(o); });
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '–');
+  const g = (v: number) => (+v.toPrecision(10)).toString();
+
+  function setPreset(id: string) {
+    const p = P.PRESETS.find((x) => x.id === id)!;
+    sel('.pt-disp').value = p.disp; inp('.pt-a').value = g(p.aAng); inp('.pt-nc').value = g(p.perCell); ta('.pt-br').value = p.branches; ta('.pt-iso').value = p.isotopes;
+    inp('.pt-bu').value = String(p.BU); inp('.pt-th').value = g(p.thetaU); inp('.pt-au').value = g(p.aU); inp('.pt-bn').value = String(p.BN);
+    sel('.pt-shape').value = p.shape; inp('.pt-size').value = g(p.sizeNm); inp('.pt-p').value = g(p.p); inp('.pt-tr').value = `${p.Tmin} ${p.Tmax}`; inp('.pt-t0').value = g(p.T0); q('.pt-note').textContent = p.note;
+  }
+  type Read = { P: P.Params; Tmin: number; Tmax: number; T0: number; gamma: number; shape: P.Shape; sizeNm: number };
+  function read(): Read | string {
+    const lines = (t: string) => t.split('\n').map((l) => l.trim()).filter(Boolean);
+    const branches: P.Branch[] = [];
+    for (const [i, l] of lines(ta('.pt-br').value).entries()) { const w = l.split(/[\s,;]+/), v = num(w[1]), c = w[2] === undefined ? 1 : num(w[2]); if (w.length < 2 || !(v > 0)) return `Branch ${i + 1}: write a name, the sound speed in m/s and how many, for example "TA 5840 2".`; if (!(c >= 1)) return `Branch ${i + 1}: the count must be 1 or more.`; branches.push({ name: w[0], v, g: c }); }
+    if (!branches.length) return 'Add at least one phonon branch, for example "acoustic 5000 3".';
+    if (branches.length > 6) return 'Up to 6 branches, please.';
+    const a = num(inp('.pt-a').value), nc = num(inp('.pt-nc').value);
+    if (!(a > 0.5 && a < 50)) return 'The lattice constant should be a number of angstrom between 0.5 and 50.';
+    if (!(nc > 0 && nc <= 1000)) return 'Atoms per cell must be a number above 0.';
+    const n = P.densityFromCell(a, nc);
+    const iso: { f: number; m: number }[] = [];
+    for (const [i, l] of lines(ta('.pt-iso').value).entries()) { const w = l.split(/[\s,;]+/), m = num(w[0]), f = num(w[1]); if (!(m > 0) || !(f > 0)) return `Isotope ${i + 1}: write the mass in u and the fraction, for example "28.0 0.92".`; iso.push({ m, f }); }
+    const gamma = iso.length ? P.gammaIsotopes(iso).gamma : 0;
+    const BU = num(inp('.pt-bu').value), th = num(inp('.pt-th').value), au = num(inp('.pt-au').value), BN = num(inp('.pt-bn').value);
+    if (![BU, BN].every((x) => Number.isFinite(x) && x >= 0)) return 'The scattering strengths must be numbers, 0 or more.';
+    if (!(th > 0) || !(au > 0)) return 'The Umklapp temperature and divisor must be numbers above 0.';
+    const shape = sel('.pt-shape').value as P.Shape, sizeNm = num(inp('.pt-size').value);
+    if (shape !== 'bulk' && !(sizeNm >= 0.5 && sizeNm <= 1e9)) return 'The size should be between 0.5 nm and 1000 mm (1000000000 nm).';
+    const p = num(inp('.pt-p').value); if (!(p >= 0 && p < 1)) return 'The specularity p must be from 0 to below 1.';
+    const tr = inp('.pt-tr').value.split(/[\s,;]+/).filter(Boolean).map(num); if (tr.length !== 2 || !(tr[0] >= 1 && tr[1] > tr[0] && tr[1] <= 3000)) return 'Type the temperature range as two numbers, for example "10 800" (1 K to 3000 K).';
+    const T0 = num(inp('.pt-t0').value); if (!(T0 >= 1 && T0 <= 3000)) return 'The temperature to look at must be between 1 K and 3000 K.';
+    const Aiso = gamma > 0 ? P.isotopeA(gamma, n, branches) : 0;
+    const L = P.casimirLength(shape, sizeNm * 1e-9);
+    const par: P.Params = { branches, n, disp: sel('.pt-disp').value as P.Disp, BU, thetaU: th, aU: au, Aiso, BN, L, p };
+    const bad = P.validate(par); if (bad) return bad;
+    return { P: par, Tmin: tr[0], Tmax: tr[1], T0, gamma, shape, sizeNm };
+  }
+  const fail = (m: string) => { q('.pt-err').textContent = m; q('.pt-err').hidden = false; };
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000', '#900000', '#600000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+  function mkFig(build: () => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Figure & { svg: () => string } {
+    return {
+      w, h, alt,
+      draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); },
+      svg: () => { const Pt = svgPainter(w, h); drawChart(Pt, { ...build(), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return Pt.toString(); },
+    };
+  }
+  const logspace = (a: number, b: number, n: number) => Array.from({ length: n }, (_, i) => a * Math.pow(b / a, i / (n - 1)));
+
+  function run() {
+    q('.pt-err').hidden = true; const r = read(); if (typeof r === 'string') return fail(r);
+    const par = r.P, T0 = r.T0, bulk = { ...par, L: Infinity };
+    const res = P.kappa(par, T0), resB = P.kappa(bulk, T0);
+    const Ts = logspace(r.Tmin, r.Tmax, 70), kS = Ts.map((T) => P.kappa(par, T).kappa), kB = Ts.map((T) => P.kappa(bulk, T).kappa);
+    const sizes = logspace(1, 1e8, 60), kSize = sizes.map((s) => P.kappa({ ...par, L: P.casimirLength(r.shape === 'bulk' ? 'cylinder' : r.shape, s * 1e-9) }, T0).kappa);
+    const acc = P.accumulation(par, T0), sp = P.spectral(par, T0, 80);
+    const wmax = sp.w[sp.w.length - 1], b0 = par.branches[0], qm = P.qDebye(par.n), wm0 = par.disp === 'bvk' ? (2 / Math.PI) * b0.v * qm : b0.v * qm;
+    const ws = logspace(wm0 * 1e-3, wm0 * 0.999, 80), vOf = (w: number) => (par.disp === 'bvk' ? b0.v * Math.cos(Math.asin(Math.min(1, w / wm0))) : b0.v);
+    const R = ws.map((w) => P.rates(par, w, vOf(w), T0)); void wmax;
+    const LAB = r.shape === 'bulk' ? 'Bulk' : `${r.shape === 'film' ? 'Film' : r.shape === 'square' ? 'Square wire' : 'Wire'}, ${fmtSize(r.sizeNm)}`;
+    q('.pt-out').hidden = false;
+    q('.pt-big').textContent = `κ = ${fmt(res.kappa, 4)} W/m/K at ${fmt(T0, 4)} K (${r.shape === 'bulk' ? 'bulk' : 'sample'}); bulk would be ${fmt(resB.kappa, 4)} W/m/K, so the surface keeps ${fmt((100 * res.kappa) / resB.kappa, 3)}%.`;
+    const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = ' ' + sm; dd.append(e); } return d; };
+    const perB = res.perBranch.map((b) => `${b.name} ${fmt(b.kappa, 3)}`).join(', ');
+    q('.pt-facts').replaceChildren(
+      fact('Conductivity per branch', perB, 'W/m/K, sum of the relaxation-time parts'),
+      fact('Normal-process correction', fmt(res.k2, 3), 'W/m/K added by Callaway\'s term (0 when B_N = 0)'),
+      fact('Debye temperature', `${fmt(res.theta, 4)} K`, 'from ħ v q_D / k_B with the average sound speed'),
+      fact('Average sound speed', `${fmt(P.averageSpeed(par.branches), 5)} m/s`, '(1/3 Σ g/v³)^(−1/3) over the branches'),
+      fact('Atom density', `${fmt(par.n / 1e28, 4)} × 10²⁸ per m³`, 'from the lattice constant and atoms per cell'),
+      fact('Isotope strength Γ', r.gamma > 0 ? fmt(r.gamma, 4) : 'none', 'mass-disorder measure, Σ f (1 − m/m̄)²'),
+      fact('Median mean free path', `${fmt(acc.mfp50 * 1e9, 3)} nm`, 'half the bulk heat is carried by phonons with shorter paths'),
+      fact('80 % mean free path', `${fmt(acc.mfp80 * 1e9, 3)} nm`, 'a sample this small already loses the long-path 20 %'),
+    );
+    const f1 = mkFig(() => ({ xLabel: 'temperature T (K)', yLabel: 'κ (W/m/K)', xLog: true, yLog: true, legend: 'below', series: [{ name: LAB, x: Ts, y: kS, mode: 'line' }, { name: 'bulk', x: Ts, y: kB, mode: 'line', dash: [5, 4] }], marks: [{ kind: 'vline', at: T0, color: '#999999', dash: [2, 3], label: `${fmt(T0, 3)} K` }] }), 720, 340, 'Thermal conductivity against temperature');
+    const f2 = mkFig(() => ({ xLabel: 'size (nm)', yLabel: `κ at ${fmt(T0, 3)} K (W/m/K)`, xLog: true, yLog: true, legend: 'none', series: [{ name: 'κ', x: sizes, y: kSize, mode: 'line' }], marks: [{ kind: 'hline', at: resB.kappa, color: '#999999', dash: [5, 4], label: 'bulk' }] }), 720, 300, 'Thermal conductivity against sample size');
+    const f3 = mkFig(() => ({ xLabel: 'phonon mean free path (nm)', yLabel: 'cumulative κ (W/m/K)', xLog: true, legend: 'none', xMin: 1, xMax: 1e9, series: [{ name: 'cumulative κ', x: acc.mfp.map((l) => l * 1e9), y: acc.cum, mode: 'line' }], marks: [{ kind: 'vline', at: acc.mfp50 * 1e9, color: '#999999', dash: [2, 3], label: '50 %' }] }), 720, 300, 'Cumulative conductivity against mean free path');
+    const THz = (w: number) => w / 1e12;
+    const f4 = mkFig(() => ({ xLabel: `ω of ${b0.name} (10¹² rad/s)`, yLabel: 'scattering rate (1/s)', xLog: true, yLog: true, legend: 'below', series: [
+      { name: 'Umklapp', x: ws.map(THz), y: R.map((x) => Math.max(x.U, 1e-3)), mode: 'line' }, { name: 'isotope', x: ws.map(THz), y: R.map((x) => Math.max(x.I, 1e-3)), mode: 'line' },
+      ...(par.BN > 0 ? [{ name: 'normal', x: ws.map(THz), y: R.map((x) => Math.max(x.N, 1e-3)), mode: 'line' as const }] : []), ...(Number.isFinite(par.L) ? [{ name: 'boundary', x: ws.map(THz), y: R.map((x) => Math.max(x.B, 1e-3)), mode: 'line' as const }] : []),
+      { name: 'total resistive', x: ws.map(THz), y: R.map((x) => Math.max(x.R, 1e-3)), mode: 'line', dash: [5, 4] }] }), 720, 320, 'Scattering rates against frequency');
+    figs = [f1, f2, f3, f4]; (['.pt-f1', '.pt-f2', '.pt-f3', '.pt-f4'] as string[]).forEach((cl, i) => paint(q<HTMLCanvasElement>(cl), figs[i]));
+    const kmin = Math.min(...kSize), kmax = Math.max(...kSize);
+    q('.pt-sinfo').textContent = r.shape === 'bulk' ? 'Curve: κ if the sample were a round wire of this diameter. Dashed line: bulk. κ climbs and flattens near the longest phonon mean free paths.' : `Curve: κ at ${fmt(T0, 3)} K for ${r.shape === 'film' ? 'a film' : r.shape === 'square' ? 'a square wire' : 'a round wire'} of each size, from ${fmt(kmin, 3)} W/m/K at 1 nm to ${fmt(kmax, 3)} at 100 mm. Dashed: bulk.`;
+    q('.pt-ainfo').textContent = `Each point shows how much of κ comes from phonons with a mean free path (v × lifetime, surface left out) up to that length. Half of the bulk heat at ${fmt(T0, 3)} K comes from paths shorter than ${fmt(acc.mfp50 * 1e9, 3)} nm; a structure smaller than this will conduct less.`;
+    const rows: (string | number)[][] = [['T_K', 'kappa_sample_W_per_mK', 'kappa_bulk_W_per_mK']]; Ts.forEach((T, i) => rows.push([T, kS[i], kB[i]]));
+    rows.push([]); rows.push(['size_nm', `kappa_at_${T0}K`]); sizes.forEach((s, i) => rows.push([s, kSize[i]]));
+    rows.push([]); rows.push(['mean_free_path_nm', 'cumulative_kappa']); acc.mfp.forEach((l, i) => rows.push([l * 1e9, acc.cum[i]]));
+    csvText = csv(rows);
+    copyText = `${q('.pt-big').textContent}\nBranches: ${perB} W/m/K; normal-process correction ${sig(res.k2, 4)}; Debye temperature ${sig(res.theta, 4)} K; median mean free path ${sig(acc.mfp50 * 1e9, 3)} nm.\nModel: ${par.disp === 'bvk' ? 'sine' : 'linear'} dispersion, Umklapp B=${par.BU} theta=${par.thetaU} a=${par.aU}, isotope A=${par.Aiso}, B_N=${par.BN}, ${r.shape} ${r.sizeNm} nm, p=${par.p}.`;
+    report = [{ title: 'Result', text: [q('.pt-big').textContent!, copyText.split('\n').slice(1).join(' ')] }, { title: 'Conductivity against temperature', figure: f1 }, { title: 'Size effect', figure: f2 }, { title: 'Accumulation', figure: f3 }, { title: 'Scattering rates', figure: f4 }];
+  }
+  function fmtSize(nm: number) { return nm >= 1e6 ? `${sig(nm / 1e6, 3)} mm` : nm >= 1e3 ? `${sig(nm / 1e3, 3)} µm` : `${sig(nm, 3)} nm`; }
+  function fit() {
+    q('.pt-err').hidden = true; const r = read(); if (typeof r === 'string') return fail(r);
+    const k = num(inp('.pt-fk').value), T = num(inp('.pt-ft').value);
+    if (!(k > 0) || !(T >= 1 && T <= 3000)) { q('.pt-fitmsg').textContent = 'Type a measured κ above 0 and a temperature from 1 K to 3000 K.'; return; }
+    const B = P.fitBU(r.P, T, k);
+    if (B === null) { q('.pt-fitmsg').textContent = 'No Umklapp strength reaches that value: it is above what isotope and surface scattering alone allow, or below what the largest strength gives. Check the sample size and the isotopes.'; return; }
+    inp('.pt-bu').value = String(+B.toPrecision(8)); sel('.pt-pre').value = ''; q('.pt-fitmsg').textContent = `B = ${sig(B, 5)} s/K reproduces κ = ${sig(k, 4)} W/m/K at ${sig(T, 4)} K.`; run();
+  }
+  sel('.pt-pre').addEventListener('change', () => { setPreset(sel('.pt-pre').value); q('.pt-fitmsg').textContent = ''; run(); });
+  q('.pt-run').addEventListener('click', run); q('.pt-fit').addEventListener('click', fit);
+  for (const c of ['.pt-disp', '.pt-a', '.pt-nc', '.pt-br', '.pt-iso', '.pt-bu', '.pt-th', '.pt-au', '.pt-bn', '.pt-shape', '.pt-size', '.pt-p', '.pt-tr', '.pt-t0']) q(c).addEventListener('input', () => { sel('.pt-pre').value = ''; });
+  for (const c of ['.pt-shape', '.pt-t0']) q(c).addEventListener('change', run);
+  q('.pt-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'phonon-transport.csv', 'text/csv'));
+  q('.pt-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.pt-copy').textContent = 'Copied'; } catch { q('.pt-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.pt-copy').textContent = 'Copy result'; }, 1500); });
+  q('.pt-svg').addEventListener('click', () => { const f = figs[Number(sel('.pt-fig').value) - 1]; if (f) save(new Blob([f.svg()], { type: 'image/svg+xml' }), 'phonon-transport.svg', 'image/svg+xml'); });
+  q('.pt-png').addEventListener('click', () => { const cv = q<HTMLCanvasElement>(['.pt-f1', '.pt-f2', '.pt-f3', '.pt-f4'][Number(sel('.pt-fig').value) - 1]); cv.toBlob((b) => { if (b) save(b, 'phonon-transport.png', 'image/png'); }); });
+  document.addEventListener('fibub:theme', () => { if (figs.length && !q('.pt-out').hidden) (['.pt-f1', '.pt-f2', '.pt-f3', '.pt-f4'] as string[]).forEach((cl, i) => paint(q<HTMLCanvasElement>(cl), figs[i])); });
+  setPreset('si-rod'); sel('.pt-pre').value = 'si-rod'; run();
+  wireDownloads(q('.dl'), () => ({ title: 'Phonon transport', subtitle: q('.pt-big').textContent ?? '', file: 'phonon-transport', sections: report }));
+</script>
+
+<style is:inline>
+  .ptr h3 { margin: 18px 0 8px; font-size: 15px; }
+  .ptr .pt-big { font-size: clamp(14px, 3.4vw, 18px); overflow-wrap: anywhere; }
+  .ptr textarea { width: 100%; font-family: ui-monospace, monospace; font-size: 13px; box-sizing: border-box; }
+  .ptr .pt-fig { width: auto; padding: 6px 8px; }
+  .ptr [hidden] { display: none !important; }
+</style>

@@ -43,8 +43,13 @@ The tool handles beads on a ring (necklaces, and bracelets if flips are allowed)
 - **Thing to colour**: a ring of beads, the 6 faces, 8 corners or 12 edges of a cube, a square board, or a tic-tac-toe board (3 symbols, 3 by 3).
 - **Size**: the number of beads (1 to 30) or the side of the board. Cubes and tic-tac-toe have fixed sizes.
 - **Colours**: 1 to 10. Tic-tac-toe always has blank, X and O.
+- **Box of cells (m × m × m)**: a cube cut into m × m × m little cells (size 2 to 4, so 8 to 64 cells), each coloured on its own. The group is the 24 **rotations** of the cube (the turns you can do with your hands). Tick the flips box to add the 24 mirror-type symmetries as well, giving all 48. The 2 × 2 × 2 box is the same problem as the 8 corners of a cube.
 - **Allow flips**: adds the mirror moves: a ring then has 2n symmetries (a bracelet), the cube 48, the board 8.
 - **Only boards from a real game**: for tic-tac-toe, lists only the 5,478 boards that can occur in play and counts 765 patterns among them.
+
+## Boxes of cells
+
+For an m × m × m box the 24 rotations fall into five kinds, and the cycle index follows from counting cycles of each. For m = 3 (27 cells) it is Z = (1/24)(x1^27 + 9 x1^3 x2^12 + 8 x1^3 x3^8 + 6 x1^3 x4^6): the 3 half turns about a face axis and the 6 half turns about an edge axis look the same on 27 cells, and the 6 quarter turns leave the centre column fixed. With two colours that gives (2^27 + 9 · 2^15 + 8 · 2^11 + 6 · 2^9)/24 = 5,605,504 patterns out of 134,217,728 colourings; with mirror images counted as the same it is 2,852,288. For m = 2 the answers for 2, 3 and 4 colours are 23, 333 and 2,916 (22 and 267 for 2 and 3 colours with mirror images). These were checked against a separate brute-force count of every colouring written for the purpose, not against this tool's own engine. Larger boxes grow fast: the 3 × 3 × 3 box in 3 colours has 317,738,673,351 patterns (from the formula; too many to brute-force). A box of size 4 with 2 colours has 768,614,338,020,786,176.
 
 ## Worked example
 

@@ -125,10 +125,18 @@ export function fcTable(nu: Nuis, CL: number, nmax: number, step = 0): FC {
   }
   return { lo, hi, belt, step: h, muMax };
 }
-export function fcInterval(n: number, nu: Nuis, CL: number): Interval & { step: number } {
+/**
+ * Feldman-Cousins interval for one observed n. `sided` says what came back: 'two-sided' when the lower end is above 0 (the data
+ * favour a signal, so this is a real interval), 'one-sided' when the lower end is 0 (an upper limit). Feldman-Cousins switches
+ * between the two by itself depending on n.
+ */
+export function fcInterval(n: number, nu: Nuis, CL: number): Interval & { step: number; sided: Sided } {
   const t = fcTable(nu, CL, n);
-  return { lo: t.lo[n] === Infinity ? 0 : t.lo[n], hi: t.hi[n] === -Infinity ? 0 : t.hi[n], step: t.step };
+  const lo = t.lo[n] === Infinity ? 0 : t.lo[n];
+  return { lo, hi: t.hi[n] === -Infinity ? 0 : t.hi[n], step: t.step, sided: lo > 0 ? 'two-sided' : 'one-sided' };
 }
+/** 'one-sided' = an upper limit (the lower end is 0 by construction or by result); 'two-sided' = a genuine interval with a lower end above 0. */
+export type Sided = 'one-sided' | 'two-sided';
 
 // ---------- CLs with the counting statistic ----------
 export function clsCount(n: number, s: number, nu: Nuis): { clsb: number; clb: number; cls: number } {
@@ -341,6 +349,14 @@ export function upperLimit(method: MethodId, n: number, nu: Nuis, CL: number): n
     case 'bayes-jeffreys': return bayesUpper(n, nu, CL, 'jeffreys');
     case 'rolke': return rolke(n, nu, CL, false).hi;
   }
+}
+/**
+ * The result of a method for one observed n, with the kind of answer it is. Every method here gives an upper limit (`sided: 'one-sided'`, lo = 0)
+ * except Feldman-Cousins, which gives a two-sided interval (lo > 0) when the count is high enough to indicate a signal and an upper limit otherwise.
+ */
+export function limitWithKind(method: MethodId, n: number, nu: Nuis, CL: number): Interval & { sided: Sided; label: string } {
+  if (method === 'fc') { const r = fcInterval(n, nu, CL); return { lo: r.lo, hi: r.hi, sided: r.sided, label: r.sided === 'two-sided' ? 'two-sided interval' : 'one-sided upper limit (lower end 0)' }; }
+  return { lo: 0, hi: upperLimit(method, n, nu, CL), sided: 'one-sided', label: 'one-sided upper limit' };
 }
 export type Expected = { m2: number; m1: number; med: number; p1: number; p2: number };
 /** Expected upper limit for background-only data: the limit for every outcome n, weighted by its probability (exact, no toys). */

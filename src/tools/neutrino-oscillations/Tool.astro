@@ -50,7 +50,7 @@ import Downloads from '../../components/Downloads.astro';
       <label title="Atmospheric mixing angle">sin²θ23 <input class="nu-s23" inputmode="decimal" /></label>
       <label title="CP-violating phase in degrees">δCP (degrees) <input class="nu-dcp" inputmode="decimal" /></label>
       <label title="Solar mass splitting">Δm²21 (eV²) <input class="nu-dm21" inputmode="decimal" /></label>
-      <label title="Atmospheric mass splitting, typed as a positive number: Δm²31 for normal, |Δm²32| for inverted">|Δm²3ℓ| (eV²) <input class="nu-dm3" inputmode="decimal" /></label>
+      <label title="Atmospheric mass splitting as in NuFIT: Δm²31 (positive) for normal ordering; for inverted, Δm²32 as printed (negative) or its size (positive), both accepted">|Δm²3ℓ| (eV²) <input class="nu-dm3" inputmode="decimal" /></label>
     </div>
     <p class="ax-help nu-src"></p>
     <div class="nu-msw" hidden>
@@ -138,7 +138,9 @@ import Downloads from '../../components/Downloads.astro';
   function params(): N.Params {
     const s12 = num('.nu-s12', 'sin²θ12'), s13 = num('.nu-s13', 'sin²θ13'), s23 = num('.nu-s23', 'sin²θ23'), d = num('.nu-dcp', 'δCP'), d21 = num('.nu-dm21', 'Δm²21'), d3 = num('.nu-dm3', '|Δm²3ℓ|');
     for (const [v, n] of [[s12, 'sin²θ12'], [s13, 'sin²θ13'], [s23, 'sin²θ23']] as [number, string][]) if (v < 0 || v > 1) throw new Error(`${n} must be between 0 and 1.`);
-    if (d21 < 0 || d3 < 0) throw new Error('Mass splittings are typed as positive numbers; choose the ordering with the menu.');
+    const ordSel = sel('.nu-ord').value;
+    if (d21 < 0) throw new Error('Δm²21 must be positive.');
+    if (d3 < 0 && ordSel === 'NO') throw new Error('A negative Δm²3ℓ is an inverted-ordering value: set the ordering menu to inverted, or type a positive number for normal ordering.');
     const deg = (s: number) => (Math.asin(Math.sqrt(s)) * 180) / Math.PI;
     return { th12: deg(s12), th13: deg(s13), th23: deg(s23), delta: d, dm21: d21, dm3l: d3, ordering: sel('.nu-ord').value as 'NO' | 'IO' };
   }

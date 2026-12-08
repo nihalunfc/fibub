@@ -12,7 +12,7 @@ order: 3610
 icon: sliders
 works: offline
 updated: 2026-12-07
-related: [fdtd-simulator, thin-film-coating, sellmeier-fitter, polarisation-calculator, tauc-plot, curve-fitter, mie-scattering]
+related: [fdtd-simulator, thin-film-coating, sellmeier-fitter, polarisation-calculator, tauc-plot, curve-fitter, mie-scattering, plasmonics]
 sources:
   - "Drude and Lorentz models: Dressel and Gruner, Electrodynamics of Solids (Cambridge University Press, 2002); Fox, Optical Properties of Solids (Oxford, 2010). Tauc-Lorentz: Jellison and Modine (1996), Applied Physics Letters 69, 371 (erratum 69, 2137)."
   - "Kramers-Kronig analysis of reflectance: Lucarini, Saarinen, Peiponen and Vartiainen, Kramers-Kronig Relations in Optical Materials Research (Springer, 2005); extrapolations after Dressel and Gruner, chapter 4. Transfer matrix for films: Born and Wolf, Principles of Optics (7th ed.), section 1.6. Sum rule: Dressel and Gruner section 5.2."
@@ -33,7 +33,7 @@ The parts you can add are Drude (free carriers in a metal or doped semiconductor
 ## How to use it
 
 1. Pick an example (a metal, an infrared phonon, an amorphous semiconductor film, fused silica) or start blank and add parts. Edit any value; the plots update as you type.
-2. Choose the unit (eV, cm⁻¹, nm or THz) and the range. Set an angle and polarisation for oblique incidence; tick "Thin film on a substrate" to get R, T and absorption of a film.
+2. Choose the unit (eV, cm⁻¹, nm or THz) and the range. The unit for ωp, γ and the other frequency-type values has its own box (eV, THz, rad/s or cm⁻¹; see "Which unit is your paper using?" below). Set an angle and polarisation for oblique incidence; tick "Thin film on a substrate" to get R, T and absorption of a film.
 3. To fit: paste a table (x, then R, T, ε₁ and ε₂, or n and k), tick "Fit" on the values that may move, set their min and max, and press Fit. "Make example data from the model" shows how it works with 1 % noise.
 4. For Kramers-Kronig: paste x and R, choose the extensions below and above your data, press Transform to get the phase, n, k, ε₁ and ε₂.
 
@@ -47,6 +47,27 @@ The parts you can add are Drude (free carriers in a metal or doped semiconductor
 - **Angle and polarisation**: s light has its electric field along the surface, p light in the plane of incidence. Unpolarised is their average.
 - **Fit min and max**: a fitted value is kept inside these limits at every step, so a width can never become negative.
 - **Relative errors**: weights every point by 1/|value|, useful when R spans orders of magnitude.
+
+## Which unit is your paper using?
+
+The Drude parameters ωp and γ are typed in eV, but papers quote them in eV, THz, rad/s or cm⁻¹, and often leave the unit out. Use the **unit for frequency-type values** box above the parts: pick the paper's unit, type its numbers as printed, and every label, table and fitted result then shows that unit. Inside, the tool always works in eV. The four conversion factors, per 1 eV:
+
+- **241.799 THz** (the ordinary frequency ν = E/h, "cycles per second")
+- **1.51927 × 10¹⁵ rad/s** (the angular frequency ω = 2πν, which is exactly 2π times the THz number)
+- **8065.54 cm⁻¹** (wavenumber, 1/λ)
+- **1239.84 / λ(nm)** for the wavelength
+
+Traps to watch: some papers write "THz" or "rad/ps" for ω (angular, 2π larger); γ is sometimes quoted as a scattering time τ = ħ/γ in femtoseconds (γ = 0.02 eV is τ = 32.9 fs); and "cm⁻¹" values around 10⁴ to 10⁵ for ωp mean a metal, not a phonon. For example ωp = 9 eV is 2176 THz = 1.367 × 10¹⁶ rad/s = 72 590 cm⁻¹. In code the converters are exported as `evToTHz`, `thzToEv`, `evToRadPerS`, `radPerSToEv`, `evToWavenumber`, `wavenumberToEv`, and `energyFromUnit(x, 'eV' | 'THz' | 'rad/s' | 'cm-1')` / `energyToUnit`.
+
+## Carrier density from a printed plasma frequency
+
+"A paper printed ωp: what carrier density is that?" The plasma frequency is ωp² = n e² / (ε₀ m* mₑ), so n = ε₀ m* mₑ ωp² / e². In code, `densityFromPlasma(omegaP_eV, effectiveMass, epsInf)` gives n in m⁻³ (divide by 10⁶ for cm⁻³), and `plasmaFromDensity(n, mStar, epsInf)` is its inverse; `massFromPlasmaAndDensity` solves for m* when the density is known. With the default epsInf = 1 the number is the bare Drude ωp that you type into the tool; if the paper printed the *screened* plasma frequency (where ε₁ crosses zero), pass the background ε∞ as the third argument. Examples computed from the physical constants: ωp = 9 eV and m* = mₑ gives n = 5.874 × 10²⁸ m⁻³ (5.87 × 10²² cm⁻³); a screened ωp of 2.5 eV with m* = 0.3 mₑ and ε∞ = 4 gives 5.439 × 10²⁷ m⁻³. The tool shows the first one under "Plasma frequency ωp". (The sum-rule constant used here was corrected from 4.6176 to 4.61706 × 10²⁶ m⁻³ per eV², a 0.012 % change, to match the exact constants.)
+
+## D.c. resistivity: the four-probe check
+
+Matching a four-probe resistivity is the standard sanity check on a Drude fit. As ω goes to zero the Drude conductivity tends to σ_dc = ε₀ ωp² / γ (with ωp and γ in rad/s), so ρ = γ / (ε₀ ωp²). `rhoDC(model)` returns it in ohm metres and `rhoDCMicroOhmCm(model)` in µΩ·cm, adding every Drude part in parallel (Lorentz and other bound parts do not conduct at d.c.); the tool shows it as "d.c. resistivity from the Drude part". The older recipe, `rhoDC(model, 'recipe')`, evaluates σ₁ (`sigma1`, in Ω⁻¹cm⁻¹) at a deliberately tiny photon energy (one thousandth of the smallest γ) and inverts it; it agrees with the analytic value to 1 part in 10⁶ (checked in the tests, which pin better than 1 in 10⁴).
+
+Worked example: ωp = 9 eV and γ = 0.02 eV give ρ = 1.836 µΩ·cm (σ = 5.45 × 10⁷ S/m), which is the order of magnitude of a good room-temperature metal such as silver, copper or gold; γ = 0.07 eV gives 6.42 µΩ·cm, a poorer conductor. If your fit gives a resistivity far from the four-probe value, the Drude part is probably absorbing something else (a low-energy interband band) or the units are wrong by 2π or 10³.
 
 ## How it works
 
