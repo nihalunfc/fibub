@@ -29,7 +29,7 @@ seoTitle: "Small-angle scattering fitter: SAXS/SANS I(q) online"
 
 Small-angle X-ray and neutron scattering (SAXS and SANS) measure how intensity falls with the scattering vector q, and the curve carries the size and shape of particles from about 1 to 200 nm. This tool does the first jobs people open SasView for: it computes I(q) for common shapes, adds a size spread and particle interactions, fits your pasted curve, and gives Guinier and Porod results. It is not affiliated with SasView. Your data file is read in the page and never uploaded, which is why this page carries no ads.
 
-Models: sphere, core-shell sphere, cylinder, ellipsoid of revolution (prolate or oblate) and Gaussian polymer coil, each with the particle's contrast (SLD against solvent), volume fraction, a Gaussian, log-normal or Schulz size distribution, an optional Percus-Yevick hard-sphere structure factor and a flat background. For comparison, light scattering from larger particles is in [[mie-scattering]], convert sizes in the [[nanoparticle-calculator]], and for crystalline peaks go to the [[powder-pattern]] simulator.
+Models: sphere, core-shell sphere, cylinder, core-shell cylinder, ellipsoid of revolution (prolate or oblate) and Gaussian polymer coil, each with the particle's contrast (SLD against solvent), volume fraction, a Gaussian, log-normal or Schulz size distribution, an optional Percus-Yevick hard-sphere structure factor and a flat background. For comparison, light scattering from larger particles is in [[mie-scattering]], convert sizes in the [[nanoparticle-calculator]], and for crystalline peaks go to the [[powder-pattern]] simulator.
 
 ## How to use it
 
@@ -60,7 +60,7 @@ SasView also has many more models (lamellae, micelles, fractals, parallelepipeds
 
 ## FAQs
 
-**My fit returns nonsense.** Start closer: use the Guinier radius for sizes, tick fewer parameters at first (size and volume fraction), and add spread and background afterwards.
+**My fit returns nonsense.** Start closer (the oscillating form factors give narrow minima, so a start 10 % away can stall): use the Guinier radius for sizes, tick fewer parameters at first (size and volume fraction), and add spread and background afterwards.
 
 **Why must I fit volume fraction or contrast, not both?** They enter only as φΔρ², so two parameters cannot be told apart.
 

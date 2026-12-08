@@ -16,6 +16,7 @@ for (const [x, v] of [[0.3, 0.14831882], [1, 0.44005059], [5, -0.32757914], [14.
 for (const [q, v] of REF.sphere) rel(run('sphere', base('sphere', { radius: 50, phi: 0.01 }), q), v, 1e-9, `sphere I(${q})`);
 for (const [q, v] of REF.coreshell) rel(run('coreshell', base('coreshell', { core_radius: 40, thickness: 10, rho_core: 1.0, rho_shell: 2.5, rhos: 6.36, phi: 0.02 }), q), v, 1e-9, `core-shell I(${q})`);
 for (const [q, v] of REF.cylinder) rel(run('cylinder', base('cylinder', { radius: 20, length: 400, phi: 0.01 }), q), v, 1e-6, `cylinder I(${q})`);
+for (const [q, v] of REF.coreshellcyl) rel(run('coreshellcyl', base('coreshellcyl', { core_radius: 20, thickness: 20, length: 360, rho_core: -1, rho_shell: 1, rhos: 6.36, phi: 0.01 }), q), v, 1e-6, `core-shell cylinder I(${q})`);
 for (const [q, v] of REF.ellipsoid) rel(run('ellipsoid', base('ellipsoid', { r_polar: 100, r_equatorial: 30 }), q), v, 1e-6, `prolate ellipsoid I(${q})`);
 for (const [q, v] of REF.ellipsoid_oblate) rel(run('ellipsoid', base('ellipsoid', { r_polar: 15, r_equatorial: 60 }), q), v, 1e-6, `oblate ellipsoid I(${q})`);
 for (const [q, v] of REF.coil) rel(run('coil', base('coil', { rg: 40, vchain: 1e5 }), q), v, 1e-9, `Gaussian coil I(${q})`);

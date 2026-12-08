@@ -82,7 +82,7 @@ export function toQ(x: number, mode: QMode, wavelength: number): number {
 export const ELEMENTS: Record<string, { Z: number; m: number; b: number }> = {
   H: { Z: 1, m: 1.008, b: -3.739 }, D: { Z: 1, m: 2.014, b: 6.671 }, Li: { Z: 3, m: 6.94, b: -1.9 }, B: { Z: 5, m: 10.81, b: 5.3 }, C: { Z: 6, m: 12.011, b: 6.646 }, N: { Z: 7, m: 14.007, b: 9.36 }, O: { Z: 8, m: 15.999, b: 5.803 }, F: { Z: 9, m: 18.998, b: 5.654 },
   Na: { Z: 11, m: 22.99, b: 3.63 }, Mg: { Z: 12, m: 24.305, b: 5.375 }, Al: { Z: 13, m: 26.982, b: 3.449 }, Si: { Z: 14, m: 28.086, b: 4.1491 }, P: { Z: 15, m: 30.974, b: 5.13 }, S: { Z: 16, m: 32.06, b: 2.847 }, Cl: { Z: 17, m: 35.45, b: 9.577 },
-  K: { Z: 19, m: 39.098, b: 3.67 }, Ca: { Z: 20, m: 40.078, b: 4.7 }, Ti: { Z: 22, m: 47.867, b: -3.438 }, Cr: { Z: 24, m: 51.996, b: 3.635 }, Mn: { Z: 25, m: 54.938, b: -3.73 }, Fe: { Z: 26, m: 55.845, b: 9.45 }, Co: { Z: 27, m: 58.933, b: 2.49 }, Ni: { Z: 28, m: 58.693, b: 10.3 },
+  K: { Z: 19, m: 39.098, b: 3.67 }, Ca: { Z: 20, m: 40.078, b: 4.7 }, Ti: { Z: 22, m: 47.867, b: -3.438 }, V: { Z: 23, m: 50.942, b: -0.3824 }, Cr: { Z: 24, m: 51.996, b: 3.635 }, Mn: { Z: 25, m: 54.938, b: -3.73 }, Fe: { Z: 26, m: 55.845, b: 9.45 }, Co: { Z: 27, m: 58.933, b: 2.49 }, Ni: { Z: 28, m: 58.693, b: 10.3 },
   Cu: { Z: 29, m: 63.546, b: 7.718 }, Zn: { Z: 30, m: 65.38, b: 5.68 }, Ga: { Z: 31, m: 69.723, b: 7.288 }, Ge: { Z: 32, m: 72.63, b: 8.185 }, As: { Z: 33, m: 74.922, b: 6.58 }, Br: { Z: 35, m: 79.904, b: 6.795 }, Ag: { Z: 47, m: 107.868, b: 5.922 }, Ta: { Z: 73, m: 180.948, b: 6.91 }, W: { Z: 74, m: 183.84, b: 4.86 }, Pt: { Z: 78, m: 195.084, b: 9.6 }, Au: { Z: 79, m: 196.967, b: 7.63 }, Pb: { Z: 82, m: 207.2, b: 9.405 },
 };
 /** Parses a formula such as SiO2, C8H8, Ca(OH)2 or D2O into element counts. */
@@ -93,7 +93,7 @@ export function parseFormula(f: string): Record<string, number> | { error: strin
     const out: Record<string, number> = {};
     while (i < s.length && s[i] !== ')') {
       if (s[i] === '(') { i++; const g = group(); if (typeof g === 'string') return g; if (s[i] !== ')') return 'Missing a closing bracket.'; i++; const m = /^\d+(\.\d+)?/.exec(s.slice(i)); const k = m ? +m[0] : 1; i += m ? m[0].length : 0; for (const [e, c] of Object.entries(g)) out[e] = (out[e] ?? 0) + c * k; }
-      else { const m = /^[A-Z][a-z]?/.exec(s.slice(i)); if (!m) return `Unexpected "${s[i]}" in the formula.`; let el = m[0]; if (!ELEMENTS[el] && el.length === 2 && ELEMENTS[el[0]]) el = el[0]; if (!ELEMENTS[el]) return `Element "${m[0]}" is not in the table (it covers H, D, Li, B, C, N, O, F, Na to Cl, K, Ca, Ti to Zn, Ga, Ge, As, Br, Ag, Ta, W, Pt, Au, Pb).`; i += el.length; const n = /^\d+(\.\d+)?/.exec(s.slice(i)); const k = n ? +n[0] : 1; i += n ? n[0].length : 0; out[el] = (out[el] ?? 0) + k; }
+      else { const m = /^[A-Z][a-z]?/.exec(s.slice(i)); if (!m) return `Unexpected "${s[i]}" in the formula.`; let el = m[0]; if (!ELEMENTS[el] && el.length === 2 && ELEMENTS[el[0]]) el = el[0]; if (!ELEMENTS[el]) return `Element "${m[0]}" is not in the table (it covers H, D, Li, B, C, N, O, F, Na to Cl, K, Ca, Ti to Zn (including V), Ga, Ge, As, Br, Ag, Ta, W, Pt, Au, Pb).`; i += el.length; const n = /^\d+(\.\d+)?/.exec(s.slice(i)); const k = n ? +n[0] : 1; i += n ? n[0].length : 0; out[el] = (out[el] ?? 0) + k; }
     }
     return out;
   };

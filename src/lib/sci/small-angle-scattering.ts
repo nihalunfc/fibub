@@ -62,7 +62,7 @@ export function sphereAmp(x: number): number {
 const sphereV = (r: number) => (4 / 3) * Math.PI * r ** 3;
 
 export type Params = Record<string, number>;
-export type ModelId = 'sphere' | 'coreshell' | 'cylinder' | 'ellipsoid' | 'coil';
+export type ModelId = 'sphere' | 'coreshell' | 'cylinder' | 'coreshellcyl' | 'ellipsoid' | 'coil';
 export type ParamDef = { id: string; label: string; unit: string; def: number; min: number; max: number; fit: boolean; help: string };
 export type ModelDef = {
   id: ModelId; name: string; size: string; params: ParamDef[];
@@ -98,6 +98,14 @@ export const MODELS: ModelDef[] = [
       const I = integrate01((u) => { const s = Math.sqrt(Math.max(0, 1 - u * u)), a = q * R * s, b = (q * L * u) / 2, j = a < 1e-6 ? 1 : (2 * besselJ1(a)) / a, c = b < 1e-6 ? 1 : Math.sin(b) / b; return (j * c) ** 2; }, panels);
       return (d * V) ** 2 * I; },
     vol: (p) => Math.PI * p.radius ** 2 * p.length, rg: (p) => Math.sqrt(p.radius ** 2 / 2 + p.length ** 2 / 12), reff: (p) => Math.cbrt((3 * Math.PI * p.radius ** 2 * p.length) / (4 * Math.PI)) },
+  { id: 'coreshellcyl', name: 'Core-shell cylinder', size: 'core_radius',
+    params: [P('core_radius', 'Core radius', 'Å', 20, 1, 1e5, true, 'radius of the core'), P('thickness', 'Shell thickness', 'Å', 20, 0.1, 1e4, true, 'shell thickness, on the side and on both ends'), P('length', 'Core length', 'Å', 360, 1, 1e6, true, 'length of the core (the whole particle is longer by two shell thicknesses)'), P('phi', 'Volume fraction', '', 0.01, 1e-8, 0.64, false, 'share of the sample volume taken by the particles (core plus shell)'), P('rho_core', 'Core SLD', '1e-6/Å²', 1.0, -10, 20, false, 'scattering length density of the core'), P('rho_shell', 'Shell SLD', '1e-6/Å²', 3.0, -10, 20, false, 'scattering length density of the shell'), P('rhos', 'Solvent SLD', '1e-6/Å²', 6.36, -10, 20, false, 'scattering length density of the solvent')],
+    a2: (q, p) => { const rc = p.core_radius, R = rc + p.thickness, L = p.length, Lt = L + 2 * p.thickness, Vc = Math.PI * rc * rc * L, Vt = Math.PI * R * R * Lt, d1 = p.rho_core - p.rho_shell, d2 = p.rho_shell - p.rhos, panels = Math.max(1, Math.min(120, Math.ceil((q * Lt / 2 + q * R) / 4)));
+      const g = (r: number, l: number, u: number) => { const s = Math.sqrt(Math.max(0, 1 - u * u)), a = q * r * s, b = (q * l * u) / 2; return (a < 1e-6 ? 1 : (2 * besselJ1(a)) / a) * (b < 1e-6 ? 1 : Math.sin(b) / b); };
+      return integrate01((u) => (Vc * d1 * g(rc, L, u) + Vt * d2 * g(R, Lt, u)) ** 2, panels); },
+    vol: (p) => Math.PI * (p.core_radius + p.thickness) ** 2 * (p.length + 2 * p.thickness),
+    rg: (p) => { const rc = p.core_radius, R = rc + p.thickness, L = p.length, Lt = L + 2 * p.thickness, d1 = p.rho_core - p.rho_shell, d2 = p.rho_shell - p.rhos, Vc = Math.PI * rc * rc * L, Vt = Math.PI * R * R * Lt, m = (V: number, r: number, l: number) => V * (r * r / 2 + l * l / 12); return Math.sqrt(Math.abs((d1 * m(Vc, rc, L) + d2 * m(Vt, R, Lt)) / (d1 * Vc + d2 * Vt))); },
+    reff: (p) => Math.cbrt(((p.core_radius + p.thickness) ** 2 * (p.length + 2 * p.thickness)) * 0.75) },
   { id: 'ellipsoid', name: 'Ellipsoid of revolution', size: 'r_equatorial',
     params: [P('r_polar', 'Polar radius', 'Å', 100, 1, 1e5, true, 'semi-axis along the symmetry axis; larger than the equatorial radius gives a prolate (cigar) shape'), P('r_equatorial', 'Equatorial radius', 'Å', 30, 1, 1e5, true, 'semi-axis perpendicular to the symmetry axis'), ...COMMON(1.41)],
     a2: (q, p) => { const Rp = p.r_polar, Re = p.r_equatorial, V = (4 / 3) * Math.PI * Rp * Re * Re, d = p.rho - p.rhos, panels = Math.max(1, Math.min(120, Math.ceil((q * Math.max(Rp, Re)) / 4)));
