@@ -12,7 +12,7 @@ order: 1351
 icon: clock
 works: offline
 updated: 2026-11-16
-related: [shm-circle, pendulum-analyser, equations-of-motion, kepler-orbits, elastica]
+related: [shm-circle, pendulum-analyser, equations-of-motion, kepler-orbits, elastica, magnetic-pendulum]
 sources:
   - "Simple pendulum: T₀ = 2π√(L/g) for small swings; the exact period T = T₀ / AGM(1, cos(θ₀/2)) (complete elliptic integral of the first kind written with the arithmetic–geometric mean): standard mechanics."
   - "The motion shown is the full equation θ″ = −(g/L) sin θ solved step by step (Runge–Kutta)."
