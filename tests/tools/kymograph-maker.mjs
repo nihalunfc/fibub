@@ -7,8 +7,9 @@ export default async ({ page, check, BASE }) => {
   await page.locator('.ky .ky-cv').scrollIntoViewIfNeeded(); const fb = await page.locator('.ky .ky-cv').boundingBox();
   await page.mouse.move(fb.x + fb.width * 0.05, fb.y + fb.height * 0.5); await page.mouse.down(); await page.mouse.move(fb.x + fb.width * 0.95, fb.y + fb.height * 0.5, { steps: 5 }); await page.mouse.up(); await page.waitForTimeout(500);
   const info = await page.textContent('.ky .ky-kinfo');
-  const cols = Number(/(\d+) columns/.exec(info)[1]);
-  check(cols === 127 && info.includes('× 80 rows'), 'kymograph-maker: a 126 px line over 80 frames gives 127 x 80 (' + info.slice(0, 40) + ')');
+  const cols = Number(/(\d+) columns/.exec(info)[1]), len = Number(/line length ([\d.]+)/.exec(info)[1]);
+  // The drawn length depends on the test viewport (about 126 px across the example); one sample per pixel plus the end point.
+  check(len > 110 && len < 135 && cols - len >= 0.99 && cols - len <= 2.01 && info.includes('× 80 rows'), 'kymograph-maker: a line of ' + len + ' px over 80 frames gives one column per pixel plus the end x 80 rows (' + info.slice(0, 60) + ')');
   await page.locator('.ky .ky-kv').scrollIntoViewIfNeeded(); const kb = await page.locator('.ky .ky-kv').boundingBox(), X = (c) => kb.x + (c / cols) * kb.width, Y = (t) => kb.y + (t / 80) * kb.height;
   await page.mouse.move(X(3.5), Y(0.5)); await page.mouse.down(); await page.mouse.move(X(122), Y(79.5), { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(300);
   const v = parseFloat(/: (-?[\d.]+) µm/.exec(await page.textContent('.ky .ky-last'))[1]);
