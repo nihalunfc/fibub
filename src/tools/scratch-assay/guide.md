@@ -12,7 +12,7 @@ order: 3411
 icon: sliders
 works: offline
 updated: 2026-12-07
-related: [image-measure, cell-doubling-time, fluorescence-image-analyser]
+related: [image-measure, cell-doubling-time, fluorescence-image-analyser, cell-tracker]
 sources:
   - "Method: the gap is found from local texture, as in published wound-healing image tools (for example Suarez-Arnedo et al. 2020, PLoS ONE 15:e0232565, which uses local variance): the standard deviation of grey levels in a window is low in the empty scratch and high over cells. Threshold by Otsu's method (Otsu 1979) unless typed."
   - "Percent closure = (A0 - At) / A0 x 100; migration rate = minus the slope of a least-squares line through mean width against time. Tests compare the texture map, threshold, gap areas and fit with NumPy and SciPy on made-up images."
