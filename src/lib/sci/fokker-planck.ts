@@ -156,15 +156,14 @@ export function mfptGrid(s: Setup): Float64Array {
 
 /** Exact mean first-passage time by quadrature (reflecting wall at xl, absorbing at xb > xl): T(x) = integral_x^xb exp(-F(z)) integral_xl^z exp(F(y)) / D(y) dy dz, F = integral of A/D. */
 export function mfptQuad(A: (x: number) => number, D: (x: number) => number, xl: number, xb: number, x0: number, m = 20000): number {
-  const h = (xb - xl) / m, F = new Float64Array(m + 1), inner = new Float64Array(m + 1);
+  const h = (xb - xl) / m, F = new Float64Array(m + 1);
   const c = (x: number) => A(x) / D(x);
   for (let i = 1; i <= m; i++) F[i] = F[i - 1] + h * 0.5 * (c(xl + (i - 1) * h) + c(xl + i * h));
-  // shift F to avoid overflow: use relative exponent via a running maximum
-  const Fmax = Math.max(...F), Fmin = Math.min(...F);
-  void Fmax; void Fmin;
-  inner[0] = 0; for (let i = 1; i <= m; i++) inner[i] = inner[i - 1] + h * 0.5 * (Math.exp(F[i - 1]) / D(xl + (i - 1) * h) + Math.exp(F[i]) / D(xl + i * h));
+  // R(z) = exp(-F(z)) * inner(z) built by recursion on the small steps of F, so a steep potential cannot overflow exp(+-F)
+  const R = new Float64Array(m + 1);
+  for (let i = 1; i <= m; i++) { const e = Math.exp(-(F[i] - F[i - 1])); R[i] = e * R[i - 1] + h * 0.5 * (e / D(xl + (i - 1) * h) + 1 / D(xl + i * h)); }
   let t = 0; const i0 = Math.round((x0 - xl) / h);
-  for (let i = Math.max(0, i0); i < m; i++) t += h * 0.5 * (Math.exp(-F[i]) * inner[i] + Math.exp(-F[i + 1]) * inner[i + 1]);
+  for (let i = Math.max(0, i0); i < m; i++) t += h * 0.5 * (R[i] + R[i + 1]);
   return t;
 }
 
