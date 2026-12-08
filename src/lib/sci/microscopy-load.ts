@@ -65,3 +65,8 @@ export function pngBlob(cv: HTMLCanvasElement): Promise<Blob> { return new Promi
 
 /** Names of the images (Leica LIF) or stage positions (Nikon ND2) in a file, for a picker; `loadFile(f, max, { series: i })` loads the i-th. Empty for anything else. */
 export async function listSeries(f: File): Promise<string[]> { return /\.(nd2|lif)$/i.test(f.name) ? (await import('./microscopy-vendor.ts')).listVendorImages(f) : []; }
+
+/** A whole stack in the shape `readStack` returns: a TIFF as before, or a Nikon ND2 or Leica LIF file. */
+export async function loadStack(f: File, maxSamples = 150e6, opts: { series?: number } = {}) {
+  return /\.(nd2|lif)$/i.test(f.name) ? (await import('./microscopy-vendor.ts')).readVendorStack(f, maxSamples, opts) : readStack(await f.arrayBuffer(), maxSamples);
+}

@@ -86,6 +86,7 @@ export async function readLif(src: Source, maxSamples = 150e6, base = 'image', o
   const chName = (c: number) => dyes.get(c + 1) || im.chans[c].lut.trim() || `channel ${c + 1}`;
   const rgb = C === 3 && res === 8 && im.chans.every((c, i) => c.lut.toLowerCase() === ['red', 'green', 'blue'][i]);
 
+  const bname = images.length > 1 ? `${base} [${im.name}]` : base; // several images: the plane names say which one this is
   const planes: Plane[] = []; let empty = 0;
   const d5 = im.dims.get(5), d9 = im.dims.get(9), dz = im.dims.get(3), dt = im.dims.get(4);
   for (let t = 0; t < T; t++) for (let z = 0; z < Z; z++) for (let b = 0; b < L2; b++) for (let a = 0; a < L1; a++) for (let c = 0; c < C; c++) {
@@ -102,7 +103,7 @@ export async function readLif(src: Source, maxSamples = 150e6, base = 'image', o
       }
     }
     const parts = [nCh > 1 ? (L1 * L2 > 1 ? `${chName(c)} ${[L1 > 1 ? `${DIM_NAME[5]} ${a + 1}` : '', L2 > 1 ? `${DIM_NAME[9]} ${b + 1}` : ''].filter(Boolean).join(' ')}` : chName(c)) : '', Z > 1 ? `z${z + 1}` : '', T > 1 ? `t${t + 1}` : ''].filter(Boolean);
-    planes.push({ name: nPl === 1 ? base : `${base} ${parts.join(' ')}`, data: o });
+    planes.push({ name: nPl === 1 ? bname : `${bname} ${parts.join(' ')}`, data: o });
   }
   if (empty) notes.push(`${empty} of ${nPl} planes are missing from the file and show as empty.`);
   if (L1 * L2 > 1) notes.push(`The ${L1 > 1 ? DIM_NAME[5] : DIM_NAME[9]} steps are listed as extra channels.`);

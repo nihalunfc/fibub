@@ -24,7 +24,7 @@ const same = (planes, truth) => planes.length === truth.length && planes.every((
   ok(r.planes[0].name.includes('DAPI') && r.planes[1].name.includes('Alexa 488'), 'channel names come from the dye names of the setting when it has them'); }
 { // 2. several images in one file
   const rl = RL['lif-multi'], a = await read('lif-multi'), b = await read('lif-multi', undefined, { series: 1 }), c = await read('lif-multi', undefined, { series: 2 });
-  ok(a.picked === 0 && same(a.planes, rl[0].planes) && a.bits === 8 && a.images.length === 3, 'a file with 3 images (one inside a folder): the first loads by default, equal to readlif');
+  ok(a.planes[0].name === "lif-multi [Folder A/Series002]" && a.picked === 0 && same(a.planes, rl[0].planes) && a.bits === 8 && a.images.length === 3, 'a file with 3 images (one inside a folder): the first loads by default, equal to readlif');
   ok(same(b.planes, rl[1].planes) && same(c.planes, rl[2].planes) && c.picked === 2, 'series: 1 and series: 2 load the second and third image, each equal to readlif');
   ok(a.images.join() === 'Folder A/Series002,Folder A/Series001,Folder A/Series003' && /holds 3 images; "Folder A\/Series002" is loaded/.test(a.note), `every image is named, with its folder, in the note ("${a.note.slice(0, 80)}...")`);
   ok(c.planes[0].name.endsWith('Red z1') && c.cal.pixelSize === 0.2, 'the colour name is used when there is no dye name (Red, Green); the third image has its own pixel size 0.2 µm'); }

@@ -99,3 +99,5 @@ DeconvolutionLab2 and Huygens also handle blind deconvolution (estimating the PS
 **Why is the z PSF so much wider than the xy one?** A lens collects light from a cone, so it pins the position sideways better than along the axis: the axial width of a widefield PSF is roughly 3 times the lateral one at NA 1.2 and more at lower NA. If the slice step is larger than about half the axial width the stack under-samples z and deconvolution cannot restore it; take thinner slices.
 
 **Is my image uploaded?** No: see the privacy line above.
+
+**Can it open Nikon or Leica microscope files?** Yes: a Nikon NIS-Elements `.nd2` (uncompressed or lossless) or a Leica LAS `.lif` opens like a TIFF stack, with the pixel size, slice step, time step and channel names taken from the file when it has them. A file with several stage positions or images opens the first one and puts its name in each plane's name. Not read yet, and said so by name: older JPEG 2000 ND2 files, lossy ND2, Leica tile scans (mosaics) and pictures over about 150 million values. Nothing is uploaded.

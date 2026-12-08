@@ -74,3 +74,5 @@ MATLAB, ASTRA or TIGRE also do fan-beam and cone-beam geometries, 3-D volumes, G
 **Is my picture uploaded?** No. It is read on this page and never leaves your device.
 
 **What is a sinogram good for?** In the sinogram a point object that is off-centre traces a sine curve, so the sinogram shows at a glance whether the rotation centre is right, and detector problems show as vertical stripes.
+
+**Can it open Nikon or Leica microscope files?** Yes: a Nikon NIS-Elements `.nd2` (uncompressed or lossless) or a Leica LAS `.lif` opens (its first plane is used), with the pixel size, slice step, time step and channel names taken from the file when it has them. A file with several stage positions or images opens the first one and puts its name in each plane's name. Not read yet, and said so by name: older JPEG 2000 ND2 files, lossy ND2, Leica tile scans (mosaics) and pictures over about 150 million values. Nothing is uploaded.

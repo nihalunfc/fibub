@@ -60,3 +60,5 @@ The example has two channels of 96 x 96 pixels and 9 slices. In channel 1 the br
 **What files can it read?** Uncompressed, LZW, Deflate and PackBits TIFF, 8, 16 and 32-bit, many pages, and ImageJ stacks; plus PNG, JPEG and WebP pictures. BigTIFF and JPEG-compressed TIFF are not supported yet.
 
 **Can it do time series?** Open them as a stack and project the frames you want; the tool does not know the difference between z and time.
+
+**Can it open Nikon or Leica microscope files?** Yes: a Nikon NIS-Elements `.nd2` (uncompressed or lossless) or a Leica LAS `.lif` opens like a TIFF stack, with the pixel size, slice step, time step and channel names taken from the file when it has them. A file with several stage positions or images opens the first one and puts its name in each plane's name. Not read yet, and said so by name: older JPEG 2000 ND2 files, lossy ND2, Leica tile scans (mosaics) and pictures over about 150 million values. Nothing is uploaded.

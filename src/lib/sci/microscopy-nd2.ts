@@ -142,6 +142,7 @@ export async function readNd2(src: Source, maxSamples = 150e6, base = 'image', o
   if (!chNames.length) chNames = rgb ? ['red', 'green', 'blue'] : comps === 1 ? [''] : Array.from({ length: comps }, (_, i) => `channel ${i + 1}`);
 
   // --- pixels ---
+  const bname = known && P > 1 ? `${base} [${posLoop!.names![picked]}]` : base; // several positions: the plane names say which one this is
   const planes: Plane[] = []; let missing = 0;
   const rowStride = widthBytes;
   for (let fi = 0; fi < frames.length; fi++) {
@@ -163,7 +164,7 @@ export async function readNd2(src: Source, maxSamples = 150e6, base = 'image', o
     for (let k = 0; k < comps; k++) {
       const t = known ? Math.floor(fi / Z) : 0, z = known ? fi % Z : fi;
       const parts = [chNames[k], known && Z > 1 ? `z${z + 1}` : '', known && T > 1 ? `t${t + 1}` : '', !known && frames.length > 1 ? `#${z + 1}` : ''].filter(Boolean);
-      planes.push({ name: nPl === 1 ? base : `${base} ${parts.join(' ')}`.trim(), data: outs[k] });
+      planes.push({ name: nPl === 1 ? bname : `${bname} ${parts.join(' ')}`.trim(), data: outs[k] });
     }
   }
   if (missing) notes.push(`${missing} of ${frames.length} pictures are missing or cut short in the file (an acquisition that stopped early); they show as empty.`);

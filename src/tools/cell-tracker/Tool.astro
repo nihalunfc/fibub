@@ -7,7 +7,7 @@ import '../../styles/astro.css';
     <h2>1. Open a movie</h2>
     <div class="ax-row">
       <button type="button" class="btn small ct-open">Open images or a TIFF stack</button>
-      <input type="file" class="ct-file" multiple accept=".tif,.tiff,image/tiff,image/png,image/jpeg,image/webp" hidden />
+      <input type="file" class="ct-file" multiple accept=".tif,.tiff,image/tiff,image/png,image/jpeg,image/webp,.nd2,.lif" hidden />
       <button type="button" class="btn secondary small ct-vopen">Open a video</button>
       <input type="file" class="ct-vfile" accept="video/*" hidden />
       <label class="ax-check">sample video at <input class="ct-fps" type="number" min="0.1" max="30" step="any" value="2" inputmode="decimal" style="width:5em" /> frames per second</label>
@@ -215,7 +215,7 @@ import '../../styles/astro.css';
     try {
       files.sort(byName); const fr: Float32Array[] = []; let w = 0, h = 0, cal: { pixelSize?: number; unit?: string; frameInterval?: number; zSpacing?: number } = {}, lay: { channels: number; slices: number } | undefined;
       for (const f of files) {
-        if (/\.tiff?$/i.test(f.name)) { const l = await loadFile(f); if (!w) { w = l.w; h = l.h; cal = l.cal; if (files.length === 1 && l.layout && (l.layout.channels > 1 || l.layout.slices > 1)) lay = l.layout; } else if (l.w !== w || l.h !== h) throw new Error(`${f.name} is ${l.w} × ${l.h}, not ${w} × ${h}.`); const keep = l.planes.length > 1 && l.rgb ? [l.planes[0]] : l.planes; keep.forEach((p) => fr.push(p.data)); }
+        if (/\.(tiff?|nd2|lif)$/i.test(f.name)) { const l = await loadFile(f); if (!w) { w = l.w; h = l.h; cal = l.cal; if (files.length === 1 && l.layout && (l.layout.channels > 1 || l.layout.slices > 1)) lay = l.layout; } else if (l.w !== w || l.h !== h) throw new Error(`${f.name} is ${l.w} × ${l.h}, not ${w} × ${h}.`); const keep = l.planes.length > 1 && l.rgb ? [l.planes[0]] : l.planes; keep.forEach((p) => fr.push(p.data)); }
         else { const g = await loadGrey(f); if (!w) { w = g.w; h = g.h; } else if (g.w !== w || g.h !== h) throw new Error(`${f.name} is ${g.w} × ${g.h}, not ${w} × ${h}. All pictures must be the same size.`); fr.push(g.data); }
       }
       if (fr.length < 2) throw new Error('Tracking needs at least 2 frames. Open several pictures at once, or a multi-page TIFF.');

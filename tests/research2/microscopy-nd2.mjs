@@ -33,7 +33,7 @@ const same = (planes, truth, off = 0) => planes.every((p, i) => p.data.every((v,
   ok(r.bits === 32 && r.planes.length === 1 && same(r.planes, t.data) && r.cal.pixelSize === undefined && r.layout === undefined, '32-bit float picture equals the nd2 package; a file that says it is not calibrated gives no pixel size'); }
 { // 4. positions, uncompressed with padded rows
   const t = T['nd2-p2'], a = await read('nd2-p2'), b = await read('nd2-p2', undefined, { series: 1 });
-  ok(same(a.planes, t.data, 0) && same(b.planes, t.data, 96), 'two stage positions (uncompressed, rows padded by 6 bytes): position 1 by default and position 2 with series: 1 both equal the nd2 package');
+  ok(a.planes[0].name === 'nd2-p2 [Pos1]' && b.planes[0].name === 'nd2-p2 [Pos2]' && same(a.planes, t.data, 0) && same(b.planes, t.data, 96), 'two stage positions (uncompressed, rows padded by 6 bytes): position 1 by default and position 2 with series: 1 both equal the nd2 package');
   ok(a.images.join() === 'Pos1,Pos2' && a.picked === 0 && b.picked === 1 && /Pos2/.test(a.note) && /2 stage positions/.test(a.note), `the other positions are named in the note ("${a.note}")`); }
 { // 5. positions x time
   const t = T['nd2-p2t2-u16-zlib'], b = await read('nd2-p2t2-u16-zlib', undefined, { series: 1 });
