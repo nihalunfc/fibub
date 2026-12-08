@@ -14,7 +14,7 @@ order: 3909
 icon: curve
 works: offline
 updated: 2026-12-08
-related: [schrodinger-solver, lattice-monte-carlo, quantum-statistics, partition-function, numerical-methods]
+related: [schrodinger-solver, lattice-monte-carlo, quantum-statistics, partition-function, numerical-methods, quantum-monte-carlo]
 sources:
   - "Ceperley, D. M. (1995), Path integrals in the theory of condensed helium, Reviews of Modern Physics 67, 279. Feynman, R. P. and Hibbs, A. R. (1965), Quantum Mechanics and Path Integrals. Herman, M. F., Bruskin, E. J. and Berne, B. J. (1982), On path integral Monte Carlo simulations, J. Chem. Phys. 76, 5150 (virial estimator). Takahashi, M. and Imada, M. (1984), J. Phys. Soc. Jpn. 53, 3765 (fourth-order action). Pollock, E. L. and Ceperley, D. M. (1984), Phys. Rev. B 30, 2555 (staging). Flyvbjerg, H. and Petersen, H. G. (1989), J. Chem. Phys. 91, 461 (blocking error analysis)."
   - "Checks: harmonic oscillator energy (1/2) coth(β/2) and the exact finite-P chain energy, Trotter error scaling as τ², virial against thermodynamic estimators, the ground-state density, and exact levels of the anharmonic and double-well potentials against scipy.linalg.eigh_tridiagonal."
