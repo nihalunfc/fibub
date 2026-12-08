@@ -14,7 +14,7 @@ order: 3911
 icon: wave
 works: offline
 updated: 2026-12-08
-related: [lattice-boltzmann, dimensionless-numbers, vector-field-plotter, pde-explorer, fem-solver, kuramoto-model]
+related: [lattice-boltzmann, dimensionless-numbers, vector-field-plotter, pde-explorer, fem-solver, kuramoto-model, fluid-instabilities]
 sources:
   - "Orszag, S. A. (1971), J. Atmos. Sci. 28, 1074 (2/3 de-aliasing). Cox, S. M. and Matthews, P. C. (2002), J. Comput. Phys. 176, 430 (integrating-factor Runge-Kutta). Kraichnan, R. H. (1967), Phys. Fluids 10, 1417 and Batchelor, G. K. (1969), Phys. Fluids 12, II-233 (inverse energy cascade and the k^-3 enstrophy range). Boffetta, G. and Ecke, R. E. (2012), Annu. Rev. Fluid Mech. 44, 427 (review of 2D turbulence)."
   - "Checked against a numpy implementation of the same scheme and against exact solutions, in tests/research2/turbulence-2d.mjs."

@@ -1,0 +1,168 @@
+---
+// #T2216 Tidal disruption: tidal radius, Hills mass with spin, fallback time and rate (frozen-in t^-5/3 and the
+// Guillochon and Ramirez-Ruiz 2013 fits), peak luminosity against Eddington, partial disruptions and rates.
+// Runs in the browser; nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax td">
+  <div class="ax-card">
+    <h2>Star and black hole</h2>
+    <div class="ax-grid">
+      <label>Preset
+        <select class="td-pre">
+          <option value="sun">Sun-like star, 10⁶ M☉ black hole, β = 1</option>
+          <option value="full">Sun-like star, deep encounter β = 2</option>
+          <option value="partial">Partial disruption, β = 0.7 (γ = 5/3)</option>
+          <option value="mdwarf">Low-mass star, 0.3 M☉</option>
+          <option value="heavy">Near the Hills mass: 10⁸ M☉, spin 0.9</option>
+          <option value="wd">White dwarf by a 10⁴ M☉ black hole</option>
+        </select></label>
+      <label>Black hole mass (M☉)<input class="td-mbh" type="number" value="1e6" min="1" step="any" /></label>
+      <label>Star mass (M☉)<input class="td-ms" type="number" value="1" min="0.01" step="any" /></label>
+      <label>Star radius (R☉)<input class="td-rs" type="number" value="1" min="0.001" step="any" /></label>
+      <label>Impact parameter β = r_t / r_p<input class="td-beta" type="number" value="1" min="0.1" step="0.05" /></label>
+      <label>Star structure
+        <select class="td-g"><option value="4/3">γ = 4/3 polytrope (Sun-like, centrally concentrated)</option><option value="5/3">γ = 5/3 polytrope (low-mass, fully convective)</option></select></label>
+      <label>Black hole spin a (−1 to 1)<input class="td-a" type="number" value="0" min="-1" max="1" step="0.1" /></label>
+      <label>Radiative efficiency η<input class="td-eta" type="number" value="" min="0" max="1" step="0.01" placeholder="from spin" /></label>
+    </div>
+    <p class="ax-help td-note"></p>
+    <p class="ax-err td-err" hidden></p>
+  </div>
+
+  <div class="ax-card td-out">
+    <h2>Result</h2>
+    <p class="ax-big td-big" aria-live="polite"></p>
+    <dl class="ax-facts td-facts"></dl>
+    <p class="ax-help td-meth"></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small td-copy">Copy result</button></div>
+  </div>
+
+  <div class="ax-card td-figs">
+    <h2>Fallback rate and light curve</h2>
+    <canvas class="ax-fig td-fig1"></canvas>
+    <p class="ax-help">Solid: the frozen-in model (flat energy spread, sharp start at t_min, then t^−5/3). Dashed: the same tail through the hydrodynamic peak of Guillochon and Ramirez-Ruiz (2013); the rise before the peak is a smooth sketch, not a fit. The horizontal line is the Eddington rate for the efficiency above.</p>
+    <canvas class="ax-fig td-fig2"></canvas>
+    <p class="ax-help">Tidal radius against black hole mass for this star, with the Schwarzschild radius and the marginally bound orbit for this spin. Where the tidal radius falls below them (the Hills mass) the star is swallowed whole and there is no flare.</p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small td-csv">Download fallback curve (CSV)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>From an observed flare: black hole mass</h2>
+    <div class="ax-grid">
+      <label>Time from disruption to peak (days)<input class="td-tobs" type="number" value="40" min="1" step="any" /></label>
+    </div>
+    <p class="ax-big td-inv" aria-live="polite"></p>
+    <p class="ax-help">Inverts t_peak = B_γ(β) M₆^½ m*^−1 r*^3/2 yr for the star, β and γ set above. The disruption time is rarely known, so treat the answer as an upper bound when you only have the time from discovery.</p>
+  </div>
+  <Downloads />
+</div>
+
+<script>
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { csv, sig } from '../../lib/sci/num';
+  import * as T from '../../lib/sci/tidal-disruption';
+
+  const root = document.querySelector<HTMLElement>('.td')!;
+  const q = <E extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as E;
+  const val = (c: string) => Number(q<HTMLInputElement>(c).value);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+  const days = (s: number) => s / T.DAY, msunyr = (g: number) => g * T.YR / T.MSUN;
+  const tfmt = (s: number) => days(s) < 1 ? `${sig(s / 3600, 3)} hours` : days(s) > 730 ? `${sig(days(s) / 365.25, 3)} years` : `${sig(days(s), 4)} days`;
+  let figs: Figure[] = [], report: Section[] = [], summary = '', rows: (string | number)[][] = [], timer = 0;
+
+  function read(): T.TdeIn | string {
+    const mbh = val('.td-mbh'), ms = val('.td-ms'), rs = val('.td-rs'), beta = val('.td-beta'), spin = val('.td-a');
+    const etaS = q<HTMLInputElement>('.td-eta').value.trim(), eta = etaS === '' ? 0 : Number(etaS);
+    if (!(mbh >= 1 && mbh <= 1e11)) return 'Give a black hole mass between 1 and 10¹¹ solar masses.';
+    if (!(ms > 0) || !(rs > 0)) return 'Star mass and radius must both be above 0.';
+    if (!(beta > 0)) return 'β must be above 0 (β = 1 means the star passes exactly at the tidal radius).';
+    if (!(spin >= -1 && spin <= 1)) return 'Spin a must be between −1 and 1 (negative = orbit against the spin).';
+    if (etaS !== '' && !(eta > 0 && eta < 1)) return 'Efficiency η must be between 0 and 1, or leave the box empty to take it from the spin.';
+    return { mbh, ms, rs, beta, gamma: q<HTMLSelectElement>('.td-g').value as T.Gamma, spin, eta };
+  }
+
+  function calc() {
+    const err = q('.td-err'), fail = (m: string) => { err.textContent = m; err.hidden = false; q('.td-out').hidden = true; q('.td-figs').hidden = true; report = []; };
+    const p = read(); if (typeof p === 'string') return fail(p);
+    const o = T.tde(p); err.hidden = true; q('.td-out').hidden = false; q('.td-figs').hidden = false;
+    const big = o.captured ? `Swallowed whole: the pericentre (${sig(o.rp / o.rg, 3)} GM/c²) is inside the marginally bound orbit (${sig(o.rmb / o.rg, 3)} GM/c²), so no flare.`
+      : `${o.full ? 'Full' : 'Partial'} disruption: peak ${sig(msunyr(o.mdotPeakUse), 3)} M☉/yr about ${tfmt(o.tPeakUse)} after pericentre, ${sig(o.eddRatio, 3)} × Eddington.`;
+    q('.td-big').textContent = big;
+    const [b0, b1] = T.BETA_RANGE[p.gamma];
+    const f = [
+      fact('Tidal radius r_t', `${sig(o.rt, 4)} cm = ${sig(o.rt / o.rs, 4)} r_s = ${sig(o.rt / 6.957e10, 4)} R☉`, 'R* (M_BH / M*)^1/3: where the hole\'s tide beats the star\'s gravity'),
+      fact('Pericentre r_p', `${sig(o.rp / o.rg, 4)} GM/c²`, `r_t / β; speed there ${sig(o.vp / T.C, 3)} c`),
+      fact('Marginally bound orbit', `${sig(o.rmb / o.rg, 4)} GM/c²`, 'a parabolic star coming closer than this plunges in (equatorial orbit)'),
+      fact('Hills mass (r_t = r_s)', `${sig(o.hillsS, 3)} M☉`, 'classic value, no spin'),
+      fact('Hills mass with spin', `${sig(o.hillsSpin, 3)} M☉ prograde, ${sig(o.hillsRetro, 3)} M☉ retrograde`, `r_t = r_mb for |a| = ${Math.abs(p.spin)}`),
+      fact('Energy spread Δε', `${sig(o.dE, 4)} erg/g`, 'G M R* / r_t², frozen in at the tidal radius'),
+      fact('Most bound debris returns', tfmt(o.tmin), 't_min = 2π G M / (2Δε)^3/2'),
+      fact('Frozen-in peak rate', `${sig(msunyr(o.mdotFrozen), 4)} M☉/yr`, 'M* / (3 t_min), whole star, half of it bound'),
+      fact('Hydrodynamic peak (GRR13)', o.inFit ? `${sig(msunyr(o.mdotGRR), 4)} M☉/yr at ${tfmt(o.tpeakGRR)}` : `outside the fit (β from ${b0} to ${b1} for γ = ${p.gamma})`, 'A_γ(β) and B_γ(β) fits to simulations'),
+      fact('Mass stripped ΔM', o.full ? `whole star (β ≥ β_d = ${T.BETA_D[p.gamma]})` : `${sig(o.dM, 3)} M☉ (${sig(100 * o.dM / p.ms, 3)} %)`, 'C_γ(β); about half of it is bound and falls back'),
+      fact('Efficiency η', sig(o.eta, 3), p.eta ? 'as typed' : 'thin disc ending at the ISCO for this spin'),
+      fact('Peak luminosity', `${sig(o.lPeak, 3)} erg/s`, 'η Ṁ c² if every returning gram is accreted promptly'),
+      fact('Eddington luminosity', `${sig(o.lEdd, 3)} erg/s`, `Eddington rate ${sig(msunyr(o.mdotEdd), 3)} M☉/yr at this η`),
+      fact('Super-Eddington for', o.eddRatio > 1 ? tfmt(T.superEddingtonTime(o)) : 'never', 'time after the peak while Ṁ > Ṁ_Edd (t^−5/3 tail)'),
+      fact('Rate per galaxy', `${sig(o.rate, 3)} per year`, 'Stone and Metzger 2016, all-galaxy fit; one per ' + sig(1 / o.rate, 2) + ' years'),
+    ];
+    q('.td-facts').replaceChildren(...f);
+    q('.td-meth').textContent = `Method: Newtonian tidal radius and the frozen-in impulse approximation (Rees 1988) for t_min and the t^−5/3 tail; peak rate, peak time and stripped mass from the Guillochon and Ramirez-Ruiz (2013) fits to hydrodynamic simulations${o.inFit ? '' : ' (not used here: β is outside their range)'}; spin enters through the marginally bound orbit (Bardeen, Press and Teukolsky 1972) and the ISCO efficiency.`;
+    const pre = T.PRESETS.find((x) => x.id === q<HTMLSelectElement>('.td-pre').value);
+    q('.td-note').textContent = pre ? pre.note : '';
+    // figure 1: fallback rate
+    const t0 = Math.max(o.tmin * 0.3, 60), t1 = Math.max(o.tPeakUse, o.tmin) * 300, N = 240, ts = Array.from({ length: N }, (_, i) => t0 * Math.pow(t1 / t0, i / (N - 1)));
+    const fr = T.fallback(o, p.ms, ts, 'frozen'), gr = T.fallback(o, p.ms, ts, 'grr');
+    const keep = (ys: number[]) => ys.map((y) => (y > 0 ? msunyr(y) : NaN));
+    const xd = ts.map(days), yf = keep(fr), yg = keep(gr);
+    const pos = [...yf, ...yg].filter((y) => y > 0), yMax = Math.max(...pos) * 3, yMin = Math.max(Math.min(...pos), yMax * 1e-7);
+    const sf = (xs: number[], ys: number[]) => { const X: number[] = [], Y: number[] = []; xs.forEach((x, i) => { if (ys[i] >= yMin) { X.push(x); Y.push(ys[i]); } }); return [X, Y]; };
+    const [x1, y1] = sf(xd, yf), [x2, y2] = sf(xd, yg);
+    const edd = msunyr(o.mdotEdd);
+    const f1 = chartFigure({ w: 380, h: 250, xLabel: 'days after pericentre', yLabel: 'fallback rate (M☉/yr)', xLog: true, yLog: true, yMin, yMax, legend: 'below',
+      series: [{ name: 'frozen-in t^−5/3', x: x1, y: y1, mode: 'line', width: 2 }, ...(o.inFit ? [{ name: 'through the GRR13 peak', x: x2, y: y2, mode: 'line' as const, width: 2, dash: [6, 4] }] : [])],
+      marks: edd >= yMin && edd <= yMax ? [{ kind: 'hline', at: edd, dash: [2, 3], label: 'Eddington' }] : [] }, 'Fallback rate against time after pericentre, log-log');
+    paint(q<HTMLCanvasElement>('.td-fig1'), f1);
+    // figure 2: radii against mass
+    const ms = Array.from({ length: 81 }, (_, i) => Math.pow(10, 3 + i * 7 / 80));
+    const rt = ms.map((m) => T.tidalRadius(m, p.ms, p.rs)), rsch = ms.map((m) => 2 * T.rg(m)), rmb = ms.map((m) => T.rMarginallyBound(p.spin) * T.rg(m));
+    const f2 = chartFigure({ w: 380, h: 250, xLabel: 'black hole mass (M☉)', yLabel: 'radius (cm)', xLog: true, yLog: true, legend: 'below',
+      series: [{ name: 'tidal radius r_t', x: ms, y: rt, mode: 'line', width: 2 }, { name: 'Schwarzschild radius 2GM/c²', x: ms, y: rsch, mode: 'line', width: 1.5, dash: [5, 4] }, { name: `marginally bound orbit, a = ${p.spin}`, x: ms, y: rmb, mode: 'line', width: 1.5, dash: [2, 3] }],
+      marks: [{ kind: 'vline', at: p.mbh, label: 'this hole' }] }, 'Tidal radius and horizon-scale radii against black hole mass');
+    paint(q<HTMLCanvasElement>('.td-fig2'), f2);
+    figs = [f1, f2];
+    rows = [['days_after_pericentre', 'frozen_in_Msun_per_yr', 'through_GRR13_peak_Msun_per_yr', 'eddington_Msun_per_yr'], ...ts.map((t, i) => [+days(t).toPrecision(6), +msunyr(fr[i]).toPrecision(6), o.inFit ? +msunyr(gr[i]).toPrecision(6) : '', +edd.toPrecision(6)])];
+    summary = `${big} ` + f.map((d) => `${d.querySelector('dt')!.textContent}: ${d.querySelector('dd')!.childNodes[0].textContent}`).join('; ') + '.';
+    report = [{ title: big, text: [q('.td-meth').textContent!], facts: f.map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.childNodes[0].textContent!] as [string, string]) }, { title: 'Fallback rate', figure: f1 }, { title: 'Radii against black hole mass', figure: f2 }];
+    inv();
+  }
+  function inv() {
+    const p = read(), t = val('.td-tobs'), out = q('.td-inv');
+    if (typeof p === 'string') { out.textContent = ''; return; }
+    if (!(t > 0)) { out.textContent = 'Type a peak time above 0 days.'; return; }
+    const [b0, b1] = T.BETA_RANGE[p.gamma], b = Math.min(b1, Math.max(b0, p.beta));
+    const m = T.massFromPeakTime(t, p.ms, p.rs, p.gamma, b), h = T.hillsMass(p.ms, p.rs, T.rMarginallyBound(p.spin));
+    out.textContent = `M_BH ≈ ${sig(m, 3)} M☉${m > h ? ` (above this star's Hills mass of ${sig(h, 3)} M☉: try a bigger star or prograde spin)` : ''}${b !== p.beta ? ` (β clipped to ${b})` : ''}`;
+  }
+  function preset() {
+    const pr = T.PRESETS.find((x) => x.id === q<HTMLSelectElement>('.td-pre').value)!, v = pr.v, set = (c: string, x: string | number) => { q<HTMLInputElement>(c).value = String(x); };
+    set('.td-mbh', v.mbh); set('.td-ms', v.ms); set('.td-rs', v.rs); set('.td-beta', v.beta); set('.td-a', v.spin); set('.td-eta', ''); q<HTMLSelectElement>('.td-g').value = v.gamma;
+  }
+  const again = () => { clearTimeout(timer); timer = window.setTimeout(calc, 150); };
+  q('.td-pre').addEventListener('change', () => { preset(); calc(); });
+  ['.td-mbh', '.td-ms', '.td-rs', '.td-beta', '.td-g', '.td-a', '.td-eta'].forEach((c) => q(c).addEventListener('input', again));
+  q('.td-tobs').addEventListener('input', inv);
+  q('.td-copy').addEventListener('click', () => { navigator.clipboard?.writeText(summary).catch(() => {}); q('.td-copy').textContent = 'Copied'; setTimeout(() => { q('.td-copy').textContent = 'Copy result'; }, 1200); });
+  q('.td-csv').addEventListener('click', () => save(new Blob([csv(rows)], { type: 'text/csv' }), 'tidal-disruption-fallback.csv', 'text/csv'));
+  document.addEventListener('fibub:theme', () => { if (figs[0]) { paint(q<HTMLCanvasElement>('.td-fig1'), figs[0]); paint(q<HTMLCanvasElement>('.td-fig2'), figs[1]); } });
+  wireDownloads(q('.dl'), () => ({ title: 'Tidal disruption', subtitle: q('.td-big').textContent ?? '', file: 'tidal-disruption', sections: report }));
+  preset(); calc();
+</script>
+
+<style is:inline>
+  .td [hidden] { display: none !important; }
+  .td canvas.ax-fig { max-width: 620px; margin: 10px auto 0; }
+</style>

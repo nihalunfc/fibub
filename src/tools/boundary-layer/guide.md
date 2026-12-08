@@ -12,7 +12,7 @@ order: 5
 icon: ruler
 works: offline
 updated: 2026-11-09
-related: [dimensionless-numbers, airfoil-calculator, lattice-boltzmann, potential-flow, heat-exchanger-sizing, piv-lite, heat-conduction]
+related: [dimensionless-numbers, airfoil-calculator, lattice-boltzmann, potential-flow, heat-exchanger-sizing, piv-lite, heat-conduction, fluid-instabilities]
 sources:
   - "Blasius, H. (1908), the laminar flat-plate solution, integrated on the page by shooting with RK4; turbulent 1/7 power law (0.37 x Re^−0.2, cf = 0.0592 Re^−0.2, CD = 0.074 Re^−0.2), Prandtl-Schlichting CD = 0.455/(log Re)^2.58 and the mixed-plate correction A/Re: Schlichting, H., Boundary-Layer Theory; White, F. M., Viscous Fluid Flow."
   - "Fluid properties are rounded general values near 20 °C (the light oil is a made-up typical value), editable on the page."
