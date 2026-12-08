@@ -13,7 +13,7 @@ export default {
       '<p>Passage A makes three claims for dissent: better reasoning, public information and later correction. {A}. {C} is Passage B’s concern.</p>'),
     it('lsat-rcc-812', 2, 'detail', 'According to Passage A, the traditional civil-law courts of continental Europe',
       ['give a single unsigned judgment and keep disagreement secret', 'encourage judges to publish dissents', 'allow the public to attend all deliberations', 'have abolished appeals', 'publish only the minority view'],
-      '<p>Passage A, sentence 3. {A}.</p>'),
+      '<p>Passage A, second sentence. {A}.</p>'),
     it('lsat-rcc-813', 3, 'relation', 'Both passages explicitly acknowledge which one of the following?',
       ['Awareness of an opposing opinion can improve the quality of the majority’s reasoning.', 'Dissents always become law.', 'Courts should decide cases unanimously.', 'The public should not read judgments.', 'Civil-law courts reason poorly.'],
       '<p>Passage A states it; Passage B opens: "The value of a dissent as a stimulus to careful reasoning should not be denied". {A}.</p>'),
