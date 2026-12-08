@@ -2805,3 +2805,75 @@ return {
   ],
 };
 })();
+
+// ---- aa-epitaphs ----
+export const aa_epitaphs = (() => {
+// LSAT RC passage (humanities, author attitude): epitaphs as a literary form. Original, written for fibub.
+const it = rc('p3003');
+return {
+  group: 'p3003',
+  passage: { title: 'Passage: the small writing on gravestones', passage: `<p>Epitaphs rarely appear in anthologies, and literary critics seldom discuss them. The reasons are easy to guess. Most of the inscriptions in any churchyard or municipal cemetery repeat a handful of formulas: name, dates, a word of devotion, a promise of rest. Many praise the dead in terms no one could take literally, so that a village in which every husband was beloved and every child an angel begins to seem a village of liars. A form that is both repetitive and flattering, the critics suppose, can have little to say.</p>
+<p>The suppositions are not exactly wrong, but they miss what the form does. An epitaph is written under severe constraints. Each letter was once paid for by the stonemason’s hour, and the stone itself is small; the words must be read by strangers walking past, often in poor light; and they must please a family who will see them every time they visit. Under such pressure, writers who might never have written anything else learned to compress. A line on a ferryman’s stone in a small port, which says only that he carried all others across and was carried at last, does in ten words what many longer poems on death attempt and fail to do. Such lines are not rare, though they are lost among the formulas, and they deserve to be sought out.</p>
+<p>The charge of flattery seems to me the least serious. An epitaph is not a biography but an act of mourning, and it is judged by different standards. To complain that a gravestone omits its subject’s bad temper is like complaining that a toast at a wedding fails to mention the groom’s debts. Both are speech meant to honour, and both are understood as such by those who hear them. The reader who takes them for evidence of the dead person’s character has misread the occasion, not caught the writer out.</p>
+<p>None of this requires us to rank epitaphs beside the great elegies. Most are plain, and their plainness is part of their purpose, since the people who commissioned them wanted to say something fitting rather than something original. Their authors are mostly anonymous, which suits a form whose first duty is to the dead and to the mourners. But a form can reward attention without being great. Those who walk through a cemetery with an eye for the unusual stone will find, among the conventional ones, small and exact pieces of writing, and they will be reading them in the one place where they were meant to be read.</p>` },
+  items: [
+    it('lsat-rca-28001', 2, 'attitude', 'The author’s attitude toward epitaphs as a literary form is best described as',
+      ['appreciative, but without exaggerating their merits', 'dismissive, because most are repetitive', 'enthusiastic, because they equal the great elegies', 'sceptical, because they flatter the dead', 'indifferent, because they are seldom read'],
+      '<p>The author defends the form but says "none of this requires us to rank epitaphs beside the great elegies". {A}. {C} contradicts that statement.</p>', 'Overstating the author’s praise.'),
+    it('lsat-rca-28002', 2, 'detail', 'According to the passage, literary critics seldom discuss epitaphs because',
+      ['most inscriptions repeat formulas and praise the dead extravagantly', 'epitaphs are always in poor light', 'the stones are too costly to study', 'critics think epitaphs are too original', 'few cemeteries survive'],
+      '<p>The first paragraph says the form is "both repetitive and flattering". {A}.</p>'),
+    it('lsat-rca-28003', 3, 'function', 'The author compares a gravestone to a toast at a wedding in order to',
+      ['suggest that praise on a gravestone is not meant to be read as a factual biography', 'argue that epitaphs should mention the faults of the dead', 'show that toasts are a kind of literature', 'claim that families dislike epitaphs', 'prove that epitaphs are inaccurate'],
+      '<p>The third paragraph says both are "speech meant to honour" and understood as such. {A}. The author does not want faults mentioned, which rules out {B}.</p>'),
+    it('lsat-rca-28004', 3, 'inference', 'The passage suggests that the author would be most likely to agree that',
+      ['a reader of the ferryman’s epitaph could find in it more than formula', 'all epitaphs are of equal merit', 'epitaphs should be longer', 'stonemasons wrote the best poetry of their age', 'critics should rank epitaphs above elegies'],
+      '<p>The ferryman’s line is said to do "what many longer poems on death attempt and fail to do". {A}. The author says such lines are "lost among the formulas", so {B} is wrong.</p>'),
+    it('lsat-rca-28005', 4, 'attitude', 'The author’s attitude toward the charge that epitaphs flatter the dead is best described as',
+      ['unconcerned, because the charge mistakes the purpose of the form', 'alarmed, because it shows that epitaphs are dishonest', 'agreement, because flattery is the form’s chief fault', 'resentful, because the critics have attacked mourners', 'puzzled, because the charge has no basis at all'],
+      '<p>The author calls the charge "the least serious" and says the reader "has misread the occasion". {A}. The author grants that many epitaphs flatter, so {E} overstates the case.</p>'),
+    it('lsat-rca-28006', 4, 'primary purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['To argue that epitaphs deserve more attention than critics give them, while acknowledging that most are plain', 'To prove that epitaphs are greater than elegies', 'To describe how epitaphs were carved', 'To show that cemeteries contain many errors', 'To compare epitaphs from different countries'],
+      '<p>The passage moves from the critics’ neglect to the constraints and compression of the form, to the flattery charge, and ends with a modest claim that the form rewards attention. {A}. {B} is rejected in the final paragraph.</p>'),
+    it('lsat-rca-28007', 5, 'application', 'Which one of the following inscriptions would the author be most likely to cite as an example of what makes the form worth reading?',
+      ['A stone for a dyer, which reads: She coloured the whole town and left no stain', 'A stone for a baker, which reads: Beloved husband and father. Rest in peace', 'A stone for a clerk, which reads: Here lies a clerk, aged sixty, who was a good man', 'A stone for a farmer, which reads: Loved by all who knew him', 'A stone for a sailor, which reads: Gone to his rest. Dearly missed'],
+      '<p>The author values lines that are compressed, exact and specific to the person, like the ferryman’s. {A} says much in few words and fits the trade. The others are the type of formula and general praise that the author concedes make up most inscriptions.</p>')
+  ],
+};
+})();
+
+// ---- aa-court-interpreters ----
+export const aa_court_interpreters = (() => {
+// LSAT RC passage (law, author attitude): court interpreters. Original, written for fibub.
+const it = rc('p3008');
+return {
+  group: 'p3008',
+  passage: { title: 'Passage: the voice in the middle of the courtroom', passage: `<p>When a witness does not speak the language of the court, a second person is brought in to speak for her. The courts’ official picture of this person is that of a pane of glass. An interpreter is supposed to add nothing, remove nothing and alter nothing, so that the judge hears the witness as if the witness had spoken the judge’s own language. The picture is convenient, because it lets the court treat the interpreted testimony as the witness’s own words. It is also, in my view, a fiction, and a costly one.</p>
+<p>The difficulty is that languages do not line up word for word. A witness may say that she supposes the car was red, using a verb of guessing that her language shades in a way English cannot match. A speaker may use a formal form of address to the lawyer that carries respect or fear, and an interpreter who renders it in plain English erases a feature that a jury might have noticed. Even hesitation and repetition, which lawyers read as signs of honesty or evasion, may be tidied away. Studies in which the same testimony was interpreted by different professionals have found that these small shifts are common, and that listeners who hear the versions judge the witness differently, sometimes as more confident or more cooperative, according to which version they hear. In a close case, that difference could decide the outcome.</p>
+<p>The picture is made more costly by the way courts provide interpreters. In many places, a case that needs an unusual language is handled by whoever is available: a clerk who speaks it at home, a relative of the accused, a bystander in the corridor. These people have no training in the vocabulary of the law or in the discipline of interpreting without comment, and no one can check afterwards what they said, because the court records only the English. A court that would never let an untrained person cross-examine a witness will let one translate her.</p>
+<p>The remedies are not mysterious. Interpreters should be trained and certified, as other court professionals are. Proceedings should be recorded in both languages, so that a disputed rendering can be reviewed. Judges and juries should be told plainly that interpretation is a skilled act of judgment, not a mechanical one. None of this implies that courts have been careless; they have inherited a comforting image and have had little reason to question it. But a court that wishes to hear witnesses accurately should drop the image and look at what actually happens in the middle of the room.</p>` },
+  items: [
+    it('lsat-rca-28008', 2, 'attitude', 'The author’s attitude toward the courts’ picture of the interpreter as a pane of glass is best described as',
+      ['critical, because it is a convenient fiction with costly consequences', 'approving, because it keeps testimony simple', 'indifferent, because interpreters are rarely used', 'enthusiastic, because it protects witnesses', 'amused, because it is unrealistic but harmless'],
+      '<p>The first paragraph calls the picture "a fiction, and a costly one". {A}. The author does not think it harmless, which rules out {E}.</p>'),
+    it('lsat-rca-28009', 2, 'detail', 'According to the passage, in many places a case in an unusual language is handled by',
+      ['whoever is available, such as a clerk, a relative of the accused or a bystander', 'a panel of certified interpreters', 'a judge who speaks the language', 'a computer program', 'the witness’s lawyer'],
+      '<p>The third paragraph describes the use of "whoever is available". {A}.</p>'),
+    it('lsat-rca-28010', 3, 'function', 'The author mentions the witness who supposes the car was red in order to',
+      ['illustrate how a nuance in the witness’s language may be lost in English', 'show that witnesses commonly lie about colours', 'argue that cars are hard to identify', 'prove that interpreters are dishonest', 'suggest that all testimony is unreliable'],
+      '<p>The second paragraph gives the example of a verb of guessing that English cannot match. {A}. The author does not accuse interpreters of dishonesty, so {D} is wrong.</p>'),
+    it('lsat-rca-28011', 3, 'inference', 'The passage suggests that the author would most likely agree that',
+      ['jurors may form different impressions of a witness depending on who interprets', 'all interpreters should be replaced by machines', 'witnesses should speak only English', 'interpreters rarely affect how testimony is heard', 'courts should never record proceedings'],
+      '<p>The second paragraph reports that listeners "judge the witness differently" depending on the version they hear. {A}.</p>'),
+    it('lsat-rca-28012', 4, 'attitude', 'The author’s attitude toward the courts themselves is best described as',
+      ['understanding, though firm that the image they rely on should be dropped', 'hostile, because they have been careless', 'admiring, because they provide interpreters', 'dismissive, because they ignore all evidence', 'resigned, because nothing can be changed'],
+      '<p>The final paragraph says "None of this implies that courts have been careless" and that they inherited an image, but they "should drop the image". {A}. {B} contradicts the author’s own statement.</p>', 'Reading the criticism of the picture as an attack on the courts.'),
+    it('lsat-rca-28013', 4, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['A disputed rendering of testimony is hard to review when only the English is recorded.', 'Interpreters never make mistakes.', 'Training makes interpreters unnecessary.', 'Judges always notice changes of tone.', 'Juries should not hear interpreted testimony.'],
+      '<p>The third paragraph says no one can check what was said "because the court records only the English", and the fourth proposes recording in both languages for review. {A}.</p>'),
+    it('lsat-rca-28014', 5, 'application', 'Which one of the following reforms would the author be most likely to favour?',
+      ['Requiring that a recording of the witness’s own words be kept so a disputed interpretation can be checked', 'Allowing relatives of the accused to interpret without training', 'Forbidding interpreters from ever using formal forms of address', 'Telling juries to ignore the witness’s manner of speaking', 'Replacing live testimony with written statements in English'],
+      '<p>The author proposes bilingual recording, trained and certified interpreters, and plain statements to juries. {A} fits the first. {B} is the practice the author criticises, and the others do not address the problem the author raises.</p>')
+  ],
+};
+})();
