@@ -38,6 +38,7 @@ Three optimisers are included: **Adam** driven by exact **parameter-shift gradie
 
 ## What each setting does
 
+- **Fields hz and hx**: uniform fields on every qubit. The Heisenberg chain is H = J Σ (XX + YY + ZZ) + hz Σ Z + hx Σ X, the sign most variational-circuit papers use (the Ising chain is -J Σ ZZ - h Σ X - hz Σ Z, the field aligned with the ferromagnet). They matter for odd rings: with hz = 1 a 5-qubit Heisenberg ring has ground energy -8.4721 instead of -7.4721, a convention difference that explains why published values for odd lattices sit exactly 1 below the field-free ones. An even ring has a singlet ground state and does not feel hz.
 - **Hardware-efficient ansatz**: each layer rotates every qubit about Y and Z and then links neighbours with CNOT gates. It fits any Hamiltonian but has no built-in knowledge of the problem, so it can stall in a local minimum.
 - **UCC-like ansatz** (2 to 4 qubits): Pauli rotations made from single and double fermionic excitations (Jordan-Wigner), starting with the first half of the qubits set to 1. It conserves the number of 1s, which is right for number-conserving problems.
 - **QAOA**: start with all qubits in an equal superposition, then p times apply the cost layer (angle γ) and an X mixer (angle β). The cost is minus the MaxCut-style Hamiltonian, so the energy goes down as the cut goes up.

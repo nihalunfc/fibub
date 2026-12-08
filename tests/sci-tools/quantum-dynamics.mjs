@@ -16,4 +16,9 @@ export default async (check) => {
     check('quantum-dynamics paper: Mousavi 2024 Eq. 64, concurrence of the mixed start state under decay (largest difference ' + worst.toExponential(1) + ')', worst < 1e-5); }
   { const m = Q.buildModel('two', { d1: 1, d2: 1, o1: 0, o2: 0, J: 0.1, Jan: 0.5, T1: 10, T2: 0, nth: 0 }, 'gg'), r = Q.steadyState(m), d = Q.diag(r, 4);
     check('quantum-dynamics paper: Mousavi 2024 steady state, populations Delta^2/(gamma^2 + 4 Omega^2) = 0.04990 and concurrence 0.2999', Math.abs(d[0] - 0.0499002) < 1e-6 && Math.abs(Q.concurrence(r) - 0.2999) < 1e-4); }
+  // added 2026-12-08: log-negativity of the same steady state, and the Werner start state (Mousavi 2024, Eq. 16 and Eq. 41)
+  { const m = Q.buildModel('two', { d1: 1, d2: 1, o1: 0, o2: 0, J: 0.1, Jan: 0.5, T1: 10, T2: 0, nth: 0 }, 'gg'), r = Q.steadyState(m);
+    check('quantum-dynamics paper: Mousavi 2024 steady-state log-negativity 0.3784', Math.abs(Q.negativity(r, 2, 2).logN - 0.3784) < 1e-4); }
+  { const w = 0.6, r = Q.buildModel('two', { d1: 0, d2: 0, o1: 0, o2: 0, J: 1, Jan: 0, T1: 0, T2: 0, nth: 0, wmix: w }, 'psi-').rho0;
+    check('quantum-dynamics paper: Mousavi 2024 Werner state p|Psi-><Psi-| + (1-p)/4: C(0) = max(0, |p| - (1-p)/2) = 0.4 at p = 0.6', Math.abs(Q.concurrence(r) - 0.4) < 1e-9); }
 };

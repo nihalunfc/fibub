@@ -35,4 +35,15 @@ for (const [name, c] of Object.entries(ref).filter(([k]) => k !== 'dist')) {
   const L = H.landscape(r.bars, 1, 2, [(bar.birth + bar.death) / 2]); near(L[0][0], (bar.death - bar.birth) / 2, 1e-12, 'landscape lambda_1 at the middle of the longest bar is half its length');
   const img = H.persistenceImage(r.bars, 1, 10, 0.1, 2, 2); ok(img.length === 100 && img.some((v) => v > 0), 'persistence image is filled'); }
 { const p = H.parseCloud('x y\n0 0\n1 0\n0 1\n1 1'); ok(p.kind === 'points' && p.n === 4 && p.dim === 2, 'pasted points with a header line are read'); const q = H.parseCloud('0 1 2\n1 0 1\n2 1 0'); ok(q.kind === 'matrix' && q.n === 3, 'a symmetric matrix with zero diagonal is read as distances'); ok(!!H.parseCloud('1 2\n3').error, 'ragged lines give a message'); ok(!!H.parseCloud('').error, 'empty text gives a message'); }
+// 8 H3 (4-simplices) and graph (edge list) input, against the same Python reduction and scipy shortest paths (persistent-homology.h3.ref.json)
+{ const r3 = JSON.parse(readFileSync(new URL('./persistent-homology.h3.ref.json', import.meta.url), 'utf8')), want = (c) => c.bars.map((b) => ({ dim: b[0], birth: b[1], death: b[2] }));
+  for (const k of ['s3_12', 'cross4']) { const c = r3[k], r = H.computePH(H.distFromPoints(c.points), c.points.length, { maxDim: 3 }); ok(cmpBars(r.bars.filter((b) => b.dim <= 3), want(c)), `${k}: all ${c.bars.length} bars (H0 to H3) equal the independent Python reduction`); }
+  { const r = H.computePH(H.distFromPoints(r3.cross4.points), 8, { maxDim: 3 }), b3 = r.bars.filter((b) => b.dim === 3); ok(b3.length === 1 && Math.abs(b3[0].birth - Math.SQRT2) < 1e-12 && Math.abs(b3[0].death - 2) < 1e-12, 'the 16-cell (cross-polytope) is a 3-sphere between sqrt 2 and 2: one H3 bar'); }
+  const pe = r3.petersen, g = H.parseGraph(pe.edges.map((e) => e.join(' ')).join('\n')); ok(g.n === 10 && g.edges === 15, 'Petersen edge list: 10 vertices, 15 edges');
+  near(Math.max(...g.D.map((x, i) => Math.abs(x - pe.D.flat()[i]))), 0, 1e-12, 'graph distances equal scipy shortest_path (unweighted)');
+  { const r = H.computePH(g.D, g.n, { maxDim: 3 }); ok(cmpBars(r.bars, want(pe)), 'Petersen graph: all bars (H0 to H3) equal the independent reduction (six 1-cycles die at 2)'); }
+  const we = r3.weighted, gw = H.parseGraph(we.edges.map((e) => e.join(' ')).join('\n')); near(Math.max(...gw.D.map((x, i) => Math.abs(x - we.D.flat()[i]))), 0, 1e-12, 'weighted graph distances equal scipy shortest_path (Dijkstra)');
+  { const r = H.computePH(gw.D, gw.n, { maxDim: 2 }); ok(cmpBars(r.bars, want(we)), 'weighted graph: bars equal the independent reduction'); }
+  const disc = H.parseGraph('1 2\n2 3\n3 1\n4 5\n5 6\n6 4'), rd = H.computePH(disc.D, disc.n, { maxDim: 1 }); ok(rd.bars.filter((b) => b.dim === 0 && !Number.isFinite(b.death)).length === 2 && Number.isFinite(rd.thresh), 'two components: two infinite H0 bars and a finite largest scale');
+  ok(!!H.parseGraph('a b c d').error && !!H.parseGraph('a b\nb c\nc d x').error && !!H.parseGraph('a b').error, 'bad edge lists give messages'); }
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);

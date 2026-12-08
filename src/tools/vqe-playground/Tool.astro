@@ -14,6 +14,8 @@ import Downloads from '../../components/Downloads.astro';
       <label class="vq-w-n">Qubits <input class="vq-n" inputmode="numeric" value="4" /></label>
       <label class="vq-w-J">Coupling J <input class="vq-J" inputmode="decimal" value="1" /></label>
       <label class="vq-w-h">Transverse field h <input class="vq-h" inputmode="decimal" value="0.7" /></label>
+      <label class="vq-w-hz" title="Uniform field along z on every qubit: +hz for the Heisenberg chain (as most papers write it), -hz for the Ising chain">Field hz (Z) <input class="vq-hz" inputmode="decimal" value="0" /></label>
+      <label class="vq-w-hx" title="Uniform field along x on every qubit (Heisenberg chain; the Ising chain has its own transverse field h)">Field hx (X) <input class="vq-hx" inputmode="decimal" value="0" /></label>
       <label class="vq-w-ring">Ends <select class="vq-ring"><option value="ring">joined in a ring</option><option value="open">open chain</option></select></label>
       <label class="vq-w-graph">Graph <select class="vq-graph"><option value="ring">Ring</option><option value="path">Path</option><option value="complete">Complete graph</option><option value="own">My own edges</option></select></label>
     </div>
@@ -76,7 +78,7 @@ import Downloads from '../../components/Downloads.astro';
   const setFacts = (el: HTMLElement, list: [string, string, string?][]) => el.replaceChildren(...list.map(([k, v, s]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (s) { const e = document.createElement('small'); e.textContent = ' ' + s; dd.append(e); } return d; }));
   const num = (c: string, name: string) => { const v = Number(inp(c).value.trim().replace(',', '.')); if (inp(c).value.trim() === '' || !Number.isFinite(v)) throw new Error(`Type a number for "${name}".`); return v; };
 
-  type Preset = { name: string; model: string; n: number; J?: number; h?: number; ring?: string; graph?: string; edges?: string; text?: string; ans: string; layers: number; opt: string; iters: number; lr: number; shots: number; init?: string };
+  type Preset = { name: string; model: string; n: number; J?: number; h?: number; hz?: number; hx?: number; ring?: string; graph?: string; edges?: string; text?: string; ans: string; layers: number; opt: string; iters: number; lr: number; shots: number; init?: string };
   const PRESETS: Preset[] = [
     { name: 'Transverse-field Ising ring, 4 qubits (Adam)', model: 'tfim', n: 4, J: 1, h: 0.7, ring: 'ring', ans: 'hea', layers: 4, opt: 'adam', iters: 250, lr: 0.1, shots: 0 },
     { name: 'Heisenberg pair with a UCC-like circuit', model: 'heis', n: 2, J: 1, ring: 'open', ans: 'ucc', layers: 1, opt: 'nm', iters: 120, lr: 0.3, shots: 0, init: 'zero' },
@@ -86,6 +88,7 @@ import Downloads from '../../components/Downloads.astro';
     { name: 'MaxCut on a small graph with QAOA p = 2', model: 'maxcut', n: 5, graph: 'own', edges: '0-1, 1-2, 2-3, 3-4, 4-0, 0-2, 1-3', ans: 'qaoa', layers: 2, opt: 'adam', iters: 200, lr: 0.05, shots: 0 },
     { name: 'Ising chain with shot noise (SPSA, 1000 shots)', model: 'tfim', n: 4, J: 1, h: 1, ring: 'open', ans: 'hea', layers: 2, opt: 'spsa', iters: 300, lr: 0.5, shots: 1000 },
     { name: 'My own Pauli sum', model: 'custom', n: 2, text: '-1 ZZ - 0.5 XI - 0.5 IX', ans: 'hea', layers: 2, opt: 'adam', iters: 150, lr: 0.1, shots: 0 },
+    { name: 'Heisenberg ring, 5 qubits with a Z field h = 1', model: 'heis', n: 5, J: 1, hz: 1, ring: 'ring', ans: 'hea', layers: 4, opt: 'adam', iters: 300, lr: 0.1, shots: 0 },
   ];
   const pre = sel('.vq-pre'); pre.replaceChildren(...PRESETS.map((p, i) => new Option(p.name, String(i))), new Option('My own setup', 'own'));
   const own = () => { pre.value = 'own'; };
@@ -99,22 +102,22 @@ import Downloads from '../../components/Downloads.astro';
 
   function syncUi() {
     const m = sel('.vq-model').value, a = sel('.vq-ans').value;
-    q('.vq-w-n').hidden = m === 'custom'; q('.vq-w-J').hidden = !(m === 'tfim' || m === 'heis'); q('.vq-w-h').hidden = m !== 'tfim'; q('.vq-w-ring').hidden = !(m === 'tfim' || m === 'heis');
+    q('.vq-w-n').hidden = m === 'custom'; q('.vq-w-J').hidden = !(m === 'tfim' || m === 'heis'); q('.vq-w-h').hidden = m !== 'tfim'; q('.vq-w-ring').hidden = !(m === 'tfim' || m === 'heis'); q('.vq-w-hz').hidden = !(m === 'tfim' || m === 'heis'); q('.vq-w-hx').hidden = m !== 'heis';
     q('.vq-w-graph').hidden = m !== 'maxcut'; q('.vq-w-edges').hidden = !(m === 'maxcut' && sel('.vq-graph').value === 'own'); q('.vq-w-text').hidden = m !== 'custom';
     q('.vq-w-layers').hidden = a === 'ucc'; q('.vq-w-layers').firstChild!.textContent = a === 'qaoa' ? 'QAOA layers p ' : 'Layers ';
     q('.vq-hhelp').textContent = { tfim: 'H = -J Σ Zi Zi+1 - h Σ Xi. Ferromagnetic Ising coupling with a field that disorders it; the ground state is entangled.', heis: 'H = J Σ (Xi Xi+1 + Yi Yi+1 + Zi Zi+1): antiferromagnetic Heisenberg chain for J > 0 (the ground state is a singlet for 2 qubits).', maxcut: 'H = Σ w/2 Zi Zj over the edges: lowest energy means largest cut, cut = (Σ w)/2 - energy.', custom: 'Any real combination of Pauli strings with the same length, like -1 ZZ + 0.5 XI.' }[m] ?? '';
     q('.vq-ahelp').textContent = { hea: 'Layers of single-qubit rotations and CNOT gates: works for any Hamiltonian, but can get stuck.', ucc: 'Pauli rotations built from fermionic excitations, starting from the first n/2 qubits set to 1: the chemistry-style ansatz.', qaoa: 'Alternates the problem Hamiltonian and an X mixer, p times: made for MaxCut-like Z-only Hamiltonians.' }[a] ?? '';
   }
   function loadPreset(i: number) {
-    const p = PRESETS[i]; sel('.vq-model').value = p.model; inp('.vq-n').value = String(p.n); inp('.vq-J').value = String(p.J ?? 1); inp('.vq-h').value = String(p.h ?? 0.7); sel('.vq-ring').value = p.ring ?? 'ring'; sel('.vq-graph').value = p.graph ?? 'ring'; inp('.vq-edges').value = p.edges ?? '0-1, 1-2, 2-3, 3-0, 0-2'; if (p.text) q<HTMLTextAreaElement>('.vq-text').value = p.text;
+    const p = PRESETS[i]; sel('.vq-model').value = p.model; inp('.vq-n').value = String(p.n); inp('.vq-J').value = String(p.J ?? 1); inp('.vq-h').value = String(p.h ?? 0.7); inp('.vq-hz').value = String(p.hz ?? 0); inp('.vq-hx').value = String(p.hx ?? 0); sel('.vq-ring').value = p.ring ?? 'ring'; sel('.vq-graph').value = p.graph ?? 'ring'; inp('.vq-edges').value = p.edges ?? '0-1, 1-2, 2-3, 3-0, 0-2'; if (p.text) q<HTMLTextAreaElement>('.vq-text').value = p.text;
     sel('.vq-ans').value = p.ans; inp('.vq-layers').value = String(p.layers); sel('.vq-opt').value = p.opt; inp('.vq-iters').value = String(p.iters); inp('.vq-lr').value = String(p.lr); inp('.vq-shots').value = String(p.shots); sel('.vq-init').value = p.init ?? 'random'; syncUi();
   }
   function buildHam(): V.Ham {
     const m = sel('.vq-model').value; edges = null;
     if (m === 'custom') return V.parseHam(q<HTMLTextAreaElement>('.vq-text').value);
     const n = Math.round(num('.vq-n', 'Qubits')); if (!(n >= 2 && n <= V.MAXQ)) throw new Error(`Use 2 to ${V.MAXQ} qubits.`);
-    if (m === 'tfim') return V.tfim(n, num('.vq-J', 'J'), num('.vq-h', 'h'), sel('.vq-ring').value === 'ring');
-    if (m === 'heis') return V.heisenberg(n, num('.vq-J', 'J'), sel('.vq-ring').value === 'ring');
+    if (m === 'tfim') return V.tfim(n, num('.vq-J', 'J'), num('.vq-h', 'h'), sel('.vq-ring').value === 'ring', num('.vq-hz', 'hz'));
+    if (m === 'heis') return V.heisenberg(n, num('.vq-J', 'J'), sel('.vq-ring').value === 'ring', num('.vq-hz', 'hz'), num('.vq-hx', 'hx'));
     const g = sel('.vq-graph').value; edges = g === 'own' ? V.parseEdges(inp('.vq-edges').value, n) : V.graphEdges(g, n); return V.maxcutHam(n, edges);
   }
 
@@ -203,7 +206,7 @@ import Downloads from '../../components/Downloads.astro';
   let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 400); };
   pre.addEventListener('change', () => { if (pre.value !== 'own') { loadPreset(Number(pre.value)); later(); } });
   for (const c of ['.vq-model', '.vq-ans', '.vq-opt', '.vq-ring', '.vq-graph', '.vq-init']) sel(c).addEventListener('change', () => { own(); syncUi(); later(); });
-  for (const c of ['.vq-n', '.vq-J', '.vq-h', '.vq-edges', '.vq-layers', '.vq-iters', '.vq-lr', '.vq-shots', '.vq-seed']) inp(c).addEventListener('input', () => { own(); later(); });
+  for (const c of ['.vq-n', '.vq-J', '.vq-h', '.vq-hz', '.vq-hx', '.vq-edges', '.vq-layers', '.vq-iters', '.vq-lr', '.vq-shots', '.vq-seed']) inp(c).addEventListener('input', () => { own(); later(); });
   q('.vq-text').addEventListener('input', () => { own(); later(); }); q('.vq-run').addEventListener('click', run);
   q('.vq-stop').addEventListener('click', () => { token++; worker?.terminate(); worker = null; endRun(); q('.vq-prog').textContent = 'Stopped.'; });
   q('.vq-csv').addEventListener('click', () => { if (last) save(new Blob([csv([['iteration', 'estimate_used_by_optimiser', 'exact_energy', 'evaluations'], ...last.hist.map((x: any) => [x.it, x.est, x.exact, x.evals])])], { type: 'text/csv' }), 'vqe-playground.csv', 'text/csv'); });

@@ -17,4 +17,12 @@ export default async ({ page, check, OUT, BASE, readFileSync }) => {
   check((await t('.vq-err')).includes('only of Z'), 'vqe: QAOA on a non-diagonal Hamiltonian message');
   await page.selectOption('.vqc .vq-pre', '0'); await wait();
   { const [d] = await Promise.all([page.waitForEvent('download'), page.click('.vqc .vq-csv')]); const f = OUT + 'vq.csv'; await d.saveAs(f); const r = readFileSync(f, 'utf8').trim().split('\n'); check(r.length > 100 && r[0].startsWith('iteration'), 'vqe: CSV of the energy history'); }
+  // uniform field options (added 2026-12-08): 5-qubit Heisenberg ring with a Z field h = 1 has E0 = -8.4721 (Pankkonen et al. 2025)
+  const until = (txt) => page.waitForFunction((x) => document.querySelector('.vqc .vq-big')?.textContent.includes(x), txt, { timeout: 90000 });
+  await page.selectOption('.vqc .vq-pre', '8'); await until('exact −8.4721');
+  check(true, 'vqe: Heisenberg ring N = 5 with hz = 1 has exact energy -8.4721');
+  await page.fill('.vqc .vq-hz', '0'); await until('exact −7.4721');
+  check(true, 'vqe: the same ring with no field has -7.4721 (differs by exactly 1)');
+  await page.fill('.vqc .vq-hz', 'x'); await page.waitForFunction(() => document.querySelector('.vqc .vq-err')?.textContent.includes('hz'), null, { timeout: 30000 });
+  check(true, 'vqe: a bad field value gives a friendly message');
 };

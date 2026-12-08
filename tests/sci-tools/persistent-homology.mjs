@@ -18,4 +18,7 @@ export default async (check) => {
   const ds = [...new Set([...D].filter((v) => v > 0))].sort((a, b) => a - b);
   check('ph: dodecahedron has 20 vertices and 5 distances', n === 20 && ds.length === 5);
   check('ph: dodecahedron Betti numbers at the five scales', ds.map((e) => betti(D, n, e)).join(' ') === '1,11,0 1,0,1 1,0,0 1,0,0 1,0,0');
+  // H3 (added 2026-12-08): Galetto et al. (arXiv 2606.20784): Q4 at scale 2 has nine 3-spheres, Q5 forty-nine.
+  const b3 = (q) => { const n = 1 << q, D = new Float64Array(n * n), pc = (x) => { let c = 0; while (x) { c += x & 1; x >>= 1; } return c; }; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) D[i * n + j] = pc(i ^ j); const r = H.computePH(D, n, { maxDim: 3, thresh: 3 }); return H.bettiAt(r.bars, 3, 2); };
+  check('ph: H3 of Q4 at scale 2 is 9 and of Q5 is 49 (Galetto et al. 2026)', b3(4) === 9 && b3(5) === 49);
 };
