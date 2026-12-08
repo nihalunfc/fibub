@@ -1,0 +1,88 @@
+---
+// #T1850 Chicken coop size
+import { SIZES } from '../../lib/everyday/chicken-coop-size';
+---
+<div class="tool-ui ccs">
+  <section class="panel">
+    <div class="ccs-row">
+      <label>Number of hens <input data-k="n" inputmode="numeric" value="6" /></label>
+      <label>Breed size
+        <select data-k="s">{SIZES.map((s) => <option value={s.id} selected={s.id === 'standard'}>{s.name}</option>)}</select>
+      </label>
+      <label>Do they have an outdoor run?
+        <select data-k="run"><option value="1">Yes, a run</option><option value="0">No, coop only</option></select>
+      </label>
+      <label>Units
+        <select data-k="u"><option value="ft">Feet (sq ft)</option><option value="m">Metres (m²)</option></select>
+      </label>
+    </div>
+    <details class="ccs-more">
+      <summary>Change the rules of thumb</summary>
+      <div class="ccs-row">
+        <label>Coop sq ft per bird <input data-k="cp" inputmode="decimal" placeholder="Auto" /></label>
+        <label>Run sq ft per bird <input data-k="rp" inputmode="decimal" placeholder="Auto" /></label>
+        <label>Roost inches per bird <input data-k="ro" inputmode="decimal" placeholder="Auto" /></label>
+        <label>Birds per nest box <input data-k="pb" inputmode="numeric" value="4" /></label>
+        <label>Vent sq ft per bird <input data-k="vp" inputmode="decimal" value="1" /></label>
+      </div>
+    </details>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="ccs-big ccs-coop"></p>
+    <p class="ccs-run"></p>
+    <ul class="ccs-list"></ul>
+    <p class="ccs-shape"></p>
+    <p class="ccs-say"></p>
+    <button type="button" class="ccs-copy">Copy result</button>
+  </section>
+  <p class="ccs-fine">Space rules: Oregon State University Extension, Living on the Land: Backyard Chicken (EC 1644): at least 3 sq ft per bird in the coop with a run (8 to 10 sq ft with no outdoor access), a nest box for about every 4 birds, 5 to 10 inches of roost per bird, and good passive ventilation without drafts. Bantam and large-breed figures, run area and vent area are common rules of thumb, not re-checked. Check the official source and your local rules on keeping hens. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ccs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ccs .panel { padding: 16px; }
+  .ccs-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-top: 4px; }
+  .ccs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ccs input, .ccs select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ccs input:focus, .ccs select:focus { border-color: var(--accent); outline: none; }
+  .ccs p { margin: 4px 0; overflow-wrap: anywhere; }
+  .ccs-big { font-size: 24px; font-weight: 700; }
+  .ccs-list { margin: 6px 0; padding-left: 18px; }
+  .ccs-say, .ccs-shape, .ccs-fine { color: var(--muted); font-size: 14px; }
+  .ccs-more { margin-top: 12px; } .ccs-more summary { cursor: pointer; font-size: 14px; }
+  .ccs button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; margin-top: 8px; }
+</style>
+
+<script>
+  import { plan, sideFor, size, SQFT } from '../../lib/everyday/chicken-coop-size';
+  const root = document.querySelector('.ccs') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? undefined : Number(s));
+  let summary = '';
+  const calc = () => {
+    const birds = Number(el('n').value), m = el('u').value === 'm';
+    const clear = (t: string) => { q('ccs-coop').textContent = ''; q('ccs-run').textContent = ''; q('ccs-list').innerHTML = ''; q('ccs-shape').textContent = ''; q('ccs-say').textContent = t; summary = ''; };
+    if (!Number.isFinite(birds) || birds < 1) return clear('Type how many hens you will keep (1 or more).');
+    if (birds > 500) return clear('That is a farm flock. This page is for backyard flocks of up to 500 hens.');
+    const vals = ['cp', 'rp', 'ro', 'pb', 'vp'].map((k) => num(el(k).value));
+    if (vals.some((v) => v !== undefined && !(v > 0))) return clear('Each rule-of-thumb box needs a number more than 0, or leave it empty for the default.');
+    const p = plan({ birds, size: el('s').value, run: el('run').value === '1', coopPer: vals[0], runPer: vals[1], roostPer: vals[2], birdsPerBox: vals[3], ventPer: vals[4] });
+    if (!p) return clear('Type how many hens you will keep (1 or more).');
+    const a = (sq: number) => (m ? `${n(sq * SQFT, 1)} m²` : `${n(sq, 0)} sq ft`);
+    const wDim = m ? 1 : 3;
+    q('ccs-coop').textContent = `Coop floor: ${a(p.coop)}`;
+    q('ccs-run').textContent = p.run ? `Run: ${a(p.run)} (${n(p.runPer, 0)} sq ft per bird). Coop and run together: ${a(p.total)}.` : 'No run: the coop floor is larger because the hens live in it all day (8 sq ft per bird by default).';
+    const li = (t: string) => { const e = document.createElement('li'); e.textContent = t; return e; };
+    const ul = q('ccs-list'); ul.innerHTML = '';
+    ul.append(li(`Nest boxes: ${p.boxes} (about 12 in or 30 cm each way)`), li(`Roost: ${n(p.roostIn, 0)} in (${n(p.roostIn * 2.54 / 100, 1)} m) of pole in total, about ${p.roostPoles} pole${p.roostPoles > 1 ? 's' : ''} of 4 ft, 2 ft off the floor`), li(`Ventilation: about ${m ? n(p.vent * SQFT, 2) + ' m²' : n(p.vent, 0) + ' sq ft'} of openings high up, away from the roosts, without drafts`));
+    const side = sideFor(m ? p.coop * SQFT : p.coop, wDim);
+    q('ccs-shape').textContent = `For example, a coop ${wDim} ${m ? 'm' : 'ft'} wide would be ${n(side, 1)} ${m ? 'm' : 'ft'} long.`;
+    q('ccs-say').textContent = `Planned for ${p.birds} ${size(el('s').value).name.split(' (')[0].toLowerCase()} hens. More space is always better; add room if you may get more birds.`;
+    summary = `${p.birds} hens: coop ${a(p.coop)}${p.run ? `, run ${a(p.run)}` : ''}, ${p.boxes} nest boxes, ${n(p.roostIn, 0)} in of roost.`;
+  };
+  root.addEventListener('input', calc);
+  q('ccs-copy').addEventListener('click', () => { if (summary) navigator.clipboard?.writeText(summary); });
+  calc();
+</script>

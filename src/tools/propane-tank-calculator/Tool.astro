@@ -1,0 +1,133 @@
+---
+// #T1852 Propane tank
+---
+<div class="tool-ui ptc">
+  <section class="panel">
+    <div class="ptc-row">
+      <label>Tank
+        <select data-k="preset">
+          <option value="20">20 lb BBQ tank</option>
+          <option value="30">30 lb tank</option>
+          <option value="40">40 lb tank</option>
+          <option value="100">100 lb cylinder</option>
+          <option value="custom">Other (type below)</option>
+        </select>
+      </label>
+      <label>Units
+        <select data-k="units"><option value="lb">Pounds (lb)</option><option value="kg">Kilograms (kg)</option></select>
+      </label>
+      <label>How do you know how full it is?
+        <select data-k="mode"><option value="gauge">Gauge reading (% full)</option><option value="weight">Weigh the tank</option></select>
+      </label>
+      <label class="ptc-gauge"><span>Gauge reading (% full)</span> <input data-k="pct" inputmode="decimal" value="50" /></label>
+      <label class="ptc-weight"><span class="ptc-wl">Weight on the scale (lb)</span> <input data-k="gross" inputmode="decimal" value="27" /></label>
+    </div>
+    <details class="ptc-more">
+      <summary>Tank details: full capacity and empty weight</summary>
+      <div class="ptc-row">
+        <label><span class="ptc-cl">Propane when full (lb)</span> <input data-k="cap" inputmode="decimal" value="20" /></label>
+        <label><span class="ptc-tl">Empty weight, stamped TW on the collar (lb)</span> <input data-k="tare" inputmode="decimal" value="17" /></label>
+      </div>
+      <p class="ptc-small">A 20 lb BBQ tank usually weighs about 17 lb empty, but the number stamped TW on your tank's collar is the one to use.</p>
+    </details>
+    <div class="ptc-row">
+      <label>Appliance
+        <select data-k="app">
+          <option value="30000">Gas BBQ, 30,000 BTU/h</option>
+          <option value="40000">Big BBQ, 40,000 BTU/h</option>
+          <option value="9000">Patio heater (low), 9,000 BTU/h</option>
+          <option value="40000h">Patio heater (full), 40,000 BTU/h</option>
+          <option value="custom">Other (type below)</option>
+        </select>
+      </label>
+      <label>Appliance rating (BTU per hour, on its label) <input data-k="btu" inputmode="decimal" value="30000" /></label>
+    </div>
+  </section>
+  <section class="panel ptc-res" aria-live="polite">
+    <p class="ptc-big ptc-main"></p>
+    <p class="ptc-conv"></p>
+    <p class="ptc-hours"></p>
+    <p class="ptc-say"></p>
+  </section>
+  <div class="ptc-btns"><button type="button" class="ptc-copy">Copy result</button><button type="button" class="ptc-reset">Reset</button></div>
+  <p class="ptc-fine">Propane is about 4.24 lb per US gallon and about 91,500 BTU per gallon (about 21,580 BTU per lb); these are common published figures, not re-opened on 2026-12-08, so check the official source. Gauges and scales are approximate: treat this as an estimate. Never overfill a tank; propane tanks are filled to about 80% by the supplier. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ptc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ptc .panel { padding: 16px; }
+  .ptc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-bottom: 10px; }
+  .ptc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ptc input, .ptc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ptc input:focus, .ptc select:focus { border-color: var(--accent); outline: none; }
+  .ptc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .ptc-big { font-size: 24px; font-weight: 700; }
+  .ptc-say, .ptc-small { color: var(--muted); font-size: 14px; }
+  .ptc button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .ptc-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ptc-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .ptc-more summary { cursor: pointer; font-size: 14px; margin: 4px 0 10px; }
+  .ptc [hidden] { display: none; }
+</style>
+
+<script>
+  import { PRESETS, KG_PER_LB, left, hoursLeft, lbFromGauge, lbFromWeight, fmtHours } from '../../lib/everyday/propane-tank-calculator';
+  const root = document.querySelector('.ptc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let text = '';
+  const kg = () => el('units').value === 'kg';
+  const toLb = (v: number) => (kg() ? v / KG_PER_LB : v);
+  const labels = () => {
+    const u = kg() ? 'kg' : 'lb';
+    out('ptc-wl').textContent = `Weight on the scale (${u})`;
+    out('ptc-cl').textContent = `Propane when full (${u})`;
+    out('ptc-tl').textContent = `Empty weight, stamped TW on the collar (${u})`;
+    (root.querySelector('.ptc-gauge') as HTMLElement).hidden = el('mode').value !== 'gauge';
+    (root.querySelector('.ptc-weight') as HTMLElement).hidden = el('mode').value !== 'weight';
+  };
+  const calc = () => {
+    const msg = (m: string) => { out('ptc-main').textContent = ''; out('ptc-conv').textContent = ''; out('ptc-hours').textContent = ''; out('ptc-say').textContent = m; text = ''; };
+    const cap = toLb(num(el('cap').value)), tare = toLb(num(el('tare').value));
+    if (!(cap > 0)) return msg('Type how much propane the tank holds when full (a number more than 0).');
+    let lb: number;
+    if (el('mode').value === 'gauge') {
+      const p = num(el('pct').value);
+      if (!Number.isFinite(p) || p < 0 || p > 100) return msg('Type a gauge reading from 0 to 100.');
+      lb = lbFromGauge(p, cap);
+    } else {
+      const g = toLb(num(el('gross').value));
+      if (!Number.isFinite(g) || g < 0) return msg('Type the weight on the scale (0 or more).');
+      if (!(tare >= 0)) return msg('Type the empty weight (TW) from the tank collar.');
+      lb = lbFromWeight(g, tare);
+      if (lb > cap * 1.05) return msg('That is more than a full tank holds. Check the weight and the empty weight (TW).');
+    }
+    const r = left(lb), pct = r.pct(cap);
+    out('ptc-main').textContent = `About ${n(r.gal, 2)} gallons left (${n(pct, 0)}% full)`;
+    out('ptc-conv').textContent = `${n(r.lb, 1)} lb · ${n(r.kg, 1)} kg · ${n(r.litres, 1)} litres · ${n(r.btu / 1000, 0)}k BTU (${n(r.kwh, 0)} kWh)`;
+    const btu = num(el('btu').value);
+    let h = '';
+    if (!(btu > 0)) h = 'Type the appliance rating in BTU per hour to see the hours left.';
+    else { const hr = hoursLeft(lb, btu); h = `About ${fmtHours(hr)} at full burn on ${n(btu, 0)} BTU/h.`; }
+    out('ptc-hours').textContent = h;
+    out('ptc-say').textContent = lb === 0 ? 'The tank is empty by this reading. Swap or refill it.' : pct < 20 ? 'Under a fifth left: plan a refill or swap soon. Burners on low use less, so real time is often longer.' : 'Hours assume the burner runs flat out. On medium or low it lasts longer.';
+    text = `Propane left: ${out('ptc-main').textContent}. ${out('ptc-conv').textContent}. ${h}`;
+  };
+  const preset = () => { const p = PRESETS.find((x) => x.id === el('preset').value); if (p) { const f = kg() ? KG_PER_LB : 1; el('cap').value = String(+(p.capLb * f).toFixed(1)); el('tare').value = String(+(p.tareLb * f).toFixed(1)); } };
+  el('preset').addEventListener('change', () => { preset(); calc(); });
+  el('units').addEventListener('change', () => {
+    const f = kg() ? KG_PER_LB : 1 / KG_PER_LB;
+    for (const k of ['gross', 'cap', 'tare']) { const v = num(el(k).value); if (Number.isFinite(v)) el(k).value = String(+(v * f).toFixed(1)); }
+    labels(); calc();
+  });
+  el('mode').addEventListener('change', () => { labels(); calc(); });
+  el('app').addEventListener('change', () => { const v = el('app').value; if (v !== 'custom') el('btu').value = String(parseInt(v, 10)); calc(); });
+  for (const k of ['pct', 'gross', 'cap', 'tare', 'btu']) el(k).addEventListener('input', () => { if (k === 'cap' || k === 'tare') el('preset').value = 'custom'; if (k === 'btu') el('app').value = 'custom'; calc(); });
+  (root.querySelector('.ptc-copy') as HTMLElement).addEventListener('click', async (e) => { if (!text) return; try { await navigator.clipboard.writeText(text); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch {} });
+  (root.querySelector('.ptc-reset') as HTMLElement).addEventListener('click', () => {
+    el('units').value = 'lb'; el('preset').value = '20'; el('mode').value = 'gauge'; el('pct').value = '50'; el('gross').value = '27'; el('app').value = '30000'; el('btu').value = '30000'; preset(); labels(); calc();
+  });
+  labels(); calc();
+</script>

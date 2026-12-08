@@ -12,7 +12,7 @@ order: 3177
 icon: sliders
 works: offline
 updated: 2026-12-05
-related: [word-counter, readability-checker, printable-paper]
+related: [word-counter, readability-checker, printable-paper, words-to-pages]
 sources:
   - "Silent reading speed of about 238 words a minute for non-fiction: Brysbaert (2019), Journal of Memory and Language 109, checked 2026-12-05. Speaking speed of 120 to 150 words a minute is a common rule of thumb for talks. Reading ease: Flesch (1948); grade: Flesch and Kincaid (1975). Drawings are fibub own."
 flow:
