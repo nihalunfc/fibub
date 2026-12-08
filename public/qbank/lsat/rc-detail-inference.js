@@ -31,7 +31,9 @@ import di_lightning_paths from './_rc/di-lightning-paths.js';
 import di_sonnet_travels from './_rc/di-sonnet-travels.js';
 import di_haiku_season_words from './_rc/di-haiku-season-words.js';
 import di_remittances from './_rc/di-remittances.js';
-const extra = [di_tardigrades, di_plain_language, di_guild_marks, di_lichen_symbiosis, di_trade_secrets, di_tree_rings_volcanoes, di_railway_time, di_termite_mounds, di_maritime_salvage, di_tuning_temperament, di_bat_moths, di_moral_rights, di_firefly_flashes, di_easements, di_woodblock_prints, di_permafrost, di_stained_glass, di_slime_moulds, di_ultramarine, di_mycorrhizal_networks, di_scribal_errors, di_soft_body_fossils, di_fresnel_lenses, di_necessity_defence, di_singing_dunes, di_mantis_shrimp_vision, di_surnames, di_lightning_paths, di_sonnet_travels, di_haiku_season_words, di_remittances]; // more original passages, one per file in _rc/
+import di_eel_migration from './_rc/di-eel-migration.js';
+import di_savings_circles from './_rc/di-savings-circles.js';
+const extra = [di_tardigrades, di_plain_language, di_guild_marks, di_lichen_symbiosis, di_trade_secrets, di_tree_rings_volcanoes, di_railway_time, di_termite_mounds, di_maritime_salvage, di_tuning_temperament, di_bat_moths, di_moral_rights, di_firefly_flashes, di_easements, di_woodblock_prints, di_permafrost, di_stained_glass, di_slime_moulds, di_ultramarine, di_mycorrhizal_networks, di_scribal_errors, di_soft_body_fossils, di_fresnel_lenses, di_necessity_defence, di_singing_dunes, di_mantis_shrimp_vision, di_surnames, di_lightning_paths, di_sonnet_travels, di_haiku_season_words, di_remittances, di_eel_migration, di_savings_circles]; // more original passages, one per file in _rc/
 const F = { section: 'rc', qtype: 'rc' };
 const it = (id, level, sub, q, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['lsat'], sub, facets: F, format: 'passage', group: 'p1', q: `<p>${q}</p>`, options, answer: 0, sol, trap });
 export default {
