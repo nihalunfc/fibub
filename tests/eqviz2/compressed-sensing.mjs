@@ -1,0 +1,29 @@
+// Checks for src/lib/sci/compressed-sensing.ts (node tests/eqviz2/compressed-sensing.mjs)
+import assert from 'node:assert/strict';
+import * as C from '../../src/lib/sci/compressed-sensing.ts';
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+const near = (a, b, tol, m) => ok(Math.abs(a - b) <= tol, `${m}: got ${a}, want ${b}`);
+const l1 = (v) => v.reduce((s, x) => s + Math.abs(x), 0);
+// 1. The cosine basis is orthonormal (Psi' Psi = I) and column 0 is the constant 1/sqrt(n)
+{ const P = C.dctMatrix(16); let worst = 0; for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { let s = 0; for (let t = 0; t < 16; t++) s += P.a[t * 16 + i] * P.a[t * 16 + j]; worst = Math.max(worst, Math.abs(s - (i === j ? 1 : 0))); } ok(worst < 1e-12, `DCT orthonormal ${worst}`); near(P.a[0], 0.25, 1e-15, 'constant column 1/sqrt(16)'); }
+// 2. Haar: orthonormal (energy kept, round trip), a constant picture has one non-zero coefficient equal to 16 * value, a block aligned to the grid has few
+{ const img = C.makePic('blocks', 16), c = C.haar2(img, 16, false), back = C.haar2(c, 16, true); near(C.norm(c), C.norm(img), 1e-9, 'Haar keeps energy'); ok(C.relErr(back, img) < 1e-12, 'Haar round trip'); const flat = new Float64Array(256).fill(0.5), cf = C.haar2(flat, 16, false); ok(C.support(cf, 1e-9).length === 1, 'constant picture has one Haar coefficient'); near(cf[0], 8, 1e-9, 'its value is 16 x 0.5'); ok(C.support(c, 1e-9).length === 14, 'the rectangles picture has 14 Haar coefficients'); }
+// 3. Minimum-L2 solution: fits the data exactly, has no more energy than the true signal, and the true sparse signal is NOT it
+{ const r = C.mulberry32(4), s = C.makeCoeffs('sparse', 64, 5, r), A = C.makeA('gauss', 28, 64, r), y = C.mulV(A, s), x = C.minNorm(A, y); ok(C.norm(C.mulV(A, x).map((v, i) => v - y[i])) < 1e-6, 'fits'); ok(C.norm(x) <= C.norm(s) + 1e-9, 'smallest energy'); ok(C.relErr(x, s) > 0.5, `least squares smears: error ${C.relErr(x, s)}`); }
+// 4. Basis pursuit recovers 5 spikes in 64 from 28 Gaussian measurements, exactly, and the answer has L1 norm no larger than the truth
+for (const seed of [1, 2, 3, 4]) { const r = C.mulberry32(seed), s = C.makeCoeffs('sparse', 64, 5, r), A = C.makeA('gauss', 28, 64, r), y = C.mulV(A, s), { x } = C.basisPursuit(A, y); ok(C.relErr(x, s) < 1e-3 && l1(x) <= l1(s) + 1e-3, `BP seed ${seed}: error ${C.relErr(x, s)}`); }
+// 5. OMP recovers the same exactly and picks the right support
+{ const r = C.mulberry32(8), s = C.makeCoeffs('sparse', 64, 5, r), A = C.makeA('bernoulli', 28, 64, r), y = C.mulV(A, s), o = C.omp(A, y, 5); ok(C.relErr(o.x, s) < 1e-9 && o.support.join() === C.support(s, 1e-9).join(), 'OMP exact support'); }
+// 6. Too few measurements: with m = 10 for k = 6 the data fit many sparse signals and BP fails; with a signal not sparse in the assumed basis it fails too
+{ const t = { n: 64, m: 10, k: 6, kind: 'sparse', basis: 'spikes', signalBasis: 'spikes', mat: 'gauss', noise: 0, lambda: 0.05, seed: 3 }; ok(C.runTrial(t).err.l1 > 0.5, 'm = 10 fails'); ok(C.runTrial({ ...t, m: 40 }).err.l1 < 1e-3, 'm = 40 works'); ok(C.runTrial({ ...t, m: 24, k: 4, signalBasis: 'cosine' }).err.l1 > 0.5, 'cosine signal read as spikes fails'); ok(C.runTrial({ ...t, m: 24, k: 4, signalBasis: 'cosine', basis: 'cosine', mat: 'random-samples' }).err.l1 < 1e-3, 'cosine signal read as cosines works'); ok(C.runTrial({ ...t, m: 28, k: 5, mat: 'blocks' }).err.l1 > 0.5, 'block averaging fails'); }
+// 7. The 2D picture: L2 gives the foot of the perpendicular; L1 gives a corner; the corner is the true spike at 70 degrees and the other one at 20 degrees; 45 degrees is a tie
+{ const a = (70 * Math.PI) / 180, y = Math.sin(a), s2 = C.lpOnLine(a, y, 2); near(s2.x[0], y * Math.cos(a), 1e-12, 'L2 foot x'); near(s2.x[1], y * Math.sin(a), 1e-12, 'L2 foot y'); const s1 = C.lpOnLine(a, y, 1); near(s1.x[0], 0, 1e-3, 'L1 corner x'); near(s1.x[1], 1, 1e-3, 'L1 corner y'); const b = (20 * Math.PI) / 180, w = C.lpOnLine(b, Math.sin(b), 1); near(w.x[0], Math.tan(b), 1e-3, 'wrong corner at 20 degrees'); near(w.x[1], 0, 1e-3, 'and it sits on the axis'); ok(!C.lpOnLine(Math.PI / 4, Math.SQRT1_2, 1).unique, 'tie at 45 degrees'); near(C.lpOnLine(a, y, 0.5).x[0], 0, 1e-3, 'p = 0.5 also lands on an axis'); }
+// 8. Balls: every point satisfies |x|^p + |y|^p = r^p
+for (const p of [0.5, 1, 1.5, 2]) ok(C.lpBall(p, 1.3).every(([x, y]) => Math.abs(Math.pow(Math.abs(x), p) + Math.pow(Math.abs(y), p) - Math.pow(1.3, p)) < 1e-9), `ball p = ${p}`);
+// 9. LASSO: a penalty at or above max |T'y| gives exactly zero (the standard lambda_max); a tiny penalty fits the data closely
+{ const r = C.mulberry32(5), s = C.makeCoeffs('sparse', 40, 3, r), A = C.makeA('gauss', 25, 40, r), y = C.mulV(A, s), lam = Math.max(...Array.from(C.mulTV(A, y), Math.abs)); ok(C.norm(C.lasso(A, y, lam * 1.01)) < 1e-9, 'lambda_max kills everything'); const x = C.lasso(A, y, lam * 0.001, 3000); ok(C.norm(C.mulV(A, x).map((v, i) => v - y[i])) < 0.05 * C.norm(y), 'small penalty fits'); }
+// 10. Phase transition by simulation: above 2 k ln(n/k) ~ 26 almost always works, far below never; rate rises with m
+{ const lo = C.successRate(64, 12, 5, 8, 'l1', 1), mid = C.successRate(64, 22, 5, 8, 'l1', 1), hi = C.successRate(64, 34, 5, 8, 'l1', 1); ok(lo === 0 && hi >= 0.85 && mid <= hi, `success rates ${lo}, ${mid}, ${hi}`); near(C.thumb(64, 5), 25.5, 0.2, 'rule of thumb value'); }
+// 11. Single-pixel camera: blocky picture is rebuilt from 110 of 256 readings with Haar; with pixels it is not
+{ const img = C.makePic('blocks', 16), a = C.singlePixel(img, 16, 110, 'haar', 2), b = C.singlePixel(img, 16, 110, 'pixels', 2); ok(a.errL1 < 1e-3 && a.k === 14 && b.errL1 > 0.3 && a.errLS > 0.3, `single pixel ${a.errL1} ${b.errL1}`); }
+console.log(`compressed-sensing: ${n} checks passed`);

@@ -13,7 +13,7 @@ order: 4360
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [numerical-methods, series-lab, float-inspector, function-grapher, pade-approximants, spline-curves]
+related: [numerical-methods, series-lab, float-inspector, function-grapher, pade-approximants, spline-curves, turing-machines]
 sources:
   - "Range reduction and Cody-Waite splitting of pi/2 and ln 2: the constants are the ones in the fdlibm library (Sun Microsystems, public domain). W. J. Cody and W. Waite, Software Manual for the Elementary Functions, Prentice-Hall (1980)."
   - "Minimax polynomials and the Remez exchange algorithm: E. Ya. Remez (1934); the equioscillation theorem is due to Chebyshev. L. N. Trefethen, Approximation Theory and Approximation Practice, SIAM (2013)."
