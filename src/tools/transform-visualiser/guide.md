@@ -31,6 +31,8 @@ An integral transform turns a hard problem into an easier one: a differential eq
 
 It handles linear time-invariant systems given as a ratio of polynomials (up to degree 8, repeated poles included), signals typed as formulas, and a set of test objects. It cannot do two-dimensional Laplace transforms, signals that are only known as data points, or three-dimensional CT. If you want to see the Fourier side of the same ideas, go to [[fourier-visualiser]]; for the complex functions behind the s-plane see [[complex-plotter]]; and the Gamma function that appears in the Mellin mode is plotted in [[special-functions]].
 
+**Coefficient order.** Papers print polynomials both ways, and a reversed list gives confident but wrong poles (the reciprocals). The Laplace boxes have a visible **Coefficient order** switch: highest power first (the default, so "1, 2, 5" means s² + 2s + 5 with poles -1 ± 2i) or lowest power first (then "5, 2, 1" is that same polynomial, and "1, 2, 5" would mean 5s² + 2s + 1, with poles -0.2 ± 0.4i). Flipping the switch rewrites the boxes so the polynomial stays the same. In code, `polyRoots(coefficients, order)` and `laplaceInverse(num, den, order)` take `'highest-first'` (default) or `'lowest-first'`.
+
 ## How to use it
 
 1. Choose a transform with the buttons at the top, then an example. Examples marked "Broken or strange" show where the method fails, and a plain-English line explains why.
