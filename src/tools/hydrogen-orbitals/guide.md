@@ -12,7 +12,7 @@ order: 3
 icon: orbit
 works: offline
 updated: 2026-11-09
-related: [schrodinger-solver, huckel-mo-calculator, crystal-field-calculator, spectral-line-identifier, operator-algebra, periodic-table, molecule-viewer, wigner-symbols, spherical-harmonics, zeeman-stark]
+related: [schrodinger-solver, huckel-mo-calculator, crystal-field-calculator, spectral-line-identifier, operator-algebra, periodic-table, molecule-viewer, wigner-symbols, spherical-harmonics, zeeman-stark, atomic-structure]
 sources:
   - "Hydrogen-like wavefunctions (associated Laguerre radial functions and spherical harmonics with the Condon–Shortley phase), energies and the closed forms for ⟨r⟩, ⟨r²⟩ and ⟨1/r⟩: standard textbook results, for example Griffiths, D. J., Introduction to Quantum Mechanics, and Bransden, B. H. and Joachain, C. J., Physics of Atoms and Molecules."
   - "Rydberg energy and Bohr radius: CODATA 2018 values, rounded."

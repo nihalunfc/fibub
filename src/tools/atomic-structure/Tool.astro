@@ -1,0 +1,156 @@
+---
+// #T1828 Atomic structure: self-consistent central-field (Hartree-Fock-Slater / LDA) orbitals for atoms and positive ions from H to Kr,
+// Slater's rules, ionisation energies against NIST. Runs in the browser (Web Worker); nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import { SYMBOLS, NAMES } from '../../lib/sci/atomic-structure';
+const elements = SYMBOLS.map((s, z) => ({ z, s, n: NAMES[z] })).filter((e) => e.z > 0);
+---
+<div class="ax atc">
+  <div class="ax-card">
+    <h2>Atom or ion</h2>
+    <div class="ax-grid">
+      <label>Element <select class="at-z">{elements.map((e) => <option value={e.z} selected={e.z === 10}>{e.z} {e.s}, {e.n}</option>)}</select></label>
+      <label>Charge (0 = neutral atom) <input class="at-q" inputmode="numeric" value="0" /></label>
+      <label>Model <select class="at-f"><option value="lda">LDA (exchange + correlation)</option><option value="x23">X-alpha α = 2/3 (exchange only)</option><option value="x07">X-alpha α = 0.7 (near Hartree-Fock)</option><option value="x1">X-alpha α = 1 (Slater, Herman-Skillman)</option></select></label>
+      <label>Electron configuration <input class="at-cfg" type="text" spellcheck="false" autocomplete="off" placeholder="from the charge, or type 1s2 2s2 2p5" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px">
+      <label class="ax-check"><input type="checkbox" class="at-lat" /> Latter tail correction (potential falls as −(charge + 1)/r far out)</label>
+      <button type="button" class="btn secondary small at-reset">Use the standard configuration</button>
+    </div>
+    <p class="ax-help at-cnote"></p>
+    <p class="ax-help">Each electron moves in the average field of the nucleus and all the other electrons, spherically averaged (a "central field"), and the field is found self-consistently. Atomic units: energies in hartree (1 Ha = 27.211 eV), lengths in bohr (0.529 Å). Open shells are spread evenly over their orbitals.</p>
+    <p class="ax-err at-err" hidden></p>
+  </div>
+
+  <div class="ax-card at-out">
+    <h2>Result</h2>
+    <p class="ax-big at-big"></p>
+    <dl class="ax-facts at-facts"></dl>
+    <h3>Orbitals and Slater's rules</h3>
+    <div class="ax-scroll"><table class="at-tab"></table></div>
+    <p class="ax-help at-tnote"></p>
+    <canvas class="ax-fig at-fig1" style="margin-top:12px"></canvas>
+    <canvas class="ax-fig at-fig2" style="margin-top:10px"></canvas>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small at-csv">Download the orbitals and curves (CSV)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>First ionisation energy from H to Kr</h2>
+    <p class="ax-help" style="margin-top:0">Runs the chosen model for the 36 neutral atoms and their cations and compares with the measured values (NIST). It takes several seconds.</p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small at-scan">Compute H to Kr</button><span class="ax-help at-sstat" style="margin:0"></span></div>
+    <p class="ax-err at-serr" hidden></p>
+    <div class="at-sout" hidden>
+      <canvas class="ax-fig at-fig3" style="margin-top:10px"></canvas>
+      <p class="ax-help at-sfacts"></p>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small at-scsv">Download (CSV)</button></div>
+    </div>
+    <p class="ax-help">Next steps: for molecules and Gaussian basis sets use the <a href="/science/hartree-fock/">Hartree-Fock</a> tool, and to see the shapes of one-electron orbitals use the <a href="/science/hydrogen-orbitals/">hydrogen orbitals</a> viewer. A local model with a spin-unpolarised spherical density gives a good outer-electron energy for alkali atoms and noble gases and a poorer one for open shells such as carbon or iron.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { SYMBOLS, NAMES, HA_EV, ionConfig, configString, type Summary } from '../../lib/sci/atomic-structure';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { num, sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.atc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+  const FUNCS: Record<string, { kind: 'xa'; alpha: number } | { kind: 'lda' }> = { lda: { kind: 'lda' }, x23: { kind: 'xa', alpha: 2 / 3 }, x07: { kind: 'xa', alpha: 0.7 }, x1: { kind: 'xa', alpha: 1 } };
+  const fmt = (x: number) => sig(x, 4);
+  let figs: Figure[] = [], report: Section[] = [], last: Summary | null = null, scanFig: Figure | null = null, scanRows: (string | number)[][] = [], custom = false;
+  let worker: Worker | null = null, scanWorker: Worker | null = null, stamp = 0, timer = 0;
+
+  function request() {
+    const Z = +sel('.at-z').value; let Q = num(inp('.at-q').value);
+    const err = q('.at-err'), cfg = inp('.at-cfg').value.trim();
+    if (!cfg) { if (!Number.isInteger(Q) || Q < 0 || Q > Z - 1) { err.textContent = `Charge: type a whole number from 0 to ${Z - 1} (negative ions are not supported by this model).`; err.hidden = false; return; } q('.at-cnote').textContent = `Standard configuration: ${configString(ionConfig(Z, Q))}`; }
+    else q('.at-cnote').textContent = 'Using the configuration you typed. The charge is worked out from it.';
+    err.hidden = true; q('.at-big').textContent = 'Calculating…';
+    worker?.terminate(); const my = ++stamp;
+    worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (ev: MessageEvent<{ kind: string; result?: Summary; message?: string; ionNote?: string }>) => {
+      if (my !== stamp) return;
+      if (ev.data.kind === 'error') { err.textContent = ev.data.message!; err.hidden = false; q('.at-out').hidden = true; return; }
+      q('.at-out').hidden = false; show(ev.data.result!, ev.data.ionNote ?? '');
+    };
+    worker.onerror = () => { err.textContent = 'The calculation could not run in this browser.'; err.hidden = false; };
+    worker.postMessage({ kind: 'solve', Z, q: Q, func: FUNCS[sel('.at-f').value], latter: inp('.at-lat').checked, cfg });
+  }
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(request, 250); };
+
+  function show(s: Summary, note: string) {
+    last = s; const sym = SYMBOLS[s.Z], ion = s.q === 0 ? sym : `${sym}${s.q === 1 ? '' : s.q}+`;
+    q('.at-big').textContent = `${ion}: total energy ${sig(s.energy, 6)} Ha (${sig(s.energy * HA_EV, 6)} eV)`;
+    const outer = s.orbitals.reduce((a, b) => (b.n > a.n || (b.n === a.n && b.l > a.l) ? b : a));
+    const facts = [
+      fact('Configuration', s.config, `${s.N} electrons, nuclear charge ${s.Z} (${NAMES[s.Z]})`),
+      fact('Kinetic energy', `${fmt(s.kinetic)} Ha`, 'of the orbital electrons'),
+      fact('Nuclear attraction', `${fmt(s.eNuc)} Ha`, 'negative: binds the electrons'),
+      fact('Electron repulsion (Hartree)', `${fmt(s.eHartree)} Ha`, 'the average repulsion between electrons'),
+      fact('Exchange and correlation', `${fmt(s.eXC)} Ha`, 'the local model of the quantum correction'),
+      ...(Number.isFinite(s.virial) ? [fact('Virial ratio', s.virial.toFixed(5), 'exactly 1 for a converged exchange-only solution')] : []),
+      fact('Outermost orbital energy', `${fmt(outer.e)} Ha (${fmt(outer.e * HA_EV)} eV)`, `${outer.label}; the minus sign means bound`),
+      ...(s.ieScf !== undefined ? [fact('Next ionisation energy', `${s.ieScf.toFixed(2)} eV`, `energy of the ion minus energy of this atom${s.ieExp ? `; measured ${s.ieExp} eV` : ''}`), fact('Minus the outer orbital energy', `${s.ieKoop!.toFixed(2)} eV`, 'local models put this far below the measured value')] : []),
+      fact('Converged', s.converged ? `yes, ${s.iterations} iterations` : `not fully (${s.iterations} iterations)`, 'self-consistent field'),
+    ];
+    q('.at-facts').replaceChildren(...facts);
+    const head = ['Orbital', 'Electrons', 'Energy (Ha)', 'Energy (eV)', 'Mean r (bohr)', 'Peak r (bohr)', 'Slater σ', 'Slater Z*', 'Slater energy (eV)', 'Slater mean r'];
+    const rows = s.orbitals.map((o) => [o.label, String(+o.f.toFixed(3)), fmt(o.e), fmt(o.e * HA_EV), fmt(o.rMean), fmt(o.rPeak), o.sigma.toFixed(2), o.zstar.toFixed(2), fmt(o.eSlater * HA_EV), fmt(o.rSlater)]);
+    const tab = q<HTMLTableElement>('.at-tab'); tab.innerHTML = '<thead><tr></tr></thead><tbody></tbody>';
+    head.forEach((h, j) => { const th = document.createElement('th'); th.textContent = h; if (j) th.className = 'r'; tab.tHead!.rows[0].append(th); });
+    rows.forEach((rw) => { const tr = tab.tBodies[0].insertRow(); rw.forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j) td.className = 'r'; }); });
+    q('.at-tnote').textContent = (note ? note + ' ' : '') + "σ and Z* are Slater's (1930) screening constant and effective charge; his orbital energy is −Z*²/(2n*²) with n* = 1, 2, 3, 3.7, 4.0, 4.2 for n = 1 to 6, and his mean radius is (2n* + 1) n*/(2Z*). They are rules of thumb, so they differ from the self-consistent numbers.";
+    const c1 = chartFigure({ w: 380, h: 270, xLog: true, xLabel: 'Radius r (bohr)', yLabel: 'electrons per unit ln r', legend: 'below', series: [
+      ...s.shells.map((sh) => ({ name: sh.label, x: s.r, y: sh.y, mode: 'line' as const, width: 1.5 })), { name: 'all electrons', x: s.r, y: s.total, mode: 'line' as const, width: 2.5, color: '#000000', dash: [5, 3] }] }, 'Radial distribution of each subshell and of all electrons: the shell structure of the atom');
+    const c2 = chartFigure({ w: 380, h: 230, xLog: true, xLabel: 'Radius r (bohr)', yLabel: 'Z_eff(r)', legend: 'none', series: [{ name: 'Zeff', x: s.r, y: s.zeff, mode: 'line', width: 2 }], marks: [{ kind: 'hline', at: s.q + 1, dash: [4, 4] }] }, 'Effective nuclear charge seen at each radius: the full nuclear charge near the nucleus, falling as the other electrons screen it');
+    paint(q<HTMLCanvasElement>('.at-fig1'), c1); paint(q<HTMLCanvasElement>('.at-fig2'), c2); figs = [c1, c2];
+    report = [{ title: q('.at-big').textContent!, text: [`Configuration ${s.config}. Model: ${sel('.at-f').selectedOptions[0].textContent}${s.latter ? ' with the Latter tail correction' : ''}.`], facts: facts.map((dd) => [dd.querySelector('dt')!.textContent!, dd.querySelector('dd')!.childNodes[0].textContent!] as [string, string]), table: { head, rows, align: head.map((_, j) => (j ? 'r' : 'l')) as ('l' | 'r')[] }, figure: c1 }, { title: 'Effective nuclear charge', figure: c2 }];
+  }
+
+  function scan() {
+    scanWorker?.terminate(); q('.at-serr').hidden = true; q('.at-sstat').textContent = 'Working: 0 of 36…';
+    scanWorker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+    scanWorker.onmessage = (ev: MessageEvent<{ kind: string; done?: number; total?: number; message?: string; result?: { Z: number[]; scf: number[]; koop: number[]; exp: number[] } }>) => {
+      const d = ev.data;
+      if (d.kind === 'progress') { q('.at-sstat').textContent = `Working: ${d.done} of ${d.total}…`; return; }
+      q('.at-sstat').textContent = '';
+      if (d.kind === 'error') { q('.at-serr').textContent = d.message!; q('.at-serr').hidden = false; return; }
+      const r = d.result!; q('.at-sout').hidden = false;
+      const c = chartFigure({ w: 380, h: 270, xLabel: 'Atomic number Z', yLabel: 'first ionisation energy (eV)', legend: 'below', series: [
+        { name: 'Measured (NIST)', x: r.Z, y: r.exp, mode: 'both', marker: 'circle', size: 2.5, width: 1.5, color: '#000000' },
+        { name: 'Model: energy difference', x: r.Z, y: r.scf, mode: 'both', marker: 'square', size: 2.5, width: 1.5 },
+        { name: 'Model: −(outer orbital energy)', x: r.Z, y: r.koop, mode: 'both', marker: 'triangle', size: 2.5, width: 1.5, dash: [4, 3] }] }, 'First ionisation energy against atomic number, measured and modelled');
+      paint(q<HTMLCanvasElement>('.at-fig3'), c); scanFig = c;
+      const rms = Math.sqrt(r.scf.reduce((a, v, i) => a + (v - r.exp[i]) ** 2, 0) / r.Z.length);
+      q('.at-sfacts').textContent = `Root-mean-square difference from the measured values: ${rms.toFixed(2)} eV for the energy difference, ${Math.sqrt(r.koop.reduce((a, v, i) => a + (v - r.exp[i]) ** 2, 0) / r.Z.length).toFixed(2)} eV for minus the outer orbital energy. The model is ${sel('.at-f').selectedOptions[0].textContent}.`;
+      scanRows = [['Z', 'symbol', 'IE_model_deltaSCF_eV', 'IE_model_minus_eps_eV', 'IE_NIST_eV'], ...r.Z.map((z, i) => [z, SYMBOLS[z], +r.scf[i].toFixed(4), +r.koop[i].toFixed(4), r.exp[i]])];
+      scanWorker?.terminate(); scanWorker = null;
+    };
+    scanWorker.postMessage({ kind: 'scan', func: FUNCS[sel('.at-f').value] });
+  }
+
+  sel('.at-z').addEventListener('change', () => { inp('.at-cfg').value = ''; later(); });
+  inp('.at-q').addEventListener('input', () => { inp('.at-cfg').value = ''; later(); });
+  inp('.at-cfg').addEventListener('input', later);
+  sel('.at-f').addEventListener('change', later); inp('.at-lat').addEventListener('change', later);
+  q('.at-reset').addEventListener('click', () => { inp('.at-cfg').value = ''; later(); });
+  q('.at-scan').addEventListener('click', scan);
+  q('.at-csv').addEventListener('click', () => { if (!last) return; const s = last; save(new Blob([csv([['subshell', 'electrons', 'energy_Ha', 'rmean_bohr', 'rpeak_bohr'], ...s.orbitals.map((o) => [o.label, o.f, +o.e.toPrecision(8), +o.rMean.toPrecision(6), +o.rPeak.toPrecision(6)]), [], ['r_bohr', 'all_electrons_per_ln_r', 'Zeff', ...s.shells.map((x) => x.label)], ...s.r.map((r, i) => [+r.toPrecision(6), +s.total[i].toPrecision(6), +s.zeff[i].toPrecision(6), ...s.shells.map((x) => +x.y[i].toPrecision(6))])])], { type: 'text/csv' }), `atom-${SYMBOLS[s.Z]}.csv`, 'text/csv'); });
+  q('.at-scsv').addEventListener('click', () => save(new Blob([csv(scanRows)], { type: 'text/csv' }), 'ionisation-energies.csv', 'text/csv'));
+  document.addEventListener('fibub:theme', () => { if (figs.length && !q('.at-out').hidden) { paint(q<HTMLCanvasElement>('.at-fig1'), figs[0]); paint(q<HTMLCanvasElement>('.at-fig2'), figs[1]); } if (scanFig && !q('.at-sout').hidden) paint(q<HTMLCanvasElement>('.at-fig3'), scanFig); });
+  void custom; request();
+  wireDownloads(q('.dl'), () => ({ title: 'Atomic structure', subtitle: q('.at-big').textContent ?? '', file: 'atomic-structure', sections: report }));
+</script>
+
+<style is:inline>
+  .atc .ax-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+  .atc h3 { margin: 18px 0 8px; font-size: 15px; }
+  .atc a { color: var(--accent); }
+  .atc .at-tab td, .atc .at-tab th { white-space: nowrap; }
+</style>

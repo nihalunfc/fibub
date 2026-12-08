@@ -12,7 +12,7 @@ order: 3427
 icon: telescope
 works: offline
 updated: 2026-12-08
-related: [cosmology-calculator, redshift-calculator, rotation-curve-fitter, schwarzschild-orbits, fisher-forecast]
+related: [cosmology-calculator, redshift-calculator, rotation-curve-fitter, schwarzschild-orbits, fisher-forecast, weak-lensing]
 sources:
   - "Schneider, P., Ehlers, J. and Falco, E. E. (1992), Gravitational Lenses, Springer; Narayan, R. and Bartelmann, M. (1996), Lectures on gravitational lensing, arXiv:astro-ph/9606001 (lens equation, Fermat potential, SIS and point lens)."
   - "Keeton, C. R. (2001), A catalog of mass models for gravitational lensing, arXiv:astro-ph/0102341 (the SIE deflection). Bartelmann, M. (1996), Arcs from a universal dark-matter halo profile, Astronomy and Astrophysics 313, 697; Wright, C. O. and Brainerd, T. G. (2000), Gravitational lensing by NFW halos, Astrophysical Journal 534, 34 (the NFW deflection and potential)."
