@@ -84,4 +84,16 @@ close(sp[1].n, 0.7 * REF.plasma.ne, 1e-12, 'ion densities share the electron cha
 // edge cases
 { const none = P.characteristics(P.makePlasma(1e16, [], 1, 1), 0.0); yes(Array.isArray(none), 'no magnetic field does not crash the scan'); }
 { const St = P.stix(sp, B, 1e9), r = P.nsq(St, 90); yes(Number.isFinite(r.plus) || Number.isFinite(r.minus), 'a finite root exists at 90 degrees'); }
+
+// drifting beams: cold beam-plasma and two-stream dispersion against numpy polynomial roots, the exact symmetric two-stream formula and the weak-beam limit
+{ const BR = JSON.parse(readFileSync(new URL('./plasma-waves.beams.ref.json', import.meta.url), 'utf8'));
+  for (const [name, c] of Object.entries(BR)) { const beams = c.beams.map(([wp, v]) => ({ wp, v }));
+    for (const [k, r] of Object.entries(c.k)) { const mine = P.beamRoots(beams, Number(k)).map((x) => [x[0], x[1]]); let e = 0; r.roots.forEach((q) => { e = Math.max(e, Math.min(...mine.map((m) => Math.hypot(q[0] - m[0], q[1] - m[1])))); }); close(e, 0, 1e-6, `beam case ${name}, k = ${k}: all ${r.roots.length} roots equal numpy.roots`); close(P.beamGrowth(beams, Number(k)), r.gmax, 1e-6, `beam case ${name}, k = ${k}: growth rate equals numpy.roots`); } }
+  for (const k of [0.1, 0.5, 0.9, 1.2, 1.5]) close(P.beamGrowth(P.twoStream(1, 1), k), P.twoStreamGrowthExact(1, 1, k), 1e-7, `symmetric two-stream growth at k v0 / wp = ${k} equals the exact formula`);
+  close(P.twoStreamGrowthExact(1, 1, (Math.sqrt(3) / 2) / Math.SQRT2), 0.5 / Math.SQRT2, 1e-12, 'two-stream maximum growth is wb / 2 = wp / (2 sqrt 2) at k v0 = sqrt(3) wb / 2');
+  yes(P.beamGrowth(P.twoStream(1, 1), 1.6) < 1e-6 && P.beamGrowth(P.twoStream(1, 1), 0.95) > 0, 'stable beyond k v0 = sqrt 2 wb = wp, unstable below (cutoff)');
+  const sc = P.beamScan(P.twoStream(1, 1), Array.from({ length: 400 }, (_, i) => 0.003 * (i + 1))); close(sc.gmax, 0.5 / Math.SQRT2, 1e-3, 'scan finds the maximum growth rate'); close(sc.kcut, 1, 2e-2, 'scan finds the cutoff wavenumber k v0 = wp');
+  { const eps = 1e-4, beams = P.beamPlasma(1, eps, 20), ks = Array.from({ length: 600 }, (_, i) => 0.0125 + 0.0005 * i), s = P.beamScan(beams, ks); close(s.gmax / P.weakBeamGrowthMax(1, eps), 1, 0.03, `weak beam (nb/n0 = 1e-4): peak growth ${s.gmax.toExponential(3)} equals (sqrt 3 / 2^(4/3)) (nb/n0)^(1/3) wp within 3%`); close(s.kmax * 20, 1, 0.03, 'weak beam: the peak is at k = wp / vb'); }
+  yes(P.beamRoots([{ wp: 1, v: 0 }], 0.5).every((r) => Math.abs(r[1]) < 1e-9), 'a single cold plasma has no growing mode');
+  yes(P.beamRoots(P.twoStream(1, 0), 0.5).every((r) => Number.isFinite(r[0]) && Number.isFinite(r[1])), 'zero drift does not give NaN'); }
 console.log(fails ? `\n${fails} FAILED` : '\nall passed'); process.exit(fails ? 1 : 0);

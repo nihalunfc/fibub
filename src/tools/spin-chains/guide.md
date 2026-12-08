@@ -12,7 +12,7 @@ order: 3337
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [ising-model, band-structure, operator-algebra, quantum-dynamics, bloch-sphere, partition-function, dmrg-solver, vqe-playground, hubbard-model, density-matrices]
+related: [ising-model, band-structure, operator-algebra, quantum-dynamics, bloch-sphere, partition-function, dmrg-solver, vqe-playground, hubbard-model, density-matrices, micromagnetics]
 sources:
   - "Method: Lanczos (1950), J. Res. Natl. Bur. Stand. 45, 255 (with full re-orthogonalisation); Householder tridiagonalisation and QL iteration (Wilkinson and Reinsch 1971). Bethe (1931), Z. Phys. 71, 205 and Hulthen (1938) for the Heisenberg energy 1/4 - ln 2. Pfeuty (1970), Ann. Phys. 57, 79 for the transverse-field Ising solution. Calabrese and Cardy (2004), J. Stat. Mech. P06002 for the entropy formula. Oganesyan and Huse (2007), Phys. Rev. B 75, 155111 and Atas et al. (2013), Phys. Rev. Lett. 110, 084101 for the level-spacing ratio. Checked against numpy dense diagonalisation."
 flow:

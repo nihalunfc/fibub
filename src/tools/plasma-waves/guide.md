@@ -14,7 +14,7 @@ order: 3901
 icon: curve
 works: offline
 updated: 2026-12-08
-related: [plasma-parameters, particle-drifts, pic-simulator, langmuir-probe, dielectric-function]
+related: [plasma-parameters, particle-drifts, pic-simulator, langmuir-probe, dielectric-function, tokamak-equilibrium]
 sources:
   - "Cold plasma waves: Stix, Waves in Plasmas (American Institute of Physics, 1992), chapters 1 and 2 (S, D, P, R, L and the quartic A n^4 - B n^2 + C = 0); Swanson, Plasma Waves, 2nd ed. (Institute of Physics, 2003)."
   - "CMA diagram: Clemmow and Mullaly (1955) and Allis (1959), in Allis, Buchsbaum and Bers, Waves in Anisotropic Plasmas (MIT Press, 1963). Appleton-Hartree formula: Appleton (1932), Journal of the Institution of Electrical Engineers 71, 642; Hartree (1931)."
@@ -55,6 +55,10 @@ With S = (R + L)/2, D = (R − L)/2, R = 1 − Σ ωp²/(ω(ω + Ωs)), L = 1 �
 ## Worked example
 
 Take the ionosphere example: n = 10¹² m⁻³, B = 50 microtesla, oxygen ions. The plasma frequency is 8.979 MHz and the electron cyclotron frequency 1.400 MHz. The scan finds an L cutoff at 8.306 MHz, the plasma cutoff at 8.979 MHz, the upper hybrid resonance at 9.087 MHz and the R cutoff at 9.706 MHz. A 12 MHz wave at 60 degrees to the field is above every cutoff: the two roots are n² = 0.4657 and 0.3973, so the faster wave has n = 0.634 and moves at about 1.58 c in phase. At 4 MHz everything is below the cutoffs, n² is negative, and the wave is reflected. Appleton-Hartree with ν = 1000 per second gives almost the same n² with a tiny imaginary part. For the warm part, a Langmuir wave at k λDe = 0.5 has ω = 1.4157 ωpe and γ = −0.1534 ωpe, the classic table value.
+
+## Drifting beams
+
+The last card handles an electron beam through a plasma at rest, or two equal counter-streaming beams, with cold electrons and no magnetic field. It solves 1 = Σ ωⱼ² / (ω − k vⱼ)² for the complex frequencies at every k (a polynomial of degree 4 for two components) and reports the growth rate γ, the fastest-growing wavenumber and the largest unstable k. For a weak beam the peak growth is (√3 / 2^(4/3)) (n_b/n₀)^(1/3) ω_pe near k = ω_pe / v_b; for two equal streams γ_max = ω_pe / (2√2) and the instability stops at k v₀ = ω_pe. Both are shown against the numerical roots, which are checked against numpy.roots in the tests. Warm beams (thermal spread), magnetised beams and relativistic speeds are not included.
 
 ## Limits
 

@@ -12,7 +12,7 @@ order: 1
 icon: calculator
 works: offline
 updated: 2026-11-09
-related: [blackbody-calculator, gas-law-calculator, uncertainty-calculator, particle-drifts, langmuir-probe, paschen-curve, physical-constants, skin-depth-calculator, pic-simulator, plasma-waves]
+related: [blackbody-calculator, gas-law-calculator, uncertainty-calculator, particle-drifts, langmuir-probe, paschen-curve, physical-constants, skin-depth-calculator, pic-simulator, plasma-waves, tokamak-equilibrium]
 sources:
   - "Formulas: standard plasma physics results, for example Chen, F. F., Introduction to Plasma Physics and Controlled Fusion, and the NRL Plasma Formulary (US Naval Research Laboratory, public domain), which also gives the Coulomb logarithm used here."
   - "Collision times: Braginskii, S. I. (1965), Transport processes in a plasma, Reviews of Plasma Physics 1. Spitzer resistivity coefficient 0.51 for Z = 1."
