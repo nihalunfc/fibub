@@ -20,7 +20,7 @@ export default {
     it('lsat-rcs-14081', 3, 'paragraph function', 'The third paragraph primarily serves to',
       ['give an example of a practical benefit that came from studying heat-loving microbes', 'explain how membranes resist heat', 'argue that hot springs are dangerous', 'describe the search for life on other planets', 'present an objection to the discovery'],
       '<p>The paragraph shows the copying enzyme from a heat-loving microbe improving a laboratory method. {A}. {B} is in the second paragraph, {D} in the fourth, and {C} and {E} are not found.</p>'),
-    it('lsat-rcs-14082', 4, 'sentence function', 'The statement that the proteins’ tools are “variations on tools that all cells possess” serves primarily to',
+    it('lsat-rcs-14082', 4, 'sentence function', 'The statement that the microbes’ protective devices are “variations on tools that all cells possess” serves primarily to',
       ['suggest that heat-resisting life does not rest on entirely new mechanisms', 'argue that all cells can live in boiling water', 'show that the microbes are not living things', 'contrast the microbes with the proteins of an egg', 'introduce the laboratory method'],
       '<p>The sentence says the devices are "not exotic inventions" but tuned versions of ordinary tools. {A}. {B} overstates, and {C}, {D} and {E} do not fit.</p>'),
     it('lsat-rcs-14083', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
