@@ -13,7 +13,7 @@ order: 1764
 icon: pencil
 works: offline
 updated: 2026-11-10
-related: [cover-letter, mail-merge, send-check, meeting-minutes-maker]
+related: [cover-letter, mail-merge, send-check, meeting-minutes-maker, letterhead-maker]
 sources:
   - "The example wording is written by hand for fibub; no AI writes your letter. The layout is one column of plain text with standard fonts so it prints and opens the same everywhere."
 flow:
