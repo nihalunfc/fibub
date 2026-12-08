@@ -76,7 +76,7 @@ import DataFile from '../../components/DataFile.astro';
       <button type="button" class="btn secondary small ci-add">Add</button>
       <label>Amount unit <input class="ci-au" type="text" value="mg/L" maxlength="10" style="width:6em" /></label>
       <label class="ax-check"><input type="checkbox" class="ci-z" /> Line through zero</label>
-      <label>Weighting <select class="ci-w"><option value="none">None (equal weights)</option><option value="1/x">1/x</option><option value="1/x2">1/x²</option></select></label>
+      <label>Weighting <select class="ci-wt"><option value="none">None (equal weights)</option><option value="1/x">1/x</option><option value="1/x2">1/x²</option></select></label>
       <label>Noise for S/N limits <select class="ci-nm"><option value="sd">Standard deviation (S/N 3 and 10)</option><option value="ptp">Peak-to-peak, about 5 SD (S/N = 2H/h)</option></select></label>
     </div>
     <p class="ax-help">Weighting: when the spread of the areas grows with the amount (wide ranges, trace work), a plain line is pulled by the biggest standards. 1/x or 1/x² gives the small standards more say; standards must then be above zero. The S/N limits use the noise of the raw trace and the area-to-height ratio of the peak chosen in "Add peak": the amount whose peak is 3 (detection) or 10 (quantitation) times the noise.</p>
@@ -227,7 +227,7 @@ import DataFile from '../../components/DataFile.astro';
   function quant() {
     const s = standards(), facts = q('.ci-cal'), c = q<HTMLCanvasElement>('.ci-calcv'); cal = null; err('', '.ci-err3'); facts.innerHTML = ''; c.hidden = true;
     if (s.x.length) {
-      try { cal = calibrate(s.x, s.y, inp('.ci-z').checked, sel('.ci-w').value as Weighting); } catch (e) { err(e instanceof Error ? e.message : 'Calibration failed.', '.ci-err3'); }
+      try { cal = calibrate(s.x, s.y, inp('.ci-z').checked, sel('.ci-wt').value as Weighting); } catch (e) { err(e instanceof Error ? e.message : 'Calibration failed.', '.ci-err3'); }
       if (cal && !(cal.slope > 0)) { err('The slope is not positive: check that amounts and areas are the right way round.', '.ci-err3'); cal = null; }
     }
     if (cal) {
@@ -239,7 +239,7 @@ import DataFile from '../../components/DataFile.astro';
     }
     table();
   }
-  inp('.ci-std').addEventListener('input', quant); inp('.ci-z').addEventListener('change', quant); for (const c of ['.ci-w', '.ci-nm', '.ci-sp']) q(c).addEventListener('change', quant); q('.ci-pm').addEventListener('change', table); inp('.ci-useq').addEventListener('change', table); inp('.ci-au').addEventListener('input', quant);
+  inp('.ci-std').addEventListener('input', quant); inp('.ci-z').addEventListener('change', quant); for (const c of ['.ci-wt', '.ci-nm', '.ci-sp']) q(c).addEventListener('change', quant); q('.ci-pm').addEventListener('change', table); inp('.ci-useq').addEventListener('change', table); inp('.ci-au').addEventListener('input', quant);
   q('.ci-add').addEventListener('click', () => {
     if (!res) return; const n = Number(q<HTMLSelectElement>('.ci-sp').value), p = res.peaks.find((x) => x.n === n), a = val('.ci-sa'); if (!p) { err('Choose a peak first.', '.ci-err3'); return; } if (!Number.isFinite(a) || inp('.ci-sa').value === '') { err('Type the amount of that standard.', '.ci-err3'); return; }
     inp('.ci-std').value = (inp('.ci-std').value.trim() ? inp('.ci-std').value.trim() + '\n' : '') + `${a}\t${+p.area.toPrecision(7)}`; inp('.ci-sa').value = ''; quant();
