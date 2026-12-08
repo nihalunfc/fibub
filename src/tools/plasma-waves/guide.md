@@ -2,7 +2,7 @@
 name: Plasma waves
 num: 3901
 shelf: science
-code: T1389
+code: T1501
 section: plasma-physics
 title: "Plasma waves: cold plasma dispersion, cutoffs, resonances and CMA diagram online"
 seoTitle: "Plasma wave dispersion calculator: cutoffs and CMA diagram"

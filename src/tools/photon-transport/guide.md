@@ -2,7 +2,7 @@
 name: Photon transport
 num: 3905
 shelf: science
-code: T1393
+code: T1505
 section: biophysics-and-medical-physics
 title: "Photon transport: Monte Carlo light in tissue layers and gamma-ray slab transmission online"
 seoDescription: "Monte Carlo photon transport: light in layered tissue (reflectance, transmittance, absorption, fluence, diffusion theory) and gamma-ray slab build-up."

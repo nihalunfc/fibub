@@ -2,7 +2,7 @@
 name: Precision calculator
 num: 3908
 shelf: science
-code: T1396
+code: T1508
 section: pure-mathematics
 title: "Precision calculator: arbitrary-precision maths to 1000 digits online"
 summary: "Evaluate expressions with gamma, zeta, Bessel, erf, Lambert W, sums, integrals, limits and roots to as many as 1000 digits, and see only digits that two runs at different precisions agree on."

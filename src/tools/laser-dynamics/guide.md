@@ -2,7 +2,7 @@
 name: Laser dynamics
 num: 3903
 shelf: science
-code: T1391
+code: T1503
 section: optics-and-photonics
 title: "Laser dynamics: rate equations, relaxation oscillations, Q-switching and mode locking online"
 seoTitle: "Laser dynamics simulator: rate equations and Q-switching"

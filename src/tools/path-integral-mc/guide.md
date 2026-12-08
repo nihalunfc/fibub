@@ -2,7 +2,7 @@
 name: Path integral MC
 num: 3909
 shelf: science
-code: T1397
+code: T1509
 section: quantum-mechanics
 title: "Path integral Monte Carlo: quantum particle in a potential at finite temperature"
 summary: "Simulate one quantum particle in a 1D or 2D potential by path integral Monte Carlo, with energy error bars, the position density, the imaginary-time correlation and gap, and a time-step extrapolation, checked against exact diagonalisation."

@@ -1,4 +1,4 @@
-// #T1390 Radiative transfer
+// #T1502 Radiative transfer
 export const path = '/science/radiative-transfer/';
 export default async ({ page, check, BASE, OUT, readFileSync }) => {
   await page.goto(`${BASE}/science/radiative-transfer/`); await page.waitForTimeout(3000);

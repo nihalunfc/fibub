@@ -1,4 +1,4 @@
-// #T1395 Chebyshev solver
+// #T1507 Chebyshev solver
 export const path = '/science/chebyshev-solver/';
 export default async ({ page, check, OUT, BASE, readFileSync }) => {
   await page.goto(`${BASE}/science/chebyshev-solver/`); await page.waitForTimeout(1500);

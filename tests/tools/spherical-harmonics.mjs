@@ -1,4 +1,4 @@
-// #T1394 Spherical harmonics
+// #T1506 Spherical harmonics
 export const path = '/science/spherical-harmonics/';
 export default async ({ page, check, OUT, BASE, readFileSync }) => {
   await page.goto(`${BASE}/science/spherical-harmonics/`); await page.waitForSelector('.shc .sh-out:not([hidden])', { timeout: 30000 });

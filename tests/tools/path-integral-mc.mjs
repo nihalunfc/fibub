@@ -1,4 +1,4 @@
-// #T1397 Path integral MC
+// #T1509 Path integral MC
 export const path = '/science/path-integral-mc/';
 export default async ({ page, check, OUT, BASE, readFileSync }) => {
   await page.goto(`${BASE}/science/path-integral-mc/`);

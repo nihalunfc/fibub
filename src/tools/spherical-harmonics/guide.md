@@ -2,7 +2,7 @@
 name: Spherical harmonics
 num: 3906
 shelf: science
-code: T1394
+code: T1506
 section: applied-mathematics
 title: "Spherical harmonics: Ylm plots, a_lm, power spectrum C_l and map rotation online"
 seoDescription: "Plot spherical harmonics Ylm, get a_lm and the angular power spectrum C_l of any map on the sphere, rotate maps, and make random CMB-like maps. Free."

@@ -2,7 +2,7 @@
 name: Radiative transfer
 num: 3902
 shelf: science
-code: T1390
+code: T1502
 section: stellar-astrophysics
 title: "Radiative transfer: grey atmosphere, limb darkening, line profile and curve of growth online"
 seoTitle: "Radiative transfer calculator: limb darkening, line growth"

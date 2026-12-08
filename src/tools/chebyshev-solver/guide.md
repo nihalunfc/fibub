@@ -2,7 +2,7 @@
 name: Chebyshev solver
 num: 3907
 shelf: science
-code: T1395
+code: T1507
 section: applied-mathematics
 title: "Chebyshev solver: roots, integrals, boundary-value problems and eigenvalues online"
 summary: "Type a function and get its Chebyshev approximation to machine precision with roots, extrema, integral and norms, or solve a linear or nonlinear boundary-value problem and Sturm-Liouville eigenvalues, with the coefficient decay shown."

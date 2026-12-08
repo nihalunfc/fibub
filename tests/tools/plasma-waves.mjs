@@ -1,4 +1,4 @@
-// #T1389 Plasma waves
+// #T1501 Plasma waves
 export const path = '/science/plasma-waves/';
 export default async ({ page, check, BASE, OUT, readFileSync }) => {
   await page.goto(`${BASE}/science/plasma-waves/`); await page.waitForTimeout(2500);

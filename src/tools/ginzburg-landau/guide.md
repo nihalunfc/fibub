@@ -2,7 +2,7 @@
 name: Ginzburg-Landau
 num: 3910
 shelf: science
-code: T1398
+code: T1510
 section: condensed-matter-physics
 title: "Ginzburg-Landau simulator: superconducting vortices, Abrikosov lattice, Hc1 and Hc2 online"
 seoTitle: "Ginzburg-Landau vortex simulator: free online tool"

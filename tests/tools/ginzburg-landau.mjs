@@ -1,4 +1,4 @@
-// #T1398 Ginzburg-Landau
+// #T1510 Ginzburg-Landau
 export const path = '/science/ginzburg-landau/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/ginzburg-landau/`); await page.waitForSelector('.gl .gl-facts dd', { timeout: 60000 });

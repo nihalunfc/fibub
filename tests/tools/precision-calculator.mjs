@@ -1,4 +1,4 @@
-// #T1396 Precision calculator
+// #T1508 Precision calculator
 export const path = '/science/precision-calculator/';
 export default async ({ page, check, OUT, BASE, readFileSync }) => {
   await page.goto(`${BASE}/science/precision-calculator/`);

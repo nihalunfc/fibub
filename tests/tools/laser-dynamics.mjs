@@ -1,4 +1,4 @@
-// #T1391 Laser dynamics
+// #T1503 Laser dynamics
 export const path = '/science/laser-dynamics/';
 export default async ({ page, check, BASE, OUT, readFileSync }) => {
   await page.goto(`${BASE}/science/laser-dynamics/`); await page.waitForTimeout(4000);

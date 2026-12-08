@@ -1,4 +1,4 @@
-// #T1393 Photon transport
+// #T1505 Photon transport
 export const path = '/science/photon-transport/';
 export default async ({ page, check, OUT, BASE, readFileSync }) => {
   await page.goto(`${BASE}/science/photon-transport/`);
