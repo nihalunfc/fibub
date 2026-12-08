@@ -36,6 +36,9 @@ A survival study is powered by events, not patients: the log-rank test has the p
 ## What each option does
 
 - **Schoenfeld** and **Freedman**: two classic formulas for the events needed; they agree closely for modest effects.
+- **Rubinstein**: for exponential survival. It works from the chance each group has an event during recruitment and follow-up: the variance of the log hazard ratio is 1/(expected events in control) + 1/(expected events in the new group), and patients follow from that (Rubinstein, Gail and Santner 1981). It matches Schoenfeld within a percent or two when the hazard ratio is constant, and needs a single constant control hazard (a median, a rate or survival at one time).
+- **Lakatos**: for hazard ratios that change. Two extra boxes appear. In "hazard ratio by time since randomisation" write one piece per line, for example `0, 1` and `6, 0.6` for no effect for 6 months and a hazard ratio of 0.6 afterwards (a delayed effect, as in many immunotherapy trials), or `0, 0.6` and `12, 0.9` for an effect that fades. In "recruitment speed" write relative rates, for example `0, 1` and `6, 3` for recruitment that triples after 6 months. Loss to follow-up, competing events and piecewise control hazards are all part of the model. The tool follows both groups in 1,500 small time steps (Lakatos 1988) and adds up the expected log-rank numerator and variance, so the answer is the sample size for the ordinary log-rank test under exactly that scenario. Non-inferiority works too: the margin replaces 1 in the null share of events.
+- **The formulas side by side**: a table under the result shows the events and patients from all four formulas for the same study. With a constant hazard ratio they agree within a few percent. They part ways when the effect is large (Schoenfeld and Freedman), when survival is not exponential or loss to follow-up is heavy (Rubinstein), and when the hazard ratio changes or recruitment is uneven (only Lakatos sees this).
 - **Non-inferiority**: the test is one-sided and the hazard ratio is compared with a margin above 1 (for example 1.3) instead of 1.
 - **Loss to follow-up**: patients leave at a constant rate; more patients are needed because fewer reach an event.
 - **Competing event**: another event removes patients before they can have the one you study, treated as an extra constant hazard in both groups.
@@ -52,7 +55,7 @@ A trial expects a control median of 12 months and a hazard ratio of 0.7, with tw
 
 ## Limits
 
-The packages also offer group-sequential and adaptive designs, non-proportional hazards (weighted log-rank), cure models, stratified and cluster designs, Weibull and other survival distributions and enrolment that is not uniform. This tool assumes proportional hazards, uniform accrual, exponential or piecewise-exponential survival and constant loss to follow-up. The competing-risk allowance is a rough guide that treats the hazard ratio as a subdistribution hazard ratio and the competing hazard as constant.
+The packages also offer group-sequential and adaptive designs, weighted log-rank tests and other tests for non-proportional hazards (the Lakatos option gives the sample size for the ordinary log-rank test when hazards are not proportional, not for a weighted test), cure models, stratified and cluster designs, Weibull and other survival distributions and enrolment that is not uniform. This tool assumes exponential or piecewise-exponential survival and constant loss to follow-up. Schoenfeld, Freedman and Rubinstein also assume a constant hazard ratio and even recruitment; Lakatos relaxes both. Lakatos uses the log-rank variance under the null (as in the original paper), and the time steps make it accurate to about 0.1 % against a continuous-time calculation. The competing-risk allowance is a rough guide that treats the hazard ratio as a subdistribution hazard ratio and the competing hazard as constant.
 
 ## Privacy
 
@@ -65,5 +68,7 @@ Everything is worked out in your browser. Nothing is uploaded or stored.
 **Which hazard ratio should I assume?** The smallest effect that would matter clinically, or a value from earlier studies, usually shrunk a little. A smaller effect needs many more events.
 
 **What does the allocation ratio do?** Unequal groups need more events overall: 2:1 needs 12.5 % more events than 1:1 for the same power.
+
+**When should I use Lakatos instead of Schoenfeld?** Whenever you expect the curves to overlap early (a delayed effect) or to come together late, or when recruitment is far from even. In the worked example's study (median 12 months, 12 months of recruitment, 30 months in total) a hazard ratio of 0.6 from the start needs 121 events and 185 patients, but if the effect only starts after 6 months (hazard ratio 1 before, 0.6 after) the Lakatos model needs 371 events and 544 patients. The right answer depends on believing the delay, so show the sample size under your most cautious scenario.
 
 **Is the one-sample test the same as comparing to a historical control?** It compares your observed events with those expected from a known standard survival curve, which is only fair if the standard curve is accurate and your patients are like it.
