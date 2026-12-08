@@ -13,7 +13,7 @@ order: 3950
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [molecular-dynamics, molecule-viewer, bond-enthalpy, thermochemistry-calculator, diatomic-spectroscopy, hydrogen-orbitals, atomic-structure]
+related: [molecular-dynamics, molecule-viewer, bond-enthalpy, thermochemistry-calculator, diatomic-spectroscopy, hydrogen-orbitals, atomic-structure, quantum-monte-carlo]
 sources:
   - "Method: Roothaan (1951), Rev. Mod. Phys. 23, 69 (RHF); Pople and Nesbet (1954), J. Chem. Phys. 22, 571 (UHF); Moller and Plesset (1934), Phys. Rev. 46, 618 (MP2); Pulay (1980), Chem. Phys. Lett. 73, 393 (DIIS); McMurchie and Davidson (1978), J. Comput. Phys. 26, 218 (integrals); Hehre, Stewart and Pople (1969), J. Chem. Phys. 51, 2657 (STO-3G); Mulliken (1955), J. Chem. Phys. 23, 1833 (population analysis). Textbook: Szabo and Ostlund (1989), Modern Quantum Chemistry. Checked against an independent numpy/scipy implementation and textbook energies."
 flow:

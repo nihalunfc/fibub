@@ -1,0 +1,180 @@
+---
+// #T1945 Photonic circuits: linear-optics quantum networks. Everything is computed in this tab; nothing leaves the device.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax phc">
+  <div class="ax-card">
+    <h2>Experiment</h2>
+    <div class="ax-grid">
+      <label>Experiment <select class="pc-exp"><option value="hom">Hong-Ou-Mandel dip</option><option value="mzi">Mach-Zehnder fringes</option><option value="bs">Boson sampling (any unitary)</option><option value="mesh">Decompose a unitary into an MZI mesh</option></select></label>
+    </div>
+    <div class="pc-p pc-p-hom">
+      <div class="ax-grid" style="margin-top:10px">
+        <label>Reflectivity R of the beam splitter <input class="pc-R" inputmode="decimal" value="0.5" /></label>
+        <label>Wavelength (nm) <input class="pc-wl" inputmode="decimal" value="810" /></label>
+        <label>Bandwidth FWHM (nm) <input class="pc-bw" inputmode="decimal" value="3" /></label>
+        <label>Spectrum shape <select class="pc-sh"><option value="gauss">Gaussian</option><option value="flat">Flat-top (interference filter)</option></select></label>
+        <label>Mode overlap (0 to 1) <input class="pc-vis" inputmode="decimal" value="0.95" /></label>
+      </div>
+      <p class="ax-help">Two photons enter the two input ports. If they are identical they leave together (bunch) and the coincidence rate drops to zero at zero delay. The mode overlap bundles polarisation, spatial and timing mismatch; the bandwidth sets how wide the dip is.</p>
+    </div>
+    <div class="pc-p pc-p-mzi" hidden>
+      <div class="ax-grid" style="margin-top:10px">
+        <label>Photons in input 1 <input class="pc-n0" inputmode="numeric" value="2" /></label>
+        <label>Photons in input 2 <input class="pc-n1" inputmode="numeric" value="0" /></label>
+        <label>First splitter R₁ <input class="pc-R1" inputmode="decimal" value="0.5" /></label>
+        <label>Second splitter R₂ <input class="pc-R2" inputmode="decimal" value="0.5" /></label>
+      </div>
+      <p class="ax-help">The phase φ in one arm is scanned from 0 to 4π. With one photon the output swings once per 2π; with two photons in one port the (1,1) outcome swings twice as fast (N00N-state fringes).</p>
+    </div>
+    <div class="pc-p pc-p-bs pc-p-mesh" hidden>
+      <div class="ax-grid" style="margin-top:10px">
+        <label>Modes <input class="pc-m" inputmode="numeric" value="6" /></label>
+        <label class="pc-lu">Unitary <select class="pc-u"><option value="haar">Random (Haar), seeded</option><option value="dft">Fourier (DFT)</option><option value="perm">Cyclic shift</option><option value="custom">My own matrix</option></select></label>
+        <label>Random seed <input class="pc-seed" inputmode="numeric" value="7" /></label>
+        <label class="pc-bso">Photons <input class="pc-n" inputmode="numeric" value="3" /></label>
+        <label class="pc-bso">Input occupations <input class="pc-in" placeholder="first n modes" /></label>
+        <label class="pc-bso">Shots to sample <input class="pc-shots" inputmode="numeric" value="2000" /></label>
+        <label class="pc-meo" hidden>Mesh <select class="pc-mesh"><option value="clements">Clements (rectangular)</option><option value="reck">Reck (triangular)</option></select></label>
+      </div>
+      <label class="pc-cu" hidden style="margin-top:8px">Matrix (one row per line; numbers like 0.5, -0.5i or 0.5+0.5i)<textarea class="pc-mat" rows="4" spellcheck="false">0.5+0.5i, 0.5-0.5i
+0.5-0.5i, 0.5+0.5i</textarea></label>
+      <p class="ax-help pc-bshelp">Photons enter the listed modes; every outcome probability is |Perm(U sub-matrix)|² (divided by the factorials of the occupations). The classical column treats the photons as distinguishable balls.</p>
+    </div>
+    <p class="ax-err pc-err" hidden></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small pc-run">Calculate</button><span class="ax-help pc-status" aria-live="polite"></span></div>
+  </div>
+
+  <div class="ax-card pc-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big pc-big"></p>
+    <dl class="ax-facts pc-facts"></dl>
+    <h3 class="pc-h1"></h3><canvas class="ax-fig pc-f1" role="img" aria-label="Figure"></canvas>
+    <div class="ax-scroll"><table class="pc-table"></table></div>
+    <h3>Method</h3><p class="ax-help pc-method"></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small pc-copy">Copy result</button><button type="button" class="btn secondary small pc-csv">Download data (CSV)</button><button type="button" class="btn secondary small pc-png">PNG</button><button type="button" class="btn secondary small pc-svg">SVG</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as P from '../../lib/sci/photonic-circuits';
+  import { drawChart, svgPainter, canvasPainter, OKABE_ITO, type Chart, type Series as PS } from '../../lib/sci/plot';
+  import { num, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.phc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  type Fig = Figure & { svg: () => string; cv: string };
+  let fig: Fig | null = null, report: Section[] = [], csvText = '', copyText = '';
+  const g = (v: number, n = 4) => { if (!Number.isFinite(v)) return '–'; if (v === 0) return '0'; const a = Math.abs(v); return a >= 1e-3 && a < 1e7 ? String(+v.toPrecision(n)) : v.toExponential(n - 1).replace(/\.?0+e/, 'e'); };
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442']);
+  function chartFig(build: () => Omit<Chart, 'w' | 'h'>, alt: string, w = 720, h = 320): Fig {
+    return { cv: '.pc-f1', w, h, alt, draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); }, svg: () => { const Pt = svgPainter(w, h); drawChart(Pt, { ...build(), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return Pt.toString(); } };
+  }
+  type Prim = { t: 'line'; x1: number; y1: number; x2: number; y2: number; k: 'ink' | 'muted' | 'accent' } | { t: 'rect'; x: number; y: number; w: number; h: number } | { t: 'text'; x: number; y: number; s: string; a: 'start' | 'middle' | 'end'; k: 'ink' | 'muted' } | { t: 'dot'; x: number; y: number };
+  function primFig(prims: Prim[], w: number, h: number, alt: string): Fig {
+    return { cv: '.pc-f1', w, h, alt,
+      draw: (ctx, _w, _h, pal) => { ctx.font = '11px system-ui, sans-serif'; const col = (k: string) => (k === 'accent' ? pal.accent : k === 'muted' ? pal.muted : pal.ink); for (const p of prims) { if (p.t === 'line') { ctx.strokeStyle = col(p.k); ctx.lineWidth = p.k === 'muted' ? 1 : 1.6; ctx.beginPath(); ctx.moveTo(p.x1, p.y1); ctx.lineTo(p.x2, p.y2); ctx.stroke(); } else if (p.t === 'rect') { ctx.fillStyle = pal.bg; ctx.strokeStyle = pal.accent; ctx.lineWidth = 1.6; ctx.fillRect(p.x, p.y, p.w, p.h); ctx.strokeRect(p.x, p.y, p.w, p.h); } else if (p.t === 'dot') { ctx.fillStyle = pal.ink; ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, 7); ctx.fill(); } else { ctx.fillStyle = col(p.k); ctx.textAlign = p.a; ctx.fillText(p.s, p.x, p.y); } } },
+      svg: () => { let o = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="Helvetica, Arial, sans-serif" font-size="11"><rect width="${w}" height="${h}" fill="#fff"/>`; const col = (k: string) => (k === 'accent' ? LIGHT.accent : k === 'muted' ? LIGHT.muted : LIGHT.ink); for (const p of prims) { if (p.t === 'line') o += `<line x1="${p.x1}" y1="${p.y1}" x2="${p.x2}" y2="${p.y2}" stroke="${col(p.k)}" stroke-width="${p.k === 'muted' ? 1 : 1.6}"/>`; else if (p.t === 'rect') o += `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="#fff" stroke="${LIGHT.accent}" stroke-width="1.6"/>`; else if (p.t === 'dot') o += `<circle cx="${p.x}" cy="${p.y}" r="3" fill="${LIGHT.ink}"/>`; else o += `<text x="${p.x}" y="${p.y}" fill="${col(p.k)}" text-anchor="${p.a}">${p.s}</text>`; } return o + '</svg>'; } };
+  }
+  const facts = (rows: [string, string, string?][]) => { const dl = q('.pc-facts'); dl.replaceChildren(); for (const [k, v, s] of rows) { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; if (s) { const sm = document.createElement('small'); sm.textContent = s; dd.append(sm); } d.append(dt, dd); dl.append(d); } };
+  const table = (head: string[], rows: string[][]) => { const t = q<HTMLTableElement>('.pc-table'); t.replaceChildren(); if (!rows.length) return; const hr = t.createTHead().insertRow(); head.forEach((h, i) => { const c = document.createElement('th'); c.textContent = h; if (i) c.className = 'r'; hr.append(c); }); const tb = t.createTBody(); rows.forEach((r) => { const tr = tb.insertRow(); r.forEach((v, i) => { const c = tr.insertCell(); c.textContent = v; if (i) c.className = 'r'; }); }); };
+  const fail = (m: string) => { q('.pc-err').textContent = m; q('.pc-err').hidden = false; q('.pc-status').textContent = ''; };
+  const showFields = () => { const e = sel('.pc-exp').value; root.querySelectorAll<HTMLElement>('.pc-p').forEach((x) => { x.hidden = !x.classList.contains('pc-p-' + e); }); root.querySelectorAll<HTMLElement>('.pc-bso').forEach((x) => { x.hidden = e !== 'bs'; }); q('.pc-meo').hidden = e !== 'mesh'; q('.pc-bshelp').hidden = e !== 'bs'; q('.pc-cu').hidden = sel('.pc-u').value !== 'custom' || !(e === 'bs' || e === 'mesh'); };
+  function unitary(m: number): P.CMat | string {
+    const k = sel('.pc-u').value;
+    if (k === 'custom') { const M = P.parseMatrix(inp('.pc-mat').value.length ? q<HTMLTextAreaElement>('.pc-mat').value : ''); if (typeof M === 'string') return M; const bad = P.validateUnitary(M); return bad || M; }
+    if (!(m >= 2 && m <= 12 && Number.isInteger(m))) return 'Use 2 to 12 modes.';
+    if (k === 'dft') return P.dft(m); if (k === 'perm') return Array.from({ length: m }, (_, i) => Array.from({ length: m }, (_, j): P.C => [j === (i + 1) % m ? 1 : 0, 0]));
+    return P.haar(m, P.mulberry(Math.round(num(inp('.pc-seed').value)) || 1));
+  }
+  const pStr = (p: number) => (p === 0 ? '0' : p < 1e-4 ? p.toExponential(2) : g(p, 4));
+
+  function calc() {
+    q('.pc-err').hidden = true; const e = sel('.pc-exp').value; try { ({ hom, mzi, bs, mesh } as Record<string, () => void>)[e](); } catch (x) { fail(x instanceof Error ? x.message : String(x)); return; }
+    q('.pc-out').hidden = false; paint(q<HTMLCanvasElement>('.pc-f1'), fig!); q('.pc-status').textContent = '';
+    report = [{ title: 'Result', text: [q('.pc-big').textContent!] }, { title: q('.pc-h1').textContent!, figure: fig! }]; copyText = q('.pc-big').textContent!;
+  }
+  function hom() {
+    const R = num(inp('.pc-R').value), wl = num(inp('.pc-wl').value) * 1e-9, bw = num(inp('.pc-bw').value) * 1e-9, V = num(inp('.pc-vis').value);
+    if (!(R > 0 && R < 1)) throw new Error('The reflectivity R must be between 0 and 1 (0.5 for a 50:50 splitter).');
+    if (!(wl > 0) || !(bw > 0)) throw new Error('Wavelength and bandwidth must be numbers above 0.'); if (bw > wl) throw new Error('The bandwidth is wider than the wavelength: use a narrower bandwidth.');
+    if (!(V >= 0 && V <= 1)) throw new Error('The mode overlap must be between 0 and 1.');
+    const flat = sel('.pc-sh').value === 'flat', sigma = P.sigmaFromWavelength(wl, bw), dnu = P.widthFromWavelength(wl, bw), h = flat ? P.homScanFlat(R, dnu, V, 4 / dnu) : P.homScan(R, sigma, V, 3.2 * Math.sqrt(Math.LN2) / sigma * 1.2), max = R * R + (1 - R) ** 2, out = P.homOutputs(R);
+    q('.pc-big').textContent = `Dip depth: coincidences fall from ${g(max, 3)} to ${g(h.min, 3)}, visibility ${g(100 * h.visibility, 4)}%; dip width ${g(h.fwhm * 1e15, 3)} fs (${g(h.fwhm * P.C0 * 1e6, 3)} µm of path)`;
+    facts([['Coincidence at zero delay', g(h.min, 4), 'chance that the two photons leave by different ports'], ['Coincidence far from the dip', g(max, 4), 'R² + (1 − R)²: what distinguishable particles give'], ['Visibility', `${g(100 * h.visibility, 4)}%`, '(max − min) / max'], ['Dip width (FWHM)', `${g(h.fwhm * 1e15, 3)} fs`, `${g(h.fwhm * P.C0 * 1e6, 3)} µm of path difference`], [flat ? 'Coherence time 1/Δν' : 'Coherence time 1/σ', `${g(h.coherenceTime * 1e15, 3)} fs`, flat ? 'for a flat-top spectrum of this width' : 'for a Gaussian spectrum of this width'], ['Ideal outputs (2,0), (1,1), (0,2)', out.map((x) => g(x, 3)).join(', '), 'identical photons, zero delay']]);
+    q('.pc-h1').textContent = 'Coincidence probability against delay';
+    const fs = h.delays.map((t) => t * 1e15);
+    fig = chartFig(() => ({ xLabel: 'delay (fs)', yLabel: 'coincidence probability', legend: 'none', yMin: 0, series: [{ name: 'HOM', x: fs, y: h.coinc, mode: 'line' as const }] as PS[] }), 'Hong-Ou-Mandel dip');
+    table([], []);
+    q('.pc-method').textContent = 'Two photons enter a lossless beam splitter with power reflectivity R. If their wave packets overlap with probability O (the squared overlap of their states), the chance of one photon in each output is R² + T² − 2RT·O; identical photons (O = 1) at 50:50 never leave in different ports. For a Gaussian spectrum with intensity standard deviation σ, a relative delay τ gives O = V·exp(−σ²τ²), and σ follows from the wavelength and bandwidth: σ = 2πcΔλ/(λ²·2√(2 ln 2)). For a flat-top spectrum (an interference filter) of width Δν = cΔλ/λ² the dip is O = V·sinc²(πΔντ), whose full width at half depth is 0.886/Δν. Hong, Ou and Mandel, Phys. Rev. Lett. 59, 2044 (1987).';
+    csvText = csv([['delay_fs', 'coincidence'], ...fs.map((t, i) => [t, h.coinc[i]])]); table([], []);
+  }
+  function mzi() {
+    const n0 = Math.round(num(inp('.pc-n0').value)), n1 = Math.round(num(inp('.pc-n1').value)), R1 = num(inp('.pc-R1').value), R2 = num(inp('.pc-R2').value);
+    if (!(n0 >= 0 && n1 >= 0 && n0 + n1 >= 1 && n0 + n1 <= 6)) throw new Error('Use 1 to 6 photons in total (each input 0 or more).');
+    if (!(R1 >= 0 && R1 <= 1 && R2 >= 0 && R2 <= 1)) throw new Error('The reflectivities must be between 0 and 1.');
+    const s = P.mziScan([n0, n1], R1, R2), vis = (a: number[]) => (Math.max(...a) - Math.min(...a)) / (Math.max(...a) + Math.min(...a) || 1);
+    q('.pc-big').textContent = `Input |${n0} ${n1}⟩: ${s.outs.length} possible outputs; the fringe visibility of |${s.outs[0].join(' ')}⟩ is ${g(100 * vis(s.p[0]), 4)}%`;
+    facts(s.outs.map((o, i) => [`|${o.join(' ')}⟩`, `${g(Math.min(...s.p[i]), 3)} to ${g(Math.max(...s.p[i]), 3)}`, `visibility ${g(100 * vis(s.p[i]), 3)}%`] as [string, string, string]));
+    q('.pc-h1').textContent = 'Output probabilities against the phase φ';
+    const ph = s.phis.map((x) => x / Math.PI);
+    fig = chartFig(() => ({ xLabel: 'φ (units of π)', yLabel: 'probability', legend: 'below', yMin: 0, series: s.outs.map((o, i) => ({ name: `|${o.join(' ')}⟩`, x: ph, y: s.p[i], mode: 'line' as const })) as PS[] }), 'Mach-Zehnder fringes');
+    q('.pc-method').textContent = `The interferometer is the 2×2 unitary U = B₂ · diag(e^{iφ}, 1) · B₁ with beam splitters B (transmission √(1−R), reflection i√R). The probability of the output occupation t for the input s is |Perm(U_{t,s})|² / (∏ sᵢ! ∏ tⱼ!), where U_{t,s} repeats rows and columns by the occupations. A balanced interferometer (R = 0.5) with one photon has perfect fringes; unbalanced splitters lower the visibility.`;
+    csvText = csv([['phi_over_pi', ...s.outs.map((o) => `P(${o.join(',')})`)], ...ph.map((x, i) => [x, ...s.p.map((r) => r[i])])]); table([], []);
+  }
+  function bs() {
+    const m = Math.round(num(inp('.pc-m').value)), U = unitary(m); if (typeof U === 'string') throw new Error(U); const M = U.length, nph = Math.round(num(inp('.pc-n').value));
+    let occ: number[]; const txt = inp('.pc-in').value.trim();
+    if (txt) { occ = txt.split(/[\s,]+/).map(Number); if (occ.length !== M || occ.some((x) => !Number.isInteger(x) || x < 0)) throw new Error(`Type ${M} whole numbers (photons per mode), for example ${Array.from({ length: M }, (_, i) => (i < 3 ? 1 : 0)).join(' ')}.`); }
+    else { if (!(nph >= 1 && nph <= M)) throw new Error(`Use between 1 and ${M} photons.`); occ = Array.from({ length: M }, (_, i) => (i < nph ? 1 : 0)); }
+    const n = occ.reduce((a, b) => a + b, 0); if (n < 1 || n > 7) throw new Error('Use 1 to 7 photons in total.');
+    const N = P.countConfigs(M, n); if (N > 8000) throw new Error(`${N.toLocaleString()} possible outcomes is too many to list here (limit 8000). Use fewer modes or photons.`);
+    const d = P.distribution(U, occ), tot = d.reduce((a, o) => a + o.p, 0), shots = Math.max(0, Math.round(num(inp('.pc-shots').value)) || 0), counts = shots ? P.sample(d, shots, P.mulberry(Math.round(num(inp('.pc-seed').value)) || 1)) : null;
+    const cf = d.filter((o) => o.occ.every((k) => k <= 1)).reduce((a, o) => a + o.p, 0), cfc = d.filter((o) => o.occ.every((k) => k <= 1)).reduce((a, o) => a + o.pc, 0);
+    q('.pc-big').textContent = `${n} photons in ${M} modes: ${N.toLocaleString()} outcomes; most likely ${P.occLabel(d[0].occ)} with probability ${pStr(d[0].p)} (sum of all = ${g(tot, 10)})`;
+    facts([['Outcomes', N.toLocaleString(), `${n} photons in ${M} modes`], ['Sum of probabilities', g(tot, 12), 'must be 1 for a unitary'], ['Most likely outcome', `${P.occLabel(d[0].occ)}: ${pStr(d[0].p)}`], ['Collision-free total', g(cf, 5), `at most one photon per output mode; distinguishable photons would give ${g(cfc, 5)}`], ['Permanent size', `${n} × ${n}`, `each probability costs about 2^${n - 1} · ${n} operations (Glynn); the cost doubles with every extra photon`]]);
+    q('.pc-h1').textContent = 'Probability of each outcome, most likely first';
+    const top = d.slice(0, 40), xs = top.map((_, i) => i + 1);
+    fig = chartFig(() => ({ xLabel: 'outcome rank (most likely first)', yLabel: 'probability', legend: 'below', yMin: 0, series: [{ name: 'quantum (permanent)', x: xs, y: top.map((o) => o.p), mode: 'both' as const, size: 3.5 }, { name: 'distinguishable photons', x: xs, y: top.map((o) => o.pc), mode: 'points' as const, size: 3.5, marker: 'square' as const }, ...(counts ? [{ name: `sampled, ${shots} shots`, x: xs, y: top.map((_, i) => counts[i] / shots), mode: 'points' as const, size: 3, marker: 'cross' as const }] : [])] as PS[] }), 'Outcome probabilities');
+    table(['outcome', 'P quantum', 'P distinguishable', 'ratio', ...(counts ? ['sampled'] : [])], top.slice(0, 20).map((o, i) => [P.occLabel(o.occ), pStr(o.p), pStr(o.pc), o.pc > 0 ? g(o.p / o.pc, 3) : '–', ...(counts ? [g(counts[i] / shots, 3)] : [])]));
+    q('.pc-method').textContent = 'Photons are identical bosons in a passive linear network with unitary U. For the input occupation s and output occupation t, the probability is |Perm(U_{t,s})|² / (∏ sᵢ! ∏ tⱼ!), where U_{t,s} is U with rows repeated by t and columns by s. The permanent is computed with Glynn’s Gray-code formula. Distinguishable photons give the permanent of |U|² instead. Sampling draws shots from the exact distribution (the hard part for large n). Aaronson and Arkhipov, Theory of Computing 9, 143 (2013).';
+    csvText = csv([['outcome', 'p_quantum', 'p_distinguishable', ...(counts ? ['sampled_fraction'] : [])], ...d.map((o, i) => [o.occ.join(' '), o.p, o.pc, ...(counts ? [counts[i] / shots] : [])])]);
+  }
+  function mesh() {
+    const m = Math.round(num(inp('.pc-m').value)), U = unitary(m); if (typeof U === 'string') throw new Error(U); const N = U.length, kind = sel('.pc-mesh').value, mesh = kind === 'reck' ? P.reck(U) : P.clements(U), err = P.maxDiff(P.meshMatrix(mesh), U);
+    q('.pc-big').textContent = `${mesh.kind === 'reck' ? 'Reck' : 'Clements'} mesh for ${N} modes: ${mesh.mzis.length} Mach-Zehnder interferometers, depth ${mesh.depth}; rebuilt unitary differs by ${err.toExponential(1)}`;
+    facts([['MZIs', String(mesh.mzis.length), 'N(N−1)/2: the least a general unitary needs'], ['Depth (columns)', String(mesh.depth), mesh.kind === 'reck' ? 'triangle: 2N − 3 columns, uneven path lengths' : 'rectangle: N columns, equal path lengths so equal loss in every path'], ['Reconstruction error', err.toExponential(2), 'largest entry of |mesh − U|'], ['Input unitarity error', P.unitarityError(U).toExponential(1), 'largest entry of |U†U − 1|'], ['Parameters', String(N * (N - 1) + N), `${N * (N - 1)} MZI angles plus ${N} output phases = N²`]]);
+    q('.pc-h1').textContent = 'The mesh (light enters on the left)';
+    const W = 720, rowH = 34, H = 30 + N * rowH, x0 = 50, x1 = W - 40, cw = (x1 - x0) / (mesh.depth + 1), y = (i: number) => 24 + i * rowH, pr: Prim[] = [];
+    for (let i = 0; i < N; i++) { pr.push({ t: 'line', x1: x0 - 20, y1: y(i), x2: x1 + 10, y2: y(i), k: 'muted' }, { t: 'text', x: x0 - 26, y: y(i) + 4, s: String(i + 1), a: 'end', k: 'muted' }, { t: 'dot', x: x1 + 10, y: y(i) }); }
+    mesh.mzis.forEach((z, i) => { const cx = x0 + cw * (z.col - 0.5); pr.push({ t: 'rect', x: cx - 14, y: y(z.m) - 10, w: 28, h: rowH + 20 }, { t: 'text', x: cx, y: y(z.m) + rowH / 2 + 4, s: String(i + 1), a: 'middle', k: 'ink' }); });
+    fig = primFig(pr, W, H, `Mesh of ${mesh.mzis.length} interferometers`);
+    const deg = (r: number) => g(((r * 180) / Math.PI + 360) % 360, 5);
+    table(['#', 'modes', 'column', 'θ (deg)', 'φ (deg)', 'internal 2θ (deg)'], [...mesh.mzis.map((z, i) => [String(i + 1), `${z.m + 1}, ${z.m + 2}`, String(z.col), deg(z.theta), deg(z.phi), deg(2 * z.theta)]), ...mesh.phases.map((p, i) => ['out', String(i + 1), '', '', deg(p), ''])]);
+    q('.pc-method').textContent = `Each element is T(θ, φ) = [[e^{iφ} cos θ, −sin θ], [e^{iφ} sin θ, cos θ]] acting on neighbouring modes; a physical MZI made of two 50:50 couplers realises it with an internal phase 2θ and an external phase φ (up to a global phase). ${mesh.kind === 'reck' ? 'Reck: zero the last row, then the one above, using neighbouring-mode rotations (Reck, Zeilinger, Bernstein and Bertani, Phys. Rev. Lett. 73, 58 (1994)).' : 'Clements: zero the sub-diagonals alternately from the right and from the left, then move the leftover phases through the left-hand elements (Clements, Humphreys, Metcalf, Kolthammer and Walmsley, Optica 3, 1460 (2016)).'} The list is in the order the light meets the elements, then the output phases.`;
+    csvText = csv([['index', 'mode', 'column', 'theta_rad', 'phi_rad'], ...mesh.mzis.map((z, i) => [i + 1, z.m + 1, z.col, z.theta, z.phi]), [], ['output_phase_rad', ...mesh.phases]]);
+  }
+  sel('.pc-exp').addEventListener('change', () => { showFields(); const e = sel('.pc-exp').value; inp('.pc-m').value = e === 'mesh' ? '6' : '6'; calc(); });
+  sel('.pc-u').addEventListener('change', () => { showFields(); calc(); });
+  q('.pc-run').addEventListener('click', calc);
+  root.querySelectorAll('input:not([type=checkbox]), select, textarea').forEach((el) => el.addEventListener('change', calc));
+  q('.pc-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'photonic-circuits.csv', 'text/csv'));
+  q('.pc-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.pc-copy').textContent = 'Copied'; } catch { q('.pc-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.pc-copy').textContent = 'Copy result'; }, 1500); });
+  q('.pc-svg').addEventListener('click', () => { if (fig) save(new Blob([fig.svg()], { type: 'image/svg+xml' }), 'photonic-circuits.svg', 'image/svg+xml'); });
+  q('.pc-png').addEventListener('click', () => { if (fig) q<HTMLCanvasElement>('.pc-f1').toBlob((b) => { if (b) save(b, 'photonic-circuits.png', 'image/png'); }); });
+  document.addEventListener('fibub:theme', () => { if (fig && !q('.pc-out').hidden) paint(q<HTMLCanvasElement>('.pc-f1'), fig); });
+  wireDownloads(q('.dl'), () => ({ title: 'Photonic circuits', subtitle: q('.pc-big').textContent ?? '', file: 'photonic-circuits', sections: report }));
+  showFields(); calc();
+</script>
+
+<style is:inline>
+  .phc h3 { margin: 18px 0 8px; font-size: 15px; }
+  .phc .ax-big { font-size: clamp(14px, 3.4vw, 18px); overflow-wrap: anywhere; }
+  .phc .pc-table td, .phc .pc-table th { white-space: nowrap; }
+  .phc textarea { width: 100%; box-sizing: border-box; }
+  .phc [hidden] { display: none !important; }
+</style>
