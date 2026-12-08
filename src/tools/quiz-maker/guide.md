@@ -12,7 +12,7 @@ order: 3270
 icon: check
 works: offline
 updated: 2026-12-05
-related: [flashcards, rubric-maker, group-maker, times-tables-practice, classroom-timer]
+related: [flashcards, rubric-maker, group-maker, times-tables-practice, classroom-timer, lesson-plan-maker]
 flow:
   - { icon: pencil, label: "Write" }
   - { icon: pointer, label: "Play" }

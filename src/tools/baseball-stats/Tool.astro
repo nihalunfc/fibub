@@ -1,0 +1,114 @@
+---
+// #T1536 Baseball stats
+---
+<div class="tool-ui bs">
+  <section class="panel">
+    <h3>Batting: AVG, OBP, SLG, OPS</h3>
+    <div class="bs-row">
+      <label>At-bats (AB) <input data-k="ab" inputmode="numeric" value="500" /></label>
+      <label>Hits (H, all kinds) <input data-k="h" inputmode="numeric" value="150" /></label>
+      <label>Doubles (2B) <input data-k="d" inputmode="numeric" value="30" /></label>
+      <label>Triples (3B) <input data-k="t" inputmode="numeric" value="5" /></label>
+      <label>Home runs (HR) <input data-k="hr" inputmode="numeric" value="20" /></label>
+      <label>Walks (BB) <input data-k="bb" inputmode="numeric" value="60" /></label>
+      <label>Hit by pitch (HBP) <input data-k="hbp" inputmode="numeric" value="5" /></label>
+      <label>Sacrifice flies (SF) <input data-k="sf" inputmode="numeric" value="5" /></label>
+    </div>
+    <p class="bs-say bs-say1" aria-live="polite"></p>
+    <ul class="bs-res bs-r1" aria-live="polite"></ul>
+    <p class="bs-work bs-w1"></p>
+  </section>
+  <section class="panel">
+    <h3>Pitching: ERA, WHIP</h3>
+    <div class="bs-row">
+      <label>Innings pitched (6.2 means 6 and 2/3) <input data-k="ip" inputmode="decimal" value="180.1" /></label>
+      <label>Earned runs (ER) <input data-k="er" inputmode="numeric" value="60" /></label>
+      <label>Hits allowed <input data-k="ph" inputmode="numeric" value="150" /></label>
+      <label>Walks allowed <input data-k="pbb" inputmode="numeric" value="45" /></label>
+      <label>Strikeouts (optional) <input data-k="k" inputmode="numeric" value="200" /></label>
+      <label>Innings in a game (9 in MLB, 7 in softball) <input data-k="gi" inputmode="numeric" value="9" /></label>
+    </div>
+    <p class="bs-say bs-say2" aria-live="polite"></p>
+    <ul class="bs-res bs-r2" aria-live="polite"></ul>
+    <p class="bs-work bs-w2"></p>
+  </section>
+  <div class="bs-btns"><button type="button" class="bs-copy">Copy result</button><button type="button" class="bs-reset">Reset</button></div>
+  <p class="bs-fine">Definitions are the standard ones in the MLB Glossary (mlb.com/glossary) and the Official Baseball Rules. Batting average and OBP are shown to three decimals without a leading zero, as in a box score. Check the official source for league-specific rules.</p>
+</div>
+
+<style is:inline>
+  .bs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bs .panel { padding: 16px; }
+  .bs h3 { font-size: 16px; margin: 0 0 10px; }
+  .bs-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 12px; }
+  .bs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bs input { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .bs input:focus { border-color: var(--accent); outline: none; }
+  .bs-res { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr)); gap: 8px; }
+  .bs-res li { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 13px; color: var(--muted); }
+  .bs-res li b { display: block; font-size: 22px; color: var(--ink); }
+  .bs-res li.big { border-color: var(--accent); background: var(--accent-soft); }
+  .bs-say, .bs-work { margin: 10px 0 0; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+  .bs-work { font-size: 13px; }
+  .bs-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .bs-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bs button { font: inherit; font-size: 14px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .bs button.bs-copy { background: var(--accent); border-color: var(--accent); color: #fff; }
+</style>
+
+<script>
+  import { batting, pitching, ipToOuts, outsToIp } from '../../lib/sports/baseball-stats';
+  const root = document.querySelector('.bs') as HTMLElement;
+  const q = (s: string) => root.querySelector(s) as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const int = (k: string) => (/^\d+$/.test(el(k).value.trim()) ? Number(el(k).value) : NaN);
+  const rate3 = (v: number) => (Number.isFinite(v) ? v.toFixed(3).replace(/^0\./, '.') : 'n/a');
+  const f2 = (v: number) => (Number.isFinite(v) ? v.toFixed(2) : 'n/a');
+  const tiles = (c: string, items: [string, string, boolean?][]) => {
+    const ul = q(c); ul.innerHTML = '';
+    for (const [l, v, big] of items) { const li = document.createElement('li'); if (big) li.className = 'big'; const b = document.createElement('b'); b.textContent = v; li.append(b, l); ul.append(li); }
+  };
+  const msg = (n: 1 | 2, t: string) => { q('.bs-r' + n).innerHTML = ''; q('.bs-w' + n).textContent = ''; q('.bs-say' + n).textContent = t; };
+  let copy1 = '', copy2 = '';
+
+  const bat = () => {
+    copy1 = '';
+    const v = Object.fromEntries(['ab', 'h', 'd', 't', 'hr', 'bb', 'hbp', 'sf'].map((k) => [k, int(k)])) as any;
+    if (Object.values(v).some((x) => !Number.isFinite(x))) return msg(1, 'Fill every box with a whole number, 0 or more.');
+    if (v.d + v.t + v.hr > v.h) return msg(1, 'Doubles, triples and home runs together cannot be more than the hits (H counts every hit, singles too).');
+    if (v.ab === 0) return msg(1, 'Type at least 1 at-bat to work out an average.');
+    if (v.h > v.ab) return msg(1, 'Hits cannot be more than at-bats.');
+    const b = batting(v);
+    q('.bs-say1').textContent = `${b.singles} singles, ${b.tb} total bases.`;
+    tiles('.bs-r1', [['batting average', rate3(b.avg), true], ['on-base %', rate3(b.obp)], ['slugging %', rate3(b.slg)], ['OPS', rate3(b.ops)]]);
+    q('.bs-w1').textContent = `AVG = H ÷ AB = ${v.h} ÷ ${v.ab}. OBP = (H + BB + HBP) ÷ (AB + BB + HBP + SF) = ${v.h + v.bb + v.hbp} ÷ ${v.ab + v.bb + v.hbp + v.sf}. SLG = total bases ÷ AB = ${b.tb} ÷ ${v.ab}. OPS = OBP + SLG.`;
+    copy1 = `Batting: AVG ${rate3(b.avg)}, OBP ${rate3(b.obp)}, SLG ${rate3(b.slg)}, OPS ${rate3(b.ops)} (${v.h} H, ${v.ab} AB, ${b.tb} TB).`;
+  };
+  const pit = () => {
+    copy2 = '';
+    const outs = ipToOuts(el('ip').value), er = int('er'), h = int('ph'), bb = int('pbb'), gi = int('gi');
+    const kRaw = el('k').value.trim(), k = kRaw === '' ? null : int('k');
+    if (outs === null) return msg(2, 'Type innings pitched like 6.2 (6 and 2/3). Only .1 and .2 are allowed after the point, because they count thirds.');
+    if (![er, h, bb].every(Number.isFinite) || (k !== null && !Number.isFinite(k))) return msg(2, 'Fill the runs, hits and walks with whole numbers, 0 or more.');
+    if (!Number.isFinite(gi) || gi < 1) return msg(2, 'Innings in a game must be a whole number of 1 or more.');
+    if (outs === 0) return msg(2, 'Type at least one out (0.1 innings) to work out ERA and WHIP.');
+    const p = pitching(outs, er, h, bb, k ?? 0, gi);
+    q('.bs-say2').textContent = `${el('ip').value.trim()} innings = ${outs} outs = ${p.ip.toFixed(3)} innings.`;
+    const items: [string, string, boolean?][] = [['ERA', f2(p.era), true], ['WHIP', f2(p.whip)]];
+    if (k !== null) items.push([`strikeouts per ${gi}`, f2(p.k9)]);
+    items.push([`walks per ${gi}`, f2(p.bb9)]);
+    tiles('.bs-r2', items);
+    q('.bs-w2').textContent = `ERA = ER × ${gi} ÷ IP = ${er} × ${gi} ÷ ${p.ip.toFixed(3)}. WHIP = (BB + H) ÷ IP = ${bb + h} ÷ ${p.ip.toFixed(3)}.`;
+    copy2 = `Pitching: ${outsToIp(outs)} IP, ERA ${f2(p.era)}, WHIP ${f2(p.whip)}.`;
+  };
+  const all = () => { bat(); pit(); };
+  root.addEventListener('input', () => all());
+  const defaults: Record<string, string> = {}; root.querySelectorAll<HTMLInputElement>('[data-k]').forEach((i) => (defaults[i.dataset.k!] = i.value));
+  q('.bs-reset').addEventListener('click', () => { root.querySelectorAll<HTMLInputElement>('[data-k]').forEach((i) => (i.value = defaults[i.dataset.k!])); all(); });
+  q('.bs-copy').addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLElement;
+    try { await navigator.clipboard.writeText([copy1, copy2].filter(Boolean).join('\n') || 'No result yet'); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; }
+    setTimeout(() => (b.textContent = 'Copy result'), 1500);
+  });
+  all();
+</script>

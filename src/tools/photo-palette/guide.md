@@ -12,7 +12,7 @@ order: 2011
 icon: image
 works: offline
 updated: 2026-11-10
-related: [colour-converter, favicon-maker, image-resizer]
+related: [colour-converter, favicon-maker, image-resizer, image-colour-picker]
 sources:
   - "k-means clustering with k-means++ starting points (Arthur and Vassilvitskii, 2007): fibub's own working."
 flow:

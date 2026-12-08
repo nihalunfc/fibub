@@ -1,0 +1,104 @@
+---
+// #T1548 Letterhead maker: logo, name, address, contact, colour line and footer to a PDF and a Word file.
+---
+<div class="tool-ui lh">
+  <section class="panel">
+    <div class="lh-grid">
+      <label class="lh-wide">Name <input data-k="name" value="Maple Street Dental" maxlength="80" /></label>
+      <label class="lh-wide">Tagline (optional) <input data-k="tagline" value="Family dentistry since 1998" maxlength="100" /></label>
+      <label class="lh-wide">Address, one line per row <textarea data-k="address" rows="3">12 Maple Street
+Springfield, AB1 2CD</textarea></label>
+      <label>Phone <input data-k="phone" value="555 0142" maxlength="40" /></label>
+      <label>Email <input data-k="email" type="text" inputmode="email" value="hello@maplestreet.example" maxlength="80" /></label>
+      <label>Website <input data-k="web" value="maplestreet.example" maxlength="80" /></label>
+      <label>Logo (optional, stays on your device) <input class="lh-logo" type="file" accept="image/*" /></label>
+      <label class="lh-wide">Footer (up to 3 lines, optional) <textarea data-k="footer" rows="2">Registered in England no. 0000000 · VAT no. 000 0000 00</textarea></label>
+    </div>
+    <div class="lh-grid">
+      <label>Line colour <input data-k="color" type="color" value="#1f5fae" /></label>
+      <label>Layout <select data-k="layout"><option value="left">Logo left, text beside it</option><option value="center">Everything centred</option></select></label>
+      <label>Font <select data-k="font"><option value="sans">Sans-serif</option><option value="serif">Serif</option></select></label>
+      <label>Paper <select data-k="paper"><option value="a4">A4</option><option value="letter">US Letter</option></select></label>
+    </div>
+    <button type="button" class="btn secondary lh-noimg" hidden>Remove logo</button>
+  </section>
+  <section class="lh-res" aria-live="polite">
+    <p class="lh-msg" hidden></p>
+    <div class="lh-page" aria-label="Preview of the letterhead page">
+      <div class="lh-head"><img class="lh-img" alt="" hidden /><div class="lh-txt"><div class="lh-n"></div><div class="lh-t"></div><div class="lh-a"></div><div class="lh-c"></div></div></div>
+      <div class="lh-foot"></div>
+    </div>
+    <div class="lh-actions"><button type="button" class="btn lh-pdf">Download PDF</button> <button type="button" class="btn secondary lh-docx">Download Word</button> <button type="button" class="btn secondary lh-print">Print</button></div>
+    <p class="lh-warn" hidden></p>
+    <p class="lh-fine">The Word file puts the header and footer in Word's own header and footer, so every page you type has them. Nothing you enter or choose leaves this page.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .lh { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .lh > *, .lh-res > * { min-width: 0; }
+  .lh .panel { padding: 16px; }
+  .lh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-bottom: 12px; }
+  .lh-wide { grid-column: 1 / -1; }
+  .lh label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .lh input:not([type=color]), .lh select, .lh textarea { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .lh input[type=color] { width: 100%; height: 44px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+  .lh-res { display: grid; gap: 12px; }
+  .lh-msg, .lh-warn { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+  .lh-page { background: #fff; color: #111; border: 1px solid var(--line); border-radius: 6px; aspect-ratio: 210 / 297; padding: 8% 8% 5%; display: flex; flex-direction: column; justify-content: space-between; font-family: Helvetica, Arial, sans-serif; container-type: inline-size; overflow: hidden; }
+  .lh-page.serif { font-family: 'Times New Roman', Times, serif; }
+  .lh-page.letter { aspect-ratio: 215.9 / 279.4; }
+  .lh-head { display: flex; gap: 3cqw; align-items: flex-start; border-bottom: 0.7cqw solid var(--lhc, #1f5fae); padding-bottom: 2cqw; }
+  .lh-page.center .lh-head { flex-direction: column; align-items: center; text-align: center; }
+  .lh-img { max-height: 8.5cqw; max-width: 21cqw; object-fit: contain; }
+  .lh-n { font-weight: 700; font-size: 6cqw; color: var(--lhc, #1f5fae); }
+  .lh-t { font-size: 3cqw; color: #4d4d4d; }
+  .lh-a, .lh-c { font-size: 2.6cqw; color: #4d4d4d; white-space: pre-line; }
+  .lh-foot { font-size: 2.2cqw; color: #4d4d4d; text-align: center; border-top: 0.25cqw solid var(--lhc, #1f5fae); padding-top: 1cqw; white-space: pre-line; }
+  .lh-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .lh-fine { margin: 0; font-size: 13px; color: var(--muted); }
+  @media print { .lh .panel, .lh-actions, .lh-fine, .lh-msg { display: none !important; } .lh-page { border: none; } }
+</style>
+
+<script>
+  import { headerText, isBlank, cleanHex, type Letterhead, type Logo } from '../../lib/docs/letterhead-maker';
+  const root = document.querySelector<HTMLElement>('.lh')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  let logo: Logo | null = null, logoUrl = '';
+  const data = (): Letterhead => ({ name: f('name').value, tagline: f('tagline').value, address: f('address').value, phone: f('phone').value, email: f('email').value, web: f('web').value, color: f('color').value, layout: f('layout').value as 'left', paper: f('paper').value as 'a4', footer: f('footer').value, font: f('font').value as 'sans', logo });
+  function run() {
+    const d = data(), t = headerText(d), pg = q('.lh-page');
+    pg.classList.toggle('center', d.layout === 'center'); pg.classList.toggle('serif', d.font === 'serif'); pg.classList.toggle('letter', d.paper === 'letter');
+    pg.style.setProperty('--lhc', '#' + cleanHex(d.color));
+    q('.lh-n').textContent = d.name.trim(); q('.lh-t').textContent = d.tagline.trim(); q('.lh-a').textContent = t.address.join('\n'); q('.lh-c').textContent = t.contact; q('.lh-foot').textContent = d.footer.trim().split(/\r?\n/).slice(0, 3).join('\n');
+    const img = q<HTMLImageElement>('.lh-img'); img.hidden = !logo; if (logo) img.src = logoUrl; q('.lh-noimg').hidden = !logo;
+    const m = q('.lh-msg'); m.hidden = !isBlank(d); m.textContent = 'Type a name, an address or a contact detail, or choose a logo, to make a letterhead.';
+  }
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  q('.lh-logo').addEventListener('change', async (e) => {
+    const i = e.target as HTMLInputElement, file = i.files?.[0]; i.value = ''; if (!file) return;
+    try {
+      const b = await createImageBitmap(file), c = document.createElement('canvas'), s = Math.min(1, 800 / Math.max(b.width, b.height)); c.width = Math.max(1, Math.round(b.width * s)); c.height = Math.max(1, Math.round(b.height * s));
+      c.getContext('2d')!.drawImage(b, 0, 0, c.width, c.height);
+      const blob = await new Promise<Blob>((r) => c.toBlob((x) => r(x!), 'image/png'));
+      logo = { bytes: new Uint8Array(await blob.arrayBuffer()), w: c.width, h: c.height }; logoUrl = c.toDataURL(); run();
+    } catch { const m = q('.lh-msg'); m.hidden = false; m.textContent = 'That file could not be read as a picture.'; }
+  });
+  q('.lh-noimg').addEventListener('click', () => { logo = null; run(); });
+  const save = (data: Uint8Array, name: string, type: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data as BlobPart], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  q('.lh-pdf').addEventListener('click', async () => {
+    const d = data(); if (isBlank(d)) return;
+    const { letterheadPdf } = await import('../../lib/docs/letterhead-maker');
+    const { bytes, lost } = await letterheadPdf(d);
+    const w = q('.lh-warn'); w.hidden = !lost.length; w.textContent = lost.length ? `These characters can't be shown in the PDF and were left out: ${lost.slice(0, 12).join(' ')}. Use the Word file for them.` : '';
+    save(bytes, 'letterhead.pdf', 'application/pdf');
+  });
+  q('.lh-docx').addEventListener('click', async () => {
+    const d = data(); if (isBlank(d)) return;
+    const { letterheadDocx } = await import('../../lib/docs/letterhead-maker');
+    save(letterheadDocx(d), 'letterhead.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+  });
+  q('.lh-print').addEventListener('click', () => window.print());
+  run();
+</script>
