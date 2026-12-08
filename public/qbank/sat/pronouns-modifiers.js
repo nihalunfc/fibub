@@ -1,8 +1,19 @@
 // SAT Reading and Writing · Standard English conventions · pronoun agreement and dangling modifiers. Original (fibub).
 import { place } from './_util.js';
+// Solutions are written with the right answer first; ordinal words ("the first choice") are turned into the letters the options end up with after place() rotates them.
+const ORD = { first: 0, second: 1, third: 2, fourth: 3, last: 3 };
+const lettered = (item) => {
+  const p = place(item), n = item.options.length; let h = 0;
+  for (const ch of item.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const k = ((item.answer - (h % n)) % n + n) % n, L = (w) => String.fromCharCode(65 + (((ORD[w.toLowerCase()] - k) % n) + n) % n);
+  const o = '(first|second|third|fourth|last)';
+  let s = p.sol.replace(new RegExp('\\b[Tt]he ' + o + ' and (?:the )?' + o + '(?: choices| options)?\\b(?! (?:sentence|word|clause|step|part))', 'g'), (m, a, b) => (m[0] === 'T' ? 'Choices ' : 'choices ') + L(a) + ' and ' + L(b));
+  s = s.replace(new RegExp('\\b([Tt])he ' + o + '( choice| option)?\\b(?! (?:sentence|word|clause|step|part|time|half|noun|verb|blank|comma|dash|item|paragraph|note|number|name|term|row|line|stage|use|phrase|case|person|one|of|date|figure|study|group|city|town|result|point|idea|claim)\\b)', 'g'), (m, t, w) => (t === 'T' ? 'Choice ' : 'choice ') + L(w));
+  return { ...p, sol: s };
+};
 const F = { section: 'rw', domain: 'conventions' };
 const Q = 'Which choice completes the text so that it conforms to the conventions of Standard English?';
-const it = (id, level, sub, text, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['sat'], sub, facets: F, q: `<p>${text}</p><p>${Q}</p>`, options, answer: 0, sol, trap });
+const it = (id, level, sub, text, options, sol, trap) => lettered({ id, type: 'mcq', marks: 1, level, exams: ['sat'], sub, facets: F, q: `<p>${text}</p><p>${Q}</p>`, options, answer: 0, sol, trap });
 export default {
   topic: 'pronouns-modifiers',
   items: [
@@ -294,5 +305,35 @@ export default {
       [`the highlands' climate is cool and dry all year.`, `the highlands are cool and dry all year.`, `cool and dry weather is what the highlands enjoy.`, `the highlands have a cool and dry climate all year.`], `<p>The opening names a climate, so what follows must be a climate: <b>the highlands' climate</b>. The other choices compare the coast's climate with the highlands themselves or with weather in general, so the comparison is unbalanced.</p>`, `Comparing a climate with a place.`),
     it('sat-pm-239', 5, 'who and whom', `The medal will be awarded to ______ the judges decide has made the greatest contribution to the field.`,
       [`whoever`, `whomever`, `whom`, `whose`], `<p>Cut out "the judges decide": "___ has made the greatest contribution". The pronoun is the subject of "has made", so the subject form is needed: <b>whoever</b>. "Whomever" is the trap, because it follows "to", but the whole clause is the object of "to".</p>`),
+    it('sat-pm-240', 2, 'pronoun agreement', `The runners checked ______ shoelaces one last time before the race began.`,
+      [`their`, `its`, `his or her own`, `there`], `<p>"Runners" is plural, so the possessive must be plural: <b>their</b>. "Its" is singular, "his or her own" is singular and wordy, and "there" is a place word.</p>`),
+    it('sat-pm-241', 2, 'subject and object', `The prize was shared between Dev and ______.`,
+      [`me`, `I`, `myself`, `mine`], `<p>After the preposition "between" the object form is needed: <b>me</b>. "I" is a subject form, "myself" is reflexive, and "mine" is a possessive.</p>`),
+    it('sat-pm-242', 2, 'its and their', `The orchestra tuned ______ instruments for several minutes before the conductor entered.`,
+      [`its`, `it’s`, `their’s`, `his`], `<p>The orchestra is one group, so the singular possessive "its" fits. "It’s" means "it is", "their’s" is not a word, and "his" does not fit a group.</p>`),
+    it('sat-pm-243', 3, 'who and whom', `The scientist ______ the committee honoured last year has now retired.`,
+      [`whom`, `who`, `whose`, `which`], `<p>Cut out "the committee honoured": the committee honoured ___. The scientist is the object of "honoured", so the object form is needed: <b>whom</b>.</p>`),
+    it('sat-pm-244', 3, 'dangling modifier', `Walking through the old market at dusk, ______.`,
+      [`Hana noticed the lamps glowing brighter`, `the lamps seemed brighter to Hana`, `the lamps glowed brighter in Hana’s sight`, `a brighter glow was seen by Hana`], `<p>The person walking must follow the comma: <b>Hana</b>. In the others, the lamps or a glow would be doing the walking.</p>`, `Putting a noun that cannot walk right after the comma.`),
+    it('sat-pm-245', 3, 'pronoun case', `The tour guide gave the extra tickets to Priya and ______.`,
+      [`him`, `he`, `himself`, `his`], `<p>"To" takes the object form: <b>him</b>. "He" is a subject form, "himself" is reflexive, and "his" is a possessive.</p>`),
+    it('sat-pm-246', 3, 'comparison', `The climate of Reykjavík is milder than ______ of Moscow.`,
+      [`that`, `those`, `it`, `them`], `<p>The sentence compares climate with climate, and "climate" is singular: <b>that</b>. "Those" is plural.</p>`),
+    it('sat-pm-247', 3, 'reflexive pronoun', `After years of practice, the young carpenter built the whole staircase by ______.`,
+      [`herself`, `her`, `hers`, `she`], `<p>When the subject and the object are the same person, a reflexive pronoun is used: <b>herself</b>. "By her" would suggest someone else is meant.</p>`),
+    it('sat-pm-248', 3, 'pronoun reference', `When the ship met the iceberg, ______ was already damaged.`,
+      [`the ship`, `it`, `they`, `this`], `<p>"It" could refer to the ship or the iceberg. Naming <b>the ship</b> removes the doubt. "They" and "this" are even less clear.</p>`),
+    it('sat-pm-249', 4, 'misplaced modifier', `Written in the 1500s, ______.`,
+      [`the poem is still read in schools across the region`, `schools across the region still read the poem`, `students in schools across the region still study it`, `readers still find the schools across the region have it`], `<p>The thing written in the 1500s must follow the comma: <b>the poem</b>. In the others schools, students or readers would have been written in the 1500s.</p>`),
+    it('sat-pm-250', 4, 'whoever and whomever', `The museum will give the award to ______ the judges decide has done the most to protect the old canal.`,
+      [`whoever`, `whomever`, `whom`, `whose`], `<p>Cut out "the judges decide": "___ has done the most". The blank is the subject of "has done", so <b>whoever</b>. The whole clause is the object of "to".</p>`, `Choosing "whomever" because it follows "to".`),
+    it('sat-pm-251', 4, 'possessive pronoun', `The coach was impressed by ______ dedication to practising before dawn every day.`,
+      [`their`, `them`, `they`, `they’re`], `<p>A possessive pronoun is needed before the noun "dedication": <b>their</b>. "Them" and "they" are not possessive, and "they’re" means "they are".</p>`),
+    it('sat-pm-252', 4, 'vague this', `The river changed course twice in the last century, and the bridge had to be rebuilt. ______ is why the town now keeps detailed maps of the banks.`,
+      [`That history`, `This`, `That`, `It`], `<p>A bare "this", "that" or "it" has no clear noun. <b>That history</b> names what is meant and is clear.</p>`),
+    it('sat-pm-253', 5, 'modifier with participle', `Having read the report twice, ______.`,
+      [`the director approved the budget`, `the budget was approved by the director`, `approval of the budget came from the director`, `the director’s approval of the budget was given`], `<p>The one who read the report must follow the comma: <b>the director</b>. In the others the budget or the approval would have read it.</p>`),
+    it('sat-pm-254', 5, 'parallel comparison', `The roof of the Kyoto temple is higher than ______ of the shrine beside it.`,
+      [`that`, `those`, `they`, `those ones`], `<p>The roof is compared with the roof, so a singular stand-in for "roof" is needed: <b>that</b>. "Those" is plural and "they" cannot stand in for a noun after "of".</p>`),
   ],
 };

@@ -1,8 +1,18 @@
 // SAT Reading and Writing · Craft and structure · words in context. Original passages (fibub).
 import { place } from './_util.js';
+// Solutions were written with the right answer first; place() turns the options round, so ordinal words
+// ("the second choice") are moved to where each option now sits.
+const ORD = ['first', 'second', 'third', 'fourth'];
+const placeO = (item) => {
+  const o = item.options.slice(), r = place(item), pos = (i) => r.options.indexOf(o[i]);
+  const sol = r.sol
+    .replace(/\b(first|second|third|fourth|last)\b(?=(?: (?:and|or) (?:first|second|third|fourth|last))? (?:choice|option|answer)s?\b)/g, (m) => ORD[pos(m === 'last' ? o.length - 1 : ORD.indexOf(m))])
+    .replace(/\b([Cc]hoices?|[Oo]ptions?) ([1-4])\b/g, (m, a, d) => a + ' ' + (pos(+d - 1) + 1));
+  return { ...r, sol };
+};
 const F = { section: 'rw', domain: 'craft' };
-const it = (id, level, sub, text, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['sat'], sub, facets: F, q: `<p>${text}</p><p>Which choice completes the text with the most logical and precise word or phrase?</p>`, options, answer: 0, sol, trap });
-const it2 = (id, level, sub, text, ask, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['sat'], sub, facets: F, q: `<p>${text}</p><p>${ask}</p>`, options, answer: 0, sol, trap });
+const it = (id, level, sub, text, options, sol, trap) => placeO({ id, type: 'mcq', marks: 1, level, exams: ['sat'], sub, facets: F, q: `<p>${text}</p><p>Which choice completes the text with the most logical and precise word or phrase?</p>`, options, answer: 0, sol, trap });
+const it2 = (id, level, sub, text, ask, options, sol, trap) => placeO({ id, type: 'mcq', marks: 1, level, exams: ['sat'], sub, facets: F, q: `<p>${text}</p><p>${ask}</p>`, options, answer: 0, sol, trap });
 export default {
   topic: 'words-in-context',
   items: [
@@ -363,5 +373,50 @@ export default {
       [`made`, `paid`, `translated`, `painted`], `<p>The rains caused the road to become impassable: they <b>made</b> it so. "Translated", "paid" and "painted" are other senses of render that do not fit.</p>`),
     it2('sat-wc-615', 5, 'meaning in context', `The council gave the new housing plan only <b>qualified</b> support: it would back the project if the developer added a school and a park, but not otherwise.`, `As used in the text, what does the word "qualified" most nearly mean?`,
       [`conditional`, `skilled`, `eligible`, `complete`], `<p>The support depends on conditions (a school and a park), so it is <b>conditional</b>. "Skilled" and "eligible" are senses used for people, and "complete" is the opposite of the text's meaning.</p>`, `Choosing "skilled", the sense used for people, when the word describes support.`),
+    it('sat-wc-616', 2, 'fill the blank', `The lighthouse keeper's ______ habits, such as checking the lamp at the same hour every night, kept the beacon from ever failing.`,
+      [`methodical`, `casual`, `reckless`, `occasional`],
+      `<p>Doing the same check at the same hour every night is orderly: <b>methodical</b>. Casual, reckless and occasional all suggest the opposite of a dependable routine.</p>`, 'Choosing a word that clashes with "every night".'),
+    it('sat-wc-617', 2, 'fill the blank', `Although the beaver's dam looked fragile, it proved surprisingly ______, holding back the spring flood for the whole season.`,
+      [`sturdy`, `flimsy`, `decorative`, `temporary`],
+      `<p>"Although" sets up a contrast with "fragile", and holding back a flood shows strength: <b>sturdy</b>. Flimsy repeats the appearance, and decorative and temporary do not describe how well it held.</p>`, 'Repeating the idea of "fragile" instead of contrasting it.'),
+    it2('sat-wc-618', 2, 'meaning in context', `The lecturer's explanation of the tides was so <b>lucid</b> that even visitors with no science background followed it easily.`, 'As used in the text, what does the word "lucid" most nearly mean?',
+      [`clear`, `bright`, `lengthy`, `cautious`],
+      `<p>An explanation that people with no background can follow is <b>clear</b>. "Bright" is a sense used for light, and "lengthy" and "cautious" are not suggested.</p>`, 'Choosing the light-related meaning.'),
+    it('sat-wc-619', 3, 'fill the blank', `As the weaver added threads, the pattern on the loom grew steadily more ______, until the cloth was almost too dense to read at a glance.`,
+      [`intricate`, `plain`, `faded`, `hollow`],
+      `<p>A pattern that grows dense and hard to read is <b>intricate</b>. Plain is the opposite, and faded and hollow do not fit "added threads".</p>`, 'Missing the clue "too dense".'),
+    it2('sat-wc-620', 3, 'meaning in context', `The council rejected the plan not out of hostility but out of <b>prudence</b>: the budget could not survive a second overrun.`, 'As used in the text, what does the word "prudence" most nearly mean?',
+      [`careful judgement about risk`, `generosity toward others`, `fear of public opinion`, `pride in past success`],
+      `<p>Rejecting the plan because the budget could not bear another overrun shows careful judgement about risk. The text says nothing of generosity, public opinion or pride.</p>`, 'Taking "not out of hostility" as a clue about feelings.'),
+    it('sat-wc-621', 3, 'fill the blank', `The author's earlier novels were praised for their ______ prose, in which no sentence contained a word more than it needed.`,
+      [`spare`, `ornate`, `rambling`, `hasty`],
+      `<p>Prose with no unneeded words is <b>spare</b>. Ornate and rambling suggest the opposite, and "hasty" describes speed, not word choice.</p>`, 'Choosing a word about speed instead of economy.'),
+    it2('sat-wc-622', 3, 'meaning in context', `The mayor's reply was deliberately <b>oblique</b>, so that listeners could not tell whether she supported the new bridge.`, 'As used in the text, what does the word "oblique" most nearly mean?',
+      [`indirect`, `hostile`, `loud`, `slanted`],
+      `<p>A reply that does not reveal her view is <b>indirect</b>. "Slanted" is a literal sense used for lines, not replies, and "hostile" and "loud" are not suggested.</p>`, 'Choosing the literal geometric sense.'),
+    it('sat-wc-623', 3, 'fill the blank', `Although the young violinist's technique was flawless, critics found her playing oddly ______, as though every note had been placed by a machine and none by feeling.`,
+      [`mechanical`, `passionate`, `hurried`, `experimental`],
+      `<p>"Placed by a machine" and "none by feeling" point to <b>mechanical</b>. Passionate is the opposite, and hurried and experimental do not match the clue.</p>`, 'Missing the contrast with feeling.'),
+    it2('sat-wc-624', 4, 'meaning in context', `Although investors were <b>sanguine</b> about the new market, the analyst urged them to read the warning signs in the first quarter's figures.`, 'As used in the text, what does the word "sanguine" most nearly mean?',
+      [`optimistic`, `furious`, `anxious`, `uninformed`],
+      `<p>"Although" contrasts investors' confidence with the analyst's warning, so <b>optimistic</b>. Anxious would not need a warning, and the text does not say the investors were angry or uninformed.</p>`, 'Choosing a word that matches the warning rather than the investors.'),
+    it('sat-wc-625', 4, 'fill the blank', `The rare orchid is ______ in its needs: it grows only on one species of tree, in one narrow band of shade, and at one altitude.`,
+      [`exacting`, `adaptable`, `indifferent`, `casual`],
+      `<p>Needing one tree, one shade and one altitude means the plant is <b>exacting</b>. The other words suggest flexibility or lack of concern.</p>`, 'Choosing the opposite of the evidence.'),
+    it2('sat-wc-626', 4, 'meaning in context', `Engineers planted reeds along the riverbank to <b>mitigate</b> the erosion, though they did not expect to stop it entirely.`, 'As used in the text, what does the word "mitigate" most nearly mean?',
+      [`reduce`, `cause`, `measure`, `conceal`],
+      `<p>They did not expect to stop erosion entirely, so they aimed to <b>reduce</b> it. The reeds are not meant to cause, measure or hide it.</p>`, 'Confusing mitigate with a similar-sounding word.'),
+    it('sat-wc-627', 4, 'fill the blank', `The historian cautioned that the diary, though vivid, was ______ evidence of the town's wealth, since its author, a debtor, may have exaggerated what he envied.`,
+      [`suspect`, `definitive`, `ample`, `neutral`],
+      `<p>An author who may have exaggerated makes the diary doubtful evidence: <b>suspect</b>. Definitive and ample suggest strong evidence, and neutral ignores the debtor's envy.</p>`, 'Missing the doubt signalled by "may have exaggerated".'),
+    it2('sat-wc-628', 5, 'meaning in context', `The treaty's terms were so <b>equivocal</b> that each side claimed to have won.`, 'As used in the text, what does the word "equivocal" most nearly mean?',
+      [`open to more than one interpretation`, `harsh to both sides`, `widely forgotten`, `generous to both sides`],
+      `<p>If each side claimed victory, the terms can be read in more than one way. Harsh and generous would not explain why both claimed to win, and "forgotten" is not suggested.</p>`, 'Choosing a tone word instead of a meaning word.'),
+    it('sat-wc-629', 5, 'precise word', `Her praise was so ______ that it was hard to tell whether she admired the proposal or merely wished not to offend anyone: every compliment arrived with a qualification.`,
+      [`guarded`, `effusive`, `lavish`, `unqualified`],
+      `<p>Compliments that each come with a qualification are <b>guarded</b>. Effusive and lavish mean extravagant, and unqualified is the opposite of the clue.</p>`, 'Choosing a positive word because of "praise".'),
+    it2('sat-wc-630', 5, 'meaning in context', `The reforms were hailed as a <b>watershed</b>, after which the town's schools would never again be organised in the old way.`, 'As used in the text, what does the word "watershed" most nearly mean?',
+      [`turning point`, `compromise`, `drainage area`, `setback`],
+      `<p>A change after which things would never be the same is a <b>turning point</b>. "Drainage area" is the literal sense, and compromise and setback do not fit "hailed".</p>`, 'Choosing the geographical meaning.'),
   ],
 };
