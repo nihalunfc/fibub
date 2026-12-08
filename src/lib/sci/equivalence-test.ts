@@ -93,6 +93,31 @@ export function equivalence(inp: EqInput): EqResult {
 /** Smallest symmetric bound (raw units) at which the data would be called equivalent: the larger absolute 1 - 2 alpha CI limit. */
 export function smallestEquivalentBound(r: EqResult): number { return Math.max(Math.abs(r.ciLo), Math.abs(r.ciHi)); }
 
+export type SmallestMargin = { raw: number; d: number; sdRef: number; kind: EqKind; symmetric: boolean; closedForm: number; text: string };
+/**
+ * The tightest margin at which TOST is still significant at the chosen alpha, found by bisection on the TOST p-value
+ * (it falls steadily as the margin widens). For equivalence this is the symmetric margin +-m (lower -m, upper +m); for
+ * non-inferiority it is the single margin m on the chosen side. The input's own bounds are ignored; everything else
+ * (data or summary, design, Welch/Student, alpha, reference value) is as given. d is the margin over the same SD as Cohen's d.
+ */
+export function smallestMargin(inp: EqInput): SmallestMargin {
+  const kind = inp.kind ?? 'equivalence', alpha = inp.alpha ?? 0.05;
+  const at = (m: number) => equivalence({ ...inp, kind, boundsIn: 'raw', lower: -m, upper: m });
+  const probe = at(1), scale = Math.abs(probe.estimate) + probe.se * 50 + 1e-300;
+  const pAt = (m: number) => at(m).p;
+  let a = kind === 'equivalence' ? scale * 1e-14 : -scale, b = scale;
+  for (let i = 0; i < 80 && !(pAt(b) < alpha); i++) b *= 2;
+  if (!(pAt(a) >= alpha)) { /* already significant at the smallest margin tried (non-inferiority well beyond zero) */ }
+  for (let i = 0; i < 300 && b - a > 1e-14 * (Math.abs(a) + Math.abs(b) + 1e-300); i++) { const m = (a + b) / 2; if (pAt(m) < alpha) b = m; else a = m; }
+  const raw = (a + b) / 2, closed = kind === 'equivalence' ? smallestEquivalentBound(probe) : kind === 'noninf-lower' ? -probe.ciLo : probe.ciHi;
+  const d = raw / probe.sdRef;
+  const f = (v: number) => String(Number(v.toPrecision(4))).replace('-', '\u2212');
+  const text = kind === 'equivalence'
+    ? `The tightest symmetric margin the data support is \u00b1${f(raw)} in data units (d = \u00b1${f(d)}): TOST is significant at ${alpha} for any margin wider than this and not for any narrower one. Choose the margin from the subject before you look; this number is only for reading how strong the claim is.`
+    : `The tightest ${kind === 'noninf-lower' ? 'lower' : 'upper'} margin the data support is ${f(kind === 'noninf-lower' ? -raw : raw)} in data units (d = ${f(kind === 'noninf-lower' ? -d : d)})${raw <= 0 ? ', which is on the better side of zero: the data support non-inferiority at any margin you could choose' : ''}. Choose the margin from the subject before you look.`;
+  return { raw, d, sdRef: probe.sdRef, kind, symmetric: kind === 'equivalence', closedForm: closed, text };
+}
+
 export const EXAMPLE_EQ_ONE = '98.4\n98.9\n99.1\n98.2\n98.6\n99.0\n98.7\n98.5\n98.8\n98.3\n98.9\n98.6';
 export const EXAMPLE_EQ_X = '24.1\n23.8\n25.2\n24.6\n23.9\n24.4\n25.0\n24.2\n24.7\n23.7\n24.5\n24.9';
 export const EXAMPLE_EQ_Y = '24.5\n24.0\n25.1\n24.9\n24.3\n24.2\n25.3\n24.0\n24.4\n24.1\n24.8\n25.2';
