@@ -2,6 +2,7 @@
 // is counted at build time from the site's own files: live tools, live courses, written lessons, the
 // figures and simulations placed in those lessons (<!--fig:...--> and data-fig="..."), and the question banks
 // (src/lib/qtotals.ts). Nothing is typed in by hand; a number of 0 is left out.
+import { bodyOf } from './body';
 import { getCollection } from 'astro:content';
 import { COURSES, type CourseCat } from '../data/curricula';
 import { courseCards } from './learn';
@@ -20,7 +21,7 @@ async function load() {
   const per: Record<string, { courses: number; lessons: number; figures: number }> = {};
   const at = (cat: string) => (per[cat] ??= { courses: 0, lessons: 0, figures: 0 });
   for (const c of cards) { at(c.cat).courses++; if (c.kind === 'skill') at(c.cat).lessons += c.lessons; }
-  for (const e of lessons) { const k = at(catOf.get(e.id.split('/')[0]) ?? 'other'); k.lessons++; k.figures += (e.body ?? '').match(figRe)?.length ?? 0; }
+  for (const e of lessons) { const k = at(catOf.get(e.id.split('/')[0]) ?? 'other'); k.lessons++; k.figures += bodyOf(e).match(figRe)?.length ?? 0; }
   const q = await questionTotals();
   const qcat: Record<string, { items: number; gens: number }> = {};
   for (const [b, n] of Object.entries(q.byBank)) { const k = (qcat[bankCat(b)] ??= { items: 0, gens: 0 }); k.items += n.items; k.gens += n.gens; }
