@@ -3825,3 +3825,39 @@ return {
   ],
 };
 })();
+
+// ---- cr-esperanto-schools ----
+export const cr_esperanto_schools = (() => {
+// LSAT RC passage (education, comparative): teaching a constructed language first. Original, written for fibub.
+const it = rc('p3902');
+return {
+  group: 'p3902',
+  passage: { title: 'Passages: a first language for learning languages', passage: `<b>Passage A</b>
+<p>A constructed language such as Esperanto looks like a curiosity, but it has a serious use in schools: it is the easiest first step into learning languages. Its grammar has no exceptions, its roots are taken from several European languages, and its words are built by adding endings in a regular way, so that a child who knows one noun ending knows them all. The plural is always made by adding one letter, a verb changes in the same few ways, and a learner who has met a rule once never meets a surprise. Such a course also gives children an early taste of success, which matters when many give up foreign languages in their first year. Pupils taught Esperanto for a year before starting French or Spanish have been reported to learn the second language faster than pupils who start it cold. The likely reason is that the first course teaches what a case ending or a verb tense is, and does so without the burden of exceptions. A course in a constructed language is therefore a preparation for all other languages, and a school that is short of time for languages should consider it for the first year.</p>
+<b>Passage B</b>
+<p>The claim that Esperanto makes later languages easier may be true, but it proves less than it seems. A year spent on a constructed language is a year not spent on a language that children can use outside the classroom, to read a book, talk to a neighbour or find a job. If the gain in the second language is small, it will not repay the year, and the gains reported so far come from small studies in which pupils and teachers were enthusiasts. A child who starts Spanish a year earlier learns Spanish, and meets its exceptions at once, which is what a learner of a living language must do anyway. The better preparation is a course in how languages work, taught in the pupils’ own language, together with an early start on one living language. Nor is it clear that pupils would value the year. Children who learn a language usually want to speak it to someone, and there are few speakers of Esperanto near most schools, so the early lessons risk feeling like a puzzle and not a means of talking to anyone. Esperanto’s regularity is its charm, but regularity is not the same thing as usefulness.</p>` },
+  items: [
+    it('lsat-rcc-34050', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage A?',
+      ['A year of a constructed language, with its regular grammar, can prepare pupils for learning other languages, so schools short of time should consider it.', 'Esperanto should replace French and Spanish in schools.', 'Pupils cannot learn exceptions in a language.', 'Esperanto is spoken by more people than Spanish.', 'Teachers should avoid teaching grammar.'],
+      '<p>Passage A concludes that “a course in a constructed language is therefore a preparation for all other languages” and that a school short of time should consider it. {A}. The author does not say that it should replace other languages ({B}).</p>'),
+    it('lsat-rcc-34051', 2, 'detail', 'According to Passage B, the gains reported so far for Esperanto come from studies in which',
+      ['the groups were small and the pupils and teachers were enthusiasts', 'pupils were tested after five years', 'the pupils were all adults', 'a living language was never taught', 'teachers were chosen at random from all schools'],
+      '<p>Passage B says the gains “come from small studies in which pupils and teachers were enthusiasts”. {A}. Nothing is said about adults or five-year tests.</p>'),
+    it('lsat-rcc-34052', 3, 'relationship', 'Which one of the following best describes the relationship between the two passages?',
+      ['Passage B grants that a constructed language may help later learning but argues that this does not justify giving it a year of school time.', 'Passage B shows that the facts given in Passage A are false.', 'Passage B argues that Esperanto is too difficult for children.', 'Passage A and Passage B disagree about whether Spanish has exceptions.', 'Passage B repeats the argument of Passage A in other words.'],
+      '<p>Passage B begins by saying the claim “may be true” and then argues it “proves less than it seems” because of the cost of the year and the weakness of the studies. {A}. Passage B does not call the facts false ({B}).</p>'),
+    it('lsat-rcc-34053', 3, 'inference', 'The author of Passage A would most likely say that the main value of a first course in Esperanto is that it',
+      ['teaches pupils what grammatical categories are without the confusion of exceptions', 'gives pupils a language in which to talk to neighbours', 'replaces the need for a second language', 'is more fashionable than French', 'removes all difficulty from later languages'],
+      '<p>Passage A explains that the first course “teaches what a case ending or a verb tense is, and does so without the burden of exceptions”. {A}. The author does not claim that later difficulty is removed ({E}).</p>'),
+    it('lsat-rcc-34054', 4, 'agreement', 'Both passages most strongly support which one of the following?',
+      ['The time that schools can give to languages is limited, so how it is used matters.', 'Esperanto has no exceptions.', 'Children learn languages faster than adults.', 'A living language is easier to learn than a constructed one.', 'Studies of language teaching are always too small.'],
+      '<p>Passage A speaks of a school “short of time for languages”, and Passage B says a year on Esperanto is “a year not spent” on a living language. {A}. Passage B does not say that all studies are too small ({E}), only the ones so far on Esperanto.</p>'),
+    it('lsat-rcc-34055', 4, 'function', 'The author of Passage B mentions that a child who starts Spanish a year earlier meets its exceptions at once primarily in order to',
+      ['suggest that an early start on a living language gives learners the same early experience of grammar while also giving them a language they can use', 'argue that Spanish has more exceptions than French', 'show that exceptions can be avoided', 'prove that Esperanto has no grammar', 'explain why children dislike Spanish'],
+      '<p>The sentence says the child “meets its exceptions at once, which is what a learner of a living language must do anyway”, so an early start on a living language gives that experience and a usable language as well. {A}. The author does not compare the numbers of exceptions ({B}).</p>'),
+    it('lsat-rcc-34056', 5, 'application', 'Which one of the following findings, if established, would most weaken the position of Passage B?',
+      ['A large study with ordinary teachers and pupils found that a year of Esperanto followed by Spanish brought pupils to a given level in Spanish in less total time than starting Spanish at once.', 'A small study found that pupils enjoyed their Esperanto lessons.', 'Several schools teach Esperanto as a club after hours.', 'Spanish is spoken in many countries.', 'Some teachers dislike teaching constructed languages.'],
+      '<p>Passage B objects that the gains are small and come from enthusiasts, and that the year is not repaid. A large study with ordinary classes that finds a saving even after counting the Esperanto year answers both points. {A}. The other options do not speak to whether the year is repaid.</p>'),
+  ],
+};
+})();

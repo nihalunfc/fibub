@@ -3525,3 +3525,39 @@ return {
   ],
 };
 })();
+
+// ---- aa-mushroom-apps ----
+export const aa_mushroom_apps = (() => {
+// LSAT RC passage (technology and judgement, author attitude): identification apps as an aid and not a verdict. Original, written for fibub.
+const it = rc('p3903');
+return {
+  group: 'p3903',
+  passage: { title: 'Passage: the app in the autumn wood', passage: `<p>A walker in an autumn wood can now point a phone at a mushroom and be told, within seconds, what it is. The apps that do this are trained on hundreds of thousands of photographs, and in the best tests they name the right species far more often than a beginner with a field guide. It is easy to see their appeal, and tempting to conclude that a skill that once took years of apprenticeship has been made obsolete.</p>
+<p>The conclusion is premature. A photograph shows the cap and perhaps the stem, but the features that separate an edible species from a deadly one are often elsewhere: the colour of the spores, which must be collected overnight on paper; the smell of the flesh when it is cut; the cup at the base of the stem, which lies below the soil and is lost when a mushroom is carelessly pulled up. An experienced collector looks for these things because experience has taught what the photograph hides. An app, however clever, can judge only the picture it is given, and it will give an answer, with a confident percentage, even when the picture is the wrong one to have taken.</p>
+<p>None of this makes the apps useless, and it would be a mistake to scorn them. Used as a way of finding out what a mushroom might be, they are a quick teacher: they point a beginner towards the right pages of a book and the right questions to ask. The danger lies in the last step, in which a number on a screen is treated as a verdict. A wise forager treats the app’s answer as one clue, checks it against the mushroom in the hand, and, if there is any doubt, throws the mushroom away. Several of the apps now say as much in small print, advising users never to eat anything on the strength of a result, but few people read it.</p>
+<p>There is a lesson here beyond mushrooms. Tools that give fast answers are valuable when their users keep the habit of asking how the answer was reached. The collectors who will use the apps best are those who have learned, from slow work, what a good identification requires. A tool that makes the easy part of a job faster does not make the hard part disappear. Those skills are not made unnecessary by the apps; they are what make the apps safe to use.</p>` },
+  items: [
+    it('lsat-rca-34043', 2, 'attitude', 'The author’s attitude toward identification apps is best described as',
+      ['qualified approval: useful as an aid, dangerous when treated as a final answer', 'complete trust in their accuracy', 'scorn for all who use them', 'indifference to whether they are used', 'certainty that they will be replaced by field guides'],
+      '<p>The author says it would be a mistake “to scorn them” and calls them “a quick teacher”, but warns against treating “a number on a screen” as “a verdict”. {A}. The author does not trust the apps completely ({B}).</p>'),
+    it('lsat-rca-34044', 2, 'detail', 'According to the passage, a photograph may be insufficient to identify a mushroom because',
+      ['features such as spore colour, smell and the base of the stem are often not visible in it', 'mushrooms change colour in the light of a phone', 'the apps are trained on very few photographs', 'beginners cannot hold a phone steady', 'field guides contain no pictures'],
+      '<p>The second paragraph lists “the colour of the spores”, “the smell of the flesh” and “the cup at the base of the stem” as features that may be elsewhere than in the picture. {A}. The passage says the apps are trained on hundreds of thousands of photographs ({C}).</p>'),
+    it('lsat-rca-34045', 3, 'function', 'The author mentions that spores must be collected overnight on paper primarily in order to',
+      ['give an example of a feature that an identification may need and a photograph cannot show', 'describe how the apps are trained', 'argue that mushrooms should not be eaten', 'show that experienced collectors work slowly for no reason', 'explain how the percentage is worked out'],
+      '<p>The sentence lists spore colour as one of the features “often elsewhere” than in the photograph and notes that it takes a night to collect. {A}. The author does not argue against eating mushrooms ({C}).</p>'),
+    it('lsat-rca-34046', 3, 'inference', 'The passage most strongly suggests that an app that reports a high percentage for a species',
+      ['may still be wrong if the photograph leaves out a feature that separates that species from a similar one', 'is certain to be correct', 'has been trained on photographs of poisonous species only', 'cannot be used by a beginner', 'always picks the same species'],
+      '<p>The second paragraph says the app “will give an answer, with a confident percentage, even when the picture is the wrong one to have taken”. {A}. A high percentage is therefore not a guarantee ({B}).</p>'),
+    it('lsat-rca-34047', 4, 'tone', 'The phrase “a number on a screen is treated as a verdict” most strongly suggests that the author believes that some users',
+      ['give a figure more authority than it deserves', 'are annoyed by the screen', 'prefer words to numbers', 'would like the apps to be cheaper', 'mistake one mushroom for another by choice'],
+      '<p>A “verdict” is a final judgement, and the author calls it “the danger” to treat a percentage as one. {A}. The phrase is about trust, not about the cost or the look of the screen.</p>'),
+    it('lsat-rca-34048', 4, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Identification apps are useful aids for those who keep the habit of checking how an answer was reached, but they do not replace the skills of the experienced collector.', 'Apps should never be used by anyone.', 'Experienced collectors are always better than apps at naming mushrooms.', 'Photographs of mushrooms are impossible to take well.', 'Field guides are out of date.'],
+      '<p>The last paragraph says the collectors’ skills “are not made unnecessary by the apps; they are what make the apps safe to use”. {A}. The author does not say that apps should never be used ({B}).</p>'),
+    it('lsat-rca-34049', 5, 'application', 'Which one of the following people would the author be most likely to regard as using an identification app wisely?',
+      ['A beginner who uses the app to narrow the possibilities, reads the guide’s description, checks the base of the stem, and discards the mushroom when unsure', 'A beginner who eats any mushroom for which the app reports more than 90 percent', 'A beginner who deletes the app and picks mushrooms by colour', 'A collector who uses the app only after the meal', 'A collector who trusts the app over the mushroom in the hand'],
+      '<p>The author advises treating the answer as “one clue”, checking it against the mushroom in the hand, and throwing the mushroom away if in doubt. {A} does all three. The others trust the number as a verdict or ignore the app’s help.</p>'),
+  ],
+};
+})();

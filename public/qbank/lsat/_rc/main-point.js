@@ -4102,3 +4102,39 @@ return {
   ],
 };
 })();
+
+// ---- mp-pollard-trees ----
+export const mp_pollard_trees = (() => {
+// LSAT RC passage (woodland history, main point): pollarding as a use that keeps old trees alive. Original, written for fibub.
+const it = rc('p3901');
+return {
+  group: 'p3901',
+  passage: { title: 'Passage: trees that are kept by cutting', passage: `<p>For centuries, much of the wood used in northern Europe came from trees that were never allowed to grow old in the ordinary way. A pollard is a tree whose trunk has been cut at about head height, above the reach of grazing animals. The cut sprouts a crown of straight young shoots, which are harvested every few years for fuel, fencing, tool handles and fodder, and then sprout again. A tree treated like this can be cut every eight to fifteen years for centuries and never be felled. Old pollards survive in hedgerows, parks and common land across the continent, and many are far older than the uncut trees around them.</p>
+<p>Pollarding fell out of use in the nineteenth and twentieth centuries, as coal and wire replaced wood for fuel and fencing and cheaper timber arrived by rail. Left alone, a pollard grows a heavy crown in which the shoots have become large limbs, and the weight, resting on an old and often hollow trunk, can split the tree apart in a storm. Many people who saw such a collapse concluded that the trees had been mistreated by the old cutters, and that the sensible course was to leave them alone or to fell them as dangerous.</p>
+<p>That conclusion has the matter backwards. The regular cutting did not harm the trees; it was what kept them alive. Cutting keeps a crown light and a tree in a youthful state of growth, so that the trunk can stand hollow for a very long time under a light load. The damage seen in abandoned pollards comes from the stopping of the cutting, not from the cutting itself. Ecologists have added a further point: old trunks with cracks, hollows and dead wood shelter beetles, fungi, bats and nesting birds in numbers that young trees cannot match.</p>
+<p>Some conservation groups have therefore begun to cut pollards again, starting with trees that have been left a long time and taking off the heaviest limbs in stages over several years instead of all at once. The work is slow and costly, and it needs skills that had almost disappeared. But a pollard returned to a cycle of cutting can live for centuries more. The lesson of the pollard is that a tree can be preserved by use, and that a practice that looks like damage may be the very thing that keeps a living thing going.</p>` },
+  items: [
+    it('lsat-rcm-34050', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The regular cutting that was once mistaken for harm is what kept pollards alive, so a tree can be preserved by use and the old practice is worth reviving.', 'Pollarding was a cruel practice that shortened the lives of trees.', 'Old pollards should be felled before storms split them.', 'Coal and wire replaced wood because pollards produced poor timber.', 'Beetles and bats are the only reason to conserve old trees.'],
+      '<p>The third and fourth paragraphs argue that the cutting “was what kept them alive” and that “a tree can be preserved by use”. {A} puts this together. The author rejects the view that pollarding harmed the trees ({B}) and the advice to fell them ({C}).</p>', 'Choosing a view the passage reports but the author rejects.'),
+    it('lsat-rcm-34051', 2, 'detail', 'According to the passage, a pollard is cut at about head height in order to',
+      ['put the new shoots above the reach of grazing animals', 'make the trunk hollow', 'keep the tree from sprouting again', 'allow the tree to be used as a gatepost', 'let the cutters work without a ladder'],
+      '<p>The first paragraph says the trunk is cut “above the reach of grazing animals”. {A}. The cut makes the tree sprout, not stop sprouting ({C}).</p>'),
+    it('lsat-rcm-34052', 3, 'function', 'The author mentions the weight of the crown resting on an old, hollow trunk primarily in order to',
+      ['explain why abandoned pollards can split in storms, which led people to blame the old cutters', 'show that hollow trees are always safe', 'argue that pollards should be allowed to grow tall', 'describe how the shoots are harvested', 'prove that coal replaced wood'],
+      '<p>The second paragraph says the weight “can split the tree apart in a storm”, and that many people who saw this concluded the cutters had mistreated the trees. {A}. The author goes on to deny that conclusion, so {C} is not the point.</p>'),
+    it('lsat-rcm-34053', 3, 'inference', 'The passage most strongly suggests that an old pollard that was cut regularly until recent years and has since been left alone is',
+      ['more likely to split in a storm than one that has continued to be cut', 'certain to die within a year', 'more useful for fuel than before', 'safer than a pollard that was never cut', 'unable to shelter beetles or bats'],
+      '<p>The third paragraph says the damage seen in abandoned pollards “comes from the stopping of the cutting”, and the second says the heavy crown can split the tree in a storm. {A}. The passage does not say that the tree is certain to die ({B}), and it says that old trunks shelter such animals ({E}).</p>'),
+    it('lsat-rcm-34054', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A traditional practice is described, its decline and a mistaken view of it are explained, the view is corrected, and a recent revival is noted.', 'A theory is stated and tested against several trees.', 'Two methods of harvesting wood are compared and the cheaper one is chosen.', 'A history of timber is given in order of date, with no discussion.', 'A problem is posed and shown to have no solution.'],
+      '<p>Paragraph 1 describes pollarding; 2 explains its decline and the mistaken view of it; 3 corrects that view; 4 notes the revival and draws the lesson. {A}.</p>'),
+    it('lsat-rcm-34055', 4, 'attitude', 'The author’s attitude toward the view that the old cutters mistreated the trees is best described as',
+      ['firm disagreement, supported by an account of how cutting affects a tree', 'complete agreement, since the trees split in storms', 'indifference to whether the view is true', 'amusement at those who hold it', 'uncertainty about whether anyone holds it'],
+      '<p>The author says “That conclusion has the matter backwards” and then explains that regular cutting keeps a crown light and a tree young. {A}. There is no sign of indifference or amusement.</p>'),
+    it('lsat-rcm-34056', 5, 'application', 'Which one of the following cases is the closest parallel to the lesson of the pollard stated in the last paragraph?',
+      ['A meadow that stays rich in flowers only because it is mown each year, and turns to scrub when the mowing stops', 'A wall that stays standing because no one touches it', 'A river that floods more often after a dam is built', 'A forest that grows faster when its largest trees are left to die', 'A garden that is kept alive by being watered less each year'],
+      '<p>The lesson is that a practice that looks like damage may be what keeps a living thing going. The meadow is kept in good health by the regular cutting, and neglect harms it: {A}. In the other cases nothing is preserved by a practice that looks harmful.</p>'),
+  ],
+};
+})();

@@ -4210,3 +4210,39 @@ return {
   ],
 };
 })();
+
+// ---- di-cork-harvest ----
+export const di_cork_harvest = (() => {
+// LSAT RC passage (forestry, detail and inference): cork oak harvesting and the woods that depend on it. Original, written for fibub.
+const it = rc('p3904');
+return {
+  group: 'p3904',
+  passage: { title: 'Passage: bark that grows back', passage: `<p>Cork comes from the bark of the cork oak, <i>Quercus suber</i>, a tree of the western Mediterranean. Unlike most trees, it can lose its outer bark without dying. A harvester strips the bark from the trunk with an axe, taking care not to cut the living layer beneath, and the tree grows a new layer that is ready for stripping again in about nine years. The first bark a tree produces is rough and uneven and of little use for bottle stoppers. Only the bark of the third stripping, taken when the tree is more than forty years old, has the quality sought for the best stoppers.</p>
+<p>The work is done by hand and in summer, when the tree is growing and the bark comes away most easily from the trunk. Skilled harvesters cut the bark in planks and paint the last digit of the year of stripping in white on each trunk, so that no one strips the tree again too soon. The bare trunk shows a red-brown surface, which darkens over the following year. A tree stripped too early or too deeply may yield poorer cork afterwards, and may die. A single harvester may strip several trees in a day, but the whole wood is worked in rotation over a decade or more.</p>
+<p>The cork oak woods are valued for more than their bark. They are sparse and open, with grazing for pigs and sheep beneath the trees, and they shelter a wide range of wildlife, including birds of prey and, in places, the Iberian lynx. The thick bark also protects the trees from fires that kill other species. But the woods stay standing only so long as cork is worth gathering. When plastic and metal stoppers took a large share of the wine trade, the price of cork fell, owners spent less on the care of their trees, and some turned the land to other crops.</p>
+<p>Wine producers who return to natural stoppers therefore do more than please their customers: they give owners a reason to keep the woods. Natural stoppers also have a quality that their rivals lack, since they allow a very slow exchange of air, which some wine-makers believe helps wine to age. Whether it does is still argued, but the effect of the trade on the woodland is not in dispute.</p>` },
+  items: [
+    it('lsat-rcd-34043', 2, 'detail', 'According to the passage, a harvester who strips a cork oak takes care not to',
+      ['cut the living layer beneath the bark', 'strip the tree in summer', 'use an axe on the trunk', 'paint the trunk white', 'strip more than one tree in a day'],
+      '<p>The first paragraph says that the harvester takes “care not to cut the living layer beneath”. {A}. Stripping in summer and using an axe are the normal practice ({B}, {C}).</p>'),
+    it('lsat-rcd-34044', 2, 'detail', 'According to the passage, the work of stripping is done in summer because',
+      ['the tree is growing and the bark comes away most easily', 'the trunk is red-brown in summer', 'wine producers demand it', 'fires have passed through the woods', 'pigs and sheep graze beneath the trees'],
+      '<p>The second paragraph says the work is done “in summer, when the tree is growing and the bark comes away most easily from the trunk”. {A}. Nothing links the timing to fire, to grazing or to the wine trade.</p>'),
+    it('lsat-rcd-34045', 3, 'inference', 'The passage most strongly suggests that the last digit of the year painted on each trunk helps harvesters to',
+      ['avoid stripping a tree again before its bark has had time to grow back', 'tell the age of the tree in years', 'count the number of stoppers a tree will yield', 'identify trees that are about to die', 'keep animals away from the trunk'],
+      '<p>The second paragraph says the paint is there “so that no one strips the tree again too soon”. {A}. The single digit does not give the age of the tree ({B}).</p>'),
+    it('lsat-rcd-34046', 3, 'inference', 'The passage most strongly suggests that an owner who replaces an open cork oak wood with a field of crops will',
+      ['reduce the shelter that the wood gave to the wildlife that depend on it', 'raise the price of cork', 'protect the land from fire', 'produce better stoppers', 'increase the number of lynx'],
+      '<p>The third paragraph says the open woods shelter wildlife, and that owners turned land to other crops when cork lost value. Clearing the trees would remove that shelter: {A}. The passage says the trees protect against fire, so clearing them would not protect the land ({C}).</p>'),
+    it('lsat-rcd-34047', 4, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['Cork taken at the first stripping is less valuable for the best stoppers than cork taken after the third.', 'A cork oak dies each time it is stripped.', 'Natural stoppers are certain to help wine to age.', 'Cork oaks grow only in the western Mediterranean and nowhere else.', 'Fires are the main reason why owners abandon cork woods.'],
+      '<p>The first paragraph says that the first bark is “of little use for bottle stoppers” and that only “the bark of the third stripping” has the quality sought for the best stoppers. {A}. The passage says the tree does not die from stripping ({B}), and that whether stoppers help wine age “is still argued” ({C}).</p>'),
+    it('lsat-rcd-34048', 4, 'inference', 'The author’s remark that the effect of the trade on the woodland “is not in dispute” most strongly suggests that the author',
+      ['takes no side on whether natural stoppers help wine to age but regards their effect on the woods as settled', 'believes that natural stoppers help wine to age', 'believes that natural stoppers harm wine', 'doubts that the woods are worth keeping', 'has not studied the effect on the woods'],
+      '<p>The sentence says that whether cork helps wine age “is still argued, but the effect of the trade on the woodland is not in dispute”. The author leaves the first question open and treats the second as settled: {A}. {B} and {C} take a side that the author leaves open.</p>'),
+    it('lsat-rcd-34049', 5, 'application', 'Which one of the following developments would, on the passage’s account, be most likely to help preserve the cork oak woods?',
+      ['A rise in demand for wine sealed with natural stoppers, which raised the price paid for cork bark', 'A wider use of plastic stoppers in the wine trade', 'A fall in the price of cork bark', 'A change to stripping the trees every year', 'A decision by owners to clear the woods for crops'],
+      '<p>The woods survive only while cork is worth gathering. Higher demand for natural stoppers would raise the price and give owners a reason to care for the trees: {A}. A wider use of plastic stoppers or a lower price would do the opposite ({B}, {C}), and stripping every year would harm the trees ({D}).</p>'),
+  ],
+};
+})();
