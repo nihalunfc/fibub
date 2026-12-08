@@ -1,0 +1,291 @@
+---
+// #T1808 Ramsey theory: colour K_n, play Sim, Paley graph, table of Ramsey numbers, Schur and van der Waerden colourings, pigeonhole.
+import '../../styles/astro.css';
+---
+<div class="ax tool-ui rt">
+  <div class="ax-card">
+    <label class="rt-exl">Example <select class="rt-ex"></select></label>
+    <div class="ax-seg rt-modes" role="group" aria-label="What to explore">
+      <button type="button" data-m="colour" aria-pressed="true">Colour K<sub>n</sub></button>
+      <button type="button" data-m="sim" aria-pressed="false">Play Sim</button>
+      <button type="button" data-m="known" aria-pressed="false">Known numbers</button>
+      <button type="button" data-m="sets" aria-pressed="false">Schur, van der Waerden</button>
+      <button type="button" data-m="pigeon" aria-pressed="false">Pigeonhole</button>
+    </div>
+    <p class="ax-err rt-err" hidden></p>
+    <p class="rt-why"></p>
+  </div>
+
+  <div class="ax-card rt-p" data-for="colour">
+    <h2>Colour the edges of a complete graph</h2>
+    <div class="ax-grid">
+      <label>Points n <input class="rt-n" type="number" min="3" max="17" step="1" value="6" inputmode="numeric" /></label>
+      <label>Look for a single-colour K <select class="rt-s"><option value="3">triangle (3 points)</option><option value="4">K4 (4 points)</option><option value="5">K5 (5 points)</option></select></label>
+      <label>Red distances (circulant) <input class="rt-dist" type="text" value="1" inputmode="numeric" autocomplete="off" /></label>
+    </div>
+    <div class="ax-row rt-btns"><button type="button" class="btn secondary rt-random">Random</button><button type="button" class="btn secondary rt-circ">Apply distances</button><button type="button" class="btn secondary rt-paley" hidden>Paley graph</button><button type="button" class="btn secondary rt-clear">Clear</button></div>
+    <p class="ax-help">Tap two points to colour the line between them. Each tap on the same pair cycles none, red (solid), blue (dashed), none. Single-colour groups are drawn thick.</p>
+  </div>
+
+  <div class="ax-card rt-p" data-for="sim" hidden>
+    <h2>The game of Sim</h2>
+    <div class="ax-grid"><label>Who goes first <select class="rt-first"><option value="you">You (red)</option><option value="cpu">Computer (red); you are blue</option></select></label></div>
+    <div class="ax-row rt-btns"><button type="button" class="btn secondary rt-simnew">New game</button><button type="button" class="btn secondary rt-hint">Hint</button></div>
+    <p class="ax-help">Take turns colouring a line between two of the six points. Whoever completes a triangle all in their own colour loses. The computer never makes a mistake; but the player who goes second can always win.</p>
+  </div>
+
+  <div class="ax-card rt-p" data-for="sets" hidden>
+    <h2>Colour the numbers 1 to n</h2>
+    <div class="ax-grid">
+      <label>Rule <select class="rt-rule"><option value="schur">Schur: no x + y = z in one colour</option><option value="vdw">van der Waerden: no run in arithmetic progression</option></select></label>
+      <label>Colours <input class="rt-k" type="number" min="2" max="5" step="1" value="3" inputmode="numeric" /></label>
+      <label>Numbers 1 to n <input class="rt-nn" type="number" min="2" max="200" step="1" value="13" inputmode="numeric" /></label>
+      <label data-vdw>Progression length <input class="rt-len" type="number" min="3" max="6" step="1" value="3" inputmode="numeric" /></label>
+    </div>
+  </div>
+
+  <div class="ax-card rt-p" data-for="pigeon" hidden>
+    <h2>Pigeonhole</h2>
+    <div class="ax-grid">
+      <label>Items (pigeons) <input class="rt-items" type="number" min="1" max="100000" step="1" value="10" inputmode="numeric" /></label>
+      <label>Boxes (holes) <input class="rt-boxes" type="number" min="1" max="100000" step="1" value="3" inputmode="numeric" /></label>
+      <label>Sequence length <input class="rt-len2" type="number" min="2" max="60" step="1" value="10" inputmode="numeric" /></label>
+    </div>
+    <div class="ax-row rt-btns"><button type="button" class="btn secondary rt-seq">New random sequence</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2 class="rt-rh">Picture</h2>
+    <canvas class="rt-cv ax-fig" role="img" aria-label="Complete graph with coloured edges"></canvas>
+    <p class="rt-read" aria-live="polite"></p>
+    <div class="rt-out"></div>
+    <dl class="ax-facts rt-facts"></dl>
+    <div class="ax-scroll"><table class="rt-tab" hidden></table></div>
+    <div class="ax-row rt-dl"><button type="button" class="btn secondary rt-csv">Download CSV</button><button type="button" class="btn secondary rt-png">Picture PNG</button><button type="button" class="btn secondary rt-copy">Copy result</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .rt .rt-exl { max-width: 560px; }
+  .rt .rt-modes { margin: 12px 0 6px; }
+  .rt .rt-modes button { min-height: 42px; }
+  .rt [hidden] { display: none !important; }
+  .rt .rt-why { margin: 8px 0 0; font-size: 15px; } .rt .rt-why:empty { display: none; }
+  .rt .rt-btns { margin-top: 10px; } .rt .rt-btns button, .rt .rt-dl button { min-height: 40px; }
+  .rt .rt-cv { display: block; width: 100%; max-width: 480px; margin: 0 auto; border: 1px solid var(--line); border-radius: 8px; touch-action: manipulation; cursor: pointer; }
+  .rt .rt-cv[hidden] { display: none; }
+  .rt .rt-read { margin: 8px 0 0; font-size: 15px; min-height: 1.4em; overflow-wrap: anywhere; }
+  .rt .rt-out { margin: 8px 0; font-size: 15px; overflow-wrap: anywhere; }
+  .rt .rt-out p { margin: 0 0 8px; }
+  .rt .rt-dl { margin-top: 12px; }
+  .rt .rt-strip { display: flex; flex-wrap: wrap; gap: 3px; margin: 8px 0; }
+  .rt .rt-num { width: 30px; height: 36px; border-radius: 5px; border: 1px solid var(--ink); text-align: center; font-size: 12px; line-height: 1.05; padding-top: 3px; color: #fff; font-weight: 600; }
+  .rt .rt-num small { display: block; font-size: 10px; opacity: .9; }
+  .rt .rt-num.dark { color: #0a0a0a; }
+  .rt .rt-chip { display: inline-block; min-width: 30px; text-align: center; padding: 5px 6px; margin: 2px; border: 1px solid var(--line); border-radius: 6px; font-variant-numeric: tabular-nums; }
+  .rt .rt-chip.inc { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+  .rt .rt-chip.dec { border: 2px solid var(--warn); }
+  .rt .rt-tab td.num, .rt .rt-tab th.num { text-align: right; }
+</style>
+
+<script>
+  import {
+    emptyCol, setEdge, edgeList, binom, circulant, pentagon, paley, monoCliques, goodmanTriangles, simEdges, simTriangles, simLoses, simWins, simBestMove,
+    schurColouring, schurValid, vdwColouring, hasAP, pigeonhole, lisLds, RAMSEY_TABLE, erdosSzekeres, colouringsCount, type Col,
+  } from '../../lib/sci/ramsey-theory';
+  import { pagePalette, save, fileSafe } from '../../lib/report';
+  import { csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.rt') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = $<HTMLCanvasElement>('.rt-cv'), readEl = $('.rt-read'), errEl = $('.rt-err'), exSel = $<HTMLSelectElement>('.rt-ex');
+  const inN = $<HTMLInputElement>('.rt-n'), selS = $<HTMLSelectElement>('.rt-s'), inDist = $<HTMLInputElement>('.rt-dist');
+  let mode = 'colour', exWhy = '', csvRows: (string | number)[][] = [], copyText = '', timer = 0, cpuTimer = 0;
+  const RED = '#D55E00', BLUE = '#0072B2';
+  const err = (m: string) => { errEl.textContent = m; (errEl as HTMLElement).hidden = !m; };
+  const fact = (dt: string, dd: string, small = '') => `<div><dt>${dt}</dt><dd>${dd}${small ? `<small>${small}</small>` : ''}</dd></div>`;
+  const big = (x: number) => x >= 1e15 ? x.toExponential(2).replace('e+', ' × 10^') : x.toLocaleString('en-US');
+
+  type Ex = { label: string; mode: string; n?: number; s?: number; fill?: string; dist?: string; rule?: string; k?: number; nn?: number; len?: number; items?: number; boxes?: number; len2?: number; first?: string; why: string; broken?: boolean };
+  const EXS: Ex[] = [
+    { label: 'K5 pentagon and pentagram: no single-colour triangle', mode: 'colour', n: 5, s: 3, fill: 'pentagon', why: 'Colour the outside of a pentagon red and the inner star blue. Neither colour has a triangle, so 5 points are not enough: R(3,3) is more than 5.' },
+    { label: 'K6, random colouring: a single-colour triangle always appears', mode: 'colour', n: 6, s: 3, fill: 'random', why: 'Any 2-colouring of the 15 lines between 6 points has a one-colour triangle (R(3,3) = 6). Press Random as often as you like; try Clear and colour by hand to avoid one.' },
+    { label: 'Paley graph on 17 points: no single-colour K4', mode: 'colour', n: 17, s: 4, fill: 'paley', why: 'Colour a line red when the difference of its ends is a square mod 17. Neither colour has 4 mutually joined points, so R(4,4) is more than 17 (and it is exactly 18).' },
+    { label: 'Play Sim against the computer', mode: 'sim', first: 'you', why: 'Six points, take turns, never complete a triangle of your own colour. The computer has solved the game and plays perfectly.' },
+    { label: 'Schur: colour 1 to 13 in 3 colours with no x + y = z', mode: 'sets', rule: 'schur', k: 3, nn: 13, why: 'S(3) = 13: 3 colours can carry 1..13 but not 1..14.' },
+    { label: 'van der Waerden: colour 1 to 8 with no 3-term progression', mode: 'sets', rule: 'vdw', k: 2, nn: 8, len: 3, why: 'RRBBRRBB works for 8 numbers; W(2,3) = 9 says that with 9 numbers some 3-term progression is always one colour.' },
+    { label: 'Pigeonhole: 10 numbers hide a rising or falling run of 4', mode: 'pigeon', items: 10, boxes: 3, len2: 10, why: 'Erdős–Szekeres: any list of n² + 1 different numbers has a rising or falling run of length n + 1. 10 = 3² + 1, so a run of 4 must exist.' },
+    { label: 'Table of known Ramsey numbers', mode: 'known', why: 'Only nine of these numbers are known exactly. The others are bounds from computer searches and clever constructions.' },
+    { label: 'Broken: exact search for R(5,5) is hopeless', mode: 'known', why: 'To prove R(5,5) = 43 by checking colourings you would look at 2^903 of them for K43, about 10^271. Even at a billion a second that is longer than the age of the universe by 10^244 times. Smarter methods only narrow it to 43–46.', broken: true },
+    { label: 'Broken: a random colouring of K17 is full of single-colour K4s', mode: 'colour', n: 17, s: 4, fill: 'random', why: 'The Paley colouring avoids every K4 but a random one almost never does. Colourings that beat the odds are rare and have to be constructed, which is why lower bounds on Ramsey numbers are hard to find.', broken: true },
+    { label: 'Broken: Schur 1 to 45 in 4 colours runs out of search time', mode: 'sets', rule: 'schur', k: 4, nn: 45, why: 'S(4) = 44, so no colouring of 1..45 exists, but proving that needed an exhaustive search (Baumert, 1965). The tool stops at its budget and says it is not sure rather than claiming "impossible".', broken: true },
+    { label: 'Broken: K5 hand-colouring almost always has a triangle', mode: 'colour', n: 5, s: 3, fill: 'random', why: 'Of the 1,024 ways to 2-colour K5, only 12 avoid a single-colour triangle (the pentagon/pentagram, in 12 labellings). Random tries nearly always fail even though 5 points are not forced.', broken: true },
+  ];
+
+  // ---- drawing helpers ----
+  function ring(n: number, W: number, H: number) { const r = Math.min(W, H) / 2 - 28; return Array.from({ length: n }, (_, i) => [W / 2 + r * Math.cos((2 * Math.PI * i) / n - Math.PI / 2), H / 2 + r * Math.sin((2 * Math.PI * i) / n - Math.PI / 2)] as [number, number]); }
+  function setup(side = 440) { const W = Math.max(260, Math.min(side, cv.clientWidth || 340)), dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(W * dpr); cv.style.aspectRatio = '1 / 1'; const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const pal = pagePalette(); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, W); return { ctx, W, pal }; }
+  function seg(ctx: CanvasRenderingContext2D, a: [number, number], b: [number, number], colour: number, w: number, pal: ReturnType<typeof pagePalette>) {
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineWidth = w;
+    if (colour === 1) { ctx.strokeStyle = RED; ctx.setLineDash([]); } else if (colour === 2) { ctx.strokeStyle = BLUE; ctx.setLineDash([7, 5]); } else { ctx.strokeStyle = pal.grid; ctx.setLineDash([]); }
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  function dots(ctx: CanvasRenderingContext2D, P: [number, number][], pal: ReturnType<typeof pagePalette>, sel: number, fs: number) {
+    P.forEach((p, i) => { ctx.beginPath(); ctx.arc(p[0], p[1], fs, 0, 7); ctx.fillStyle = i === sel ? pal.accent : pal.bg; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = pal.ink; ctx.stroke(); ctx.fillStyle = i === sel ? pal.bg : pal.ink; ctx.font = `600 ${fs > 11 ? 12 : 10}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), p[0], p[1] + 0.5); });
+  }
+  const hit = (ev: PointerEvent, P: [number, number][], W: number) => { const r = cv.getBoundingClientRect(), k = W / r.width, x = (ev.clientX - r.left) * k, y = (ev.clientY - r.top) * k; let best = -1, bd = 22 * 22; P.forEach((p, i) => { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < bd) { bd = d; best = i; } }); return best; };
+
+  // ---- colour mode ----
+  let n = 6, col: Col = emptyCol(6), pick = -1, geo = { W: 340, P: [] as [number, number][] }, cliques: number[][] = [], cliqueColour: number[] = [];
+  const params = () => { let v = Math.round(Number(inN.value)); if (!Number.isFinite(v)) v = 6; const c = Math.min(17, Math.max(3, v)); err(c !== Number(inN.value) ? 'The number of points is kept between 3 and 17.' : ''); return c; };
+  function resize(newN: number) { if (newN === n && col.length === n) return; const old = col, m = Math.min(n, newN); n = newN; col = emptyCol(n); for (let i = 0; i < m; i++) for (let j = 0; j < m; j++) col[i][j] = old[i]?.[j] ?? 0; pick = -1; }
+  function fillRandom() { for (const [i, j] of edgeList(n)) setEdge(col, i, j, Math.random() < 0.5 ? 1 : 2); }
+  function drawColour() {
+    const { ctx, W, pal } = setup(); const P = ring(n, W, W); geo = { W, P };
+    for (const [i, j] of edgeList(n)) seg(ctx, P[i], P[j], col[i][j], col[i][j] ? 1.6 : 0.8, pal);
+    const s = +selS.value; cliques = []; cliqueColour = [];
+    for (const c of [1, 2]) for (const q of monoCliques(col, s, c, 400)) { cliques.push(q); cliqueColour.push(c); }
+    for (let t = 0; t < cliques.length && t < 60; t++) { const q = cliques[t]; for (let a = 0; a < q.length; a++) for (let b = a + 1; b < q.length; b++) seg(ctx, P[q[a]], P[q[b]], cliqueColour[t], 4.5, pal); }
+    dots(ctx, P, pal, pick, n > 12 ? 10 : 13);
+  }
+  function showColour() {
+    n = n; $('.rt-rh').textContent = `K${n}: ${binom(n, 2)} lines`; drawColour();
+    const s = +selS.value, total = binom(n, 2); let r = 0, b = 0; for (const [i, j] of edgeList(n)) { if (col[i][j] === 1) r++; else if (col[i][j] === 2) b++; }
+    const reds = cliques.filter((_, t) => cliqueColour[t] === 1), blues = cliques.filter((_, t) => cliqueColour[t] === 2), full = r + b === total, label = (q: number[]) => q.map((v) => v + 1).join('-');
+    const Rn: Record<number, number> = { 3: 6, 4: 18 }, guar = Rn[s] !== undefined && n >= Rn[s];
+    $('.rt-out').innerHTML = `<p>${full ? 'Every line is coloured.' : `${r + b} of ${total} lines coloured.`} ${reds.length + blues.length ? `Found <b>${reds.length}</b> red and <b>${blues.length}</b> blue single-colour K${s}${reds.length + blues.length >= 400 ? ' (counting stops at 400)' : ''}: ${cliques.slice(0, 8).map((q, t) => `${label(q)} (${cliqueColour[t] === 1 ? 'red' : 'blue'})`).join(', ')}${cliques.length > 8 ? ', ...' : ''}.` : `No single-colour K${s} so far.`}</p>` +
+      (full && cliques.length === 0 ? `<p>Success: this complete colouring has no single-colour K${s}, so ${s === 3 ? 'R(3,3) > ' : s === 4 ? 'R(4,4) > ' : 'R(5,5) > '}${n}.</p>` : '') + (guar ? `<p>With ${n} points a single-colour K${s} is certain once every line is coloured: R(${s},${s}) = ${Rn[s]}.</p>` : s === 3 && n === 5 ? '<p>Only 12 of the 1,024 colourings of K5 avoid a single-colour triangle.</p>' : '');
+    $('.rt-facts').innerHTML = fact('Red / blue lines', `${r} / ${b}`, full ? 'all coloured' : 'some left') + fact(`Red K${s}`, String(reds.length)) + fact(`Blue K${s}`, String(blues.length)) + (full && n >= 3 ? fact('Triangles by Goodman', String(goodmanTriangles(col)), 'C(n,3) − ½ Σ red×blue degree') : '');
+    const t = $('.rt-tab'); t.hidden = true; cv.hidden = false;
+    csvRows = [['from', 'to', 'colour'], ...edgeList(n).map(([i, j]) => [i + 1, j + 1, ['none', 'red', 'blue'][col[i][j]]])]; copyText = `K${n}: ${r} red, ${b} blue lines; ${reds.length} red and ${blues.length} blue single-colour K${s}`;
+    $('.rt-paley').hidden = ![5, 13, 17].includes(n); readEl.textContent = pick >= 0 ? `Point ${pick + 1} chosen. Tap another point to colour the line.` : 'Tap two points to colour the line between them.';
+  }
+  cv.addEventListener('pointerup', (ev) => {
+    if (mode === 'colour') { const i = hit(ev, geo.P, geo.W); if (i < 0) { pick = -1; showColour(); return; } if (pick < 0 || pick === i) { pick = pick === i ? -1 : i; showColour(); return; } const v = (col[pick][i] + 1) % 3; setEdge(col, pick, i, v); readEl.textContent = ''; const a = pick; pick = -1; showColour(); readEl.textContent = `Line ${a + 1}–${i + 1} is now ${['uncoloured', 'red', 'blue'][v]}.`; }
+    else if (mode === 'sim') simClick(ev);
+  });
+  inN.addEventListener('input', () => { exWhy = ''; clearTimeout(timer); timer = window.setTimeout(() => { resize(params()); showColour(); $('.rt-why').textContent = ''; }, 300); });
+  selS.addEventListener('change', showColour);
+  $('.rt-random').addEventListener('click', () => { exWhy = ''; $('.rt-why').textContent = ''; fillRandom(); showColour(); });
+  $('.rt-clear').addEventListener('click', () => { col = emptyCol(n); pick = -1; showColour(); });
+  $('.rt-paley').addEventListener('click', () => { col = paley(n); showColour(); });
+  $('.rt-circ').addEventListener('click', () => {
+    const d = inDist.value.split(/[\s,;]+/).filter(Boolean).map(Number), maxD = Math.floor(n / 2);
+    if (!d.length || d.some((x) => !Number.isInteger(x) || x < 1 || x > maxD)) { err(`Type distances from 1 to ${maxD} (half of n), for example 1 or 1 4.`); return; } err(''); col = circulant(n, d); showColour();
+  });
+
+  // ---- Sim ----
+  let sMe = 0, sCpu = 0, sTurn = 0, sOver = '', sFirst = 'you', sPick = -1, sGeo = { W: 340, P: [] as [number, number][] }, sBad = -1, sHint = -1;
+  const edgeOf = (a: number, b: number) => simEdges.findIndex(([x, y]) => (x === a && y === b) || (x === b && y === a));
+  function simNew() { clearTimeout(cpuTimer); sMe = 0; sCpu = 0; sOver = ''; sPick = -1; sBad = -1; sHint = -1; sFirst = ($<HTMLSelectElement>('.rt-first')).value; sTurn = sFirst === 'cpu' ? 1 : 0; showSim(); cpuMaybe(); }
+  const myColour = () => (sFirst === 'you' ? 1 : 2), cpuColour = () => (sFirst === 'you' ? 2 : 1);
+  function showSim() {
+    const { ctx, W, pal } = setup(), P = ring(6, W, W); sGeo = { W, P }; cv.hidden = false; $('.rt-rh').textContent = 'Sim: six points';
+    simEdges.forEach(([a, b], e) => { const mine = (sMe >> e) & 1, cpu = (sCpu >> e) & 1; seg(ctx, P[a], P[b], mine ? myColour() : cpu ? cpuColour() : 0, mine || cpu ? 3 : 1, pal); });
+    if (sBad >= 0) { const [a, b] = simEdges[sBad]; ctx.strokeStyle = pal.ink; ctx.lineWidth = 8; ctx.globalAlpha = 0.25; ctx.beginPath(); ctx.moveTo(P[a][0], P[a][1]); ctx.lineTo(P[b][0], P[b][1]); ctx.stroke(); ctx.globalAlpha = 1; }
+    if (sHint >= 0) { const [a, b] = simEdges[sHint]; ctx.strokeStyle = pal.warn; ctx.lineWidth = 9; ctx.globalAlpha = 0.4; ctx.beginPath(); ctx.moveTo(P[a][0], P[a][1]); ctx.lineTo(P[b][0], P[b][1]); ctx.stroke(); ctx.globalAlpha = 1; }
+    dots(ctx, P, pal, sPick, 13);
+    const left = 15 - bits(sMe | sCpu);
+    $('.rt-out').innerHTML = `<p><b>${sOver || (sTurn === 0 ? `Your move (${myColour() === 1 ? 'red, solid' : 'blue, dashed'}).` : 'The computer is thinking...')}</b> ${left} line${left === 1 ? '' : 's'} left.</p>`;
+    $('.rt-facts').innerHTML = fact('Your lines', String(bits(sMe)), myColour() === 1 ? 'red' : 'blue') + fact("Computer's lines", String(bits(sCpu)));
+    $('.rt-tab').hidden = true; csvRows = [['from', 'to', 'owner'], ...simEdges.map(([a, b], e) => [a + 1, b + 1, (sMe >> e) & 1 ? 'you' : (sCpu >> e) & 1 ? 'computer' : ''])]; copyText = 'Sim: ' + (sOver || 'game in progress');
+    readEl.textContent = sOver ? 'Press New game to play again.' : sPick >= 0 ? `Point ${sPick + 1} chosen. Tap another point.` : 'Tap two points to claim the line between them.';
+  }
+  const bits = (m: number) => { let c = 0; while (m) { c += m & 1; m >>= 1; } return c; };
+  function simClick(ev: PointerEvent) {
+    if (sOver || sTurn !== 0) return; const i = hit(ev, sGeo.P, sGeo.W); if (i < 0) { sPick = -1; showSim(); return; }
+    if (sPick < 0 || sPick === i) { sPick = sPick === i ? -1 : i; showSim(); return; }
+    const e = edgeOf(sPick, i); sPick = -1; if ((sMe | sCpu) >> e & 1) { showSim(); readEl.textContent = 'That line is taken. Pick a free one.'; return; }
+    sHint = -1; if (simLoses(sMe, e)) { sMe |= 1 << e; sBad = e; sOver = 'You completed a triangle in your own colour: you lose.'; showSim(); return; }
+    sMe |= 1 << e; sTurn = 1; showSim(); cpuMaybe();
+  }
+  function cpuMaybe() {
+    if (sOver || sTurn !== 1) return;
+    cpuTimer = window.setTimeout(() => {
+      const m = simBestMove(sCpu, sMe); if (m.edge < 0) { sOver = 'No lines left.'; showSim(); return; }
+      if (simLoses(sCpu, m.edge)) { sCpu |= 1 << m.edge; sBad = m.edge; sOver = 'The computer was forced to complete a triangle in its own colour: you win!'; showSim(); return; }
+      sCpu |= 1 << m.edge; sTurn = 0; if (bits(sMe | sCpu) === 15) { sOver = 'All lines used.'; } showSim();
+    }, 500);
+  }
+  $('.rt-simnew').addEventListener('click', simNew); $<HTMLSelectElement>('.rt-first').addEventListener('change', simNew);
+  $('.rt-hint').addEventListener('click', () => { if (sOver || sTurn !== 0) return; const m = simBestMove(sMe, sCpu); showSim(); if (m.edge >= 0 && m.wins) { sHint = m.edge; showSim(); readEl.textContent = 'Highlighted: a move that wins against any reply.'; } else readEl.textContent = 'No winning move: against perfect play this position is lost. Play on and hope for a slip.'; });
+  void simTriangles; void simWins;
+
+  // ---- known numbers ----
+  function showKnown() {
+    cv.hidden = true; readEl.textContent = ''; $('.rt-rh').textContent = 'Known Ramsey numbers R(s, t)';
+    const t = $('.rt-tab'); t.hidden = false;
+    t.innerHTML = `<thead><tr><th>s, t</th><th class="num">Value or bounds</th><th class="num">Erdős–Szekeres upper bound C(s+t−2, s−1)</th></tr></thead><tbody>${RAMSEY_TABLE.map((r) => `<tr><td>R(${r.s}, ${r.t})</td><td class="num">${r.lo === r.hi ? `<b>${r.lo}</b>` : `${r.lo} – ${r.hi}`}</td><td class="num">${erdosSzekeres(r.s, r.t).toLocaleString('en-US')}</td></tr>`).join('')}</tbody>`;
+    const nn = [5, 6, 17, 18, 43, 102], rows = nn.map((k) => { const c = colouringsCount(k); return `<tr><td>K${k}</td><td class="num">${binom(k, 2)}</td><td class="num">${c.digits <= 7 ? (2 ** binom(k, 2)).toLocaleString('en-US') : c.text}</td></tr>`; });
+    $('.rt-out').innerHTML = `<p>Smallest n so that every red/blue colouring of the lines of K<sub>n</sub> has a red K<sub>s</sub> or a blue K<sub>t</sub>. Source: S. Radziszowski, <i>Small Ramsey Numbers</i>, Electronic Journal of Combinatorics, dynamic survey DS1 (the exact values and the bounds shown for R(3,10), R(4,6), R(5,5), R(5,6) and R(6,6) were entered on 2026-12-08 from memory of its latest revision and are not guaranteed current: check the survey for the newest bounds).</p>
+      <p><b>Why searching is hopeless.</b> A colouring of K<sub>n</sub> is one of 2<sup>C(n,2)</sup>:</p><div class="ax-scroll"><table><thead><tr><th>Graph</th><th class="num">Lines</th><th class="num">Colourings</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+    const c43 = colouringsCount(43), secs = Math.log10(2) * binom(43, 2) - 9;
+    $('.rt-facts').innerHTML = fact('Colourings of K43', c43.text, 'to prove R(5,5) = 43 by brute force') + fact('At 10⁹ per second', `10^${Math.round(secs)} seconds`, 'the universe is about 4 × 10^17 seconds old') + fact('Known exactly', String(RAMSEY_TABLE.filter((r) => r.lo === r.hi).length), 'of the entries above');
+    csvRows = [['s', 't', 'lower', 'upper'], ...RAMSEY_TABLE.map((r) => [r.s, r.t, r.lo, r.hi])]; copyText = 'Ramsey numbers: R(3,3)=6, R(3,4)=9, R(4,4)=18, R(4,5)=25, 43<=R(5,5)<=46';
+  }
+
+  // ---- Schur and van der Waerden ----
+  const SCHUR = [1, 4, 13, 44, 160];
+  const PAL = ['#D55E00', '#0072B2', '#009E73', '#CC79A7', '#E69F00'], LET = 'ABCDE';
+  function showSets() {
+    cv.hidden = true; readEl.textContent = ''; const rule = $<HTMLSelectElement>('.rt-rule').value, k = Math.round(Number($<HTMLInputElement>('.rt-k').value)), N = Math.round(Number($<HTMLInputElement>('.rt-nn').value)), L = Math.round(Number($<HTMLInputElement>('.rt-len').value));
+    root.querySelectorAll<HTMLElement>('[data-vdw]').forEach((e) => { e.hidden = rule !== 'vdw'; });
+    if (!(k >= 2 && k <= 5) || !(N >= 2 && N <= 200) || (rule === 'vdw' && !(L >= 3 && L <= 6))) { err('Colours 2 to 5, numbers 2 to 200' + (rule === 'vdw' ? ', progression length 3 to 6' : '') + '.'); return; } err('');
+    $('.rt-rh').textContent = rule === 'schur' ? `Schur: 1 to ${N} in ${k} colours` : `van der Waerden: 1 to ${N} in ${k} colours, no ${L}-term progression`;
+    const t0 = performance.now(), res = rule === 'schur' ? schurColouring(N, k) : vdwColouring(N, k, L), ms = Math.round(performance.now() - t0);
+    let msg = '';
+    if (Array.isArray(res)) msg = `Found a colouring of 1 to ${N} with no ${rule === 'schur' ? 'x + y = z' : L + '-term progression'} in a single colour (${ms} ms). Letters repeat the colours for readers who cannot tell them apart.`;
+    else if (res === null) msg = `No such colouring exists: the search tried every possibility and ${rule === 'schur' ? 'every colouring of 1 to ' + N + ' has a single-colour x + y = z' : 'every colouring of 1 to ' + N + ' has a single-colour progression of length ' + L}. This is a proof by exhaustive search.`;
+    else msg = `The search used up its time budget (${ms} ms) without finding a colouring and without proving there is none. This is not a proof either way. ${rule === 'schur' && N > SCHUR[k - 1] ? `The known value S(${k}) = ${SCHUR[k - 1]} says none exists, found by a much longer search.` : ''}`;
+    $('.rt-out').innerHTML = `<p>${msg}</p>` + (Array.isArray(res) ? `<div class="rt-strip">${res.map((c, i) => `<div class="rt-num${c === 4 || c === 3 ? ' dark' : ''}" style="background:${PAL[c]}">${i + 1}<small>${LET[c]}</small></div>`).join('')}</div>` : '');
+    const ap = Array.isArray(res) && rule === 'vdw' ? hasAP(res, L) : null; void ap; void schurValid;
+    $('.rt-facts').innerHTML = rule === 'schur' ? fact('Known Schur numbers', SCHUR.map((s, i) => `S(${i + 1}) = ${s}`).join(', ')) + fact(`S(${k})`, String(SCHUR[k - 1]), 'largest n that k colours can handle') : fact('Known vdW numbers', 'W(2,3) = 9, W(2,4) = 35, W(2,5) = 178, W(2,6) = 1132, W(3,3) = 27, W(4,3) = 76', 'smallest n forcing a one-colour progression') + fact('Your choice', `${k} colours, length ${L}`, 'W(r, k) is for r colours');
+    $('.rt-tab').hidden = true; csvRows = Array.isArray(res) ? [['number', 'colour'], ...res.map((c, i) => [i + 1, LET[c]])] : [['result'], [res === null ? 'none exists' : 'not found within budget']]; copyText = `${rule} k=${k} n=${N}: ` + (Array.isArray(res) ? res.map((c) => LET[c]).join('') : res === null ? 'none exists' : 'search limit');
+  }
+  ['.rt-rule', '.rt-k', '.rt-nn', '.rt-len'].forEach((s) => $(s).addEventListener(s === '.rt-rule' ? 'change' : 'input', () => { exWhy = ''; $('.rt-why').textContent = ''; clearTimeout(timer); timer = window.setTimeout(showSets, 350); }));
+
+  // ---- pigeonhole ----
+  let seq: number[] = [], seed = 7;
+  function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+  function newSeq(L: number) { const a = Array.from({ length: L }, (_, i) => i + 1); for (let i = L - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } seq = a; }
+  function showPigeon() {
+    cv.hidden = true; readEl.textContent = ''; $('.rt-rh').textContent = 'Pigeonhole';
+    const items = Math.round(Number($<HTMLInputElement>('.rt-items').value)), boxes = Math.round(Number($<HTMLInputElement>('.rt-boxes').value)), L = Math.round(Number($<HTMLInputElement>('.rt-len2').value));
+    if (!(items >= 1 && boxes >= 1 && items <= 100000 && boxes <= 100000) || !(L >= 2 && L <= 60)) { err('Items and boxes: whole numbers from 1 to 100,000. Sequence length: 2 to 60.'); return; } err('');
+    if (seq.length !== L) newSeq(L);
+    const m = pigeonhole(items, boxes), g = Math.floor(Math.sqrt(L - 1)) + 1, r = lisLds(seq);
+    $('.rt-out').innerHTML = `<p><b>${items} item${items === 1 ? '' : 's'} in ${boxes} box${boxes === 1 ? '' : 'es'}:</b> some box holds at least ⌈${items}/${boxes}⌉ = <b>${m}</b>${items > boxes ? '' : ' (but with no more items than boxes they can all sit apart)'}.</p>
+      <p><b>A list of ${L} different numbers</b> (rising run in blue, falling run outlined):</p><div>${seq.map((v) => `<span class="rt-chip${r.inc.includes(v) ? ' inc' : ''}${r.dec.includes(v) ? ' dec' : ''}">${v}</span>`).join('')}</div>
+      <p>Erdős and Szekeres (1935) proved a rising or falling run of length ${g} must exist when ${L} > ${(g - 1) ** 2}. Here the longest rising run has ${r.inc.length} and the longest falling run has ${r.dec.length}.</p>`;
+    $('.rt-facts').innerHTML = fact('Guaranteed box size', String(m), `⌈${items}/${boxes}⌉`) + fact('Guaranteed monotone run', String(g), `from ${L} numbers`) + fact('Found', `${r.inc.length} up, ${r.dec.length} down`);
+    $('.rt-tab').hidden = true; csvRows = [['position', 'value'], ...seq.map((v, i) => [i + 1, v])]; copyText = `Pigeonhole: ceil(${items}/${boxes}) = ${m}; sequence ${seq.join(' ')}: up ${r.inc.length}, down ${r.dec.length}`;
+  }
+  ['.rt-items', '.rt-boxes', '.rt-len2'].forEach((s) => $(s).addEventListener('input', () => { exWhy = ''; $('.rt-why').textContent = ''; clearTimeout(timer); timer = window.setTimeout(showPigeon, 300); }));
+  $('.rt-seq').addEventListener('click', () => { newSeq(Math.round(Number($<HTMLInputElement>('.rt-len2').value)) || 10); showPigeon(); });
+
+  // ---- wiring ----
+  function applyMode() {
+    root.querySelectorAll<HTMLElement>('[data-for]').forEach((e) => { e.hidden = e.dataset.for !== mode; });
+    root.querySelectorAll<HTMLButtonElement>('.rt-modes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === mode)));
+    $('.rt-why').textContent = exWhy; err(''); clearTimeout(cpuTimer); $('.rt-png').hidden = mode === 'known' || mode === 'sets' || mode === 'pigeon';
+    if (mode === 'colour') { resize(params()); showColour(); } else if (mode === 'sim') { if (sMe === 0 && sCpu === 0 && !sOver) simNew(); else { showSim(); cpuMaybe(); } } else if (mode === 'known') showKnown(); else if (mode === 'sets') showSets(); else showPigeon();
+  }
+  root.querySelectorAll<HTMLButtonElement>('.rt-modes button').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.m!; exWhy = ''; applyMode(); }));
+  EXS.forEach((e, i) => exSel.append(new Option(e.label, String(i))));
+  function loadEx(i: number) {
+    const e = EXS[i]; mode = e.mode; exWhy = e.why;
+    if (mode === 'colour') { inN.value = String(e.n ?? 6); selS.value = String(e.s ?? 3); resize(Math.min(17, Math.max(3, e.n ?? 6))); col = emptyCol(n); if (e.fill === 'pentagon') col = pentagon(); else if (e.fill === 'paley') col = paley(n); else if (e.fill === 'random') fillRandom(); pick = -1; }
+    if (mode === 'sim') { $<HTMLSelectElement>('.rt-first').value = e.first ?? 'you'; sMe = 0; sCpu = 0; sOver = ''; }
+    if (mode === 'sets') { $<HTMLSelectElement>('.rt-rule').value = e.rule ?? 'schur'; $<HTMLInputElement>('.rt-k').value = String(e.k ?? 3); $<HTMLInputElement>('.rt-nn').value = String(e.nn ?? 13); $<HTMLInputElement>('.rt-len').value = String(e.len ?? 3); }
+    if (mode === 'pigeon') { $<HTMLInputElement>('.rt-items').value = String(e.items ?? 10); $<HTMLInputElement>('.rt-boxes').value = String(e.boxes ?? 3); $<HTMLInputElement>('.rt-len2').value = String(e.len2 ?? 10); seq = []; }
+    applyMode();
+  }
+  exSel.addEventListener('change', () => loadEx(+exSel.value));
+  $('.rt-csv').addEventListener('click', () => save(new Blob([csv(csvRows)], { type: 'text/csv' }), fileSafe('ramsey-theory-' + mode) + '.csv', 'text/csv'));
+  $('.rt-png').addEventListener('click', () => cv.toBlob((b) => b && save(b, 'ramsey-theory.png', 'image/png')));
+  $('.rt-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); readEl.textContent = 'Copied: ' + copyText; } catch { readEl.textContent = 'Copying is blocked here. Select the text and copy by hand.'; } });
+  window.addEventListener('resize', () => { if (mode === 'colour') drawColour(); else if (mode === 'sim') showSim(); });
+  new MutationObserver(() => { if (mode === 'colour') drawColour(); else if (mode === 'sim') showSim(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  (window as any).__rt = { get col() { return col; }, get sMe() { return sMe; }, get sCpu() { return sCpu; }, get n() { return n; } };
+  loadEx(0);
+</script>
