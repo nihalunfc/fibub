@@ -1,0 +1,101 @@
+---
+// #T1564 Keyword density
+---
+<div class="tool-ui kd">
+  <section class="panel">
+    <label>Paste your text <textarea class="kd-in" rows="9" spellcheck="false" placeholder="Paste or type your text here"></textarea></label>
+    <div class="kd-opts">
+      <label class="kd-ck"><input type="checkbox" class="kd-stop" checked /> Leave out common words (the, and, of ...)</label>
+      <label>Show phrases of <select class="kd-n"><option value="1">1 word</option><option value="2">2 words</option><option value="3">3 words</option></select></label>
+      <label>Only seen at least <select class="kd-min"><option value="1">1 time</option><option value="2" selected>2 times</option><option value="3">3 times</option><option value="5">5 times</option></select></label>
+      <label>Rows to show <select class="kd-top"><option value="10">10</option><option value="20" selected>20</option><option value="50">50</option></select></label>
+    </div>
+    <label>Target phrase to check (optional) <input class="kd-target" maxlength="80" autocomplete="off" placeholder="for example: free online tools" /></label>
+  </section>
+  <section class="panel kd-sum" aria-live="polite"></section>
+  <section class="panel kd-tgt" aria-live="polite" hidden></section>
+  <section class="panel">
+    <h3 class="kd-h"></h3>
+    <div class="kd-wrap"><table class="kd-tbl"><thead><tr><th>Phrase</th><th>Count</th><th>Density</th><th></th></tr></thead><tbody></tbody></table></div>
+    <p class="kd-empty"></p>
+    <div class="kd-btns"><button type="button" class="kd-csv">Download CSV</button> <button type="button" class="kd-copy">Copy table</button></div>
+  </section>
+  <p class="kd-small">Density is the number of times the word or phrase appears divided by all the words in your text, times 100. There is no magic percentage that search engines want: write for people and use the words that fit. Your text stays in this page.</p>
+</div>
+
+<style is:inline>
+  .kd { display: grid; gap: 14px; margin-bottom: 32px; }
+  .kd .panel { padding: 16px; }
+  .kd h3 { margin: 0 0 8px; font-size: 17px; }
+  .kd label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .kd textarea, .kd input, .kd select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); min-width: 0; width: 100%; box-sizing: border-box; }
+  .kd select { width: auto; }
+  .kd input[type="checkbox"] { width: 22px; height: 22px; }
+  .kd textarea:focus, .kd input:focus, .kd select:focus { border-color: var(--accent); outline: none; }
+  .kd-opts { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; align-items: end; }
+  .kd .kd-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); min-height: 44px; }
+  .kd [hidden] { display: none !important; }
+  .kd-sum p, .kd-tgt p { margin: 4px 0; overflow-wrap: anywhere; }
+  .kd-big { font-size: 18px; font-weight: 700; }
+  .kd-wrap { overflow-x: auto; }
+  .kd-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .kd-tbl th, .kd-tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .kd-bar { display: inline-block; height: 8px; background: var(--accent); border-radius: 4px; vertical-align: middle; }
+  .kd button { font: inherit; font-size: 15px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .kd-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .kd-empty, .kd-small { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+</style>
+
+<script>
+  import { tokenize, segments, countPhrases, checkTarget, toCsv, type Row } from '../../lib/documents/keyword-density';
+  const root = document.querySelector('.kd') as HTMLElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLInputElement;
+  const SAMPLE = 'Free online tools save time. A free online tool should be simple, and good free online tools work in your browser. Simple tools that run in your browser keep your text private.';
+  q('kd-in').value = SAMPLE;
+  let shown: Row[] = [];
+  const render = () => {
+    const text = q('kd-in').value, words = tokenize(text), segs = segments(text), n = Number(q('kd-n').value), total = words.length;
+    const sum = root.querySelector('.kd-sum') as HTMLElement; sum.innerHTML = '';
+    const p = (t: string, c = '') => { const e = document.createElement('p'); if (c) e.className = c; e.textContent = t; sum.append(e); };
+    const uniq = new Set(words).size;
+    p(`${total.toLocaleString('en')} word${total === 1 ? '' : 's'} · ${uniq.toLocaleString('en')} different`, 'kd-big');
+    if (!total) p('Paste some text above to see which words and phrases you use most.');
+    const rows = countPhrases(segs, n, q('kd-stop').checked, Number(q('kd-min').value));
+    shown = rows.slice(0, Number(q('kd-top').value));
+    const tb = root.querySelector('.kd-tbl tbody') as HTMLElement; tb.innerHTML = '';
+    const maxPct = shown.length ? Math.max(...shown.map((r) => r.pct)) : 1;
+    for (const r of shown) {
+      const tr = document.createElement('tr');
+      const a = document.createElement('td'); a.textContent = r.phrase;
+      const b = document.createElement('td'); b.textContent = String(r.count);
+      const c = document.createElement('td'); c.textContent = r.pct.toFixed(2) + '%';
+      const d = document.createElement('td'); const bar = document.createElement('span'); bar.className = 'kd-bar'; bar.style.width = Math.max(4, Math.round((r.pct / maxPct) * 80)) + 'px'; d.append(bar);
+      tr.append(a, b, c, d); tb.append(tr);
+    }
+    (root.querySelector('.kd-h') as HTMLElement).textContent = `Most used ${n === 1 ? 'words' : n + '-word phrases'}`;
+    (root.querySelector('.kd-empty') as HTMLElement).textContent = !total ? '' : shown.length ? '' : `Nothing appears ${q('kd-min').value} or more times. Try "1 time" or a shorter phrase length.`;
+    // Target phrase
+    const tg = root.querySelector('.kd-tgt') as HTMLElement, t = checkTarget(segs, q('kd-target').value);
+    tg.hidden = t.level === 'empty'; tg.innerHTML = '';
+    if (t.level !== 'empty') {
+      const e = document.createElement('p'); e.className = 'kd-big'; e.textContent = `"${t.phrase}": ${t.count} time${t.count === 1 ? '' : 's'}, ${t.pct.toFixed(2)}% of the words`; tg.append(e);
+      const m = document.createElement('p');
+      m.textContent = { none: 'It does not appear in the text.', low: 'Under 0.5%: mentioned, but lightly.', ok: 'Between 0.5% and 3%: a natural-looking range (a rule of thumb, not a search-engine rule).', high: 'Over 3%: it may read as repeated or stuffed. Check that it sounds natural.', empty: '' }[t.level]!;
+      tg.append(m);
+    }
+  };
+  for (const k of ['kd-in', 'kd-target']) q(k).addEventListener('input', render);
+  for (const k of ['kd-stop', 'kd-n', 'kd-min', 'kd-top']) q(k).addEventListener('change', render);
+  q('kd-csv').addEventListener('click', () => {
+    const segs = segments(q('kd-in').value);
+    const all = [1, 2, 3].map((n) => ({ n, rows: countPhrases(segs, n, q('kd-stop').checked, Number(q('kd-min').value)).slice(0, Number(q('kd-top').value)) }));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([toCsv(all)], { type: 'text/csv' })); a.download = 'keyword-density.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+  q('kd-copy').addEventListener('click', async (e) => {
+    const b = e.target as HTMLElement;
+    const t = shown.map((r) => `${r.phrase}\t${r.count}\t${r.pct}%`).join('\n');
+    try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; }
+    setTimeout(() => (b.textContent = 'Copy table'), 1500);
+  });
+  render();
+</script>

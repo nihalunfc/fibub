@@ -1,7 +1,7 @@
 // Inflation: checked against pandas 2/3 (pct_change, rebasing, Period and Timestamp day of year) and the closed forms.
 import { decimalYear, between, rateFactor, fisher, nominalFor, series } from '../../src/lib/sci/inflation.ts';
 
-export default async (check) => {
+export default async (check, h) => {
   const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(b));
   check('inflation: period labels to decimal years (pandas Period)', decimalYear('2015') === 2015 && near(decimalYear('2015-06'), 2015.4166666666667) && near(decimalYear('Dec 2020'), 2020.9166666666667)
     && near(decimalYear('2020Q3'), 2020.5) && near(decimalYear('Q2 2021'), 2021.25) && near(decimalYear('2024-07-01'), 2024.4972677595629) && near(decimalYear('06/2015'), 2015.4166666666667) && Number.isNaN(decimalYear('2015-13')) && Number.isNaN(decimalYear('soon')));
@@ -23,5 +23,15 @@ export default async (check) => {
   check('inflation: series cumulative and annual over 10 years', near(s.cumulative, 0.324) && near(s.annual, 0.028463299291188626) && s.years === 10);
   const mon = Array.from({ length: 25 }, (_, i) => ({ label: `${2020 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`, t: decimalYear(`${2020 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`), cpi: 100 * 1.003 ** i }));
   const sm = series(mon, 0);
+  // New with the blog article on doi:10.1051/e3sconf/202130001003 (a 7 % nominal rate with 1.97 % inflation).
+  const fb = fisher(0.07, 0.0197);
+  h.near('inflation: Fisher exact for 7 % and 1.97 % is 0.0503/1.0197', fb.exact, 0.0503 / 1.0197, 1e-15);
+  h.near('inflation: the subtraction for 7 % and 1.97 % is exactly 0.0503', fb.approx, 0.0503, 1e-15);
+  h.near('inflation: nominalFor(4.7 %, 1.97 %) = 1.047 x 1.0197 - 1', nominalFor(0.047, 0.0197), 1.047 * 1.0197 - 1, 1e-15);
+  const annuity = (r, n) => { let s2 = 0; for (let t = 1; t <= n; t++) s2 += 1 / rateFactor(r, t); return s2; };
+  const closed = (r, n) => (1 - (1 + r) ** -n) / r;
+  h.near('inflation: 20-year annuity from rateFactor matches (1-(1+r)^-n)/r at 4.7 %', annuity(0.047, 20), closed(0.047, 20), 1e-12);
+  h.near('inflation: 20-year annuity at the exact Fisher rate matches the closed form', annuity(fb.exact, 20), closed(fb.exact, 20), 1e-12);
+  h.rel('inflation: the 4.7 % annuity is closed(0.047)/closed(exact) above the exact one', annuity(0.047, 20) / annuity(fb.exact, 20), closed(0.047, 20) / closed(fb.exact, 20), 1e-12);
   check('inflation: monthly series finds the same month a year earlier', sm.perYear === 12 && Number.isNaN(sm.rows[11].yoy) && near(sm.rows[12].yoy, 1.003 ** 12 - 1) && near(sm.rows[24].yoy, 1.003 ** 12 - 1) && near(sm.annual, 1.003 ** 12 - 1));
 };

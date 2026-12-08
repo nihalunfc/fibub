@@ -29,4 +29,31 @@ export default async (check) => {
   check('readability: passive with an -ly word, irregular participles, no false hit on "is red"', passiveHints(p2, ws).map((h) => h.text).join('|') === 'were carefully collected|were given|was tired|is seen');
   check('readability: no words gives null; jargon list is matched case-insensitively', analyse('  -- ') === null && analyse('The Cohort was big. A cohort.', { jargon: ['cohort'] }).jargon.length === 2);
   check('readability: names and -ed/-ing/-es words are not Gunning complex words', analyse('We met Alexander there. Creating it was fine.').counts.complex === 0 && analyse('We met Alexander there. Creating it was fine.').counts.poly === 2);
+  // --- Added with /blog/discoveries/health-website-readability-indices-recover-sentence-length/ ---
+  // Reading Ease and the Flesch-Kincaid grade are straight lines in the same two counts, so the pair inverts.
+  // The determinant is exactly 84.6 x 0.39 - 1.015 x 11.8 = 21.017, which is why it inverts at all.
+  const DET = 84.6 * 0.39 - 1.015 * 11.8;
+  check(`readability: the Flesch pair's determinant is 84.6 x 0.39 - 1.015 x 11.8 (${DET.toFixed(3)})`, near(DET, 21.017, 1e-12));
+  const at = (W, S) => scores({ sentences: 1, words: W, syllables: W * S, letters: 0, poly: 0, complex: 0, longWords: 0 });
+  { let w = 0;
+    for (const W of [8, 12.5, 19.578, 25, 40]) for (const S of [1.2, 1.45, 1.69105, 1.9, 2.3]) {
+      const s2 = at(W, S);
+      // Solve the 2x2 system the other way round.
+      const Wb = ((s2.fre - 206.835) * 11.8 + 84.6 * (s2.fk + 15.59)) / DET;
+      const Sb = (-1.015 * (s2.fk + 15.59) - 0.39 * (s2.fre - 206.835)) / DET;
+      w = Math.max(w, Math.abs(Wb - W), Math.abs(Sb - S));
+    }
+    check(`readability: Reading Ease plus Flesch-Kincaid grade invert back to words per sentence and syllables per word (worst ${w.toExponential(1)})`, w < 1e-10); }
+  // The one direction the Flesch-Kincaid grade cannot see: (dW, dS) = (11.8, -0.39) leaves it exactly alone and
+  // moves Reading Ease by exactly the same determinant.
+  { const a0 = at(19.578, 1.69105), a1 = at(19.578 + 11.8, 1.69105 - 0.39);
+    check(`readability: moving by (11.8, -0.39) leaves the grade unchanged and shifts Reading Ease by ${DET.toFixed(3)}`,
+      near(a1.fk - a0.fk, 0, 1e-12) && near(a1.fre - a0.fre, DET, 1e-10)); }
+  // The two pure-direction slopes, as exact ratios of the published coefficients.
+  { const b = at(18, 1.6), dS = at(18, 1.7), dW = at(19, 1.6);
+    check('readability: dFRE/dFK is -84.6/11.8 for word difficulty alone and -1.015/0.39 for sentence length alone',
+      near((dS.fre - b.fre) / (dS.fk - b.fk), -84.6 / 11.8, 1e-10) && near((dW.fre - b.fre) / (dW.fk - b.fk), -1.015 / 0.39, 1e-10)); }
+  // SMOG at its own design point: a 30-sentence sample with 30 polysyllables.
+  check('readability: SMOG on 30 sentences with 30 polysyllables is 1.043 x sqrt(30) + 3.1291',
+    near(scores({ sentences: 30, words: 600, syllables: 900, letters: 3000, poly: 30, complex: 30, longWords: 0 }).smog, 1.043 * Math.sqrt(30) + 3.1291, 1e-12));
 };

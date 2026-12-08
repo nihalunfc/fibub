@@ -8,7 +8,7 @@
 import * as A from '../../src/lib/sci/anova-calculator.ts';
 import { tP } from '../../src/lib/sci/hyptest.ts';
 
-export default async (check) => {
+export default async (check, h) => {
   const near = (a, b, t) => Math.abs(a - b) <= t;
   const tg = { 'VC|0.5': [4.2, 11.5, 7.3, 5.8, 6.4, 10, 11.2, 11.2, 5.2, 7], 'VC|1': [16.5, 16.5, 15.2, 17.3, 22.5, 17.3, 13.6, 14.5, 18.8, 15.5], 'VC|2': [23.6, 18.5, 33.9, 25.5, 26.4, 32.5, 26.7, 21.5, 23.3, 29.5],
     'OJ|0.5': [15.2, 21.5, 17.6, 9.7, 14.5, 10, 8.2, 9.4, 16.5, 9.7], 'OJ|1': [19.7, 23.3, 23.6, 26.4, 20, 25.2, 25.8, 21.2, 14.5, 27.3], 'OJ|2': [25.5, 26.4, 22.4, 24.5, 24.8, 30.9, 26.4, 27.3, 29.4, 23] };
@@ -47,6 +47,33 @@ export default async (check) => {
   const long = A.parseLong([['g', 'd', 'v'], ['a', 'x', '1'], ['a', 'y', '2'], ['b', 'x', 'oops'], ['b', 'y', '4']], (s) => (s === '' || isNaN(+s) ? NaN : +s));
   const wide = A.parseWide([['A1', '', 'A2', ''], ['B1', 'B2', 'B1', 'B2'], ['1', '2', '3', '4'], ['5', '6', '7', '']], (s) => +s);
   check('anova: long and wide input are read', long.obs.length === 3 && long.skipped === 1 && long.names[0] === 'g' && wide.obs.length === 7 && wide.obs.filter((o) => o.a === 'A1' && o.b === 'B2').length === 2);
+
+  // --- Cell moments determine a two-way ANOVA (added with the 2026-12-08 research article on
+  // doi:10.1051/shsconf/202521401004). Each cell is rebuilt as equally spaced values with exactly the
+  // wanted mean and sample SD, so every check below is an identity, not a stored decimal.
+  const sdU = (n) => { const b = (n - 1) / 2; let s = 0; for (let i = 0; i < n; i++) s += (i - b) ** 2; return Math.sqrt(s / (n - 1)); };
+  const cellOf = (n, m, s) => { const st = s / sdU(n), f = m - (st * (n - 1)) / 2; return Array.from({ length: n }, (_, i) => f + st * i); };
+  const obsOf = (cs) => cs.flatMap(([a, b, n, m, s]) => cellOf(n, m, s).map((y) => ({ a, b, y })));
+  const moments = [['A', 'G', 31, 11.68, 2.28], ['A', 'B', 34, 10.34, 2.94], ['S', 'G', 33, 13.03, 2.98], ['S', 'B', 29, 12.14, 3.26]];
+  const mm = A.twoWay(obsOf(moments), 'III', 'Lesson', 'Gender');
+  h.near('anova: rebuilt cells carry exactly the wanted mean and SD', Math.max(...mm.cells.map((c) => Math.max(Math.abs(c.mean - moments.find((x) => x[0] === c.a && x[1] === c.b)[3]), Math.abs(c.sd - moments.find((x) => x[0] === c.a && x[1] === c.b)[4])))), 0, 1e-10);
+  h.rel('anova: error sum of squares is exactly the closed form Sum (n-1) s^2', mm.error.ss, moments.reduce((t, [, , n, , s]) => t + (n - 1) * s * s, 0), 1e-12);
+  check('anova: error degrees of freedom are N minus the number of cells', mm.error.df === 127 - 4 && mm.n === 127);
+  // A 2 x 2 interaction is one degree of freedom, so its sum of squares is fixed by the difference of
+  // differences alone; with equal cell sizes that is exactly n (d_S - d_A)^2 / 4.
+  const bal = [['A', 'G', 12, 11.68, 2.28], ['A', 'B', 12, 10.34, 2.94], ['S', 'G', 12, 13.03, 2.98], ['S', 'B', 12, 12.14, 3.26]];
+  const rb = A.twoWay(obsOf(bal), 'III', 'Lesson', 'Gender');
+  const dd = (13.03 - 12.14) - (11.68 - 10.34);
+  h.rel('anova: balanced 2 x 2 interaction SS = n (difference of differences)^2 / 4', rb.rows[2].ss, (12 * dd * dd) / 4, 1e-12);
+  h.rel('anova: balanced 2 x 2 main-effect SS = n (difference of marginal means)^2', rb.rows[0].ss, 12 * ((13.03 + 12.14) / 2 - (11.68 + 10.34) / 2) ** 2, 1e-12);
+  // Parallel cell means: the difference of differences is zero, so the interaction vanishes identically
+  // even with unequal cells and unequal spreads.
+  const par = A.twoWay(obsOf([['A', 'G', 31, 11.68, 2.28], ['A', 'B', 34, 10.34, 2.94], ['S', 'G', 33, 13.68, 2.98], ['S', 'B', 29, 12.34, 3.26]]), 'III');
+  h.near('anova: parallel cell means give an interaction sum of squares of zero', par.rows[2].ss, 0, 1e-9);
+  // The published table of SHS Web of Conferences 214, 01004: four post-test cells, Type III.
+  h.near('anova: SHS 214 01004 post-test interaction F = 0.19255 (p = 0.66157)', mm.rows[2].F, 0.1925499355, 1e-8);
+  h.near('anova: SHS 214 01004 post-test interaction p = 0.6615726', mm.rows[2].p, 0.6615725683, 1e-8);
+  h.near('anova: SHS 214 01004 post-test lesson and gender F = 9.4349469 and 4.7285510', Math.hypot(mm.rows[0].F - 9.4349468374, mm.rows[1].F - 4.7285509829), 0, 1e-8);
   const asm = A.checkAssumptions(mk(), r);
   check('anova: Levene and Shapiro on residuals run', asm.levene.df1 === 5 && asm.levene.df2 === 54 && near(asm.levene.p, 0.14836, 1e-4) && asm.shapiro.p > 0.5);
 };

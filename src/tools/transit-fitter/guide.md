@@ -5,7 +5,7 @@ shelf: science
 code: T1309
 section: exoplanets
 title: "Transit fitter: fit exoplanet transit light curves online (Mandel & Agol model)"
-seoTitle: "Exoplanet transit fitter: Mandel-Agol, BLS and MCMC"
+seoTitle: "Mandel-Agol transit fitter for exoplanet light curves"
 summary: "Paste or open a TESS or Kepler light curve, search the period with box least squares, fit a limb-darkened transit model and get the planet size, impact parameter, stellar density, durations and each transit's time."
 status: live
 ads: false
