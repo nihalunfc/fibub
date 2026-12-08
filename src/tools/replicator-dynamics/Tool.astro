@@ -1,0 +1,286 @@
+---
+// #T1509 Replicator dynamics: evolutionary games on the simplex, rest points, stability, ESS, Moran drift.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax rd">
+  <div class="ax-card">
+    <label class="rd-exl">Example <select class="rd-ex" aria-label="Example"></select></label>
+    <p class="rd-plain" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="ax-row"><span class="rd-lab">Strategies</span>
+      <div class="ax-seg"><button type="button" data-n="2" aria-pressed="false">2</button><button type="button" data-n="3" aria-pressed="true">3</button></div></div>
+    <p class="ax-help">The payoff matrix: the number in row i, column j is what strategy i earns against strategy j. The chosen strategies grow when they earn more than average.</p>
+    <div class="rd-mat"></div>
+    <div class="ax-grid" style="margin-top:12px">
+      <label>Method <select class="rd-m" aria-label="Numerical method"><option value="rk4">Runge-Kutta 4 (accurate)</option><option value="euler">Euler (simple, drifts)</option></select></label>
+      <label>Step h <input class="rd-h" inputmode="decimal" value="0.05" /></label>
+      <label>Run time T <input class="rd-T" inputmode="decimal" value="60" /></label>
+    </div>
+    <p class="ax-err rd-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <p class="rd-cap rd-cap1"></p>
+    <canvas class="rd-cv rd-cv1" role="img" aria-label="Flow of strategy shares"></canvas>
+    <div class="ax-legend rd-leg"></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small rd-clear">Clear paths</button><button type="button" class="btn secondary small rd-rand">Add a random start</button></div>
+    <p class="rd-read" aria-live="polite">Tap the picture to start a path from that mix.</p>
+    <p class="rd-cap">Shares over time for the latest path.</p>
+    <canvas class="rd-cv rd-cv2" role="img" aria-label="Shares against time"></canvas>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary rd-png">PNG</button>
+      <button type="button" class="btn secondary rd-csv">CSV</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Rest points and stability</h2>
+    <p class="ax-help">A rest point is a mix where nobody changes. Stable means nearby mixes drift back to it. An evolutionarily stable strategy (ESS) is one a rare mutant cannot invade.</p>
+    <div class="rd-rest"></div>
+    <p class="rd-note"></p>
+    <dl class="ax-facts rd-facts"></dl>
+    <p class="rd-why"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Finite population: the Moran process</h2>
+    <p class="ax-help">The same game in a small population of N. Each step one player copies another in proportion to its fitness. Chance now matters: even a worse strategy can take over by luck. Uses the first two strategies of the matrix above.</p>
+    <div class="ax-grid">
+      <label>Population N <input class="rd-N" inputmode="numeric" value="20" /></label>
+      <label>Selection strength w (0 = pure luck, 1 = payoffs decide) <input class="rd-w" inputmode="decimal" value="0.3" /></label>
+      <label>Runs <input class="rd-runs" inputmode="numeric" value="400" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small rd-moran">Run</button></div>
+    <dl class="ax-facts rd-mfacts" style="margin-top:12px"></dl>
+    <canvas class="rd-cv rd-cv3" role="img" aria-label="Number of strategy 1 players over time in a Moran run"></canvas>
+  </div>
+</div>
+
+<style is:inline>
+  .rd-exl { display: grid; max-width: 520px; }
+  .rd-plain { margin: 10px 0 0; font-size: 15px; }
+  .rd-lab { font-weight: 600; }
+  .rd-mat { display: grid; gap: 6px; margin-top: 8px; max-width: 460px; }
+  .rd-mrow { display: grid; grid-template-columns: 5.5em repeat(3, minmax(0, 1fr)); gap: 6px; align-items: center; }
+  .rd-mrow.two { grid-template-columns: 5.5em repeat(2, minmax(0, 1fr)); }
+  .rd-mrow span { font-size: 13px; overflow-wrap: anywhere; }
+  .rd-mrow.head span { color: var(--muted); text-align: center; }
+  .rd-cv { display: block; width: 100%; max-width: 640px; margin: 6px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; cursor: crosshair; }
+  .rd-cap { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+  .rd-read { margin: 8px 0; font-size: 15px; min-height: 1.4em; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .rd-leg i { display: inline-block; width: 14px; height: 14px; vertical-align: middle; margin-right: 5px; border-radius: 50%; border: 2px solid currentColor; box-sizing: border-box; }
+  .rd-leg i.sw { width: 18px; height: 4px; border-radius: 2px; border: 0; }
+  .rd-leg i.f { background: currentColor; }
+  .rd-row { padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; }
+  .rd-row:first-child { border-top: 0; }
+  .rd-row small { display: block; color: var(--muted); font-size: 13px; }
+  .rd-note, .rd-why { margin: 10px 0 0; font-size: 15px; }
+  .rd-note:empty, .rd-why:empty { display: none; }
+  .rd [hidden] { display: none !important; }
+</style>
+
+<script>
+  import * as R from '../../lib/sci/replicator-dynamics';
+  import { drawPlot, fmtNum, type Line } from '../../lib/sci/fractional-derivatives-plot';
+  import { liveCanvas, num } from '../../lib/sci/fractional-derivatives-ui';
+  import { OKABE_ITO } from '../../lib/sci/plot';
+  import { save, LIGHT, type Palette } from '../../lib/report';
+  import { csv } from '../../lib/sci/num';
+
+  const rps = (w: number, l: number): R.Mat => [[0, -l, w], [w, 0, -l], [-l, w, 0]];
+  type Ex = { label: string; A: R.Mat; names: string[]; method?: 'rk4' | 'euler'; h?: number; T?: number; starts?: number[][]; plain: string; why?: string; broken?: boolean };
+  const RPSN = ['Rock', 'Paper', 'Scissors'];
+  const EX: Ex[] = [
+    { label: 'Hawk-Dove (V = 2, cost C = 4)', A: [[-1, 2], [0, 1]], names: ['Hawk', 'Dove'], T: 20, plain: 'Hawks fight and risk injury, doves share. Too many hawks and doves do better; too many doves and hawks do better. The mix settles at V/C = 50 % hawks, and it is an ESS.' },
+    { label: 'Prisoner\'s dilemma', A: [[3, 0], [5, 1]], names: ['Cooperate', 'Defect'], T: 12, plain: 'Defecting pays more whatever the others do, so defectors take over even though everyone would do better if all cooperated.' },
+    { label: 'Stag hunt', A: [[4, 0], [3, 3]], names: ['Stag', 'Hare'], T: 20, plain: 'Hunting stag pays most but only if enough others join. Two ESS (everyone stag, everyone hare); which one wins depends on whether you start above or below the 75 % tipping point.' },
+    { label: 'Rock-paper-scissors, neutral cycles', A: rps(1, 1), names: RPSN, T: 60, starts: [[0.6, 0.25, 0.15], [0.4, 0.35, 0.25]], plain: 'Win +1, lose −1. The shares cycle for ever around the centre; the product of the three shares never changes (try the Euler method to see numerical error break that).' },
+    { label: 'Rock-paper-scissors, spiral in', A: rps(2, 1), names: RPSN, T: 120, starts: [[0.7, 0.2, 0.1]], plain: 'Win +2, lose −1: wins are worth more than losses cost, so the cycles shrink and the mix spirals into one third each. A stable spiral and an ESS.' },
+    { label: 'Rock-paper-scissors, spiral out', A: rps(1, 2), names: RPSN, T: 120, starts: [[0.4, 0.33, 0.27]], plain: 'Win +1, lose −2: losses hurt more, so the cycles grow until one strategy nearly dies out, then comes back. The centre is an unstable spiral.' },
+    { label: 'Three coordination games', A: [[2, 0, 0], [0, 3, 0], [0, 0, 1]], names: ['A', 'B', 'C'], T: 30, starts: [[0.4, 0.35, 0.25], [0.5, 0.2, 0.3], [0.2, 0.3, 0.5]], plain: 'Each strategy is best against itself. Every corner is an ESS and the mixes between are unstable, so the starting point decides the winner.' },
+    { label: 'Broken: Euler destroys the neutral cycles', A: rps(1, 1), names: RPSN, method: 'euler', h: 0.1, T: 300, starts: [[0.5, 0.3, 0.2]], broken: true, plain: 'The true cycles are closed loops. The simple Euler method adds a little energy each step, so the loop spirals out to the edge.', why: 'For this game x1·x2·x3 is exactly constant along true paths. Euler multiplies it by a factor slightly different from 1 at every step; the number below shows how much it drifted. Runge-Kutta 4 keeps it for far longer.' },
+    { label: 'Broken: Runge-Kutta with too big a step', A: rps(1, 1), names: RPSN, method: 'rk4', h: 1.2, T: 600, starts: [[0.5, 0.3, 0.2]], broken: true, plain: 'Even the accurate method drifts if the step is huge: the loop slowly shrinks or grows instead of staying closed.', why: 'Every numerical method has an error that grows with the step. A conserved quantity is the best way to see it: the product below should stay at its start value.' },
+    { label: 'Broken: all payoffs equal', A: [[0, 0], [0, 0]], names: ['A', 'B'], T: 10, broken: true, plain: 'When nothing earns more than anything else, no share ever changes: every mix is a rest point. There is nothing to be stable or unstable.', why: 'The rest-point equations have no single solution, so the tool reports a flat (neutral) game instead of a list of points.' },
+  ];
+
+  const root = document.querySelector('.rd') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const inp = (s: string) => $<HTMLInputElement>(s);
+  const sel = $<HTMLSelectElement>('.rd-ex'); sel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.label}</option>`).join('');
+  const cv1 = $<HTMLCanvasElement>('.rd-cv1'), cv2 = $<HTMLCanvasElement>('.rd-cv2'), cv3 = $<HTMLCanvasElement>('.rd-cv3');
+  let n = 3, A: R.Mat = rps(1, 1), names = RPSN, exI = 0;
+  let paths: { t: number[]; x: number[][]; left: boolean }[] = [];
+  let rest: { points: R.Rest[]; flat: boolean } = { points: [], flat: false };
+  let morLine: Line[] = [], morO: any = { xlim: [0, 1], ylim: [0, 1] };
+  const err = (m: string) => { const e = $('.rd-err'); e.textContent = m; e.hidden = !m; };
+  const pc = (pal: Palette) => (pal.red ? ['#c00000', '#a30000', '#8a0000'] : pal.bg === '#ffffff' ? [OKABE_ITO[0], OKABE_ITO[1], OKABE_ITO[2]] : ['#56B4E9', '#E69F00', '#5fd3a8']);
+
+  function buildMatrix() {
+    const m = $('.rd-mat'); m.replaceChildren();
+    const head = document.createElement('div'); head.className = 'rd-mrow head' + (n === 2 ? ' two' : ''); head.innerHTML = '<span></span>' + names.slice(0, n).map((s) => `<span>vs ${s}</span>`).join(''); m.append(head);
+    for (let i = 0; i < n; i++) {
+      const r = document.createElement('div'); r.className = 'rd-mrow' + (n === 2 ? ' two' : ''); const l = document.createElement('span'); l.textContent = names[i] + ' earns'; r.append(l);
+      for (let j = 0; j < n; j++) { const c = document.createElement('input'); c.inputMode = 'decimal'; c.value = String(A[i][j]); c.dataset.i = String(i); c.dataset.j = String(j); c.setAttribute('aria-label', `${names[i]} against ${names[j]}`); r.append(c); }
+      m.append(r);
+    }
+    root.querySelectorAll<HTMLButtonElement>('[data-n]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.n) === n)));
+  }
+  function readMatrix(): R.Mat | null {
+    const M: R.Mat = Array.from({ length: n }, () => new Array(n).fill(0));
+    for (const c of root.querySelectorAll<HTMLInputElement>('.rd-mat input')) { const v = num(c.value); if (!Number.isFinite(v)) { err('Every payoff must be a number.'); return null; } M[+c.dataset.i!][+c.dataset.j!] = v; }
+    return M;
+  }
+  const params = () => { const h = num(inp('.rd-h').value), T = num(inp('.rd-T').value); if (!(h > 0) || h > 5) { err('Step h must be a number above 0 and at most 5.'); return null; } if (!(T > 0) || T / h > 100000) { err('Run time T must be positive, and T/h at most 100000.'); return null; } return { h, T, method: $<HTMLSelectElement>('.rd-m').value as 'rk4' | 'euler' }; };
+
+  const V: [number, number][] = [[0, 0], [1, 0], [0.5, Math.sqrt(3) / 2]];
+  const MARG = 26;
+  function triXY(x: number[], w: number, h: number): [number, number] {
+    const s = Math.min(w - 2 * MARG, (h - 2 * MARG - 14) / (Math.sqrt(3) / 2)), ox = (w - s) / 2, oy = h - MARG - 6;
+    const px = x[0] * V[0][0] + x[1] * V[1][0] + x[2] * V[2][0], py = x[0] * V[0][1] + x[1] * V[1][1] + x[2] * V[2][1];
+    return [ox + px * s, oy - py * s];
+  }
+  function fromXY(px: number, py: number, w: number, h: number): number[] | null {
+    const s = Math.min(w - 2 * MARG, (h - 2 * MARG - 14) / (Math.sqrt(3) / 2)), ox = (w - s) / 2, oy = h - MARG - 6;
+    const X = (px - ox) / s, Y = (oy - py) / s, x3 = Y / (Math.sqrt(3) / 2), x2 = X - 0.5 * x3, x1 = 1 - x2 - x3;
+    if (x1 < -0.02 || x2 < -0.02 || x3 < -0.02) return null;
+    const c = [x1, x2, x3].map((v) => Math.max(0, v)), s2 = c[0] + c[1] + c[2]; return c.map((v) => v / s2);
+  }
+  const PATHC = ['#000000', '#7a3b9c', '#b36b00', '#0a7a5a', '#a33', '#336'];
+
+  function drawMain(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const col = pc(pal), ink = pal.ink;
+    ctx.font = '13px system-ui, sans-serif';
+    if (n === 3) {
+      ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.5; ctx.beginPath(); const pts = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((v) => triXY(v, w, h)); ctx.moveTo(...pts[0]); ctx.lineTo(...pts[1]); ctx.lineTo(...pts[2]); ctx.closePath(); ctx.stroke();
+      ctx.fillStyle = ink; ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left'; ctx.fillText(names[0], pts[0][0] - 6, pts[0][1] + 14); ctx.textAlign = 'right'; ctx.fillText(names[1], pts[1][0] + 6, pts[1][1] + 14); ctx.textAlign = 'center'; ctx.fillText(names[2], pts[2][0], pts[2][1] - 12);
+      // flow arrows
+      const K = 12; ctx.strokeStyle = pal.muted; ctx.fillStyle = pal.muted; ctx.lineWidth = 1.2;
+      const arrows: { p: [number, number]; d: [number, number]; m: number }[] = []; let mx = 0;
+      for (let i = 0; i <= K; i++) for (let j = 0; i + j <= K; j++) {
+        const x = [(i + 0.0) / K, j / K, (K - i - j) / K]; const xs = x.map((v) => Math.min(0.97, Math.max(0.015, v))); const t = xs.reduce((a, b) => a + b, 0); const xx = xs.map((v) => v / t);
+        const f = R.field(A, xx), a = triXY(xx, w, h), b = triXY(xx.map((v, k) => v + f[k] * 1e-3), w, h), d: [number, number] = [(b[0] - a[0]) * 1e3, (b[1] - a[1]) * 1e3], m = Math.hypot(d[0], d[1]); mx = Math.max(mx, m); arrows.push({ p: a, d, m });
+      }
+      for (const ar of arrows) { if (ar.m < mx * 0.012) continue; const L = Math.min(18, 7 + 14 * Math.sqrt(ar.m / mx)), ux = ar.d[0] / ar.m, uy = ar.d[1] / ar.m, x0 = ar.p[0] - (ux * L) / 2, y0 = ar.p[1] - (uy * L) / 2, x1 = ar.p[0] + (ux * L) / 2, y1 = ar.p[1] + (uy * L) / 2; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - ux * 5 - uy * 3, y1 - uy * 5 + ux * 3); ctx.lineTo(x1 - ux * 5 + uy * 3, y1 - uy * 5 - ux * 3); ctx.closePath(); ctx.fill(); }
+      paths.forEach((p, k) => { ctx.strokeStyle = PATHC[k % PATHC.length]; if (pal.bg !== '#ffffff') ctx.strokeStyle = ['#ffffff', '#f0b45a', '#74d391', '#7fb2f0', '#f28b8b', '#e59fc9'][k % 6]; ctx.lineWidth = 2.2; ctx.beginPath(); p.x.forEach((x, i) => { const q = triXY(x, w, h); if (i) ctx.lineTo(...q); else ctx.moveTo(...q); }); ctx.stroke(); const q0 = triXY(p.x[0], w, h); ctx.beginPath(); ctx.arc(q0[0], q0[1], 3.5, 0, 7); ctx.fillStyle = ctx.strokeStyle; ctx.fill(); });
+      for (const r of rest.points) restMark(ctx, triXY(r.x, w, h), r, pal);
+    } else {
+      // 2 strategies: x' against x on [0,1]
+      const L = 44, Rr = w - 14, T = 16, B = h - 36, xs = (v: number) => L + v * (Rr - L), vals: number[] = [], N = 200;
+      for (let i = 0; i <= N; i++) { const x = i / N; vals.push(R.field(A, [x, 1 - x])[0]); }
+      const mx = Math.max(1e-9, ...vals.map(Math.abs)) * 1.15, ys = (v: number) => (T + B) / 2 - (v / mx) * ((B - T) / 2);
+      ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.beginPath(); for (const g of [0, 0.25, 0.5, 0.75, 1]) { ctx.moveTo(xs(g), T); ctx.lineTo(xs(g), B); } ctx.stroke();
+      ctx.strokeStyle = pal.muted; ctx.beginPath(); ctx.moveTo(L, ys(0)); ctx.lineTo(Rr, ys(0)); ctx.stroke();
+      ctx.strokeStyle = col[0]; ctx.lineWidth = 2.6; ctx.beginPath(); vals.forEach((v, i) => { const x = xs(i / N), y = ys(v); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.stroke();
+      ctx.fillStyle = pal.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (const g of [0, 0.25, 0.5, 0.75, 1]) ctx.fillText(String(g), xs(g), B + 5);
+      ctx.fillStyle = ink; ctx.fillText(`share playing ${names[0]}`, (L + Rr) / 2, h - 18); ctx.save(); ctx.translate(12, (T + B) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'top'; ctx.fillText(`rate of change of share (${names[0]})`, 0, -6); ctx.restore();
+      // arrows on the axis
+      ctx.fillStyle = pal.muted; for (let i = 1; i < 20; i++) { const x = i / 20, f = R.field(A, [x, 1 - x])[0]; if (Math.abs(f) < mx * 0.02) continue; const px = xs(x), py = ys(0), d = Math.sign(f) * 6; ctx.beginPath(); ctx.moveTo(px + d, py); ctx.lineTo(px - d, py - 4); ctx.lineTo(px - d, py + 4); ctx.closePath(); ctx.fill(); }
+      for (const r of rest.points) restMark(ctx, [xs(r.x[0]), ys(0)], r, pal);
+      paths.forEach((p, k) => { ctx.fillStyle = PATHC[k % PATHC.length]; const x = p.x[p.x.length - 1][0]; ctx.beginPath(); ctx.arc(xs(p.x[0][0]), ys(0) + 12, 3, 0, 7); ctx.fill(); void x; });
+    }
+  }
+  function restMark(ctx: CanvasRenderingContext2D, p: [number, number], r: R.Rest, pal: Palette) {
+    const good = pal.red ? '#c00000' : pal.bg === '#ffffff' ? '#146c34' : '#74d391', bad = pal.red ? '#a30000' : pal.bg === '#ffffff' ? '#b32626' : '#f28b8b';
+    const st = r.kind.startsWith('stable'), un = r.kind.startsWith('unstable') || r.kind === 'saddle';
+    ctx.lineWidth = 2.2; ctx.beginPath();
+    if (r.kind.startsWith('centre')) { ctx.moveTo(p[0], p[1] - 7); ctx.lineTo(p[0] + 7, p[1]); ctx.lineTo(p[0], p[1] + 7); ctx.lineTo(p[0] - 7, p[1]); ctx.closePath(); ctx.fillStyle = pal.bg; ctx.fill(); ctx.strokeStyle = pal.ink; ctx.stroke(); return; }
+    ctx.arc(p[0], p[1], 6, 0, 7);
+    if (st) { ctx.fillStyle = good; ctx.fill(); ctx.strokeStyle = pal.bg; ctx.stroke(); if (r.ess) { ctx.beginPath(); ctx.arc(p[0], p[1], 10, 0, 7); ctx.strokeStyle = good; ctx.stroke(); } }
+    else { ctx.fillStyle = pal.bg; ctx.fill(); ctx.strokeStyle = un ? bad : pal.muted; ctx.stroke(); }
+  }
+  const c1 = liveCanvas(cv1, 0.92, drawMain);
+  const lines2 = (): Line[] => { const p = paths[paths.length - 1]; if (!p) return []; return Array.from({ length: n }, (_, i) => ({ x: p.t, y: p.x.map((x) => x[i]), color: '', width: 2.2, dash: i === 1 ? [7, 4] : i === 2 ? [2, 3] : [] })); };
+  const c2 = liveCanvas(cv2, 0.5, (ctx, w, h, pal) => { const c = pc(pal), L = lines2().map((l, i) => ({ ...l, color: c[i] })); const T = paths.length ? paths[paths.length - 1].t[paths[paths.length - 1].t.length - 1] || 1 : 1; drawPlot(ctx, w, h, pal, L, { xlim: [0, Math.max(T, 1e-6)], ylim: [0, 1], xlabel: 'time', ylabel: 'share' }); });
+  const c3 = liveCanvas(cv3, 0.5, (ctx, w, h, pal) => drawPlot(ctx, w, h, pal, morLine.map((l, i) => ({ ...l, color: pc(pal)[i % 3] })), morO));
+
+  function tracePath(x0: number[]) {
+    const P = params(); if (!P) return; err('');
+    const t = R.trajectory(A, x0, P.T, P.h, P.method); paths.push(t); if (paths.length > 6) paths.shift();
+    c1.redraw(); c2.redraw(); legend();
+    const last = t.x[t.x.length - 1];
+    $('.rd-read').textContent = `Start ${x0.map((v, i) => names[i] + ' ' + fmtNum(v, 3)).join(', ')} → after ${fmtNum(t.t[t.t.length - 1], 4)}: ${last.map((v, i) => names[i] + ' ' + fmtNum(v, 3)).join(', ')}${t.left ? ' (stopped: a share left the triangle)' : ''}`;
+    facts();
+  }
+  function facts() {
+    const rows: [string, string, string?][] = [];
+    const p = paths[paths.length - 1];
+    if (p && n === 3) { const a = p.x[0], b = p.x[p.x.length - 1]; rows.push(['x1·x2·x3 at the start', fmtNum(a[0] * a[1] * a[2], 6)], ['x1·x2·x3 at the end', fmtNum(b[0] * b[1] * b[2], 6), 'constant on true paths of a neutral zero-sum game']); }
+    if (p) rows.push(['Mean payoff, start to end', `${fmtNum(R.meanPayoff(A, p.x[0]), 4)} → ${fmtNum(R.meanPayoff(A, p.x[p.x.length - 1]), 4)}`]);
+    $('.rd-facts').innerHTML = rows.map(([k, v, s]) => `<div><dt>${k}</dt><dd>${v}${s ? `<small>${s}</small>` : ''}</dd></div>`).join('');
+  }
+  function legend() {
+    $('.rd-leg').innerHTML = (n === 3 ? '' : '') + '<span style="color:var(--good)"><i class="f"></i>stable rest point (ring: ESS)</span><span style="color:var(--bad)"><i></i>unstable or saddle</span><span><i style="border-radius:0;transform:rotate(45deg) scale(.7)"></i>centre (neutral cycles)</span>' + (n === 3 ? '<span>Grey arrows: which way the mix moves</span>' : '') + (paths.length ? '<span>Dots mark starts</span>' : '');
+  }
+
+  function recompute() {
+    const M = readMatrix(); if (!M) return; A = M; err('');
+    rest = R.restPoints(A); paths = []; $('.rd-cap1').textContent = n === 3 ? 'The triangle: every point is a mix of the three strategies (corners are 100 % of one). Tap anywhere to start a path.' : 'The line from 0 to 1 is the share playing ' + names[0] + '. The curve says how fast that share changes; where it crosses zero the mix rests.';
+    const rowsH = rest.points.map((r) => {
+      const mix = r.x.map((v, i) => (v > 1e-9 ? `${names[i]} ${fmtNum(v * 100, 4)} %` : '')).filter(Boolean).join(', '), ev = r.eig.map((e) => (Math.abs(e[1]) < 1e-7 ? fmtNum(e[0], 3) : `${fmtNum(e[0], 3)} ${e[1] < 0 ? '−' : '+'} ${fmtNum(Math.abs(e[1]), 3)}i`)).join(' ; ');
+      return `<div class="rd-row"><b>${mix}</b> <span class="ax-pill ${r.kind.startsWith('stable') ? 'good' : r.kind.startsWith('centre') ? 'warn' : 'bad'}">${r.kind}</span>${r.ess ? ' <span class="ax-pill good">ESS</span>' : ''}<small>Growth rates nearby (eigenvalues): ${ev}</small></div>`;
+    }).join('');
+    $('.rd-rest').innerHTML = rowsH || '<p class="ax-help">No rest points found.</p>';
+    const dom = R.dominated(A);
+    $('.rd-note').textContent = (rest.flat ? 'Some supports give a whole line or area of rest points (the equations are degenerate), so those are not listed as single points. ' : '') + (dom.length ? `${dom.map((i) => names[i]).join(', ')} ${dom.length > 1 ? 'are' : 'is'} strictly dominated: always worse than another strategy, so it dies out. ` : '') + (rest.points.some((r) => r.ess) ? '' : 'There is no ESS: no mix is safe from every mutant.');
+    $('.rd-why').textContent = EX[exI].why ?? '';
+    const ex = EX[exI];
+    const starts = ex.starts ?? (n === 2 ? [[0.2, 0.8], [0.8, 0.2]] : [[0.6, 0.25, 0.15]]);
+    if (starts[0].length === n) for (const s of starts) tracePath(s);
+    legend(); facts(); c1.redraw(); c2.redraw(); moranBase();
+  }
+  function load(i: number) {
+    exI = i; sel.value = String(i); const e = EX[i]; n = e.A.length; A = e.A.map((r) => r.slice()); names = e.names;
+    $<HTMLSelectElement>('.rd-m').value = e.method ?? 'rk4'; inp('.rd-h').value = String(e.h ?? 0.05); inp('.rd-T').value = String(e.T ?? 60);
+    $('.rd-plain').textContent = (e.broken ? 'Broken: ' : '') + e.plain; buildMatrix(); recompute();
+  }
+  sel.addEventListener('change', () => load(Number(sel.value)));
+  root.addEventListener('click', (ev) => {
+    const b = (ev.target as HTMLElement).closest('[data-n]') as HTMLElement | null;
+    if (b) { const m = Number(b.dataset.n); if (m === n) return; const old = A; n = m; A = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => old[i]?.[j] ?? 0)); names = (n === 3 ? ['Strategy 1', 'Strategy 2', 'Strategy 3'] : ['Strategy 1', 'Strategy 2']); exI = 0; sel.value = '0'; $('.rd-plain').textContent = 'Your own matrix.'; buildMatrix(); recompute(); }
+  });
+  root.addEventListener('input', (ev) => { const t = ev.target as HTMLInputElement; if (t.closest('.rd-mat') || t.matches('.rd-h, .rd-T, .rd-m')) recompute(); });
+  $('.rd-m').addEventListener('change', recompute);
+  cv1.addEventListener('pointerdown', (e) => {
+    const r = cv1.getBoundingClientRect();
+    if (n === 3) { const x = fromXY(e.clientX - r.left, e.clientY - r.top, r.width, r.height); if (x) tracePath(x); }
+    else { const L = 44, Rr = r.width - 14, x = (e.clientX - r.left - L) / (Rr - L); if (x >= 0 && x <= 1) tracePath([x, 1 - x]); }
+    c1.redraw();
+  });
+  $('.rd-clear').addEventListener('click', () => { paths = []; c1.redraw(); c2.redraw(); facts(); legend(); });
+  $('.rd-rand').addEventListener('click', () => { const r = Array.from({ length: n }, () => -Math.log(Math.random() + 1e-9)), s = r.reduce((a, b) => a + b, 0); tracePath(r.map((v) => v / s)); });
+
+  // ---------- Moran ----------
+  function moranBase() { $('.rd-mfacts').innerHTML = ''; morLine = []; c3.redraw(); }
+  $('.rd-moran').addEventListener('click', () => {
+    const N = Math.round(num(inp('.rd-N').value)), w = num(inp('.rd-w').value), runs = Math.round(num(inp('.rd-runs').value));
+    if (!(N >= 2 && N <= 500)) { err('Population N must be a whole number from 2 to 500.'); return; }
+    if (!(w >= 0 && w <= 1)) { err('Selection strength must be between 0 and 1.'); return; }
+    if (!(runs >= 1 && runs <= 5000)) { err('Runs must be from 1 to 5000.'); return; }
+    err('');
+    const A2: R.Mat = [[A[0][0], A[0][1]], [A[1][0], A[1][1]]], ex = R.fixation(N, A2, w);
+    const rnd = R.mulberry32(12345 + N), j0 = 1; let a = 0, b = 0, un = 0; const sample: number[][] = [];
+    for (let i = 0; i < runs; i++) { const r = R.moranRun(N, A2, w, j0, rnd, 20000 + 50 * N * N); if (r.winner === 'A') a++; else if (r.winner === 'B') b++; else un++; if (i < 3) sample.push(r.path); }
+    $('.rd-mfacts').innerHTML = [[`Exact chance one ${names[0]} takes over`, fmtNum(ex.rhoA * 100, 4) + ' %', `luck alone would give ${fmtNum(100 / N, 4)} %`], [`Exact chance one ${names[1]} takes over`, fmtNum(ex.rhoB * 100, 4) + ' %'], [`Simulated: ${names[0]} won`, `${a} of ${runs}`, `${fmtNum((100 * a) / runs, 3)} %, from a start of one ${names[0]}`], ...(un ? [['Not finished', String(un), 'step limit reached']] : [])].map(([k, v, s]) => `<div><dt>${k}</dt><dd>${v}${s ? `<small>${s}</small>` : ''}</dd></div>`).join('');
+    morLine = sample.map((p) => ({ x: p.map((_, i) => i), y: p, color: '', width: 2 }));
+    morO = { xlim: [0, Math.max(10, ...sample.map((p) => p.length - 1))], ylim: [0, N], xlabel: 'step', ylabel: `number playing ${names[0]}` }; c3.redraw();
+  });
+
+  $('.rd-png').addEventListener('click', () => {
+    const w = 1000, h = 920, c = document.createElement('canvas'); c.width = w; c.height = h + 60; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, w, h + 60);
+    x.save(); x.translate(0, 60); drawMain(x, w, h, LIGHT); x.restore(); x.fillStyle = '#000'; x.font = '600 26px system-ui, sans-serif'; x.textBaseline = 'middle'; x.fillText(`${EX[exI].label}   (fibub.com)`, 14, 30);
+    c.toBlob((b) => { if (b) save(b, 'replicator-dynamics.png', 'image/png'); });
+  });
+  $('.rd-csv').addEventListener('click', () => {
+    const p = paths[paths.length - 1]; if (!p) { err('Start a path first: tap the picture.'); return; }
+    const rows: (string | number)[][] = [['t', ...names.slice(0, n)]]; const st = Math.max(1, Math.floor(p.t.length / 5000));
+    for (let i = 0; i < p.t.length; i += st) rows.push([+p.t[i].toPrecision(8), ...p.x[i].map((v) => +v.toPrecision(10))]);
+    save(new Blob([csv(rows)], { type: 'text/csv' }), 'replicator-dynamics.csv', 'text/csv');
+  });
+  (window as any).__rd = { get rest() { return rest; }, get paths() { return paths; } };
+  load(0);
+</script>

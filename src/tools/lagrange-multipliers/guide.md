@@ -12,7 +12,7 @@ order: 3619
 icon: target
 works: offline
 updated: 2026-12-07
-related: [optimisation-solver, function-grapher, calculus-of-variations, vector-field-plotter, derivative-slope]
+related: [optimisation-solver, function-grapher, calculus-of-variations, vector-field-plotter, derivative-slope, optimiser-paths]
 sources:
   - "Lagrange multipliers and the Karush–Kuhn–Tucker conditions: Boyd and Vandenberghe, Convex Optimization (2004), chapter 5; Nocedal and Wright, Numerical Optimization (2006), chapter 12."
   - "Checked in tests/eqviz2/lagrange-multipliers.mjs against closed forms: x²+y² on x+y=2 (point (1,1), λ = 2), xy on a circle, x+y on the unit circle (√2, λ = 1/√2), the budget problem (f* = c²/8, λ = c/4 = df*/dc), the cusp y² = x³, xy = 1, KKT sign tests, and x+2y+3z on a sphere (±√14)."
