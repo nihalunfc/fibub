@@ -13,7 +13,7 @@ order: 3435
 icon: sigma
 works: offline
 updated: 2026-12-07
-related: [number-theory-toolkit, sequence-explorer, function-grapher, equation-atlas, recurrence-explorer, elliptic-curves, phyllotaxis, quadratic-forms, egyptian-fractions]
+related: [number-theory-toolkit, sequence-explorer, function-grapher, equation-atlas, recurrence-explorer, elliptic-curves, phyllotaxis, quadratic-forms, egyptian-fractions, pade-summation]
 sources:
   - "Expansions, convergents and best approximations: Khinchin, Continued Fractions (Dover); Hardy and Wright, An Introduction to the Theory of Numbers, chapter 10. Lagrange's theorem on periodic square roots and Pell's equation from the convergents of sqrt(n): same chapter."
   - "Constants: Khinchin's constant 2.6854520010653064 and Levy's constant exp(pi^2/(12 ln 2)) = 3.2758229187218 (OEIS A002210 and A086702). Gauss-Kuzmin law log2(1 + 1/(m(m+2)))."

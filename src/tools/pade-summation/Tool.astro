@@ -1,0 +1,286 @@
+---
+// #T2213 Padé summation and continuation: Borel-Padé sums of divergent series, Thiele interpolation, N-point Padé continuation.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax ps">
+  <div class="ax-card">
+    <h2>Sum a divergent or slowly converging series</h2>
+    <div class="ax-row ps-top">
+      <label class="ps-w">Series <select class="ps-ex" aria-label="Series"></select></label>
+    </div>
+    <p class="ax-help ps-why"></p>
+    <div class="ax-grid ps-nums">
+      <label class="ps-fx">f(x) = <input class="ps-f" spellcheck="false" autocomplete="off" aria-label="Formula in x" /></label>
+      <label class="ps-cf">Coefficients c₀, c₁, c₂ … <textarea class="ps-c" rows="2" spellcheck="false" aria-label="Series coefficients"></textarea></label>
+      <label><span class="ps-xl">x</span> <input class="ps-x" inputmode="decimal" aria-label="Point where the series is summed" /></label>
+      <label>Terms used N <input class="ps-n" inputmode="numeric" aria-label="Number of terms" /></label>
+      <label>Borel-Leroy b <input class="ps-b" inputmode="decimal" aria-label="Borel-Leroy parameter" /></label>
+    </div>
+    <p class="ax-err ps-err" hidden></p>
+    <div class="sm-tw ps-tw"><table class="ps-tab ps-res" aria-label="Sums"></table></div>
+    <p class="ps-note" aria-live="polite"></p>
+    <canvas class="ps-pl ps-conv" role="img" aria-label="Error against number of terms" width="640" height="340"></canvas>
+    <canvas class="ps-pl ps-poles" role="img" aria-label="Poles of the Padé approximant of the Borel transform" width="640" height="340"></canvas>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary ps-csv">CSV</button><button type="button" class="btn secondary ps-png">PNG</button><button type="button" class="btn secondary ps-copy">Copy result</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Thiele continued-fraction interpolation</h2>
+    <p class="ax-help">A rational function through your points, built from inverse differences: f(x) = a₀ + (x − x₀)/(a₁ + (x − x₁)/(a₂ + …)). Unlike a polynomial it can follow a pole, so it keeps working near one.</p>
+    <div class="ax-grid ps-nums">
+      <label>Points <select class="ps-tex" aria-label="Example points"></select></label>
+      <label>Evaluate at x <input class="ps-tx" inputmode="decimal" aria-label="x where the interpolant is evaluated" /></label>
+    </div>
+    <label>x and y, one point per line <textarea class="ps-tin" rows="5" spellcheck="false" aria-label="Points"></textarea></label>
+    <p class="ax-err ps-terr" hidden></p>
+    <p class="ps-tread" aria-live="polite"></p>
+    <canvas class="ps-pl ps-thiele" role="img" aria-label="Thiele interpolant and polynomial through the points" width="640" height="340"></canvas>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary ps-tcsv">CSV</button><button type="button" class="btn secondary ps-tpng">PNG</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Analytic continuation of Matsubara data (N-point Padé)</h2>
+    <p class="ax-help">Green's functions from quantum Monte Carlo or DMFT live on the imaginary Matsubara frequencies iωₙ = i(2n+1)π/β. The Vidberg-Serene N-point Padé builds a continued fraction through those values and reads it at ω + iη, which gives the spectral function A(ω) = −Im G(ω + iη)/π.</p>
+    <div class="ax-grid ps-nums">
+      <label>Data <select class="ps-mex" aria-label="Matsubara data"></select></label>
+      <label>Inverse temperature β <input class="ps-beta" inputmode="decimal" aria-label="Inverse temperature" /></label>
+      <label>Points used N <input class="ps-mn" inputmode="numeric" aria-label="Number of Matsubara points" /></label>
+      <label>Noise (relative) <input class="ps-noise" inputmode="decimal" aria-label="Relative noise" /></label>
+      <label>Broadening η <input class="ps-eta" inputmode="decimal" aria-label="Broadening" /></label>
+    </div>
+    <label class="ps-own">Your data: ωₙ, Re G, Im G per line <textarea class="ps-min" rows="4" spellcheck="false" aria-label="Matsubara data"></textarea></label>
+    <p class="ax-err ps-merr" hidden></p>
+    <p class="ps-mread" aria-live="polite"></p>
+    <canvas class="ps-pl ps-spec" role="img" aria-label="Spectral function from Padé and exact" width="640" height="340"></canvas>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary ps-mcsv">CSV</button><button type="button" class="btn secondary ps-mpng">PNG</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .ps-top { align-items: end; margin-top: 4px; }
+  .ps-w { flex: 1 1 260px; max-width: 460px; }
+  .ps-nums { margin-top: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); }
+  .ps textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: 13px; }
+  .ps canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .ps-pl { max-width: 640px; margin: 10px auto 0; }
+  .ps-note, .ps-tread, .ps-mread { margin: 8px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+  .ps-tw { overflow-x: auto; margin-top: 10px; }
+  .ps-tab { border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  .ps-tab th, .ps-tab td { padding: 3px 12px 3px 0; text-align: left; border-bottom: 1px solid var(--line); }
+  .ps-tab td:first-child { min-width: 9em; }
+  .ps-tab td:not(:first-child) { white-space: nowrap; }
+</style>
+
+<script>
+  import * as S from '../../lib/sci/pade-summation';
+  import { drawChart, canvasPainter, OKABE_ITO } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.ps') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const inp = (s: string) => $<HTMLInputElement>(s);
+  const val = (s: string) => Number(inp(s).value.trim().replace(',', '.').replace('−', '-'));
+  const f = (v: number, n = 10) => (Number.isFinite(v) ? sig(v, n) : 'n/a');
+  const show = (sel: string, m: string) => { const e = $(sel) as HTMLElement; e.textContent = m; e.hidden = !m; return !m; };
+  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+  function chartTo(c: HTMLCanvasElement, chart: any, w0?: number, h0?: number) {
+    const pal = pagePalette(), w = w0 ?? Math.max(260, Math.min(640, c.parentElement!.clientWidth - 34)), h = h0 ?? Math.round(w * 0.58), d = dpr();
+    c.width = Math.round(w * d); c.height = Math.round(h * d); const x = c.getContext('2d')!; x.setTransform(d, 0, 0, d, 0, 0);
+    const cols = pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000', '#8a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#009E73', '#CC79A7', '#F0E442', '#D55E00', '#ffffff'];
+    drawChart(canvasPainter(x), { ...chart, w, h, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: pal.bg, colors: cols });
+  }
+  const png = (chartFn: () => any, name: string) => { const c = document.createElement('canvas'); chartTo(c, chartFn(), 900, 520); c.toBlob((b) => b && save(b, name, 'image/png')); };
+  const dlcsv = (rows: (string | number)[][], name: string) => save(new Blob([csv(rows)], { type: 'text/csv' }), name, 'text/csv');
+  const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!));
+
+  // ---------------------------------------------------------------- series summation
+  type Kind = 'euler' | 'anharm' | 'formula' | 'coeffs';
+  type Ex = { name: string; kind: Kind; x: number; N: number; b: number; f?: string; c?: string; why: string };
+  const EX: Ex[] = [
+    { name: 'Euler series 1 − x + 2!x² − 3!x³ + …', kind: 'euler', x: 0.5, N: 20, b: 0, why: 'Converges nowhere except x = 0, yet it has a natural sum: Euler\'s integral ∫ e^−t/(1+xt) dt. Its Borel transform is 1/(1+t), so Borel-Padé gets it exactly from two terms, while the partial sums blow up after a few terms.' },
+    { name: 'Anharmonic oscillator E₀(g), g = 1', kind: 'anharm', x: 1, N: 30, b: 0, why: 'Ground state of H = p²/2 + x²/2 + g x⁴. The Rayleigh-Schrödinger series 1/2 + 3g/4 − 21g²/8 + … grows like n! (Bender and Wu), so at g = 1 even the second term is too big. Borel-Padé recovers the exact energy found by diagonalising H.' },
+    { name: 'Anharmonic oscillator, strong coupling g = 10', kind: 'anharm', x: 10, N: 40, b: 0, why: 'Deep in strong coupling. Plain Borel-Padé with 40 terms is still off by about 0.04 %: strong coupling needs more terms or better resummations (conformal mapping, order-dependent mapping). Try the Borel-Leroy shift b to see how the answer moves.' },
+    { name: 'ln(1 + x) at x = 4 (outside its radius)', kind: 'formula', x: 4, N: 16, b: 0, f: 'ln(1+x)', why: 'The Taylor series x − x²/2 + x³/3 − … only converges for |x| < 1. Padé continues it far past the radius, because ln(1+x) has a single branch cut along x < −1.' },
+    { name: 'Your own coefficients', kind: 'coeffs', x: 0.2, N: 10, b: 0, c: '1, -1, 2, -6, 24, -120, 720, -5040, 40320, -362880, 3628800', why: 'Type the coefficients c₀, c₁, … separated by commas or spaces. Without a known exact value the plot shows how much each method changes from one order to the next.' },
+  ];
+  const exSel = $<HTMLSelectElement>('.ps-ex'); exSel.innerHTML = EX.map((e, i) => `<option value="${i}">${esc(e.name)}</option>`).join('');
+  let cur: Ex = EX[0], rows: (string | number)[][] = [], resText = '', polesPts: [number, number][] = [], conv: { N: number[]; ps: number[]; pd: number[]; bp: number[]; hasRef: boolean } | null = null;
+
+  function coeffs(N: number): number[] {
+    if (cur.kind === 'euler') return S.eulerCoeffs(N);
+    if (cur.kind === 'anharm') return S.anharmonicCoeffs(N);
+    if (cur.kind === 'formula') return S.taylor(inp('.ps-f').value, N);
+    const c = $<HTMLTextAreaElement>('.ps-c').value.split(/[\s,;]+/).filter(Boolean).map((s) => Number(s.replace('−', '-')));
+    if (c.some((v) => !Number.isFinite(v))) throw new S.PadeError('Coefficients: type plain numbers separated by commas or spaces.');
+    return c.slice(0, N + 1);
+  }
+  function reference(x: number): number {
+    if (cur.kind === 'euler') return S.eulerSum(x);
+    if (cur.kind === 'anharm') return S.anharmonicExact(x);
+    if (cur.kind === 'formula') { try { const c = S.taylor(inp('.ps-f').value, 0, x); return c[0]; } catch { return NaN; } }
+    return NaN;
+  }
+  const setUi = () => { ($('.ps-fx') as HTMLElement).hidden = cur.kind !== 'formula'; ($('.ps-cf') as HTMLElement).hidden = cur.kind !== 'coeffs'; $('.ps-xl').textContent = cur.kind === 'anharm' ? 'Coupling g' : 'x'; };
+  function loadEx(i: number) { cur = EX[i]; inp('.ps-x').value = String(cur.x); inp('.ps-n').value = String(cur.N); inp('.ps-b').value = String(cur.b); if (cur.f) inp('.ps-f').value = cur.f; if (cur.c) $<HTMLTextAreaElement>('.ps-c').value = cur.c; $('.ps-why').textContent = cur.why; setUi(); update(); }
+
+  function update() {
+    const x = val('.ps-x'), N = val('.ps-n'), b = val('.ps-b');
+    const fail = (m: string) => { show('.ps-err', m); $('.ps-res').innerHTML = ''; $('.ps-note').textContent = ''; conv = null; return; };
+    if (![x, N, b].every(Number.isFinite)) return fail('Type plain numbers for x, N and b.');
+    if (!Number.isInteger(N) || N < 2 || N > 60) return fail('Terms used N must be a whole number from 2 to 60.');
+    if (b <= -1 || b > 10) return fail('The Borel-Leroy parameter b must be above −1 and at most 10.');
+    if (cur.kind === 'anharm' && (x <= 0 || x > 1000)) return fail('The coupling g must be above 0 and at most 1000 (for g < 0 the oscillator has no ground state).');
+    if (cur.kind === 'euler' && x <= 0) return fail('The Euler series is Borel summable only for x > 0; at negative x its Borel integral meets the pole of 1/(1+t).');
+    let c: number[];
+    try { c = coeffs(N); } catch (e) { return fail((e as Error).message); }
+    const cd = cur.kind === 'euler' ? S.eulerCoeffsDD(N) : cur.kind === 'anharm' ? S.anharmonicCoeffsDD(N) : undefined;
+    if (c.length < 3) return fail('Give at least three coefficients.');
+    const Nu = c.length - 1, ref = reference(x), { L, M } = S.diag(Nu);
+    let pd = NaN, bp: S.BorelResult | null = null;
+    try { pd = S.padeValue(c, x, L, M, cd); } catch { /* shown as n/a */ }
+    try { bp = S.borelPade(c, x, L, M, b, cd); } catch (e) { return fail((e as Error).message); }
+    show('.ps-err', '');
+    const ot = S.optimalTruncation(c, x), ps = S.partialSum(c, x, Nu);
+    const err = (v: number) => (Number.isFinite(ref) && Number.isFinite(v) ? sig(Math.abs(v - ref), 2) : '');
+    const R: [string, number, string][] = [
+      [`Partial sum, all ${Nu + 1} terms`, ps, 'adding every term; diverges for a factorial series'],
+      [`Optimal truncation (first ${ot.n} terms, stop before the smallest)`, ot.value, `best a divergent series can do alone; smallest term ${sig(ot.smallest, 2)}`],
+      [`Direct Padé [${L}/${M}]`, pd, 'rational function matching the series'],
+      [`Borel-Padé [${L}/${M}]${b ? `, Borel-Leroy b = ${b}` : ''}`, bp.value, 'Padé of the Borel transform, then the Laplace integral'],
+    ];
+    if (Number.isFinite(ref)) R.push([cur.kind === 'anharm' ? 'Exact (diagonalised Hamiltonian)' : cur.kind === 'euler' ? 'Exact Borel sum e^(1/x) E₁(1/x)/x' : 'Exact value of f(x)', ref, 'reference']);
+    $('.ps-res').innerHTML = `<thead><tr><th>Method</th><th>Value</th><th>Error</th></tr></thead><tbody>${R.map(([n, v, m]) => `<tr><td title="${esc(m)}">${esc(n)}</td><td>${f(v)}</td><td>${m === 'reference' ? '' : err(v)}</td></tr>`).join('')}</tbody>`;
+    polesPts = bp.poles;
+    const notes: string[] = [];
+    if (bp.onAxis) notes.push('Warning: the Padé of the Borel transform has a pole on the positive integration path, so the series is not Borel summable here (the sum is ambiguous; non-alternating factorial series are like this).');
+    if (bp.doublets) notes.push(`${bp.doublets} pole-zero pair${bp.doublets > 1 ? 's' : ''} (Froissart doublet) sit on the path: a sign of rounding at this order, usually harmless.`);
+    if (bp.degenerate) notes.push(`The Padé system was singular, so the denominator degree was lowered to ${bp.Mused}.`);
+    if (bp.minPivot < 1e-22) notes.push('The Padé linear system is badly conditioned even in double-double arithmetic: the last digits are not reliable. Try fewer terms.');
+    notes.push(`The Borel transform B(t) = Σ cₙ tⁿ / Γ(n + b + 1) usually converges in a disc; its Padé continues it along the whole half line, and the sum is ∫₀^∞ e^−s s^b B(xs) ds.`);
+    $('.ps-note').textContent = notes.join(' ');
+    resText = `${cur.name}, x = ${x}, N = ${Nu}: ` + R.map(([n, v]) => `${n}: ${f(v)}`).join('; ') + '.';
+    // convergence with order
+    const Ns: number[] = [], a: number[] = [], p: number[] = [], q: number[] = [];
+    for (let n = 2; n <= Nu; n++) {
+      const cc = c.slice(0, n + 1), d = S.diag(n); Ns.push(n); a.push(S.partialSum(cc, x, n));
+      const ccd = cd ? cd.slice(0, n + 1) : undefined;
+      try { p.push(S.padeValue(cc, x, d.L, d.M, ccd)); } catch { p.push(NaN); }
+      try { q.push(S.borelPade(cc, x, d.L, d.M, b, ccd).value); } catch { q.push(NaN); }
+    }
+    conv = { N: Ns, ps: a, pd: p, bp: q, hasRef: Number.isFinite(ref) };
+    rows = [['N', 'partial_sum', 'pade_diagonal', 'borel_pade', 'reference'], ...Ns.map((n, i) => [n, a[i], p[i], q[i], Number.isFinite(ref) ? ref : ''])];
+    (conv as any).ref = ref;
+    draw();
+  }
+  const convChart = () => {
+    if (!conv) return { series: [] };
+    const ref = (conv as any).ref as number;
+    const e = (arr: number[]) => conv!.hasRef ? arr.map((v) => Math.max(1e-16, Math.abs(v - ref))) : arr.map((v, i) => (i ? Math.max(1e-16, Math.abs(v - arr[i - 1])) : NaN));
+    const keep = (y: number[]) => { const xx: number[] = [], yy: number[] = []; y.forEach((v, i) => { if (Number.isFinite(v) && v < 1e30) { xx.push(conv!.N[i]); yy.push(v); } }); return { x: xx, y: yy }; };
+    return { xLabel: 'number of terms N', yLabel: conv.hasRef ? '|value − exact|' : '|change from N − 1|', yLog: true, legend: 'below',
+      series: [{ name: 'partial sum', ...keep(e(conv.ps)), mode: 'both', width: 1.6, size: 2.6 }, { name: 'direct Padé', ...keep(e(conv.pd)), mode: 'both', width: 1.6, size: 2.6 }, { name: 'Borel-Padé', ...keep(e(conv.bp)), mode: 'both', width: 1.6, size: 2.6 }] };
+  };
+  const polesChart = () => {
+    const pts = polesPts.filter(([r, i]) => Math.hypot(r, i) < 1e6);
+    return { xLabel: 'Re t (Borel plane)', yLabel: 'Im t', legend: 'below', series: [{ name: 'poles of the Borel-Padé', x: pts.map((p) => p[0]), y: pts.map((p) => p[1]), mode: 'points', marker: 'cross', size: 5 }, { name: 'integration path (t = xs, s > 0)', x: [0, Math.max(1, ...pts.map((p) => Math.abs(p[0])))], y: [0, 0], mode: 'line', width: 2.5 }] };
+  };
+  function draw() { if (conv) { chartTo($('.ps-conv'), convChart()); chartTo($('.ps-poles'), polesChart()); } }
+  exSel.addEventListener('change', () => loadEx(Number(exSel.value)));
+  for (const s of ['.ps-x', '.ps-n', '.ps-b', '.ps-f', '.ps-c']) $(s).addEventListener('input', update);
+  $('.ps-csv').addEventListener('click', () => rows.length && dlcsv(rows, 'pade-summation.csv'));
+  $('.ps-png').addEventListener('click', () => conv && png(convChart, 'pade-summation-convergence.png'));
+  $('.ps-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(resText); } catch { /* blocked */ } $('.ps-copy').textContent = 'Copied'; setTimeout(() => ($('.ps-copy').textContent = 'Copy result'), 1500); });
+
+  // ---------------------------------------------------------------- Thiele
+  const TEX: { name: string; pts: string; x: number; f?: (x: number) => number }[] = [
+    { name: 'tan x at 6 points, 0 to 1.5', pts: '0 0\n0.3 0.309336\n0.6 0.684137\n0.9 1.260158\n1.2 2.572152\n1.5 14.101420', x: 1.4, f: Math.tan },
+    { name: 'Runge 1/(1 + 25x²), 9 points', pts: [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map((x) => `${x} ${+(1 / (1 + 25 * x * x)).toPrecision(8)}`).join('\n'), x: 0.9, f: (x) => 1 / (1 + 25 * x * x) },
+    { name: 'Your own points', pts: '1 0.5\n2 0.3333\n3 0.25\n4 0.2', x: 6 },
+  ];
+  const tSel = $<HTMLSelectElement>('.ps-tex'); tSel.innerHTML = TEX.map((e, i) => `<option value="${i}">${esc(e.name)}</option>`).join('');
+  let tData: { xs: number[]; ys: number[]; a: number[] } | null = null;
+  const lagr = (xs: number[], ys: number[], x: number) => ys.reduce((s, y, i) => s + y * xs.reduce((p, xj, j) => (j === i ? p : p * (x - xj) / (xs[i] - xj)), 1), 0);
+  function updateThiele() {
+    tData = null;
+    const lines = $<HTMLTextAreaElement>('.ps-tin').value.trim().split(/\n+/).map((l) => l.trim().split(/[\s,;]+/).map((s) => Number(s.replace('−', '-'))));
+    if (lines.some((r) => r.length < 2 || !Number.isFinite(r[0]) || !Number.isFinite(r[1]))) return void show('.ps-terr', 'Each line needs two numbers: x and y.');
+    if (lines.length < 2 || lines.length > 40) return void show('.ps-terr', 'Give between 2 and 40 points.');
+    const xs = lines.map((r) => r[0]), ys = lines.map((r) => r[1]);
+    if (new Set(xs).size !== xs.length) return void show('.ps-terr', 'Two points share the same x. Each x must appear once.');
+    const xq = val('.ps-tx'); if (!Number.isFinite(xq)) return void show('.ps-terr', 'Type a number for the x to evaluate at.');
+    let a: number[]; try { a = S.thiele(xs, ys); } catch (e) { return void show('.ps-terr', (e as Error).message); }
+    show('.ps-terr', ''); tData = { xs, ys, a };
+    const v = S.evalThiele(a, xs, xq), pv = lagr(xs, ys, xq), ex = TEX[Number(tSel.value)].f;
+    $('.ps-tread').textContent = `Thiele at x = ${xq}: ${Number.isFinite(v) ? f(v, 8) : 'the continued fraction has a pole here'}. Polynomial through the same ${xs.length} points: ${f(pv, 8)}.${ex ? ` True value ${f(ex(xq), 8)}.` : ''} Coefficients a₀ … a${xs.length - 1}: ${a.map((c) => f(c, 5)).join(', ')}.`;
+    chartTo($('.ps-thiele'), thieleChart());
+  }
+  const thieleChart = () => {
+    if (!tData) return { series: [] };
+    const { xs, ys, a } = tData, lo = Math.min(...xs, val('.ps-tx')), hi = Math.max(...xs, val('.ps-tx')), span = hi - lo || 1, ex = TEX[Number(tSel.value)].f;
+    const gx = Array.from({ length: 300 }, (_, i) => lo - 0.05 * span + (1.1 * span * i) / 299);
+    const yr = Math.max(...ys.map(Math.abs)) * 3 + 1, clip = (v: number) => (Math.abs(v) < yr ? v : NaN);
+    const seg = (y: number[]) => ({ x: gx.filter((_, i) => Number.isFinite(y[i])), y: y.filter(Number.isFinite) });
+    const series: any[] = [{ name: 'Thiele', ...seg(gx.map((x) => clip(S.evalThiele(a, xs, x)))), mode: 'line', width: 2 }, { name: 'polynomial', ...seg(gx.map((x) => clip(lagr(xs, ys, x)))), mode: 'line', width: 1.4, dash: [5, 4] }];
+    if (ex) series.push({ name: 'true function', ...seg(gx.map((x) => clip(ex(x)))), mode: 'line', width: 1, dash: [2, 3] });
+    series.push({ name: 'your points', x: xs, y: ys, mode: 'points', size: 4 });
+    return { xLabel: 'x', yLabel: 'y', legend: 'below', series };
+  };
+  function loadT(i: number) { $<HTMLTextAreaElement>('.ps-tin').value = TEX[i].pts; inp('.ps-tx').value = String(TEX[i].x); updateThiele(); }
+  tSel.addEventListener('change', () => loadT(Number(tSel.value)));
+  for (const s of ['.ps-tin', '.ps-tx']) $(s).addEventListener('input', updateThiele);
+  $('.ps-tcsv').addEventListener('click', () => { if (!tData) return; const { xs, ys, a } = tData, lo = Math.min(...xs), hi = Math.max(...xs); dlcsv([['x', 'thiele', 'polynomial'], ...Array.from({ length: 101 }, (_, i) => { const x = lo + ((hi - lo) * i) / 100; return [x, S.evalThiele(a, xs, x), lagr(xs, ys, x)]; })], 'thiele-interpolation.csv'); });
+  $('.ps-tpng').addEventListener('click', () => tData && png(thieleChart, 'thiele-interpolation.png'));
+
+  // ---------------------------------------------------------------- Matsubara continuation
+  const MEX: { name: string; kind: 'poles' | 'semicircle' | 'own'; poles?: { e: number; w: number }[]; beta: number; N: number; noise: number; eta: number }[] = [
+    { name: 'Two poles at ω = −1 and 1.5', kind: 'poles', poles: [{ e: -1, w: 0.5 }, { e: 1.5, w: 0.5 }], beta: 20, N: 16, noise: 0, eta: 0.05 },
+    { name: 'Semicircle (Bethe lattice, D = 1)', kind: 'semicircle', beta: 50, N: 60, noise: 0, eta: 0.02 },
+    { name: 'Semicircle with 10⁻⁶ noise', kind: 'semicircle', beta: 50, N: 60, noise: 1e-6, eta: 0.02 },
+    { name: 'Three poles (Hubbard-like peaks)', kind: 'poles', poles: [{ e: -2, w: 0.4 }, { e: 0, w: 0.2 }, { e: 2, w: 0.4 }], beta: 30, N: 24, noise: 0, eta: 0.05 },
+    { name: 'Your own data', kind: 'own', beta: 10, N: 20, noise: 0, eta: 0.05 },
+  ];
+  const mSel = $<HTMLSelectElement>('.ps-mex'); mSel.innerHTML = MEX.map((e, i) => `<option value="${i}">${esc(e.name)}</option>`).join('');
+  let mData: { w: number[]; pa: number[]; ex: number[] | null } | null = null;
+  const OWN = Array.from({ length: 20 }, (_, n) => { const wn = S.matsubara(n, 10), g = S.polesG([0, wn], [{ e: 0.5, w: 1 }]); return `${+wn.toPrecision(8)} ${+g[0].toPrecision(10)} ${+g[1].toPrecision(10)}`; }).join('\n');
+  function updateMats() {
+    mData = null; const m = MEX[Number(mSel.value)];
+    ($('.ps-own') as HTMLElement).hidden = m.kind !== 'own';
+    const beta = val('.ps-beta'), N = val('.ps-mn'), noise = val('.ps-noise'), eta = val('.ps-eta');
+    if (![beta, N, noise, eta].every(Number.isFinite)) return void show('.ps-merr', 'Type plain numbers for β, N, noise and η.');
+    if (beta <= 0 || !Number.isInteger(N) || N < 2 || N > 200 || noise < 0 || noise > 0.1 || eta <= 0 || eta > 2) return void show('.ps-merr', 'β must be above 0, N a whole number from 2 to 200, noise from 0 to 0.1 and η above 0 (up to 2).');
+    let z: S.C[], u: S.C[];
+    if (m.kind === 'own') {
+      const L = $<HTMLTextAreaElement>('.ps-min').value.trim().split(/\n+/).map((l) => l.trim().split(/[\s,;]+/).map(Number));
+      if (L.some((r) => r.length < 3 || r.slice(0, 3).some((v) => !Number.isFinite(v)))) return void show('.ps-merr', 'Each line needs three numbers: ωₙ, Re G and Im G.');
+      const use = L.slice(0, N); z = use.map((r) => [0, r[0]] as S.C); u = use.map((r) => [r[1], r[2]] as S.C);
+      if (z.length < 2) return void show('.ps-merr', 'Give at least two Matsubara points.');
+    } else ({ z, u } = S.modelMatsubara(m.kind, beta, N, { poles: m.poles, D: 1, noise }));
+    let a: S.C[]; try { a = S.nPointCoeffs(z, u); } catch (e) { return void show('.ps-merr', (e as Error).message); }
+    if (a.some((c) => !Number.isFinite(c[0]) || !Number.isFinite(c[1]))) return void show('.ps-merr', 'The continued fraction broke down (two data values coincide or the data are not a Green function). Use fewer points.');
+    show('.ps-merr', '');
+    const span = m.kind === 'poles' ? Math.max(...m.poles!.map((p) => Math.abs(p.e))) + 1.5 : 2.5;
+    const w = Array.from({ length: 401 }, (_, i) => -span + (2 * span * i) / 400);
+    const pa = w.map((x) => S.spectral(a, z, x, eta));
+    const ex = m.kind === 'own' ? null : w.map((x) => S.spectralExact(m.kind as 'poles' | 'semicircle', x, eta, { poles: m.poles, D: 1 }));
+    mData = { w, pa, ex };
+    const dw = w[1] - w[0], norm = pa.reduce((s, v) => s + v, 0) * dw, neg = pa.some((v) => v < -1e-3 * Math.max(...pa));
+    const dev = ex ? Math.max(...pa.map((v, i) => Math.abs(v - ex[i]))) / Math.max(...ex) : NaN;
+    $('.ps-mread').textContent = `Used ${z.length} Matsubara points (β = ${f(beta, 4)}). Spectral weight ∫A(ω)dω on the plotted window = ${f(norm, 4)} (should be near 1).${ex ? ` Largest difference from the exact A(ω) at the same η: ${f(dev * 100, 3)} % of the peak.` : ''}${neg ? ' The Padé A(ω) goes negative somewhere: a sign of noise or too many points; real codes then use multiprecision or fewer points.' : ''}`;
+    chartTo($('.ps-spec'), specChart());
+  }
+  const specChart = () => {
+    if (!mData) return { series: [] };
+    const s: any[] = [{ name: 'N-point Padé', x: mData.w, y: mData.pa, mode: 'line', width: 2 }];
+    if (mData.ex) s.push({ name: 'exact (same η)', x: mData.w, y: mData.ex, mode: 'line', width: 1.4, dash: [5, 4] });
+    return { xLabel: 'ω', yLabel: 'A(ω)', legend: 'below', series: s };
+  };
+  function loadM(i: number) { const m = MEX[i]; inp('.ps-beta').value = String(m.beta); inp('.ps-mn').value = String(m.N); inp('.ps-noise').value = String(m.noise); inp('.ps-eta').value = String(m.eta); if (m.kind === 'own' && !$<HTMLTextAreaElement>('.ps-min').value) $<HTMLTextAreaElement>('.ps-min').value = OWN; updateMats(); }
+  mSel.addEventListener('change', () => loadM(Number(mSel.value)));
+  for (const s of ['.ps-beta', '.ps-mn', '.ps-noise', '.ps-eta', '.ps-min']) $(s).addEventListener('input', updateMats);
+  $('.ps-mcsv').addEventListener('click', () => mData && dlcsv([['omega', 'A_pade', 'A_exact'], ...mData.w.map((x, i) => [x, mData!.pa[i], mData!.ex ? mData!.ex[i] : ''])], 'pade-spectral-function.csv'));
+  $('.ps-mpng').addEventListener('click', () => mData && png(specChart, 'pade-spectral-function.png'));
+
+  loadEx(0); loadT(0); loadM(0);
+  let rt = 0; window.addEventListener('resize', () => { clearTimeout(rt); rt = window.setTimeout(() => { draw(); updateThiele(); updateMats(); }, 150); });
+</script>
