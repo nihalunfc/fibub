@@ -24,6 +24,8 @@ export const TARGETS: Target[] = [
 export interface Halo { v0: number; vsun: number; vesc: number; rho: number; vorb: number; cosg: number; t0: number }
 /** Standard halo model: v0 = 220 km/s, Sun's speed 232 km/s, escape 544 km/s, density 0.3 GeV/cm^3. */
 export const SHM: Halo = { v0: 220, vsun: 232, vesc: 544, rho: 0.3, vorb: 29.8, cosg: 0.49, t0: 152.5 };
+/** Baxter et al. (2021) arXiv 2105.00599 Table 1: v0 = 238 km/s, Sun = 238 + 12.2 (peculiar V) = 250.2 km/s, v_esc 544, rho 0.3, Earth orbital speed 29.8. Used by XENONnT (2303.14729). */
+export const SHM_BAXTER: Halo = { ...SHM, v0: 238, vsun: 250.2 };
 /** Earth's speed through the halo on a day of the year (0 = 1 January). */
 export const earthSpeed = (h: Halo, day: number) => h.vsun + h.vorb * h.cosg * Math.cos((2 * Math.PI * (day - h.t0)) / 365.25);
 

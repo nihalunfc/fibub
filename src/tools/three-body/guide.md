@@ -67,7 +67,7 @@ GMAT, poliastro and similar tools add real ephemerides, many bodies, solar radia
 
 **Why are L1, L2 and L3 unstable?** They are saddles: a small push along one direction grows exponentially. Spacecraft stay near them by small, occasional burns. L4 and L5 are stable when the large body is more than about 25 times heavier than the small one.
 
-**Why is the Hill sphere only a rough limit?** It assumes a circular orbit and a very light satellite. Satellites stay stable only out to about half the Hill radius if they go round in the same direction as the planet, and further out for retrograde orbits.
+**Why is the Hill sphere only a rough limit?** It assumes a circular orbit and a very light satellite. Satellites stay stable only out to about half the Hill radius if they go round in the same direction as the planet, and nearly twice as far out (about 0.95 of the Hill radius) for retrograde orbits.
 
 **What happens below 39.23°?** The perturbation only makes the orbit precess; the eccentricity and inclination change by small amounts.
 
