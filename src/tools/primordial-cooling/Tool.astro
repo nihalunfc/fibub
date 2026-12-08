@@ -1,0 +1,140 @@
+---
+// #T2111 Primordial cooling: hydrogen and helium gas in collisional ionisation equilibrium, cooling function, cooling time against free-fall time.
+// Everything is computed in the page; nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+const fields = [
+  { f: 'T', l: 'Gas temperature T (K)' }, { f: 'nH', l: 'Hydrogen density n_H (cm⁻³)' }, { f: 'z', l: 'Redshift z' }, { f: 'Yp', l: 'Helium mass fraction Yp' },
+  { f: 'fb', l: 'Baryon fraction of the mass' }, { f: 'Tcmb', l: 'CMB temperature today (K)' }, { f: 'h', l: 'h (H0 / 100)' }, { f: 'Om', l: 'Ωm' }, { f: 'Ob', l: 'Ωb' },
+];
+---
+<div class="tool-ui ax pcl">
+  <div class="ax-card">
+    <h2>Gas</h2>
+    <div class="ax-grid">
+      <label>Preset <select class="pcl-pre">
+        <option value="halo">Atomic-cooling halo gas (2 × 10⁴ K, z = 10)</option>
+        <option value="igm">Intergalactic gas (10⁴ K, z = 3)</option>
+        <option value="warm">Warm-hot gas at 10⁵·⁵ K (z = 0)</option>
+        <option value="cluster">Cluster gas (10⁷·⁵ K, n = 10⁻³)</option>
+        <option value="compton">Hot gas at z = 20 (Compton cooling)</option>
+        <option value="cold">Neutral gas at 5000 K (hardly cools)</option>
+      </select></label>
+      {fields.map((x) => <label>{x.l} <input class={`pcl-${x.f}`} data-f={x.f} inputmode="decimal" /></label>)}
+    </div>
+    <p class="ax-help">The gas is only hydrogen and helium, with no metals, no molecules (H₂) and no ultraviolet background: ionised by collisions alone and in equilibrium. The baryon fraction sets how much dark matter adds to the gravity that makes the gas collapse; the CMB temperature and redshift set Compton cooling.</p>
+    <p class="ax-err pcl-err" hidden></p>
+  </div>
+
+  <div class="ax-card pcl-out">
+    <h2>Result</h2>
+    <p class="ax-big pcl-big"></p>
+    <div class="ax-scroll"><table class="pcl-facts"></table></div>
+    <h3>Cooling function</h3>
+    <canvas class="ax-fig pcl-f1"></canvas>
+    <p class="ax-help">Λ(T) = cooling rate per volume divided by n_H² (erg cm³ s⁻¹), split by process. The peak near 2 × 10⁴ K is hydrogen losing energy through collisional excitation (then Lyman-alpha); the second near 10⁵ K is helium. Above 10⁷ K only free-free emission (bremsstrahlung) is left. Dashed: the temperature you chose.</p>
+    <h3>Ionisation in equilibrium</h3>
+    <canvas class="ax-fig pcl-f2"></canvas>
+    <p class="ax-help">Fractions of hydrogen and helium in each ionisation stage when collisions balance recombinations. Cooling is fast where the gas is partly ionised and falls off once everything is ionised.</p>
+    <h3>Cooling time against free-fall time</h3>
+    <canvas class="ax-fig pcl-f3"></canvas>
+    <p class="ax-help">Gas can collapse into a galaxy only where it cools faster than it falls. On each line t_cool = t_ff: gas above and to the right of the line (denser or in the cooling-efficient range) cools in time. The dot is your gas. The dotted line is the cosmic mean density at this redshift.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small pcl-copy">Copy result</button><button type="button" class="btn secondary small pcl-csv">Λ(T) table (CSV)</button><button type="button" class="btn secondary small pcl-svg">Cooling plot (SVG)</button></div>
+    <p class="ax-help">Next steps: the CMB end of the story is in <a href="/science/cosmic-recombination/">cosmic recombination</a>; for the school-lab kind of cooling see Cooling curves under related tools; distances and ages are in the <a href="/science/cosmology-calculator/">cosmology calculator</a>.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as P from '../../lib/sci/primordial-cooling';
+  import { chartFigure, svgPainter, drawChart } from '../../lib/sci/plot';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.pcl')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => q<HTMLInputElement>(c).value;
+  type S = P.CoolPars & { T: number; nH: number };
+  const BASE: S = { ...P.COOL_DEFAULT, T: 1e4, nH: 0.1 };
+  const PRE: Record<string, Partial<S>> = {
+    halo: { T: 2e4, z: 10, nH: 0.2 }, igm: { T: 1e4, z: 3, nH: 1.0e-4 }, warm: { T: 3.2e5, z: 0, nH: 1e-4 }, cluster: { T: 3.2e7, z: 0, nH: 1e-3 }, compton: { T: 1e6, z: 20, nH: 1e-3 }, cold: { T: 5000, z: 0, nH: 1 },
+  };
+  const F = ['T', 'nH', 'z', 'Yp', 'fb', 'Tcmb', 'h', 'Om', 'Ob'] as const;
+  const setPreset = (id: string) => { const p = { ...BASE, ...PRE[id] }; F.forEach((f) => { q<HTMLInputElement>(`.pcl-${f}`).value = String(p[f]); }); };
+  const COL = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#000000'];
+  let figs: [string, Figure][] = [], report: Section[] = [], copyText = '', tab = '', svgText = '';
+  const fillTable = (t: HTMLTableElement, head: string[], rows: string[][]) => {
+    t.innerHTML = ''; const th = t.createTHead().insertRow(); head.forEach((h) => { const c = document.createElement('th'); c.textContent = h; th.append(c); });
+    const tb = t.createTBody(); rows.forEach((r) => { const tr = tb.insertRow(); r.forEach((v) => { tr.insertCell().textContent = v; }); });
+  };
+  const line = (name: string, x: number[], y: number[], i: number, dash?: number[]) => ({ name, x, y, mode: 'line' as const, width: 1.8, color: COL[i % COL.length], dash });
+  const yrs = (t: number) => (!Number.isFinite(t) ? 'never (no net cooling)' : t >= 1e9 ? `${sig(t / 1e9, 3)} Gyr` : t >= 1e6 ? `${sig(t / 1e6, 3)} Myr` : t >= 1e3 ? `${sig(t / 1e3, 3)} kyr` : `${sig(t, 3)} yr`);
+
+  function update() {
+    const err = q('.pcl-err'); err.hidden = true;
+    const p: S = { T: num(val('.pcl-T')), nH: num(val('.pcl-nH')), z: num(val('.pcl-z')), Yp: num(val('.pcl-Yp')), fb: num(val('.pcl-fb')), Tcmb: num(val('.pcl-Tcmb')), h: num(val('.pcl-h')), Om: num(val('.pcl-Om')), Ob: num(val('.pcl-Ob')) };
+    const bad = P.coolProblem(p) ?? (!(p.T >= 100 && p.T <= 1e9) ? 'The temperature must be between 100 K and 10⁹ K.' : !(p.nH > 0 && p.nH <= 1e8) ? 'The hydrogen density must be above 0 and at most 10⁸ per cm³.' : null);
+    if (bad) { err.textContent = bad; err.hidden = false; return; }
+    const L = P.lambda(p.T, p), ion = P.ionisation(p.T, p.Yp), tc = P.coolingTimeYr(p.nH, p.T, p), tf = P.freeFallTimeYr(p.nH, p), tH = P.hubbleTimeYr(p), nbar = P.meanNH(p);
+    const verdict = !Number.isFinite(tc) ? 'No net cooling: the gas is colder than the CMB or too neutral to radiate' : tc < tf ? `Cools in time: t_cool = ${yrs(tc)} is shorter than t_ff = ${yrs(tf)}` : `Too slow to collapse: t_cool = ${yrs(tc)} is longer than t_ff = ${yrs(tf)}`;
+    q('.pcl-big').textContent = verdict;
+    const share = (v: number) => `${sig(100 * v / Math.abs(L.total || 1), 3)} %`;
+    const nTot = p.nH * (1 + ion.y + ion.ne), pk = P.lambdaPeak(p, 5e3, 1e5);
+    const rows: string[][] = [
+      ['Cooling function Λ(T)', `${sig(L.total, 4)} erg cm³ s⁻¹`, 'net cooling per n_H², everything included'],
+      ['  collisional excitation', share(L.exc), 'electrons knock atoms into excited states that radiate'],
+      ['  collisional ionisation', share(L.ion), 'the energy spent pulling electrons off atoms'],
+      ['  recombination', share(L.rec), 'the energy carried away when electrons are caught'],
+      ['  free-free (bremsstrahlung)', share(L.brems), 'electrons radiating as they pass ions'],
+      ['  Compton off the CMB', share(L.compton), `electrons scattering the ${sig(p.Tcmb * (1 + p.z), 4)} K background; negative means heating`],
+      ['Electrons per hydrogen n_e / n_H', sig(ion.ne, 4), `H ionised ${sig(100 * ion.xHII, 4)} %; helium: ${sig(100 * ion.yHeI, 3)} % He I, ${sig(100 * ion.yHeII, 3)} % He II, ${sig(100 * ion.yHeIII, 3)} % He III`],
+      ['Cooling time t_cool', yrs(tc), '(3/2) n k T / (n_H² Λ), at constant volume'],
+      ['Free-fall time t_ff', yrs(tf), `sqrt(3π / 32 G ρ) with ρ including dark matter (baryons are ${sig(100 * p.fb, 3)} % of the mass)`],
+      ['Ratio t_cool / t_ff', Number.isFinite(tc) ? sig(tc / tf, 3) : '–', 'below 1 the gas can cool as it collapses'],
+      ['Hubble time at this redshift', yrs(tH), 'the age scale of the universe now'],
+      ['Mean hydrogen density here', `${sig(nbar, 3)} cm⁻³`, `your gas is ${sig(p.nH / nbar, 3)} times the cosmic mean (1 + δ)`],
+      ['Hydrogen half ionised at', `${sig(P.halfIonisedT(), 3)} K`, 'in collisional equilibrium'],
+      ['First cooling peak (H)', `${sig(pk.T, 3)} K, Λ = ${sig(pk.L, 3)}`, 'the highest value of Λ between 5000 K and 10⁵ K'],
+    ];
+    fillTable(q<HTMLTableElement>('.pcl-facts'), ['Quantity', 'Value', 'Meaning'], rows);
+    // grids
+    const N = 260, Ts: number[] = [], comp: Record<string, number[]> = { total: [], exc: [], ion: [], rec: [], brems: [], compton: [] };
+    const f2: Record<string, number[]> = { HI: [], HII: [], HeI: [], HeII: [], HeIII: [] };
+    for (let i = 0; i <= N; i++) {
+      const T = 3e3 * Math.pow(1e9 / 3e3, i / N), l = P.lambda(T, p), f = P.ionisation(T, p.Yp); Ts.push(T);
+      comp.total.push(l.total); comp.exc.push(l.exc); comp.ion.push(l.ion); comp.rec.push(l.rec); comp.brems.push(l.brems); comp.compton.push(Math.abs(l.compton));
+      f2.HI.push(f.xHI); f2.HII.push(f.xHII); f2.HeI.push(f.yHeI); f2.HeII.push(f.yHeII); f2.HeIII.push(f.yHeIII);
+    }
+    const pos = (a: number[]) => a.map((v) => (v > 1e-40 ? v : NaN));
+    const fig1 = chartFigure({ xLabel: 'temperature T (K)', yLabel: 'Λ / n_H²  (erg cm³ s⁻¹)', xLog: true, yLog: true, legend: 'below', yMin: 1e-25, yMax: 1e-21, series: [line('total', Ts, pos(comp.total), 6), line('excitation', Ts, pos(comp.exc), 0), line('ionisation', Ts, pos(comp.ion), 1), line('recombination', Ts, pos(comp.rec), 2), line('free-free', Ts, pos(comp.brems), 3), line('|Compton|', Ts, pos(comp.compton), 4, [4, 3])], w: 600, h: 330, marks: [{ kind: 'vline', at: p.T, color: '#555555', dash: [4, 3], label: 'T' }] }, 'Cooling function of primordial gas');
+    const fig2 = chartFigure({ xLabel: 'temperature T (K)', yLabel: 'fraction in each stage', xLog: true, legend: 'below', yMin: 0, yMax: 1.02, series: [line('H I', Ts, f2.HI, 0), line('H II', Ts, f2.HII, 1), line('He I', Ts, f2.HeI, 2, [5, 3]), line('He II', Ts, f2.HeII, 3, [5, 3]), line('He III', Ts, f2.HeIII, 4, [5, 3])], w: 600, h: 300, xMin: 3e3, xMax: 1e8, marks: [{ kind: 'vline', at: p.T, color: '#555555', dash: [4, 3] }] }, 'Ionisation fractions in collisional equilibrium');
+    const Tn: number[] = []; for (let i = 0; i <= 120; i++) Tn.push(1e3 * Math.pow(1e8 / 1e3, i / 120));
+    const zs = [...new Set([p.z, 0, 5, 20])].sort((a, b) => a - b);
+    const cs = zs.map((z, i) => { const pz = { ...p, z }; return line(`t_cool = t_ff, z = ${sig(z, 3)}`, Tn, Tn.map((T) => { const n = P.equalTimesDensity(T, pz); return n > 0 && Number.isFinite(n) ? n : NaN; }), i === zs.indexOf(p.z) ? 0 : i + 1, i === zs.indexOf(p.z) ? undefined : [5, 3]); });
+    const fig3 = chartFigure({ xLabel: 'temperature T (K)', yLabel: 'hydrogen density n_H (cm⁻³)', xLog: true, yLog: true, legend: 'below', xMin: 1e3, xMax: 1e8, yMin: 1e-8, yMax: 1e8, series: [...cs, { name: 'your gas', x: [p.T], y: [p.nH], mode: 'points', marker: 'circle', size: 5, color: '#000000' }, line('cosmic mean density', [1e3, 1e8], [nbar, nbar], 5, [2, 3])], w: 600, h: 330 }, 'Cooling time equals free-fall time in the density-temperature plane');
+    figs = [['.pcl-f1', fig1], ['.pcl-f2', fig2], ['.pcl-f3', fig3]]; figs.forEach(([k, f]) => paint(q<HTMLCanvasElement>(k), f));
+    const sv = svgPainter(600, 330); drawChart(sv, { w: 600, h: 330, xLabel: 'temperature T (K)', yLabel: 'Λ / n_H²  (erg cm³ s⁻¹)', xLog: true, yLog: true, legend: 'below', yMin: 1e-25, yMax: 1e-21, colors: COL, series: [line('total', Ts, pos(comp.total), 6), line('excitation', Ts, pos(comp.exc), 0), line('ionisation', Ts, pos(comp.ion), 1), line('recombination', Ts, pos(comp.rec), 2), line('free-free', Ts, pos(comp.brems), 3)] }); svgText = String(sv);
+    tab = csv([['T_K', 'Lambda_total', 'excitation', 'ionisation', 'recombination', 'free_free', 'compton', 'x_HI', 'x_HII', 'He_I', 'He_II', 'He_III'], ...Ts.map((T, i) => [T, comp.total[i], comp.exc[i], comp.ion[i], comp.rec[i], comp.brems[i], P.lambda(T, p).compton, f2.HI[i], f2.HII[i], f2.HeI[i], f2.HeII[i], f2.HeIII[i]])]);
+    copyText = ['Primordial gas cooling (KWH96 rates, collisional ionisation equilibrium)', `T=${p.T} K, n_H=${p.nH} cm^-3, z=${p.z}, Yp=${p.Yp}, fb=${p.fb}`, verdict, ...rows.map((r) => `${r[0].trim()}: ${r[1]}`)].join('\n');
+    report = [{ title: 'Cooling of primordial gas', text: [copyText.split('\n')[1], verdict], table: { head: ['Quantity', 'Value', 'Meaning'], rows, align: ['l', 'r', 'l'] }, figure: fig1 }, { title: 'Ionisation', figure: fig2 }, { title: 'Cooling time and free-fall time', figure: fig3 }];
+    void nTot;
+  }
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(update, 250); };
+  q('.pcl-pre').addEventListener('change', () => { setPreset(val('.pcl-pre')); update(); });
+  root.addEventListener('input', (e) => { if ((e.target as HTMLElement).classList.contains('pcl-pre')) return; later(); });
+  q('.pcl-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.pcl-copy').textContent = 'Copied'; } catch { q('.pcl-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.pcl-copy').textContent = 'Copy result'; }, 1500); });
+  q('.pcl-csv').addEventListener('click', () => save(new Blob([tab], { type: 'text/csv' }), 'primordial-cooling.csv', 'text/csv'));
+  q('.pcl-svg').addEventListener('click', () => svgText && save(new Blob([svgText], { type: 'image/svg+xml' }), 'primordial-cooling.svg', 'image/svg+xml'));
+  document.addEventListener('fibub:theme', () => figs.forEach(([k, f]) => paint(q<HTMLCanvasElement>(k), f)));
+  setPreset('halo'); update();
+  wireDownloads(q('.dl'), () => ({ title: 'Primordial cooling', subtitle: copyText.split('\n')[1] ?? '', file: 'primordial-cooling', sections: report }));
+</script>
+
+<style is:inline>
+  .pcl h3 { margin: 18px 0 8px; font-size: 15px; }
+  .pcl a { color: var(--accent); }
+  .pcl .pcl-facts td, .pcl .pcl-facts th { text-align: left; padding: 5px 12px 5px 0; vertical-align: top; white-space: pre-wrap; }
+  .pcl .pcl-facts td:last-child { color: var(--muted); font-size: 13px; }
+  .pcl .ax-big { margin: 0 0 10px; font-size: clamp(18px, 4.5vw, 24px); }
+  .pcl .ax-card + .ax-card { margin-top: 12px; }
+</style>

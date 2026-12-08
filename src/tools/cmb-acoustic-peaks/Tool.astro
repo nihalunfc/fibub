@@ -1,0 +1,172 @@
+---
+// #T2110 CMB acoustic peaks: semi-analytic temperature spectrum, peak positions and heights, overlay of a pasted measured spectrum.
+// Everything is computed in the page; nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+const fields = [
+  { f: 'h', l: 'h (H0 / 100)' }, { f: 'ombh2', l: 'Baryons Ωb h²' }, { f: 'omch2', l: 'Dark matter Ωc h²' }, { f: 'Neff', l: 'Neutrino species N_eff' },
+  { f: 'ns', l: 'Spectral index n_s' }, { f: 'As', l: 'Amplitude A_s (× 10⁻⁹)' }, { f: 'tau', l: 'Reionisation τ' }, { f: 'Yp', l: 'Helium fraction Yp' },
+];
+---
+<div class="tool-ui ax cap">
+  <div class="ax-card">
+    <h2>Universe</h2>
+    <div class="ax-grid">
+      <label>Preset <select class="cap-pre">
+        <option value="planck">Planck-like (ΛCDM best fit)</option>
+        <option value="highb">More baryons (Ωb h² = 0.030)</option>
+        <option value="lowb">Fewer baryons (Ωb h² = 0.015)</option>
+        <option value="highc">More dark matter (Ωc h² = 0.15)</option>
+        <option value="neff">Extra neutrinos (N_eff = 4)</option>
+        <option value="lowh">Lower h (0.60)</option>
+        <option value="tilt">Scale-invariant (n_s = 1)</option>
+        <option value="notau">No reionisation (τ = 0)</option>
+      </select></label>
+      {fields.map((x) => <label>{x.l} <input class={`cap-${x.f}`} data-f={x.f} inputmode="decimal" /></label>)}
+      <label>Largest multipole <select class="cap-lmax"><option value="1500">1500 (fast)</option><option value="2000" selected>2000</option><option value="2500">2500 (slowest)</option></select></label>
+    </div>
+    <p class="ax-help">Flat universe, adiabatic scalar fluctuations, massless neutrinos. Ωb h² and Ωc h² are the physical densities of baryons and cold dark matter; a cosmological constant fills the rest. The first peak sits near ℓ = π / θ*, and changing h at fixed Ωb h² and Ωc h² moves it.</p>
+    <label class="ax-check"><input type="checkbox" class="cap-cmp" checked /> Show the Planck-like curve for comparison (dashed)</label>
+    <p class="ax-err cap-err" hidden></p>
+  </div>
+
+  <div class="ax-card cap-out">
+    <h2>Result</h2>
+    <p class="ax-big cap-big"></p>
+    <div class="ax-row"><span class="cap-status ax-help"></span><button type="button" class="btn secondary small cap-stop" hidden>Stop</button></div>
+    <h3>Temperature spectrum</h3>
+    <canvas class="ax-fig cap-f1"></canvas>
+    <p class="ax-help">D_ℓ = ℓ(ℓ+1) C_ℓ / 2π in μK² against multipole ℓ (small ℓ = large angles, ℓ ≈ 180° / angle). The peaks are sound waves in the photon-baryon fluid caught at last scattering; the fall at high ℓ is Silk damping. Unlensed, so the real troughs are slightly shallower.</p>
+    <h3>Background numbers</h3>
+    <div class="ax-scroll"><table class="cap-facts"></table></div>
+    <h3>Peaks and troughs</h3>
+    <div class="ax-scroll"><table class="cap-peaks"></table></div>
+    <p class="ax-help">Peak n would sit at ℓ_A × (n − φ_n), with ℓ_A = π D_M / r_s the acoustic scale and φ_n a phase shift of a few tenths. Odd peaks are compressions (raised by baryons), even peaks rarefactions.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small cap-copy">Copy result</button><button type="button" class="btn secondary small cap-csv">Spectrum (CSV)</button><button type="button" class="btn secondary small cap-svg">Plot (SVG)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Overlay a measured spectrum</h2>
+    <label>Paste ℓ, D_ℓ (μK²) and optionally the error, one row per line (CSV, spaces or tabs)
+      <textarea class="cap-data" rows="5" spellcheck="false" placeholder="ℓ, D_ℓ, error"></textarea></label>
+    <div class="ax-row"><label class="btn secondary small" style="cursor:pointer">Open a file <input type="file" class="cap-file" accept=".txt,.csv,.dat,.tsv" hidden /></label><button type="button" class="btn secondary small cap-clear">Clear</button><span class="cap-fit ax-help"></span></div>
+    <p class="ax-help">Read in this page only. Points appear on the plot as dots with error bars; the fit line gives χ² against the model above (points between ℓ = 2 and the largest multipole).</p>
+    <p class="ax-help">Next steps: the free-electron history behind θ* is in <a href="/science/cosmic-recombination/">cosmic recombination</a>; the same sound horizon is the ruler in the <a href="/science/matter-power-spectrum/">matter power spectrum</a>; distances and ages are in the <a href="/science/cosmology-calculator/">cosmology calculator</a>.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as K from '../../lib/sci/cmb-acoustic-peaks';
+  import { chartFigure, svgPainter, drawChart } from '../../lib/sci/plot';
+  import { num, sig, csv, numericColumns } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.cap')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => q<HTMLInputElement>(c).value;
+  const PRE: Record<string, Partial<K.CmbPars>> = {
+    planck: {}, highb: { ombh2: 0.03 }, lowb: { ombh2: 0.015 }, highc: { omch2: 0.15 }, neff: { Neff: 4 }, lowh: { h: 0.6 }, tilt: { ns: 1 }, notau: { tau: 0 },
+  };
+  const F = ['h', 'ombh2', 'omch2', 'Neff', 'ns', 'As', 'tau', 'Yp'] as const;
+  const setPreset = (id: string) => { const p = { ...K.PLANCK_CMB, ...PRE[id] }; F.forEach((f) => { q<HTMLInputElement>(`.cap-${f}`).value = String(f === 'As' ? p.As * 1e9 : p[f]); }); };
+  const read = (): K.CmbPars => ({ ...K.PLANCK_CMB, h: num(val('.cap-h')), ombh2: num(val('.cap-ombh2')), omch2: num(val('.cap-omch2')), Neff: num(val('.cap-Neff')), ns: num(val('.cap-ns')), As: num(val('.cap-As')) * 1e-9, tau: num(val('.cap-tau')), Yp: num(val('.cap-Yp')) });
+  const COL = ['#0072B2', '#D55E00', '#009E73'];
+  let fig: Figure | null = null, report: Section[] = [], copyText = '', tab = '', cur: K.Spectrum | null = null, base: K.Spectrum | null = null, run = 0, svgText = '';
+  const fillTable = (t: HTMLTableElement, head: string[], rows: string[][]) => {
+    t.innerHTML = ''; const th = t.createTHead().insertRow(); head.forEach((h) => { const c = document.createElement('th'); c.textContent = h; th.append(c); });
+    const tb = t.createTBody(); rows.forEach((r) => { const tr = tb.insertRow(); r.forEach((v) => { tr.insertCell().textContent = v; }); });
+  };
+  let meas: { l: number[]; D: number[]; e: (number | undefined)[] } = { l: [], D: [], e: [] };
+  function readMeasured() {
+    const { cols, rows } = numericColumns(val('.cap-data')); meas = { l: [], D: [], e: [] };
+    if (rows && cols.length >= 2) for (let i = 0; i < rows; i++) { const l = cols[0][i], D = cols[1][i], e = cols[2]?.[i]; if (Number.isFinite(l) && Number.isFinite(D) && l >= 2) { meas.l.push(l); meas.D.push(D); meas.e.push(Number.isFinite(e) && e! > 0 ? e : undefined); } }
+  }
+  function chart(s: K.Spectrum, b: K.Spectrum | null) {
+    const lmax = s.l[s.l.length - 1], series: any[] = [{ name: 'this model', x: s.l, y: s.Dl, mode: 'line', width: 2, color: COL[0] }];
+    if (b && q<HTMLInputElement>('.cap-cmp').checked && b !== s) series.push({ name: 'Planck-like', x: b.l.filter((l) => l <= lmax), y: b.Dl.slice(0, lmax - 1), mode: 'line', width: 1.4, color: COL[1], dash: [5, 4] });
+    if (meas.l.length) series.push({ name: 'measured', x: meas.l, y: meas.D, yErr: meas.e, mode: 'points', marker: 'circle', size: 3, color: '#000000' });
+    return { xLabel: 'multipole ℓ', yLabel: 'D_ℓ = ℓ(ℓ+1) C_ℓ / 2π  (μK²)', series, legend: 'below' as const, yMin: 0, xMin: 0, xMax: lmax };
+  }
+  function draw() {
+    if (!cur) return; const c = chart(cur, base);
+    fig = chartFigure({ ...c, w: 640, h: 340 }, 'CMB temperature spectrum'); paint(q<HTMLCanvasElement>('.cap-f1'), fig);
+    const P = svgPainter(640, 340); drawChart(P, { ...c, w: 640, h: 340, colors: COL }); svgText = String(P);
+    fitText();
+  }
+  function fitText() {
+    const out = q('.cap-fit'); out.textContent = ''; if (!cur || !meas.l.length) return;
+    let chi = 0, n = 0, skipped = 0; const lmax = cur.l[cur.l.length - 1];
+    meas.l.forEach((l, i) => { const e = meas.e[i]; if (l > lmax || l < 2) return; if (!e) { skipped++; return; } const m = cur!.Dl[Math.round(l) - 2]; chi += ((meas.D[i] - m) / e) ** 2; n++; });
+    out.textContent = n ? `χ² = ${sig(chi, 4)} for ${n} points (χ²/N = ${sig(chi / n, 3)})${skipped ? `; ${skipped} points without an error were left out` : ''}` : `${meas.l.length} points read; add an error column to get χ²`;
+  }
+  const lines = (s: K.Spectrum) => {
+    const { sum } = s, pk = s.peaks, tr = s.troughs, lA = sum.lA;
+    const facts: string[][] = [
+      ['Last scattering z_*', sig(sum.zstar, 5), 'where the universe turns transparent (optical depth 1)'],
+      ['Sound horizon r_*', `${sig(sum.rs, 5)} Mpc`, 'how far a sound wave travelled before then (comoving)'],
+      ['Distance D_M(z_*)', `${sig(sum.dm, 5)} Mpc`, 'comoving distance to the last-scattering surface'],
+      ['Angle 100 θ_* = 100 r_* / D_M', sig(sum.theta * 100, 5), 'the angle the sound horizon covers on the sky (radians × 100)'],
+      ['Acoustic scale ℓ_A = π / θ_*', sig(lA, 5), 'the spacing of the peaks in ℓ'],
+      ['Silk damping scale k_D', `${sig(sum.kD, 4)} per Mpc`, 'waves shorter than about 2π / k_D are smeared out by photon diffusion'],
+      ['Matter-radiation equality z_eq', sig(sum.zeq, 4), 'earlier than this, radiation dominated'],
+      ['Baryon loading R_* at z_*', sig(sum.Rstar, 3), '3 ρ_b / 4 ρ_γ: how much baryons weigh down the photon fluid'],
+    ];
+    const prow = pk.slice(0, 6).map((p, i) => [`peak ${p.n}`, sig(p.l, 4), sig(p.D, 4), sig(p.n - p.l / lA, 3), i > 0 ? sig(p.D / pk[0].D, 3) : '1']);
+    const trow = tr.slice(0, 5).map((p) => [`trough ${p.n}`, sig(p.l, 4), sig(p.D, 4), '', '']);
+    const rows = [...prow, ...trow];
+    const ratios = pk.length >= 3 ? [`peak 1 / peak 2 = ${sig(pk[0].D / pk[1].D, 3)}`, `peak 3 / peak 2 = ${sig(pk[2].D / pk[1].D, 3)}`] : [];
+    return { facts, rows, ratios };
+  };
+  function show(s: K.Spectrum) {
+    const { facts, rows, ratios } = lines(s), pk = s.peaks;
+    q('.cap-big').textContent = pk.length ? `First peak at ℓ ≈ ${sig(pk[0].l, 3)}, height ${sig(pk[0].D, 4)} μK²; 100 θ* = ${sig(s.sum.theta * 100, 4)}` : 'No peak found for these numbers';
+    fillTable(q<HTMLTableElement>('.cap-facts'), ['Quantity', 'Value', 'Meaning'], facts);
+    fillTable(q<HTMLTableElement>('.cap-peaks'), ['', 'ℓ', 'D_ℓ (μK²)', 'phase shift φ_n', 'height / peak 1'], rows);
+    draw();
+    const step = 1; tab = csv([['l', 'Dl_uK2', ...(base && base !== s ? ['Dl_PlanckLike_uK2'] : [])], ...s.l.filter((_, i) => i % step === 0).map((l, i) => [l, s.Dl[i], ...(base && base !== s && i < base.Dl.length ? [base.Dl[i]] : [])])]);
+    copyText = ['CMB acoustic peaks (semi-analytic model)', `h=${s.p.h}, Ωb h²=${s.p.ombh2}, Ωc h²=${s.p.omch2}, N_eff=${s.p.Neff}, n_s=${s.p.ns}, A_s=${sig(s.p.As * 1e9, 4)}e-9, τ=${s.p.tau}`, ...facts.map((r) => `${r[0]}: ${r[1]}`), ...pk.slice(0, 5).map((p) => `peak ${p.n}: l = ${sig(p.l, 4)}, D = ${sig(p.D, 4)} uK^2`), ...ratios].join('\n');
+    report = [{ title: 'Spectrum', figure: fig!, text: [copyText.split('\n')[1]] }, { title: 'Background numbers', table: { head: ['Quantity', 'Value', 'Meaning'], rows: facts, align: ['l', 'r', 'l'] } }, { title: 'Peaks and troughs', table: { head: ['', 'l', 'D_l (uK^2)', 'phase shift', 'height / peak 1'], rows, align: ['l', 'r', 'r', 'r', 'r'] }, note: ratios.join('; ') }];
+  }
+  const cache = new Map<string, K.Spectrum>(); const key = (p: K.CmbPars, lmax: number) => JSON.stringify([p, lmax]);
+  const status = (m: string) => { q('.cap-status').textContent = m; };
+  async function update() {
+    const err = q('.cap-err'); err.hidden = true; const mine = ++run;
+    const p = read(), bad = K.cmbProblem(p); if (bad) { err.textContent = bad; err.hidden = false; return; }
+    const lmax = Number(val('.cap-lmax')), stop = q<HTMLButtonElement>('.cap-stop'); let stopped = false;
+    stop.onclick = () => { stopped = true; };
+    const get = async (pp: K.CmbPars, label: string) => {
+      const k = key(pp, lmax); if (cache.has(k)) return cache.get(k)!; stop.hidden = false;
+      const s = await K.computeSpectrum(pp, { lmax }, (f, m) => status(`${label}: ${m} (${Math.round(f * 100)} %)`), () => stopped || mine !== run);
+      stop.hidden = true; if (s) { if (cache.size > 6) cache.clear(); cache.set(k, s); } return s;
+    };
+    const quick = K.summarise(p).sum; q('.cap-big').textContent = `Working out the spectrum... 100 θ* = ${sig(quick.theta * 100, 4)}, acoustic scale ℓ_A = ${sig(quick.lA, 4)}`;
+    const planck = { ...K.PLANCK_CMB }; const isPlanck = JSON.stringify(p) === JSON.stringify(planck);
+    if (!base && !isPlanck) { const b = await get(planck, 'Planck-like curve'); if (!b || mine !== run) { if (mine === run) status('Stopped.'); return; } base = b; }
+    const s = await get(p, 'Spectrum'); if (!s || mine !== run) { if (mine === run) status(stopped ? 'Stopped. Change a number to start again.' : ''); return; }
+    if (isPlanck) base = s; cur = s; status(''); show(s);
+  }
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(update, 700); };
+  q('.cap-pre').addEventListener('change', () => { setPreset(val('.cap-pre')); update(); });
+  q('.cap-lmax').addEventListener('change', () => { base = null; update(); });
+  q('.cap-cmp').addEventListener('change', draw);
+  root.addEventListener('input', (e) => { const t = e.target as HTMLElement; if (t.classList.contains('cap-data')) { readMeasured(); draw(); return; } if (t.classList.contains('cap-pre') || t.classList.contains('cap-cmp') || t.classList.contains('cap-lmax') || t.classList.contains('cap-file')) return; later(); });
+  q<HTMLInputElement>('.cap-file').addEventListener('change', async (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return; q<HTMLTextAreaElement>('.cap-data').value = (await f.text()).slice(0, 400000); readMeasured(); draw(); });
+  q('.cap-clear').addEventListener('click', () => { q<HTMLTextAreaElement>('.cap-data').value = ''; readMeasured(); draw(); });
+  q('.cap-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.cap-copy').textContent = 'Copied'; } catch { q('.cap-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.cap-copy').textContent = 'Copy result'; }, 1500); });
+  q('.cap-csv').addEventListener('click', () => save(new Blob([tab], { type: 'text/csv' }), 'cmb-spectrum.csv', 'text/csv'));
+  q('.cap-svg').addEventListener('click', () => svgText && save(new Blob([svgText], { type: 'image/svg+xml' }), 'cmb-spectrum.svg', 'image/svg+xml'));
+  document.addEventListener('fibub:theme', () => fig && paint(q<HTMLCanvasElement>('.cap-f1'), fig));
+  setPreset('planck'); update();
+  wireDownloads(q('.dl'), () => ({ title: 'CMB acoustic peaks', subtitle: copyText.split('\n')[1] ?? '', file: 'cmb-acoustic-peaks', sections: report }));
+</script>
+
+<style is:inline>
+  .cap h3 { margin: 18px 0 8px; font-size: 15px; }
+  .cap .cap-out a, .cap a { color: var(--accent); }
+  .cap .cap-facts td, .cap .cap-facts th, .cap .cap-peaks td, .cap .cap-peaks th { text-align: left; padding: 5px 12px 5px 0; vertical-align: top; }
+  .cap .cap-facts td:last-child { color: var(--muted); font-size: 13px; }
+  .cap .ax-big { margin: 0 0 10px; font-size: clamp(18px, 4.5vw, 24px); }
+  .cap textarea { width: 100%; box-sizing: border-box; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; }
+  .cap .ax-card + .ax-card { margin-top: 12px; }
+</style>

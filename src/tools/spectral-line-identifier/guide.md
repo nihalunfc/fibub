@@ -12,7 +12,7 @@ order: 21
 icon: search
 works: offline
 updated: 2026-11-08
-related: [redshift-calculator, cosmology-calculator, radial-velocity-fitter, rotation-curve-fitter, plot-maker]
+related: [redshift-calculator, cosmology-calculator, radial-velocity-fitter, rotation-curve-fitter, plot-maker, stellar-ionisation]
 sources:
   - "Line wavelengths: NIST Atomic Spectra Database (US government), rounded to 0.01 Å; molecular bands give the band head."
 flow:
