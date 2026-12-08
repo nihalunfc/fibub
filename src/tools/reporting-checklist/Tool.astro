@@ -1,0 +1,171 @@
+---
+// #T1561 Reporting checklist: tick items, note where each is reported, export for a journal. Own wording, links to the official lists.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax rc">
+  <div class="ax-card">
+    <h2>Which checklist?</h2>
+    <div class="ax-grid">
+      <label>Guideline <select class="rc-g"></select></label>
+      <label>Manuscript title (goes on the export) <input class="rc-proj" autocomplete="off" placeholder="Your paper's working title" /></label>
+    </div>
+    <p class="ax-help rc-full"></p>
+    <dl class="ax-facts rc-prog"></dl>
+    <div class="rc-bar" aria-hidden="true"><span class="rc-fill"></span></div>
+    <p class="ax-help"><span class="rc-src"></span></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Items</h2>
+    <p class="ax-help">Tick an item when your manuscript reports it, and type the page, line or section where a reviewer can find it. Tick N/A for items that do not apply to your study. The wording is fibub's short version: always read the official checklist before you submit.</p>
+    <div class="rc-secs"></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Export for your journal</h2>
+    <div class="ax-row">
+      <button type="button" class="btn small rc-csv">Download CSV</button>
+      <label class="ax-check"><input type="checkbox" class="rc-onlyopen" /> Only items still to do</label>
+    </div>
+    <Downloads label="Download as" />
+    <p class="ax-help">The PDF and Word files hold the item numbers, the short wording, whether it is reported and the page or line. Many journals also want their own form: copy the numbers and page references across.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Keep it in this browser (optional)</h2>
+    <label class="ax-check"><input type="checkbox" class="rc-keep" /> Keep my checklists in this browser</label>
+    <p class="ax-help">Off by default. When ticked, your ticks and page notes for all six checklists are saved in this browser's storage (IndexedDB), on this device only. They are never sent anywhere. Untick the box or press Clear to remove them.</p>
+    <p class="ax-help rc-status" role="status" aria-live="polite"></p>
+    <div class="ax-row">
+      <button type="button" class="btn secondary small rc-backup">Download backup (JSON)</button>
+      <button type="button" class="btn secondary small rc-restore">Open a backup</button>
+      <input type="file" class="rc-bfile" accept=".json,application/json" hidden />
+      <button type="button" class="btn secondary small rc-clear">Clear all checklists</button>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .rc-bar { height: 10px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin-top: 10px; }
+  .rc-fill { display: block; height: 100%; width: 0; background: var(--accent); }
+  .rc-prog { grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); }
+  .rc details { border: 1px solid var(--line); border-radius: 10px; margin: 8px 0; }
+  .rc summary { cursor: pointer; padding: 10px 12px; font-weight: 650; min-height: 44px; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .rc summary small { font-weight: 400; color: var(--muted); white-space: nowrap; }
+  .rc-it { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; padding: 8px 12px; border-top: 1px solid var(--line); }
+  .rc-it input[type=checkbox] { width: 22px; height: 22px; margin-top: 2px; }
+  .rc-n { font-weight: 700; margin-right: 6px; }
+  .rc-sub { grid-column: 2; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .rc-sub input[type=text] { flex: 1 1 8rem; min-width: 0; }
+  .rc-it.is-done .rc-txt { color: var(--muted); }
+  .rc-it.is-na .rc-txt { text-decoration: line-through; color: var(--muted); }
+</style>
+
+<script>
+  import * as C from '../../lib/sci/reporting-checklist';
+  import { kv } from '../../lib/browser/idb-kv-b4';
+  import { wireDownloads, save, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.rc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const store = kv('fibub-reporting-checklist');
+  let S: Record<string, C.State> = {};
+  let kept = false, unsaved = false, timer = 0;
+  const sel = q<HTMLSelectElement>('.rc-g');
+  for (const g of C.GUIDES) sel.append(new Option(`${g.name}: ${g.full}`, g.id));
+  const gd = () => C.GUIDES.find((g) => g.id === sel.value)!;
+  const st = () => (S[gd().id] ??= C.emptyState());
+  const say = (c: string, t: string) => { q(c).textContent = t; };
+  const day = () => new Date().toISOString().slice(0, 10);
+
+  function persist() {
+    unsaved = !kept && Object.values(S).some((s) => Object.keys(s.items).length || s.project);
+    if (!kept) return;
+    clearTimeout(timer);
+    timer = window.setTimeout(async () => { try { await store.set(S); say('.rc-status', 'Saved in this browser.'); } catch { say('.rc-status', 'This browser would not save it (private window or storage blocked). Download a backup.'); } }, 250);
+  }
+  window.addEventListener('beforeunload', (e) => { if (unsaved) { e.preventDefault(); e.returnValue = ''; } });
+
+  const fact = (k: string, v: string) => { const d = document.createElement('div'); const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; d.append(dt, dd); return d; };
+  function updateProgress() {
+    const g = gd(), p = C.progress(g, st().items);
+    q('.rc-prog').replaceChildren(fact('Reported', `${p.done} of ${p.total}`), fact('Done', `${p.pct}%`), fact('Not applicable', String(p.na)), fact('Still to do', String(p.total - p.done)));
+    q('.rc-fill').style.width = p.pct + '%';
+    for (const d of root.querySelectorAll<HTMLDetailsElement>('.rc-secs details')) { const sp = C.progress(g, st().items, d.dataset.sec); d.querySelector('small')!.textContent = `${sp.done}/${sp.total}`; }
+  }
+  function build() {
+    const g = gd(), s = st();
+    q('.rc-full').textContent = `${g.name}: for ${g.use}. ${g.items.length} items in fibub's list.`;
+    q('.rc-src').textContent = '';
+    const src = q('.rc-src');
+    const a = document.createElement('a'); a.href = g.url; a.rel = 'noopener'; a.target = '_blank'; a.textContent = 'Official checklist and guidance';
+    src.append(a, document.createTextNode(`. Cite: ${g.cite} Licence, checked 2026-12-08: ${g.licence}`));
+    q<HTMLInputElement>('.rc-proj').value = s.project;
+    const box = q('.rc-secs'); box.replaceChildren();
+    for (const sec of C.sections(g)) {
+      const d = document.createElement('details'); d.dataset.sec = sec; d.open = true;
+      const sm = document.createElement('summary'); const sp = document.createElement('span'); sp.textContent = sec; sm.append(sp, document.createElement('small')); d.append(sm);
+      for (const it of g.items.filter((i) => i.sec === sec)) {
+        const key = C.itemKey(g, it), v = s.items[key] ?? { done: false, na: false, loc: '' };
+        const row = document.createElement('div'); row.className = 'rc-it' + (v.done ? ' is-done' : '') + (v.na ? ' is-na' : ''); row.dataset.key = key;
+        const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = v.done; cb.className = 'rc-done'; cb.setAttribute('aria-label', `Item ${it.n} reported`);
+        const tx = document.createElement('div'); tx.className = 'rc-txt'; const n = document.createElement('span'); n.className = 'rc-n'; n.textContent = it.n; tx.append(n, document.createTextNode(it.t));
+        const sub = document.createElement('div'); sub.className = 'rc-sub';
+        const loc = document.createElement('input'); loc.type = 'text'; loc.className = 'rc-loc'; loc.value = v.loc; loc.maxLength = 80; loc.placeholder = 'Page or line'; loc.setAttribute('aria-label', `Page or line for item ${it.n}`);
+        const nl = document.createElement('label'); nl.className = 'ax-check'; const nc = document.createElement('input'); nc.type = 'checkbox'; nc.className = 'rc-na'; nc.checked = v.na; nl.append(nc, document.createTextNode(' N/A'));
+        sub.append(loc, nl); row.append(cb, tx, sub); d.append(row);
+      }
+      box.append(d);
+    }
+    updateProgress();
+  }
+  function setItem(row: HTMLElement) {
+    const key = row.dataset.key!, s = st();
+    const v = { done: row.querySelector<HTMLInputElement>('.rc-done')!.checked, na: row.querySelector<HTMLInputElement>('.rc-na')!.checked, loc: row.querySelector<HTMLInputElement>('.rc-loc')!.value.trim() };
+    if (v.done || v.na || v.loc) s.items[key] = v; else delete s.items[key];
+    row.classList.toggle('is-done', v.done && !v.na); row.classList.toggle('is-na', v.na);
+    persist(); updateProgress();
+  }
+  q('.rc-secs').addEventListener('input', (e) => { const row = (e.target as HTMLElement).closest<HTMLElement>('.rc-it'); if (row) setItem(row); });
+  sel.addEventListener('input', build);
+  q('.rc-proj').addEventListener('input', () => { st().project = q<HTMLInputElement>('.rc-proj').value; persist(); });
+
+  // ---- export ----
+  const rows = () => { const g = gd(), s = st(); return g.items.filter((i) => !q<HTMLInputElement>('.rc-onlyopen').checked || !(s.items[C.itemKey(g, i)]?.done || s.items[C.itemKey(g, i)]?.na)); };
+  q('.rc-csv').addEventListener('click', () => { const g = gd(); save(new Blob([C.csvOf({ ...g, items: rows() }, st().items, st().project)], { type: 'text/csv' }), `${g.id}-checklist-${day()}.csv`, 'text/csv'); });
+  wireDownloads(q('.dl'), () => {
+    const g = gd(), s = st(), p = C.progress(g, s.items), keep = new Set(rows().map((i) => i.n));
+    const secs: Section[] = C.sections(g).map((sec) => ({ title: sec, table: { head: ['Item', 'What to report', 'Reported', 'Page or line'], rows: C.tableRows(g, s.items, sec).filter((r) => keep.has(r[0])) } })).filter((x) => x.table!.rows.length);
+    if (secs.length) secs[0].facts = [['Guideline', g.name], ['Reported', `${p.done} of ${p.total} (${p.pct}%)`], ['Not applicable', String(p.na)]];
+    if (secs.length) secs[secs.length - 1].note = `${g.name}: ${g.cite} Wording by fibub, not the official text. Official checklist: ${g.url}. Made ${day()} with fibub reporting checklist.`;
+    return { title: `${g.name} checklist`, subtitle: s.project || undefined, file: `${g.id}-checklist-${day()}`, sections: secs };
+  });
+
+  // ---- storage ----
+  q('.rc-keep').addEventListener('change', async () => {
+    if (q<HTMLInputElement>('.rc-keep').checked) { kept = true; unsaved = false; persist(); say('.rc-status', 'Saving in this browser...'); }
+    else { kept = false; clearTimeout(timer); await store.drop(); unsaved = true; say('.rc-status', 'Removed from this browser. Your ticks stay here until you close this tab: download a backup to keep them.'); }
+  });
+  q('.rc-backup').addEventListener('click', () => { save(new Blob([JSON.stringify({ fibub: 'reporting-checklist', version: 1, saved: day(), states: S }, null, 1)], { type: 'application/json' }), `reporting-checklists-${day()}.json`, 'application/json'); unsaved = false; say('.rc-status', 'Backup downloaded.'); });
+  q('.rc-restore').addEventListener('click', () => q<HTMLInputElement>('.rc-bfile').click());
+  q('.rc-bfile').addEventListener('change', async (e) => {
+    const inp = e.target as HTMLInputElement, f = inp.files?.[0]; inp.value = ''; if (!f) return;
+    const r = C.readBackup(await f.text());
+    if (typeof r === 'string') { say('.rc-status', r); return; }
+    S = r; persist(); build(); say('.rc-status', `Opened ${f.name}.`);
+  });
+  q('.rc-clear').addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLButtonElement;
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Press again to erase all'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Clear all checklists'; }, 3000); return; }
+    b.dataset.sure = ''; b.textContent = 'Clear all checklists';
+    clearTimeout(timer); S = {}; kept = false; unsaved = false; q<HTMLInputElement>('.rc-keep').checked = false; await store.drop(); build(); say('.rc-status', 'Cleared, in this tab and in this browser.');
+  });
+
+  async function startup() {
+    if (!store.supported()) { q('.rc-keep').closest('label')!.hidden = true; return; }
+    if (!(await store.exists())) return;
+    try { const s = await store.get<Record<string, C.State>>(); if (s) { S = s; kept = true; q<HTMLInputElement>('.rc-keep').checked = true; say('.rc-status', 'Loaded from this browser\'s storage.'); build(); } } catch { /* nothing saved */ }
+  }
+  build(); startup();
+</script>

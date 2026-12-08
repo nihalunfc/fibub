@@ -12,7 +12,7 @@ order: 3313
 icon: check
 works: offline
 updated: 2026-12-06
-related: [citation-generator, reference-list-checker, meta-analysis, bibtex-cleaner]
+related: [citation-generator, reference-list-checker, meta-analysis, bibtex-cleaner, review-screening, reporting-checklist]
 sources:
   - "Page MJ, McKenzie JE, Bossuyt PM, et al. The PRISMA 2020 statement: an updated guideline for reporting systematic reviews. BMJ 2021;372:n71. doi:10.1136/bmj.n71 (checked 2026-12-06)."
   - "PRISMA 2020 flow diagram (new systematic reviews: databases and registers only, and the version with other sources), prisma-statement.org, CC BY 4.0 (checked 2026-12-06). The drawing here is fibub's own layout; no template file is copied. Check the official site for the current template and your journal's instructions."
@@ -50,6 +50,8 @@ There are two versions: **databases and registers** only, and **plus other sourc
 The example has 412 + 530 + 388 = 1330 records from databases and 64 from a register: 1394 identified. Removing 421 duplicates, 35 flagged by automation and 10 for other reasons leaves 928 screened. Excluding 870 leaves 58 reports sought; 4 not retrieved leaves 54 assessed; 18 + 11 + 7 = 36 excluded with reasons leaves 18 reports included, from 16 studies. With the other-sources version, 25 more records give 23 reports assessed and 20 included, so 38 reports in all.
 
 ## FAQs
+
+**Can I fill it from my screening?** Yes: the [[review-screening]] tool counts your records, duplicates and exclusions and opens this page with those numbers filled in (they travel in the page address only, nothing is uploaded). Check the numbers and add your databases, reasons and included studies.
 
 **Is this the official template?** No. It is drawn by fibub to follow the PRISMA 2020 flow diagram; for the official files see prisma-statement.org. How to cite: Page MJ et al. BMJ 2021;372:n71.
 

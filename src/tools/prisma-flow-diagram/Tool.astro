@@ -168,5 +168,11 @@ import '../../styles/astro.css';
     try { await navigator.clipboard.writeText(t); q('.pr-copy').textContent = 'Copied'; setTimeout(() => (q('.pr-copy').textContent = 'Copy text summary'), 1500); } catch { /* no clipboard */ }
   });
   const z = (v: number | null) => v ?? 0;
+  // Numbers passed in the address, e.g. from the Review screening tool: ?identified=120&duplicates=20&excluded=80&studies=5
+  const qs = new URLSearchParams(location.search), qn = (k: string) => { const s = qs.get(k); const n = s === null || s.trim() === '' ? NaN : Number(s); return Number.isInteger(n) && n >= 0 && n < 1e9 ? n : null; };
+  if (['identified', 'duplicates', 'excluded', 'studies'].some((k) => qn(k) !== null)) {
+    m = emptyModel(); m.databases = [{ name: 'Records imported for screening', n: qn('identified') }];
+    m.duplicates = qn('duplicates'); m.screenExcluded = qn('excluded'); m.studies = qn('studies'); m.reasons = [{ name: 'Reason 1', n: null }];
+  }
   sync();
 </script>

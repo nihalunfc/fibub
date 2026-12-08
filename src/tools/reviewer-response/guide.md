@@ -12,7 +12,7 @@ order: 807
 icon: pencil
 works: offline
 updated: 2026-11-09
-related: [abstract-word-counter, author-list-formatter, bibtex-cleaner, table-converter, figure-checker, equation-converter, readability-checker]
+related: [abstract-word-counter, author-list-formatter, bibtex-cleaner, table-converter, figure-checker, equation-converter, readability-checker, reporting-checklist]
 sources:
   - "The splitting rules and letter layout are written by fibub from common practice in response letters; no journal template is copied."
   - "The example reviewer comments are made up."

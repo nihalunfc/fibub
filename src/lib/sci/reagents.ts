@@ -3,6 +3,8 @@
 // Dates are calendar days (YYYY-MM-DD), counted in whole days with no time zone, so "expires today" never
 // depends on the hour or on daylight saving.
 
+import { parseGhs, ghsText } from './reagent-inventory-ghs.ts';
+
 export type Reagent = {
   id: string;
   name: string;
@@ -17,6 +19,9 @@ export type Reagent = {
   expiry: string;     // YYYY-MM-DD or ''
   useDays: number;    // use within this many days of opening (NaN: no rule)
   notes: string;
+  formula: string;    // chemical formula, free text
+  container: string;  // glass bottle, 2.5 L, ...
+  ghs: string[];      // GHS pictogram codes the user ticked, such as GHS02
 };
 
 export type DateOrder = 'dmy' | 'mdy';
@@ -106,14 +111,14 @@ export function daysText(days: number): string {
   return `${days} days left`;
 }
 
-export type Filter = 'all' | 'expired' | 'soon' | 'attention' | 'low' | 'opened' | 'unopened';
+export type Filter = 'all' | 'expired' | 'soon' | 'attention' | 'low' | 'opened' | 'unopened' | 'hazard';
 export type Sort = 'expiry' | 'name' | 'location' | 'amount';
 
 /** Reagents matching a search (every word must appear in name, CAS, location, lot, supplier or notes) and a filter, sorted. */
 export function select(list: Reagent[], query: string, filter: Filter, sort: Sort, today: number, soonDays = 30): Reagent[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const keep = list.filter((r) => {
-    const hay = [r.name, r.cas, r.location, r.lot, r.supplier, r.notes].join(' ').toLowerCase();
+    const hay = [r.name, r.cas, r.location, r.lot, r.supplier, r.notes, r.formula, r.container, ghsText(r.ghs)].join(' ').toLowerCase();
     if (!words.every((w) => hay.includes(w))) return false;
     const s = status(r, today, soonDays);
     switch (filter) {
@@ -123,6 +128,7 @@ export function select(list: Reagent[], query: string, filter: Filter, sort: Sor
       case 'low': return s.low;
       case 'opened': return !!r.opened;
       case 'unopened': return !r.opened;
+      case 'hazard': return r.ghs.length > 0;
       default: return true;
     }
   });
@@ -167,6 +173,9 @@ export const COLUMNS: { key: keyof Reagent; head: string; aliases: string[] }[] 
   { key: 'expiry', head: 'Expiry', aliases: ['expiry', 'expiry date', 'expiration', 'expiration date', 'exp', 'exp date', 'expires', 'use by', 'best before', 'retest date'] },
   { key: 'useDays', head: 'Use within days of opening', aliases: ['use within days of opening', 'use within', 'days after opening', 'shelf life after opening', 'use within days', 'open life'] },
   { key: 'notes', head: 'Notes', aliases: ['notes', 'note', 'comments', 'comment', 'remarks', 'hazard', 'hazards'] },
+  { key: 'formula', head: 'Formula', aliases: ['formula', 'molecular formula', 'chemical formula'] },
+  { key: 'container', head: 'Container', aliases: ['container', 'container type', 'bottle', 'packaging', 'package'] },
+  { key: 'ghs', head: 'Hazard pictograms', aliases: ['hazard pictograms', 'pictograms', 'ghs', 'ghs pictograms', 'ghs codes', 'hazard codes', 'hazard symbols'] },
 ];
 
 const norm = (h: string) => h.toLowerCase().replace(/[._()#:/-]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -221,7 +230,7 @@ export function fromTable(rows: string[][], order: DateOrder = 'dmy', newId: () 
     items.push({
       id: newId(), name, cas: get(r, 'cas'), location: get(r, 'location'), amount: a.amount, unit,
       min: minS.amount, lot: get(r, 'lot'), supplier: get(r, 'supplier'), opened: date('opened'), expiry: date('expiry'),
-      useDays: useS.amount, notes: get(r, 'notes'),
+      useDays: useS.amount, notes: get(r, 'notes'), formula: get(r, 'formula'), container: get(r, 'container'), ghs: parseGhs(get(r, 'ghs')),
     });
   });
   return { items, problems, mapped, unmapped };
@@ -233,7 +242,7 @@ export function toTable(list: Reagent[], today?: number, soonDays = 30): string[
   const extra = today !== undefined;
   const head = COLUMNS.map((c) => c.head).concat(extra ? ['Use by', 'Status'] : []);
   return [head, ...list.map((r) => {
-    const row = COLUMNS.map((c) => { const v = r[c.key]; return typeof v === 'number' ? cell(v) : String(v ?? ''); });
+    const row = COLUMNS.map((c) => { const v = r[c.key]; return typeof v === 'number' ? cell(v) : Array.isArray(v) ? v.join('; ') : String(v ?? ''); });
     if (extra) {
       const s = status(r, today!, soonDays);
       row.push(s.exp.iso, [s.state === 'expired' ? 'Expired' : s.state === 'soon' ? 'Expiring soon' : s.state === 'ok' ? 'OK' : 'No date', s.empty ? 'Empty' : s.low ? 'Low stock' : ''].filter(Boolean).join('; '));
@@ -253,7 +262,7 @@ export function fromJson(text: string, newId: () => string = randomId): Reagent[
   const day = (v: unknown) => { const p = parseDate(s(v)); return p ?? ''; };
   return arr.filter((x) => x && typeof x === 'object' && s((x as Reagent).name).trim()).map((x) => {
     const r = x as Record<string, unknown>;
-    return { id: s(r.id) || newId(), name: s(r.name).trim(), cas: s(r.cas), location: s(r.location), amount: n(r.amount), unit: s(r.unit), min: n(r.min), lot: s(r.lot), supplier: s(r.supplier), opened: day(r.opened), expiry: day(r.expiry), useDays: n(r.useDays), notes: s(r.notes) };
+    return { id: s(r.id) || newId(), name: s(r.name).trim(), cas: s(r.cas), location: s(r.location), amount: n(r.amount), unit: s(r.unit), min: n(r.min), lot: s(r.lot), supplier: s(r.supplier), opened: day(r.opened), expiry: day(r.expiry), useDays: n(r.useDays), notes: s(r.notes), formula: s(r.formula), container: s(r.container), ghs: Array.isArray(r.ghs) ? parseGhs(r.ghs.map(String).join(' ')) : [] };
   });
 }
 
@@ -267,16 +276,16 @@ export function randomId(): string {
 /** A made-up example inventory, with dates placed relative to `today` so the flags always show. */
 export function exampleList(today: number): Reagent[] {
   const d = (k: number) => isoDay(today + k);
-  const r = (name: string, cas: string, location: string, amount: number, unit: string, min: number, lot: string, supplier: string, opened: string, expiry: string, useDays: number, notes = ''): Reagent =>
-    ({ id: 'ex' + name.replace(/\W/g, '').slice(0, 8).toLowerCase(), name, cas, location, amount, unit, min, lot, supplier, opened, expiry, useDays, notes });
+  const r = (name: string, cas: string, location: string, amount: number, unit: string, min: number, lot: string, supplier: string, opened: string, expiry: string, useDays: number, notes = '', formula = '', ghs: string[] = [], container = ''): Reagent =>
+    ({ id: 'ex' + name.replace(/\W/g, '').slice(0, 8).toLowerCase(), name, cas, location, amount, unit, min, lot, supplier, opened, expiry, useDays, notes, formula, container, ghs });
   return [
-    r('Tris base', '77-86-1', 'Shelf B2', 450, 'g', 100, 'TB-0412', 'Supplier A', d(-120), d(600), NaN),
+    r('Tris base', '77-86-1', 'Shelf B2', 450, 'g', 100, 'TB-0412', 'Supplier A', d(-120), d(600), NaN, '', 'C4H11NO3'),
     r('Sodium chloride', '7647-14-5', 'Shelf B2', 80, 'g', 250, 'NC-2207', 'Supplier A', d(-300), d(900), NaN, 'Reorder soon'),
-    r('Ethanol, absolute', '64-17-5', 'Flammables cabinet', 1.5, 'L', 1, 'ET-9931', 'Supplier B', d(-40), d(400), NaN, 'Flammable'),
+    r('Ethanol, absolute', '64-17-5', 'Flammables cabinet', 1.5, 'L', 1, 'ET-9931', 'Supplier B', d(-40), d(400), NaN, 'Flammable', 'C2H6O', ['GHS02', 'GHS07'], 'Glass bottle, 2.5 L'),
     r('Trypsin-EDTA 0.25 %', '', 'Freezer −20 °C, box 3', 4, 'aliquots', 2, 'TE-5520', 'Supplier C', '', d(12), NaN),
     r('DMEM, high glucose', '', 'Fridge 2, door', 2, 'bottles', 1, 'DM-1187', 'Supplier C', d(-10), d(150), 28, 'Use within 4 weeks of opening'),
     r('Bradford reagent', '', 'Fridge 1', 0, 'mL', 50, 'BR-3301', 'Supplier D', d(-200), d(-15), NaN, 'Empty, bottle kept for lot record'),
     r('Ampicillin stock 100 mg/mL', '69-52-3', 'Freezer −20 °C, box 1', 12, 'aliquots', 4, 'made 2026', 'Made in lab', d(-5), d(170), NaN),
-    r('Hydrogen peroxide 30 %', '7722-84-1', 'Fridge 1', 400, 'mL', 100, 'HP-0028', 'Supplier B', d(-170), d(220), 180, 'Oxidiser; use within 6 months of opening'),
+    r('Hydrogen peroxide 30 %', '7722-84-1', 'Fridge 1', 400, 'mL', 100, 'HP-0028', 'Supplier B', d(-170), d(220), 180, 'Oxidiser; use within 6 months of opening', 'H2O2', ['GHS03', 'GHS05'], 'Brown plastic bottle'),
   ];
 }

@@ -12,7 +12,7 @@ order: 3416
 icon: book
 works: offline
 updated: 2026-12-07
-related: [protocol-timer, lab-report-template, data-management-plan, reagent-inventory]
+related: [protocol-timer, lab-report-template, data-management-plan, reagent-inventory, instrument-logbook]
 sources:
   - "Hashes use SHA-256 (FIPS 180-4) through the browser's own Web Crypto. A hash chain (each entry's fingerprint includes the previous one) is a standard way to make later changes visible."
   - "Good practice for keeping notebooks (dated entries, no overwriting, corrections as new entries) follows the general guidance in research-integrity guidelines; your institution's rules decide what counts as an official record."

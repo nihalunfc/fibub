@@ -1,0 +1,433 @@
+---
+// #T1560 Review screening: title and abstract screening for a systematic review, in this browser.
+import '../../styles/astro.css';
+---
+<div class="ax rs">
+  <div class="ax-card">
+    <h2>Your review</h2>
+    <div class="ax-grid">
+      <label>Your name or initials <input class="rs-name" autocomplete="off" placeholder="e.g. AK" /></label>
+    </div>
+    <label class="ax-check" style="margin-top:10px"><input type="checkbox" class="rs-keep" /> Keep this review in this browser</label>
+    <p class="ax-help">Off by default. When ticked, your records and decisions are saved in this browser's own storage (IndexedDB). They stay on this device and are never sent anywhere. Untick the box or press Clear to remove them. Download a backup now and then: clearing your browser data also clears them.</p>
+    <p class="ax-help rs-status" role="status" aria-live="polite"></p>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small rs-backup">Download backup (JSON)</button>
+      <button type="button" class="btn secondary small rs-restore">Open a backup</button>
+      <input type="file" class="rs-bfile" accept=".json,application/json" hidden />
+      <button type="button" class="btn secondary small rs-clear">Clear everything</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>1. Add records</h2>
+    <div class="ax-row">
+      <button type="button" class="btn small rs-import">Choose files</button>
+      <input type="file" class="rs-file" accept=".ris,.bib,.bibtex,.csv,.txt,.nbib,.json,text/plain,text/csv" multiple hidden />
+      <button type="button" class="btn secondary small rs-ex">Try 8 made-up records</button>
+    </div>
+    <p class="ax-help">RIS (Endnote, Zotero, Scopus, Web of Science), BibTeX, CSV with Title and Abstract columns, and PubMed text (.nbib or "MEDLINE" format). Several files can be added one after the other; duplicates are marked, not deleted.</p>
+    <details>
+      <summary>Paste records instead</summary>
+      <label>Records as text <textarea class="rs-paste" rows="5" spellcheck="false" wrap="off"></textarea></label>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small rs-pasteadd">Add these</button></div>
+    </details>
+    <p class="ax-help rs-imsg" role="status" aria-live="polite"></p>
+    <p class="ax-err rs-ierr" hidden></p>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small rs-dedupe">Find duplicates again</button>
+      <label>Fuzzy title match <select class="rs-thr"><option value="0.92">Strict (92%)</option><option value="0.85">Looser (85%)</option><option value="1">Same DOI or exact title only</option></select></label>
+    </div>
+    <details class="rs-dupd" hidden><summary class="rs-dupsum"></summary><ul class="rs-duplist"></ul></details>
+  </div>
+
+  <div class="ax-card rs-screen">
+    <h2>2. Screen titles and abstracts</h2>
+    <div class="ax-grid">
+      <label>Show <select class="rs-filter"><option value="todo">Not decided yet</option><option value="maybe">My maybes</option><option value="all">All records</option><option value="conflict">Conflicts</option></select></label>
+      <label>Exclude reason <select class="rs-reason"></select></label>
+    </div>
+    <p class="ax-help rs-pos" role="status" aria-live="polite"></p>
+    <article class="rs-rec" tabindex="-1">
+      <h3 class="rs-title"></h3>
+      <p class="rs-meta"></p>
+      <p class="rs-abs"></p>
+    </article>
+    <div class="rs-btns">
+      <button type="button" class="btn rs-d" data-d="include">Include (I)</button>
+      <button type="button" class="btn secondary rs-d" data-d="maybe">Maybe (M)</button>
+      <button type="button" class="btn secondary rs-d" data-d="exclude">Exclude (E)</button>
+    </div>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small rs-prev">Back (&larr;)</button>
+      <button type="button" class="btn secondary small rs-next">Skip (&rarr;)</button>
+      <button type="button" class="btn secondary small rs-undo">Undo decision (U)</button>
+    </div>
+    <p class="ax-help">Shortcuts work when no box is selected: I include, E exclude, M maybe, left and right arrows (or K and J) move, U removes your decision. Your decision is saved in the page as you go.</p>
+    <details>
+      <summary>Highlight words and exclusion reasons</summary>
+      <div class="ax-grid" style="margin-top:8px">
+        <label>Include words (green), separated by commas. A star ends a word: random*<textarea class="rs-inc" rows="2" spellcheck="false"></textarea></label>
+        <label>Exclude words (red)<textarea class="rs-exc" rows="2" spellcheck="false"></textarea></label>
+        <label>Exclusion reasons, one per line<textarea class="rs-reasons" rows="4" spellcheck="false"></textarea></label>
+      </div>
+    </details>
+  </div>
+
+  <div class="ax-card">
+    <h2>3. A second reviewer (optional)</h2>
+    <p class="ax-help">Both reviewers add the same record files in the same order and screen on their own. Each then downloads their decisions file and opens the other's. Nothing is shared except the file you choose to send.</p>
+    <div class="ax-row">
+      <button type="button" class="btn secondary small rs-mydec">Download my decisions</button>
+      <button type="button" class="btn secondary small rs-odec">Open the other reviewer's file</button>
+      <input type="file" class="rs-ofile" accept=".json,application/json" hidden />
+      <button type="button" class="btn secondary small rs-oclear" hidden>Remove the other file</button>
+    </div>
+    <p class="ax-help rs-omsg" role="status" aria-live="polite"></p>
+    <dl class="ax-facts rs-kap" hidden></dl>
+    <p class="ax-help rs-kapnote" hidden>Cohen's kappa compares how often two people agree with how often they would agree by chance, over the records both decided (include, exclude, maybe). Wording after Landis and Koch (1977); it is a guide, not a pass mark.</p>
+    <div class="rs-conf" hidden>
+      <h3>Conflicts <small class="rs-confn"></small></h3>
+      <ul class="rs-conflist"></ul>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>4. Counts and export</h2>
+    <dl class="ax-facts rs-facts"></dl>
+    <div class="rs-excl" hidden><h3>Excluded, by reason</h3><ul class="rs-exlist"></ul></div>
+    <p class="ax-help rs-final">The count uses your decision, or when a second file is open, both reviewers' agreed decision (conflicts you settled count as settled).</p>
+    <div class="ax-row" style="margin-top:8px">
+      <a class="btn small rs-prisma" href="/science/prisma-flow-diagram/">Open in the PRISMA diagram tool</a>
+      <button type="button" class="btn secondary small rs-copy">Copy the numbers</button>
+    </div>
+    <p class="ax-help">The PRISMA link carries three numbers in the page address: records identified, duplicates removed and records excluded at screening. The tool does not send them anywhere.</p>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small rs-csv">Download decisions (CSV)</button>
+      <button type="button" class="btn secondary small rs-ris">Download included (RIS)</button>
+      <label class="ax-check"><input type="checkbox" class="rs-maybe" /> include maybes in the RIS file</label>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .rs h3 { font-size: 16px; margin: 0 0 6px; }
+  .rs h3 small { font-weight: 400; color: var(--muted); }
+  .rs-rec { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin: 10px 0; background: var(--surface); }
+  .rs-rec .rs-title { font-size: 17px; overflow-wrap: anywhere; }
+  .rs-meta { font-size: 14px; color: var(--muted); margin: 0 0 8px; overflow-wrap: anywhere; }
+  .rs-abs { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+  .rs mark { padding: 0 2px; border-radius: 3px; color: inherit; }
+  .rs mark.inc { background: #cdeed6; outline: 1px solid #146c34; }
+  .rs mark.exc { background: #f8d4d1; outline: 1px solid #b3261e; }
+  html[data-theme=dark] .rs mark.inc { background: #12351f; }
+  html[data-theme=dark] .rs mark.exc { background: #4a1815; }
+  .rs-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .rs-btns .btn { min-height: 52px; }
+  .rs-rec.dec-include { border-color: var(--good); }
+  .rs-rec.dec-exclude { border-color: var(--bad); }
+  .rs-rec.dec-maybe { border-color: var(--warn); }
+  .rs ul { padding-left: 1.1rem; margin: 6px 0; }
+  .rs li { margin: 4px 0; overflow-wrap: anywhere; }
+  .rs-conflist { list-style: none; padding: 0 !important; }
+  .rs-conflist li { border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+  .rs-conflist .ax-row { margin-top: 6px; }
+  .rs-facts, .rs-kap { grid-template-columns: repeat(auto-fill, minmax(min(100%, 125px), 1fr)); }
+  .rs textarea { width: 100%; }
+</style>
+
+<script>
+  import * as R from '../../lib/sci/review-screening';
+  import { kv } from '../../lib/browser/idb-kv-b4';
+  import { save } from '../../lib/report';
+
+  type Project = { reviewer: string; recs: R.Rec[]; mine: R.Decisions; other: { name: string; decisions: R.Decisions } | null; resolved: R.Decisions; inc: string; exc: string; reasons: string; thr: string };
+  const DEFAULT_REASONS = 'Wrong population\nWrong intervention or exposure\nWrong outcome\nWrong study design\nNot in English\nNot a research article';
+  const blank = (): Project => ({ reviewer: '', recs: [], mine: {}, other: null, resolved: {}, inc: '', exc: '', reasons: DEFAULT_REASONS, thr: '0.92' });
+  let P: Project = blank();
+  let cur = '';
+  let kept = false, unsaved = false;
+  const store = kv('fibub-review-screening');
+
+  const root = document.querySelector<HTMLElement>('.rs')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => q<HTMLInputElement>(c).value;
+  const say = (c: string, t: string) => { const e = q(c); e.textContent = t; if (e.classList.contains('ax-err')) e.hidden = !t; };
+  const fact = (k: string, v: string) => { const d = document.createElement('div'); const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; d.append(dt, dd); return d; };
+  const otherDec = () => P.other?.decisions ?? null;
+
+  // ---- storage (opt-in) ----
+  let timer = 0;
+  function persist() {
+    unsaved = !kept && P.recs.length > 0;
+    if (!kept) return;
+    clearTimeout(timer);
+    timer = window.setTimeout(async () => { try { await store.set(P); say('.rs-status', `Saved in this browser (${P.recs.length} records).`); } catch { say('.rs-status', 'This browser would not save the review (private window or storage blocked). Download a backup.'); } }, 250);
+  }
+  window.addEventListener('beforeunload', (e) => { if (unsaved) { e.preventDefault(); e.returnValue = ''; } });
+  q('.rs-keep').addEventListener('change', async () => {
+    if (q<HTMLInputElement>('.rs-keep').checked) { kept = true; unsaved = false; persist(); say('.rs-status', 'Saving in this browser...'); }
+    else { kept = false; clearTimeout(timer); await store.drop(); unsaved = P.recs.length > 0; say('.rs-status', 'Removed from this browser. The review stays here until you close this tab: download a backup to keep it.'); }
+  });
+  async function startup() {
+    if (!store.supported()) { q('.rs-keep').closest('label')!.hidden = true; return; }
+    if (!(await store.exists())) return;
+    try { const p = await store.get<Project>(); if (p && Array.isArray(p.recs)) { P = { ...blank(), ...p }; kept = true; q<HTMLInputElement>('.rs-keep').checked = true; say('.rs-status', `Loaded from this browser's storage (${P.recs.length} records).`); cur = ''; sync(); } } catch { /* nothing saved */ }
+  }
+
+  // ---- helpers ----
+  const nonDup = () => P.recs.filter((r) => !r.dup);
+  const byKey = (k: string) => P.recs.find((r) => r.key === k);
+  const fin = (r: R.Rec) => R.finalOf(r.key, P.mine, otherDec(), P.resolved);
+  const matchFilter = (r: R.Rec) => {
+    const f = val('.rs-filter');
+    if (f === 'all') return true;
+    if (f === 'todo') return !P.mine[r.key];
+    if (f === 'maybe') return P.mine[r.key]?.d === 'maybe';
+    return fin(r) === 'conflict';
+  };
+  const list = () => nonDup();
+  function move(dir: 1 | -1) {
+    const l = list(), i = l.findIndex((r) => r.key === cur);
+    for (let j = i + dir; j >= 0 && j < l.length; j += dir) if (matchFilter(l[j])) { cur = l[j].key; show(); return; }
+    if (dir === 1) { const f = l.find((r) => matchFilter(r) && r.key !== cur); if (f && i >= 0) { cur = f.key; show(); return; } }
+    show();
+  }
+
+  // ---- screening view ----
+  function addSegs(el: HTMLElement, text: string) {
+    el.replaceChildren();
+    for (const s of R.highlight(text, R.words(P.inc), R.words(P.exc))) {
+      if (!s.k) el.append(document.createTextNode(s.t)); else { const m = document.createElement('mark'); m.className = s.k; m.textContent = s.t; el.append(m); }
+    }
+  }
+  function show() {
+    const l = list(), rec = l.find((r) => r.key === cur) ?? l.find(matchFilter);
+    const art = q('.rs-rec');
+    if (!rec) {
+      cur = '';
+      art.className = 'rs-rec';
+      q('.rs-title').textContent = l.length ? 'Nothing left in this view' : 'No records yet';
+      q('.rs-meta').textContent = ''; q('.rs-abs').textContent = l.length ? 'Pick "All records" to look back, or open the counts below.' : 'Add records in step 1.';
+      q('.rs-pos').textContent = l.length ? `All ${l.length} records are done in this view.` : '';
+      q<HTMLElement>('.rs-btns').hidden = true; renderAll(false); return;
+    }
+    q<HTMLElement>('.rs-btns').hidden = false;
+    cur = rec.key;
+    const d = P.mine[rec.key], f = fin(rec);
+    art.className = 'rs-rec' + (d ? ' dec-' + d.d : '');
+    addSegs(q('.rs-title'), rec.title || '(no title)');
+    q('.rs-meta').textContent = [rec.authors.split(/;\s*/).slice(0, 3).join('; ') + (rec.authors.split(/;\s*/).length > 3 ? ' et al.' : ''), rec.year, rec.journal, rec.doi && `doi:${rec.doi}`].filter(Boolean).join(' · ');
+    addSegs(q('.rs-abs'), rec.abstract || '(no abstract in the record: decide from the title, or choose Maybe)');
+    const idx = l.indexOf(rec) + 1, left = l.filter(matchFilter).length;
+    q('.rs-pos').textContent = `Record ${idx} of ${l.length}. ${d ? `Your decision: ${d.d}${d.r ? ' (' + d.r + ')' : ''}.` : 'Not decided yet.'}${f === 'conflict' ? ' The other reviewer disagrees.' : ''} ${left} left in this view.`;
+    for (const b of root.querySelectorAll<HTMLElement>('.rs-d')) b.setAttribute('aria-pressed', String(d?.d === b.dataset.d));
+    renderAll(false);
+  }
+  function decide(dd: R.Decision) {
+    if (!cur) return;
+    const r = dd === 'exclude' ? val('.rs-reason') : '';
+    P.mine[cur] = { d: dd, ...(r ? { r } : {}) };
+    delete P.resolved[cur];
+    persist(); move(1);
+  }
+  for (const b of root.querySelectorAll<HTMLElement>('.rs-d')) b.addEventListener('click', () => decide(b.dataset.d as R.Decision));
+  q('.rs-next').addEventListener('click', () => move(1));
+  q('.rs-prev').addEventListener('click', () => move(-1));
+  q('.rs-undo').addEventListener('click', () => { if (!cur) return; delete P.mine[cur]; persist(); show(); });
+  q('.rs-filter').addEventListener('input', () => { cur = ''; show(); });
+  document.addEventListener('keydown', (e) => {
+    const t = e.target as HTMLElement;
+    if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable) return;
+    const k = e.key.toLowerCase();
+    if (k === 'i') decide('include'); else if (k === 'e') decide('exclude'); else if (k === 'm') decide('maybe');
+    else if (k === 'arrowright' || k === 'j') move(1); else if (k === 'arrowleft' || k === 'k') move(-1);
+    else if (k === 'u') { if (cur) { delete P.mine[cur]; persist(); show(); } } else return;
+    e.preventDefault();
+  });
+
+  // ---- settings ----
+  const reasonList = () => P.reasons.split('\n').map((s) => s.trim()).filter(Boolean);
+  function fillReasons() {
+    const sel = q<HTMLSelectElement>('.rs-reason'), v = sel.value;
+    sel.replaceChildren(new Option('No reason', ''), ...reasonList().map((r) => new Option(r, r))); sel.value = reasonList().includes(v) ? v : '';
+  }
+  q('.rs-name').addEventListener('input', () => { P.reviewer = val('.rs-name'); persist(); });
+  q('.rs-inc').addEventListener('input', () => { P.inc = val('.rs-inc'); persist(); show(); });
+  q('.rs-exc').addEventListener('input', () => { P.exc = val('.rs-exc'); persist(); show(); });
+  q('.rs-reasons').addEventListener('input', () => { P.reasons = val('.rs-reasons'); persist(); fillReasons(); });
+  q('.rs-thr').addEventListener('input', () => { P.thr = val('.rs-thr'); persist(); });
+
+  // ---- import and duplicates ----
+  function runDedupe() {
+    const r = R.dedupe(P.recs, Number(P.thr) || 0.92);
+    const d = q<HTMLDetailsElement>('.rs-dupd'); d.hidden = r.dups === 0;
+    q('.rs-dupsum').textContent = `${r.dups} duplicate${r.dups === 1 ? '' : 's'} marked and left out of screening (show)`;
+    const ul = q('.rs-duplist'); ul.replaceChildren();
+    for (const x of P.recs.filter((y) => y.dup).slice(0, 200)) { const li = document.createElement('li'); li.textContent = `${x.title || '(no title)'}: ${x.dup}`; ul.append(li); }
+  }
+  q('.rs-dedupe').addEventListener('click', () => { runDedupe(); persist(); show(); });
+  function addText(text: string, name: string) {
+    const r = R.importRecords(text, name);
+    if (!r.recs.length) { say('.rs-ierr', `${name}: ${r.problems[0] ?? 'no records found.'}`); return; }
+    say('.rs-ierr', '');
+    P.recs.push(...r.recs); runDedupe(); persist();
+    const n = nonDup().length;
+    say('.rs-imsg', `Added ${r.recs.length} records from ${name} (${r.format}). Now ${P.recs.length} in all, ${P.recs.length - n} duplicates, ${n} to screen.${r.problems.length ? ' ' + r.problems[0] : ''}`);
+    cur = cur || ''; show();
+  }
+  q('.rs-import').addEventListener('click', () => q<HTMLInputElement>('.rs-file').click());
+  q('.rs-file').addEventListener('change', async (e) => {
+    const inp = e.target as HTMLInputElement, files = [...(inp.files ?? [])]; inp.value = '';
+    for (const f of files) { if (f.size > 50e6) { say('.rs-ierr', `${f.name} is over 50 MB.`); continue; } addText(await f.text(), f.name); }
+  });
+  q('.rs-pasteadd').addEventListener('click', () => { addText(val('.rs-paste'), 'pasted text'); });
+  q('.rs-ex').addEventListener('click', () => addText(EXAMPLE, 'the example'));
+  const EXAMPLE = `TY  - JOUR
+AU  - Ward, A
+TI  - Randomised trial of exercise for chronic knee pain in older adults
+JO  - Journal of Made-Up Medicine
+PY  - 2019
+DO  - 10.5555/ex.001
+AB  - We randomised 120 adults aged 60 or over with knee pain to exercise or usual care and measured pain after 12 weeks.
+ER  - 
+
+TY  - JOUR
+AU  - Ward, A
+TI  - Randomised trial of exercise for chronic knee pain in older adults.
+JO  - Journal of Made-Up Medicine
+PY  - 2019
+DO  - 10.5555/EX.001
+ER  - 
+
+TY  - JOUR
+AU  - Bose, R
+AU  - Chen, L
+TI  - Knee exercise in mice: a laboratory study
+PY  - 2018
+DO  - 10.5555/ex.002
+AB  - Forty mice ran on wheels. This animal study measured joint cartilage.
+ER  - 
+
+TY  - JOUR
+AU  - Okoro, N
+TI  - Physiotherapy versus injections for knee osteoarthritis: a randomised controlled trial
+PY  - 2021
+DO  - 10.5555/ex.003
+AB  - A randomised trial in 200 adults compared physiotherapy with injections. The outcome was pain at 6 months.
+ER  - 
+
+TY  - JOUR
+AU  - Silva, M
+TI  - Hip replacement outcomes in younger adults
+PY  - 2020
+DO  - 10.5555/ex.004
+AB  - A cohort study of adults aged 30 to 50 after hip surgery.
+ER  - 
+
+TY  - JOUR
+AU  - Tanaka, H
+TI  - Tai chi for knee osteoarthritis: a pilot study
+PY  - 2022
+DO  - 10.5555/ex.005
+AB  - Twenty older adults took part in tai chi classes. Pain was measured before and after.
+ER  - 
+
+TY  - JOUR
+AU  - Haddad, S
+TI  - Editorial: the future of knee care
+PY  - 2022
+DO  - 10.5555/ex.006
+ER  - 
+
+TY  - JOUR
+AU  - Ibarra, P
+TI  - Home exercise programmes for knee pain in adults over 65: a randomised trial
+PY  - 2020
+DO  - 10.5555/ex.007
+AB  - Randomised participants over 65 did home exercises or stretching. Knee pain was the primary outcome.
+ER  - 
+`;
+  q('.rs-ex').addEventListener('click', () => { if (!P.inc) { P.inc = 'random*, trial, older adults'; P.exc = 'mice, animal, editorial'; q<HTMLTextAreaElement>('.rs-inc').value = P.inc; q<HTMLTextAreaElement>('.rs-exc').value = P.exc; show(); } });
+
+  // ---- second reviewer ----
+  const dl = (text: string, name: string, type: string) => save(new Blob([text], { type }), name, type);
+  const day = () => new Date().toISOString().slice(0, 10);
+  q('.rs-mydec').addEventListener('click', () => dl(R.decisionsFile(P.reviewer, P.mine), `decisions-${(P.reviewer || 'reviewer').replace(/\W+/g, '-')}-${day()}.json`, 'application/json'));
+  q('.rs-odec').addEventListener('click', () => q<HTMLInputElement>('.rs-ofile').click());
+  q('.rs-ofile').addEventListener('change', async (e) => {
+    const inp = e.target as HTMLInputElement, f = inp.files?.[0]; inp.value = ''; if (!f) return;
+    const r = R.readDecisionsFile(await f.text());
+    if (typeof r === 'string') { say('.rs-omsg', r); return; }
+    P.other = { name: r.reviewer, decisions: r.decisions }; P.resolved = {};
+    say('.rs-omsg', `Opened ${r.reviewer}'s decisions (${Object.keys(r.decisions).length}).`); persist(); show();
+  });
+  q('.rs-oclear').addEventListener('click', () => { P.other = null; P.resolved = {}; say('.rs-omsg', 'The other reviewer\'s file is removed.'); persist(); show(); });
+  q('.rs-conflist').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('button[data-d]'); if (!b) return;
+    const k = b.closest('li')!.dataset.k!; P.resolved[k] = { d: b.dataset.d as R.Decision }; persist(); renderAll(false);
+  });
+
+  // ---- counts, conflicts, export ----
+  const hasOther = () => !!P.other;
+  function renderAll(_full: boolean) {
+    const keys = nonDup().map((r) => r.key), O = otherDec();
+    const c = R.counts(P.recs, P.mine, O, P.resolved);
+    const mineDone = keys.filter((k) => P.mine[k]).length;
+    q('.rs-facts').replaceChildren(fact('Records identified', String(c.identified)), fact('Duplicates removed', String(c.duplicates)), fact('Records screened', String(c.screened)), fact('Included', String(c.include)), fact('Maybe', String(c.maybe)), fact('Excluded', String(c.exclude)), ...(hasOther() ? [fact('Conflicts', String(c.conflict)), fact('Waiting for both', String(c.open))] : [fact('Not decided', String(c.open))]), fact('I have decided', `${mineDone} of ${keys.length}`));
+    const ex = new Map<string, number>();
+    for (const r of nonDup()) if (fin(r) === 'exclude') { const why = P.resolved[r.key] ? (P.mine[r.key]?.d === 'exclude' ? P.mine[r.key].r : '') : P.mine[r.key]?.r; const k = why || 'No reason given'; ex.set(k, (ex.get(k) ?? 0) + 1); }
+    const ul = q('.rs-exlist'); ul.replaceChildren();
+    for (const [k, n] of [...ex].sort((a, b) => b[1] - a[1])) { const li = document.createElement('li'); li.textContent = `${k}: ${n}`; ul.append(li); }
+    q<HTMLElement>('.rs-excl').hidden = !ex.size;
+    q<HTMLAnchorElement>('.rs-prisma').href = R.prismaUrl(c);
+    // second reviewer
+    q<HTMLElement>('.rs-oclear').hidden = !hasOther();
+    const kap = q('.rs-kap'), note = q('.rs-kapnote'), conf = q('.rs-conf');
+    kap.hidden = note.hidden = conf.hidden = !hasOther();
+    if (O) {
+      const k = R.cohenKappa(P.mine, O, keys);
+      kap.replaceChildren(fact('Decided by both', String(k.n)), fact('They agree', k.n ? `${k.agree} (${(k.po * 100).toFixed(1)}%)` : '-'), fact("Cohen's kappa", k.kappa === null ? '-' : k.kappa.toFixed(2)), fact('Strength', k.label));
+      const cs = R.conflicts(P.mine, O, keys);
+      q('.rs-confn').textContent = `(${cs.length} to settle: ${cs.filter((x) => !P.resolved[x]).length} open)`;
+      const cl = q('.rs-conflist'); cl.replaceChildren();
+      for (const key of cs.slice(0, 300)) {
+        const r = byKey(key)!, li = document.createElement('li'); li.dataset.k = key;
+        const t = document.createElement('div'); t.textContent = r.title || '(no title)'; t.style.fontWeight = '650';
+        const w = document.createElement('div'); w.className = 'ax-help'; w.textContent = `${P.reviewer || 'You'}: ${P.mine[key].d}${P.mine[key].r ? ' (' + P.mine[key].r + ')' : ''}. ${P.other!.name}: ${O[key].d}${O[key].r ? ' (' + O[key].r + ')' : ''}.${P.resolved[key] ? ' Settled: ' + P.resolved[key].d + '.' : ''}`;
+        const row = document.createElement('div'); row.className = 'ax-row';
+        for (const d of ['include', 'maybe', 'exclude']) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn secondary small'; b.dataset.d = d; b.textContent = `Settle: ${d}`; row.append(b); }
+        li.append(t, w, row); cl.append(li);
+      }
+    }
+  }
+  q('.rs-copy').addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLElement, c = R.counts(P.recs, P.mine, otherDec(), P.resolved);
+    const t = `Records identified ${c.identified}; duplicates removed ${c.duplicates}; records screened ${c.screened}; excluded ${c.exclude}; included or maybe for full-text reading ${c.include + c.maybe}; undecided ${c.open + c.conflict}.`;
+    try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch { b.textContent = 'Copy blocked'; } setTimeout(() => (b.textContent = 'Copy the numbers'), 1400);
+  });
+  q('.rs-csv').addEventListener('click', () => dl(R.decisionsCsv(P.recs, P.mine, otherDec(), P.resolved), `screening-decisions-${day()}.csv`, 'text/csv'));
+  q('.rs-ris').addEventListener('click', () => dl(R.includedRis(P.recs, P.mine, otherDec(), P.resolved, q<HTMLInputElement>('.rs-maybe').checked), `included-records-${day()}.ris`, 'application/x-research-info-systems'));
+
+  // ---- backup, clear ----
+  q('.rs-backup').addEventListener('click', () => { dl(JSON.stringify({ fibub: 'review-screening-project', version: 1, saved: day(), project: P }), `review-screening-backup-${day()}.json`, 'application/json'); unsaved = false; say('.rs-status', 'Backup downloaded. "Open a backup" brings it back.'); });
+  q('.rs-restore').addEventListener('click', () => q<HTMLInputElement>('.rs-bfile').click());
+  q('.rs-bfile').addEventListener('change', async (e) => {
+    const inp = e.target as HTMLInputElement, f = inp.files?.[0]; inp.value = ''; if (!f) return;
+    try { const j = JSON.parse(await f.text()); if (j?.fibub !== 'review-screening-project' || !Array.isArray(j.project?.recs)) throw 0; P = { ...blank(), ...j.project }; cur = ''; persist(); sync(); say('.rs-status', `Opened ${f.name}: ${P.recs.length} records.`); } catch { say('.rs-status', 'This is not a review screening backup file.'); }
+  });
+  q('.rs-clear').addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLButtonElement;
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Press again to erase everything'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Clear everything'; }, 3000); return; }
+    b.dataset.sure = ''; b.textContent = 'Clear everything';
+    clearTimeout(timer); P = blank(); cur = ''; kept = false; unsaved = false; q<HTMLInputElement>('.rs-keep').checked = false; await store.drop();
+    say('.rs-status', 'Cleared, in this tab and in this browser.'); say('.rs-imsg', ''); say('.rs-omsg', ''); q<HTMLElement>('.rs-dupd').hidden = true; sync();
+  });
+
+  function sync() {
+    q<HTMLInputElement>('.rs-name').value = P.reviewer; q<HTMLTextAreaElement>('.rs-inc').value = P.inc; q<HTMLTextAreaElement>('.rs-exc').value = P.exc; q<HTMLTextAreaElement>('.rs-reasons').value = P.reasons; q<HTMLSelectElement>('.rs-thr').value = P.thr;
+    fillReasons(); if (P.recs.length) runDedupe(); show();
+  }
+  sync();
+  startup();
+</script>

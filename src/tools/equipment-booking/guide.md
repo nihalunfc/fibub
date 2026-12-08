@@ -12,7 +12,7 @@ order: 812
 icon: calendar
 works: offline
 updated: 2026-11-09
-related: [reagent-inventory, plate-layout, shift-scheduler, protocol-timer, gantt-chart, planner]
+related: [reagent-inventory, plate-layout, shift-scheduler, protocol-timer, gantt-chart, planner, instrument-logbook]
 sources:
   - "Repeats, clash finding, the week layout and the .ics writer are written by fibub. The tests check the repeats against Python's icalendar and recurring_ical_events libraries reading the .ics file this page writes (150 random bookings, 3,023 occurrences, all the same), and the clashes against a brute-force pair check."
   - "iCalendar format: RFC 5545 (IETF), the open standard calendar apps read."
