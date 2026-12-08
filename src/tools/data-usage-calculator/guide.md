@@ -12,7 +12,7 @@ order: 4277
 icon: curve
 works: offline
 updated: 2026-12-08
-related: [internet-speed-test, download-time, video-file-size]
+related: [internet-speed-test, download-time, video-file-size, phone-plan-compare]
 sources:
   - "GB per hour are rounded planning figures. Video: Netflix Help Center data-use figures (about 0.7 GB an hour standard, up to 3 GB HD, up to 7 GB 4K); recalled, not re-opened on 2026-12-08, so check the official source for your service."
   - "Music (about 160 kbit/s), voice and video calls, social media, browsing and gaming are fibub's own rounded estimates from typical bit rates (GB per hour = kbit/s x 3,600 / 8,000,000); every figure is editable in the tool."

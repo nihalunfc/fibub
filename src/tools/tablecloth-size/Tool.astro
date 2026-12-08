@@ -1,0 +1,154 @@
+---
+// #T2239 Tablecloth size
+---
+<div class="tool-ui tcs">
+  <section class="panel">
+    <h3>Your table</h3>
+    <div class="tcs-grid">
+      <label>Measure in
+        <select data-k="unit"><option value="in" selected>Inches</option><option value="cm">Centimetres</option></select>
+      </label>
+      <label>Table shape
+        <select data-k="shape"><option value="rect" selected>Rectangle</option><option value="square">Square</option><option value="round">Round</option><option value="oval">Oval</option></select>
+      </label>
+      <label class="tcs-w"><span class="tcs-wl">Table width</span> <input data-k="w" inputmode="decimal" value="30" /></label>
+      <label class="tcs-l">Table length <input data-k="l" inputmode="decimal" value="72" /></label>
+      <label>How far it hangs down
+        <select data-k="style"><option value="casual" selected>Everyday (8 in, 20 cm)</option><option value="formal">Formal (12 in, 30 cm)</option><option value="floor">To the floor</option><option value="custom">My own drop</option></select>
+      </label>
+      <label>Drop on each side <input data-k="drop" inputmode="decimal" value="8" /></label>
+      <label>Table height <input data-k="h" inputmode="decimal" value="30" /></label>
+      <label>Guests (napkins) <input data-k="guests" inputmode="decimal" value="8" /></label>
+    </div>
+  </section>
+  <section class="panel tcs-res" aria-live="polite">
+    <p class="tcs-big"></p>
+    <p class="tcs-std"></p>
+    <p class="tcs-alt"></p>
+    <p class="tcs-seat"></p>
+    <p class="tcs-run"></p>
+  </section>
+  <details class="panel tcs-sew">
+    <summary>Sewing it yourself</summary>
+    <div class="tcs-grid">
+      <label>Fabric width (off the roll) <input data-k="fw" inputmode="decimal" value="54" /></label>
+      <label>Hem on each edge <input data-k="hem" inputmode="decimal" value="1" /></label>
+      <label>Napkin size (square) <input data-k="nap" inputmode="decimal" value="20" /></label>
+      <label>Runner hangs past each end <input data-k="rover" inputmode="decimal" value="8" /></label>
+    </div>
+    <p class="tcs-fab"></p>
+    <p class="tcs-napf"></p>
+  </details>
+  <div class="tcs-btns"><button type="button" class="tcs-copy">Copy result</button></div>
+  <p class="tcs-fine">Shop sizes (52×70, 60×84, 60×102, 60×120, 70 and 90 round, and so on) are common sizes in North American stores, not a standard; metric shops sell their own steps, so check the label. Drops of 8 in (about 20 cm) for everyday and 12 in (30 cm) for formal tables, 24 in (61 cm) of edge per guest, and about a third of the table width for a runner are rules of thumb you can change. Nothing you type leaves this device.</p>
+</div>
+
+<style is:inline>
+  .tcs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .tcs .panel { padding: 16px; }
+  .tcs h3 { font-size: 16px; margin: 0 0 10px; }
+  .tcs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .tcs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .tcs label[hidden] { display: none; }
+  .tcs input, .tcs select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .tcs input:focus, .tcs select:focus { border-color: var(--accent); outline: none; }
+  .tcs p { margin: 4px 0; overflow-wrap: anywhere; }
+  .tcs-big { font-size: 24px; font-weight: 700; }
+  .tcs summary { cursor: pointer; font-weight: 600; margin-bottom: 10px; }
+  .tcs-fab { margin-top: 10px !important; }
+  .tcs-fine { color: var(--muted); font-size: 13px; }
+  .tcs button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { need, nearestStd, runner, seats, fabric, napkins, CM_PER_IN } from '../../lib/everyday/tablecloth-size';
+  import type { Shape, In } from '../../lib/everyday/tablecloth-size';
+  const root = document.querySelector('.tcs') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const LEN = ['w', 'l', 'drop', 'h', 'fw', 'hem', 'nap', 'rover'];
+  const PRESET = { casual: { in: 8, cm: 20 }, formal: { in: 12, cm: 30 } };
+  let unit: 'in' | 'cm' = 'in';
+  let last = '';
+  const r1 = (v: number) => String(Math.round(v * 10) / 10);
+  const r0 = (v: number) => Math.round(v).toLocaleString('en-US');
+  // all maths in inches; show the chosen unit first
+  const len = (v: number) => (unit === 'in' ? `${r1(v)} in (${r0(v * CM_PER_IN)} cm)` : `${r0(v * CM_PER_IN)} cm (${r1(v)} in)`);
+  const size = (w: number, l: number, round: boolean) => round ? `${len(w)} round` : unit === 'in' ? `${r1(w)} × ${r1(l)} in (${r0(w * CM_PER_IN)} × ${r0(l * CM_PER_IN)} cm)` : `${r0(w * CM_PER_IN)} × ${r0(l * CM_PER_IN)} cm (${r1(w)} × ${r1(l)} in)`;
+  const fabLen = (inches: number) => `${r1(inches / 36)} yd (${r1(inches * CM_PER_IN / 100)} m)`;
+  const shapeUi = () => {
+    const s = el('shape').value;
+    const single = s === 'round' || s === 'square';
+    (q('tcs-l') as HTMLElement).hidden = single;
+    q('tcs-wl').textContent = s === 'round' ? 'Table diameter' : s === 'square' ? 'Table side' : 'Table width';
+  };
+  const run = () => {
+    const toIn = (k: string) => { const x = el(k).value.trim() === '' ? NaN : Number(el(k).value); return unit === 'in' ? x : x / CM_PER_IN; };
+    const clear = (msg: string) => { for (const c of ['tcs-std', 'tcs-alt', 'tcs-seat', 'tcs-run', 'tcs-fab', 'tcs-napf']) q(c).textContent = ''; q('tcs-big').textContent = msg; last = ''; };
+    const shape = el('shape').value as Shape;
+    const single = shape === 'round' || shape === 'square';
+    const w = toIn('w'), l = single ? w : toIn('l'), h = toIn('h');
+    if (!(w > 0) || !(l > 0)) return clear('Table size: type numbers more than 0.');
+    if (w > 600 || l > 600) return clear('That table is over 600 in (15 m): check the numbers and the unit.');
+    const style = el('style').value;
+    if (style === 'floor') { if (!(h > 0)) return clear('Table height: type a number more than 0.'); el('drop').value = unit === 'in' ? r1(h) : r0(h * CM_PER_IN); }
+    const drop = toIn('drop');
+    if (!Number.isFinite(drop) || drop < 0) return clear('Drop: type a number (0 or more).');
+    const i: In = { shape, w, l, drop };
+    const n = need(i);
+    const s = nearestStd(i);
+    q('tcs-big').textContent = `Cloth: ${size(n.w, n.l, shape === 'round')}`;
+    const dropTxt = (d: { side: number; end: number }) => single || Math.abs(d.side - d.end) < 0.01 ? `hangs ${len(d.side)} all round` : `hangs ${len(d.side)} on the sides and ${len(d.end)} at the ends`;
+    const kind = shape === 'oval' ? ' oblong' : '';
+    q('tcs-std').textContent = s.pick && s.pickDrop
+      ? `Nearest shop size: ${size(s.pick[0], s.pick[1], shape === 'round')}${kind}, which ${dropTxt(s.pickDrop)}.`
+      : `No common shop size is that big: have one made, join two cloths, or sew it (see below).`;
+    q('tcs-alt').textContent = s.smaller && s.smallerDrop ? `A smaller cloth that still covers the top: ${size(s.smaller[0], s.smaller[1], shape === 'round')}, which ${dropTxt(s.smallerDrop)}.` : '';
+    if (style === 'floor' && s.pick && s.pickDrop && (s.pickDrop.side > drop + 0.01 || s.pickDrop.end > drop + 0.01)) q('tcs-alt').textContent += ' A floor-length cloth that is too big pools on the floor; hem it or pick the exact size.';
+    const g = Number(el('guests').value);
+    const seat = seats(i);
+    const guests = Number.isFinite(g) && g > 0 ? Math.ceil(g) : 0;
+    q('tcs-seat').textContent = `The table seats about ${seat}. ${guests ? `${guests} napkins${guests > seat ? ` (that is more guests than seats; add a table)` : ''}` : 'Type the guests to count napkins'}.`;
+    const rv = toIn('rover');
+    const run1 = runner(i, Number.isFinite(rv) && rv >= 0 ? rv : 0);
+    q('tcs-run').textContent = `Runner: about ${size(run1.w, run1.l, false)} (width × length), a third of the table wide.`;
+    // sewing
+    const fw = toIn('fw'), hem = toIn('hem'), nap = toIn('nap');
+    let sewTxt = '';
+    if (!(fw > 0) || !(hem >= 0) || !(nap > 0)) { q('tcs-fab').textContent = 'Fabric width, hem and napkin size: type numbers more than 0.'; q('tcs-napf').textContent = ''; }
+    else {
+      const f = fabric(n.w, n.l, fw, hem);
+      q('tcs-fab').textContent = Number.isFinite(f.length)
+        ? `Fabric for the cloth: ${fabLen(f.length)} of ${len(fw)} wide fabric${f.panels > 1 ? `, in ${f.panels} panels joined side by side (put the seams off the table top if you can)` : ', in one piece'}.`
+        : 'The fabric is too narrow to join panels: check the width.';
+      const nf = napkins(guests || seat, nap, fw, hem);
+      q('tcs-napf').textContent = Number.isFinite(nf.length) ? `Fabric for ${guests || seat} napkins of ${len(nap)}: ${fabLen(nf.length)} (${nf.perRow} across, ${nf.rows} rows).` : 'The napkins are wider than the fabric: pick a smaller napkin.';
+      sewTxt = ` ${q('tcs-fab').textContent} ${q('tcs-napf').textContent}`;
+    }
+    last = `Tablecloth for a ${shape} table: ${q('tcs-big').textContent.replace('Cloth: ', '')}. ${q('tcs-std').textContent} ${q('tcs-seat').textContent} ${q('tcs-run').textContent}${sewTxt}`;
+  };
+  el('style').addEventListener('change', () => {
+    const s = el('style').value as keyof typeof PRESET | 'floor' | 'custom';
+    if (s === 'casual' || s === 'formal') el('drop').value = String(PRESET[s][unit]);
+  });
+  el('drop').addEventListener('input', () => { if (el('style').value !== 'custom') el('style').value = 'custom'; });
+  el('unit').addEventListener('change', () => {
+    const nu = el('unit').value as 'in' | 'cm';
+    if (nu === unit) return;
+    for (const k of LEN) { const x = Number(el(k).value); if (el(k).value.trim() !== '' && Number.isFinite(x)) el(k).value = nu === 'cm' ? r0(x * CM_PER_IN).replace(/,/g, '') : r1(x / CM_PER_IN); }
+    unit = nu;
+    const s = el('style').value;
+    if (s === 'casual' || s === 'formal') el('drop').value = String(PRESET[s][unit]);
+  });
+  el('shape').addEventListener('change', shapeUi);
+  root.addEventListener('input', run);
+  root.addEventListener('change', run);
+  const copyBtn = q('tcs-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  shapeUi();
+  run();
+</script>

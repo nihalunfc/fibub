@@ -1,0 +1,174 @@
+---
+// #T2242 Capsule wardrobe planner
+import { SEASONS } from '../../lib/everyday/capsule-wardrobe-planner';
+---
+<div class="tool-ui cw">
+  <section class="panel">
+    <h3>Your pieces</h3>
+    <div class="cw-grid">
+      <label>Tops (T-shirts, shirts, knits) <input data-k="tops" inputmode="numeric" value="5" /></label>
+      <label>Bottoms (trousers, jeans, skirts) <input data-k="bottoms" inputmode="numeric" value="3" /></label>
+      <label>Dresses or jumpsuits (one-piece) <input data-k="dresses" inputmode="numeric" value="0" /></label>
+      <label>Pairs of shoes <input data-k="shoes" inputmode="numeric" value="2" /></label>
+      <label>Layers (jackets, cardigans, blazers) <input data-k="layers" inputmode="numeric" value="2" /></label>
+    </div>
+    <p class="cw-note">An outfit is a top with a bottom (or a dress), plus shoes. A layer is optional, so each outfit can be worn with any layer or with none.</p>
+  </section>
+  <section class="panel cw-res" aria-live="polite">
+    <p class="cw-big"></p>
+    <p class="cw-mean"></p>
+    <p class="cw-work"></p>
+    <button type="button" class="cw-copy">Copy result</button>
+  </section>
+  <section class="panel cw-sheet">
+    <h3 class="cw-title">Starter checklist</h3>
+    <label class="cw-season">Season <select data-k="season">{SEASONS.map((s) => <option value={s.id}>{s.name}</option>)}</select></label>
+    <p class="cw-note cw-noprint">Tick what you already own. Change a number if you want more or fewer. These are suggestions, not rules: pick colours that all go together.</p>
+    <div class="cw-list"></div>
+    <p class="cw-sum"></p>
+    <div class="cw-btns cw-noprint">
+      <button type="button" class="cw-use">Use these numbers above</button>
+      <button type="button" class="cw-print">Print checklist</button>
+      <button type="button" class="cw-copylist">Copy list as text</button>
+    </div>
+  </section>
+  <section class="panel cw-noprint">
+    <label class="cw-chk"><input type="checkbox" data-k="keep" /> Keep my numbers and ticks on this device for next time. They are saved only in this browser and never sent anywhere.</label>
+    <button type="button" class="cw-clear">Clear saved list</button>
+  </section>
+</div>
+
+<style is:inline>
+  .cw { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cw .panel { padding: 16px; }
+  .cw h3 { font-size: 16px; margin: 0 0 10px; }
+  .cw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .cw label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cw input:not([type=checkbox]), .cw select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .cw input:focus, .cw select:focus { border-color: var(--accent); outline: none; }
+  .cw-note { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .cw-big { font-size: 22px; font-weight: 700; margin: 0 0 6px; }
+  .cw-mean, .cw-work { margin: 0 0 8px; font-size: 15px; }
+  .cw-work { color: var(--muted); font-size: 14px; }
+  .cw-season { max-width: 260px; margin-bottom: 6px; }
+  .cw-list h4 { margin: 12px 0 4px; font-size: 14px; }
+  .cw-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .cw-list li { display: grid; grid-template-columns: auto 64px 1fr; gap: 8px; align-items: center; font-size: 15px; }
+  .cw-list li input[type=checkbox] { width: 22px; height: 22px; }
+  .cw-list li input.q { padding: 6px 8px; text-align: center; }
+  .cw-list li.done span { color: var(--muted); }
+  .cw-sum { font-size: 14px; margin: 10px 0; }
+  .cw-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cw .cw-chk { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 10px; color: var(--ink); }
+  .cw button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .cw button:hover { border-color: var(--accent); }
+  @media print {
+    body * { visibility: hidden; }
+    .cw-sheet, .cw-sheet * { visibility: visible; }
+    .cw-sheet { position: absolute; left: 0; top: 0; width: 100%; border: 0; }
+    .cw-noprint, .cw-season { display: none !important; }
+  }
+</style>
+
+<script>
+  import { outfits, pieces, starter, countsFrom, listText, SEASONS } from '../../lib/everyday/capsule-wardrobe-planner';
+  import type { Counts, Item, Season } from '../../lib/everyday/capsule-wardrobe-planner';
+  const KEY = 'fibub-capsule-v1';
+  const root = document.querySelector('.cw') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const FIELDS = ['tops', 'bottoms', 'dresses', 'shoes', 'layers'] as const;
+  let items: (Item & { have: boolean })[] = [];
+  let lastResult = '';
+  const n = (v: number) => v.toLocaleString('en');
+
+  const readCounts = (): Counts | string => {
+    const c: any = {};
+    for (const f of FIELDS) {
+      const raw = el(f).value.trim();
+      const v = raw === '' ? 0 : Number(raw);
+      if (!Number.isInteger(v) || v < 0) return 'Use whole numbers of 0 or more for each kind of piece.';
+      if (v > 200) return 'That is more than 200 of one kind: a capsule is usually 10 to 40 pieces in all.';
+      c[f] = v;
+    }
+    return c as Counts;
+  };
+  const renderList = () => {
+    const box = q('cw-list'); box.innerHTML = '';
+    for (const g of ['Tops', 'Bottoms', 'Dresses', 'Shoes', 'Layers', 'Extras']) {
+      const mine = items.map((it, i) => ({ it, i })).filter((x) => x.it.group === g);
+      if (!mine.length) continue;
+      const h = document.createElement('h4'); h.textContent = g; box.appendChild(h);
+      const ul = document.createElement('ul');
+      for (const { it, i } of mine) {
+        const li = document.createElement('li'); if (it.have) li.className = 'done';
+        li.innerHTML = `<input type="checkbox" aria-label="I have this" /><input class="q" inputmode="numeric" aria-label="How many" /><span></span>`;
+        const [cb, qt] = li.querySelectorAll('input') as unknown as HTMLInputElement[];
+        cb.checked = it.have; qt.value = String(it.qty); (li.querySelector('span') as HTMLElement).textContent = it.name;
+        cb.addEventListener('change', () => { items[i].have = cb.checked; li.classList.toggle('done', cb.checked); sumList(); save(); });
+        qt.addEventListener('input', () => { const v = Number(qt.value); items[i].qty = Number.isInteger(v) && v >= 0 && v <= 99 ? v : 0; sumList(); save(); });
+        ul.appendChild(li);
+      }
+      box.appendChild(ul);
+    }
+    sumList();
+  };
+  const sumList = () => {
+    const c = countsFrom(items), have = items.filter((i) => i.have).length;
+    q('cw-sum').textContent = `This list: ${pieces(c)} pieces (extras not counted), ${n(outfits(c))} outfits. You have ${have} of ${items.length} lines ticked.`;
+    q('cw-title').textContent = `Starter checklist: ${SEASONS.find((s) => s.id === el('season').value)?.name ?? ''}`;
+  };
+  const loadSeason = (s: Season) => { items = starter(s).map((x) => ({ ...x, have: false })); renderList(); };
+
+  const run = () => {
+    const c = readCounts(); lastResult = '';
+    const big = q('cw-big'), mean = q('cw-mean'), work = q('cw-work');
+    if (typeof c === 'string') { big.textContent = c; mean.textContent = ''; work.textContent = ''; return; }
+    const all = outfits(c), noLayer = outfits(c, false), base = c.tops * c.bottoms + c.dresses;
+    if (base === 0 || c.shoes === 0) {
+      big.textContent = '0 outfits';
+      mean.textContent = c.shoes === 0 ? 'Add at least one pair of shoes.' : 'Add at least one top and one bottom, or a dress.';
+      work.textContent = ''; return;
+    }
+    big.textContent = `${n(all)} outfits`;
+    mean.textContent = `From ${pieces(c)} pieces you could wear a different outfit every day for ${n(all)} days${c.layers ? ` (${n(noLayer)} without a layer)` : ''}.`;
+    work.textContent = `Working: (${c.tops} tops × ${c.bottoms} bottoms + ${c.dresses} dresses) × ${c.shoes} shoes${c.layers ? ` × (${c.layers} layers + none)` : ''} = (${base}) × ${c.shoes}${c.layers ? ` × ${c.layers + 1}` : ''} = ${n(all)}.`;
+    lastResult = `${big.textContent} from ${pieces(c)} pieces. ${work.textContent}`;
+    save();
+  };
+  const save = () => {
+    try {
+      if (el('keep').checked) {
+        const c: any = {}; for (const f of FIELDS) c[f] = el(f).value;
+        localStorage.setItem(KEY, JSON.stringify({ c, season: el('season').value, items }));
+      } else localStorage.removeItem(KEY);
+    } catch { /* storage blocked: nothing kept */ }
+  };
+  for (const f of FIELDS) el(f).addEventListener('input', run);
+  el('season').addEventListener('change', () => { loadSeason(el('season').value as Season); save(); });
+  el('keep').addEventListener('change', () => { save(); });
+  q('cw-use').addEventListener('click', () => { const c = countsFrom(items); for (const f of FIELDS) el(f).value = String(c[f]); run(); });
+  q('cw-print').addEventListener('click', () => window.print());
+  const copy = async (btn: HTMLButtonElement, text: string, label: string) => {
+    if (!text) return;
+    try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; } catch { btn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { btn.textContent = label; }, 1500);
+  };
+  q('cw-copy').addEventListener('click', () => copy(q('cw-copy') as HTMLButtonElement, lastResult, 'Copy result'));
+  q('cw-copylist').addEventListener('click', () => copy(q('cw-copylist') as HTMLButtonElement, listText(q('cw-title').textContent ?? '', items, countsFrom(items)), 'Copy list as text'));
+  q('cw-clear').addEventListener('click', () => {
+    try { localStorage.removeItem(KEY); } catch { /* ignore */ }
+    el('keep').checked = false;
+    ['5', '3', '0', '2', '2'].forEach((v, i) => (el(FIELDS[i]).value = v));
+    el('season').value = 'spring'; loadSeason('spring'); run();
+  });
+  let kept: any = null;
+  try { kept = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { kept = null; }
+  if (kept && Array.isArray(kept.items)) {
+    el('keep').checked = true;
+    for (const f of FIELDS) if (kept.c?.[f] != null) el(f).value = String(kept.c[f]);
+    el('season').value = kept.season ?? 'spring';
+    items = kept.items; renderList();
+  } else loadSeason('spring');
+  run();
+</script>

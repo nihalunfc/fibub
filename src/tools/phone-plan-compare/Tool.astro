@@ -1,0 +1,140 @@
+---
+// #T2237 Phone plan compare
+import { EXAMPLE as E } from '../../lib/everyday/phone-plan-compare';
+---
+<div class="tool-ui ppc">
+  <section class="panel">
+    <h3>Compare over</h3>
+    <div class="ppc-grid">
+      <label>Months to compare <input data-k="months" inputmode="decimal" value={E.months} /></label>
+      <label>Data you use a month (GB) <input data-k="useGb" inputmode="decimal" value={E.useGb} /></label>
+      <label>Tax added to prices (%) <input data-k="tax" inputmode="decimal" value={E.taxPct} /></label>
+      <label>Money sign <input data-k="cur" value="$" maxlength="4" /></label>
+    </div>
+    <p class="ppc-fine">Type 0 for tax if the prices you see already include it. Use your real monthly data from your phone's settings.</p>
+  </section>
+  <div class="ppc-plans"></div>
+  <button type="button" class="ppc-add">+ Add a plan</button>
+  <section class="panel ppc-res" aria-live="polite">
+    <p class="ppc-big"></p>
+    <div class="ppc-bars"></div>
+    <div class="ppc-scroll"><table class="ppc-table"><thead><tr><th>Plan</th><th>Total</th><th>Per month</th><th>Per GB you use</th></tr></thead><tbody></tbody></table></div>
+    <p class="ppc-msg"></p>
+    <details><summary>Show the working</summary><ol class="ppc-work"></ol></details>
+  </section>
+  <div class="ppc-btns">
+    <button type="button" class="ppc-copy">Copy result</button>
+    <button type="button" class="ppc-csv">Download CSV</button>
+    <button type="button" class="ppc-reset">Start again</button>
+  </div>
+  <p class="ppc-fine">The plans start with made-up example prices, not any real company's: type the prices from the offers you are comparing. Nothing you type is stored or sent anywhere. Check each offer's terms for price rises during the contract, roaming and what happens when the contract ends.</p>
+</div>
+
+<style is:inline>
+  .ppc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ppc .panel { padding: 16px; }
+  .ppc h3 { font-size: 16px; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .ppc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 10px; }
+  .ppc-plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 14px; }
+  .ppc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ppc input { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ppc input:focus { border-color: var(--accent); outline: none; }
+  .ppc button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .ppc-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ppc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .ppc-big { font-size: 22px; font-weight: 700; }
+  .ppc-fine { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  .ppc-bars { display: grid; gap: 6px; margin: 10px 0; }
+  .ppc-bar { display: grid; grid-template-columns: 70px 1fr; gap: 8px; align-items: center; font-size: 13px; }
+  .ppc-bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ppc-bar i { display: block; height: 18px; background: var(--muted); border-radius: 4px; min-width: 2px; }
+  .ppc-bar.is-best i { background: var(--accent); }
+  .ppc-scroll { overflow-x: auto; }
+  .ppc-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .ppc-table th, .ppc-table td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  .ppc-table tr.is-best td { font-weight: 700; }
+  .ppc-work { font-size: 14px; padding-left: 20px; }
+</style>
+
+<script>
+  import { EXAMPLE, compare, toCsv } from '../../lib/everyday/phone-plan-compare';
+  import type { Plan } from '../../lib/everyday/phone-plan-compare';
+  const MAX = 4;
+  const root = document.querySelector('.ppc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
+  const blank = (n: number): Plan => ({ name: `Plan ${'ABCD'[n] || n + 1}`, fee: 0, dataGb: 0, extraPerGb: 0, devicePerMonth: 0, deviceMonths: 0, upfront: 0, oneTime: 0 });
+  let plans: Plan[] = EXAMPLE.plans.map((p) => ({ ...p }));
+  let last = '';
+  const FIELDS: [keyof Plan, string][] = [['fee', 'Monthly plan fee'], ['dataGb', 'Data a month (GB, blank or 0 = unlimited)'], ['extraPerGb', 'Price per extra GB'], ['devicePerMonth', 'Phone payment a month'], ['deviceMonths', 'Months of phone payments'], ['upfront', 'Paid up front for the phone'], ['oneTime', 'Activation or SIM fee']];
+  const renderPlans = () => {
+    q('ppc-plans').innerHTML = plans.map((p, i) => `<section class="panel" data-i="${i}">
+      <h3><span>Plan ${i + 1}</span>${plans.length > 1 ? `<button type="button" data-f="remove">Remove</button>` : ''}</h3>
+      <div class="ppc-grid">
+        <label>Name <input data-f="name" value="${esc(p.name)}" maxlength="30" /></label>
+        ${FIELDS.map(([f, n]) => `<label>${n} <input data-f="${f}" inputmode="decimal" value="${f === 'dataGb' && !(p.dataGb > 0) ? '' : p[f]}" /></label>`).join('')}
+      </div></section>`).join('');
+    (q('ppc-add') as HTMLButtonElement).hidden = plans.length >= MAX;
+  };
+  const run = () => {
+    const cur = el('cur').value;
+    const money = (v: number) => cur + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const tb = q('ppc-table').querySelector('tbody') as HTMLElement;
+    const clear = (msg: string) => { q('ppc-big').textContent = ''; q('ppc-bars').innerHTML = ''; tb.innerHTML = ''; q('ppc-msg').textContent = msg; q('ppc-work').innerHTML = ''; last = ''; };
+    const months = num(el('months').value), useGb = num(el('useGb').value), tax = num(el('tax').value);
+    if (!Number.isFinite(months) || months <= 0 || months > 120) return clear('Months to compare: type a number from 1 to 120 (24 is a common contract).');
+    if (!Number.isFinite(useGb) || useGb < 0) return clear('Data you use: type 0 or more GB.');
+    if (!Number.isFinite(tax) || tax < 0 || tax > 100) return clear('Tax: type a percentage from 0 to 100.');
+    for (const p of plans) for (const [f, n] of FIELDS) {
+      const v = p[f] as number;
+      if (f === 'dataGb' && Number.isNaN(v)) continue;
+      if (!Number.isFinite(v) || v < 0) return clear(`${p.name || 'A plan'}, ${n.split(' (')[0]}: type 0 or more.`);
+    }
+    const i = { months, useGb, taxPct: tax, plans: plans.map((p) => ({ ...p, dataGb: Number.isNaN(p.dataGb) ? 0 : p.dataGb })) };
+    const c = compare(i);
+    const best = c.rows[c.best];
+    q('ppc-big').textContent = c.rows.length > 1 ? `${best.name || 'Plan ' + (c.best + 1)} is cheapest: ${money(best.total)} over ${months} months (${money(best.perMonth)} a month)` : `${money(best.total)} over ${months} months (${money(best.perMonth)} a month)`;
+    const top = Math.max(...c.rows.map((r) => r.total), 1e-9);
+    q('ppc-bars').innerHTML = c.rows.map((r, k) => `<div class="ppc-bar${k === c.best ? ' is-best' : ''}"><span>${esc(r.name)}</span><i style="width:${((r.total / top) * 100).toFixed(1)}%"></i></div>`).join('');
+    tb.innerHTML = c.rows.map((r, k) => `<tr class="${k === c.best ? 'is-best' : ''}"><td>${esc(r.name)}</td><td>${money(r.total)}${k !== c.best ? `<br><small>+${money(c.diffs[k])}</small>` : ''}</td><td>${money(r.perMonth)}</td><td>${r.perGbUsed === null ? '–' : money(r.perGbUsed)}</td></tr>`).join('');
+    const shortNotes = c.rows.filter((r) => r.short > 0).map((r) => `${r.name} is ${+r.short.toFixed(2)} GB a month short of your use${i.plans[c.rows.indexOf(r)].extraPerGb > 0 ? '' : ' and has no extra-data price, so expect slow data or a top-up'}.`);
+    q('ppc-msg').textContent = shortNotes.join(' ');
+    const w = q('ppc-work'); w.innerHTML = '';
+    const add = (t: string) => { const li = document.createElement('li'); li.textContent = t; w.appendChild(li); };
+    c.rows.forEach((r, k) => {
+      const p = i.plans[k];
+      add(`${r.name}: fees ${money(p.fee)} × ${months} = ${money(r.service)}; extra data ${+r.short.toFixed(2)} GB × ${money(p.extraPerGb)} × ${months} = ${money(r.overage)}; phone ${money(p.devicePerMonth)} × ${Math.min(p.deviceMonths, months)} = ${money(r.device)}; one-time ${money(r.oneTimes)}; before tax ${money(r.beforeTax)} + ${tax}% = ${money(r.total)}${r.perGbAllowance !== null ? `; ${money(r.perGbAllowance)} per GB of allowance` : '; unlimited data'}.`);
+    });
+    last = `Phone plans over ${months} months (${useGb} GB a month, ${tax}% tax):\n` + c.rows.map((r, k) => `${r.name}: ${money(r.total)} (${money(r.perMonth)} a month)${k === c.best ? ' cheapest' : ''}`).join('\n');
+  };
+  q('ppc-plans').addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement; const box = t.closest('[data-i]') as HTMLElement; if (!box || !t.dataset.f) return;
+    const p = plans[Number(box.dataset.i)] as any;
+    p[t.dataset.f] = t.dataset.f === 'name' ? t.value : num(t.value);
+    run();
+  });
+  q('ppc-plans').addEventListener('click', (e) => {
+    const t = e.target as HTMLElement; if (t.dataset.f !== 'remove') return;
+    plans.splice(Number((t.closest('[data-i]') as HTMLElement).dataset.i), 1); renderPlans(); run();
+  });
+  q('ppc-add').addEventListener('click', () => { if (plans.length < MAX) { plans.push(blank(plans.length)); renderPlans(); run(); } });
+  for (const k of ['months', 'useGb', 'tax', 'cur']) el(k).addEventListener('input', run);
+  q('ppc-reset').addEventListener('click', () => { plans = EXAMPLE.plans.map((p) => ({ ...p })); el('months').value = String(EXAMPLE.months); el('useGb').value = String(EXAMPLE.useGb); el('tax').value = String(EXAMPLE.taxPct); el('cur').value = '$'; renderPlans(); run(); });
+  const copyBtn = q('ppc-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  q('ppc-csv').addEventListener('click', () => {
+    if (!last) return;
+    const i = { months: num(el('months').value), useGb: num(el('useGb').value), taxPct: num(el('tax').value), plans: plans.map((p) => ({ ...p, dataGb: Number.isNaN(p.dataGb) ? 0 : p.dataGb })) };
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([toCsv(i)], { type: 'text/csv' }));
+    a.download = 'phone-plan-compare.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  renderPlans();
+  run();
+</script>

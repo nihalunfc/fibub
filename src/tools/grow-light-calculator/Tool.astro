@@ -1,0 +1,110 @@
+---
+// #T2234 Grow light calculator
+import { LIGHTS, PLANTS, DEFAULTS as D, mid } from '../../lib/everyday/grow-light-calculator';
+---
+<div class="tool-ui glc">
+  <section class="panel">
+    <h3>Your light</h3>
+    <div class="glc-grid">
+      <label>Reading at the leaves <input data-k="value" inputmode="decimal" value={D.value} /></label>
+      <label>Unit
+        <select data-k="unit"><option value="ppfd" selected>PPFD (µmol/m²/s)</option><option value="lux">Lux</option><option value="fc">Foot-candles</option></select>
+      </label>
+      <label>Light type (for lux and foot-candles)
+        <select data-k="light">{Object.entries(LIGHTS).map(([k, v]) => <option value={k} selected={k === 'led'}>{v.name}</option>)}</select>
+      </label>
+      <label>PPFD per lux (edit if you know it) <input data-k="factor" inputmode="decimal" value={D.factor} /></label>
+      <label>Hours on a day <input data-k="hours" inputmode="decimal" value={D.hours} /></label>
+    </div>
+  </section>
+  <section class="panel">
+    <h3>Your plant</h3>
+    <div class="glc-grid">
+      <label>Plant
+        <select data-k="plant">{Object.entries(PLANTS).map(([k, v]) => <option value={k} selected={k === 'lettuce'}>{v.name} ({v.lo} to {v.hi})</option>)}</select>
+      </label>
+      <label>Target DLI (mol/m²/day) <input data-k="target" inputmode="decimal" value={mid('lettuce')} /></label>
+      <label>Lamp power (watts) <input data-k="watts" inputmode="decimal" value={D.watts} /></label>
+      <label>Electricity price (per kWh) <input data-k="price" inputmode="decimal" value={D.price} /></label>
+    </div>
+  </section>
+  <section class="panel glc-res" aria-live="polite">
+    <p class="glc-big"></p>
+    <p class="glc-out"></p>
+    <p class="glc-need"></p>
+    <p class="glc-cost"></p>
+    <details><summary>Show the working</summary><ol class="glc-work"></ol></details>
+  </section>
+  <div class="glc-btns"><button type="button" class="glc-copy">Copy result</button> <button type="button" class="glc-reset">Reset</button></div>
+  <p class="glc-fine">DLI (daily light integral) = PPFD × hours × 3,600 ÷ 1,000,000, the formula in Virginia Tech's extension guide SPES-720. Lux and foot-candle readings are turned into PPFD with approximate factors (Apogee Instruments' table for sun, HPS and metal halide; the white LED factor is fibub's estimate), because a lux meter measures light the way eyes see it, not the way plants use it. A PAR meter is better. Plant targets are ranges from the same guide, except houseplants, which are rough estimates. Every number can be edited. Nothing you type leaves this device.</p>
+</div>
+
+<style is:inline>
+  .glc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .glc .panel { padding: 16px; }
+  .glc h3 { font-size: 16px; margin: 0 0 10px; }
+  .glc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .glc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .glc input, .glc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .glc input:focus, .glc select:focus { border-color: var(--accent); outline: none; }
+  .glc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .glc-big { font-size: 24px; font-weight: 700; }
+  .glc-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .glc-work { font-size: 14px; padding-left: 20px; }
+  .glc button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { LIGHTS, DEFAULTS, calc, mid, LUX_PER_FC } from '../../lib/everyday/grow-light-calculator';
+  import type { LightId, PlantId, Unit } from '../../lib/everyday/grow-light-calculator';
+  const root = document.querySelector('.glc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const f1 = (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 1 });
+  const f0 = (v: number) => Math.round(v).toLocaleString('en-US');
+  const m2 = (v: number) => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  let last = '';
+  const run = () => {
+    const clear = (msg: string) => { q('glc-big').textContent = ''; q('glc-out').textContent = msg; q('glc-need').textContent = ''; q('glc-cost').textContent = ''; q('glc-work').innerHTML = ''; last = ''; };
+    const v = (k: string) => num(el(k).value);
+    const names: [string, string, boolean][] = [['value', 'Reading', false], ['factor', 'PPFD per lux', false], ['hours', 'Hours on', false], ['target', 'Target DLI', false], ['watts', 'Lamp power', true], ['price', 'Electricity price', true]];
+    for (const [k, n, zeroOk] of names) { const x = v(k); if (!Number.isFinite(x) || x < 0 || (!zeroOk && x === 0)) return clear(`${n}: type a number${zeroOk ? ' (0 or more)' : ' more than 0'}.`); }
+    if (v('hours') > 24) return clear('Hours on: a day has 24 hours, type 24 or less.');
+    const unit = el('unit').value as Unit;
+    const i = { value: v('value'), unit, factor: v('factor'), hours: v('hours'), target: v('target'), watts: v('watts'), price: v('price') };
+    const r = calc(i);
+    if (r.ppfd > 3000) return clear('That is brighter than full summer sun (about 2,000 µmol/m²/s). Check the reading and the unit.');
+    q('glc-big').textContent = `DLI ${f1(r.dli)} mol/m²/day`;
+    const word = r.status === 'low' ? 'too little light' : r.status === 'high' ? 'more than the plant needs' : 'about right';
+    q('glc-out').textContent = `${f0(r.ppfd)} µmol/m²/s for ${i.hours} hours gives ${f1(r.dli)} mol/m²/day. Target ${f1(i.target)}: ${word}.`;
+    q('glc-need').textContent = r.maxHours
+      ? `Even 24 hours at this light gives only ${f1(r.ppfd * 24 * 3600 / 1e6)}. Bring the light closer or add a brighter one: you need ${f0(r.ppfdNeeded)} µmol/m²/s for ${i.hours} hours.`
+      : `To hit ${f1(i.target)}: run the light ${f1(r.hoursNeeded)} hours a day at this brightness, or keep ${i.hours} hours at ${f0(r.ppfdNeeded)} µmol/m²/s.`;
+    q('glc-cost').textContent = i.watts > 0 ? `Electricity: ${f1(r.kwhDay)} kWh a day, ${m2(r.costDay)} a day, ${m2(r.costMonth)} a month (30 days).` : '';
+    const w = q('glc-work'); w.innerHTML = '';
+    const add = (t: string) => { const li = document.createElement('li'); li.textContent = t; w.appendChild(li); };
+    if (unit === 'fc') add(`${i.value} foot-candles × ${LUX_PER_FC} = ${f0(i.value * LUX_PER_FC)} lux.`);
+    if (unit !== 'ppfd') add(`${f0(unit === 'fc' ? i.value * LUX_PER_FC : i.value)} lux × ${i.factor} = ${f0(r.ppfd)} µmol/m²/s (approximate).`);
+    add(`DLI = ${f0(r.ppfd)} × ${i.hours} h × 3,600 ÷ 1,000,000 = ${f1(r.dli)} mol/m²/day.`);
+    add(`Hours for ${f1(i.target)} = ${f1(i.target)} × 1,000,000 ÷ (${f0(r.ppfd)} × 3,600) = ${f1(r.hoursNeeded)} h.`);
+    add(`PPFD for ${f1(i.target)} in ${i.hours} h = ${f1(i.target)} × 1,000,000 ÷ (${i.hours} × 3,600) = ${f0(r.ppfdNeeded)} µmol/m²/s.`);
+    last = `Grow light: ${f0(r.ppfd)} µmol/m²/s for ${i.hours} h = DLI ${f1(r.dli)} mol/m²/day (target ${f1(i.target)}). ${q('glc-need').textContent}`;
+  };
+  el('light').addEventListener('change', () => { el('factor').value = String(LIGHTS[el('light').value as LightId].f); });
+  el('plant').addEventListener('change', () => { el('target').value = String(mid(el('plant').value as PlantId)); });
+  root.addEventListener('input', run);
+  root.addEventListener('change', run);
+  q('glc-reset').addEventListener('click', () => {
+    const set: Record<string, string> = { value: String(DEFAULTS.value), unit: 'ppfd', light: 'led', factor: String(DEFAULTS.factor), hours: String(DEFAULTS.hours), plant: 'lettuce', target: String(mid('lettuce')), watts: String(DEFAULTS.watts), price: String(DEFAULTS.price) };
+    for (const k in set) el(k).value = set[k];
+    run();
+  });
+  const copyBtn = q('glc-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  run();
+</script>

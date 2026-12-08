@@ -12,7 +12,7 @@ order: 4152
 icon: scale
 works: offline
 updated: 2026-12-08
-related: [heating-btu-calculator, generator-size-calculator, electricity-cost, heating-oil-tank, pellet-stove-calculator]
+related: [heating-btu-calculator, generator-size-calculator, electricity-cost, heating-oil-tank, pellet-stove-calculator, gas-cylinder-tracker]
 sources:
   - "Propane density (about 4.24 lb per US gallon, 0.508 kg per litre) and energy (about 91,500 BTU per gallon, about 21,580 BTU per lb) are commonly published figures. Not re-opened against an official page on 2026-12-08; check the official source (for example your supplier or the US Department of Energy Alternative Fuels Data Center)."
   - "Tank sizes (20 lb BBQ tank about 17 lb empty, 30 lb about 25, 40 lb about 29, 100 lb about 68) are typical, not a standard: the tare weight (TW) stamped on your tank's collar is the one to use. Not re-opened 2026-12-08."

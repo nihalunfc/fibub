@@ -1,0 +1,173 @@
+---
+// #T2245 Moving checklist
+---
+<div class="tool-ui mc">
+  <section class="panel">
+    <h3>Your move</h3>
+    <div class="mc-grid">
+      <label>Moving day <input data-k="move" type="date" /></label>
+    </div>
+    <div class="mc-opts">
+      <label><input type="checkbox" data-o="renting" checked /> I rent the home I am leaving</label>
+      <label><input type="checkbox" data-o="movers" checked /> Using a moving company</label>
+      <label><input type="checkbox" data-o="kids" /> Children are moving</label>
+      <label><input type="checkbox" data-o="pets" /> Pets are moving</label>
+      <label><input type="checkbox" data-o="longDistance" /> Moving to a new town or further</label>
+    </div>
+    <p class="mc-note">Each box adds or removes the tasks that apply. Tasks are grouped by week, dated back from your moving day.</p>
+  </section>
+  <section class="panel mc-res" aria-live="polite">
+    <p class="mc-big"></p>
+    <p class="mc-mean"></p>
+    <div class="mc-btns mc-noprint">
+      <button type="button" class="mc-print">Print checklist</button>
+      <button type="button" class="mc-copy">Copy list as text</button>
+      <button type="button" class="mc-ics">Add to calendar (.ics)</button>
+    </div>
+  </section>
+  <section class="panel mc-sheet">
+    <h3 class="mc-title">Moving checklist</h3>
+    <div class="mc-list"></div>
+    <h4>Change of address</h4>
+    <ul class="mc-addr"></ul>
+    <h4>Utilities: stop at the old home, start at the new one</h4>
+    <ul class="mc-util"></ul>
+    <p class="mc-fine">Notice periods, address-change deadlines and utility rules depend on where you live: check your lease and the official source.</p>
+  </section>
+  <section class="panel mc-noprint">
+    <label class="mc-chk"><input type="checkbox" data-k="keep" /> Keep my moving date, choices and ticks on this device for next time. They are saved only in this browser and never sent anywhere.</label>
+    <button type="button" class="mc-clear">Clear saved list</button>
+  </section>
+</div>
+
+<style is:inline>
+  .mc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .mc .panel { padding: 16px; }
+  .mc h3 { font-size: 16px; margin: 0 0 10px; }
+  .mc h4 { font-size: 15px; margin: 16px 0 6px; }
+  .mc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .mc-grid label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .mc input[type=date] { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .mc input:focus { border-color: var(--accent); outline: none; }
+  .mc-opts { display: grid; gap: 6px; margin-top: 12px; }
+  .mc-opts label, .mc-list label, .mc-addr label, .mc-util label, .mc .mc-chk { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; color: var(--ink); }
+  .mc input[type=checkbox] { width: 22px; height: 22px; flex: none; margin: 0; }
+  .mc-note, .mc-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .mc-big { font-size: 22px; font-weight: 700; margin: 0 0 6px; }
+  .mc-mean { margin: 0 0 10px; }
+  .mc-phase { border-top: 1px solid var(--line); padding: 8px 0; }
+  .mc-phase h4 { margin: 4px 0 6px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+  .mc-phase .d { font-weight: 400; color: var(--muted); font-size: 14px; }
+  .mc-phase .tag { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--accent); color: var(--accent); }
+  .mc-phase .tag.past { border-color: var(--line); color: var(--muted); }
+  .mc ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .mc li.done span { color: var(--muted); text-decoration: line-through; }
+  .mc-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .mc button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .mc button:hover { border-color: var(--accent); }
+  .mc .mc-chk { margin-bottom: 10px; }
+  @media print {
+    body * { visibility: hidden; }
+    .mc-sheet, .mc-sheet * { visibility: visible; }
+    .mc-sheet { position: absolute; left: 0; top: 0; width: 100%; }
+    .mc-noprint { display: none !important; }
+  }
+</style>
+
+<script>
+  import { plan, niceDay, daysBetween, addDays, listText, icsText, ADDRESS_LIST, ADDRESS_KIDS, ADDRESS_PETS, UTILITIES } from '../../lib/everyday/moving-checklist';
+  import type { Opts, PlanPhase } from '../../lib/everyday/moving-checklist';
+  const KEY = 'fibub-moving-v1';
+  const root = document.querySelector('.mc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const OPTS = ['renting', 'movers', 'kids', 'pets', 'longDistance'] as const;
+  const opt = (k: string) => root.querySelector(`[data-o="${k}"]`) as HTMLInputElement;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  let ticks: Record<string, boolean> = {};
+  let phases: PlanPhase[] = [], addr: string[] = [], util: string[] = [];
+  let lastText = '';
+
+  const item = (key: string, text: string) => {
+    const li = document.createElement('li'); if (ticks[key]) li.className = 'done';
+    li.innerHTML = '<label><input type="checkbox" /><span></span></label>';
+    const cb = li.querySelector('input') as HTMLInputElement; cb.checked = !!ticks[key]; cb.dataset.t = key;
+    (li.querySelector('span') as HTMLElement).textContent = text;
+    cb.addEventListener('change', () => { ticks[key] = cb.checked; li.classList.toggle('done', cb.checked); progress(); save(); });
+    return li;
+  };
+  const allKeys = () => [...phases.flatMap((p) => p.tasks.map((t) => 't:' + t.id)), ...addr.map((a) => 'a:' + a), ...util.map((u) => 'u:' + u)];
+  const progress = () => {
+    const keys = allKeys(), done = keys.filter((k) => ticks[k]).length;
+    const now = phases.find((p) => p.state === 'now');
+    const left = now ? now.tasks.filter((t) => !ticks['t:' + t.id]).length : 0;
+    const overdue = phases.filter((p) => p.state === 'done-time').reduce((s, p) => s + p.tasks.filter((t) => !ticks['t:' + t.id]).length, 0);
+    q('mc-mean').textContent = `${done} of ${keys.length} ticked.` + (now ? ` This week: ${now.name.toLowerCase()}, ${left} task${left === 1 ? '' : 's'} left.` : '') + (overdue ? ` ${overdue} earlier task${overdue === 1 ? '' : 's'} not ticked yet: catch up on them first.` : '');
+  };
+  const save = () => {
+    try {
+      if (el('keep').checked) { const o: any = {}; for (const k of OPTS) o[k] = opt(k).checked; localStorage.setItem(KEY, JSON.stringify({ move: el('move').value, o, ticks })); }
+      else localStorage.removeItem(KEY);
+    } catch { /* storage blocked: nothing kept */ }
+  };
+  const run = () => {
+    const o = {} as Opts; for (const k of OPTS) (o as any)[k] = opt(k).checked;
+    const move = el('move').value, now = today(), big = q('mc-big'), box = q('mc-list');
+    const p = plan(move, now, o);
+    box.innerHTML = ''; q('mc-addr').innerHTML = ''; q('mc-util').innerHTML = ''; lastText = '';
+    if (!p) { big.textContent = 'Pick your moving day to see the dated checklist.'; q('mc-mean').textContent = ''; phases = []; return; }
+    const gap = daysBetween(now, move)!;
+    if (gap > 730 || gap < -60) { big.textContent = gap > 0 ? 'That moving day is more than 2 years away: pick a date within 2 years.' : 'That moving day was more than 2 months ago: pick your next move date.'; q('mc-mean').textContent = ''; phases = []; return; }
+    phases = p;
+    big.textContent = gap > 1 ? `${gap} days to moving day (${niceDay(move)})` : gap === 1 ? `Moving day is tomorrow (${niceDay(move)})` : gap === 0 ? 'Moving day is today' : `You moved ${-gap} day${gap === -1 ? '' : 's'} ago (${niceDay(move)})`;
+    if (gap > 56) big.textContent += `. Start on ${niceDay(addDays(move, -56)!)}.`;
+    for (const ph of phases) {
+      const div = document.createElement('div'); div.className = 'mc-phase';
+      const h = document.createElement('h4'); h.textContent = ph.name;
+      const d = document.createElement('span'); d.className = 'd'; d.textContent = niceDay(ph.date); h.appendChild(d);
+      if (ph.state !== 'later') { const tg = document.createElement('span'); tg.className = 'tag' + (ph.state === 'done-time' ? ' past' : ''); tg.textContent = ph.state === 'now' ? 'Now' : 'Time passed'; h.appendChild(tg); }
+      const ul = document.createElement('ul');
+      for (const t of ph.tasks) ul.appendChild(item('t:' + t.id, t.text));
+      div.append(h, ul); box.appendChild(div);
+    }
+    addr = [...ADDRESS_LIST, ...(o.kids ? ADDRESS_KIDS : []), ...(o.pets ? ADDRESS_PETS : [])];
+    util = UTILITIES.slice();
+    for (const a of addr) q('mc-addr').appendChild(item('a:' + a, a));
+    for (const u of util) q('mc-util').appendChild(item('u:' + u, u));
+    q('mc-title').textContent = `Moving checklist: ${niceDay(move)}`;
+    lastText = listText(move, phases, { address: addr, utilities: util });
+    progress(); save();
+  };
+  el('move').addEventListener('input', run);
+  el('move').addEventListener('change', run);
+  for (const k of OPTS) opt(k).addEventListener('change', run);
+  el('keep').addEventListener('change', save);
+  q('mc-print').addEventListener('click', () => window.print());
+  const copyBtn = q('mc-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!lastText) return;
+    try { await navigator.clipboard.writeText(lastText); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy list as text'; }, 1500);
+  });
+  q('mc-ics').addEventListener('click', () => {
+    if (!phases.length) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([icsText(phases)], { type: 'text/calendar' })); a.download = 'moving-checklist.ics';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  const reset = () => { el('move').value = addDays(today(), 56)!; opt('renting').checked = true; opt('movers').checked = true; opt('kids').checked = false; opt('pets').checked = false; opt('longDistance').checked = false; };
+  q('mc-clear').addEventListener('click', () => {
+    try { localStorage.removeItem(KEY); } catch { /* ignore */ }
+    el('keep').checked = false; ticks = {}; reset(); run();
+  });
+  let kept: any = null;
+  try { kept = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { kept = null; }
+  reset();
+  if (kept && typeof kept.move === 'string') {
+    el('keep').checked = true; el('move').value = kept.move;
+    for (const k of OPTS) if (kept.o && k in kept.o) opt(k).checked = !!kept.o[k];
+    ticks = kept.ticks ?? {};
+  }
+  run();
+</script>
