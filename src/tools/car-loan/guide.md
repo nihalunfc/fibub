@@ -12,7 +12,7 @@ order: 1745
 icon: calculator
 works: offline
 updated: 2026-11-10
-related: [loan-comparison, loan-payoff-planner, sales-tax-calculator, fuel-cost, emi-calculator]
+related: [loan-comparison, loan-payoff-planner, sales-tax-calculator, fuel-cost, emi-calculator, car-lease-calculator]
 sources:
   - "Payment: the standard level-payment formula; with a balloon, the balloon is discounted at the loan rate and taken off what the payments repay."
   - "Sales tax rules differ: in many US states and some Canadian provinces tax applies to the price minus the trade-in, elsewhere to the full price. Check your own state, provincial or national tax office and the dealer's quote. Drawings are fibub's own."

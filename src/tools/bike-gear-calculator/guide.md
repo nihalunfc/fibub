@@ -12,7 +12,7 @@ order: 3571
 icon: calculator
 works: offline
 updated: 2026-12-07
-related: [cycling-power-zones, sprocket-ratio, gear-train-calculator]
+related: [cycling-power-zones, sprocket-ratio, gear-train-calculator, bike-tyre-pressure]
 sources:
   - "Gear inches, development and gain ratio follow Sheldon Brown's gear-ratio definitions (sheldonbrown.com/gears.html, checked 2026-12-07). Wheel sizes use ISO/ETRTO rim diameters (for example 622 mm for 700c and 29 in). Cassette and chainring presets are common published sizes: check your own parts."
 flow:

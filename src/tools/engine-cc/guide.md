@@ -12,7 +12,7 @@ order: 1811
 icon: sliders
 works: offline
 updated: 2026-11-16
-related: [sprocket-ratio, unit-converter, fuel-cost]
+related: [sprocket-ratio, unit-converter, fuel-cost, horsepower-torque-converter]
 sources:
   - "Displacement = pi / 4 x bore squared x stroke x number of cylinders; 1 cc = 1,000 mm3 and 1 cubic inch = 16.387064 cc. Compression ratio = (swept volume of one cylinder + combustion chamber volume) / combustion chamber volume. Tax, licence and insurance classes that depend on cc are set by your own authority: check the official source. Drawings are fibub's own."
   - "Mean piston speed = 2 x stroke x rpm / 60 (standard engine formula); 1 hp (mechanical) = 745.7 W, 1 PS = 735.5 W. Checked 2026-11-16."

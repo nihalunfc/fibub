@@ -1,0 +1,81 @@
+---
+// #T2022 Car lease
+---
+<div class="tool-ui cl">
+  <section class="panel">
+    <div class="cl-grid">
+      <label>Sticker price (MSRP) <input data-k="msrp" inputmode="decimal" value="35000" /></label>
+      <label>Price you agree to pay <input data-k="price" inputmode="decimal" value="33000" /></label>
+      <label>Residual value (% of MSRP) <input data-k="res" inputmode="decimal" value="60" /></label>
+      <label>Term (months) <input data-k="months" inputmode="decimal" value="36" /></label>
+      <label>Rate is a <select data-k="mode"><option value="mf">money factor</option><option value="apr">APR (%)</option></select></label>
+      <label><span data-l="rate">Money factor</span> <input data-k="rate" inputmode="decimal" value="0.0025" /></label>
+      <label>Cash down (cap cost reduction) <input data-k="down" inputmode="decimal" value="2000" /></label>
+      <label>Fees (acquisition, registration) <input data-k="fees" inputmode="decimal" value="900" /></label>
+      <label>Sales tax on payments (%) <input data-k="tax" inputmode="decimal" value="7" /></label>
+    </div>
+    <label class="cl-check"><input type="checkbox" data-k="roll" checked /> Roll the fees into the lease (untick to pay them at signing)</label>
+    <p class="cl-fine">Residual value is what the leasing company says the car will be worth at the end, set as a percent of the sticker price. The money factor is the lease's interest: multiply it by 2400 to get the APR.</p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="cl-warn" role="alert"></p>
+    <p class="cl-big"></p>
+    <dl class="cl-rows"></dl>
+    <p class="cl-fine cl-work"></p>
+    <button type="button" class="cl-copy">Copy result</button>
+  </section>
+  <p class="cl-fine">An estimate. Dealers may round, and sales tax on leases is charged differently by state, province and country (monthly payment, whole price or only the down payment): this page taxes each monthly payment. Mileage limits and end-of-lease charges are not included. Check the official source and your own quote. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .cl { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cl .panel { padding: 16px; }
+  .cl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 12px; }
+  .cl label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cl input:not([type=checkbox]), .cl select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .cl input:focus, .cl select:focus { border-color: var(--accent); outline: none; }
+  .cl label.cl-check { display: flex; gap: 8px; align-items: center; color: var(--ink); margin-top: 12px; min-height: 44px; }
+  .cl input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+  .cl-big { font-size: 24px; font-weight: 700; margin: 0 0 8px; }
+  .cl-fine { color: var(--muted); font-size: 13px; margin: 10px 0 0; } .cl-fine:empty, .cl-warn:empty { display: none; }
+  .cl-warn { color: var(--bad); margin: 0 0 8px; }
+  .cl-rows { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0; }
+  .cl-rows dt { color: var(--muted); } .cl-rows dd { margin: 0; text-align: right; font-weight: 600; }
+  .cl-copy { font: inherit; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; margin-top: 12px; }
+  .cl [hidden] { display: none; }
+</style>
+
+<script>
+  import { lease, mfToApr } from '../../lib/everyday/car-lease-calculator';
+  const root = document.querySelector('.cl') as HTMLElement;
+  const q = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const $ = (s: string) => root.querySelector(s) as HTMLElement;
+  const raw = (k: string) => q(k).value.replace(/,/g, '').trim();
+  const num = (k: string) => (raw(k) === '' ? NaN : Number(raw(k)));
+  const m2 = (v: number) => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  let text = '', last = 'mf';
+  const draw = () => {
+    const mode = q('mode').value;
+    if (mode !== last) { q('rate').value = mode === 'apr' ? '6' : '0.0025'; last = mode; }
+    $('[data-l="rate"]').textContent = mode === 'apr' ? 'APR (%)' : 'Money factor';
+    const v = { msrp: num('msrp'), price: num('price'), res: num('res'), months: num('months'), rate: num('rate'), down: num('down'), fees: num('fees'), tax: num('tax') };
+    $('.cl-warn').textContent = ''; $('.cl-big').textContent = ''; $('.cl-rows').innerHTML = ''; $('.cl-work').textContent = ''; text = '';
+    const bad = Object.values(v).some((x) => !Number.isFinite(x));
+    if (bad || v.msrp <= 0 || v.price <= 0 || v.res < 0 || v.res > 100 || !(v.months >= 6 && v.months <= 84) || v.rate < 0 || v.down < 0 || v.fees < 0 || v.tax < 0 || v.down >= v.price) {
+      $('.cl-warn').textContent = 'Fill every box with a number: prices above 0, a residual of 0 to 100%, 6 to 84 months, and a down payment below the price. Nothing can be negative.'; return;
+    }
+    const months = Math.round(v.months);
+    if (mode === 'mf' && v.rate > 0.01) { $('.cl-warn').textContent = 'A money factor is a tiny number such as 0.0025. If you have a rate like 6%, switch the box to APR.'; return; }
+    if (mode === 'apr' && v.rate > 40) { $('.cl-warn').textContent = 'That APR looks too high. Type it as a percent, such as 6.'; return; }
+    const r = lease({ msrp: v.msrp, price: v.price, residualPct: v.res, rate: v.rate, rateIsApr: mode === 'apr', months, down: v.down, fees: v.fees, feesInLease: q('roll').checked, taxPct: v.tax });
+    const line = (a: string, b: string) => `<dt>${a}</dt><dd>${b}</dd>`;
+    $('.cl-big').textContent = `${m2(r.payment)} a month`;
+    $('.cl-rows').innerHTML = line('Money factor / APR', `${r.mf.toFixed(5)} / ${r.apr.toFixed(2)}%`) + line('Net capitalised cost', m2(r.cap)) + line('Residual value', m2(r.residual)) + line('Depreciation part', m2(r.depreciation)) + line('Finance (rent) charge, all months', m2(r.financeCharge)) + line('Payment before tax', m2(r.baseMonthly)) + line('Sales tax each month', m2(r.taxMonthly)) + line('Due at signing', m2(r.atSigning)) + line(`Total cost over ${months} months`, m2(r.totalCost)) + line('Average cost per month', m2(r.effective));
+    $('.cl-work').textContent = `Working: (${m2(r.cap)} - ${m2(r.residual)}) / ${months} + (${m2(r.cap)} + ${m2(r.residual)}) x ${r.mf.toFixed(5)} = ${m2(r.baseMonthly)}, plus ${v.tax}% tax.`;
+    if (r.depreciation < 0) $('.cl-warn').textContent = 'The residual is higher than the cost, so the depreciation part is negative. Check the residual percent.';
+    text = `Lease ${m2(r.payment)} a month for ${months} months (${m2(r.baseMonthly)} + ${m2(r.taxMonthly)} tax). Due at signing ${m2(r.atSigning)}. Total ${m2(r.totalCost)}.`;
+  };
+  root.addEventListener('input', draw); root.addEventListener('change', draw);
+  $('.cl-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); $('.cl-copy').textContent = 'Copied'; setTimeout(() => ($('.cl-copy').textContent = 'Copy result'), 1500); } catch {} });
+  draw();
+</script>
