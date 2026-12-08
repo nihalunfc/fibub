@@ -1,21 +1,189 @@
 ---
-// #T2011 Stellar evolution
+// #T2011 Stellar evolution: single-star tracks, lifetimes, isochrones, turn-off masses and remnants from the SSE formulae.
+// Runs in the browser; nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
 ---
-<div class="tool-ui se">
-  <label>TODO input <input class="se-in" type="number" value="1" step="any" /></label>
-  <p class="se-out" aria-live="polite"></p>
+<div class="ax sec tool-ui">
+  <div class="ax-card">
+    <label>Example <select class="se-ex" aria-label="Example"></select></label>
+    <p class="se-note" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>The stars</h2>
+    <div class="ax-grid">
+      <label>Initial masses in solar masses (0.1 to 100), separated by commas; add @Z for a different metallicity <input class="se-m" spellcheck="false" autocomplete="off" /></label>
+      <label>Metallicity Z (the formulae's Sun is 0.02) <input class="se-z" inputmode="decimal" /></label>
+      <label>Remnant rule <select class="se-sn"></select></label>
+      <label class="ax-check"><input type="checkbox" class="se-w" checked /> Stellar winds (mass loss)</label>
+      <label>Reimers factor η (0.5 is standard) <input class="se-eta" inputmode="decimal" value="0.5" /></label>
+    </div>
+    <p class="ax-err se-err" hidden></p>
+  </div>
+
+  <div class="ax-card se-out">
+    <h2>Tracks</h2>
+    <p class="ax-big se-big" aria-live="polite"></p>
+    <canvas class="ax-fig se-c1"></canvas>
+    <canvas class="ax-fig se-c2"></canvas>
+    <canvas class="ax-fig se-c3"></canvas>
+    <div class="ax-scroll"><table class="se-tab"></table></div>
+    <p class="ax-help se-tnote"></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small se-csv">Download the tracks (CSV)</button></div>
+  </div>
+
+  <div class="ax-card se-out">
+    <h2>A star cluster: isochrone and turn-off</h2>
+    <div class="ax-grid">
+      <label>Cluster age in Myr <input class="se-age" inputmode="decimal" /></label>
+      <label>Metallicity of the cluster <input class="se-iz" inputmode="decimal" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small se-iso">Compute the isochrone</button><span class="ax-help se-iprog"></span></div>
+    <p class="ax-err se-ierr" hidden></p>
+    <p class="ax-big se-ibig" aria-live="polite"></p>
+    <canvas class="ax-fig se-c4" hidden></canvas>
+    <canvas class="ax-fig se-c5"></canvas>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small se-csv2" disabled>Download the isochrone (CSV)</button></div>
+  </div>
+
+  <div class="ax-card se-out">
+    <h2>What is left: initial and final mass</h2>
+    <p class="ax-help">Press the button to evolve a ladder of masses to the end of their lives with the settings above.</p>
+    <div class="ax-row" style="margin-top:6px"><button type="button" class="btn small se-ifmr">Compute initial and final masses</button><span class="ax-help se-fprog"></span></div>
+    <canvas class="ax-fig se-c6" hidden></canvas>
+    <p class="ax-help se-fnote"></p>
+    <Downloads />
+  </div>
 </div>
 
 <style is:inline>
-  .se { display: grid; gap: .75rem; }
+  .sec .se-note { margin: 10px 0 0; font-size: 15px; }
+  .sec [hidden] { display: none !important; }
+  .sec .se-tab td, .sec .se-tab th { white-space: nowrap; }
 </style>
 
 <script>
-  // Keep the maths in src/lib/ (or src/lib/sci/ for science) as plain TypeScript; import heavy libraries with import().
-  const root = document.querySelector('.se') as HTMLElement;
-  const input = root.querySelector('.se-in') as HTMLInputElement;
-  const out = root.querySelector('.se-out') as HTMLElement;
-  const update = () => { out.textContent = 'TODO result for ' + input.value; };
-  input.addEventListener('input', update);
-  update();
+  import * as E from '../../lib/sci/stellar-evolution';
+  import { chartFigure, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  type Ex = { name: string; plain: string; m: string; z: number; age: number; iz: number; sn?: E.SnModel };
+  const EX: Ex[] = [
+    { name: 'A Sun-like star (1 solar mass)', plain: 'Born at 1 solar mass and Z = 0.02, it spends about 11 Gyr on the main sequence, swells into a red giant, ignites helium in a flash, climbs the asymptotic giant branch, loses about half its mass in winds and ends as a 0.5 solar-mass carbon-oxygen white dwarf.', m: '1', z: 0.02, age: 10000, iz: 0.02 },
+    { name: 'Four masses: 1, 3, 10 and 30', plain: 'More massive stars live shorter and brighter lives. 1 and 3 solar masses end as white dwarfs; 10 and 30 explode and leave neutron stars (or, with the Fryer rules in the settings, black holes for the heaviest).', m: '1, 3, 10, 30', z: 0.02, age: 100, iz: 0.02 },
+    { name: 'Metals matter: 1 solar mass at three Z', plain: 'The same star with less heavy metals is hotter, smaller and brighter on the main sequence and burns out sooner (6.2 Gyr instead of 11 Gyr at Z = 0.001).', m: '1@0.02, 1@0.001, 1@0.0001', z: 0.02, age: 12000, iz: 0.0002 },
+    { name: 'Old globular cluster (12 Gyr, Z = 0.001)', plain: 'A 12 Gyr isochrone for a metal-poor cluster: the main sequence ends at the turn-off near 0.83 solar masses, then the subgiant and red-giant branches. Change the age to see the turn-off move.', m: '0.8, 1', z: 0.001, age: 12000, iz: 0.001 },
+    { name: 'Young open cluster (100 Myr)', plain: 'At 100 Myr the turn-off mass is near 5.1 solar masses, so only stars heavier than that have left the main sequence. Try 10 Myr or 1 Gyr.', m: '2, 5, 8', z: 0.02, age: 100, iz: 0.02 },
+  ];
+  const root = document.querySelector<HTMLElement>('.sec')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const sel = q<HTMLSelectElement>('.se-ex'), snSel = q<HTMLSelectElement>('.se-sn');
+  sel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
+  snSel.innerHTML = Object.entries(E.SN_MODELS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  const figs: Record<string, Figure | undefined> = {}; let report: Section[] = [];
+  let runs: E.Run[] = [], isoRows: (string | number)[][] = [];
+  const err = (c: string, m: string) => { const e = q(c); e.textContent = m; e.hidden = !m; };
+  const winds = (): E.Winds => ({ on: q<HTMLInputElement>('.se-w').checked, eta: Math.max(0, +inp('.se-eta').value || 0), hewind: 0.5, lbv: true });
+  const fmtT = (myr: number) => (myr >= 1000 ? sig(myr / 1000, 4) + ' Gyr' : myr >= 1 ? sig(myr, 4) + ' Myr' : sig(myr * 1000, 3) + ' kyr');
+  const COLS = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#000000', '#F0E442'];
+  const PH: Record<number, string> = { 2: 'end of main sequence', 3: 'giant branch', 4: 'helium burning', 5: 'early AGB', 6: 'thermal pulses', 11: 'white dwarf', 12: 'white dwarf', 10: 'white dwarf', 13: 'neutron star', 14: 'black hole' };
+
+  function load(e: Ex) {
+    q('.se-note').textContent = e.plain; inp('.se-m').value = e.m; inp('.se-z').value = String(e.z); inp('.se-age').value = String(e.age); inp('.se-iz').value = String(e.iz);
+    snSel.value = e.sn ?? 'sse'; q('.se-ibig').textContent = ''; show('.se-c4', false); q<HTMLButtonElement>('.se-csv2').disabled = true; isoRows = [];
+    calc();
+  }
+  const show = (c: string, on: boolean) => { q(c).hidden = !on; };
+  function parseStars(): { m: number; z: number }[] {
+    const z0 = +inp('.se-z').value.replace(',', '.'); if (!(z0 > 0)) throw new Error('Type a metallicity Z such as 0.02 or 0.001.');
+    const out = inp('.se-m').value.split(/[,;]+/).map((s) => s.trim()).filter(Boolean).map((tok) => { const [a, b] = tok.split('@'); const m = +a, z = b ? +b : z0; if (!(m >= 0.1 && m <= 100)) throw new Error(`"${a}" is not a mass between 0.1 and 100 solar masses.`); if (!(z >= 1e-4 && z <= 0.03)) throw new Error('The metallicity Z must be between 0.0001 and 0.03.'); return { m, z }; });
+    if (!out.length) throw new Error('Type at least one mass, for example 1, 5, 20.'); if (out.length > 8) throw new Error('Use at most 8 stars at once.');
+    return out;
+  }
+  function calc() {
+    try {
+      const stars = parseStars(), w = winds(), sn = snSel.value as E.SnModel;
+      runs = stars.map((s) => E.evolve(s.m, s.z, { tMax: 1.5e5, winds: w, sn, maxPoints: 4000 }));
+      err('.se-err', ''); show('.se-out', true); root.querySelectorAll('.se-out').forEach((c) => ((c as HTMLElement).hidden = false));
+    } catch (e) { err('.se-err', (e as Error).message); runs = []; return; }
+    draw();
+  }
+  function draw() {
+    if (!runs.length) return;
+    const multi = runs.length > 1, label = (r: E.Run) => `${sig(r.mass0, 3)} M☉${r.z !== runs[0].z || runs.some((q2) => q2.z !== runs[0].z) ? `, Z ${r.z}` : ''}`;
+    const hr: Series[] = runs.map((r) => { const p = r.pts.filter((x) => x.kw < 10 && Number.isFinite(x.teff)); return { name: label(r), x: p.map((x) => x.teff), y: p.map((x) => x.lum), mode: 'line', width: 1.8 }; });
+    if (!multi) { const r = runs[0], pts = r.phases.filter((ph) => ph.kw >= 2 && ph.kw < 10).map((ph) => ({ ph, p: r.pts.find((x) => x.t >= ph.t - 1e-12 && x.kw === ph.kw) })).filter((o) => o.p); hr.push({ name: 'Phase starts', x: pts.map((o) => o.p!.teff), y: pts.map((o) => o.p!.lum), mode: 'points', marker: 'circle', size: 4, color: '#000000', labels: pts.map((o) => PH[o.ph.kw] ?? '') }); }
+    const c1 = chartFigure({ w: 420, h: 320, xLabel: 'effective temperature (K), hot on the left', yLabel: 'luminosity (solar)', xLog: true, yLog: true, xReverse: true, legend: 'below', series: hr }, 'Hertzsprung-Russell diagram: tracks of the chosen stars');
+    const r0 = runs[0], pa = r0.pts.filter((p) => p.t > 0 && p.kw < 11);
+    const c2 = chartFigure({ w: 420, h: 250, xLabel: `age (Myr) of the ${label(r0)} star`, yLabel: 'solar units', xLog: true, yLog: true, legend: 'below', series: [{ name: 'Luminosity', x: pa.map((p) => p.t), y: pa.map((p) => p.lum), mode: 'line', width: 2 }, { name: 'Radius', x: pa.map((p) => p.t), y: pa.map((p) => p.r), mode: 'line', width: 2 }] }, 'Luminosity and radius against age');
+    const c3 = chartFigure({ w: 420, h: 230, xLabel: 'age (Myr)', yLabel: 'mass (solar) and Teff / 10⁴ K', xLog: true, legend: 'below', series: [{ name: 'Mass', x: pa.map((p) => p.t), y: pa.map((p) => p.mt), mode: 'line', width: 2 }, { name: 'Core mass', x: pa.map((p) => p.t), y: pa.map((p) => p.mc), mode: 'line', width: 1.5, dash: [4, 3] }, { name: 'Teff / 10⁴ K', x: pa.map((p) => p.t), y: pa.map((p) => p.teff / 1e4), mode: 'line', width: 1.5 }] }, 'Mass, core mass and temperature against age');
+    paint(q<HTMLCanvasElement>('.se-c1'), c1); paint(q<HTMLCanvasElement>('.se-c2'), c2); paint(q<HTMLCanvasElement>('.se-c3'), c3); figs.c1 = c1; figs.c2 = c2; figs.c3 = c3;
+    const head = ['Mass', 'Z', 'Main sequence', 'Giant branch starts', 'Helium burning ends', 'Life ends', 'Left behind'];
+    const rows = runs.map((r) => [sig(r.mass0, 3), String(r.z), fmtT(r.tMS), fmtT(r.tBGB), fmtT(r.tHeEnd), Number.isFinite(r.tEnd) ? fmtT(r.tEnd) : 'longer than 150 Gyr', r.remnant ? `${E.KW_NAMES[r.remnant.kw]}${r.remnant.kw === 15 ? '' : ', ' + sig(r.remnant.mass, 3) + ' M☉'}` : 'still alive']);
+    const tab = q<HTMLTableElement>('.se-tab'); tab.innerHTML = '<thead><tr></tr></thead><tbody></tbody>'; head.forEach((h, j) => { const th = document.createElement('th'); th.textContent = h; if (j) th.className = 'r'; tab.tHead!.rows[0].append(th); });
+    rows.forEach((rw) => { const tr = tab.tBodies[0].insertRow(); rw.forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j) td.className = 'r'; }); });
+    const r = runs[0];
+    q('.se-big').textContent = `${label(r)}: ${fmtT(r.tMS)} on the main sequence, ${r.remnant ? 'then ' + (E.KW_NAMES[r.remnant.kw] ?? 'a remnant').toLowerCase() + (r.remnant.kw === 15 ? '' : ' of ' + sig(r.remnant.mass, 3) + ' M☉') : 'still alive at 150 Gyr'}.`;
+    q('.se-tnote').textContent = 'Times are ages in Myr or Gyr from the zero-age main sequence. "Giant branch starts" is where the star leaves the main sequence for the giant branch (the end of the Hertzsprung gap). Winds follow Hurley, Pols and Tout (2000): Reimers and Nieuwenhuijzen-de Jager, Vassiliadis-Wood on the AGB, Wolf-Rayet and luminous-blue-variable losses.';
+    report = [{ title: q('.se-big').textContent!, table: { head, rows, align: ['l', 'r', 'r', 'r', 'r', 'r', 'l'] }, figure: c1 }, { title: 'Luminosity and radius', figure: c2 }, { title: 'Mass and temperature', figure: c3 }];
+  }
+
+  async function chunk(items: number[], f: (x: number, i: number) => void, prog: string) {
+    for (let i = 0; i < items.length; i++) { f(items[i], i); if (i % 4 === 3) { q(prog).textContent = `${Math.round((100 * (i + 1)) / items.length)} %`; await new Promise((r) => setTimeout(r)); } }
+    q(prog).textContent = '';
+  }
+  q('.se-iso').addEventListener('click', async () => {
+    const b = q<HTMLButtonElement>('.se-iso'); b.disabled = true; err('.se-ierr', '');
+    try {
+      const age = +inp('.se-age').value.replace(',', '.'), z = +inp('.se-iz').value.replace(',', '.');
+      if (!(age >= 1 && age <= 1.4e5)) throw new Error('Type a cluster age between 1 and 140000 Myr (the universe is 13800 Myr old).');
+      if (!(z >= 1e-4 && z <= 0.03)) throw new Error('The metallicity Z must be between 0.0001 and 0.03.');
+      const w = winds(), sn = snSel.value as E.SnModel, n = 110; const to = E.turnoffMass(age, z);
+      const ms: number[] = Array.from({ length: n }, (_, i) => 0.1 * Math.pow(1000, i / (n - 1)));
+      if (to) for (let k = -20; k <= 20; k++) { const m = to * (1 + 0.0003 * k * Math.abs(k) / 4); if (m >= 0.1 && m <= 100) ms.push(m); }
+      ms.sort((a, c) => a - c);
+      const pts: (E.Point & { m0: number })[] = [];
+      await chunk(ms, (m) => { const r = E.evolve(m, z, { tMax: age * 1.0000001, winds: w, sn, maxPoints: 1500 }); pts.push({ ...r.pts[r.pts.length - 1], t: age, m0: m }); }, '.se-iprog');
+      const alive = pts.filter((p) => p.kw < 10), wd = pts.filter((p) => p.kw >= 10 && p.kw <= 12 && Number.isFinite(p.teff) && p.teff < 2e5), compact = pts.filter((p) => p.kw >= 13).length;
+      const ser: Series[] = [{ name: 'Stars', x: alive.map((p) => p.teff), y: alive.map((p) => p.lum), mode: 'line', width: 2 }];
+      if (wd.length) ser.push({ name: 'White dwarfs', x: wd.map((p) => p.teff), y: wd.map((p) => p.lum), mode: 'points', marker: 'circle', size: 3 });
+      const c5 = chartFigure({ w: 420, h: 320, xLabel: 'effective temperature (K), hot on the left', yLabel: 'luminosity (solar)', xLog: true, yLog: true, xReverse: true, legend: 'below', series: ser }, `Isochrone for ${fmtT(age)} at Z = ${z}`);
+      paint(q<HTMLCanvasElement>('.se-c5'), c5); figs.c5 = c5;
+      // turn-off mass against age
+      const ages = Array.from({ length: 40 }, (_, i) => 3 * Math.pow(1.4e4 / 3, i / 39)), tos = ages.map((a) => E.turnoffMass(a, z));
+      const c4 = chartFigure({ w: 420, h: 240, xLabel: 'cluster age (Myr)', yLabel: 'turn-off mass (solar)', xLog: true, yLog: true, legend: 'none', series: [{ name: 'Turn-off mass', x: ages.filter((_, i) => tos[i]), y: tos.filter((v) => v) as number[], mode: 'line', width: 2 }], marks: [{ kind: 'vline', at: age, dash: [4, 4], label: 'this age' }] }, 'Turn-off mass against cluster age');
+      paint(q<HTMLCanvasElement>('.se-c4'), c4); show('.se-c4', true); figs.c4 = c4;
+      const toPt = to ? E.evolve(to * 0.999, z, { tMax: age, winds: w, sn, maxPoints: 1500 }).pts.slice(-1)[0] : null;
+      q('.se-ibig').textContent = to ? `At ${fmtT(age)} (Z = ${z}) the stars at the main-sequence turn-off weigh ${sig(to, 4)} M☉` + (toPt ? `, with L ≈ ${sig(toPt.lum, 3)} L☉ and Teff ≈ ${sig(toPt.teff, 4)} K.` : '.') + ` Stars heavier than that have left the main sequence${wd.length ? '; ' + wd.length + ' of the sampled masses are already white dwarfs' : ''}${compact ? ' and ' + compact + ' are neutron stars or black holes (not drawn)' : ''}.` : `At ${fmtT(age)} the turn-off lies outside 0.1 to 100 solar masses.`;
+      isoRows = [['initial_mass', 'type', 'luminosity', 'radius', 'teff', 'mass_now', 'core_mass'], ...pts.map((p) => [+p.m0.toPrecision(6), E.KW_NAMES[p.kw], +p.lum.toPrecision(6), +p.r.toPrecision(6), +p.teff.toPrecision(6), +p.mt.toPrecision(6), +p.mc.toPrecision(6)])];
+      q<HTMLButtonElement>('.se-csv2').disabled = false;
+      report = [...report.slice(0, 3), { title: q('.se-ibig').textContent!, figure: c5 }, { title: 'Turn-off mass against age', figure: c4 }];
+    } catch (e) { err('.se-ierr', (e as Error).message); } finally { b.disabled = false; }
+  });
+  q('.se-ifmr').addEventListener('click', async () => {
+    const b = q<HTMLButtonElement>('.se-ifmr'); b.disabled = true;
+    try {
+      const z = parseStars()[0].z, w = winds(), sn = snSel.value as E.SnModel, ms = Array.from({ length: 56 }, (_, i) => 0.6 * Math.pow(100 / 0.6, i / 55));
+      const by: Record<number, { x: number[]; y: number[] }> = {};
+      await chunk(ms, (m) => { const r = E.evolve(m, z, { tMax: 1.5e5, winds: w, sn, maxPoints: 200 }); if (!r.remnant || r.remnant.kw === 15) return; (by[r.remnant.kw] ??= { x: [], y: [] }).x.push(m); by[r.remnant.kw].y.push(r.remnant.mass); }, '.se-fprog');
+      const names: Record<number, string> = { 10: 'Helium white dwarf', 11: 'Carbon-oxygen white dwarf', 12: 'Oxygen-neon white dwarf', 13: 'Neutron star', 14: 'Black hole' };
+      const ser: Series[] = Object.entries(by).map(([k, v]) => ({ name: names[+k], x: v.x, y: v.y, mode: 'both', marker: 'circle', size: 3, width: 1.2 }));
+      const c6 = chartFigure({ w: 420, h: 280, xLabel: 'initial mass (solar)', yLabel: 'remnant mass (solar)', xLog: true, yLog: true, legend: 'below', series: ser }, 'Remnant mass against initial mass');
+      paint(q<HTMLCanvasElement>('.se-c6'), c6); show('.se-c6', true); figs.c6 = c6;
+      q('.se-fnote').textContent = `Metallicity ${z}, ${E.SN_MODELS[sn]}, winds ${w.on ? 'on' : 'off'}. White dwarfs stay below the Chandrasekhar mass of 1.44 M☉; above about 8 to 10 M☉ the core collapses. SSE has no pair-instability or pulsational supernovae, so very heavy black holes are not limited.`;
+      report = [...report.slice(0, 5), { title: 'Initial and final masses', text: [q('.se-fnote').textContent!], figure: c6 }];
+    } catch (e) { q('.se-fnote').textContent = (e as Error).message; } finally { b.disabled = false; }
+  });
+  q('.se-csv').addEventListener('click', () => { const rows: (string | number)[][] = [['mass0', 'z', 'age_myr', 'type', 'luminosity', 'radius', 'teff', 'mass_now', 'core_mass']]; for (const r of runs) for (const p of r.pts) rows.push([r.mass0, r.z, +p.t.toPrecision(10), E.KW_NAMES[p.kw], +p.lum.toPrecision(8), +p.r.toPrecision(8), +p.teff.toPrecision(8), +p.mt.toPrecision(8), +p.mc.toPrecision(8)]); save(new Blob([csv(rows)], { type: 'text/csv' }), 'stellar-evolution-tracks.csv', 'text/csv'); });
+  q('.se-csv2').addEventListener('click', () => { if (isoRows.length) save(new Blob([csv(isoRows)], { type: 'text/csv' }), 'stellar-evolution-isochrone.csv', 'text/csv'); });
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(calc, 250); };
+  ['.se-m', '.se-z', '.se-sn', '.se-w', '.se-eta'].forEach((c) => q(c).addEventListener('input', later));
+  sel.addEventListener('change', () => load(EX[+sel.value]));
+  document.addEventListener('fibub:theme', () => { for (const [k, c] of [['c1', '.se-c1'], ['c2', '.se-c2'], ['c3', '.se-c3'], ['c4', '.se-c4'], ['c5', '.se-c5'], ['c6', '.se-c6']] as const) if (figs[k]) paint(q<HTMLCanvasElement>(c), figs[k]!); });
+  wireDownloads(q('.dl'), () => ({ title: 'Stellar evolution', subtitle: q('.se-big').textContent ?? '', file: 'stellar-evolution', sections: report }));
+  void COLS;
+  load(EX[0]);
 </script>
