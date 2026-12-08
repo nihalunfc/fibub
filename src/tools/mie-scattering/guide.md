@@ -12,7 +12,7 @@ order: 3960
 icon: wave
 works: offline
 updated: 2026-12-08
-related: [beam-propagation, dielectric-function, photon-transport, polarisation-calculator, sellmeier-fitter, small-angle-scattering]
+related: [beam-propagation, dielectric-function, photon-transport, polarisation-calculator, sellmeier-fitter, small-angle-scattering, plasmonics]
 sources:
   - "Bohren and Huffman, Absorption and Scattering of Light by Small Particles (Wiley, 1983), chapters 3 and 4 (coefficients, efficiencies, S1 and S2, the logarithmic-derivative recurrence). Wiscombe (1980), Applied Optics 19, 1505, for the number of terms. Van de Hulst, Light Scattering by Small Particles (1957), for the extinction paradox."
   - "Checked against miepython 3.4 and an independent scipy implementation from spherical Bessel functions, a fine numpy size-distribution average and exact limits (tests/research2/mie-scattering.mjs)."
