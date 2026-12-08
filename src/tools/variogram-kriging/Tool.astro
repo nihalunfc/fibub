@@ -1,0 +1,352 @@
+---
+// #T1448 Variogram kriging. All the maths is in src/lib/sci/kriging.ts (no DOM), checked in tests/sci-tools/variogram-kriging.mjs.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+import { EXAMPLE } from '../../lib/sci/kriging';
+---
+<div class="ax vk">
+  <div class="ax-card">
+    <h2>Samples</h2>
+    <div class="ax-seg vk-mode" role="group" aria-label="What you are pasting">
+      <button type="button" data-m="pts" aria-pressed="true">x, y, value</button>
+      <button type="button" data-m="lags" aria-pressed="false">A lag table</button>
+    </div>
+    <label class="vk-l-pts">One sample per row: x, y, value, and a name if you like <textarea class="vk-data" rows="7" spellcheck="false">{EXAMPLE}</textarea></label>
+    <label class="vk-l-lags" hidden>One lag per row: mean distance, pairs, semivariance <textarea class="vk-lagdata" rows="7" spellcheck="false">25,14,2300
+50,64,4400
+75,61,7500
+100,96,8500
+125,104,9600
+150,106,9300
+175,136,10700
+200,119,11400</textarea></label>
+    <DataFile target=".vk-data" maxCols={8} maxRows={20000} label="Open a file" />
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Distance unit <input class="vk-du" type="text" value="m" maxlength="8" /></label>
+      <label>Value unit <input class="vk-vu" type="text" value="ppm" maxlength="12" /></label>
+    </div>
+    <p class="ax-help">CSV, tab-separated or plain spaces. A first row of words is read as a header. Nothing leaves your device.</p>
+    <p class="ax-err vk-err" hidden></p>
+  </div>
+
+  <div class="ax-card vk-vcard">
+    <h2>Experimental semivariogram</h2>
+    <div class="ax-grid">
+      <label>Lag width <input class="vk-w" type="text" inputmode="decimal" value="" placeholder="from the data" /></label>
+      <label>Number of lags <input class="vk-n" type="text" inputmode="numeric" value="" placeholder="from the data" /></label>
+      <label>Direction <select class="vk-dir"><option value="omni" selected>All directions</option><option value="dir">One direction</option></select></label>
+      <label class="vk-f-az">Azimuth (° from north) <input class="vk-az" type="text" inputmode="decimal" value="90" /></label>
+      <label class="vk-f-az">Tolerance (±°) <input class="vk-tol" type="text" inputmode="decimal" value="22.5" /></label>
+      <label class="vk-f-az">Bandwidth (blank: none) <input class="vk-band" type="text" inputmode="decimal" value="" /></label>
+    </div>
+    <p class="ax-help vk-vhelp"></p>
+  </div>
+
+  <div class="ax-card vk-mcard">
+    <h2>Fitted model</h2>
+    <div class="ax-grid">
+      <label>Model <select class="vk-model"><option value="best" selected>Best fit</option><option value="spherical">Spherical</option><option value="exponential">Exponential</option><option value="gaussian">Gaussian</option></select></label>
+      <label>Nugget (blank: fitted) <input class="vk-nug" type="text" inputmode="decimal" value="" /></label>
+      <label>Partial sill (blank: fitted) <input class="vk-psill" type="text" inputmode="decimal" value="" /></label>
+      <label>Range (blank: fitted) <input class="vk-range" type="text" inputmode="decimal" value="" /></label>
+    </div>
+    <p class="ax-big vk-big" aria-live="polite"></p>
+    <dl class="ax-facts vk-facts"></dl>
+    <canvas class="ax-fig vk-f1"></canvas>
+    <h3>How the three models compare</h3>
+    <div class="ax-scroll"><table class="vk-ftab"></table></div>
+    <h3>Lags</h3>
+    <div class="ax-scroll vk-lscroll"><table class="vk-ltab"></table></div>
+    <p class="ax-help">Weighted least squares, with each lag weighted by its pair count: the weighted sum of squares is Σ n (γ̂ − γ)². A smaller one is a closer fit.</p>
+  </div>
+
+  <div class="ax-card vk-kcard">
+    <h2>Ordinary kriging</h2>
+    <div class="ax-grid">
+      <label>Point x <input class="vk-px" type="text" inputmode="decimal" value="250" /></label>
+      <label>Point y <input class="vk-py" type="text" inputmode="decimal" value="200" /></label>
+      <label>Nearest samples used <input class="vk-maxp" type="text" inputmode="numeric" value="16" /></label>
+      <label>Ignore samples beyond (blank: none) <input class="vk-maxd" type="text" inputmode="decimal" value="" /></label>
+    </div>
+    <p class="ax-big vk-kbig" aria-live="polite"></p>
+    <dl class="ax-facts vk-kfacts"></dl>
+    <h3>Weights on the samples used</h3>
+    <div class="ax-scroll vk-wscroll"><table class="vk-wtab"></table></div>
+    <label style="display:block;margin-top:12px"><input type="checkbox" class="vk-grid" checked /> Also krige a grid over the samples</label>
+    <div class="ax-grid vk-gopts">
+      <label>Grid columns <input class="vk-gnx" type="text" inputmode="numeric" value="40" /></label>
+      <label>Grid rows <input class="vk-gny" type="text" inputmode="numeric" value="40" /></label>
+      <label>Show <select class="vk-gshow"><option value="est" selected>Estimate</option><option value="sd">Kriging standard deviation</option></select></label>
+    </div>
+    <canvas class="ax-fig vk-f2"></canvas>
+    <p class="ax-help vk-ghelp"></p>
+  </div>
+
+  <div class="ax-card vk-ccard">
+    <h2>Leave-one-out cross-validation</h2>
+    <p class="ax-big vk-cbig" aria-live="polite"></p>
+    <dl class="ax-facts vk-cfacts"></dl>
+    <canvas class="ax-fig vk-f3"></canvas>
+    <p class="ax-help">Each sample is kriged from all the others. A mean error near zero says the estimates are not biased; a mean standardised squared error near 1 says the kriging variances are the right size.</p>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .vk textarea { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  .vk input, .vk select { max-width: 100%; }
+  .vk h3 { margin: 14px 0 6px; font-size: 1rem; }
+  .vk .vk-lscroll, .vk .vk-wscroll { max-height: 340px; overflow-y: auto; }
+  .vk tr.vk-best td { font-weight: 700; }
+  .vk .ax-seg { margin-bottom: 10px; }
+</style>
+
+<script>
+  import * as K from '../../lib/sci/kriging';
+  import { paint, wireDownloads, type Figure, type Palette, type Section } from '../../lib/report';
+  import { num, sig } from '../../lib/sci/num';
+  import { niceTicks } from '../../lib/sci/plot';
+
+  const root = document.querySelector<HTMLElement>('.vk')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const qa = (c: string) => [...root.querySelectorAll<HTMLElement>(c)];
+  const val = (c: string) => num(q<HTMLInputElement>(c).value);
+  const txt = (c: string) => q<HTMLInputElement>(c).value.trim();
+  const blank = (c: string) => txt(c) === '';
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+  const table = (el: HTMLTableElement, head: string[], rows: string[][], bestRow = -1) => {
+    el.replaceChildren();
+    const hr = el.createTHead().insertRow();
+    head.forEach((t) => { const th = document.createElement('th'); th.textContent = t; hr.append(th); });
+    const body = el.createTBody();
+    rows.forEach((r, i) => { const tr = body.insertRow(); if (i === bestRow) tr.className = 'vk-best'; r.forEach((c) => { tr.insertCell().textContent = c; }); });
+  };
+  let tick = 0;
+  const show = (c: string, fig: Figure | null) => { const cv = q<HTMLCanvasElement>(c); if (!fig) { cv.hidden = true; return; } cv.hidden = false; paint(cv, fig); cv.dataset.drawn = String(++tick); };
+
+  let mode: 'pts' | 'lags' = 'pts';
+  let figs: (Figure | null)[] = [null, null, null];
+  let report: Section[] = [];
+
+  function calc() {
+    const err = q('.vk-err');
+    const fail = (m: string) => { err.textContent = m; err.hidden = false; qa('.vk-mcard, .vk-kcard, .vk-ccard').forEach((c) => { c.hidden = true; }); report = []; };
+    const du = txt('.vk-du') || 'm', vu = txt('.vk-vu');
+    const unit = vu ? ` ${vu}` : '', vunit = vu ? ` ${vu}²` : '';
+
+    // ---- the data
+    let samples: K.Sample[] = [], lags: K.Lag[] = [], variance = 0, pairs = 0, dropped = 0, merged = 0, note = '';
+    if (mode === 'lags') {
+      const p = K.parseLags(q<HTMLTextAreaElement>('.vk-lagdata').value);
+      if (p.lags.length < 2) return fail('Paste at least two lags: mean distance, pairs and semivariance on each row.');
+      lags = p.lags; pairs = lags.reduce((a, l) => a + l.n, 0);
+      if (p.bad.length) note = `Rows not read: ${p.bad.slice(0, 6).join(', ')}.`;
+    } else {
+      const p = K.parseSamples(q<HTMLTextAreaElement>('.vk-data').value);
+      if (p.samples.length < 3) return fail('Paste at least three samples, one per row: x, y and the value.');
+      const d = K.mergeDuplicates(p.samples);
+      samples = d.samples; merged = d.merged;
+      if (samples.length < 3) return fail('After averaging samples at the same place there are fewer than three left.');
+      const sug = K.suggest(samples);
+      const w = blank('.vk-w') ? sug.width : val('.vk-w');
+      const n = blank('.vk-n') ? sug.count : Math.round(val('.vk-n'));
+      if (!(w > 0) || !(n >= 2) || n > 200) return fail('Give a lag width above zero and 2 to 200 lags.');
+      const dir = q<HTMLSelectElement>('.vk-dir').value === 'dir';
+      const az = val('.vk-az'), tol = val('.vk-tol'), band = blank('.vk-band') ? 0 : val('.vk-band');
+      if (dir && (!Number.isFinite(az) || !(tol > 0) || tol > 90)) return fail('Give an azimuth in degrees and a tolerance between 0 and 90 degrees.');
+      const e = K.experimental(samples, { width: w, count: n, azimuth: dir ? az : null, tolerance: tol, bandwidth: band });
+      lags = e.lags; variance = e.variance; pairs = e.pairs; dropped = e.dropped;
+      if (lags.length < 2) return fail('Fewer than two lags have any pairs in them. Try a wider lag or more lags.');
+      const ex = K.extent(samples);
+      q('.vk-vhelp').textContent = `${samples.length} samples over ${sig(ex.width, 3)} × ${sig(ex.height, 3)} ${du}; the two furthest apart are ${sig(ex.maxDist, 3)} ${du}. ${pairs.toLocaleString()} pairs in all, ${lags.reduce((a, l) => a + l.n, 0).toLocaleString()} of them inside the lags${dropped ? ` (${dropped.toLocaleString()} left out)` : ''}. Suggested from the data: lag width ${sig(sug.width, 3)} ${du}, ${sug.count} lags.`
+        + (merged ? ` ${merged} sample${merged > 1 ? 's' : ''} at a place already sampled were averaged.` : '');
+      if (p.bad.length) note = `Rows not read: ${p.bad.slice(0, 6).join(', ')}${p.bad.length > 6 ? ', …' : ''}.`;
+    }
+    err.hidden = !note; err.textContent = note;
+    q('.vk-vcard').hidden = mode === 'lags';
+    q('.vk-mcard').hidden = false;
+
+    // ---- the model
+    const fixed: K.Fixed = {
+      nugget: blank('.vk-nug') ? null : val('.vk-nug'),
+      psill: blank('.vk-psill') ? null : val('.vk-psill'),
+      range: blank('.vk-range') ? null : val('.vk-range'),
+    };
+    for (const [k, v] of Object.entries(fixed)) if (v != null && !(v >= 0)) return fail(`The ${k === 'psill' ? 'partial sill' : k} must be zero or more, or left blank to be fitted.`);
+    if (fixed.range != null && !(fixed.range > 0)) return fail('A range you type in must be above zero.');
+    const all = K.fitAll(lags, fixed);
+    const pick = q<HTMLSelectElement>('.vk-model').value;
+    const type = (pick === 'best' ? all.best : pick) as K.ModelType;
+    const fit = all.fits[type], model = fit.model;
+
+    q('.vk-big').textContent = `${K.MODEL_NAMES[type]}: nugget ${sig(model.nugget, 4)}${vunit}, sill ${sig(K.sill(model), 4)}${vunit}, range ${sig(model.range, 4)} ${du}`;
+    q('.vk-facts').replaceChildren(
+      fact('Nugget', sig(model.nugget, 4) + vunit, K.sill(model) > 0 ? `${(100 * model.nugget / K.sill(model)).toFixed(0)} % of the sill` : ''),
+      fact('Partial sill', sig(model.psill, 4) + vunit, 'sill − nugget'),
+      fact('Range', sig(model.range, 4) + ' ' + du, type === 'spherical' ? 'the sill is reached here' : '95 % of the sill is reached here'),
+      fact('Weighted SS', sig(fit.wss, 4), `best of the three: ${K.MODEL_NAMES[all.best]}`),
+      ...(variance > 0 ? [fact('Sample variance', sig(variance, 4) + vunit, 'the sill usually lands near this')] : []),
+      fact('Lags used', String(lags.length), `${lags.reduce((a, l) => a + l.n, 0).toLocaleString()} pairs`),
+    );
+    table(q<HTMLTableElement>('.vk-ftab'), ['Model', `Nugget${vunit}`, `Partial sill${vunit}`, `Sill${vunit}`, `Range (${du})`, 'Weighted SS'],
+      K.MODELS.map((t) => [K.MODEL_NAMES[t], sig(all.fits[t].model.nugget, 4), sig(all.fits[t].model.psill, 4), sig(K.sill(all.fits[t].model), 4), sig(all.fits[t].model.range, 4), sig(all.fits[t].wss, 4)]),
+      K.MODELS.indexOf(all.best));
+    table(q<HTMLTableElement>('.vk-ltab'), [`From (${du})`, `To (${du})`, `Mean distance (${du})`, 'Pairs', `Semivariance${vunit}`, `Model${vunit}`],
+      lags.map((l) => [sig(l.from, 4), sig(l.to, 4), sig(l.h, 4), String(l.n), sig(l.g, 4), sig(K.gamma(model, l.h), 4)]));
+
+    // ---- the variogram picture
+    const hMax = Math.max(...lags.map((l) => l.h)) * 1.08;
+    const gMax = Math.max(...lags.map((l) => l.g), K.sill(model), variance) * 1.1;
+    const nMax = Math.max(...lags.map((l) => l.n));
+    figs[0] = { w: 380, h: 280, alt: `Semivariogram: ${lags.length} experimental points with the fitted ${type} model`, draw: (ctx, W, H, pal) => {
+      const l = 54, r = 10, t = 12, b = 46, pw = W - l - r, ph = H - t - b;
+      const X = (v: number) => l + (v / hMax) * pw, Y = (v: number) => t + ph - (v / gMax) * ph;
+      ctx.font = '9px system-ui, sans-serif'; ctx.lineWidth = 0.7;
+      for (const v of niceTicks(0, gMax, 5)) { if (v < 0 || v > gMax) continue; ctx.strokeStyle = pal.grid; ctx.beginPath(); ctx.moveTo(l, Y(v)); ctx.lineTo(W - r, Y(v)); ctx.stroke(); ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(sig(v, 3), l - 4, Y(v)); }
+      for (const v of niceTicks(0, hMax, 5)) { if (v < 0 || v > hMax) continue; ctx.strokeStyle = pal.grid; ctx.beginPath(); ctx.moveTo(X(v), t); ctx.lineTo(X(v), t + ph); ctx.stroke(); ctx.fillStyle = pal.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(sig(v, 3), X(v), t + ph + 4); }
+      ctx.strokeStyle = pal.line; ctx.strokeRect(l, t, pw, ph);
+      if (variance > 0 && variance <= gMax) { ctx.strokeStyle = pal.muted; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(l, Y(variance)); ctx.lineTo(W - r, Y(variance)); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText('sample variance', W - r - 2, Y(variance) - 2); }
+      // the other two models, faint
+      for (const t2 of K.MODELS) {
+        if (t2 === type) continue;
+        ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.beginPath();
+        for (let i = 0; i <= 160; i++) { const hh = (hMax * i) / 160, yy = Y(Math.min(gMax, K.gamma(all.fits[t2].model, hh))); i ? ctx.lineTo(X(hh), yy) : ctx.moveTo(X(hh), yy); }
+        ctx.stroke();
+      }
+      ctx.strokeStyle = pal.accent; ctx.lineWidth = 2; ctx.beginPath();
+      for (let i = 0; i <= 200; i++) { const hh = (hMax * i) / 200, yy = Y(Math.min(gMax, K.gamma(model, hh))); i ? ctx.lineTo(X(hh), yy) : ctx.moveTo(X(hh), yy); }
+      ctx.stroke();
+      if (model.range <= hMax) { ctx.strokeStyle = pal.accent2; ctx.lineWidth = 1; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(X(model.range), t); ctx.lineTo(X(model.range), t + ph); ctx.stroke(); ctx.setLineDash([]); }
+      for (const lg of lags) { const rad = 2 + 3 * Math.sqrt(lg.n / nMax); ctx.fillStyle = pal.ink; ctx.beginPath(); ctx.arc(X(lg.h), Y(Math.min(gMax, lg.g)), rad, 0, 2 * Math.PI); ctx.fill(); }
+      ctx.fillStyle = pal.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(`separation distance (${du})`, l + pw / 2, H - 4);
+      ctx.save(); ctx.translate(12, t + ph / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(`semivariance${vunit}`, 0, 0); ctx.restore();
+    } };
+    show('.vk-f1', figs[0]);
+
+    // ---- kriging
+    const kc = q('.vk-kcard'), cc = q('.vk-ccard');
+    kc.hidden = cc.hidden = mode === 'lags';
+    const facts: [string, string][] = [];
+    let kbig = '', cbig = '', wrows: string[][] = [], crows: string[][] = [];
+    if (mode === 'pts') {
+      const maxp = blank('.vk-maxp') ? 0 : Math.round(val('.vk-maxp'));
+      const maxd = blank('.vk-maxd') ? 0 : val('.vk-maxd');
+      if (!blank('.vk-maxp') && !(maxp >= 2)) return fail('Use at least 2 nearest samples, or leave the box blank for all of them.');
+      if (!blank('.vk-maxd') && !(maxd > 0)) return fail('The distance limit must be above zero, or blank for no limit.');
+      const opts = { maxPoints: maxp, maxDistance: maxd };
+      const px = val('.vk-px'), py = val('.vk-py');
+      if (!Number.isFinite(px) || !Number.isFinite(py)) return fail('Give the x and y of the point you want an estimate at.');
+      const r = K.krige(samples, model, px, py, opts);
+      if (!r) return fail('The kriging system could not be solved at that point. Check for samples at the same place.');
+      const sum = r.weights.reduce((a, w) => a + w.w, 0);
+      kbig = `${sig(r.estimate, 5)}${unit} ± ${sig(r.sd, 3)}${unit} at (${sig(px, 5)}, ${sig(py, 5)})`;
+      q('.vk-kbig').textContent = kbig;
+      q('.vk-kfacts').replaceChildren(
+        fact('Estimate', sig(r.estimate, 5) + unit, r.exact ? 'the point sits on a sample, so this is exact' : `from ${r.n} samples`),
+        fact('Kriging variance', sig(r.variance, 4) + vunit, 'σ²'),
+        fact('Standard deviation', sig(r.sd, 4) + unit, 'σ'),
+        fact('Weights add up to', sum.toFixed(6), 'always 1 in ordinary kriging'),
+        fact('Lagrange multiplier', sig(r.lagrange, 4), 'μ'),
+        fact('Nearest sample', `${sig(r.weights[0].d, 4)} ${du}`, `value ${sig(r.weights[0].v, 4)}${unit}`),
+      );
+      wrows = r.weights.map((w) => [w.label ?? `#${w.index + 1}`, sig(samples[w.index].x, 4), sig(samples[w.index].y, 4), sig(w.d, 4), sig(w.v, 4), w.w.toFixed(4)]);
+      table(q<HTMLTableElement>('.vk-wtab'), ['Sample', 'x', 'y', `Distance (${du})`, `Value${unit}`, 'Weight'], wrows);
+      facts.push(['Estimate', sig(r.estimate, 5) + unit], ['Kriging variance', sig(r.variance, 4) + vunit], ['Standard deviation', sig(r.sd, 4) + unit], ['Weights add up to', sum.toFixed(6)]);
+
+      // ---- the grid
+      const wantGrid = q<HTMLInputElement>('.vk-grid').checked;
+      q('.vk-gopts').hidden = !wantGrid;
+      if (wantGrid) {
+        const nx = Math.round(val('.vk-gnx')), ny = Math.round(val('.vk-gny'));
+        if (!(nx >= 2 && nx <= 150 && ny >= 2 && ny <= 150)) return fail('The grid needs 2 to 150 columns and rows.');
+        const ex = K.extent(samples);
+        const g = K.krigeGrid(samples, model, { x0: ex.minX, x1: ex.maxX, y0: ex.minY, y1: ex.maxY, nx, ny }, opts);
+        const which = q<HTMLSelectElement>('.vk-gshow').value as 'est' | 'sd';
+        const lo = which === 'est' ? g.min : 0, hi = which === 'est' ? g.max : g.sdMax;
+        const arr = which === 'est' ? g.est : g.sd;
+        q('.vk-ghelp').textContent = `${nx} × ${ny} = ${(nx * ny).toLocaleString()} grid nodes over ${sig(ex.width, 3)} × ${sig(ex.height, 3)} ${du}. ${which === 'est' ? `Estimates run from ${sig(g.min, 4)} to ${sig(g.max, 4)}${unit}` : `The kriging standard deviation runs from 0 at the samples to ${sig(g.sdMax, 4)}${unit}`}. Darker means a higher value; the circles are your samples.`;
+        figs[1] = { w: 380, h: 300, alt: `Kriged grid of the ${which === 'est' ? 'estimate' : 'kriging standard deviation'} with the sample locations on top`, draw: (ctx, W, H, pal) => {
+          const l = 40, r = 56, t = 10, b = 34, pw = W - l - r, ph = H - t - b;
+          const cw = pw / nx, chh = ph / ny;
+          const X = (v: number) => l + ((v - ex.minX) / (ex.width || 1)) * pw, Y = (v: number) => t + ph - ((v - ex.minY) / (ex.height || 1)) * ph;
+          const shade = (v: number) => { const f = hi > lo ? (v - lo) / (hi - lo) : 0.5; return pal.red ? `rgba(163,0,0,${0.12 + 0.88 * f})` : pal.bg === '#0a0a0a' ? `rgba(245,245,245,${0.1 + 0.85 * f})` : `rgba(10,10,10,${0.08 + 0.82 * f})`; };
+          for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const v = arr[j * nx + i]; if (!Number.isFinite(v)) continue; ctx.fillStyle = shade(v); ctx.fillRect(l + i * cw - 0.5, t + ph - (j + 1) * chh - 0.5, cw + 1, chh + 1); }
+          ctx.strokeStyle = pal.line; ctx.lineWidth = 0.7; ctx.strokeRect(l, t, pw, ph);
+          for (const s of samples) { ctx.beginPath(); ctx.arc(X(s.x), Y(s.y), 2.4, 0, 2 * Math.PI); ctx.fillStyle = pal.bg; ctx.fill(); ctx.strokeStyle = pal.accent; ctx.lineWidth = 1.2; ctx.stroke(); }
+          ctx.beginPath(); ctx.arc(X(px), Y(py), 4.5, 0, 2 * Math.PI); ctx.strokeStyle = pal.accent2; ctx.lineWidth = 2; ctx.stroke();
+          ctx.font = '9px system-ui, sans-serif'; ctx.fillStyle = pal.muted;
+          for (const v of niceTicks(ex.minX, ex.maxX, 4)) { if (v < ex.minX || v > ex.maxX) continue; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(sig(v, 3), X(v), t + ph + 4); }
+          for (const v of niceTicks(ex.minY, ex.maxY, 4)) { if (v < ex.minY || v > ex.maxY) continue; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(sig(v, 3), l - 4, Y(v)); }
+          // colour bar
+          const bx = W - r + 12, bw = 12, bh = ph;
+          for (let i = 0; i < bh; i++) { ctx.fillStyle = shade(lo + ((hi - lo) * (bh - i)) / bh); ctx.fillRect(bx, t + i, bw, 1); }
+          ctx.strokeStyle = pal.line; ctx.lineWidth = 0.7; ctx.strokeRect(bx, t, bw, bh);
+          ctx.fillStyle = pal.muted; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.fillText(sig(hi, 3), bx + bw + 3, t + 4); ctx.fillText(sig(lo, 3), bx + bw + 3, t + bh - 4);
+          ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(`x (${du})`, l + pw / 2, H - 3);
+        } };
+      } else figs[1] = null;
+      show('.vk-f2', figs[1]);
+      if (!wantGrid) q('.vk-ghelp').textContent = '';
+
+      // ---- cross-validation
+      const cv = K.crossValidate(samples, model, opts);
+      if (!cv.n) { cbig = 'Not enough samples to cross-validate.'; q('.vk-cbig').textContent = cbig; q('.vk-cfacts').replaceChildren(); figs[2] = null; show('.vk-f3', null); }
+      else {
+        cbig = `RMSE ${sig(cv.rmse, 4)}${unit}, r = ${cv.r.toFixed(3)}, mean standardised squared error ${cv.msdr.toFixed(3)}`;
+        q('.vk-cbig').textContent = cbig;
+        q('.vk-cfacts').replaceChildren(
+          fact('Samples checked', String(cv.n), cv.skipped ? `${cv.skipped} skipped` : 'each one kriged from the others'),
+          fact('Mean error', sig(cv.meanError, 3) + unit, 'estimate − truth; near 0 is unbiased'),
+          fact('RMSE', sig(cv.rmse, 4) + unit, 'typical size of an error'),
+          fact('Correlation r', cv.r.toFixed(4), 'estimate against truth'),
+          fact('Mean std. squared error', cv.msdr.toFixed(3), cv.msdr > 1.25 ? 'over 1: the variances look too small' : cv.msdr < 0.8 ? 'under 1: the variances look too big' : 'near 1: the variance model holds up'),
+        );
+        crows = cv.rows.map((r) => [r.sample.label ?? `#${r.index + 1}`, sig(r.sample.v, 4), sig(r.estimate, 4), sig(r.error, 3), sig(r.sd, 3), Number.isFinite(r.standard) ? r.standard.toFixed(2) : '–']);
+        const lo = Math.min(...cv.rows.map((r) => Math.min(r.sample.v, r.estimate))), hi = Math.max(...cv.rows.map((r) => Math.max(r.sample.v, r.estimate)));
+        const pad = (hi - lo) * 0.06 || 1;
+        figs[2] = { w: 300, h: 300, alt: 'Cross-validation scatter: kriged estimate against the true value, with the 1:1 line', draw: (ctx, W, H, pal) => {
+          const l = 54, r = 10, t = 12, b = 42, pw = W - l - r, ph = H - t - b;
+          const a = lo - pad, z = hi + pad;
+          const X = (v: number) => l + ((v - a) / (z - a)) * pw, Y = (v: number) => t + ph - ((v - a) / (z - a)) * ph;
+          ctx.font = '9px system-ui, sans-serif'; ctx.lineWidth = 0.7;
+          for (const v of niceTicks(a, z, 5)) { if (v < a || v > z) continue; ctx.strokeStyle = pal.grid; ctx.beginPath(); ctx.moveTo(l, Y(v)); ctx.lineTo(l + pw, Y(v)); ctx.stroke(); ctx.beginPath(); ctx.moveTo(X(v), t); ctx.lineTo(X(v), t + ph); ctx.stroke(); ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(sig(v, 3), l - 4, Y(v)); ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(sig(v, 3), X(v), t + ph + 4); }
+          ctx.strokeStyle = pal.line; ctx.strokeRect(l, t, pw, ph);
+          ctx.strokeStyle = pal.accent2; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(X(a), Y(a)); ctx.lineTo(X(z), Y(z)); ctx.stroke(); ctx.setLineDash([]);
+          ctx.fillStyle = pal.accent;
+          for (const row of cv.rows) { ctx.beginPath(); ctx.arc(X(row.sample.v), Y(row.estimate), 2.6, 0, 2 * Math.PI); ctx.fill(); }
+          ctx.fillStyle = pal.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(`true value${unit}`, l + pw / 2, H - 3);
+          ctx.save(); ctx.translate(12, t + ph / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(`kriged estimate${unit}`, 0, 0); ctx.restore();
+        } };
+        show('.vk-f3', figs[2]);
+        facts.push(['Mean error', sig(cv.meanError, 3) + unit], ['RMSE', sig(cv.rmse, 4) + unit], ['Correlation r', cv.r.toFixed(4)], ['Mean std. squared error', cv.msdr.toFixed(3)]);
+      }
+    } else { show('.vk-f2', null); show('.vk-f3', null); }
+
+    report = [
+      { title: q('.vk-big').textContent!, facts: [...q('.vk-facts').querySelectorAll('div')].map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.childNodes[0].textContent!] as [string, string]), figure: figs[0] ?? undefined },
+      { title: 'Lags', table: { head: [`From (${du})`, `To (${du})`, `Mean distance (${du})`, 'Pairs', `Semivariance${vunit}`, `Model${vunit}`], rows: lags.map((l) => [sig(l.from, 4), sig(l.to, 4), sig(l.h, 4), String(l.n), sig(l.g, 4), sig(K.gamma(model, l.h), 4)]), align: ['r', 'r', 'r', 'r', 'r', 'r'] } },
+      ...(wrows.length ? [{ title: 'Ordinary kriging', text: [kbig], facts, table: { head: ['Sample', 'x', 'y', `Distance (${du})`, `Value${unit}`, 'Weight'], rows: wrows, align: ['l', 'r', 'r', 'r', 'r', 'r'] as ('l' | 'r')[] }, figure: figs[1] ?? undefined }] : []),
+      ...(crows.length ? [{ title: 'Leave-one-out cross-validation', text: [cbig], table: { head: ['Sample', `True${unit}`, `Estimate${unit}`, `Error${unit}`, `σ${unit}`, 'Standardised'], rows: crows, align: ['l', 'r', 'r', 'r', 'r', 'r'] as ('l' | 'r')[] }, figure: figs[2] ?? undefined }] : []),
+    ];
+  }
+
+  // The direction boxes only matter for a directional variogram.
+  const sync = () => {
+    const dir = q<HTMLSelectElement>('.vk-dir').value === 'dir';
+    qa('.vk-f-az').forEach((e) => { e.hidden = !dir; });
+    q('.vk-l-pts').hidden = mode !== 'pts';
+    q('.vk-l-lags').hidden = mode !== 'lags';
+    q('.dfb').hidden = mode !== 'pts';
+  };
+  qa('.vk-mode button').forEach((b) => b.addEventListener('click', () => {
+    mode = (b as HTMLElement).dataset.m as 'pts' | 'lags';
+    qa('.vk-mode button').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+    sync(); calc();
+  }));
+  root.querySelectorAll('input, textarea, select').forEach((i) => { i.addEventListener('input', () => { sync(); calc(); }); i.addEventListener('change', () => { sync(); calc(); }); });
+  document.addEventListener('fibub:theme', () => { ['.vk-f1', '.vk-f2', '.vk-f3'].forEach((c, i) => { if (figs[i] && !q<HTMLCanvasElement>(c).hidden) paint(q<HTMLCanvasElement>(c), figs[i]!); }); });
+  sync(); calc();
+  wireDownloads(q('.dl'), () => ({ title: 'Variogram and ordinary kriging', subtitle: q('.vk-big').textContent ?? '', file: 'variogram-kriging', sections: report }));
+</script>
