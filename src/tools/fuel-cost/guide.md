@@ -12,7 +12,7 @@ order: 1718
 icon: calculator
 works: offline
 updated: 2026-11-16
-related: [percentage-calculator, budget-calculator, firewood-calculator, heat-pump-cost, fuel-economy-converter]
+related: [percentage-calculator, budget-calculator, firewood-calculator, heat-pump-cost, fuel-economy-converter, towing-capacity-calculator, ebike-range-calculator]
 sources:
   - "Conversions: 1 mile = 1.609344 km, 1 US gallon = 3.785411784 L, 1 UK (imperial) gallon = 4.54609 L (international standard definitions)."
 flow:

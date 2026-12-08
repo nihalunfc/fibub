@@ -1,0 +1,83 @@
+---
+// #T1976 Towing capacity calculator
+---
+<div class="tool-ui tw2">
+  <section class="panel">
+    <h3>From your owner's manual and door sticker</h3>
+    <div class="r">
+      <label>Weights are in <select data-k="u"><option value="lb">pounds (lb)</option><option value="kg">kilograms (kg)</option></select></label>
+      <label>Maximum trailer weight (tow rating) <input data-k="tr" inputmode="decimal" value="7500" /></label>
+      <label>Gross combined weight rating (GCWR) <input data-k="gcwr" inputmode="decimal" value="12500" /></label>
+      <label>Vehicle weight, empty with fuel (curb weight) <input data-k="curb" inputmode="decimal" value="5000" /></label>
+      <label>Payload rating (door sticker) <input data-k="pay" inputmode="decimal" value="1500" /></label>
+    </div>
+    <p class="fine">Use your own vehicle's numbers, with the same hitch and options. Different trims and axle ratios have different ratings.</p>
+  </section>
+  <section class="panel">
+    <h3>This trip</h3>
+    <div class="r">
+      <label>Loaded trailer weight (trailer plus its gear) <input data-k="t" inputmode="decimal" value="5000" /></label>
+      <label>Tongue weight (% of trailer) <input data-k="tp" inputmode="decimal" value="12" /></label>
+      <label>People in the vehicle (total weight) <input data-k="pp" inputmode="decimal" value="350" /></label>
+      <label>Cargo, hitch and gear in the vehicle <input data-k="cg" inputmode="decimal" value="100" /></label>
+    </div>
+    <p class="fine">Tongue weight is usually 10 to 15% of the trailer for a bumper-pull trailer (about 15 to 25% for a fifth wheel; use the maker's figure). Weigh a loaded trailer's tongue if you can.</p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="big out-head"></p>
+    <ul class="out-list"></ul>
+    <p class="out-max"></p>
+    <p class="say">This tool only compares the numbers you entered. It cannot tell whether the setup is safe: brakes, hitch class, trailer brakes, tyres, speed and road all matter. Check the manual and the official source for your region.</p>
+    <button type="button" class="copy">Copy result</button>
+  </section>
+</div>
+<style is:inline>
+  .tw2 { display: grid; gap: 14px; margin-bottom: 32px; }
+  .tw2 .panel { padding: 16px; }
+  .tw2 h3 { font-size: 16px; margin: 0 0 10px; }
+  .tw2 .r { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .tw2 label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .tw2 input, .tw2 select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .tw2 input:focus, .tw2 select:focus { border-color: var(--accent); outline: none; }
+  .tw2 p { margin: 4px 0; overflow-wrap: anywhere; }
+  .tw2 .big { font-size: 24px; font-weight: 700; }
+  .tw2 .sub, .tw2 .fine { color: var(--muted); font-size: 13px; }
+  .tw2 .say { color: var(--muted); font-size: 14px; }
+  .tw2 button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .tw2 .tw { overflow-x: auto; }
+  .tw2 table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .tw2 th, .tw2 td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .tw2 .ok { color: var(--ok, #0a7a3d); font-weight: 700; } .tw2 .bad { color: var(--bad, #b3261e); font-weight: 700; }
+  .tw2 details summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+</style>
+
+<script>
+  import { tow } from '../../lib/everyday/towing-capacity-calculator';
+  const root = document.querySelector('.tw2') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(/,/g, '')));
+  let copyText = '';
+  const calc = () => {
+    const u = el('u').value, n = (v: number) => Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 0 }) + ' ' + u;
+    const v = (k: string) => num(el(k).value);
+    const head = q('out-head'), list = q('out-list'), mx = q('out-max'); list.innerHTML = ''; mx.textContent = ''; copyText = '';
+    const need = ['tr', 'gcwr', 'curb', 'pay', 't', 'tp', 'pp', 'cg'];
+    if (need.some((k) => !(v(k) >= 0))) { head.textContent = 'Fill in every box with a number (0 or more).'; return; }
+    if (!(v('t') > 0) || !(v('tr') > 0) || !(v('gcwr') > 0) || !(v('curb') > 0)) { head.textContent = 'Tow rating, GCWR, curb weight and trailer weight must be more than 0.'; return; }
+    if (v('tp') > 40) { head.textContent = 'Tongue weight above 40% is not realistic. Try 10 to 15.'; return; }
+    const r = tow({ towRating: v('tr'), gcwr: v('gcwr'), curb: v('curb'), payload: v('pay'), trailer: v('t'), tonguePct: v('tp'), people: v('pp'), cargo: v('cg') });
+    head.textContent = r.withinAll ? 'Within the ratings you entered' : 'Over a rating you entered';
+    head.className = 'big out-head ' + (r.withinAll ? 'ok' : 'bad');
+    const lines: string[] = [];
+    lines.push(`Trailer: ${n(v('t'))} against a tow rating of ${n(v('tr'))}: ${r.towLeft >= 0 ? n(r.towLeft) + ' to spare' : n(r.towLeft) + ' over'}.`);
+    lines.push(`Tongue weight: about ${n(r.tongue)}. With people and cargo that uses ${n(r.payloadUsed)} of your ${n(v('pay'))} payload: ${r.payloadLeft >= 0 ? n(r.payloadLeft) + ' left' : n(r.payloadLeft) + ' over'}.`);
+    lines.push(`Combined weight: ${n(r.gcw)} (vehicle ${n(v('curb'))} + people and cargo ${n(v('pp') + v('cg'))} + trailer ${n(v('t'))}) against GCWR ${n(v('gcwr'))}: ${r.gcwLeft >= 0 ? n(r.gcwLeft) + ' to spare' : n(r.gcwLeft) + ' over'}.`);
+    r.checks.forEach((c, i) => { const li = document.createElement('li'); li.textContent = (c.ok ? 'Within: ' : 'Over: ') + c.name + '. ' + lines[i]; li.className = c.ok ? 'ok-li' : 'bad-li'; list.append(li); });
+    mx.textContent = `With this load, the heaviest trailer these numbers allow is about ${n(r.maxTrailer)}, limited by the ${r.limiting}.`;
+    copyText = `${head.textContent}. Trailer ${n(v('t'))}, tongue ${n(r.tongue)}, payload left ${r.payloadLeft}, combined ${n(r.gcw)} of ${n(v('gcwr'))}. Max trailer about ${n(r.maxTrailer)} (${r.limiting}).`;
+  };
+  root.querySelectorAll('input,select').forEach((e) => e.addEventListener('input', calc));
+  q('copy').addEventListener('click', () => { if (copyText) navigator.clipboard?.writeText(copyText); });
+  calc();
+</script>
