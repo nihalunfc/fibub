@@ -53,7 +53,7 @@ In the basis of plane waves exp(i(q + 2j)kx) the Hamiltonian is tridiagonal: dia
 
 ## Limits
 
-This is single-band physics at zero temperature in a uniform system. There is no harmonic trap or wedding-cake shells, no higher bands in the interaction, no spin mixtures, no dynamics, and no quantum Monte Carlo, which the packages and papers on the 3D superfluid-Mott transition use (the true critical U/J is lower than the mean-field 35). The exact solver holds at most 40 000 states, so it shows trends, not the thermodynamic limit.
+This is single-band physics at zero temperature in a uniform system. There is no harmonic trap or wedding-cake shells, no higher bands in the interaction, no spin mixtures, no dynamics, and no quantum Monte Carlo, which the packages and papers on the 3D superfluid-Mott transition use (the true critical U/J of the cubic lattice is 29.34, lower than the mean-field 35; the tool quotes it). The exact solver holds at most 40 000 states, so it shows trends, not the thermodynamic limit.
 
 ## FAQs
 

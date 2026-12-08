@@ -74,6 +74,8 @@ export function lobeCurve(n: number, pts = 120): { x: number[]; y: number[] } {
 }
 /** Is the n-th Mott phase stable at this J/U and mu/U for coordination number z? */
 export const isMott = (n: number, JU: number, muU: number, z: number) => muU > n - 1 && muU < n && z * JU < lobe(n, muU);
+/** Quantum Monte Carlo critical U/J at unit filling: 3D cubic 29.34(2), Capogrosso-Sansone et al. 2007, PRB 75, 134302; 2D square 16.739(8), as quoted by Ziv et al. 2025, arXiv:2512.01091. */
+export const QMC_CRIT: Record<string, { UJ: number; src: string }> = { '2': { UJ: 16.739, src: 'quantum Monte Carlo, as quoted by Ziv et al. 2025' }, '3': { UJ: 29.34, src: 'quantum Monte Carlo, Capogrosso-Sansone et al. 2007' } };
 export const COORD: Record<string, number> = { '1': 2, '2': 4, '3': 6 };
 
 // ---- Exact diagonalisation of the Bose-Hubbard model on a ring or chain
@@ -139,7 +141,7 @@ export function analyse(m: BH, opt: { gaps?: boolean; twist?: boolean } = {}): B
 }
 export type Preset = { id: string; name: string; atom: string; lambda: number; s: number; aS: number; note: string };
 export const PRESETS: Preset[] = [
-  { id: 'rb-1064', name: '87Rb in a 1064 nm lattice', atom: 'Rb87', lambda: 1064, s: 10, aS: 100.4, note: 'The setup of many Bose-Hubbard experiments. The Mott transition of a cubic lattice happens near 13 to 14 E_R.' },
+  { id: 'rb-1064', name: '87Rb in a 1064 nm lattice', atom: 'Rb87', lambda: 1064, s: 10, aS: 100.4, note: 'The setup of many Bose-Hubbard experiments. For 87Rb at 100.4 a0 the cubic-lattice superfluid-Mott transition (U/J = 29.3 from quantum Monte Carlo) falls at about 13.2 E_R; mean field says 13.8 E_R.' },
   { id: 'rb-852', name: '87Rb in an 852 nm lattice', atom: 'Rb87', lambda: 852, s: 10, aS: 100.4, note: 'A shorter lattice wavelength has a bigger recoil energy and faster tunnelling.' },
   { id: 'li-1064', name: '7Li in a 1064 nm lattice', atom: 'Li7', lambda: 1064, s: 10, aS: 0, note: 'Light atoms have a large recoil energy. Type the scattering length for your magnetic field.' },
 ];
