@@ -15,9 +15,9 @@ works: offline
 updated: 2026-12-08
 related: [decision-matrix, optimisation-solver, matrix-console]
 sources:
-  - "Saaty, T. L. (1980), The Analytic Hierarchy Process, McGraw-Hill: pairwise comparison matrix, principal eigenvector, consistency index and the random index table. Table values as reproduced in textbooks, checked 2026-12-08; check the source if you cite them."
+  - "Saaty, T. L. (1980), The Analytic Hierarchy Process, McGraw-Hill: pairwise comparison matrix, principal eigenvector, consistency index and the random index table. Table values cross-checked on 2026-12-08 against two independent published reproductions (Esri ArcGIS Pro consistency-ratio documentation, attributing Saaty 2000, n = 2 to 9; and the RI table in PMC article PMC10382676, n = 1 to 15); both agree with the values below. Check the original source if you cite them."
   - "Crawford, G. and Williams, C. (1985), A note on the analysis of subjective judgment matrices, J. Math. Psychol. 29: the row geometric mean (logarithmic least squares) weights."
-  - "Golden, B. L. and Wang, Q. (1990) and Alonso, J. A. and Lamata, M. T. (2006): other published random index tables, which differ slightly from Saaty's. Drawings and arithmetic are fibub's own."
+  - "Later authors (Golden and Wang; Alonso and Lamata) published their own random index tables from their own simulations, which differ slightly from Saaty's; the exact citations are not reproduced here. Drawings and arithmetic are fibub's own."
 flow:
   - { icon: sliders, label: "Judge" }
   - { icon: calculator, label: "Weigh" }
@@ -58,13 +58,13 @@ Everything is worked out in your browser, nothing is sent anywhere, and it works
 
 ## The random index table
 
-CR = CI / RI, with CI = (lambda max - n) / (n - 1). The random index RI is the average CI of random reciprocal matrices of the same size. This page uses Saaty's classic table (n = 1 to 15), as reproduced in textbooks and checked on 2026-12-08:
+CR = CI / RI, with CI = (lambda max - n) / (n - 1). The random index RI is the average CI of random reciprocal matrices of the same size. This page uses Saaty's classic table (n = 1 to 15). The values below were cross-checked on 2026-12-08 against two independent published reproductions (Esri's ArcGIS Pro consistency-ratio documentation, which attributes them to Saaty 2000 and covers n = 2 to 9, and the full n = 1 to 15 table in PMC article PMC10382676); both agree with every value here:
 
 | n | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 |
 |---|---|---|---|---|---|---|---|---|---|----|----|----|----|----|----|
 | RI | 0 | 0 | 0.58 | 0.90 | 1.12 | 1.24 | 1.32 | 1.41 | 1.45 | 1.49 | 1.51 | 1.48 | 1.56 | 1.57 | 1.59 |
 
-Published tables differ slightly, because each comes from its own simulation (Saaty's original, Golden and Wang, Alonso and Lamata, and others), so a CR near the limit can land on either side depending on the table. Saaty's own row for n = 12 dips below n = 11, a quirk of his simulation that later tables smooth out. If you quote a CR, say which table you used. Check the original source before citing these values.
+Published tables differ slightly, because each comes from its own simulation (Saaty's original, and later tables by Golden and Wang, by Alonso and Lamata, and others), so a CR near the limit can land on either side depending on the table. Saaty's own row for n = 12 dips below n = 11, a quirk of his simulation that later tables smooth out. If you quote a CR, say which table you used. Check the original source before citing these values.
 
 The 0.10 limit (CR no more than 0.10 counts as acceptable) is a convention from Saaty, not a theorem, and it is often relaxed for large n, where small judgement errors add up. Treat it as a prompt to look at your judgements again, not as a pass mark. A 2 x 2 matrix is always consistent, and RI is 0 for n = 1 and 2, so CR is shown as 0.
 
