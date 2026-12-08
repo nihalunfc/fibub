@@ -1,4 +1,4 @@
-// #T1640 3D rotations
+// #T1680 3D rotations
 export const path = '/science/rotations-3d/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/rotations-3d/`); await page.waitForTimeout(1500);

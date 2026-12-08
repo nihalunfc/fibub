@@ -1,4 +1,4 @@
-// #T1641 Graph colouring
+// #T1681 Graph colouring
 export const path = '/science/graph-colouring/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/graph-colouring/`); await page.waitForTimeout(1500);

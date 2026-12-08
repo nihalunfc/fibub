@@ -1,15 +1,15 @@
 ---
 name: Graph colouring
-num: 3940
+num: 3981
 shelf: science
-code: T1641
+code: T1681
 section: pure-mathematics
 title: "Graph colouring: greedy, DSatur, chromatic number and polynomial, maps and timetables (free)"
 summary: "Type or draw a graph and colour it: compare greedy orders and DSatur, find the exact chromatic number, see the chromatic polynomial, the Brooks bound, the bipartite test, planar maps and timetable or interval examples."
 seoTitle: "Graph colouring calculator: chromatic number"
 status: live
 ads: false
-order: 3940
+order: 3981
 icon: sigma
 works: offline
 updated: 2026-12-08

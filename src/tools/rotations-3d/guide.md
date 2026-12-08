@@ -1,15 +1,15 @@
 ---
 name: 3D rotations
-num: 3939
+num: 3980
 shelf: science
-code: T1640
+code: T1680
 section: geometry-and-topology
 title: "3D rotations: Euler angles, rotation matrix, axis-angle and quaternion, gimbal lock and SLERP (free)"
 summary: "See one 3D rotation as Euler angles in any of 12 orders, a matrix, axis and angle, and a quaternion, drag an object to turn it, and watch gimbal lock, order effects, SLERP and the belt trick."
 seoTitle: "3D rotation converter: Euler, quaternion, matrix"
 status: live
 ads: false
-order: 3939
+order: 3980
 icon: sliders
 works: offline
 updated: 2026-12-08

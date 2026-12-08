@@ -1,15 +1,15 @@
 ---
 name: Spherical triangles
-num: 3938
+num: 3979
 shelf: science
-code: T1639
+code: T1679
 section: geometry-and-topology
 title: "Spherical triangles: sides, angles, excess and great-circle routes on a globe (free)"
 summary: "Drag three points on a globe to see great-circle sides, angles, spherical excess and area, the laws of sines and cosines, the polar triangle, and a navigation route with bearings, waypoint and rhumb line."
 seoTitle: "Spherical triangle calculator and globe, online"
 status: live
 ads: false
-order: 3938
+order: 3979
 icon: compass
 works: offline
 updated: 2026-12-08

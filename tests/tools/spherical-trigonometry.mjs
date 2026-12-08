@@ -1,4 +1,4 @@
-// #T1639 Spherical triangles
+// #T1679 Spherical triangles
 export const path = '/science/spherical-trigonometry/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/spherical-trigonometry/`); await page.waitForTimeout(1500);
