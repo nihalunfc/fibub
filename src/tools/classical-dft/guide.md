@@ -1,8 +1,8 @@
 ---
 name: Classical DFT
-num: 4316
+num: 4376
 shelf: science
-code: T2016
+code: T2076
 section: thermodynamics-and-statistical-physics
 title: "Classical density functional theory: fluid density profiles at walls, in pores and at interfaces"
 summary: "Solve a fluid next to a wall, inside a slit pore or at a liquid-vapour interface with classical density functional theory: exact hard rods, Rosenfeld and White Bear hard spheres, and a mean-field Lennard-Jones attraction, with density profiles, contact theorem, adsorption and surface tension."

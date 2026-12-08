@@ -1,8 +1,8 @@
 ---
 name: Stellar evolution
-num: 4311
+num: 4371
 shelf: science
-code: T2011
+code: T2071
 section: stellar-astrophysics
 title: "Stellar evolution: tracks, lifetimes, isochrones, turn-off mass and remnants for any mass and metallicity"
 summary: "Follow a single star from the main sequence to a white dwarf, neutron star or black hole with the Hurley, Pols and Tout formulae. See its track, lifetime, cluster turn-off mass and remnant."

@@ -1,8 +1,8 @@
 ---
 name: SED fitter
-num: 4313
+num: 4373
 shelf: science
-code: T2013
+code: T2073
 section: galactic-and-extragalactic-astronomy
 title: "SED fitter: modified blackbody dust temperature, dust mass, L_IR, SFR and q_IR online"
 summary: "Paste infrared to radio photometry and fit a modified blackbody (temperature, dust mass, emissivity index) with an optional mid-IR power law and a synchrotron plus free-free radio tail, then read L_IR, star-formation rate, redshift-corrected distances and the infrared-radio ratio q_IR."

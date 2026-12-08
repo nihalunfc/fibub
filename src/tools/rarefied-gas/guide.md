@@ -1,8 +1,8 @@
 ---
 name: Rarefied gas
-num: 4320
+num: 4380
 shelf: science
-code: T2020
+code: T2080
 section: fluid-dynamics
 title: "DSMC rarefied gas simulator: Couette flow, heat transfer and normal shocks versus Navier-Stokes"
 seoTitle: "DSMC rarefied gas simulator: slip flow and shocks"

@@ -1,8 +1,8 @@
 ---
 name: Tight binding
-num: 4310
+num: 4370
 shelf: science
-code: T2010
+code: T2070
 section: condensed-matter-physics
 title: "Tight binding: lattice, bands, density of states, edge states and Chern number for your own model online"
 summary: "Define lattice vectors, orbitals and hoppings (or neighbour-distance rules), then get bands, density of states, Fermi level, edge states of a ribbon or slab, Berry phase and Chern number."

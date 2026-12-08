@@ -1,8 +1,8 @@
 ---
 name: Nuclear burning
-num: 4321
+num: 4381
 shelf: science
-code: T2021
+code: T2081
 section: stellar-astrophysics
 title: "Nuclear burning calculator: Gamow peak, reaction rates, pp chain, CNO cycle and energy generation"
 seoTitle: "Nuclear burning: Gamow peak, pp chain and CNO rates"

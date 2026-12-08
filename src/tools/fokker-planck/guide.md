@@ -1,8 +1,8 @@
 ---
 name: Fokker-Planck
-num: 4312
+num: 4372
 shelf: science
-code: T2012
+code: T2072
 section: thermodynamics-and-statistical-physics
 title: "Fokker-Planck: solve the equation, find stationary states, Kramers escape and first-passage times online"
 summary: "Solve the one-dimensional Fokker-Planck equation for any drift and diffusion you type, with reflecting or absorbing walls, and compare with Boltzmann, Kramers escape rates and mean first-passage times."

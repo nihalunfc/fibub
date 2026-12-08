@@ -1,8 +1,8 @@
 ---
 name: Cosmic rays
-num: 4314
+num: 4374
 shelf: science
-code: T2014
+code: T2074
 section: nuclear-and-particle-physics
 title: "Cosmic rays: B/C leaky box and diffusion halo, solar modulation, Hillas criterion and GZK"
 summary: "Cosmic-ray propagation in your browser: leaky-box and diffusion-halo boron-to-carbon and 10Be/9Be against rigidity, force-field solar modulation, the Hillas criterion, energy-loss times and the GZK and pair-production thresholds."

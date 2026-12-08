@@ -1,8 +1,8 @@
 ---
 name: Spin glass
-num: 4319
+num: 4379
 shelf: science
-code: T2019
+code: T2079
 section: thermodynamics-and-statistical-physics
 title: "Spin glass simulator: SK and Edwards-Anderson models with parallel tempering, P(q) and the AT line"
 seoTitle: "Spin glass simulator: parallel tempering and P(q)"

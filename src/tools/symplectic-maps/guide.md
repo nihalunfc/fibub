@@ -1,8 +1,8 @@
 ---
 name: Symplectic maps
-num: 4315
+num: 4375
 shelf: science
-code: T2015
+code: T2075
 section: applied-mathematics
 title: "Symplectic maps: standard map phase portrait, KAM breakup, Greene residue and chaotic diffusion"
 summary: "Click to start orbits of the Chirikov standard map, the Hénon quadratic map or the Froeschlé 4D map, then measure Lyapunov exponents, rotation numbers, Greene residues (KAM breakup at K = 0.9716), chaotic diffusion D(K) and symplectic versus non-symplectic integrators."

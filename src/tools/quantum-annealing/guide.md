@@ -1,8 +1,8 @@
 ---
 name: Quantum annealing
-num: 4318
+num: 4378
 shelf: science
-code: T2018
+code: T2078
 section: quantum-mechanics
 title: "Quantum annealing simulator: QUBO, Ising, minimum gap and Landau-Zener"
 summary: "Build a QUBO or Ising problem from max-cut, number partitioning, graph colouring, vertex cover or your own matrix, find its exact ground state, try simulated annealing and parallel tempering, and simulate a transverse-field quantum anneal with its spectrum, minimum gap and Landau-Zener estimate."
