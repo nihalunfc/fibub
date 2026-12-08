@@ -254,10 +254,11 @@ export function fourierJump(p: Profile, L: number, th: number, tc: number) {
   return { hot: th - f.a, cold: f.a + f.b * L - tc };
 }
 /** Shock thickness (upstream density jump over the steepest density slope, in upstream mean free paths) and the density/temperature levels at the two ends. */
-export function shockStats(p: Profile, dx: number, rh: ReturnType<typeof rankineHugoniot>) {
+export function shockStats(p: Profile, dx: number, rh: ReturnType<typeof rankineHugoniot>, w = 0.5) {
   const k = 4, up = (a: number[]) => a.slice(0, k).reduce((s, v) => s + v, 0) / k, dn = (a: number[]) => a.slice(-k).reduce((s, v) => s + v, 0) / k, sm = (a: number[]) => a.map((_, i) => { const lo = Math.max(0, i - 1), hi = Math.min(a.length - 1, i + 1); let s = 0; for (let j = lo; j <= hi; j++) s += a[j]; return s / (hi - lo + 1); });
   const n = sm(p.n); let mx = 0; for (let i = 1; i < n.length; i++) mx = Math.max(mx, Math.abs(n[i] - n[i - 1]) / dx);
   const n1 = up(p.n), n2 = dn(p.n), T2 = dn(p.T), u2 = dn(p.u);
-  let Tmax = 0, Tpm = 0; for (let i = 0; i < p.Tx.length; i++) { if (p.Tx[i] > Tmax) Tmax = p.Tx[i]; const perp = 0.5 * (p.Ty[i] + p.Tz[i]); if (p.Tx[i] - perp > Tpm) Tpm = p.Tx[i] - perp; }
-  return { n1, n2, T2, u2, thickness: (n2 - n1) / mx, nRatio: n2 / n1, rh, TxMax: Tmax, TxMaxOverT2: Tmax / rh.T, anisotropy: Tpm };
+  let Tmax = 0, Tpm = 0, ratio = 0; for (let i = 0; i < p.Tx.length; i++) { if (p.Tx[i] > Tmax) Tmax = p.Tx[i]; const perp = 0.5 * (p.Ty[i] + p.Tz[i]); if (p.Tx[i] - perp > Tpm) Tpm = p.Tx[i] - perp; if (perp > 0 && p.Tx[i] / perp > ratio) ratio = p.Tx[i] / perp; }
+  const lMu = mu(1, w) / Math.sqrt(0.5); // upstream length mu1 sqrt(R T1)/p1 = mu1/(rho1 sqrt(R T1)) used by some authors; 1.277 mean free paths for hard spheres
+  return { n1, n2, T2, u2, thickness: (n2 - n1) / mx, nRatio: n2 / n1, rh, TxMax: Tmax, TxMaxOverT2: Tmax / rh.T, anisotropy: Tpm, anisoRatio: ratio, thicknessMu: ((n2 - n1) / mx) / lMu, lMu };
 }
