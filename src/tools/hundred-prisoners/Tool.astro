@@ -1,0 +1,209 @@
+---
+// #T1907 100 prisoners: the loop strategy, cycles of random permutations, Josephus and hats.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax hp">
+  <div class="ax-card">
+    <label>Example
+      <select class="hp-ex" aria-label="Example"></select>
+    </label>
+    <p class="ax-help hp-exnote"></p>
+    <div class="ax-grid" style="margin-top:12px">
+      <label>Prisoners n <input class="hp-n" inputmode="numeric" value="100" /></label>
+      <label>Boxes each may open <input class="hp-k" inputmode="numeric" value="50" /></label>
+      <label>Room <select class="hp-kind" aria-label="Room"><option value="random">Shuffled at random</option><option value="warden">Warden knows the strategy</option><option value="ident">Not shuffled at all</option></select></label>
+      <label>Seed <input class="hp-seed" inputmode="numeric" value="7" /></label>
+    </div>
+    <p class="ax-err hp-err" hidden></p>
+    <div class="ax-seg" style="margin-top:12px" role="tablist">
+      <button type="button" data-tab="room" aria-pressed="true">One room</button>
+      <button type="button" data-tab="many" aria-pressed="false">Many rooms</button>
+      <button type="button" data-tab="facts" aria-pressed="false">Permutation facts</button>
+      <button type="button" data-tab="extras" aria-pressed="false">Josephus and hats</button>
+    </div>
+  </div>
+
+  <section class="ax-card hp-p" data-p="room">
+    <div class="ax-row"><button type="button" class="btn small hp-new">New room</button>
+      <label class="hp-follow">Follow prisoner # <input class="hp-who" inputmode="numeric" value="1" /></label></div>
+    <canvas class="hp-cv" role="img" aria-label="The numbers in the boxes drawn as loops"></canvas>
+    <p class="ax-help">Each dot is a box. An arrow goes from a box to the box named by the number inside it. Following the arrows always leads round a loop, and every prisoner's own number sits in the box just before theirs on that loop. Loops longer than the number of boxes allowed are red.</p>
+    <div class="hp-out" aria-live="polite"></div>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary hp-png">PNG</button><button type="button" class="btn secondary hp-copy">Copy result</button></div>
+  </section>
+
+  <section class="ax-card hp-p" data-p="many" hidden>
+    <div class="ax-row"><label>Rooms to try <select class="hp-rooms"><option>1000</option><option selected>10000</option><option>100000</option></select></label>
+      <button type="button" class="btn small hp-run">Run</button><span class="hp-prog ax-help"></span></div>
+    <div class="hp-sum" aria-live="polite"></div>
+    <canvas class="hp-hist" role="img" aria-label="Longest loop in each room, simulated against exact"></canvas>
+    <p class="ax-help">Bars: how often the longest loop had each length in the simulated rooms. Line: the exact chance, worked out by the recurrence a(m) = (1/m) times the sum of a(m−j) for j up to k. Everyone goes free exactly when the longest loop fits in the boxes allowed.</p>
+  </section>
+
+  <section class="ax-card hp-p" data-p="facts" hidden>
+    <p class="ax-help">Facts about a random shuffle of n things, checked against the simulated rooms (run "Many rooms" first for the simulated column).</p>
+    <div class="ax-scroll"><table class="hp-facts"></table></div>
+    <h2 style="margin-top:16px">Fixed points: simulated against Poisson(1)</h2>
+    <canvas class="hp-fix" role="img" aria-label="Number of fixed points, simulated against Poisson"></canvas>
+  </section>
+
+  <section class="ax-card hp-p" data-p="extras" hidden>
+    <h2>Josephus problem</h2>
+    <p class="ax-help">n people stand in a circle. Starting at 1, every k-th person is removed until one is left. Where should you stand?</p>
+    <div class="ax-grid"><label>People <input class="hp-jn" inputmode="numeric" value="41" /></label><label>Every k-th <input class="hp-jk" inputmode="numeric" value="2" /></label></div>
+    <div class="hp-jout" aria-live="polite"></div>
+    <h2 style="margin-top:18px">Hat puzzle</h2>
+    <p class="ax-help">Prisoners stand in a line, each with a red or blue hat, and each sees only the hats in front. The last one says one colour. Everyone else then also speaks, once, heard by all. A parity rule saves everyone except the first speaker, who has to gamble.</p>
+    <div class="ax-row"><label>Prisoners <input class="hp-hn" inputmode="numeric" value="8" style="width:5em" /></label><button type="button" class="btn small hp-hat">New hats</button></div>
+    <div class="hp-hout" aria-live="polite"></div>
+  </section>
+</div>
+
+<style is:inline>
+  .hp-p[hidden] { display: none; }
+  .hp-cv, .hp-hist, .hp-fix { display: block; width: 100%; max-width: 720px; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .hp-follow { display: flex; align-items: center; gap: 8px; flex-direction: row; }
+  .hp-follow input { width: 5em; }
+  .hp-out, .hp-sum, .hp-jout, .hp-hout { margin-top: 10px; font-size: 15px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .hp-out p, .hp-sum p, .hp-jout p, .hp-hout p { margin: 4px 0; }
+  .hp-big { font-size: 22px; font-weight: 750; }
+  .hp-hat { display: inline-block; width: 1.9em; height: 1.9em; line-height: 1.9em; text-align: center; border-radius: 50%; color: #fff; font-size: 13px; margin: 2px; }
+  .hp-hat.r { background: #b3261e; } .hp-hat.b { background: #1f5fae; } .hp-hat.ok { outline: 3px solid #146c34; } .hp-hat.no { outline: 3px dashed #8a5300; }
+  .hp-facts th, .hp-facts td { white-space: normal; }
+</style>
+
+<script>
+  import * as H from '../../lib/sci/hundred-prisoners';
+  import { OKABE_ITO, niceTicks } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+
+  const root = document.querySelector('.hp') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const $n = q<HTMLInputElement>('.hp-n'), $k = q<HTMLInputElement>('.hp-k'), $kind = q<HTMLSelectElement>('.hp-kind'), $seed = q<HTMLInputElement>('.hp-seed'), $err = q('.hp-err');
+  type Ex = { name: string; n: number; k: number; kind: string; note: string };
+  const EX: Ex[] = [
+    { name: 'The classic: 100 prisoners, 50 boxes', n: 100, k: 50, kind: 'random', note: 'Guessing at random gives (1/2)^100, about 8 in 10^31. Following the loop gives about 31.2%.' },
+    { name: 'Small: 10 prisoners, 5 boxes', n: 10, k: 5, kind: 'random', note: 'Exactly 1 − (1/6 + 1/7 + 1/8 + 1/9 + 1/10) = 35.44%.' },
+    { name: 'Tiny: 4 prisoners, 2 boxes', n: 4, k: 2, kind: 'random', note: 'Ten of the 24 shuffles have no loop longer than 2, so 10/24 = 41.7%.' },
+    { name: 'Big: 1000 prisoners, 500 boxes', n: 1000, k: 500, kind: 'random', note: 'The chance barely moves with n: it tends to 1 − ln 2 = 30.7%.' },
+    { name: 'More boxes: 100 prisoners, 60 boxes', n: 100, k: 60, kind: 'random', note: 'Ten extra boxes each lift the odds a lot.' },
+    { name: 'Seven prisoners, three boxes (fewer than half)', n: 7, k: 3, kind: 'random', note: 'With fewer than half the boxes the odds fall fast.' },
+    { name: 'Broken: only 49 boxes each', n: 100, k: 49, kind: 'random', note: 'One box fewer than half costs a lot: any single loop of 50 or more now sinks the group, and one is more likely.' },
+    { name: 'Broken: warden knows the strategy (51-loop)', n: 100, k: 50, kind: 'warden', note: 'The loop strategy only works because the shuffle is random. A warden who has read it just builds one loop of 51 boxes, and the group loses every time.' },
+    { name: 'Broken: warden makes a single 100-loop', n: 100, k: 50, kind: 'warden100', note: 'One loop through all 100 boxes: everyone needs 100 boxes, not 50.' },
+    { name: 'Broken: boxes not shuffled at all', n: 100, k: 50, kind: 'ident', note: 'If every box holds its own number, each prisoner finds it at once. The strategy still works, but nothing was random any more.' },
+  ];
+  q<HTMLSelectElement>('.hp-ex').append(...EX.map((e, i) => new Option(e.name, String(i))));
+  q<HTMLSelectElement>('.hp-kind').querySelector('option[value=warden]')!.textContent = 'Warden knows the strategy (loop of k+1)';
+  $kind.append(new Option('Warden makes one loop through all boxes', 'warden100'));
+
+  const fit = (cv: HTMLCanvasElement, h: number) => { const w = Math.max(240, Math.floor(cv.clientWidth || 320)); const dpr = Math.min(3, window.devicePixelRatio || 1); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px'; const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { ctx, w, h }; };
+  const int = (el: HTMLInputElement, lo: number, hi: number, name: string): number | null => { const t = el.value.trim(); if (!/^\d+$/.test(t)) { $err.textContent = `${name} must be a whole number.`; return null; } const v = +t; if (v < lo || v > hi) { $err.textContent = `${name} must be between ${lo} and ${hi}.`; return null; } return v; };
+  const pct = (x: number) => (x === 0 ? '0%' : x < 1e-4 ? x.toExponential(2) : (x * 100).toFixed(x < 0.01 ? 3 : 2) + '%');
+  let n = 100, k = 50, seed = 7, perm: Int32Array = new Int32Array(0), rng = H.rng(7);
+  let sim: { rooms: number; wins: number; hist: Float64Array; fixed: number[]; cyc: number; longest: number; der: number } | null = null;
+  let tab = 'room';
+
+  function read(): boolean {
+    $err.hidden = true; $err.textContent = '';
+    const nn = int($n, 2, 1000, 'Prisoners'); if (nn === null) { $err.hidden = false; return false; }
+    const kk = int($k, 1, nn, 'Boxes each may open'); if (kk === null) { $err.hidden = false; return false; }
+    const ss = int($seed, 0, 4294967295, 'Seed'); if (ss === null) { $err.hidden = false; return false; }
+    n = nn; k = kk; seed = ss; return true;
+  }
+  function makePerm() { const kind = $kind.value; if (kind === 'warden') { perm = H.adversarialPerm(n, k + 1); } else if (kind === 'warden100') perm = H.adversarialPerm(n, n); else if (kind === 'ident') { perm = H.adversarialPerm(n, 1); } else perm = H.randomPerm(n, rng); }
+
+  function drawRoom() {
+    const pal = pagePalette(); const cv = q<HTMLCanvasElement>('.hp-cv'); const W = Math.min(cv.clientWidth || 340, 720); const { ctx, w, h } = fit(cv, Math.round(Math.min(W, 520)));
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 14; const pos = (i: number) => { const a = -Math.PI / 2 + (2 * Math.PI * i) / n; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; };
+    const cs = H.cycles(perm); cs.sort((a, b) => b.length - a.length); const who = Math.min(n, Math.max(1, +q<HTMLInputElement>('.hp-who').value || 1)) - 1; const fl = H.followLoop(perm, who, k);
+    const bigDot = n <= 120; ctx.lineWidth = n <= 120 ? 1.4 : 0.8;
+    cs.forEach((c, ci) => { const bad = c.length > k; ctx.strokeStyle = bad ? '#b3261e' : OKABE_ITO[(ci + 1) % 6 === 1 ? 2 : (ci % 5) + 1]; ctx.globalAlpha = c.length === 1 ? 0.6 : 0.85; if (c.length > 1) { ctx.beginPath(); c.forEach((b, i) => { const [x, y] = pos(b); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); ctx.stroke(); } });
+    ctx.globalAlpha = 1;
+    // the followed path
+    ctx.strokeStyle = pal.ink; ctx.lineWidth = 3; ctx.beginPath(); fl.opened.forEach((b, i) => { const [x, y] = pos(b); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); if (fl.found) { const [x0, y0] = pos(fl.opened[fl.opened.length - 1]); const [x1, y1] = pos(who); void x0; void y0; ctx.lineTo(x1, y1); } ctx.stroke();
+    const r = bigDot ? 3.2 : 1.4; for (let i = 0; i < n; i++) { const [x, y] = pos(i); ctx.fillStyle = pal.ink; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+    const [px, py] = pos(who); ctx.fillStyle = '#b3261e'; ctx.beginPath(); ctx.arc(px, py, bigDot ? 5.5 : 4, 0, 7); ctx.fill();
+    ctx.fillStyle = pal.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`${cs.length} loops`, cx, cy + 4);
+    const lens = cs.map((c) => c.length); const longest = lens[0]; const win = longest <= k;
+    q('.hp-out').innerHTML = `<p class="hp-big">${win ? 'Everyone is freed' : 'The group loses'}</p><p>Longest loop: <b>${longest}</b> boxes (limit ${k}). Loops: ${cs.length}. Fixed points: ${lens.filter((l) => l === 1).length}.</p>` +
+      `<p>Prisoner ${who + 1}: ${fl.found ? `finds their number in <b>${fl.opened.length}</b> boxes (the loop through box ${who + 1} has ${H.cycleLengths(perm).length ? cs.find((c) => c.includes(who))!.length : 0} boxes).` : `<b>does not find it</b> in ${k} boxes: box ${who + 1} sits on a loop of ${cs.find((c) => c.includes(who))!.length} boxes.`}</p>` +
+      `<p>Loop lengths, longest first: ${lens.slice(0, 14).join(', ')}${lens.length > 14 ? ', …' : ''}</p>` +
+      `<p>Chance everyone wins for a random shuffle: <b>${pct(H.loopChance(n, k))}</b>. Everyone guessing at random: <b>${pct(H.randomChance(n, k))}</b>.</p>`;
+  }
+
+  function theoryHist(max: number) { const pmf = H.longestCyclePmf(n); return pmf.slice(0, max + 1); }
+  function drawHist() {
+    const pal = pagePalette(); const cv = q<HTMLCanvasElement>('.hp-hist'); const { ctx, w, h } = fit(cv, 240); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const pmf = H.longestCyclePmf(n); const hist = sim?.hist; const total = sim ? sim.rooms : 0; const L = 34, Rr = 8, T = 10, B = 30; const pw = w - L - Rr, ph = h - T - B;
+    let ymax = 0; for (let i = 1; i <= n; i++) ymax = Math.max(ymax, pmf[i], hist ? hist[i] / total : 0); ymax = Math.max(ymax * 1.08, 1e-6);
+    const x = (i: number) => L + ((i - 0.5) / n) * pw, y = (v: number) => T + ph - (v / ymax) * ph;
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'right';
+    for (const t of niceTicks(0, ymax, 4)) { if (t > ymax) continue; ctx.beginPath(); ctx.moveTo(L, y(t)); ctx.lineTo(w - Rr, y(t)); ctx.stroke(); ctx.fillText((t * 100).toFixed(t * 100 < 1 ? 1 : 0) + '%', L - 4, y(t) + 4); }
+    ctx.textAlign = 'center'; for (const t of niceTicks(0, n, 5)) { if (t < 1 || t > n) continue; ctx.fillText(String(t), x(t), h - 12); } ctx.fillText('longest loop in the room', L + pw / 2, h - 1);
+    const bw = Math.max(1, pw / n - 0.5);
+    if (hist) { ctx.fillStyle = OKABE_ITO[5]; for (let i = 1; i <= n; i++) if (hist[i]) { const v = hist[i] / total; ctx.fillRect(x(i) - bw / 2, y(v), bw, T + ph - y(v)); } }
+    ctx.strokeStyle = OKABE_ITO[1]; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 1; i <= n; i++) { i === 1 ? ctx.moveTo(x(i), y(pmf[i])) : ctx.lineTo(x(i), y(pmf[i])); } ctx.stroke();
+    // limit line
+    ctx.setLineDash([4, 3]); ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x(k) + bw / 2, T); ctx.lineTo(x(k) + bw / 2, T + ph); ctx.stroke(); ctx.setLineDash([]);
+  }
+  function drawFix() {
+    const pal = pagePalette(); const cv = q<HTMLCanvasElement>('.hp-fix'); const { ctx, w, h } = fit(cv, 190); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const m = 7; const L = 30, B = 26, T = 8; const pw = w - L - 8, ph = h - T - B; const total = sim?.rooms ?? 0; const exact = Array.from({ length: m }, (_, f) => H.fixedPointProb(n, f)); const bars = Array.from({ length: m }, (_, f) => (sim && total ? (sim.fixed[f] || 0) / total : 0)); const ymax = Math.max(0.4, ...exact, ...bars) * 1.05; const bw = pw / m;
+    ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = pal.muted; ctx.textAlign = 'center';
+    for (let f = 0; f < m; f++) { const x0 = L + f * bw; const yy = (v: number) => T + ph - (v / ymax) * ph; if (sim) { ctx.fillStyle = OKABE_ITO[5]; ctx.fillRect(x0 + bw * 0.12, yy(bars[f]), bw * 0.36, T + ph - yy(bars[f])); } ctx.fillStyle = OKABE_ITO[1]; ctx.fillRect(x0 + bw * 0.52, yy(exact[f]), bw * 0.36, T + ph - yy(exact[f])); ctx.fillStyle = pal.muted; ctx.fillText(String(f), x0 + bw / 2, h - 10); }
+    ctx.textAlign = 'right'; for (const t of niceTicks(0, ymax, 4)) { if (t > ymax) continue; ctx.fillText((t * 100).toFixed(0) + '%', L - 3, T + ph - (t / ymax) * ph + 4); }
+  }
+  function facts() {
+    const t = q<HTMLTableElement>('.hp-facts'); const s = sim; const rooms = s?.rooms ?? 0;
+    const row = (a: string, b: string, c: string) => `<tr><td>${a}</td><td class="r">${b}</td><td class="r">${c}</td></tr>`;
+    const pe = (v: number) => (rooms ? v.toFixed(4) : '–');
+    t.innerHTML = '<tr><th>Fact (n = ' + n + ')</th><th class="r">Exact or theory</th><th class="r">Simulated</th></tr>' +
+      row('No fixed point (a derangement)', H.fixedPointProb(n, 0).toFixed(4) + ' (1/e = 0.3679)', pe(s ? (s.fixed[0] || 0) / rooms : 0)) +
+      row('Exactly one fixed point', H.fixedPointProb(n, 1).toFixed(4), pe(s ? (s.fixed[1] || 0) / rooms : 0)) +
+      row('Average number of loops', `${H.harmonic(n).toFixed(3)} (H(n); ln n + 0.5772 = ${(Math.log(n) + H.EULER_GAMMA).toFixed(3)})`, pe(s ? s.cyc / rooms : 0)) +
+      row('Average longest loop ÷ n', `${n <= 1000 ? H.expectedLongestFraction(n).toFixed(4) : ''} (limit 0.6243, the Golomb–Dickman constant)`, pe(s ? s.longest / rooms / n : 0)) +
+      row('Some loop longer than n/2', pct(1 - H.longestCycleCdf(n, Math.floor(n / 2))) + ' (about ln 2 = 69.3%)', (s && k === Math.floor(n / 2) ? pct(1 - s.wins / rooms) : '– (set boxes to n/2)')) +
+      row('Loop of exactly length L (L &gt; n/2)', '1/L each', '–');
+    drawFix();
+  }
+  function josephus() {
+    $err.hidden = true; const jn = int(q<HTMLInputElement>('.hp-jn'), 1, 100000, 'People'); const jk = int(q<HTMLInputElement>('.hp-jk'), 1, 1000, 'Every k-th'); const out = q('.hp-jout');
+    if (jn === null || jk === null) { $err.hidden = false; out.textContent = ''; return; }
+    const surv = H.josephus(jn, jk); let html = `<p class="hp-big">Stand at position ${surv}</p>`;
+    if (jk === 2) { let p = 1; while (p * 2 <= jn) p *= 2; html += `<p>With k = 2 there is a shortcut: write ${jn} = ${p} + ${jn - p}; the answer is 2×${jn - p} + 1 = ${H.josephus2(jn)}. In binary, move the leading 1 of n to the end: that is J(n).</p>`; }
+    if (jn <= 60) html += `<p>Order removed: ${H.josephusOrder(jn, jk).join(', ')}</p>`;
+    out.innerHTML = html;
+  }
+  function hats() {
+    const hn = int(q<HTMLInputElement>('.hp-hn'), 2, 40, 'Prisoners'); const out = q('.hp-hout'); if (hn === null) { $err.hidden = false; out.textContent = ''; return; }
+    const hs = Array.from({ length: hn }, () => (rng() < 0.5 ? 1 : 0)); const r = H.hatsParity(hs); const saved = r.right.filter(Boolean).length;
+    out.innerHTML = `<p>Hats (red R, blue B), the first speaker is on the left. Green ring: right. Dashed: wrong.</p><div>${hs.map((v, i) => `<span class="hp-hat ${v ? 'r' : 'b'} ${r.right[i] ? 'ok' : 'no'}" title="guess ${r.guesses[i] ? 'red' : 'blue'}">${v ? 'R' : 'B'}</span>`).join('')}</div><p><b>${saved} of ${hn}</b> guessed right. Everyone except the first speaker is always right; the first is right half the time.</p><p>Two prisoners facing each other: one says "mine is the same as yours", the other "mine is different". Exactly one is always right.</p>`;
+  }
+  function refresh() { if (!read()) return; rng = H.rng(seed); makePerm(); sim = null; q('.hp-sum').innerHTML = ''; q('.hp-prog').textContent = ''; q<HTMLInputElement>('.hp-who').value = String(Math.min(n, Math.max(1, +q<HTMLInputElement>('.hp-who').value || 1))); show(); }
+  function show() { if (tab === 'room') drawRoom(); else if (tab === 'many') { drawHist(); sumUp(); } else if (tab === 'facts') facts(); else { josephus(); if (!q('.hp-hout').innerHTML) hats(); } }
+  function sumUp() {
+    const el = q('.hp-sum'); const theory = H.loopChance(n, k); const kind = $kind.value;
+    if (!sim) { el.innerHTML = `<p>Exact chance everyone is freed with the loop strategy: <b>${pct(theory)}</b>. Everyone guessing at random: <b>${pct(H.randomChance(n, k))}</b>.</p><p class="ax-help">Press Run to simulate.</p>`; return; }
+    el.innerHTML = `<p class="hp-big">${sim.wins} of ${sim.rooms} rooms won (${pct(sim.wins / sim.rooms)})</p><p>Exact chance for random shuffles: <b>${pct(theory)}</b>. Random guessing: ${pct(H.randomChance(n, k))}.${kind !== 'random' ? ' The warden or the missing shuffle replaces the random shuffle, so every room is the same room.' : ''}</p>`;
+  }
+  let runId = 0;
+  function run() {
+    if (!read()) return; const id = ++runId; const rooms = +q<HTMLSelectElement>('.hp-rooms').value; const r = H.rng(seed + 1); const s = { rooms: 0, wins: 0, hist: new Float64Array(n + 1), fixed: new Array(8).fill(0), cyc: 0, longest: 0, der: 0 }; const kind = $kind.value; sim = s; const per = Math.max(50, Math.floor(400000 / n));
+    const step = () => { if (id !== runId) return; const end = Math.min(rooms, s.rooms + per); for (; s.rooms < end; s.rooms++) { const p = kind === 'random' ? H.randomPerm(n, r) : perm; const cs = H.cycleLengths(p); let mx = 0, fx = 0; for (const l of cs) { if (l > mx) mx = l; if (l === 1) fx++; } s.hist[mx]++; if (mx <= k) s.wins++; s.cyc += cs.length; s.longest += mx; if (fx < 8) s.fixed[fx]++; }
+      q('.hp-prog').textContent = `${s.rooms} / ${rooms}`; if (s.rooms < rooms) requestAnimationFrame(step); else { q('.hp-prog').textContent = 'Done'; } if (tab === 'many') { drawHist(); sumUp(); } else if (tab === 'facts') facts(); };
+    step();
+  }
+  q<HTMLSelectElement>('.hp-ex').addEventListener('change', (e) => { const x = EX[+(e.target as HTMLSelectElement).value]; $n.value = String(x.n); $k.value = String(x.k); $kind.value = x.kind; q('.hp-exnote').textContent = x.note; refresh(); });
+  [$n, $k, $kind, $seed].forEach((el) => el.addEventListener('input', refresh)); q('.hp-who').addEventListener('input', () => { if (tab === 'room') drawRoom(); });
+  q('.hp-new').addEventListener('click', () => { const nx = $seed; if ($kind.value === 'random') { nx.value = String((+nx.value || 0) + 1); } refresh(); });
+  q('.hp-run').addEventListener('click', run); q('.hp-hat').addEventListener('click', hats);
+  ['.hp-jn', '.hp-jk'].forEach((s) => q(s).addEventListener('input', josephus)); q('.hp-hn').addEventListener('input', hats);
+  root.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab!; root.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); root.querySelectorAll<HTMLElement>('.hp-p').forEach((p) => (p.hidden = p.dataset.p !== tab)); show(); }));
+  q('.hp-png').addEventListener('click', () => { q<HTMLCanvasElement>('.hp-cv').toBlob((b) => b && save(b, `hundred-prisoners-n${n}-k${k}.png`, 'image/png')); });
+  q('.hp-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(q('.hp-out').innerText); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  q('.hp-exnote').textContent = EX[0].note; q<HTMLSelectElement>('.hp-ex').value = '0';
+  window.addEventListener('resize', () => show());
+  refresh(); hats();
+</script>

@@ -1,0 +1,268 @@
+---
+// #T1903 Triangle centres: drag a triangle, see its centres, circles and special triangles.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax tc">
+  <div class="ax-card">
+    <div class="ax-row">
+      <label class="tc-exl">Example <select class="tc-ex">
+        <optgroup label="Triangles">
+          <option value="scalene" selected>Scalene triangle: all centres apart</option>
+          <option value="right">Right triangle 3-4-5</option>
+          <option value="iso">Isosceles: centres on the axis</option>
+          <option value="equi">Equilateral: every centre is one point</option>
+        </optgroup>
+        <optgroup label="Broken or strange">
+          <option value="obtuse">Obtuse: orthocentre and circumcentre leave</option>
+          <option value="f120">Angle of exactly 120 degrees: Fermat point on the corner</option>
+          <option value="f130">Angle over 120 degrees: Fermat point stuck at the corner</option>
+          <option value="flat">Almost flat: the circumcircle explodes</option>
+          <option value="line">Collinear corners: no triangle</option>
+        </optgroup>
+      </select></label>
+    </div>
+    <p class="ax-help tc-note" aria-live="polite"></p>
+    <div class="ax-row tc-layers" style="margin-top:8px" role="group" aria-label="What to draw">
+      <label class="ax-check"><input type="checkbox" data-l="euler" checked /> Euler line (G, O, H, I)</label>
+      <label class="ax-check"><input type="checkbox" data-l="nine" checked /> Nine-point circle</label>
+      <label class="ax-check"><input type="checkbox" data-l="feu" /> Incircle, excircles, Feuerbach</label>
+      <label class="ax-check"><input type="checkbox" data-l="fermat" /> Fermat point</label>
+      <label class="ax-check"><input type="checkbox" data-l="more" /> Symmedian, Gergonne, Nagel, Spieker</label>
+      <label class="ax-check"><input type="checkbox" data-l="morley" /> Morley trisectors</label>
+      <label class="ax-check"><input type="checkbox" data-l="napo" /> Napoleon triangle</label>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <canvas class="tc-cv" role="img" aria-label="Triangle with its centres. Drag a corner to move it."></canvas>
+    <p class="ax-help">Drag a corner (A, B or C) to reshape the triangle. Tap a row in the table to find that centre in the picture.</p>
+    <p class="tc-msg" aria-live="polite"></p>
+    <details class="tc-det"><summary>Type the corners</summary>
+      <div class="ax-grid tc-xy">
+        <label>A x <input class="tc-n" data-k="0" type="number" step="0.1" /></label><label>A y <input class="tc-n" data-k="1" type="number" step="0.1" /></label>
+        <label>B x <input class="tc-n" data-k="2" type="number" step="0.1" /></label><label>B y <input class="tc-n" data-k="3" type="number" step="0.1" /></label>
+        <label>C x <input class="tc-n" data-k="4" type="number" step="0.1" /></label><label>C y <input class="tc-n" data-k="5" type="number" step="0.1" /></label>
+      </div>
+    </details>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary tc-png">PNG</button><button type="button" class="btn secondary tc-csv">CSV of centres</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>The triangle</h2>
+    <div class="tc-facts"></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Centres: coordinates, barycentric and trilinear</h2>
+    <div class="ax-scroll"><table class="tc-tab"></table></div>
+    <p class="ax-help">X(n) is the number of the centre in Clark Kimberling's Encyclopedia of Triangle Centers. Barycentric coordinates (u, v, w) add to 1 and say how much weight at A, B, C balances the triangle at that point; a negative one means the point is outside. Trilinear distances are the signed distances to sides a, b, c. Coordinates are in the grid units of the picture.</p>
+    <p class="tc-sel" aria-live="polite"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .tc-exl { flex: 1 1 240px; max-width: 460px; }
+  .tc-note { min-height: 1.3em; color: var(--ink); }
+  .tc-layers { gap: 6px 16px; }
+  .tc-cv { display: block; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 8px; touch-action: none; background: var(--bg); cursor: grab; }
+  .tc-msg { margin: 8px 0 0; font-size: 15px; color: var(--ink); min-height: 1.3em; }
+  .tc-msg.warn { color: var(--warn, #8a5300); font-weight: 600; }
+  .tc-det { margin-top: 8px; }
+  .tc-det summary { cursor: pointer; font-size: 15px; }
+  .tc-xy { margin-top: 8px; }
+  .tc-xy label { display: flex; flex-direction: column; font-size: 14px; }
+  .tc-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 6px 14px; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .tc-facts div { overflow-wrap: anywhere; }
+  .tc-facts b { display: block; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .tc-tab { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; width: 100%; }
+  .tc-tab th, .tc-tab td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .tc-tab tr[data-k] { cursor: pointer; }
+  .tc-tab tr.on { background: var(--surface-2, rgba(127,127,127,.15)); }
+  .tc-sel { margin: 8px 0 0; font-size: 15px; min-height: 1.3em; }
+</style>
+
+<script>
+  import { analyse, toBary, trilinear, dist, type P, type Tri } from '../../lib/sci/triangle-centres';
+  import { pagePalette, save } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.tc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const cv = q<HTMLCanvasElement>('.tc-cv');
+  const EX: Record<string, { pts: [P, P, P]; note: string; broken?: boolean; layers?: string[] }> = {
+    scalene: { pts: [[-3.2, -2.2], [3.4, -1.6], [-0.4, 3.2]], note: 'A scalene triangle: the centroid, circumcentre and orthocentre sit on one line (Euler), with the centroid a third of the way from circumcentre to orthocentre.' },
+    right: { pts: [[-2, -1.5], [2, -1.5], [-2, 1.5]], note: 'A 3-4-5 right triangle. The orthocentre is the right-angle corner and the circumcentre is the middle of the longest side. R = 2.5, r = 1.' },
+    iso: { pts: [[-2.5, -2], [2.5, -2], [0, 3]], note: 'Isosceles: every centre lies on the line of symmetry, so the Euler line is that line.' },
+    equi: { pts: [[-2.6, -1.5], [2.6, -1.5], [0, -1.5 + 2.6 * Math.sqrt(3)]], note: 'Equilateral: the incentre, centroid, circumcentre, orthocentre and nine-point centre are one point, so the Euler line has nothing to join. R = 2r, the largest the ratio can be.', layers: ['more', 'morley'] },
+    obtuse: { pts: [[-3.5, -1.5], [3.5, -1.5], [-2.2, 0.2]], broken: true, note: 'Broken: with an angle over 90 degrees the orthocentre and circumcentre both leave the triangle (barycentric coordinates go negative). The incentre and centroid always stay inside.' },
+    f120: { pts: [[-3, -1.2], [3, -1.2], [0, -1.2 + 3 * Math.tan(Math.PI / 6)]], broken: true, layers: ['fermat'], note: 'Broken: the angle at C is exactly 120 degrees. From here on the point with the smallest total distance is the corner C itself and the three 120-degree angles no longer exist.' },
+    f130: { pts: [[-3.5, -1.6], [3.5, -1.6], [0.2, -0.9]], broken: true, layers: ['fermat'], note: 'Broken: the angle at C is over 120 degrees, so the Fermat point sits at C. Drawing the 120-degree construction anyway would give a point outside the triangle that is not the minimum.' },
+    flat: { pts: [[-4, -0.3], [4, -0.3], [0.5, -0.12]], broken: true, note: 'Broken: almost flat. The circumcircle and the orthocentre fly far away (R grows like 1 over the height) and drop off the picture; the numbers in the table become huge.' },
+    line: { pts: [[-3, -2], [0, 0], [3, 2]], broken: true, note: 'Broken: three points on one line are not a triangle. The area is zero, the circumcircle has infinite radius, and every centre except the middle point has no meaning.' },
+  };
+  const COL: Record<string, string> = { G: '#009E73', O: '#D55E00', H: '#CC79A7', I: '#0072B2', N: '#56B4E9', K: '#E69F00', Ge: '#7a5195', Na: '#c2185b', M: '#6d4c41', Sp: '#00838f', L: '#888888', Fe: '#2e7d32', F: '#d84315', Mo: '#5e35b1' };
+  const LAB: Record<string, string> = { G: 'G', O: 'O', H: 'H', I: 'I', N: 'N', K: 'K', Ge: 'Ge', Na: 'Na', M: 'M', Sp: 'Sp', L: 'L', Fe: 'Fe', F: 'F', Mo: 'Mo' };
+  const GROUP: Record<string, string> = { G: 'euler', O: 'euler', H: 'euler', I: 'euler', N: 'nine', Fe: 'feu', F: 'fermat', K: 'more', Ge: 'more', Na: 'more', Sp: 'more', M: 'more', L: 'euler', Mo: 'morley' };
+  let pts: [P, P, P] = [...EX.scalene.pts] as [P, P, P];
+  let tri: Tri = analyse(...pts);
+  let sel = '';
+  const layers: Record<string, boolean> = {};
+  root.querySelectorAll<HTMLInputElement>('[data-l]').forEach((c) => { layers[c.dataset.l!] = c.checked; });
+  const SIZE = 10; // grid units across
+  let W = 360;
+  const tx = (p: P): [number, number] => [(p[0] / SIZE + 0.5) * W, (0.5 - p[1] / SIZE) * W];
+  const fr = (p: P) => { const t = (v: number) => (Number.isFinite(v) ? sig(v, 4) : '?'); return `(${t(p[0])}, ${t(p[1])})`; };
+  const fmt = (v: number) => (Number.isFinite(v) ? (Math.abs(v) >= 1e6 ? v.toExponential(2) : sig(v, 4)) : 'undefined');
+
+  function draw(ctx: CanvasRenderingContext2D, w: number, hl: string) {
+    const pal = pagePalette();
+    const sc = (p: P): [number, number] => [(p[0] / SIZE + 0.5) * w, (0.5 - p[1] / SIZE) * w];
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, w);
+    ctx.lineWidth = 1; ctx.strokeStyle = pal.grid; ctx.beginPath();
+    for (let i = -5; i <= 5; i++) { const [x] = sc([i, 0]), [, y] = sc([0, i]); ctx.moveTo(x, 0); ctx.lineTo(x, w); ctx.moveTo(0, y); ctx.lineTo(w, y); }
+    ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, w); ctx.clip();
+    const circle = (c: P, r: number, col: string, dash: number[] = [], lw = 1.5) => {
+      if (!(r > 0) || r > 400 || !Number.isFinite(r)) return;
+      const [x, y] = sc(c); ctx.beginPath(); ctx.setLineDash(dash); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.arc(x, y, (r / SIZE) * w, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    };
+    const seg = (a: P, b: P, col: string, dash: number[] = [], lw = 1.5) => { const [x1, y1] = sc(a), [x2, y2] = sc(b); ctx.beginPath(); ctx.setLineDash(dash); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]); };
+    const ext = (a: P, b: P, col: string, dash: number[] = [], lw = 1.5) => { const d = [b[0] - a[0], b[1] - a[1]], n = Math.hypot(d[0], d[1]) || 1; seg([a[0] - (d[0] / n) * 40, a[1] - (d[1] / n) * 40], [a[0] + (d[0] / n) * 40, a[1] + (d[1] / n) * 40], col, dash, lw); };
+    const dot = (p: P | null, col: string, label: string, r = 4.5) => {
+      if (!p) return; const [x, y] = sc(p); if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      ctx.beginPath(); ctx.fillStyle = col; ctx.arc(x, y, r, 0, 7); ctx.fill();
+      ctx.font = '600 12px system-ui, sans-serif'; ctx.fillStyle = pal.ink; ctx.fillText(label, x + 6, y - 6);
+    };
+    const t = tri;
+    // triangle
+    ctx.beginPath(); const [ax, ay] = sc(t.A), [bx, by] = sc(t.B), [cx, cy] = sc(t.C);
+    ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(cx, cy); ctx.closePath();
+    ctx.fillStyle = pal.red ? '#1c0000' : (document.documentElement.dataset.theme === 'dark' ? '#1c2230' : '#eef3fa'); ctx.fill();
+    ctx.strokeStyle = pal.ink; ctx.lineWidth = 2; ctx.stroke();
+    if (!t.degenerate) {
+      const C = t.centres;
+      if (layers.nine) { circle(t.circ!.c, t.circ!.r, pal.muted, [5, 4], 1); circle(t.nine!.c, t.nine!.r, COL.N, [], 1.8); t.medial.forEach((m) => dot(m, COL.N, '', 2.5)); }
+      if (layers.feu) {
+        circle(t.inc.c, t.inc.r, COL.I, [], 1.5);
+        t.excentres.forEach((J, i) => circle(J, [t.ra, t.rb, t.rc][i], COL.I, [3, 4], 1));
+        dot(t.feuerbach, COL.Fe, 'Fe'); t.feuerbachEx?.forEach((p) => dot(p, COL.Fe, '', 3));
+      }
+      if (layers.euler && t.eulerOK) ext(C.O.p!, C.H.p!, COL.O, [], 1.5);
+      if (layers.more) {
+        t.contact.forEach((p, i) => seg([t.A, t.B, t.C][i], p, COL.Ge, [4, 3], 1.2));
+        t.nagelTouch.forEach((p, i) => seg([t.A, t.B, t.C][i], p, COL.Na, [2, 3], 1.2));
+        if (C.K.p) [t.A, t.B, t.C].forEach((v) => seg(v, C.K.p!, COL.K, [], 1));
+      }
+      if (layers.fermat && t.fermat) {
+        [t.A, t.B, t.C].forEach((v) => seg(v, t.fermat!.p, COL.F, [], 1.5));
+      }
+      if (layers.morley) {
+        const m = t.morley!; ctx.beginPath(); m.forEach((p, i) => { const [x, y] = sc(p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); ctx.strokeStyle = COL.Mo; ctx.lineWidth = 2; ctx.stroke();
+        const V = [t.A, t.B, t.C], aa = t.ang;
+        // trisector rays from each corner to the two nearest Morley vertices
+        const idx = [[1, 2], [2, 0], [0, 1]]; // corner A touches morley[1] (on side CA) and morley[2] (on side AB)
+        V.forEach((v, i) => idx[i].forEach((j) => seg(v, m[j], COL.Mo, [3, 3], 1)));
+        void aa;
+      }
+      if (layers.napo) {
+        const n = t.napoleon!; ctx.beginPath(); n.forEach((p, i) => { const [x, y] = sc(p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); ctx.strokeStyle = COL.Ge; ctx.lineWidth = 2; ctx.stroke();
+        n.forEach((p) => dot(p, COL.Ge, '', 3));
+      }
+      for (const k of Object.keys(C)) {
+        const g = GROUP[k];
+        const show = k === 'G' || k === 'O' || k === 'H' || k === 'I' ? layers.euler || layers.nine || layers.feu : k === 'L' ? false : k === 'N' ? layers.nine : k === 'Fe' ? false : layers[g];
+        if (show || k === hl) dot(C[k].p, COL[k], LAB[k], k === hl ? 7 : 4.5);
+      }
+    }
+    ctx.restore();
+    // corners on top
+    const names = ['A', 'B', 'C'];
+    ([t.A, t.B, t.C] as P[]).forEach((p, i) => {
+      const [x, y] = sc(p); ctx.beginPath(); ctx.fillStyle = pal.bg; ctx.strokeStyle = pal.ink; ctx.lineWidth = 2.5; ctx.arc(x, y, 9, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.font = '700 12px system-ui, sans-serif'; ctx.fillStyle = pal.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(names[i], x, y + 0.5); ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+    });
+  }
+  function paint() {
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    W = Math.max(240, Math.round(cv.getBoundingClientRect().width || 340));
+    cv.width = Math.round(W * dpr); cv.height = Math.round(W * dpr);
+    const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw(ctx, W, sel);
+  }
+
+  function ensureRows() {
+    const t = tri, tab = q('.tc-tab');
+    if (t.degenerate) { tab.innerHTML = ''; q('.tc-facts').textContent = 'No triangle: the three corners are on one line.'; return; }
+    const keys = ['I', 'G', 'O', 'H', 'N', 'K', 'Ge', 'Na', 'M', 'Sp', 'Fe', 'F', 'Mo', 'L'];
+    let h = '<thead><tr><th>X(n)</th><th>Centre</th><th>x, y</th><th>Barycentric u, v, w</th><th>Trilinear a, b, c</th></tr></thead><tbody>';
+    for (const k of keys) {
+      const c = t.centres[k]; if (!c) continue;
+      let bar = 'undefined', tr = 'undefined', xy = 'undefined';
+      if (c.p && Number.isFinite(c.p[0]) && Number.isFinite(c.p[1])) {
+        const b = toBary(t.A, t.B, t.C, c.p), l = trilinear(t, c.p);
+        xy = fr(c.p); bar = b.map((v) => fmt(v)).join(', '); tr = l.map((v) => fmt(v)).join(', ');
+      }
+      h += `<tr data-k="${k}" tabindex="0" class="${sel === k ? 'on' : ''}"><td>${c.etc}</td><td>${c.name}</td><td>${xy}</td><td>${bar}</td><td>${tr}</td></tr>`;
+    }
+    tab.innerHTML = h + '</tbody>';
+    const deg = (x: number) => sig((x * 180) / Math.PI, 5) + '°';
+    const f = (l: string, v: string) => `<div><b>${l}</b>${v}</div>`;
+    const oiOK = Math.abs(t.oi2 - t.oi2formula) <= 1e-6 * (1 + t.R * t.R);
+    q('.tc-facts').innerHTML = [
+      f('Kind', t.kind), f('Sides a, b, c', [t.a, t.b, t.c].map(fmt).join(', ')), f('Angles A, B, C', t.ang.map(deg).join(', ')), f('Area', fmt(t.area)),
+      f('Circumradius R', fmt(t.R)), f('Inradius r', fmt(t.r)), f('OI² (distance O to I, squared)', fmt(t.oi2)), f("Euler's R(R − 2r)", fmt(t.oi2formula) + (oiOK ? '  (equal)' : '')),
+      f('Euler line OG : GH', t.eulerOK ? sig(dist(t.centres.O.p!, t.centres.G.p!) / dist(t.centres.G.p!, t.centres.H.p!), 4) + ' (always 0.5, one to two)' : 'O = G = H'),
+      f('Fermat total distance', t.fermat ? fmt(t.fermat.sum) + (t.fermat.atVertex >= 0 ? ' (at a corner)' : '') : 'n/a'),
+      f('Morley side', `${fmt(t.morleySide)} = 8R sin(A/3) sin(B/3) sin(C/3)`), f('Napoleon side', fmt(t.napoleonSide)),
+    ].join('');
+  }
+  function message() {
+    const m = q('.tc-msg'); m.className = 'tc-msg';
+    if (tri.degenerate) { m.textContent = tri.notes[0]; m.classList.add('warn'); return; }
+    m.textContent = tri.notes.join(' ') || `A ${tri.kind} triangle. All the centres are shown in the table below.`;
+    if (tri.kind === 'obtuse' || (tri.fermat && tri.fermat.atVertex >= 0)) m.classList.add('warn');
+  }
+  function syncInputs() { root.querySelectorAll<HTMLInputElement>('.tc-n').forEach((i) => { const k = +i.dataset.k!; if (document.activeElement !== i) i.value = String(Math.round(pts[k >> 1][k & 1] * 1000) / 1000); }); }
+  function update() { tri = analyse(...pts); ensureRows(); message(); syncInputs(); paint(); }
+  function select(k: string) {
+    sel = sel === k ? '' : k;
+    const c = tri.centres[sel];
+    q('.tc-sel').textContent = c ? `${c.etc} ${c.name}: ${c.note}${c.p ? '' : ' It is at infinity for this triangle.'}` : '';
+    root.querySelectorAll('.tc-tab tr[data-k]').forEach((r) => r.classList.toggle('on', (r as HTMLElement).dataset.k === sel));
+    paint();
+  }
+  function loadEx(id: string) {
+    const e = EX[id]; pts = e.pts.map((p) => [...p] as P) as [P, P, P];
+    q('.tc-note').textContent = e.note; sel = ''; q('.tc-sel').textContent = '';
+    if (e.layers) root.querySelectorAll<HTMLInputElement>('[data-l]').forEach((c) => { c.checked = e.layers!.includes(c.dataset.l!) || ['euler', 'nine'].includes(c.dataset.l!); layers[c.dataset.l!] = c.checked; });
+    update();
+  }
+  // dragging
+  let drag = -1;
+  const toWorld = (e: PointerEvent): P => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) / r.width - 0.5) * SIZE, (0.5 - (e.clientY - r.top) / r.height) * SIZE]; };
+  cv.addEventListener('pointerdown', (e) => {
+    const p = toWorld(e), r = cv.getBoundingClientRect(), rad = (26 / r.width) * SIZE;
+    let best = -1, bd = rad; pts.forEach((v, i) => { const d = dist(v, p); if (d < bd) { bd = d; best = i; } });
+    if (best >= 0) { drag = best; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; e.preventDefault(); }
+  });
+  cv.addEventListener('pointermove', (e) => { if (drag < 0) return; const p = toWorld(e); pts[drag] = [Math.max(-4.9, Math.min(4.9, Math.round(p[0] * 20) / 20)), Math.max(-4.9, Math.min(4.9, Math.round(p[1] * 20) / 20))]; update(); });
+  const end = () => { drag = -1; cv.style.cursor = 'grab'; };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  q('.tc-ex').addEventListener('change', (e) => loadEx((e.target as HTMLSelectElement).value));
+  root.querySelectorAll<HTMLInputElement>('[data-l]').forEach((c) => c.addEventListener('change', () => { layers[c.dataset.l!] = c.checked; paint(); }));
+  root.querySelectorAll<HTMLInputElement>('.tc-n').forEach((i) => i.addEventListener('input', () => { const v = parseFloat(i.value); if (!Number.isFinite(v)) return; const k = +i.dataset.k!; pts[k >> 1] = (k & 1 ? [pts[k >> 1][0], v] : [v, pts[k >> 1][1]]) as P; tri = analyse(...pts); ensureRows(); message(); paint(); }));
+  q('.tc-tab').addEventListener('click', (e) => { const r = (e.target as HTMLElement).closest('tr[data-k]') as HTMLElement | null; if (r) select(r.dataset.k!); });
+  q('.tc-tab').addEventListener('keydown', (e) => { const ev = e as KeyboardEvent; const r = (ev.target as HTMLElement).closest('tr[data-k]') as HTMLElement | null; if (r && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); select(r.dataset.k!); } });
+  q('.tc-png').addEventListener('click', () => { const c = document.createElement('canvas'); c.width = c.height = 1200; const ctx = c.getContext('2d')!; ctx.scale(1200 / 360, 1200 / 360); draw(ctx, 360, sel); c.toBlob((b) => b && save(b, 'triangle-centres.png', 'image/png')); });
+  q('.tc-csv').addEventListener('click', () => {
+    if (tri.degenerate) return;
+    const rows: (string | number)[][] = [['etc', 'name', 'x', 'y', 'u', 'v', 'w']];
+    for (const c of Object.values(tri.centres)) { const b = c.p ? toBary(tri.A, tri.B, tri.C, c.p) : [NaN, NaN, NaN]; rows.push([c.etc, c.name, c.p ? c.p[0] : '', c.p ? c.p[1] : '', ...b]); }
+    save(new Blob([csv(rows)], { type: 'text/csv' }), 'triangle-centres.csv', 'text/csv');
+  });
+  new ResizeObserver(() => paint()).observe(cv);
+  document.addEventListener('themechange', paint);
+  new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  (window as any).__tc = { get tri() { return tri; }, get pts() { return pts; }, clientOf: (x: number, y: number) => { const r = cv.getBoundingClientRect(); return [r.left + (x / SIZE + 0.5) * r.width, r.top + (0.5 - y / SIZE) * r.height]; } };
+  loadEx('scalene');
+</script>
