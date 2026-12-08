@@ -3188,7 +3188,7 @@ return {
       '<p>The detail is part of the author’s description of what a call used to include: a voice, a signal, a pause. {A}. The author does not criticise the pause ({B}).</p>'),
     it('lsat-rca-32004', 3, 'inference', 'The passage most strongly suggests that the author believes that the tradition of tennis included',
       ['an expectation that players would accept bad luck with grace', 'a ban on appeals against a call', 'a prohibition on cameras', 'a rule that matches must be decided by judges alone', 'an obligation on spectators to remain silent'],
-      '<p>The third paragraph says so. {A}. The passage says only that “a few appeals” were allowed (the passage says that players could use a few appeals, so {B} is wrong).</p>'),
+      '<p>The third paragraph says so. {A}. The first paragraph says that players could use a few appeals, so a ban on them ({B}) is contradicted.</p>'),
     it('lsat-rca-32005', 4, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
       ['Electronic line-calling improves accuracy but has a cost that sport should acknowledge, and a human official on court could recover part of what has been lost.', 'Electronic line-calling should be replaced by human judges.', 'Players should be required to accept every call without protest.', 'Tennis was fairer when champions could lose through misjudged calls.', 'Cameras cannot track a tennis ball accurately.'],
       '<p>The passage grants the gain, names the price and proposes a modest remedy. {A}. The author calls it “foolish” to claim that sport was better before ({D}) and denies that the old judges should return ({B}).</p>'),
@@ -3234,6 +3234,78 @@ return {
     it('lsat-rca-32014', 5, 'application', 'Which one of the following situations would the author be most likely to regard as a situation that a double-blind lineup would NOT remedy?',
       ['A witness who saw the offender for only an instant picks the wrong person because she has forgotten the face', 'An officer nods when the witness looks at the suspect’s photograph', 'An officer says “good” when the witness points to the suspect', 'An officer who knows the suspect’s identity stands where the witness can see his face', 'An officer hesitates when the witness looks at a person who is not the suspect'],
       '<p>The third paragraph says that a witness who “has simply forgotten a face will still be unreliable” however the lineup is run. {A}. The other options each describe cues from an officer who knows the suspect, which a blind officer cannot give.</p>')
+  ],
+};
+})();
+
+// ---- aa-self-incrimination ----
+export const aa_self_incrimination = (() => {
+// LSAT RC passage (law, author attitude): the privilege against self-incrimination and the objection that only the guilty need it. Original, written for fibub.
+const it = rc('p3505');
+return {
+  group: 'p3505',
+  passage: { title: 'Passage: the right not to answer', passage: `<p>A person suspected of a crime is brought to a police station and told that he need not answer questions, and that his silence may not be used as proof of guilt. In many legal systems this is called the privilege against self-incrimination. To many ordinary people it sounds like a loophole, and the complaint is easily put: an innocent person has nothing to hide, so the only people who benefit from the privilege are those who are guilty. If the aim of a trial is the truth, why should the law allow anyone to withhold what he knows?</p>
+<p>The complaint rests on a mistaken picture of what an interrogation is like. An innocent person is not always a calm and well-spoken one. He may be frightened, tired or confused about dates, and he may contradict himself on small points, which an investigator who is already convinced of his guilt will read as lying. History offers many cases in which an innocent suspect, pressed for hours, confessed to a crime in order to make the questioning stop. The privilege protects such a person not by helping him hide facts but by making sure that no one can build a case from the weaknesses of his memory and the pressure of the room.</p>
+<p>Defenders also offer a deeper argument, that a state that wishes to convict must do the work of finding evidence itself. If suspects could be forced to speak, investigators would have a standing temptation to rely on questioning in place of inquiry, and the quality of evidence would suffer. The privilege thus works less as a shelter for the guilty than as a discipline for the investigators. This argument is not decisive; a system might compel answers and still demand proof. But it deserves more attention than it gets from those who treat the privilege as a mere technicality.</p>
+<p>None of this means that the privilege is free of cost. There will be cases in which a guilty person keeps silent and goes free for lack of other evidence, and the victims of such cases are right to feel that something has gone wrong. A fair-minded defender must say so. What the defender may also say is that every rule that protects the innocent from the state will, at the margin, protect some who are guilty, and that a system which refused to pay that price would be one in which the state could be trusted with a good deal more than it has earned.</p>` },
+  items: [
+    it('lsat-rca-33001', 2, 'attitude', 'The author’s attitude toward the privilege against self-incrimination is best described as',
+      ['supportive, while admitting that it has costs', 'hostile, since it protects only the guilty', 'indifferent to whether it is kept', 'uncertain whether it is a good rule', 'enthusiastic, claiming that it has no costs'],
+      '<p>The author answers the complaint against it and defends it, but concedes in the last paragraph that it is not “free of cost”. {A}. The author denies that it protects only the guilty ({B}).</p>'),
+    it('lsat-rca-33002', 2, 'detail', 'According to the passage, the complaint against the privilege is that',
+      ['an innocent person has nothing to hide, so only the guilty benefit from it', 'it forces suspects to speak', 'it makes trials longer', 'it prevents the police from asking any questions', 'it is a recent invention'],
+      '<p>The first paragraph states the complaint in just these terms. {A}.</p>'),
+    it('lsat-rca-33003', 3, 'function', 'The author’s reference to an innocent suspect who “confessed to a crime in order to make the questioning stop” serves primarily to',
+      ['show how an innocent person might be harmed in the absence of the privilege', 'argue that confessions are always false', 'suggest that investigators are dishonest', 'explain why trials are slow', 'prove that the guilty never confess'],
+      '<p>The example illustrates the danger the privilege guards against. {A}. The author does not say that confessions are always false ({B}), or that investigators are dishonest ({C}).</p>'),
+    it('lsat-rca-33004', 3, 'inference', 'The passage most strongly suggests that the author believes that an investigator already convinced of a suspect’s guilt',
+      ['may take innocent inconsistencies as signs of lying', 'will always obtain a true confession', 'cannot be mistaken', 'will refuse to question the suspect', 'is unaffected by the length of the questioning'],
+      '<p>The second paragraph says small contradictions are something such an investigator “will read as lying”. {A}.</p>'),
+    it('lsat-rca-33005', 4, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The privilege against self-incrimination is justified because it protects innocent people and disciplines investigators, even though it sometimes lets a guilty person go free.', 'The privilege should be abolished because it protects only the guilty.', 'Innocent people never contradict themselves under questioning.', 'Investigators should be allowed to compel answers if they also require proof.', 'The privilege is a technicality that has no effect on trials.'],
+      '<p>The passage answers the objection, gives two arguments and concedes a cost. {A}. The author calls the “compel and still demand proof” system possible but does not recommend it ({D}).</p>'),
+    it('lsat-rca-33006', 4, 'attitude', 'The author’s attitude toward the argument that the privilege disciplines investigators is best described as',
+      ['regarding it as worthy of more attention than it receives, though not conclusive', 'regarding it as conclusive', 'regarding it as groundless', 'unwilling to say whether it is relevant', 'amused by those who offer it'],
+      '<p>The author says it “is not decisive” but “deserves more attention than it gets”. {A}.</p>'),
+    it('lsat-rca-33007', 5, 'application', 'Which one of the following would the author be most likely to regard as most analogous to the author’s last argument?',
+      ['A rule requiring officers to obtain a warrant before searching a home, which sometimes prevents them from finding evidence of a real crime but protects the innocent from arbitrary searches', 'A rule allowing officers to search any home at any time', 'A rule abolishing all trials', 'A rule requiring suspects to answer all questions', 'A rule that rewards officers for the number of convictions'],
+      '<p>The last argument says that rules protecting the innocent from the state will at the margin protect some guilty people. The warrant requirement has the same structure. {A}. The other options remove protections or have nothing to do with the argument.</p>')
+  ],
+};
+})();
+
+// ---- aa-seed-diffusion ----
+export const aa_seed_diffusion = (() => {
+// LSAT RC passage (social science, author attitude): studies of how a farming innovation spread, and what they teach and mislead. Original, written for fibub.
+const it = rc('p3506');
+return {
+  group: 'p3506',
+  passage: { title: 'Passage: how a better seed travels', passage: `<p>Some of the most influential studies of how new ideas spread concern a humble subject, a higher-yielding variety of seed adopted by farmers in one farming region. The researchers who interviewed hundreds of growers found a pattern that has been repeated in many later studies. Adoption began slowly, among a few farmers who were willing to try something unproven; it then climbed rapidly as neighbours saw the results; and it levelled off as the last cautious farmers came round. Plotted over time, the curve takes the shape of a long, flat-bottomed S. Farmers who adopted early were often the ones with larger fields and more money to risk. A farmer’s decision, the researchers found, was influenced more by what he saw on a neighbour’s field than by what agricultural agents told him, and it was neighbours and relatives, not distant experts, who turned doubt into trial.</p>
+<p>These findings gave scholars of many fields a simple and useful model. It has been applied to medicines, to household appliances and to the take-up of new teaching methods, and it has shaped how companies introduce products and how health campaigns choose whom to approach first. It has led to practical advice: find the few early adopters, make their successes visible, and the rest will follow. The model deserves its reputation. It describes something true about human beings, namely that most of us are reluctant to be first and willing to be second.</p>
+<p>Yet the model carries an assumption that its admirers seldom notice. In the farming studies, the new seed really was better, and farmers who held back were slow to see an advantage that was real. When the model is carried to other settings, it is easy to treat every innovation as one that should be adopted and every holdout as backward. A town that declined to put money into a fashionable teaching method, or a hospital that kept using an older drug, may have had good reasons that the curve cannot show. The curve tells us how things spread, and says nothing about whether they should.</p>
+<p>The lesson is not that the model is wrong, but that it is a description of spreading, not a verdict on merit. Its value to those who wish to promote an idea, and who may fairly use the curve to plan a campaign, is real. Its value to those who wish to judge one is slight, and a person who confuses the two risks mistaking popularity for proof.</p>` },
+  items: [
+    it('lsat-rca-33008', 2, 'attitude', 'The author’s attitude toward the model of how innovations spread is best described as',
+      ['respect for its accuracy about spreading combined with caution about using it to judge merit', 'complete rejection of its findings', 'unqualified admiration', 'indifference to its applications', 'suspicion that the farmers were dishonest'],
+      '<p>The author says the model “deserves its reputation” but warns that it “says nothing about whether” innovations should be adopted. {A}.</p>'),
+    it('lsat-rca-33009', 2, 'detail', 'According to the passage, a farmer’s decision to adopt the new seed was influenced more by',
+      ['what he saw on a neighbour’s field than by what agricultural agents told him', 'what agricultural agents told him than by what he saw on a neighbour’s field', 'the price of the seed alone', 'the weather in a single year', 'advice from distant experts'],
+      '<p>The first paragraph says so. {A}. {B} reverses the finding.</p>'),
+    it('lsat-rca-33010', 3, 'function', 'The author’s mention of “a hospital that kept using an older drug” serves primarily to',
+      ['illustrate that an institution that does not adopt an innovation may have good reasons', 'show that older drugs are better than new ones', 'criticise hospitals for being slow', 'prove that the curve is inaccurate', 'support the claim that agents are unreliable'],
+      '<p>The sentence says the hospital “may have had good reasons that the curve cannot show”. {A}. The author does not claim that older drugs are better ({B}).</p>'),
+    it('lsat-rca-33011', 3, 'inference', 'The passage most strongly suggests that the S-shaped curve is flat at the start because',
+      ['at first only a few farmers are willing to try something unproven', 'all farmers adopt at once', 'neighbours refuse to share information', 'the seed is worse than the old seed', 'agents forbid the new seed'],
+      '<p>The first paragraph says adoption “began slowly, among a few farmers who were willing to try something unproven”. {A}. The passage says the new seed really was better ({D}).</p>'),
+    it('lsat-rca-33012', 4, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The model of how innovations spread is a sound account of spreading but should not be used as a measure of whether an innovation is worth adopting.', 'Farmers are too cautious to adopt useful seeds.', 'Every innovation should be adopted quickly.', 'The model has been shown to be false.', 'Agents of agricultural agencies are the best source of advice.'],
+      '<p>The last paragraph puts it directly: a description of spreading, not a verdict on merit. {A}. The author does not claim that every innovation should be adopted ({C}); that is the error the passage warns of.</p>'),
+    it('lsat-rca-33013', 4, 'attitude', 'The author’s attitude toward people who treat every holdout as backward is best described as',
+      ['critical, because they overlook that the new idea may not be better', 'admiring of their confidence', 'unwilling to say anything about them', 'convinced that holdouts are always right', 'hostile to all new ideas'],
+      '<p>The third paragraph says it is “easy” to treat every holdout as backward and that the holdouts “may have had good reasons”. {A}. The author does not say that holdouts are always right ({D}).</p>'),
+    it('lsat-rca-33014', 5, 'application', 'Which one of the following would the author be most likely to regard as an example of confusing popularity with proof?',
+      ['Concluding that a diet is healthy because many people have taken it up', 'Concluding that a seed is productive because farmers who tried it harvested more', 'Observing that a new phone has spread quickly through a country', 'Noting that adoption of a medicine rose after neighbours saw it help', 'Recording how many schools have adopted a method'],
+      '<p>The final sentence warns of “mistaking popularity for proof”. {A} infers merit from spread. The other options only describe or measure spread, or base the judgement on results.</p>')
   ],
 };
 })();
