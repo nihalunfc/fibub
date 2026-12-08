@@ -15,7 +15,7 @@ works: offline
 updated: 2026-12-08
 related: [mortgage-calculator, refinance-calculator, home-loan-prepayment-calculator, rent-vs-buy]
 sources:
-  - "Canada: Financial Consumer Agency of Canada, Home equity line of credit page (canada.ca, opened 2026-12-08): "you may borrow up to 65% of the value of your home" with a HELOC; it asks for more than 35% equity for a stand-alone HELOC and 20% for one combined with a mortgage. The page does not state the 80% combined figure outright; fibub uses 80% (equity of 20%) as the combined limit. Check the official source (FCAC, OSFI)."
+  - "Canada: Financial Consumer Agency of Canada, Home equity line of credit page (canada.ca, opened 2026-12-08): 'you may borrow up to 65% of the value of your home' with a HELOC; it asks for more than 35% equity for a stand-alone HELOC and 20% for one combined with a mortgage. The page does not state the 80% combined figure outright; fibub uses 80% (equity of 20%) as the combined limit. Check the official source (FCAC, OSFI)."
   - "United States: Consumer Financial Protection Bureau, What is a home equity line of credit (consumerfinance.gov, opened 2026-12-08): describes the draw and repayment periods but gives no borrowing cap. The 80% and 85% combined loan-to-value figures are typical lender practice, not law; they are not confirmed from an official page. Lenders set their own limits."
   - "Interest-only payment = amount drawn x rate / 12. Rates are variable and your own input; fibub supplies none."
 flow:
