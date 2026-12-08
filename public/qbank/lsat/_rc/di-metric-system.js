@@ -14,7 +14,7 @@ export default {
     it('lsat-rcd-18058', 2, 'detail', 'According to the passage, what served in practice as the standard length after the survey was',
       ['a metal bar kept in Paris', 'the distance from Dunkirk to Barcelona', 'a cube of water', 'the 1812 decree', 'a copy held in every town'],
       '<p>The second paragraph says "what served in practice was a metal bar kept in Paris". {A}. {B} was the surveyed arc, {C} defines the gram, {D} is a decree about names, and {E} comes only after the treaty of 1875 (copies held by member states).</p>'),
-    it('lsat-rcd-18059', 3, 'inference', 'The passage implies that the length of the metre in use today',
+    it('lsat-rcd-18059', 3, 'inference', 'The passage implies that the length of the metre as adopted',
       ['depends on the physical standard adopted and not on the surveyed fraction of the meridian', 'exactly equals one ten-millionth of the Paris meridian arc', 'was fixed by the treaty of 1875 to be shorter', 'varies between districts', 'was defined by the weight of water'],
       '<p>Because the survey had small errors, the adopted metre "is a little shorter than its definition would give", and the bar was what mattered. {A}. {B} contradicts this, and {C}, {D} and {E} are not supported.</p>'),
     it('lsat-rcd-18060', 3, 'inference', 'The passage suggests that lords and towns were reluctant to give up their local standards because',
