@@ -1,0 +1,123 @@
+---
+// #T1733 Heat pump cost
+---
+<div class="tool-ui hp">
+  <section class="panel">
+    <h3>1. How much heat does your home need in a year?</h3>
+    <div class="hp-row">
+      <label>Units <select data-k="units"><option value="f">BTU per hour, °F</option><option value="c">kW, °C</option></select></label>
+      <label>Heat loss on the coldest design day <span class="hp-lu">(BTU per hour)</span> <input data-k="load" inputmode="decimal" value="50000" /></label>
+      <label>Design outdoor temperature <span class="hp-tu">(°F)</span> <input data-k="dout" inputmode="decimal" value="10" /></label>
+      <label>Indoor temperature <span class="hp-tu">(°F)</span> <input data-k="din" inputmode="decimal" value="70" /></label>
+      <label>Heating degree days a year <span class="hp-du">(°F-days, base 65)</span> <input data-k="hdd" inputmode="decimal" value="6000" /></label>
+    </div>
+    <p class="hp-heat" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>2. Prices and efficiency</h3>
+    <div class="hp-row">
+      <label>Electricity, per kWh <input data-k="elec" inputmode="decimal" value="0.17" /></label>
+      <label>Heat pump efficiency, as <select data-k="hpmode"><option value="cop">Seasonal COP</option><option value="hspf">HSPF2 (US label)</option></select></label>
+      <label><span class="hp-hl">Seasonal COP</span> <input data-k="hp" inputmode="decimal" value="2.5" /></label>
+      <label>Natural gas price <input data-k="gas" inputmode="decimal" value="1.5" /></label>
+      <label>Gas is priced per <select data-k="gasu"><option value="therm">therm</option><option value="m3">cubic metre</option><option value="gj">gigajoule</option><option value="kwh">kWh</option></select></label>
+      <label>Gas furnace AFUE (%) <input data-k="afg" inputmode="decimal" value="95" /></label>
+      <label>Heating oil price <input data-k="oil" inputmode="decimal" value="4" /></label>
+      <label>Oil is priced per <select data-k="oilu"><option value="gal">US gallon</option><option value="litre">litre</option></select></label>
+      <label>Oil boiler AFUE (%) <input data-k="afo" inputmode="decimal" value="85" /></label>
+    </div>
+  </section>
+  <section class="panel" aria-live="polite">
+    <h3>Yearly heating cost</h3>
+    <div class="hp-wrap"><table class="hp-tbl"><thead><tr><th>Heating</th><th>Uses a year</th><th>Cost a year</th><th>Per month</th></tr></thead><tbody class="hp-res"></tbody></table></div>
+    <p class="hp-big hp-best"></p>
+    <p class="hp-vs"></p>
+    <div class="hp-row"><label>Extra installed cost of the heat pump over what you would buy otherwise <input data-k="extra" inputmode="decimal" placeholder="optional" /></label></div>
+    <p class="hp-pay"></p>
+    <p class="hp-say hp-msg"></p>
+    <div class="hp-btns"><button type="button" class="hp-copy">Copy result</button><button type="button" class="hp-reset">Reset</button></div>
+  </section>
+  <p class="hp-fine">An estimate, not a quote. Heat pumps lose efficiency as it gets colder, so use the seasonal figure for your climate from the maker's data (cold-climate models list COP at -15 °C or 5 °F), not the best-case number. Default prices are placeholders, rounded near recent US averages: type your own from your bills (check the official source of your utility). Energy per unit: 1 therm = 100,000 BTU, 1 US gallon of heating oil = 138,500 BTU, 1 kWh = 3,412 BTU. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .hp { display: grid; gap: 14px; margin-bottom: 32px; }
+  .hp .panel { padding: 16px; }
+  .hp h3 { font-size: 16px; margin: 0 0 10px; }
+  .hp-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .hp label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .hp input, .hp select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .hp input:focus, .hp select:focus { border-color: var(--accent); outline: none; }
+  .hp button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .hp p { margin: 6px 0; overflow-wrap: anywhere; }
+  .hp-big { font-size: 24px; font-weight: 700; }
+  .hp-say, .hp-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .hp-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .hp-tbl th, .hp-tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .hp-tbl td:not(:first-child), .hp-tbl th:not(:first-child) { text-align: right; }
+  .hp-tbl tr.now td { font-weight: 700; }
+  .hp-wrap { overflow-x: auto; }
+  .hp-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+</style>
+
+<script>
+  import { BTU_PER_KWH, copFromHspf, annualHeatBtu, costs, payback, type GasUnit, type OilUnit } from '../../lib/everyday/heat-pump-cost';
+  const root = document.querySelector('.hp') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 0) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const KW_BTU = 3412.14;
+  let metric = false;
+  const calc = () => {
+    const clear = (m: string) => { out('hp-res').innerHTML = ''; for (const c of ['hp-best', 'hp-vs', 'hp-pay', 'hp-heat']) out(c).textContent = ''; out('hp-msg').textContent = m; };
+    const hspfMode = el('hpmode').value === 'hspf';
+    out('hp-hl').textContent = hspfMode ? 'HSPF2' : 'Seasonal COP';
+    const toF = (v: number) => (metric ? v * 9 / 5 + 32 : v);
+    const loadBtu = metric ? num(el('load').value) * KW_BTU : num(el('load').value);
+    const hddF = metric ? num(el('hdd').value) * 1.8 : num(el('hdd').value);
+    const heat = annualHeatBtu(loadBtu, toF(num(el('din').value)), toF(num(el('dout').value)), hddF);
+    if (!(loadBtu > 0) || !(hddF > 0)) return clear('Type a heat loss and degree days more than 0.');
+    if (!(heat > 0)) return clear('The indoor temperature must be warmer than the design outdoor temperature.');
+    const hpIn = num(el('hp').value), cop = hspfMode ? copFromHspf(hpIn) : hpIn;
+    const elec = num(el('elec').value), gas = num(el('gas').value), oil = num(el('oil').value), ag = num(el('afg').value) / 100, ao = num(el('afo').value) / 100;
+    if (!(cop > 0 && cop < 8)) return clear(hspfMode ? 'Type an HSPF2 above 0 (typical 7 to 10).' : 'Type a seasonal COP between 0 and 8 (typical 2 to 4).');
+    if (![elec, gas, oil].every((v) => v >= 0)) return clear('Type prices of 0 or more.');
+    if (!(ag > 0 && ag <= 1.05 && ao > 0 && ao <= 1.05)) return clear('Type furnace efficiencies (AFUE) between 1 and 100.');
+    const gu = el('gasu').value as GasUnit, ou = el('oilu').value as OilUnit;
+    const r = costs(heat, { elec, gas, gasUnit: gu, oil, oilUnit: ou }, { cop, afueGas: ag, afueOil: ao });
+    out('hp-heat').textContent = `Your home needs about ${n(heat / 1e6, 1)} million BTU of heat a year (${n(heat / BTU_PER_KWH)} kWh). Working: heat loss per degree × 24 h × degree days.`;
+    const rows: [string, string, number][] = [
+      [`Heat pump (COP ${n(cop, 2)})`, `${n(r.heatPump.amount)} kWh`, r.heatPump.cost],
+      [`Gas furnace (${n(ag * 100)}%)`, `${n(r.gas.amount)} ${gu === 'm3' ? 'm³' : gu === 'gj' ? 'GJ' : gu}`, r.gas.cost],
+      [`Oil boiler (${n(ao * 100)}%)`, `${n(r.oil.amount)} ${ou === 'gal' ? 'gal' : 'L'}`, r.oil.cost],
+      ['Electric baseboard (100%)', `${n(r.baseboard.amount)} kWh`, r.baseboard.cost],
+    ];
+    const min = Math.min(...rows.map((x) => x[2]));
+    out('hp-res').innerHTML = rows.map((x) => `<tr class="${x[2] === min ? 'now' : ''}"><td>${x[0]}</td><td>${x[1]}</td><td>${n(x[2])}</td><td>${n(x[2] / 12)}</td></tr>`).join('');
+    const best = rows.find((x) => x[2] === min)!;
+    out('hp-best').textContent = `Cheapest: ${best[0]}, about ${n(min)} a year`;
+    out('hp-vs').textContent = `The heat pump costs ${n(Math.abs(r.heatPump.cost - r.gas.cost))} a year ${r.heatPump.cost <= r.gas.cost ? 'less' : 'more'} than gas, ${n(Math.abs(r.heatPump.cost - r.oil.cost))} ${r.heatPump.cost <= r.oil.cost ? 'less' : 'more'} than oil and ${n(Math.abs(r.heatPump.cost - r.baseboard.cost))} ${r.heatPump.cost <= r.baseboard.cost ? 'less' : 'more'} than baseboard heaters.`;
+    const extra = num(el('extra').value);
+    out('hp-pay').textContent = el('extra').value.trim() === '' ? '' : !(extra >= 0) ? 'Type an extra cost of 0 or more.' : (() => { const s = Math.min(r.gas.cost, r.oil.cost) - r.heatPump.cost; const p = payback(extra, s); return s <= 0 ? 'The heat pump does not save money against gas or oil at these prices, so it does not pay back on running cost alone.' : extra === 0 ? `Saves ${n(s)} a year against the cheaper of gas and oil.` : `Saves ${n(s)} a year against the cheaper of gas and oil: ${n(p, 1)} years to pay back ${n(extra)}.`; })();
+    out('hp-msg').textContent = 'Cost = heat needed ÷ (efficiency × energy per unit) × price. Rebates, standing charges, cooling and fan power are not included.';
+  };
+  const setUnits = () => {
+    const c = el('units').value === 'c'; if (c === metric) return; metric = c;
+    const t = (k: string) => { const v = num(el(k).value); if (Number.isFinite(v)) el(k).value = String(Math.round(c ? (v - 32) * 5 / 9 : v * 9 / 5 + 32)); };
+    t('dout'); t('din');
+    const l = num(el('load').value); if (l > 0) el('load').value = String(c ? +(l / KW_BTU).toFixed(1) : Math.round(l * KW_BTU));
+    const h = num(el('hdd').value); if (h > 0) el('hdd').value = String(Math.round(c ? h / 1.8 : h * 1.8));
+    out('hp-lu').textContent = c ? '(kW)' : '(BTU per hour)'; root.querySelectorAll('.hp-tu').forEach((s) => (s.textContent = c ? '(°C)' : '(°F)')); out('hp-du').textContent = c ? '(°C-days, base 18)' : '(°F-days, base 65)';
+    calc();
+  };
+  el('units').addEventListener('change', setUnits);
+  for (const k of ['load', 'dout', 'din', 'hdd', 'elec', 'hp', 'gas', 'afg', 'oil', 'afo', 'extra']) el(k).addEventListener('input', calc);
+  for (const k of ['hpmode', 'gasu', 'oilu']) el(k).addEventListener('change', calc);
+  out('hp-copy').addEventListener('click', () => navigator.clipboard?.writeText([out('hp-heat').textContent, ...[...out('hp-res').children].map((tr) => [...tr.children].map((td) => td.textContent).join(' | ')), out('hp-vs').textContent].join('\n')));
+  out('hp-reset').addEventListener('click', () => {
+    el('units').value = 'f'; metric = false; el('load').value = '50000'; el('dout').value = '10'; el('din').value = '70'; el('hdd').value = '6000'; el('elec').value = '0.17'; el('hpmode').value = 'cop'; el('hp').value = '2.5'; el('gas').value = '1.5'; el('gasu').value = 'therm'; el('afg').value = '95'; el('oil').value = '4'; el('oilu').value = 'gal'; el('afo').value = '85'; el('extra').value = '';
+    out('hp-lu').textContent = '(BTU per hour)'; root.querySelectorAll('.hp-tu').forEach((s) => (s.textContent = '(°F)')); out('hp-du').textContent = '(°F-days, base 65)'; calc();
+  });
+  calc();
+</script>

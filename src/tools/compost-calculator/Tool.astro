@@ -1,0 +1,106 @@
+---
+// #T1725 Compost calculator
+import { MATS, TARGET } from '../../lib/everyday/compost-calculator';
+---
+<div class="tool-ui cc">
+  <section class="panel">
+    <h3>What is going in the pile?</h3>
+    <div class="cc-row">
+      <label>Weight unit <select data-k="unit"><option value="kg">Kilograms</option><option value="lb">Pounds</option></select></label>
+      <label>Target C:N <input data-k="target" inputmode="decimal" value="27" /></label>
+    </div>
+    <p class="cc-say">C:N is the carbon-to-nitrogen ratio. Piles heat up and rot well at about 25 to 30 parts carbon to 1 part nitrogen. Greens bring nitrogen, browns bring carbon.</p>
+    <div class="cc-rows"></div>
+    <button type="button" class="cc-add">Add a material</button>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="cc-big cc-cn"></p>
+    <p class="cc-verdict"></p>
+    <p class="cc-fix"></p>
+    <p class="cc-moist"></p>
+    <p class="cc-say cc-work"></p>
+    <div class="cc-btns"><button type="button" class="cc-copy">Copy result</button><button type="button" class="cc-reset">Reset</button></div>
+  </section>
+  <section class="panel">
+    <h3>C:N of common materials</h3>
+    <div class="cc-wrap"><table class="cc-tbl"><thead><tr><th>Material</th><th>Type</th><th>C:N</th><th>N % dry</th><th>Water %</th></tr></thead>
+      <tbody>{MATS.map((m) => <tr><td>{m.name}</td><td>{m.kind === 'green' ? 'Green' : 'Brown'}</td><td>{m.cn}</td><td>{m.n}</td><td>{m.moist}</td></tr>)}</tbody></table></div>
+    <p class="cc-say">Rounded mid-points of published ranges (Cornell Waste Management Institute and university extension tables). Real materials vary a lot, so treat the answer as a good starting mix and adjust by how the pile smells and heats. Target band here: {TARGET.lo} to {TARGET.hi}.</p>
+  </section>
+  <p class="cc-fine">Nothing you type leaves this page. A pile that smells of ammonia has too much green; one that stays cold and dry has too much brown or too little water.</p>
+</div>
+
+<style is:inline>
+  .cc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cc .panel { padding: 16px; }
+  .cc h3 { font-size: 16px; margin: 0 0 10px; }
+  .cc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .cc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cc input, .cc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .cc input:focus, .cc select:focus { border-color: var(--accent); outline: none; }
+  .cc button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .cc p { margin: 6px 0; overflow-wrap: anywhere; }
+  .cc-big { font-size: 24px; font-weight: 700; }
+  .cc-say, .cc-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .cc-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .cc-tbl th, .cc-tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .cc-tbl td:not(:first-child), .cc-tbl th:not(:first-child) { text-align: right; }
+  .cc-tbl tr.now td { font-weight: 700; }
+  .cc-wrap { overflow-x: auto; }
+  .cc-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .cc-r { display: grid; grid-template-columns: 1fr 90px 44px; gap: 8px; align-items: end; margin-bottom: 8px; }
+</style>
+
+<script>
+  import { MATS, mat, mix, amountToReach, verdict, moistureNote, type Part } from '../../lib/everyday/compost-calculator';
+  const root = document.querySelector('.cc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const LB = 2.20462;
+  const rowsEl = out('cc-rows');
+  const opts = ['<optgroup label="Greens (nitrogen)">' + MATS.filter((m) => m.kind === 'green').map((m) => `<option value="${m.id}">${m.name}</option>`).join('') + '</optgroup>', '<optgroup label="Browns (carbon)">' + MATS.filter((m) => m.kind === 'brown').map((m) => `<option value="${m.id}">${m.name}</option>`).join('') + '</optgroup>'].join('');
+  const addRow = (id: string, amt: string) => {
+    const d = document.createElement('div'); d.className = 'cc-r';
+    d.innerHTML = `<label>Material<select class="cc-m">${opts}</select></label><label><span class="cc-wu">kg</span><input class="cc-a" inputmode="decimal" /></label><button type="button" aria-label="Remove material">✕</button>`;
+    (d.querySelector('.cc-m') as HTMLSelectElement).value = id; (d.querySelector('.cc-a') as HTMLInputElement).value = amt;
+    (d.querySelector('button') as HTMLElement).addEventListener('click', () => { d.remove(); calc(); });
+    d.addEventListener('input', calc); d.addEventListener('change', calc);
+    rowsEl.append(d);
+  };
+  const calc = () => {
+    const lb = el('unit').value === 'lb';
+    root.querySelectorAll('.cc-wu').forEach((s) => (s.textContent = lb ? 'pounds' : 'kg'));
+    const parts: Part[] = []; let bad = false;
+    rowsEl.querySelectorAll('.cc-r').forEach((r) => {
+      const v = num((r.querySelector('.cc-a') as HTMLInputElement).value);
+      if (!(v > 0)) bad = true; else parts.push({ id: (r.querySelector('.cc-m') as HTMLSelectElement).value, kg: lb ? v / LB : v });
+    });
+    const clear = (m: string) => { for (const c of ['cc-cn', 'cc-verdict', 'cc-fix', 'cc-moist']) out(c).textContent = ''; out('cc-work').textContent = m; };
+    const target = num(el('target').value);
+    if (bad || !parts.length) return clear('Type an amount more than 0 for every material (or remove the empty row).');
+    if (!(target > 5 && target < 100)) return clear('Type a target C:N between 5 and 100 (25 to 30 is usual).');
+    const m = mix(parts);
+    out('cc-cn').textContent = `C:N about ${n(m.cn, 0)} : 1`;
+    const v = verdict(m.cn);
+    out('cc-verdict').textContent = v === 'ok' ? 'In the 25 to 30 band: a good mix.' : v === 'high' ? 'Too much carbon (browns): it will rot slowly and stay cold.' : 'Too much nitrogen (greens): it may turn wet and smell of ammonia.';
+    const w = (kg: number) => `${n(lb ? kg * LB : kg)} ${lb ? 'lb' : 'kg'}`;
+    if (Math.abs(m.cn - target) < 0.5) out('cc-fix').textContent = `Already at your target of ${n(target, 0)}.`;
+    else {
+      const fixer = m.cn > target ? 'grass' : 'leaves';
+      const x = amountToReach(parts, fixer, target);
+      out('cc-fix').textContent = Number.isFinite(x) ? `To reach ${n(target, 0)}: add about ${w(x)} of ${mat(fixer).name.toLowerCase()}.` : `Adding ${mat(fixer).name.toLowerCase()} cannot reach ${n(target, 0)}; try a stronger material.`;
+    }
+    const mo = moistureNote(m.moist);
+    out('cc-moist').textContent = `Water about ${n(m.moist, 0)}% of the weight. ` + (mo === 'ok' ? 'Good: a squeezed handful should feel like a wrung-out sponge (50 to 60% is ideal).' : mo === 'dry' ? 'Dry: add water or wet greens as you build the pile.' : 'Very wet: add dry browns such as straw or shredded cardboard.');
+    out('cc-work').textContent = `Working: nitrogen = amount × (1 − water) × N% dry; carbon = nitrogen × each C:N; mix C:N = total carbon ÷ total nitrogen (${n(m.c, 2)} kg carbon ÷ ${n(m.n, 3)} kg nitrogen, ${w(m.kg)} in all).`;
+  };
+  el('unit').addEventListener('change', () => { const lb = el('unit').value === 'lb'; rowsEl.querySelectorAll('.cc-a').forEach((i) => { const v = num((i as HTMLInputElement).value); if (v > 0) (i as HTMLInputElement).value = String(+(lb ? v * LB : v / LB).toFixed(1)); }); calc(); });
+  el('target').addEventListener('input', calc);
+  out('cc-add').addEventListener('click', () => { addRow('leaves', '5'); calc(); });
+  out('cc-copy').addEventListener('click', () => navigator.clipboard?.writeText(['cn', 'verdict', 'fix', 'moist'].map((c) => out('cc-' + c).textContent).join('\n')));
+  const reset = () => { el('unit').value = 'kg'; el('target').value = '27'; rowsEl.innerHTML = ''; addRow('kitchen', '10'); addRow('grass', '5'); addRow('leaves', '10'); calc(); };
+  out('cc-reset').addEventListener('click', reset);
+  reset();
+</script>
