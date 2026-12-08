@@ -3598,3 +3598,111 @@ return {
   ],
 };
 })();
+
+// ---- di-fingerprint-evidence ----
+export const di_fingerprint_evidence = (() => {
+// LSAT RC passage (law, detail and inference): fingerprint evidence in court. Original, written for fibub.
+const it = rc('p3208');
+return {
+  group: 'p3208',
+  passage: { title: 'Passage: how certain is a fingerprint match?', passage: `<p>For most of a century, courts treated fingerprint evidence as nearly beyond question. An examiner would compare a mark found at a scene with a print taken from a suspect, find a set of matching ridge details, and testify that the two came from the same finger. The examiner did not say that the match was probable. The testimony was usually that the mark had been made by the suspect’s finger “to the exclusion of all others”, a form of words that left a jury with nothing to weigh. The confidence was understandable. No two people had ever been found to have the same prints, and the method had a long record of use by police.</p>
+<p>Closer study has shown that the confidence went further than the evidence. The claim that no two prints are alike is likely true of complete, clean prints, but a mark left at a scene is rarely complete or clean. It may be smeared, partial or overlaid with other marks, and it may show only a fraction of the finger. The question that matters in a case is not whether two perfect prints could ever be identical but whether a poor mark could be mistaken for a match with the wrong person. Studies of that question have found that examiners sometimes make errors, especially when a mark is poor, and when they are told in advance that a suspect has confessed. The error rate is low, but it is not zero, and it is higher than the older testimony implied.</p>
+<p>These findings do not mean that fingerprints are worthless. A comparison by a trained examiner remains strong evidence, and the great majority of identifications are probably correct. What the findings undermine is the form in which the evidence has been given. Some courts now require examiners to say that a mark is “consistent with” a suspect’s print, or to state a level of confidence rather than certainty. Others insist that an examiner should make a first judgement of a mark before seeing the suspect’s print, so that knowledge of the suspect does not colour what the examiner sees in it.</p>
+<p>Such reforms ask courts to accept that the strength of evidence comes in degrees. That is harder for a jury than a simple declaration, but it is also more honest. A juror who hears that the examiner is very confident, but not certain, can combine the evidence with other facts in the case, such as whether the suspect had any reason to be at the scene. A juror who hears that the match is certain has no reason to look any further.</p>` },
+  items: [
+    it('lsat-rcd-30001', 2, 'detail', 'According to the passage, the older form of testimony by fingerprint examiners was that a mark had been made by a suspect’s finger',
+      ['“to the exclusion of all others”', 'with a stated percentage of probability', 'only if the suspect had confessed', 'unless the print was smeared', 'on the basis of a first judgement made before seeing the print'],
+      '<p>The first paragraph quotes this form of words. {A}. The “first judgement” procedure is one of the later reforms in the third paragraph.</p>'),
+    it('lsat-rcd-30002', 2, 'detail', 'The passage says that studies have found that examiners sometimes make errors, especially when',
+      ['a mark is poor and they have been told in advance that a suspect confessed', 'the suspect has refused to give a print', 'the print was taken by police', 'the mark was found in a clean location', 'the examiner has worked for many years'],
+      '<p>The second paragraph says errors are more frequent “when a mark is poor, and when they are told in advance that a suspect has confessed”. {A}.</p>'),
+    it('lsat-rcd-30003', 3, 'inference', 'The passage most strongly suggests that a complete, clean fingerprint',
+      ['is much less likely to be mistaken for another person’s than a smeared partial mark is', 'is never found at a crime scene', 'cannot be compared with a suspect’s print', 'is identical in two different people', 'is always correctly matched by examiners'],
+      '<p>The author says the claim that no two prints are alike is likely true of complete, clean prints, and that the real problem lies with poor marks. {A}. The passage does not say that examiners are never wrong with clean prints.</p>'),
+    it('lsat-rcd-30004', 3, 'inference', 'The author would most likely agree that a juror who is told that an examiner is “very confident, but not certain”',
+      ['is better placed to weigh the evidence together with other facts than a juror told the match is certain', 'should disregard the fingerprint evidence', 'must conclude that the suspect is innocent', 'has less information than a juror told the match is certain', 'will be unable to reach any verdict'],
+      '<p>The final paragraph says such a juror “can combine the evidence with other facts in the case”, while a juror told of certainty has no reason to look further. {A}.</p>'),
+    it('lsat-rcd-30005', 4, 'function', 'The author mentions that examiners should make a first judgement before seeing the suspect’s print primarily to',
+      ['illustrate a reform intended to prevent knowledge of the suspect from colouring the examiner’s view of the mark', 'show that examiners are dishonest', 'argue that fingerprints should not be used in courts', 'explain how ridge details are measured', 'suggest that confessions are unreliable'],
+      '<p>The passage gives the reason directly: “so that knowledge of the suspect does not colour what the examiner sees”. {A}. The reform addresses bias and does not imply dishonesty.</p>'),
+    it('lsat-rcd-30006', 4, 'inference', 'It can be inferred from the passage that the question “could a poor mark be mistaken for a match with the wrong person?” is more relevant to actual cases than the question “could two perfect prints be identical?” because',
+      ['marks found at scenes are usually incomplete or unclear', 'courts do not accept perfect prints', 'perfect prints are always identical', 'examiners cannot read perfect prints', 'poor marks are usually left by innocent people'],
+      '<p>The second paragraph says a mark at a scene “is rarely complete or clean”. {A}. The passage does not say that perfect prints are identical.</p>'),
+    it('lsat-rcd-30007', 5, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['The older testimony conveyed more certainty than the available evidence justified, though the underlying method remains valuable.', 'Fingerprint examiners are no more accurate than a guess.', 'No court has changed the way it takes fingerprint evidence.', 'The error rate for fingerprint comparison is exactly zero.', 'Examiners should never be told anything about a case.'],
+      '<p>The passage says the confidence “went further than the evidence” while the evidence “remains strong”. {A}. The passage says that some courts have changed the form of testimony, and the error rate is low but not zero.</p>')
+  ],
+};
+})();
+
+// ---- di-double-entry ----
+export const di_double_entry = (() => {
+// LSAT RC passage (social science, detail and inference): bookkeeping. Original, written for fibub.
+const it = rc('p3209');
+return {
+  group: 'p3209',
+  passage: { title: 'Passage: why every entry in the ledger is written twice', passage: `<p>A medieval Italian merchant who wanted to know how his business stood had a problem. His business might involve a shipment in transit, a loan to a cousin, goods in a warehouse and a debt to a banker, and no single number could say how these things added up. Bookkeeping was the answer, and the method that came to dominate commerce was double entry, in which every transaction is recorded twice, once as a source and once as a destination. If the merchant paid a banker, the cash account fell and the debt to the banker fell by the same amount. At any moment the accounts as a whole should balance.</p>
+<p>The advantage of the method is often said to be accuracy. If the totals do not balance, there is an error somewhere, and the merchant knows that he must look for it. This benefit is real, but it is limited: the method detects only some mistakes. If a clerk enters the wrong amount on both sides, the books will balance and be wrong. A more significant advantage is that double entry makes the merchant treat his business as a connected whole. Every payment must be a payment from something to something, so a sum of money cannot appear or vanish without an explanation. The account of the loan to the cousin cannot be quietly forgotten, since it sits on the books as an asset until the cousin repays it or the merchant writes it off.</p>
+<p>Historians have also pointed to a social consequence. Records of this kind could be shown to partners, a court or a lender, and audited by someone who had never met the merchant. A man with clear books could raise money more cheaply, and partnerships could grow beyond groups of relatives who trusted one another on sight. Some scholars have gone further and claimed that double entry was a cause of the rise of capitalism. That claim is hard to test, since societies with no such method have built large commercial systems and societies that used it have remained small. It is safer to say that the method made some organisation easier.</p>
+<p>The method has also been criticised for what it leaves out. The books record only what can be given a price, and a trading house that is losing the goodwill of its customers will see nothing in its accounts until the lost trade shows up in sales. A merchant who looked only at the ledger would be well informed about the past and poorly warned about the future. This is no argument against keeping books, only a reminder that the numbers are a summary of what has already been counted.</p>` },
+  items: [
+    it('lsat-rcd-30008', 2, 'detail', 'According to the passage, in double-entry bookkeeping a transaction is recorded',
+      ['twice, once as a source and once as a destination', 'only when it involves cash', 'once, in the account of the cousin', 'only if the merchant has trusted the partner', 'in a separate ledger for each partner'],
+      '<p>The first paragraph says every transaction “is recorded twice, once as a source and once as a destination”. {A}.</p>'),
+    it('lsat-rcd-30009', 2, 'detail', 'The passage says that double entry would fail to reveal an error in which',
+      ['a clerk enters the same wrong amount on both sides of a transaction', 'the totals of the accounts do not balance', 'a payment is recorded from nothing to something', 'a loan is repaid', 'a debt to a banker is reduced'],
+      '<p>The second paragraph says that in such a case “the books will balance and be wrong”. {A}.</p>'),
+    it('lsat-rcd-30010', 3, 'inference', 'The passage suggests that, in a business using double entry, a loan to a relative that is never repaid',
+      ['would remain on the books as an asset until the merchant formally wrote it off', 'would be recorded as a payment from the cousin', 'would make the accounts fail to balance', 'would automatically reduce the debt to a banker', 'would not be recorded at all'],
+      '<p>The second paragraph says the loan “sits on the books as an asset until the cousin repays it or the merchant writes it off”. {A}.</p>'),
+    it('lsat-rcd-30011', 3, 'inference', 'The author would most likely agree with which one of the following statements about the claim that double entry caused the rise of capitalism?',
+      ['The claim is difficult to prove, since some societies without the method built large commercial systems.', 'The claim has been proved by the history of Italian cities.', 'The claim is false because double entry was not accurate.', 'The claim is supported by the fact that all large societies used the method.', 'The claim is irrelevant to the study of bookkeeping.'],
+      '<p>The author says the claim is “hard to test” and notes societies without the method that built large systems and societies with it that stayed small. {A}.</p>'),
+    it('lsat-rcd-30012', 4, 'function', 'The author mentions a trading house that is losing the goodwill of its customers primarily to',
+      ['show that the books record only what has already been counted and priced', 'prove that goodwill has no value', 'argue that double entry is inaccurate', 'explain how lenders audit accounts', 'illustrate the social consequences of double entry'],
+      '<p>The example illustrates the limit stated in the last paragraph: the numbers are “a summary of what has already been counted”. {A}.</p>'),
+    it('lsat-rcd-30013', 4, 'inference', 'It can be inferred from the passage that a partnership which relied on clear books would be',
+      ['able to grow beyond a group of relatives who trusted each other on sight', 'unable to raise money from a lender', 'protected against every kind of error', 'forced to employ only relatives', 'less open to audit than one without books'],
+      '<p>The third paragraph says books let “partnerships grow beyond groups of relatives who trusted one another on sight”. {A}. The method does not protect against every error, as the second paragraph shows.</p>'),
+    it('lsat-rcd-30014', 5, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['The value of double entry lies more in the way it makes a business visible as a connected whole than in its power to catch errors.', 'Double entry catches every mistake a clerk can make.', 'Capitalism could not have developed without double entry.', 'Merchants who used double entry could predict the future of their trade.', 'The books of a trading house show everything about its customers’ goodwill.'],
+      '<p>The author calls the connected-whole benefit “a more significant advantage” than accuracy, which is “limited”. {A}. The remaining options contradict the passage’s statements about errors, causes of capitalism, forecasting and goodwill.</p>')
+  ],
+};
+})();
+
+// ---- di-lake-seiches ----
+export const di_lake_seiches = (() => {
+// LSAT RC passage (natural science, detail and inference): standing waves in lakes. Original, written for fibub.
+const it = rc('p3210');
+return {
+  group: 'p3210',
+  passage: { title: 'Passage: the slow tide in a long lake', passage: `<p>On a calm day after a night of strong wind, the water at one end of a long lake may stand a hand’s breadth higher than the other. When the wind drops, the water does not simply level itself and rest. It swings back, overshoots, and sets up a slow rocking motion from end to end, like water sloshing in a bath. The rocking is called a seiche, and in a large lake it may take hours for a single swing, and it may continue for days. Observers who have not heard of the phenomenon sometimes report it as a mysterious tide on a body of water that has no tides.</p>
+<p>The period of the rocking, the time for one full swing, depends on two things only: the length of the basin and the depth of the water. In a long, deep lake the period is long; in a short, shallow pond it is brief. For a simple basin, the period is about twice the length divided by the speed at which a wave travels in water of that depth. Since that speed depends on depth, a lake that is deeper in the middle than at the ends will rock at a different rate from a flat-bottomed tank of the same length. Lakes may also have more than one pattern of rocking at once, with a second pattern that has a stationary line in the middle and water rising at one end while it falls at the other.</p>
+<p>The cause is not always the wind. A sudden change in air pressure over part of a lake, a passing storm or an earthquake can all start a seiche, and large earthquakes have set off rocking in lakes thousands of kilometres from the shaking. In harbours and bays the effect can be dangerous. A harbour whose natural period matches the period of arriving waves will amplify them, in the way that a child on a swing goes higher when pushed at the right moment, and ships moored in such a harbour have been torn from their lines when no storm was visible.</p>
+<p>Because the period depends on the basin alone, a seiche can be used as a measuring tool. If the period is known and the depth is known, the length can be worked out, and the reverse is also possible. Records of water level kept in a port for many years show the same periods again and again, and the pattern is a fingerprint of the basin’s shape. The lake that rocked for days after the wind has therefore left a signature that can be read long after the storm has passed.</p>` },
+  items: [
+    it('lsat-rcd-30015', 2, 'detail', 'According to the passage, the period of a seiche depends on',
+      ['the length of the basin and the depth of the water', 'the temperature of the water and the strength of the wind', 'the number of ships in a harbour', 'the age of the lake', 'only the speed of the wind that started it'],
+      '<p>The second paragraph says the period “depends on two things only: the length of the basin and the depth of the water”. {A}. The wind may start the motion but does not set its period.</p>'),
+    it('lsat-rcd-30016', 2, 'detail', 'The passage mentions all of the following as possible causes of a seiche EXCEPT',
+      ['a rise in the temperature of the water', 'strong wind', 'a change in air pressure over part of the lake', 'a passing storm', 'an earthquake'],
+      '<p>The third paragraph lists wind, pressure change, storm and earthquake. {A} is not mentioned as a cause in the passage, so it is the exception.</p>'),
+    it('lsat-rcd-30017', 3, 'inference', 'The passage suggests that, other things being equal, a seiche in a long, shallow lake compared with one in a long, deep lake would have',
+      ['a longer period, since waves travel more slowly in shallow water', 'a shorter period, since the water is shallow', 'no period at all', 'the same period, since the lakes are equally long', 'a period that depends only on the wind'],
+      '<p>The period is about twice the length divided by the wave speed, and speed depends on depth; shallower water means slower waves and so a longer period. {A}. The depth matters even when length is equal.</p>'),
+    it('lsat-rcd-30018', 3, 'inference', 'The passage suggests that the ships torn from their moorings in a harbour with no visible storm were',
+      ['affected by waves whose period matched the natural period of the harbour', 'struck by a tide caused by the moon', 'moved by a seiche that lasted only a minute', 'damaged by an earthquake that was felt locally', 'carried by water that was shallower than usual'],
+      '<p>The third paragraph says a harbour whose natural period matches the arriving waves amplifies them. {A}. The passage says the lake has no tides, so tide is not the explanation.</p>'),
+    it('lsat-rcd-30019', 4, 'function', 'The author mentions a child on a swing primarily in order to',
+      ['illustrate how repeated pushes at the right time can increase a swinging motion', 'argue that seiches are harmless', 'show that harbours are shaped like swings', 'explain why a lake has no tide', 'suggest that children are affected by seiches'],
+      '<p>The comparison illustrates the amplification of waves whose period matches the harbour’s. {A}.</p>'),
+    it('lsat-rcd-30020', 4, 'inference', 'The passage most strongly supports which one of the following about a lake whose depth varies from end to end?',
+      ['Its period would differ from that of a flat-bottomed tank of the same length.', 'It would have no seiche.', 'Its period would equal that of a shallow pond.', 'Its seiche would last only a few minutes.', 'Its period would depend only on the wind.'],
+      '<p>The second paragraph says a lake that is deeper in the middle than at the ends “will rock at a different rate from a flat-bottomed tank of the same length”. {A}.</p>'),
+    it('lsat-rcd-30021', 5, 'application', 'A researcher knows a lake’s depth and has a record that shows its seiche period. Which one of the following could the researcher most reasonably do on the basis of the passage?',
+      ['Work out the approximate length of the basin from the period and the speed of waves at that depth', 'Predict the date of the next earthquake', 'Show that the lake has tides', 'Determine the strength of the wind that started the seiche', 'Prove that the lake’s depth is the same at every point'],
+      '<p>The final paragraph says the length can be worked out if the period and depth are known. {A}. The passage says nothing about predicting earthquakes or the strength of the original wind, and the lake has no tides.</p>')
+  ],
+};
+})();
