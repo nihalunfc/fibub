@@ -12,7 +12,7 @@ order: 3233
 icon: sliders
 works: offline
 updated: 2026-12-05
-related: [wire-size-calculator, electricity-cost, led-resistor-calculator]
+related: [wire-size-calculator, electricity-cost, led-resistor-calculator, extension-cord-gauge]
 sources:
   - "NFPA 70 (National Electrical Code) 210.20(A): a branch-circuit breaker must be rated for the continuous load x 125% plus the non-continuous load; continuous means expected to run 3 hours or more (Article 100). The code text is sold by NFPA (nfpa.org, free read-only view with an account); fibub could not open it here, so the rule is stated as widely summarised. Check the official source and your local amendments."
   - "UK and IEC practice: BS 7671 (IET Wiring Regulations) requires the design current to be no more than the protective device rating, and the cable rating to be no less than the device rating, with correction factors for grouping and temperature. No 80% factor is applied at the breaker. Check the official source."
