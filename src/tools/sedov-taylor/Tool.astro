@@ -1,0 +1,227 @@
+---
+// #T2221 Sedov-Taylor blast: self-similar profile and xi_0 for any gamma, supernova remnant phases (free expansion,
+// Sedov-Taylor, pressure-driven snowplough, momentum conserving), G. I. Taylor energy from radius-time data, and a 1D
+// spherical hydro run compared with the exact profile. Nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+const trinity = '0.10 11.1\n0.24 19.9\n0.38 25.4\n0.52 28.8\n0.66 31.9\n0.80 34.2\n0.94 36.3\n1.08 38.9\n1.22 41.0\n1.36 42.8\n1.50 44.4\n1.65 46.0\n1.79 46.9\n1.93 48.7\n3.26 59.0\n3.53 61.1\n3.80 62.9\n4.07 64.3\n4.34 65.6\n4.61 67.3\n15.0 106.5\n25.0 130.0\n34.0 145.0\n53.0 175.0\n62.0 185.0';
+---
+<div class="ax sdt tool-ui">
+  <div class="ax-card">
+    <h2>Supernova remnant</h2>
+    <div class="ax-grid">
+      <label>Example <select class="sd-pre"></select></label>
+      <label>Energy E (10⁵¹ erg) <input class="sd-e" inputmode="decimal" /></label>
+      <label>Ejecta mass (M☉) <input class="sd-m" inputmode="decimal" /></label>
+      <label>Hydrogen density n₀ (cm⁻³) <input class="sd-n" inputmode="decimal" /></label>
+      <label>Metallicity ζ (solar = 1) <input class="sd-z" inputmode="decimal" /></label>
+      <label>Age now (yr) <input class="sd-t" inputmode="decimal" /></label>
+      <label>Interior cools at (yr, blank = never) <input class="sd-mcs" inputmode="decimal" /></label>
+      <label>Adiabatic index γ <input class="sd-g" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help sd-note"></p>
+    <p class="ax-err sd-err" hidden></p>
+  </div>
+
+  <div class="ax-card sd-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big sd-big"></p>
+    <dl class="ax-facts sd-facts"></dl>
+    <h3>Radius and speed through the phases</h3><canvas class="ax-fig sd-f1"></canvas>
+    <p class="ax-help">Solid: shock radius. Dashed: shock speed in km/s, read on the same axis. Grey lines: free expansion v_t t and the Sedov law ξ₀(Et²/ρ)^⅕. The vertical lines mark the end of free expansion (swept mass = ejecta mass), shell formation t_PDS and, if set, the start of momentum conservation.</p>
+    <h3>Self-similar profile</h3><canvas class="ax-fig sd-f2"></canvas>
+    <p class="ax-help sd-pinfo"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Energy from radius and time (G. I. Taylor)</h2>
+    <div class="ax-grid">
+      <label>Gas density ρ (kg/m³) <input class="sd-rho" inputmode="decimal" value="1.25" /></label>
+      <label>γ of the gas <input class="sd-tg" inputmode="decimal" value="1.4" /></label>
+      <label>Time unit <select class="sd-tu"><option value="1e-3">ms</option><option value="1">s</option></select></label>
+    </div>
+    <label style="margin-top:8px">Time and radius (m), one pair per line <textarea class="sd-data" rows="6">{trinity}</textarea></label>
+    <p class="ax-help">Preset: the Trinity fireball radii measured from the photographs, as tabulated by G. I. Taylor (1950). Paste your own pairs; commas, spaces or tabs all work.</p>
+    <p class="sd-tres" aria-live="polite"></p>
+    <canvas class="ax-fig sd-f3"></canvas>
+  </div>
+
+  <div class="ax-card">
+    <h2>1D spherical hydro run</h2>
+    <div class="ax-grid">
+      <label>Start from <select class="sd-hk"><option value="point">a point explosion (Sedov test)</option><option value="ejecta">cold ejecta (free expansion to Sedov)</option></select></label>
+      <label>Cells <select class="sd-hn"><option>200</option><option selected>300</option><option>600</option></select></label>
+    </div>
+    <p class="ax-help">Units: E = ρ₀ = 1 (and M_ej = 1 for ejecta, so R_ch = t_ch = 1). MUSCL-Hancock with the HLL flux on a uniform spherical grid, CFL 0.4.</p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small sd-run">Run</button><button type="button" class="btn secondary small sd-stop" hidden>Stop</button><span class="ax-help sd-hprog" style="margin:0" aria-live="polite"></span></div>
+    <canvas class="ax-fig sd-f4"></canvas>
+    <p class="ax-help sd-hinfo"></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small sd-copy">Copy result</button><button type="button" class="btn secondary small sd-csv">Download data (CSV)</button><select class="sd-fig" aria-label="Figure to save"><option value="1">Radius and speed</option><option value="2">Sedov profile</option><option value="3">Taylor fit</option><option value="4">Hydro run</option></select><button type="button" class="btn secondary small sd-png">PNG</button><button type="button" class="btn secondary small sd-svg">SVG</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as S from '../../lib/sci/sedov-taylor';
+  import { drawChart, svgPainter, canvasPainter, OKABE_ITO, type Chart, type Series } from '../../lib/sci/plot';
+  import { num, sig, csv, parseTable } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.sdt')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const figs: (Figure & { svg: () => string })[] = [];
+  let report: Section[] = [], copyText = '', csvMain = '', csvTaylor = '', csvHydro = '';
+  const FW = () => Math.max(330, Math.min(720, root.clientWidth - 34));
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '–');
+  type Pre = { id: string; name: string; E: number; M: number; n: number; z: number; t: number; mcs: string; g: number; note: string };
+  const PRE: Pre[] = [
+    { id: 'ia', name: 'Type Ia in warm gas (1.4 M☉, n = 1)', E: 1, M: 1.4, n: 1, z: 1, t: 5000, mcs: '', g: 5 / 3, note: 'A thermonuclear supernova: 10⁵¹ erg, 1.4 solar masses of ejecta, one hydrogen atom per cm³. At 5000 yr it is deep in the Sedov-Taylor phase.' },
+    { id: 'cc', name: 'Core collapse in a dense cloud (10 M☉, n = 10)', E: 1, M: 10, n: 10, z: 1, t: 20000, mcs: '', g: 5 / 3, note: 'Heavier ejecta in denser gas: the Sedov phase starts later and the shell forms earlier.' },
+    { id: 'old', name: 'Old remnant, interior cooled (n = 1)', E: 1, M: 3, n: 1, z: 1, t: 2e5, mcs: '60000', g: 5 / 3, note: 'Past shell formation the dense shell is pushed by the hot interior (t^2/7) until that cools, then coasts with constant momentum (t^1/4).' },
+    { id: 'tenuous', name: 'Hot tenuous gas (n = 0.01)', E: 1, M: 1.4, n: 0.01, z: 1, t: 1e5, mcs: '', g: 5 / 3, note: 'In the hot phase of the interstellar medium a remnant stays adiabatic for a very long time and grows to tens of parsecs.' },
+  ];
+  PRE.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel('.sd-pre').append(o); });
+  const set = (c: string, v: number | string) => { inp(c).value = String(v); };
+  function setPreset(id: string) { const p = PRE.find((x) => x.id === id)!; set('.sd-e', p.E); set('.sd-m', p.M); set('.sd-n', p.n); set('.sd-z', p.z); set('.sd-t', p.t); set('.sd-mcs', p.mcs); set('.sd-g', +p.g.toFixed(6)); q('.sd-note').textContent = p.note; }
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000', '#900000', '#600000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+  function mkFig(build: () => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Figure & { svg: () => string } {
+    return {
+      w, h, alt,
+      draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); },
+      svg: () => { const Pt = svgPainter(w, h); drawChart(Pt, { ...build(), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return Pt.toString(); },
+    };
+  }
+  const CV = ['.sd-f1', '.sd-f2', '.sd-f3', '.sd-f4'];
+  const show = (i: number, f: Figure & { svg: () => string }) => { figs[i] = f; paint(q<HTMLCanvasElement>(CV[i]), f); };
+  const fail = (m: string) => { q('.sd-err').textContent = m; q('.sd-err').hidden = false; q('.sd-out').hidden = true; };
+  const prof = new Map<number, S.Profile>();
+  const sedovFor = (g: number) => { const k = +g.toFixed(5); if (!prof.has(k)) prof.set(k, S.sedov(k)); return prof.get(k)!; };
+
+  function runRemnant() {
+    q('.sd-err').hidden = true;
+    const E51 = num(inp('.sd-e').value), M = num(inp('.sd-m').value), n0 = num(inp('.sd-n').value), z = num(inp('.sd-z').value), tNow = num(inp('.sd-t').value), g = num(inp('.sd-g').value);
+    const mcsS = inp('.sd-mcs').value.trim(), mcs = mcsS === '' ? null : num(mcsS);
+    if (!(E51 > 0 && E51 <= 1e4)) return fail('Energy: a number above 0, in units of 10⁵¹ erg (1 for a typical supernova).');
+    if (!(M > 0 && M <= 1e3)) return fail('Ejecta mass: above 0 and at most 1000 solar masses.');
+    if (!(n0 >= 1e-5 && n0 <= 1e7)) return fail('Density: between 10⁻⁵ and 10⁷ hydrogen atoms per cm³.');
+    if (!(z > 0 && z <= 100)) return fail('Metallicity: above 0 (1 = solar).');
+    if (!(tNow > 0 && tNow <= 1e9)) return fail('Age: a positive number of years, up to 10⁹.');
+    if (!(g > 1.01 && g < 3.5)) return fail('γ should be between 1.01 and 3.5 (5/3 for a monatomic gas).');
+    if (mcs !== null && !(mcs > 0)) return fail('Leave "interior cools at" blank, or type a positive age in years.');
+    const P = sedovFor(g), E = E51 * 1e51, rho = 1.4 * S.MH * n0, Mej = M * S.MSUN, tP = (S.tShellFormation(E51, n0, z) / Math.E) * S.YR;
+    const ch = S.chScales(E, Mej, rho), vt = S.ejectaSpeed(E, Mej);
+    const tEnd = Math.max(tNow * S.YR * 3, tP * 30, (mcs ?? 0) * S.YR * 3);
+    const ph = S.phases({ E, Mej, rho, gamma: g, xi0: P.xi0, tPDS: tP, tMCS: mcs === null ? null : mcs * S.YR, tEnd, n: 360 });
+    // value at the chosen age by interpolation in log t
+    const lt = Math.log(tNow * S.YR); let j = ph.t.findIndex((t) => Math.log(t) >= lt); if (j <= 0) j = 1;
+    const w = (lt - Math.log(ph.t[j - 1])) / (Math.log(ph.t[j]) - Math.log(ph.t[j - 1])), at = (A: number[]) => Math.exp(Math.log(A[j - 1]) * (1 - w) + Math.log(A[j]) * w);
+    const R = at(ph.R), v = at(ph.v), phase = ph.phase[Math.min(j, ph.phase.length - 1)], Msw = (4 / 3) * Math.PI * R ** 3 * rho / S.MSUN, Ts = S.shockT(v, g, 0.6);
+    q('.sd-out').hidden = false;
+    q('.sd-big').textContent = `At ${fmt(tNow, 4)} yr the shock is at ${fmt(R / S.PC, 4)} pc moving at ${fmt(v / 1e5, 4)} km/s (${phase}).`;
+    const fact = (k: string, val: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = val; if (sm) { const e = document.createElement('small'); e.textContent = ' ' + sm; dd.append(e); } return d; };
+    const RsedNow = S.radius(P.xi0, E, rho, tNow * S.YR);
+    q('.sd-facts').replaceChildren(
+      fact('Swept-up mass', `${fmt(Msw, 4)} M☉`, `${fmt(Msw / M, 3)} × the ejecta mass`),
+      fact('Post-shock temperature', `${fmt(Ts, 3)} K`, `${fmt(Ts * 8.617333e-8, 3)} keV, strong shock, μ = 0.6`),
+      fact('Sedov radius at this age', `${fmt(RsedNow / S.PC, 4)} pc`, 'pure Sedov-Taylor, for comparison'),
+      fact('Ejecta speed v_t', `${fmt(vt / 1e5, 4)} km/s`, 'edge of uniform ejecta, E = (3/10) M v_t²'),
+      fact('End of free expansion', `${fmt(ph.tFE / S.YR, 4)} yr`, 'swept mass equals the ejecta mass'),
+      fact('Characteristic scales', `${fmt(ch.R / S.PC, 4)} pc, ${fmt(ch.t / S.YR, 4)} yr`, 'R_ch and t_ch (Truelove and McKee 1999)'),
+      fact('Shell formation t_PDS', `${fmt(tP / S.YR, 4)} yr`, `radius then ${fmt(ph.RPDS / S.PC, 4)} pc (Cioffi et al. 1988)`),
+      fact('Shell momentum at t_PDS', `${fmt(ph.momentumPDS / (S.MSUN * 1e5), 4)} M☉ km/s`, 'grows while the interior pushes'),
+    );
+    const ty = ph.t.map((t) => t / S.YR), Rp = ph.R.map((r) => r / S.PC), vk = ph.v.map((x) => x / 1e5);
+    const fe = ty.filter((t) => t < ph.tFE / S.YR * 5), sd = ty.filter((t) => t > ph.tFE / S.YR / 5);
+    const marks: Chart['marks'] = [{ kind: 'vline', at: ph.tFE / S.YR, color: '#999999', dash: [2, 3], label: 'Sedov' }, { kind: 'vline', at: tP / S.YR, color: '#999999', dash: [5, 4], label: 't_PDS' }];
+    if (mcs !== null) marks.push({ kind: 'vline', at: mcs, color: '#999999', dash: [1, 3], label: 'MCS' });
+    show(0, mkFig(() => ({ xLabel: 'age (yr)', yLabel: 'radius (pc) and speed (km/s)', xLog: true, yLog: true, legend: 'below', marks,
+      series: [{ name: 'radius (pc)', x: ty, y: Rp, mode: 'line' }, { name: 'speed (km/s)', x: ty, y: vk, mode: 'line', dash: [6, 4] },
+        { name: 'free expansion', x: fe, y: fe.map((t) => (vt * t * S.YR) / S.PC), mode: 'line', width: 1, color: '#999999', dash: [2, 3] },
+        { name: 'Sedov law', x: sd, y: sd.map((t) => S.radius(P.xi0, E, rho, t * S.YR) / S.PC), mode: 'line', width: 1, color: '#777777', dash: [4, 3] },
+        { name: 'now', x: [tNow], y: [R / S.PC], mode: 'points', marker: 'circle', color: '#000000' }] }), FW(), 340, 'Remnant radius and shock speed against age'));
+    const lam = P.lam, fs = P.f[0], gs = P.g[0], hs = P.h[0];
+    show(1, mkFig(() => ({ xLabel: 'r / R (shock at 1)', yLabel: 'value / value just behind the shock', legend: 'below', xMin: 0, xMax: 1, yMin: 0, yMax: 1.05,
+      series: [{ name: 'density', x: lam, y: P.g.map((v) => v / gs), mode: 'line' }, { name: 'velocity', x: lam, y: P.f.map((v) => v / fs), mode: 'line' }, { name: 'pressure', x: lam, y: P.h.map((v) => v / hs), mode: 'line' }] }), FW(), 300, 'Sedov-Taylor profile'));
+    q('.sd-pinfo').textContent = `γ = ${fmt(g, 4)}: ξ₀ = ${fmt(P.xi0, 6)} (E = α ρ R⁵/t² with α = ${fmt(P.alpha, 6)}). ${fmt(100 * P.Eth, 4)} % of the energy is heat, ${fmt(100 * P.Ekin, 4)} % kinetic. The density jumps by (γ+1)/(γ−1) = ${fmt(gs, 4)} at the shock and the centre keeps ${fmt(P.h.at(-1)! / hs, 4)} of the post-shock pressure. Mass check: ${fmt(P.massCheck, 7)} (exactly 1 means all swept-up gas is inside).`;
+    const rows: (string | number)[][] = [['age_yr', 'radius_pc', 'speed_km_s', 'phase']]; ph.t.forEach((t, i) => rows.push([t / S.YR, ph.R[i] / S.PC, ph.v[i] / 1e5, ph.phase[i]]));
+    rows.push([]); rows.push(['lambda_r_over_R', 'rho_over_rho0', 'u_over_Rdot', 'p_over_rho0_Rdot2']); lam.forEach((l, i) => rows.push([l, P.g[i], P.f[i], P.h[i]]));
+    csvMain = csv(rows);
+    copyText = [q('.sd-big').textContent, ...[...q('.sd-facts').children].map((d) => `${d.querySelector('dt')!.textContent}: ${d.querySelector('dd')!.firstChild!.textContent}`), q('.sd-pinfo').textContent].join('\n');
+    buildReport();
+  }
+  function runTaylor() {
+    const rho = num(inp('.sd-rho').value), g = num(inp('.sd-tg').value), tu = Number(sel('.sd-tu').value);
+    const out = q('.sd-tres');
+    if (!(rho > 0) || !(g > 1.01 && g < 3.5)) { out.textContent = 'Type a density above 0 and γ between 1.01 and 3.5.'; return; }
+    const rows = parseTable(q<HTMLTextAreaElement>('.sd-data').value).map((r) => r.map(num)).filter((r) => r.length >= 2 && r[0] > 0 && r[1] > 0);
+    if (rows.length < 2) { out.textContent = 'Paste at least two lines of "time radius" with positive numbers.'; return; }
+    const t = rows.map((r) => r[0] * tu), R = rows.map((r) => r[1]), P = sedovFor(g), f = S.fitTaylor(t, R, rho, P.xi0);
+    out.textContent = `Best fit R = K t^(2/5) with K = ${fmt(f.K, 4)} m s^-0.4 gives E = ${fmt(f.E, 3)} J = ${fmt(f.E / 4.184e12, 3)} kilotons of TNT (ξ₀ = ${fmt(P.xi0, 5)} for γ = ${fmt(g, 3)}). A free power-law fit has slope ${fmt(f.slope, 3)} (2/5 = 0.4 if the blast is self-similar); scatter ${fmt(100 * f.rms, 2)} % in radius.`;
+    const tt = Array.from({ length: 60 }, (_, i) => Math.min(...t) * Math.pow(Math.max(...t) / Math.min(...t), i / 59));
+    show(2, mkFig(() => ({ xLabel: `time (${tu === 1 ? 's' : 'ms'})`, yLabel: 'radius (m)', xLog: true, yLog: true, legend: 'below', series: [{ name: 'data', x: t.map((v) => v / tu), y: R, mode: 'points', marker: 'circle' }, { name: 'R = K t^(2/5)', x: tt.map((v) => v / tu), y: tt.map((v) => f.K * Math.pow(v, 0.4)), mode: 'line' }] }), FW(), 300, 'Blast radius against time with the Taylor fit'));
+    csvTaylor = csv([['time_s', 'radius_m', 'fit_m'], ...t.map((v, i) => [v, R[i], f.K * Math.pow(v, 0.4)])]);
+    buildReport();
+  }
+  // hydro run in chunks so the page stays responsive
+  let H: S.SphericalHydro | null = null, stopReq = false, tEndH = 1, kindH = 'point';
+  function startHydro() {
+    kindH = sel('.sd-hk').value; const n = Number(sel('.sd-hn').value), g = num(inp('.sd-g').value) > 1.01 ? num(inp('.sd-g').value) : 5 / 3;
+    H = kindH === 'point' ? new S.SphericalHydro({ kind: 'point', gamma: g, n, rMax: 1.5, rho0: 1, E: 1 }) : new S.SphericalHydro({ kind: 'ejecta', gamma: g, n, rMax: 2.6, rho0: 1, E: 1, Mej: 1, rEj: 0.12 });
+    tEndH = kindH === 'point' ? 1 : 3; stopReq = false; q('.sd-stop').hidden = false; q('.sd-run').setAttribute('disabled', '');
+    const tick = () => {
+      if (!H) return; const t0 = performance.now();
+      while (H.t < tEndH && performance.now() - t0 < 25 && !stopReq) H.step(tEndH - H.t);
+      q('.sd-hprog').textContent = `t = ${fmt(H.t, 3)} of ${tEndH}, ${H.steps} steps`;
+      drawHydro();
+      if (H.t < tEndH - 1e-12 && !stopReq) requestAnimationFrame(tick); else { q('.sd-stop').hidden = true; q('.sd-run').removeAttribute('disabled'); q('.sd-hprog').textContent = stopReq ? `Stopped at t = ${fmt(H.t, 3)}.` : `Done: ${H.steps} steps.`; }
+    };
+    requestAnimationFrame(tick);
+  }
+  function drawHydro() {
+    if (!H) return; const st = H.state(), P = sedovFor(H.g), Rs = P.xi0 * Math.pow(st.t * st.t, 0.2);
+    if (kindH === 'point') {
+      const Rd = 0.4 * Rs / st.t, x = st.r.map((r) => r / Rs);
+      const ex = P.lam, gs = P.g[0], k = (A: number[]) => A.map((v) => v);
+      show(3, mkFig(() => ({ xLabel: 'r / R_Sedov', yLabel: 'ρ/ρ₀, u/Ṙ, p/(ρ₀Ṙ²)', legend: 'below', xMin: 0, xMax: 1.3, yMin: 0, yMax: gs * 1.05,
+        series: [{ name: 'ρ (run)', x, y: st.rho, mode: 'points', marker: 'circle', size: 2 }, { name: 'u (run)', x, y: st.u.map((v) => v / Rd), mode: 'points', marker: 'circle', size: 2 }, { name: 'p (run)', x, y: st.p.map((v) => v / (Rd * Rd)), mode: 'points', marker: 'circle', size: 2 },
+          { name: 'ρ exact', x: [...ex, 1, 1.3], y: [...k(P.g), 1, 1], mode: 'line', color: '#000000', width: 1 }, { name: 'u exact', x: ex, y: P.f, mode: 'line', color: '#555555', width: 1, dash: [4, 3] }, { name: 'p exact', x: ex, y: P.h, mode: 'line', color: '#888888', width: 1, dash: [2, 2] }] }), FW(), 320, 'Hydro run against the Sedov profile'));
+      q('.sd-hinfo').textContent = `At t = ${fmt(st.t, 4)} the run's shock is at r = ${fmt(st.shock, 4)} against ${fmt(Rs, 4)} from Sedov (${fmt(100 * (st.shock / Rs - 1), 2)} %). Energy kept to ${fmt(Math.abs(st.energy - 1), 2)}. The peak density is smeared over a few cells: more cells sharpen it.`;
+    } else {
+      const hs = H.history.filter((p) => p.R > 0), vt = S.ejectaSpeed(1, 1), tt = hs.map((p) => p.t);
+      show(3, mkFig(() => ({ xLabel: 't / t_ch', yLabel: 'blast radius / R_ch', xLog: true, yLog: true, legend: 'below',
+        series: [{ name: 'run', x: tt, y: hs.map((p) => p.R), mode: 'line' }, { name: 'free expansion v_t t', x: tt, y: tt.map((t) => vt * t), mode: 'line', dash: [2, 3], color: '#999999' }, { name: 'Sedov ξ₀ t^(2/5)', x: tt, y: tt.map((t) => P.xi0 * Math.pow(t, 0.4)), mode: 'line', dash: [5, 4], color: '#555555' }] }), FW(), 320, 'Blast radius from ejecta to Sedov'));
+      q('.sd-hinfo').textContent = `Uniform cold ejecta (M_ej = E = ρ₀ = 1) start at r = 0.12 with v = v_t r/0.12. At t = ${fmt(st.t, 4)} t_ch the blast wave is at ${fmt(st.shock, 4)} R_ch; free expansion would give ${fmt(vt * st.t, 4)} and Sedov ${fmt(Rs, 4)}. The swept-up mass equals the ejecta mass at t = ${fmt(Math.cbrt(3 / (4 * Math.PI)) / vt, 3)} t_ch.`;
+    }
+    csvHydro = csv([['r', 'rho', 'u', 'p'], ...st.r.map((r, i) => [r, st.rho[i], st.u[i], st.p[i]])]);
+    buildReport();
+  }
+  function buildReport() {
+    report = [{ title: 'Result', text: copyText.split('\n') }];
+    const names = ['Radius and speed', 'Sedov-Taylor profile', 'Taylor fit', 'Hydro run'];
+    figs.forEach((f, i) => { if (f) report.push({ title: names[i], figure: f }); });
+    const tr = q('.sd-tres').textContent; if (tr) report.push({ title: 'Energy from radius and time', text: [tr] });
+  }
+  sel('.sd-pre').addEventListener('change', () => { setPreset(sel('.sd-pre').value); runRemnant(); });
+  let tmr = 0;
+  root.querySelectorAll('.ax-card:first-child input').forEach((e) => e.addEventListener('input', () => { sel('.sd-pre').value = ''; clearTimeout(tmr); tmr = window.setTimeout(runRemnant, 250); }));
+  ['.sd-rho', '.sd-tg', '.sd-data', '.sd-tu'].forEach((c) => q(c).addEventListener('input', () => { clearTimeout(tmr); tmr = window.setTimeout(runTaylor, 250); }));
+  q('.sd-tu').addEventListener('change', runTaylor);
+  q('.sd-run').addEventListener('click', startHydro); q('.sd-stop').addEventListener('click', () => { stopReq = true; });
+  q('.sd-csv').addEventListener('click', () => save(new Blob([[csvMain, csvTaylor, csvHydro].filter(Boolean).join('\n')], { type: 'text/csv' }), 'sedov-taylor.csv', 'text/csv'));
+  q('.sd-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText + '\n' + (q('.sd-tres').textContent ?? '')); q('.sd-copy').textContent = 'Copied'; } catch { q('.sd-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.sd-copy').textContent = 'Copy result'; }, 1500); });
+  const figIdx = () => Number(sel('.sd-fig').value) - 1;
+  q('.sd-svg').addEventListener('click', () => { const f = figs[figIdx()]; if (f) save(new Blob([f.svg()], { type: 'image/svg+xml' }), 'sedov-taylor.svg', 'image/svg+xml'); });
+  q('.sd-png').addEventListener('click', () => { const cv = q<HTMLCanvasElement>(CV[figIdx()]); cv.toBlob((b) => { if (b) save(b, 'sedov-taylor.png', 'image/png'); }); });
+  document.addEventListener('fibub:theme', () => { figs.forEach((f, i) => { if (f) paint(q<HTMLCanvasElement>(CV[i]), f); }); });
+  setPreset('ia'); sel('.sd-pre').value = 'ia'; runRemnant(); runTaylor(); startHydro();
+  wireDownloads(q('.dl'), () => ({ title: 'Sedov-Taylor blast', subtitle: q('.sd-big').textContent ?? '', file: 'sedov-taylor', sections: report }));
+</script>
+
+<style is:inline>
+  .sdt h3 { margin: 18px 0 8px; font-size: 15px; }
+  .sdt .sd-big { font-size: clamp(15px, 3.6vw, 19px); overflow-wrap: anywhere; }
+  .sdt .sd-fig { width: auto; padding: 6px 8px; }
+  .sdt .ax-err { color: var(--bad, #b00020); }
+  .sdt [hidden] { display: none !important; }
+</style>
