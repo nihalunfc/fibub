@@ -11,7 +11,7 @@ ads: true
 order: 3339
 icon: sliders
 works: offline
-related: [ising-model, random-walk-diffusion, fractal-explorer, cellular-automata, partition-function, random-matrices, lattice-monte-carlo, sandpile-model, dla-growth, rg-flows]
+related: [ising-model, random-walk-diffusion, fractal-explorer, cellular-automata, partition-function, random-matrices, lattice-monte-carlo, sandpile-model, dla-growth, rg-flows, random-graphs]
 updated: 2026-12-08
 sources:
   - "Method: Newman and Ziff (2000), Phys. Rev. Lett. 85, 4104 and (2001), Phys. Rev. E 64, 016706 (one sweep for all p, union-find with path compression); Stauffer and Aharony, Introduction to Percolation Theory (1994) for the exponents; Kesten (1980), Commun. Math. Phys. 74, 41 (bond square, p_c = 1/2); Sykes and Essam (1964), J. Math. Phys. 5, 1117 (triangular and honeycomb thresholds). Checked against exact enumeration of small lattices."

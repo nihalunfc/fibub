@@ -1,0 +1,177 @@
+---
+// #T1894 Nanoindentation: Oliver-Pharr analysis of load-displacement curves. Data never leaves the browser.
+import '../../styles/astro.css';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax tool-ui ni">
+  <div class="ax-card">
+    <h2>1. Your load-displacement curve</h2>
+    <label>Paste the columns, one point per line, loading then hold then unloading. A header line is skipped.
+      <textarea class="ni-in" rows="6" spellcheck="false" wrap="off" placeholder="depth_nm&#9;load_mN&#9;time_s&#10;0&#9;0&#9;0"></textarea></label>
+    <DataFile target=".ni-in" maxMB={20} maxCols={6} maxRows={200000} />
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Columns are <select class="ni-ord"><option value="hPt">depth, load, time</option><option value="hP">depth, load</option><option value="Ph">load, depth</option><option value="Pht">load, depth, time</option><option value="tPh">time, load, depth</option><option value="thP">time, depth, load</option></select></label>
+      <label>Depth unit <select class="ni-hu"><option value="1">nm</option><option value="1000">µm</option><option value="0.1">Å</option></select></label>
+      <label>Load unit <select class="ni-pu"><option value="1">mN</option><option value="0.001">µN</option><option value="1000">N</option><option value="0.000001">nN</option></select></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small ni-ex">Use the made-up example</button><span class="ax-help ni-parse" style="margin:0" aria-live="polite"></span></div>
+    <p class="ax-err ni-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Tip, material and corrections</h2>
+    <div class="ax-grid">
+      <label>Indenter tip <select class="ni-tip"><option value="berkovich">Berkovich (A = 24.5 hc²)</option><option value="vickers">Vickers (A = 24.5 hc²)</option><option value="cube">Cube corner (A = 2.598 hc²)</option><option value="custom">Your own area function</option></select></label>
+      <label class="ni-cc" hidden>Area coefficients C0, C1, C2, C3, C4, C5 <input class="ni-C" type="text" value="24.5, 0, 0, 0, 0, 0" spellcheck="false" /></label>
+      <label>Geometry factor β <input class="ni-beta" type="number" step="any" value="1.034" inputmode="decimal" /></label>
+      <label>Contact factor ε <select class="ni-eps"><option value="0.75">0.75 (paraboloid, Berkovich)</option><option value="0.72">0.72 (cone)</option><option value="1">1.00 (flat punch)</option></select></label>
+      <label>Sample Poisson ratio ν <input class="ni-nu" type="number" step="any" value="0.17" inputmode="decimal" /></label>
+      <label>Indenter modulus (GPa) <input class="ni-Ei" type="number" step="any" value="1141" inputmode="decimal" /></label>
+      <label>Indenter Poisson ratio <input class="ni-nui" type="number" step="any" value="0.07" inputmode="decimal" /></label>
+      <label>Fit unloading from (% of max load) <input class="ni-lo" type="number" step="any" value="20" inputmode="decimal" /></label>
+      <label>to (% of max load) <input class="ni-hi" type="number" step="any" value="98" inputmode="decimal" /></label>
+      <label>Thermal drift (nm/s, needs time) <input class="ni-drift" type="number" step="any" value="0" inputmode="decimal" /></label>
+      <label>Frame compliance (nm/mN) <input class="ni-cf" type="number" step="any" value="0" inputmode="decimal" /></label>
+      <label class="ax-check"><input type="checkbox" class="ni-zero" checked /> Correct the initial contact point</label>
+    </div>
+    <p class="ax-help ni-tiph"></p>
+    <p class="ax-help">Tip, β and ε: the area function turns contact depth into area; β corrects for a non-axisymmetric tip; ε sets how far the surface sinks in around the tip. Initial contact: the loading curve is extended to zero load (√P is straight in h for a pyramid) and the depth is shifted so contact sits at zero. Drift and compliance are subtracted from the depth before the analysis.</p>
+  </div>
+
+  <div class="ax-card ni-res" hidden>
+    <h2>3. Results</h2>
+    <p class="ni-verdict" style="font-weight:700;margin:0 0 6px"></p>
+    <div class="ax-scroll"><table class="ni-tab"></table></div>
+    <p class="ax-help ni-warn"></p>
+    <canvas class="ni-cv ax-fig" aria-label="Load against depth with the fitted unloading curve"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small ni-copy">Copy results</button><button type="button" class="btn secondary small ni-csv">Corrected curve CSV</button><button type="button" class="btn secondary small ni-png">Plot PNG</button><button type="button" class="btn secondary small ni-svg">Plot SVG</button><button type="button" class="btn secondary small ni-add">Add to size-effect table</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>4. Indentation size effect (Nix-Gao)</h2>
+    <p class="ax-help">Hardness often rises at shallow depths. Nix and Gao's model, H² = H0² (1 + h*/hc), is a straight line of H² against 1/hc: H0 is the hardness at large depth and h* a length that sets how fast it rises. Press "Add to size-effect table" after analysing curves at several depths, or paste your own rows: contact depth (nm), then hardness (GPa).</p>
+    <textarea class="ni-ng" rows="5" spellcheck="false" wrap="off" placeholder="60&#9;7.0&#10;100&#9;5.87"></textarea>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small ni-ngex">Use example rows</button><span class="ax-help ni-ngres" style="margin:0;font-weight:700" aria-live="polite"></span></div>
+    <p class="ax-err ni-ngerr" hidden></p>
+    <canvas class="ni-cv2 ax-fig" aria-label="Hardness squared against 1 over contact depth" hidden></canvas>
+  </div>
+</div>
+
+<style is:inline>
+  .ni textarea { min-height: 5em; }
+  .ni canvas.ax-fig { display: block; width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; margin-top: 8px; }
+  .ni canvas.ax-fig[hidden] { display: none; }
+  .ni table td, .ni table th { text-align: right; white-space: nowrap; }
+  .ni table td:first-child, .ni table th:first-child { text-align: left; }
+  .ni table td.l { text-align: left; white-space: normal; min-width: 11em; }
+  .ni table td.l small { color: var(--muted); }
+  .ni table td.v { white-space: normal; min-width: 8em; }
+</style>
+
+<script>
+  import { parseCurve, analyse, nixGao, unloadCurve, exampleCurve, defaults, TIPS, type Opts, type Result, type Curve, type Tip } from '../../lib/sci/nanoindentation';
+  import { sig, csv } from '../../lib/sci/num';
+  import { chartFigure, drawChart, svgPainter, OKABE_ITO, type Series } from '../../lib/sci/plot';
+  import { paint, save, LIGHT } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.ni')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  const val = (c: string) => Number(inp(c).value);
+  const fx = (v: number, d = 4) => (Number.isFinite(v) ? sig(v, d) : '–');
+  const err = (c: string, m: string) => { const e = q(c); e.textContent = m; e.hidden = !m; };
+  const later = (() => { let t = 0; return (f: () => void, ms = 250) => { clearTimeout(t); t = window.setTimeout(f, ms); }; })();
+  const store = new Map<string, { c: Parameters<typeof chartFigure>[0]; alt: string }>();
+  function plot(sc: string, c: Parameters<typeof chartFigure>[0], alt: string) {
+    store.set(sc, { c, alt }); const cv = q<HTMLCanvasElement>(sc); cv.hidden = false;
+    const w = Math.max(280, Math.round(cv.parentElement!.clientWidth - 34));
+    paint(cv, chartFigure({ ...c, w, h: Math.round(Math.max(260, Math.min(420, w * 0.6))) }, alt));
+  }
+  window.addEventListener('resize', () => { for (const [sc, v] of store) if (q(sc).offsetParent) plot(sc, v.c, v.alt); });
+  const png = (sc: string, name: string) => { const v = store.get(sc); if (!v) return; const c = document.createElement('canvas'); paint(c, chartFigure({ ...v.c, w: 900, h: 540 }, v.alt), LIGHT); c.toBlob((b) => b && save(b, name, 'image/png')); };
+  const svg = (sc: string, name: string) => { const v = store.get(sc); if (!v) return; const P = svgPainter(900, 540); drawChart(P, { ...(v.c as any), w: 900, h: 540, bg: '#ffffff' }); save(new Blob([P.toString()], { type: 'image/svg+xml' }), name, 'image/svg+xml'); };
+  const bom = (t: string) => new TextEncoder().encode('﻿' + t);
+
+  let curve: Curve | null = null, res: Result | null = null, rows: string[][] = [];
+  const tipText = () => { const t = sel('.ni-tip').value as Tip; q('.ni-tiph').textContent = TIPS[t].note; q('.ni-cc').hidden = t !== 'custom'; };
+
+  function opts(): Opts {
+    const o = defaults(), t = sel('.ni-tip').value as Tip; o.tip = t;
+    o.C = t === 'custom' ? inp('.ni-C').value.split(/[\s,;]+/).filter(Boolean).map(Number) : [TIPS[t].c0];
+    if (o.C.length < 1 || o.C.length > 6 || o.C.some((v) => !Number.isFinite(v))) throw new Error('The area coefficients must be 1 to 6 numbers, separated by commas.');
+    o.beta = val('.ni-beta'); o.eps = Number(sel('.ni-eps').value); o.nu = val('.ni-nu'); o.Ei = val('.ni-Ei'); o.nuI = val('.ni-nui');
+    o.fracLo = val('.ni-lo') / 100; o.fracHi = val('.ni-hi') / 100; o.drift = val('.ni-drift') || 0; o.compliance = val('.ni-cf') || 0; o.zero = inp('.ni-zero').checked;
+    if (!(o.beta > 0) || !(o.Ei > 0) || !(o.nu >= 0 && o.nu < 0.5) || !(o.nuI >= 0 && o.nuI < 0.5)) throw new Error('β and the indenter modulus must be above 0, and the Poisson ratios between 0 and 0.5.');
+    if (!(o.fracLo >= 0 && o.fracHi <= 1 && o.fracLo < o.fracHi - 0.05)) throw new Error('The unloading range must run from a lower to a higher percentage of the maximum load, for example 20 to 98.');
+    return o;
+  }
+  function read() {
+    err('.ni-err', ''); const txt = inp('.ni-in').value;
+    if (!txt.trim()) { q('.ni-res').hidden = true; q('.ni-parse').textContent = ''; curve = null; return; }
+    const r = parseCurve(txt, sel('.ni-ord').value as any, Number(sel('.ni-hu').value), Number(sel('.ni-pu').value));
+    if (r.curve.h.length < 12) { q('.ni-res').hidden = true; curve = null; err('.ni-err', 'I could not find enough rows of numbers. I need at least 12 points, in the column order chosen above.'); return; }
+    curve = r.curve; q('.ni-parse').textContent = `${curve.h.length} points${curve.t ? ' with time' : ''}${r.skipped ? `, ${r.skipped} lines skipped` : ''}.`; run();
+  }
+  const ROWS = (r: Result, o: Opts): [string, string, string, string][] => [
+    ['Maximum load Pmax', fx(r.Pmax, 5), 'mN', 'Highest load in the curve.'],
+    ['Maximum depth hmax', fx(r.hmax, 5), 'nm', 'Depth at the start of unloading, after the corrections.'],
+    ['Unloading fit', `P = ${fx(r.un.B, 4)} (h − ${fx(r.un.hf, 5)})^${fx(r.un.m, 4)}`, '', `Power law fitted to ${r.un.n} points between ${Math.round(o.fracLo * 100)}% and ${Math.round(o.fracHi * 100)}% of Pmax (hf is the final depth after full unloading).`],
+    ['Contact stiffness S', `${fx(r.S, 5)}${Number.isFinite(r.Sse) ? ' ± ' + fx(r.Sse, 2) : ''}`, 'mN/nm', 'Slope of the unloading curve at maximum depth.'],
+    ['Contact depth hc', fx(r.hc, 5), 'nm', 'hmax − ε Pmax / S: the depth over which tip and sample touch.'],
+    ['Contact area A', fx(r.A, 5), 'nm²', 'From the area function at hc.'],
+    ['Hardness H', fx(r.H, 4), 'GPa', 'Pmax / A.'],
+    ['Reduced modulus Er', fx(r.Er, 4), 'GPa', '√π S / (2 β √A): sample and tip together.'],
+    ['Sample modulus E', fx(r.E, 4), 'GPa', `Er with the tip's elasticity removed, for ν = ${o.nu}.`],
+    ['H / Er', fx(r.HEr, 3), '', 'A measure of how much of the deformation is elastic.'],
+    ['H³ / Er²', fx(r.H3E2, 3), 'GPa', 'Resistance to plastic deformation.'],
+    ['Total work Wt', fx(r.Wt, 5), 'mN·nm (pJ)', 'Area under the loading curve.'],
+    ['Elastic work We', fx(r.We, 5), 'mN·nm (pJ)', 'Area under the unloading curve.'],
+    ['Plastic work Wp', fx(r.Wp, 5), 'mN·nm (pJ)', 'Wt − We.'],
+    ['Elastic fraction We / Wt', fx(r.eta, 4), '', 'Close to 1 for elastic materials, low for plastic ones.'],
+    ...(r.creep ? [['Creep during hold', `${fx(r.creep.dh, 4)} nm (${fx(r.creep.pct, 3)}% of hmax)`, '', Number.isFinite(r.creep.dur) ? `Over ${fx(r.creep.dur, 4)} s: mean rate ${fx(r.creep.rate, 3)} nm/s, ${fx(r.creep.logSlope, 3)} nm per unit ln(1 + t).` : 'Add a time column for rates.'] as [string, string, string, string]] : []),
+    ...(r.offset ? [['Contact point shift', fx(r.offset, 4), 'nm', 'Subtracted from every depth.'] as [string, string, string, string]] : []),
+  ];
+  function run() {
+    if (!curve) return; err('.ni-err', '');
+    try {
+      const o = opts(); res = analyse(curve, o);
+      q('.ni-res').hidden = false;
+      q('.ni-verdict').textContent = `E = ${fx(res.E, 4)} GPa, H = ${fx(res.H, 3)} GPa (Er = ${fx(res.Er, 4)} GPa, hc = ${fx(res.hc, 4)} nm).`;
+      q('.ni-tab').innerHTML = '<thead><tr><th>Quantity and what it means</th><th>Value</th></tr></thead><tbody>' + ROWS(res, o).map((r) => `<tr><td class="l"><b>${r[0]}</b><br><small>${r[3]}</small></td><td class="v">${r[1]} ${r[2]}</td></tr>`).join('') + '</tbody>';
+      q('.ni-warn').textContent = res.warnings.join(' ');
+      const u = unloadCurve(res), s = res.seg;
+      const series: Series[] = [
+        { name: 'data', x: res.h, y: res.P, mode: 'line', marker: 'none', color: OKABE_ITO[6], width: 1.6 },
+        { name: 'unloading fit', x: u.h, y: u.P, mode: 'line', marker: 'none', color: OKABE_ITO[1], width: 2.4, dash: [6, 4] },
+        { name: 'contact depth hc', x: [res.hc], y: [0], mode: 'points', marker: 'diamond', color: OKABE_ITO[2], size: 5 },
+      ];
+      plot('.ni-cv', { xMin: 0, xLabel: 'Depth h (nm)', yLabel: 'Load P (mN)', legend: 'below', series, marks: [{ kind: 'hline', at: res.Pmax, color: '#999', dash: [2, 4] }] }, 'Load against depth with the fitted unloading curve'); void s;
+    } catch (e) { q('.ni-res').hidden = true; res = null; err('.ni-err', e instanceof Error ? e.message : 'The analysis failed.'); }
+  }
+  function nixRun() {
+    err('.ni-ngerr', ''); const t = inp('.ni-ng').value.trim(); q('.ni-ngres').textContent = ''; q<HTMLCanvasElement>('.ni-cv2').hidden = true; if (!t) return;
+    const hc: number[] = [], H: number[] = [];
+    for (const l of t.split(/\r?\n/)) { const c = l.trim().split(/[\t;, ]+/).map(Number); if (c.length >= 2 && c[0] > 0 && c[1] > 0 && Number.isFinite(c[0]) && Number.isFinite(c[1])) { hc.push(c[0]); H.push(c[1]); } }
+    try {
+      const g = nixGao(hc, H); q('.ni-ngres').textContent = `H0 = ${fx(g.H0, 4)} GPa, h* = ${fx(g.hStar, 4)} nm, R² = ${fx(g.r2, 4)} (${g.n} depths).`;
+      const x = hc.map((v) => 1 / v), xs = [0, Math.max(...x) * 1.05];
+      plot('.ni-cv2', { xLabel: '1 / hc (1/nm)', yLabel: 'H² (GPa²)', legend: 'below', xMin: 0, series: [{ name: 'data', x, y: H.map((v) => v * v), mode: 'points', marker: 'circle', color: OKABE_ITO[0], size: 4 }, { name: 'Nix-Gao line', x: xs, y: xs.map((v) => g.intercept + g.slope * v), mode: 'line', marker: 'none', color: OKABE_ITO[1], width: 2 }] }, 'Hardness squared against 1 over contact depth with the Nix-Gao line');
+    } catch (e) { err('.ni-ngerr', e instanceof Error ? e.message : 'The fit failed.'); }
+  }
+
+  q('.ni-ex').addEventListener('click', () => { const c = exampleCurve(); inp('.ni-in').value = 'depth_nm\tload_mN\ttime_s\n' + c.h.map((h, i) => `${+h.toFixed(3)}\t${+c.P[i].toFixed(5)}\t${c.t![i]}`).join('\n'); sel('.ni-ord').value = 'hPt'; sel('.ni-hu').value = '1'; sel('.ni-pu').value = '1'; read(); });
+  q('.ni-ngex').addEventListener('click', () => { inp('.ni-ng').value = '60\t7.00\n100\t5.87\n150\t5.37\n250\t4.89\n400\t4.54\n800\t4.29'; nixRun(); });
+  q('.ni-add').addEventListener('click', () => { if (!res) return; const ta = inp('.ni-ng'); ta.value = (ta.value.trim() ? ta.value.trim() + '\n' : '') + `${+res.hc.toFixed(2)}\t${+res.H.toFixed(4)}`; nixRun(); });
+  q('.ni-copy').addEventListener('click', async (e) => { if (!res) return; const b = e.currentTarget as HTMLElement; try { await navigator.clipboard.writeText(ROWS(res, opts()).map((r) => `${r[0]}\t${r[1]}\t${r[2]}`).join('\n')); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy results'), 1500); } catch { /* no clipboard */ } });
+  q('.ni-csv').addEventListener('click', () => { if (!res) return; save(bom(csv([['depth_nm', 'load_mN'], ...res.h.map((h, i) => [h, res!.P[i]])])), 'nanoindentation-curve.csv', 'text/csv'); });
+  q('.ni-png').addEventListener('click', () => png('.ni-cv', 'nanoindentation.png'));
+  q('.ni-svg').addEventListener('click', () => svg('.ni-cv', 'nanoindentation.svg'));
+  tipText();
+  sel('.ni-tip').addEventListener('change', () => { tipText(); const t = sel('.ni-tip').value as Tip; inp('.ni-beta').value = String(TIPS[t].beta); run(); });
+  inp('.ni-in').addEventListener('input', () => later(read, 400));
+  for (const c of ['.ni-ord', '.ni-hu', '.ni-pu']) q(c).addEventListener('change', read);
+  for (const c of ['.ni-C', '.ni-beta', '.ni-eps', '.ni-nu', '.ni-Ei', '.ni-nui', '.ni-lo', '.ni-hi', '.ni-drift', '.ni-cf', '.ni-zero']) { q(c).addEventListener('input', () => later(run)); q(c).addEventListener('change', () => later(run)); }
+  inp('.ni-ng').addEventListener('input', () => later(nixRun, 400));
+  q('.ni-ex').click(); q('.ni-ngex').click();
+</script>

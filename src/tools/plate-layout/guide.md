@@ -12,7 +12,7 @@ order: 10
 icon: table
 works: offline
 updated: 2026-11-08
-related: [pcr-master-mix, solution-calculator, dose-response, calibration-curve]
+related: [pcr-master-mix, solution-calculator, dose-response, calibration-curve, plate-reader-analyser]
 flow:
   - { icon: sliders, label: "Plate" }
   - { icon: table, label: "Samples" }

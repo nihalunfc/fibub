@@ -13,7 +13,7 @@ order: 10
 icon: sigma
 works: offline
 updated: 2026-12-06
-related: [uncertainty-calculator, plot-maker, dose-response, anova-calculator, hypothesis-tests, correlation-matrix, regression-workbench, equivalence-test]
+related: [uncertainty-calculator, plot-maker, dose-response, anova-calculator, hypothesis-tests, correlation-matrix, regression-workbench, equivalence-test, survival-sample-size]
 sources:
   - "Methods: as in R's power.t.test and power.prop.test; ANOVA, regression and chi-square with the noncentral F and chi-square distributions as in G*Power 3.1 (Faul et al. 2007, Behav Res Methods 39:175; 2009, 41:1149) and R pwr; correlation as R pwr.r.test. Effect size guides: Cohen J (1988) Statistical Power Analysis for the Behavioral Sciences, 2nd ed."
 flow:

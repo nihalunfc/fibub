@@ -5,11 +5,10 @@ import { toolUrl, type Tool } from '../lib/tools';
 interface Props { changes: Change[]; tools: Tool[]; showTools?: boolean }
 const { changes, tools, showTools = true } = Astro.props;
 const byId = new Map(tools.map((t) => [t.id, t]));
-// A change can touch dozens of tools at once, and every chip is HTML on the page,
-// so each entry shows at most this many and counts the rest.
-const MAX_TAGS = 8;
-const liveTools = (c: Change) => c.tools.map((id) => byId.get(id)).filter((t) => t && t.data.status === 'live');
-const extra = (c: Change) => Math.max(0, liveTools(c).length - MAX_TAGS);
+// A big batch can touch dozens of tools: show the first 12 as links and count the rest, so the
+// change log page stays under 120 KB of HTML.
+const MAX = 12;
+const live = (ids: string[]) => ids.map((id) => byId.get(id)).filter((t): t is Tool => !!t && t.data.status === 'live');
 ---
 <ol class="cl">
   {changes.map((c) => (
@@ -18,8 +17,8 @@ const extra = (c: Change) => Math.max(0, liveTools(c).length - MAX_TAGS);
       <span class="cl-t">{c.title}</span>
       {showTools && (c.tools.length > 0 || c.site) && (
         <span class="cl-tags">
-          {c.tools.map((id) => byId.get(id)).filter((t) => t && t.data.status === 'live').slice(0, MAX_TAGS).map((t) => <a href={toolUrl(t!)}>#{t!.data.code} {t!.data.name}</a>)}
-          {extra(c) > 0 && <span>and {extra(c)} more</span>}
+          {live(c.tools).slice(0, MAX).map((t) => <a href={toolUrl(t)}>#{t.data.code} {t.data.name}</a>)}
+          {live(c.tools).length > MAX && <span>+{live(c.tools).length - MAX} more</span>}
           {c.site && <span>Whole site</span>}
         </span>
       )}
@@ -27,7 +26,7 @@ const extra = (c: Change) => Math.max(0, liveTools(c).length - MAX_TAGS);
     </li>
   ))}
 </ol>
-<style>
+<style is:inline>
   .cl { list-style: none; margin: 0; padding: 0; max-width: 760px; }
   .cl li { display: grid; gap: 3px; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .cl time { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }

@@ -1,0 +1,227 @@
+---
+// #T1887 Spectral unmixing: linear unmixing of overlapping fluorophores (images or spectra). Files are read on this page only.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax tool-ui su">
+  <div class="ax-card">
+    <h2>1. What do you want to unmix?</h2>
+    <div class="ax-seg su-modes" role="group" aria-label="Mode"><button type="button" data-m="img" aria-pressed="true">Images (per pixel)</button><button type="button" data-m="spec" aria-pressed="false">One spectrum</button></div>
+  </div>
+
+  <div class="su-img">
+    <div class="ax-card">
+      <h2>2. Your channel images</h2>
+      <p class="ax-help">Open one image per detection channel (all the same size), or a multi-page TIFF stack, or one colour picture (red, green and blue become three channels). Files are read here and never uploaded.</p>
+      <div class="ax-row"><button type="button" class="btn small su-open">Open images</button><input type="file" class="su-file" accept="image/*,.tif,.tiff" multiple hidden /><button type="button" class="btn secondary small su-ex">Use the made-up example</button></div>
+      <p class="ax-help su-loaded"></p>
+      <p class="ax-err su-err" hidden></p>
+      <label style="margin-top:8px">Preview channel <select class="su-pv"></select></label>
+      <canvas class="su-prev" aria-label="Preview of the chosen channel"></canvas>
+      <p class="ax-help su-pickhelp">To take a reference spectrum from the image, type a name and the spot radius, press "Pick from image" and click a spot that contains only that fluorophore (a single-label region).</p>
+      <div class="ax-grid"><label>Name <input class="su-pn" type="text" value="Dye 4" maxlength="24" /></label><label>Spot radius (pixels) <input class="su-pr" type="number" min="0" max="50" step="1" value="2" inputmode="numeric" /></label></div>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small su-pick" aria-pressed="false">Pick from image</button><span class="ax-help su-pickmsg" style="margin:0"></span></div>
+    </div>
+
+    <div class="ax-card">
+      <h2>3. Reference spectra</h2>
+      <label>One row per channel, one column per fluorophore (header row with the names; an optional first column of wavelengths or channel numbers)
+        <textarea class="su-ref" rows="6" spellcheck="false" wrap="off"></textarea></label>
+      <DataFile target=".su-ref" maxMB={2} maxCols={30} maxRows={500} />
+      <div class="ax-grid" style="margin-top:8px">
+        <label>Scale each reference to <select class="su-norm"><option value="sum" selected>total 1 (coefficient = total signal)</option><option value="max">peak 1</option><option value="none">as pasted</option></select></label>
+        <label style="display:flex;gap:6px;align-items:center"><input class="su-nn" type="checkbox" checked /> Non-negative (no negative abundances)</label>
+        <label style="display:flex;gap:6px;align-items:center"><input class="su-same" type="checkbox" /> Same display scale for all channels</label>
+      </div>
+      <p class="ax-help">Non-negative unmixing forces every abundance to be zero or more, which is physically right and avoids dark holes where noise pushed a value below zero; it is slower on noisy pixels. A reference measured on your own microscope with your own settings is better than a library curve.</p>
+      <p class="ax-err su-err3" hidden></p>
+      <div class="su-diag"></div>
+    </div>
+
+    <div class="ax-card su-out" hidden>
+      <h2>4. Unmixed channels</h2>
+      <div class="ax-row"><span class="ax-help su-prog" style="margin:0" aria-live="polite"></span><button type="button" class="btn secondary small su-stop" hidden>Stop</button></div>
+      <div class="su-grid"></div>
+      <h3 style="margin:14px 0 6px;font-size:15px">Mean abundance per channel</h3>
+      <div class="ax-scroll"><table class="su-stat"></table></div>
+      <h3 style="margin:14px 0 6px;font-size:15px">Crosstalk before unmixing</h3>
+      <div class="ax-scroll"><table class="su-xt"></table></div>
+      <p class="ax-help">Row i, column j: how much of fluorophore j shows up in the channel where fluorophore i peaks, as a percentage of j's own peak signal. Unmixing removes this leakage.</p>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small su-tif">TIFF stack (float)</button><button type="button" class="btn secondary small su-montage">Montage PNG</button><button type="button" class="btn secondary small su-csv">Statistics CSV</button></div>
+    </div>
+  </div>
+
+  <div class="su-spec" hidden>
+    <div class="ax-card">
+      <h2>2. Mixed spectrum and components</h2>
+      <label>Table with a header row: wavelength (optional), the mixed spectrum, then one column per component
+        <textarea class="su-st" rows="9" spellcheck="false" wrap="off"></textarea></label>
+      <DataFile target=".su-st" maxMB={2} maxCols={30} maxRows={20000} />
+      <div class="ax-row" style="margin-top:8px"><label style="display:flex;gap:6px;align-items:center"><input class="su-snn" type="checkbox" checked /> Non-negative</label><button type="button" class="btn secondary small su-sex">Use the made-up example</button></div>
+      <p class="ax-err su-err2" hidden></p>
+    </div>
+    <div class="ax-card su-sres" hidden>
+      <h2>3. Result</h2>
+      <p class="su-sbig" style="font-weight:700;margin:0 0 6px"></p>
+      <div class="ax-scroll"><table class="su-stab"></table></div>
+      <canvas class="su-scv" aria-label="Mixed spectrum, fit and components"></canvas>
+      <p class="ax-help su-snote"></p>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small su-scsv">Result CSV</button><button type="button" class="btn secondary small su-scopy">Copy result</button><button type="button" class="btn secondary small su-spng">Plot PNG</button><button type="button" class="btn secondary small su-ssvg">Plot SVG</button></div>
+      <Downloads />
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .su textarea { min-height: 5em; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .su canvas { display: block; max-width: 100%; }
+  .su .su-prev { width: 100%; max-width: 420px; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #000; margin-top: 8px; image-rendering: pixelated; }
+  .su .su-prev.pick { outline: 2px solid var(--accent, #1f5fae); cursor: crosshair; }
+  .su .su-scv { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); margin-top: 10px; }
+  .su .su-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 10px; margin-top: 10px; }
+  .su .su-tile { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+  .su .su-tile canvas { width: 100%; height: auto; background: #000; image-rendering: pixelated; }
+  .su .su-tile .cap { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 4px 8px; font-size: 13px; }
+  .su .su-tile .cap button { font-size: 12px; padding: 2px 8px; }
+  .su .su-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+  .su table td, .su table th { text-align: right; white-space: nowrap; }
+  .su table td:first-child, .su table th:first-child { text-align: left; }
+  .su .su-v { margin: 2px 0; font-size: 14px; }
+  .su .su-v.good { color: var(--good, #146c34); } .su .su-v.warn { color: var(--warn, #8a5300); } .su .su-v.bad { color: var(--bad, #b3261e); }
+</style>
+
+<script>
+  import * as U from '../../lib/sci/spectral-unmixing';
+  import { loadFile, byName } from '../../lib/sci/microscopy-load';
+  import { autoRange } from '../../lib/sci/microscopy-stack';
+  import { g, fillTable, wireCopy } from '../../lib/sci/glm-calculator-ui';
+  import { csv } from '../../lib/sci/num';
+  import { drawChart, svgPainter, canvasPainter, OKABE_ITO, type Painter } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, type Section, type Figure, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.su')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => q<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(c).value;
+  const chk = (c: string) => q<HTMLInputElement>(c).checked;
+  const disp = (el: HTMLElement, f: Figure): Figure => { const w = Math.max(300, Math.min(720, Math.round((el.parentElement?.clientWidth ?? 720) - 34))); return { ...f, w, h: f.h }; };
+  const err = (m: string, c = '.su-err') => { const e = q(c); e.textContent = m; e.hidden = !m; };
+  const TINT = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#c8c800', '#ffffff'];
+  const rgb = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const MAXPIX = 40e6;
+  let planes: Float32Array[] = [], names: string[] = [], W = 0, Hh = 0, design: U.Design | null = null, refNames: string[] = [], result: U.PixelResult | null = null, runId = 0, pick = false, stackName = 'unmixed';
+
+  // ------------------------------------------------------------------ images
+  function paintPlane(cv: HTMLCanvasElement, data: Float32Array, lo: number, hi: number, tint: string | null) {
+    cv.width = W; cv.height = Hh; const ctx = cv.getContext('2d')!, im = ctx.createImageData(W, Hh), d = im.data, t = tint ? rgb(tint) : [255, 255, 255], span = hi > lo ? hi - lo : 1;
+    for (let i = 0; i < data.length; i++) { const v = Math.max(0, Math.min(1, (data[i] - lo) / span)); d[4 * i] = t[0] * v; d[4 * i + 1] = t[1] * v; d[4 * i + 2] = t[2] * v; d[4 * i + 3] = 255; }
+    ctx.putImageData(im, 0, 0);
+  }
+  function preview() { if (!planes.length) return; const k = Number(val('.su-pv')) || 0, [lo, hi] = autoRange(planes[k], 0.001, 0.999); paintPlane(q<HTMLCanvasElement>('.su-prev'), planes[k], lo, hi, null); }
+  function setPlanes(p: Float32Array[], n: string[], w: number, h: number, label: string) {
+    planes = p; names = n; W = w; Hh = h; result = null; stackName = label;
+    q('.su-loaded').textContent = `${p.length} channel${p.length > 1 ? 's' : ''}, ${w} × ${h} pixels (${label}).`;
+    q('.su-pv').innerHTML = n.map((x, i) => `<option value="${i}">${i + 1}. ${x.replace(/</g, '&lt;')}</option>`).join(''); preview(); run();
+  }
+  async function openFiles(files: File[]) {
+    err(''); if (!files.length) return;
+    try {
+      const out: Float32Array[] = [], nm: string[] = []; let w = 0, h = 0;
+      for (const f of [...files].sort(byName)) { const L = await loadFile(f); if (!w) { w = L.w; h = L.h; } else if (L.w !== w || L.h !== h) throw new Error(`${f.name} is ${L.w} × ${L.h} but the first image is ${w} × ${h}. All channels must be the same size.`); L.planes.forEach((p) => { out.push(p.data); nm.push(p.name); }); if (out.length * w * h > MAXPIX) throw new Error('Too many pixels for the browser here. Use smaller images or fewer channels.'); }
+      if (out.length < 2) throw new Error('At least two channels are needed to unmix. Open several images (one per channel) or a stack.');
+      setPlanes(out, nm, w, h, files.length > 1 ? `${files.length} files` : files[0].name);
+      const ex = q<HTMLTextAreaElement>('.su-ref'); if (!ex.value.trim() || /^channel\tDye A/.test(ex.value)) ex.value = '';
+      q('.su-pickmsg').textContent = 'Now add reference spectra: paste them above or pick spots on the image.';
+    } catch (e) { err(e instanceof Error ? e.message : 'I could not read those files.'); }
+  }
+  q('.su-open').addEventListener('click', () => q<HTMLInputElement>('.su-file').click());
+  q<HTMLInputElement>('.su-file').addEventListener('change', (e) => { const f = (e.target as HTMLInputElement).files; if (f) openFiles([...f]); (e.target as HTMLInputElement).value = ''; });
+  q('.su-ex').addEventListener('click', () => { err(''); const ex = U.exampleStack(96, 96); q<HTMLTextAreaElement>('.su-ref').value = U.exampleSpectraText(); setPlanes(ex.planes, ex.planes.map((_, i) => `Channel ${i + 1}`), 96, 96, 'made-up example'); });
+  q('.su-pv').addEventListener('change', preview);
+  q('.su-pick').addEventListener('click', () => { pick = !pick; q('.su-pick').setAttribute('aria-pressed', String(pick)); q('.su-prev').classList.toggle('pick', pick); q('.su-pickmsg').textContent = pick ? 'Click a spot on the preview.' : ''; });
+  q('.su-prev').addEventListener('click', (e) => {
+    if (!pick || !planes.length) return; const cv = q<HTMLCanvasElement>('.su-prev'), r = cv.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * W, y = ((e.clientY - r.top) / r.height) * Hh;
+    try {
+      const sp = U.discSpectrum(planes, W, Hh, x, y, Math.max(0, Number(val('.su-pr')) || 0)), name = val('.su-pn').trim() || `Dye ${refNames.length + 1}`;
+      let cur: U.Spectra | null = null; try { cur = val('.su-ref').trim() ? U.parseSpectra(val('.su-ref')) : null; } catch { cur = null; }
+      if (cur && cur.rows !== sp.length) cur = null;
+      const nms = [...(cur?.names ?? []), name], cols = [...(cur?.cols ?? []), sp];
+      q<HTMLTextAreaElement>('.su-ref').value = ['channel\t' + nms.join('\t'), ...sp.map((_, t) => `${t + 1}\t${cols.map((c) => +c[t].toPrecision(6)).join('\t')}`)].join('\n');
+      q('.su-pickmsg').textContent = `Added ${name} from (${Math.round(x)}, ${Math.round(y)}).`; q<HTMLInputElement>('.su-pn').value = `Dye ${nms.length + 1}`; run();
+    } catch (er) { q('.su-pickmsg').textContent = er instanceof Error ? er.message : 'Could not pick there.'; }
+  });
+
+  // ------------------------------------------------------------------ run
+  function setup(): boolean {
+    err('', '.su-err3'); q('.su-diag').innerHTML = ''; design = null;
+    if (!val('.su-ref').trim()) { q('.su-out').hidden = true; return false; }
+    try {
+      const s = U.parseSpectra(val('.su-ref')); if (planes.length && s.rows !== planes.length) throw new U.UnmixError(`The references have ${s.rows} rows but you opened ${planes.length} channels. One row per channel is needed.`);
+      refNames = s.names; design = U.design(U.normaliseColumns(s.cols, val('.su-norm') as 'sum' | 'max' | 'none'));
+    } catch (e) { err(e instanceof Error ? e.message : 'Could not read the references.', '.su-err3'); q('.su-out').hidden = true; return false; }
+    const v = U.judge(design, refNames); q('.su-diag').innerHTML = `<p class="su-v" style="font-weight:600">Condition number ${g(design.cond, 4)}; noise amplification per fluorophore: ${refNames.map((n, i) => `${n} ×${g(design!.amp[i], 3)}`).join(', ')}.</p>` + v.map((x) => `<p class="su-v ${x.level}">${x.text.replace(/</g, '&lt;')}</p>`).join('');
+    return true;
+  }
+  function run() {
+    const my = ++runId; if (!setup() || !planes.length || !design) return;
+    const d = design, nn = chk('.su-nn'), n = W * Hh, res: U.PixelResult = { abund: d.cols.map(() => new Float32Array(n)), resid: new Float32Array(n), negative: 0 };
+    q('.su-out').hidden = false; q('.su-stop').hidden = false; const t0 = performance.now(); let at = 0;
+    const step = () => {
+      if (my !== runId) return; const to = Math.min(n, at + 12000); U.unmixPixels(planes, d, nn, at, to, res); at = to;
+      q('.su-prog').textContent = at < n ? `Unmixing… ${Math.round((100 * at) / n)} %` : `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s. ${res.negative.toLocaleString()} of ${n.toLocaleString()} pixels needed the non-negative step.`.replace(/\d[\d,]* of [\d,]+ pixels needed the non-negative step\./, nn ? `${res.negative.toLocaleString()} pixels had a negative value before the constraint.` : `${res.negative.toLocaleString()} pixels have a negative value (the constraint is off).`);
+      if (at < n) requestAnimationFrame(step); else { q('.su-stop').hidden = true; result = res; show(); }
+    };
+    requestAnimationFrame(step);
+  }
+  q('.su-stop').addEventListener('click', () => { runId++; q('.su-stop').hidden = true; q('.su-prog').textContent = 'Stopped.'; });
+  function show() {
+    if (!result || !design) return; const r = result, same = chk('.su-same');
+    const ranges = r.abund.map((p) => autoRange(p, 0.001, 0.999)), gmax = Math.max(...ranges.map((x) => x[1]));
+    const tiles = [...refNames.map((nm, i) => ({ nm, data: r.abund[i], tint: TINT[i % TINT.length], lo: same ? 0 : Math.max(0, ranges[i][0]), hi: same ? gmax : ranges[i][1] })), { nm: 'Residual (RMS)', data: r.resid, tint: '#ffffff', ...(() => { const [a, b] = autoRange(r.resid, 0.001, 0.999); return { lo: 0, hi: b || 1 }; })() }];
+    q('.su-grid').innerHTML = tiles.map((t, i) => `<div class="su-tile"><canvas data-i="${i}"></canvas><div class="cap"><span><span class="su-sw" style="background:${t.tint}"></span>${t.nm.replace(/</g, '&lt;')}</span><button type="button" class="btn secondary small" data-png="${i}">PNG</button></div></div>`).join('') + (refNames.length > 1 ? `<div class="su-tile"><canvas data-i="m"></canvas><div class="cap"><span>Merged</span><button type="button" class="btn secondary small" data-png="m">PNG</button></div></div>` : '');
+    tiles.forEach((t, i) => paintPlane(q<HTMLCanvasElement>(`.su-grid canvas[data-i="${i}"]`), t.data, t.lo, t.hi, t.tint));
+    if (refNames.length > 1) { const cv = q<HTMLCanvasElement>('.su-grid canvas[data-i="m"]'); cv.width = W; cv.height = Hh; const ctx = cv.getContext('2d')!, im = ctx.createImageData(W, Hh), dd = im.data; tiles.slice(0, refNames.length).forEach((t, k) => { const c = rgb(t.tint), span = t.hi > t.lo ? t.hi - t.lo : 1; for (let i = 0; i < t.data.length; i++) { const v = Math.max(0, Math.min(1, (t.data[i] - t.lo) / span)); dd[4 * i] += c[0] * v; dd[4 * i + 1] += c[1] * v; dd[4 * i + 2] += c[2] * v; } }); for (let i = 0; i < W * Hh; i++) dd[4 * i + 3] = 255; ctx.putImageData(im, 0, 0); }
+    const n = W * Hh, mean = (a: Float32Array) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i]; return s / n; }, tot = r.abund.reduce((s, a) => s + mean(a), 0);
+    fillTable(q('.su-stat'), ['Channel', 'Mean', 'Share of total', 'Display range'], refNames.map((nm, i) => [nm, g(mean(r.abund[i]), 5), g((100 * mean(r.abund[i])) / (tot || 1), 3) + ' %', `${g(ranges[i][0], 3)} to ${g(ranges[i][1], 3)}`]).concat([['Residual RMS (mean)', g(mean(r.resid), 4), '', '']]));
+    const ct = U.crosstalk(design.cols); fillTable(q('.su-xt'), ['Peak channel of'].concat(refNames.map((x) => `${x} signal %`)), refNames.map((nm, i) => [`${nm} (ch ${ct.peak[i] + 1})`, ...ct.X[i].map((v) => g(v, 3))]));
+  }
+  q('.su-grid').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-png]'); if (!b) return; const cv = q<HTMLCanvasElement>(`.su-grid canvas[data-i="${b.dataset.png}"]`), nm = b.dataset.png === 'm' ? 'merged' : b.dataset.png === String(refNames.length) ? 'residual' : refNames[Number(b.dataset.png)]; cv.toBlob((bl) => bl && save(bl, `unmixed-${nm.replace(/\W+/g, '-')}.png`, 'image/png')); });
+  q('.su-tif').addEventListener('click', () => { if (!result) return; save(U.writeStackTiff(W, Hh, [...result.abund, result.resid]), 'unmixed-stack.tif', 'image/tiff'); });
+  q('.su-montage').addEventListener('click', () => { const cvs = [...q('.su-grid').querySelectorAll<HTMLCanvasElement>('canvas')]; if (!cvs.length) return; const cols = Math.min(3, cvs.length), rows = Math.ceil(cvs.length / cols), m = document.createElement('canvas'); m.width = cols * W; m.height = rows * Hh; const ctx = m.getContext('2d')!; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, m.width, m.height); cvs.forEach((c, i) => ctx.drawImage(c, (i % cols) * W, Math.floor(i / cols) * Hh)); m.toBlob((b) => b && save(b, 'unmixed-montage.png', 'image/png')); });
+  q('.su-csv').addEventListener('click', () => { if (!result || !design) return; const ct = U.crosstalk(design.cols); save(new TextEncoder().encode('﻿' + csv([['fluorophore', 'noise_amplification', ...refNames.map((x) => `crosstalk_from_${x}_percent`)], ...refNames.map((nm, i) => [nm, design!.amp[i], ...ct.X[i]]), [], ['condition_number', design.cond]])), 'unmixing-statistics.csv', 'text/csv'); });
+  for (const c of ['.su-norm', '.su-nn']) q(c).addEventListener('change', run);
+  q('.su-same').addEventListener('change', show);
+  let tm = 0; q('.su-ref').addEventListener('input', () => { clearTimeout(tm); tm = window.setTimeout(run, 400); });
+
+  // ------------------------------------------------------------------ spectrum mode
+  let sFig: Figure | null = null, sDraw: ((P: Painter, w: number, h: number, pal: Palette) => void) | null = null, sCopy = '', sRows: (string | number)[][] = [], sReport: Section[] = [];
+  function spec() {
+    err('', '.su-err2'); const out = q('.su-sres'); if (!val('.su-st').trim()) { out.hidden = true; return; }
+    try {
+      const s = U.parseSpectra(val('.su-st')); if (s.cols.length < 2) throw new U.UnmixError('Need the mixed spectrum and at least one component column.');
+      const y = s.cols[0], comps = s.cols.slice(1), nms = s.names.slice(1), f = U.fitSpectrum(comps, y, chk('.su-snn')), x = s.axis ?? y.map((_, i) => i + 1);
+      out.hidden = false;
+      q('.su-sbig').textContent = `R² ${g(f.r2, 5)}, residual RMS ${g(f.rmse, 3)} (${y.length} points, ${comps.length} components, ${f.df} degrees of freedom).`;
+      fillTable(q('.su-stab'), ['Component', 'Coefficient', 'Standard error', 't ratio', 'Share'], nms.map((n, i) => { const tot = f.coef.reduce((a, b) => a + b, 0); return [n, g(f.coef[i], 5), Number.isFinite(f.se[i]) ? g(f.se[i], 3) : '-', Number.isFinite(f.se[i]) && f.se[i] > 0 ? g(f.coef[i] / f.se[i], 3) : '-', g((100 * f.coef[i]) / (tot || 1), 3) + ' %']; }));
+      q('.su-snote').textContent = (f.df <= 0 ? 'There are as many points as components, so the fit is exact and has no error estimates: add points. ' : '') + (chk('.su-snn') && f.coef.some((c, i) => c === 0 && U.fitSpectrum(comps, y, false).coef[i] < 0) ? 'A component was held at zero by the non-negative constraint (the unconstrained fit wanted a negative amount): it may not be present. ' : '') + 'Standard errors come from the unconstrained least-squares covariance, s² (AᵀA)⁻¹; they are only a guide when the non-negative constraint is active. Strongly overlapping components have large errors: check the t ratio.';
+      const series: any[] = [{ name: 'mixed (measured)', x, y, mode: 'points', color: '#000000', marker: 'circle', size: 3 }, { name: 'fit', x, y: f.fitted, mode: 'line', color: OKABE_ITO[0], width: 2.2 }, ...comps.map((c, i) => ({ name: nms[i], x, y: c.map((v) => v * f.coef[i]), mode: 'line', color: OKABE_ITO[(i + 1) % 8], width: 1.4, dash: [5, 3] })), { name: 'residual', x, y: f.resid, mode: 'line', color: '#888888', width: 1 }];
+      const ch = { xLabel: s.axis ? (s.axisName || 'Wavelength') : 'Channel', yLabel: 'Signal', h: 320, legend: 'below' as const, series };
+      sDraw = (P, w, h, pal) => drawChart(P, { ...ch, w, h, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1'] });
+      const fn = sDraw; sFig = { w: 720, h: 320, alt: 'Spectral fit', draw: (ctx, w, h, pal) => fn(canvasPainter(ctx), w, h, pal) }; paint(q<HTMLCanvasElement>('.su-scv'), disp(q<HTMLCanvasElement>('.su-scv'), sFig));
+      sCopy = ['component\tcoefficient\tstandard_error', ...nms.map((n, i) => `${n}\t${f.coef[i]}\t${f.se[i]}`)].join('\n');
+      sRows = [['component', 'coefficient', 'standard_error'], ...nms.map((n, i) => [n, f.coef[i], f.se[i]]), [], ['wavelength_or_channel', 'measured', 'fitted', 'residual', ...nms], ...x.map((xv, i) => [xv, y[i], f.fitted[i], f.resid[i], ...comps.map((c, j) => c[i] * f.coef[j])])];
+      sReport = [{ title: 'Spectral unmixing', text: [q('.su-sbig').textContent!] }, { title: 'Components', table: { head: ['Component', 'Coefficient', 'Standard error'], rows: nms.map((n, i) => [n, g(f.coef[i], 5), g(f.se[i], 3)]), align: ['l', 'r', 'r'] }, note: q('.su-snote').textContent! }, { title: 'Fit', figure: sFig }] as Section[];
+    } catch (e) { out.hidden = true; err(e instanceof Error ? e.message : 'Could not unmix.', '.su-err2'); }
+  }
+  q('.su-st').addEventListener('input', () => { clearTimeout(tm); tm = window.setTimeout(spec, 300); }); q('.su-snn').addEventListener('change', spec);
+  q('.su-sex').addEventListener('click', () => { q<HTMLTextAreaElement>('.su-st').value = U.exampleSpectrumTable(); spec(); });
+  q('.su-scsv').addEventListener('click', () => sRows.length && save(new TextEncoder().encode('﻿' + csv(sRows)), 'spectral-unmixing-result.csv', 'text/csv'));
+  wireCopy(q<HTMLButtonElement>('.su-scopy'), () => sCopy);
+  q('.su-spng').addEventListener('click', () => { if (!sDraw) return; const c = document.createElement('canvas'); c.width = 1440; c.height = 640; const ctx = c.getContext('2d')!; ctx.scale(2, 2); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 720, 320); sDraw(canvasPainter(ctx), 720, 320, { bg: '#ffffff', ink: '#000', muted: '#555', grid: '#e6e6e6' } as Palette); c.toBlob((b) => b && save(b, 'spectral-fit.png', 'image/png')); });
+  q('.su-ssvg').addEventListener('click', () => { if (!sDraw) return; const P = svgPainter(720, 320); P.poly([[0, 0], [720, 0], [720, 320], [0, 320]], '#ffffff', null); sDraw(P, 720, 320, { bg: '#ffffff', ink: '#000', muted: '#555', grid: '#e6e6e6' } as Palette); save(new Blob([P.toString()], { type: 'image/svg+xml' }), 'spectral-fit.svg', 'image/svg+xml'); });
+  wireDownloads(q('.dl'), () => ({ title: 'Spectral unmixing', subtitle: q('.su-sbig').textContent ?? '', file: 'spectral-unmixing', sections: sReport }));
+  document.addEventListener('fibub:theme', () => sFig && paint(q<HTMLCanvasElement>('.su-scv'), disp(q<HTMLCanvasElement>('.su-scv'), sFig))); window.addEventListener('resize', () => sFig && paint(q<HTMLCanvasElement>('.su-scv'), disp(q<HTMLCanvasElement>('.su-scv'), sFig)));
+
+  q('.su-modes').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; const m = b.dataset.m; q('.su-modes').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); q('.su-img').hidden = m !== 'img'; q('.su-spec').hidden = m !== 'spec'; if (m === 'spec' && !val('.su-st').trim()) { q<HTMLTextAreaElement>('.su-st').value = U.exampleSpectrumTable(); } if (m === 'spec') spec(); });
+  q('.su-ex').dispatchEvent(new Event('click'));
+</script>

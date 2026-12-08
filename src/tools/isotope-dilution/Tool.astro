@@ -1,0 +1,221 @@
+---
+// #T1892 Isotope dilution: single and double IDMS with a GUM uncertainty budget, optimum spike, and a labelled internal standard. Nothing leaves the browser.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax tool-ui idm">
+  <div class="ax-card">
+    <h2>1. What are you measuring?</h2>
+    <div class="ax-grid">
+      <label>Method
+        <select class="id-mode"><option value="single" selected>Single IDMS</option><option value="double">Double IDMS</option><option value="is">Internal standard (organic)</option></select></label>
+      <label>Isotope amounts are entered as
+        <select class="id-form"><option value="pct" selected>Abundances (%)</option><option value="ratio">Ratios a/b (two-isotope element)</option></select></label>
+      <label>Concentration unit <input class="id-unit" type="text" value="µmol/g" maxlength="14" /></label>
+      <label>Atomic weight of the sample element (optional, g/mol) <input class="id-aw" type="number" step="any" min="0" placeholder="e.g. 207.2" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help id-modehelp"></p>
+    <div class="ax-row" style="margin-top:6px"><button type="button" class="btn secondary small id-ex">Use the made-up example</button></div>
+  </div>
+
+  <div class="ax-card id-idm">
+    <h2>2. Isotopes, masses and ratios</h2>
+    <p class="ax-help">Isotope a is the reference isotope, b the one the spike is enriched in. Each value has a standard uncertainty (one standard deviation, same unit as the value); leave it at 0 if it does not matter. Uncertainties are treated as independent.</p>
+    <div class="id-inputs"></div>
+    <p class="ax-err id-err" hidden></p>
+    <div class="ax-row" style="margin-top:10px"><span class="ax-help" style="margin:0">Mass-bias factor K from a reference solution:</span>
+      <label class="id-k">certified a/b <input class="id-kc" type="number" step="any" value="1.0000" /></label>
+      <label class="id-k">measured a/b <input class="id-km" type="number" step="any" value="0.9980" /></label>
+      <button type="button" class="btn secondary small id-kuse">Use as K</button></div>
+    <p class="ax-help">K = certified / measured ratio of a standard measured in the same session. It multiplies every measured blend ratio. Leave K at 1 if you have already corrected the ratios.</p>
+  </div>
+
+  <div class="ax-card id-res idm-only" hidden>
+    <h2>3. Result and uncertainty budget</h2>
+    <p class="id-big" style="font-weight:700;margin:0 0 4px"></p>
+    <p class="ax-help id-sub" style="margin:0 0 8px"></p>
+    <div class="ax-scroll"><table class="id-tab"></table></div>
+    <canvas class="id-cv" aria-label="Bar chart of each input's contribution to the variance"></canvas>
+    <p class="ax-help">Sensitivity = how much the result changes per unit change of the input. Contribution = sensitivity × uncertainty. Share = that contribution squared, as a percentage of the total variance (the budget follows the GUM law of propagation with numeric partial derivatives).</p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small id-csv">Budget CSV</button><button type="button" class="btn secondary small id-copy">Copy result</button><button type="button" class="btn secondary small id-png">Bars PNG</button><button type="button" class="btn secondary small id-svg">Bars SVG</button></div>
+    <Downloads />
+  </div>
+
+  <div class="ax-card id-opt idm-only" hidden>
+    <h2>4. Best spike amount</h2>
+    <p class="id-optsay" style="font-weight:700;margin:0 0 6px"></p>
+    <canvas class="id-cv2" aria-label="Error magnification factor against blend ratio"></canvas>
+    <p class="ax-help">The error magnification factor says by what factor a relative error in the measured blend ratio is multiplied in the result. It is smallest (best) when the blend ratio is the geometric mean of the sample and spike ratios. Aim for a blend within a factor of about 2 to 3 of that ratio.</p>
+  </div>
+
+  <div class="ax-card id-is" hidden>
+    <h2>2. Calibration with a labelled internal standard</h2>
+    <label>Standards: analyte concentration, labelled standard concentration, response ratio (analyte / labelled)
+      <textarea class="id-cal" rows="6" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".id-cal" maxMB={2} maxCols={4} maxRows={2000} />
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Unknown: response ratio <input class="id-y0" type="number" step="any" value="3.0" inputmode="decimal" /></label>
+      <label>Replicates averaged <input class="id-m" type="number" step="1" min="1" value="3" inputmode="numeric" /></label>
+      <label>Labelled standard added (conc.) <input class="id-cis" type="number" step="any" value="2" inputmode="decimal" /></label>
+      <label>its standard uncertainty <input class="id-ucis" type="number" step="any" min="0" value="0.02" inputmode="decimal" /></label>
+    </div>
+    <label class="id-zero" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input class="id-z" type="checkbox" /> Force the line through zero</label>
+    <p class="ax-err id-err2" hidden></p>
+    <p class="id-isbig" style="font-weight:700;margin:10px 0 4px"></p>
+    <p class="ax-help id-issub"></p>
+    <canvas class="id-cv3" aria-label="Calibration of response ratio against amount ratio"></canvas>
+    <p class="ax-help">The labelled standard behaves like the analyte, so losses and matrix effects cancel in the ratio. The response ratio is fitted against the amount ratio (analyte concentration / labelled concentration); the unknown's amount ratio is read back and multiplied by the labelled standard you added. The uncertainty combines the regression (inverse prediction) with the uncertainty of the amount added.</p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small id-iscsv">Calibration CSV</button><button type="button" class="btn secondary small id-iscopy">Copy result</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .idm textarea { min-height: 5em; }
+  .idm .id-inputs { display: grid; gap: 4px; }
+  .idm .id-row { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: end; }
+  .idm .id-row.head { font-size: 12px; color: var(--muted); }
+  .idm .id-row label { font-size: 13px; display: block; }
+  .idm .id-row input { width: 100%; min-width: 0; }
+  .idm .id-grp { font-weight: 600; margin: 10px 0 2px; font-size: 14px; }
+  .idm .id-k { font-size: 13px; }
+  .idm .id-k input { width: 8em; }
+  .idm canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); margin-top: 10px; }
+  .idm table td, .idm table th { text-align: right; white-space: nowrap; }
+  .idm table td:first-child, .idm table th:first-child { text-align: left; }
+  .idm .id-bar { display: inline-block; height: 10px; background: var(--accent, #1f5fae); border-radius: 2px; vertical-align: middle; }
+  @media (max-width: 520px) { .idm .id-row { grid-template-columns: 1fr 1fr; } .idm .id-row > :first-child { grid-column: 1 / -1; } .idm .id-row.head { display: none; } }
+</style>
+
+<script>
+  import * as I from '../../lib/sci/isotope-dilution';
+  import { g, fillTable, wireCopy } from '../../lib/sci/glm-calculator-ui';
+  import { csv } from '../../lib/sci/num';
+  import { drawChart, svgPainter, canvasPainter, OKABE_ITO, type Painter } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, type Section, type Figure, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.idm')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const sv = (c: string) => q<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(c).value;
+  const disp = (el: HTMLElement, f: Figure): Figure => { const w = Math.max(300, Math.min(720, Math.round((el.parentElement?.clientWidth ?? 720) - 34))); return { ...f, w, h: f.h }; };
+  const err = (m: string, c = '.id-err') => { const e = q(c); e.textContent = m; e.hidden = !m; };
+  type Def = { key: string; label: string; unit: string; v: number; u: number; grp?: string; iso?: boolean; abund?: boolean };
+  const ISO = (tag: string, name: string, A: number, B: number, uA: number, uB: number): Def[] => [
+    { key: `A${tag}`, label: `a in ${name}`, unit: '%', v: A, u: uA, grp: `Isotopic composition of the ${name}`, iso: true, abund: true }, { key: `B${tag}`, label: `b in ${name}`, unit: '%', v: B, u: uB, iso: true, abund: true }];
+  const RISO = (tag: string, name: string, R: number, u: number): Def[] => [{ key: `R${tag}`, label: `ratio a/b in ${name}`, unit: '', v: R, u, grp: `Isotope ratio of the ${name}`, iso: true }];
+  const MASS: Record<string, Def[]> = {
+    single: [
+      { key: 'cy', label: 'Spike concentration', unit: 'conc', v: 5, u: 0.05, grp: 'Amounts' }, { key: 'my', label: 'Mass of spike added', unit: 'g', v: 0.5, u: 0.0005 }, { key: 'mx', label: 'Mass of sample', unit: 'g', v: 1, u: 0.0005 },
+      { key: 'Rb', label: 'Measured blend ratio a/b', unit: '', v: 1.05, u: 0.002, grp: 'Blend' }, { key: 'K', label: 'Mass-bias factor K', unit: '', v: 1.002, u: 0.001 }],
+    double: [
+      { key: 'cz', label: 'Standard (z) concentration', unit: 'conc', v: 10, u: 0.05, grp: 'Amounts' }, { key: 'mz', label: 'Mass of standard in blend 2', unit: 'g', v: 1, u: 0.0005 }, { key: 'mx', label: 'Mass of sample in blend 1', unit: 'g', v: 1, u: 0.0005 },
+      { key: 'my1', label: 'Mass of spike in blend 1', unit: 'g', v: 0.5, u: 0.0005 }, { key: 'my2', label: 'Mass of spike in blend 2', unit: 'g', v: 0.5, u: 0.0005 },
+      { key: 'Rb1', label: 'Measured ratio, blend 1', unit: '', v: 1.05, u: 0.002, grp: 'Blends' }, { key: 'Rb2', label: 'Measured ratio, blend 2', unit: '', v: 1.0, u: 0.002 }, { key: 'K', label: 'Mass-bias factor K', unit: '', v: 1.002, u: 0.001 }],
+  };
+  let defs: Def[] = [], vals = new Map<string, [number, number]>(), curMode = '', curForm = '', result: ReturnType<typeof I.budget> | null = null, drawBars: ((P: Painter, w: number, h: number, pal: Palette) => void) | null = null, figs: Figure[] = [], report: Section[] = [], copyText = '', isCopy = '', isRows: (string | number)[][] = [];
+  const unitText = () => sv('.id-unit').trim() || 'conc. units';
+
+  function build() {
+    const mode = sv('.id-mode'), form = sv('.id-form');
+    q('.id-idm').hidden = mode === 'is'; q('.id-is').hidden = mode !== 'is'; q('.id-modehelp').textContent = ({ single: 'One blend of sample and a spike of known concentration and isotopic composition. c(x) = c(y) · m(y)/m(x) · (A(y) - R·B(y)) / (R·B(x) - A(x)), with R the blend ratio. Good when the spike is certified.', double: 'The sample blend and a blend of the spike with a standard of known concentration are measured in one session. The spike concentration cancels, and so do many biases. Use when the spike is not calibrated or for the lowest uncertainty.', is: 'For organic analysis: an isotope-labelled copy of the analyte is added to every standard and sample, and the response ratio (analyte / labelled) is calibrated against the amount ratio.' } as Record<string, string>)[mode];
+    if (mode === 'is') { ['.idm-only'].forEach((c) => root.querySelectorAll<HTMLElement>(c).forEach((e) => (e.hidden = true))); isCalc(); return; }
+    const iso: Def[] = form === 'pct' ? [...ISO('x', 'sample (x)', 90, 10, 0.05, 0.05), ...ISO('y', 'spike (y)', 2, 98, 0.05, 0.05), ...(mode === 'double' ? ISO('z', 'standard (z)', 90, 10, 0.05, 0.05) : [])] : [...RISO('x', 'sample (x)', 9, 0.01), ...RISO('y', 'spike (y)', 0.0204, 0.0005), ...(mode === 'double' ? RISO('z', 'standard (z)', 9, 0.01) : [])];
+    defs = [...MASS[mode], ...iso];
+    if (curMode !== mode || curForm !== form) {
+      curMode = mode; curForm = form;
+      for (const d of defs) if (!vals.has(d.key)) vals.set(d.key, [d.v, d.u]);
+      let html = '<div class="id-row head"><span></span><span>Value</span><span>Standard uncertainty</span></div>', last = '';
+      for (const d of defs) { if (d.grp && d.grp !== last) { html += `<div class="id-grp">${d.grp}</div>`; last = d.grp; } const [v, u] = vals.get(d.key)!; html += `<div class="id-row"><label>${d.label}${d.unit === 'conc' ? ' (' + unitText() + ')' : d.unit ? ' (' + d.unit + ')' : ''}</label><label><input data-k="${d.key}" data-f="v" type="number" step="any" value="${v}" aria-label="${d.label}" /></label><label><input data-k="${d.key}" data-f="u" type="number" step="any" min="0" value="${u}" aria-label="${d.label}, standard uncertainty" /></label></div>`; }
+      q('.id-inputs').innerHTML = html;
+    }
+    calc();
+  }
+  // the model works with fractions: this turns the page's numbers (percent or ratios) into A and B
+  function toModel(p: Record<string, number>): Record<string, number> {
+    const m = { ...p };
+    for (const t of ['x', 'y', 'z']) { if (sv('.id-form') === 'pct') { if (`A${t}` in p) { m[`A${t}`] = p[`A${t}`] / 100; m[`B${t}`] = p[`B${t}`] / 100; } } else if (`R${t}` in p) { const f = I.fromRatio(p[`R${t}`]); m[`A${t}`] = f.A; m[`B${t}`] = f.B; } }
+    return m;
+  }
+  function readVals(): Record<string, number> { const p: Record<string, number> = {}; q('.id-inputs').querySelectorAll<HTMLInputElement>('input').forEach((i) => { const k = i.dataset.k!, cur = vals.get(k) ?? [0, 0]; if (i.dataset.f === 'v') cur[0] = Number(i.value); else cur[1] = Number(i.value) || 0; vals.set(k, cur); }); defs.forEach((d) => (p[d.key] = vals.get(d.key)![0])); return p; }
+
+  function calc() {
+    err(''); const mode = sv('.id-mode'), p = readVals();
+    if (defs.some((d) => !Number.isFinite(p[d.key]))) { err('Fill in every value with a number.'); return; }
+    const mp = toModel(p), hide = () => root.querySelectorAll<HTMLElement>('.idm-only').forEach((e) => (e.hidden = true));
+    for (const d of defs) if (!d.iso && d.key !== 'K' && !(p[d.key] > 0)) { hide(); err(`${d.label} must be above zero.`); return; }
+    const rbs = mode === 'single' ? [['', mp.K * mp.Rb, mp.Ax, mp.Bx]] : [['blend 1: ', mp.K * mp.Rb1, mp.Ax, mp.Bx], ['blend 2: ', mp.K * mp.Rb2, mp.Az, mp.Bz]];
+    for (const [pre, rb, A, B] of rbs as [string, number, number, number][]) { const pr = I.problems(rb, A, B, mp.Ay, mp.By); if (pr) { hide(); err(pre + pr); return; } }
+    const f = mode === 'single' ? I.single : I.double, uf = (pp: Record<string, number>) => f(toModel(pp));
+    try { result = I.budget(uf, defs.map((d) => ({ key: d.key, label: d.label, unit: d.unit, value: p[d.key], u: vals.get(d.key)![1] }))); } catch (e) { hide(); err(e instanceof Error ? e.message : 'Could not calculate.'); return; }
+    root.querySelectorAll<HTMLElement>('.idm-only').forEach((e) => (e.hidden = false));
+    const r = result, un = unitText(), aw = Number(sv('.id-aw'));
+    q('.id-big').textContent = `c(x) = ${g(r.value, 5)} ± ${g(r.U, 2)} ${un}  (k = 2, relative ${g(100 * r.U / r.value, 2)} %)`;
+    q('.id-sub').textContent = `Standard uncertainty ${g(r.u, 3)} ${un} (${g(100 * r.rel, 3)} %).` + (aw > 0 ? ` With an atomic weight of ${aw} g/mol this is ${g(r.value * aw, 5)} ± ${g(r.U * aw, 2)} ${un.replace('mol', 'g')}.` : '') + ' The largest contribution is ' + [...r.items].sort((a, b) => b.share - a.share)[0].label.toLowerCase() + '.';
+    const sorted = [...r.items].sort((a, b) => b.share - a.share), mx = Math.max(...sorted.map((c) => c.share), 1e-9);
+    q('.id-tab').innerHTML = '<thead><tr><th>Input</th><th>Value</th><th>u</th><th>Sensitivity</th><th>Contribution</th><th>Share</th></tr></thead><tbody>' + sorted.map((c) => `<tr><td>${c.label}</td><td>${g(c.value, 5)}</td><td>${g(c.u, 3)}</td><td>${g(c.sens, 4)}</td><td>${g(c.contrib, 3)}</td><td>${g(c.share, 3)} % <span class="id-bar" style="width:${Math.max(2, 60 * c.share / mx)}px"></span></td></tr>`).join('') + '</tbody>';
+    copyText = `c(x) = ${g(r.value, 6)} ± ${g(r.U, 3)} ${un} (k=2); u = ${g(r.u, 4)}`;
+    bars(sorted); opt(mp, r.value);
+    const head = ['Input', 'Value', 'u', 'Sensitivity', 'Contribution', 'Share %'], rows = sorted.map((c) => [c.label, g(c.value, 5), g(c.u, 3), g(c.sens, 4), g(c.contrib, 3), g(c.share, 3)]);
+    report = [{ title: 'Isotope dilution result', text: [q('.id-big').textContent!, q('.id-sub').textContent!] }, { title: 'Uncertainty budget', table: { head, rows, align: ['l', 'r', 'r', 'r', 'r', 'r'] } }, ...figs.map((fg, i) => ({ title: i ? 'Error magnification' : 'Contributions to the variance', figure: fg }))] as Section[];
+  }
+
+  function bars(items: I.Contribution[]) {
+    const n = items.length, H = 60 + n * 26;
+    drawBars = (P, w, h, pal) => {
+      const L = Math.min(200, w * 0.42), maxCh = Math.floor((L - 8) / 5.8), R = 52, T = 34, rowH = (h - T - 12) / n, mx = Math.max(...items.map((c) => c.share), 1);
+      P.text(w / 2, 6, 'Share of the variance (%)', 12, pal.ink, 'middle', 'top', 0, true);
+      P.line([[L, T - 4], [L, h - 8]], pal.muted, 1);
+      items.forEach((c, i) => { const y = T + i * rowH, bw = ((w - L - R) * c.share) / mx; P.text(L - 6, y + rowH / 2, c.label.length > maxCh ? c.label.slice(0, maxCh - 1) + '…' : c.label, 11, pal.ink, 'end', 'middle'); P.poly([[L, y + 3], [L + Math.max(bw, 1), y + 3], [L + Math.max(bw, 1), y + rowH - 3], [L, y + rowH - 3]], OKABE_ITO[0], null); P.text(L + Math.max(bw, 1) + 5, y + rowH / 2, `${g(c.share, 3)}`, 11, pal.muted, 'start', 'middle'); });
+    };
+    const fn = drawBars, W = 720; figs[0] = { w: W, h: H, alt: 'Contribution of each input to the variance', draw: (ctx, w, h, pal) => fn(canvasPainter(ctx), w, h, pal) };
+    const c = q<HTMLCanvasElement>('.id-cv'); paint(c, disp(c, figs[0]));
+  }
+  function opt(m: Record<string, number>, cx: number) {
+    const rx = m.Ax / m.Bx, ry = m.Ay / m.By, ro = I.optimumRatio(m.Ax, m.Bx, m.Ay, m.By), rb = m.K * (m.Rb ?? m.Rb1), e = I.emf(rb, m.Ax, m.Bx, m.Ay, m.By), eo = I.emf(ro, m.Ax, m.Bx, m.Ay, m.By), nyx = I.spikeToSample(ro, m.Ax, m.Bx, m.Ay, m.By), cur = I.spikeToSample(rb, m.Ax, m.Bx, m.Ay, m.By);
+    const mode = sv('.id-mode'), my = mode === 'single' ? (m.mx * cx * nyx) / m.cy : NaN;
+    q('.id-optsay').textContent = `Your blend (R = ${g(rb, 4)}): magnification factor ${g(e, 3)}. Best blend R = ${g(ro, 4)}: factor ${g(eo, 3)}, which needs a spike to sample amount ratio of ${g(nyx, 3)} (yours: ${g(cur, 3)}).` + (Number.isFinite(my) ? ` For this sample that is about ${g(my, 3)} g of spike.` : '');
+    const lo = Math.min(rx, ry), hi = Math.max(rx, ry), xs: number[] = [], ys: number[] = [];
+    for (let i = 1; i < 120; i++) { const r = lo * Math.pow(hi / lo, i / 120); xs.push(r); ys.push(I.emf(r, m.Ax, m.Bx, m.Ay, m.By)); }
+    const ch = { xLabel: 'Blend ratio a/b (log scale)', yLabel: 'Error magnification factor', h: 300, xLog: true, yLog: true, legend: 'below' as const, series: [{ name: 'magnification factor', x: xs, y: ys, mode: 'line' as const, color: OKABE_ITO[0], width: 2 }, { name: 'your blend', x: [Math.min(Math.max(rb, lo * 1.001), hi * 0.999)], y: [e], mode: 'points' as const, color: OKABE_ITO[1], marker: 'diamond' as const, size: 7 }, { name: 'best blend', x: [ro], y: [eo], mode: 'points' as const, color: OKABE_ITO[2], marker: 'circle' as const, size: 7 }] };
+    figs[1] = { w: 720, h: 300, alt: 'Error magnification factor against blend ratio', draw: (ctx, w, h, pal) => drawChart(canvasPainter(ctx), { ...ch, w, h, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8'] }) };
+    paint(q<HTMLCanvasElement>('.id-cv2'), disp(q<HTMLCanvasElement>('.id-cv2'), figs[1]));
+  }
+
+  // ---------- labelled internal standard ----------
+  let isFig: Figure | null = null;
+  function isCalc() {
+    err('', '.id-err2'); const pts = I.parseCal(sv('.id-cal')); const set = (a: string, b: string) => { q('.id-isbig').textContent = a; q('.id-issub').textContent = b; };
+    if (!pts.length) { set('', ''); if (sv('.id-cal').trim()) err('I could not find rows of numbers. Use: analyte concentration, labelled concentration, response ratio.', '.id-err2'); return; }
+    try {
+      const f = I.isCalibrate(pts, q<HTMLInputElement>('.id-z').checked), y0 = Number(sv('.id-y0')), m = Math.max(1, Number(sv('.id-m')) || 1), cis = Number(sv('.id-cis')), uc = Number(sv('.id-ucis')) || 0, un = unitText();
+      if (!Number.isFinite(y0) || !(cis > 0)) { set('', ''); err('Enter the unknown response ratio and the labelled standard added (above zero).', '.id-err2'); return; }
+      const u = I.isUnknown(f, y0, m, cis, uc);
+      set(`c(analyte) = ${g(u.c, 5)} ± ${g(2 * u.u, 2)} ${un} (k = 2)`, `Amount ratio ${g(u.x0, 5)} ± ${g(u.uX, 3)} (standard uncertainty from the line). Line: response = ${g(f.intercept, 4)} + ${g(f.slope, 5)} × amount ratio, R² ${g(f.r2, 5)}, residual SD ${g(f.s, 3)}, ${f.n} standards.${u.x0 < 0 ? ' The amount ratio is negative: the unknown is below the intercept of the line.' : ''}${y0 < Math.min(...pts.map((p) => p.y)) || y0 > Math.max(...pts.map((p) => p.y)) ? ' The unknown lies outside the calibrated range: treat it with care.' : ''}`);
+      isCopy = `c(analyte) = ${g(u.c, 6)} ± ${g(2 * u.u, 3)} ${un} (k=2)`;
+      isRows = [['analyte_conc', 'standard_conc', 'amount_ratio', 'response_ratio', 'fitted', 'residual'], ...pts.map((p) => [p.ca, p.cis, p.ca / p.cis, p.y, f.intercept + f.slope * (p.ca / p.cis), p.y - f.intercept - f.slope * (p.ca / p.cis)])];
+      const xs = pts.map((p) => p.ca / p.cis), xm = Math.max(...xs, u.x0) * 1.05;
+      const ch = { xLabel: 'Amount ratio (analyte / labelled)', yLabel: 'Response ratio', h: 300, xMin: 0, xMax: xm, legend: 'below' as const, series: [{ name: 'standards', x: xs, y: pts.map((p) => p.y), mode: 'points' as const, color: OKABE_ITO[0], marker: 'circle' as const }, { name: 'line', x: [0, xm], y: [f.intercept, f.intercept + f.slope * xm], mode: 'line' as const, color: OKABE_ITO[1], width: 1.6 }, { name: 'unknown', x: [u.x0], y: [y0], mode: 'points' as const, color: OKABE_ITO[2], marker: 'diamond' as const, size: 7 }] };
+      isFig = { w: 720, h: 300, alt: 'Internal-standard calibration', draw: (ctx, w, h, pal) => drawChart(canvasPainter(ctx), { ...ch, w, h, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8'] }) };
+      paint(q<HTMLCanvasElement>('.id-cv3'), disp(q<HTMLCanvasElement>('.id-cv3'), isFig));
+    } catch (e) { set('', ''); err(e instanceof Error ? e.message : 'Could not calibrate.', '.id-err2'); }
+  }
+
+  // ---------- wiring ----------
+  const later = (() => { let id = 0; return (f: () => void) => { clearTimeout(id); id = window.setTimeout(f, 200); }; })();
+  q('.id-inputs').addEventListener('input', () => later(calc));
+  for (const c of ['.id-mode', '.id-form']) q(c).addEventListener('change', () => { if (c === '.id-form') { vals = new Map([...vals].filter(([k]) => !/^[ABR][xyz]$/.test(k))); } build(); });
+  for (const c of ['.id-unit', '.id-aw']) q(c).addEventListener('input', () => { if (c === '.id-unit') { curMode = ''; } later(build); });
+  for (const c of ['.id-cal', '.id-y0', '.id-m', '.id-cis', '.id-ucis']) q(c).addEventListener('input', () => later(isCalc)); q('.id-z').addEventListener('change', isCalc);
+  q('.id-kuse').addEventListener('click', () => { try { const k = I.kFactor(Number(sv('.id-kc')), 0.0005 * Number(sv('.id-kc')), Number(sv('.id-km')), 0.0005 * Number(sv('.id-km'))); vals.set('K', [k.K, k.u]); curMode = ''; build(); } catch (e) { err(e instanceof Error ? e.message : 'Bad ratios.'); } });
+  q('.id-ex').addEventListener('click', () => { vals = new Map(); curMode = ''; q<HTMLSelectElement>('.id-form').value = 'pct'; if (sv('.id-mode') === 'is') q<HTMLTextAreaElement>('.id-cal').value = I.EXAMPLE.cal; build(); });
+  const redraw = () => { if (figs[0] && !q('.id-res').hidden) paint(q<HTMLCanvasElement>('.id-cv'), disp(q<HTMLCanvasElement>('.id-cv'), figs[0])); if (figs[1] && !q('.id-opt').hidden) paint(q<HTMLCanvasElement>('.id-cv2'), disp(q<HTMLCanvasElement>('.id-cv2'), figs[1])); if (isFig && !q('.id-is').hidden) paint(q<HTMLCanvasElement>('.id-cv3'), disp(q<HTMLCanvasElement>('.id-cv3'), isFig)); };
+  document.addEventListener('fibub:theme', redraw); window.addEventListener('resize', redraw);
+  const bom = (t: string) => new TextEncoder().encode('﻿' + t);
+  q('.id-csv').addEventListener('click', () => { if (result) save(bom(csv([['input', 'value', 'standard_uncertainty', 'sensitivity', 'contribution', 'variance_share_percent'], ...result.items.map((c) => [c.label, c.value, c.u, c.sens, c.contrib, c.share]), ['result', result.value, result.u, '', '', ''], ['expanded_U_k2', result.U, '', '', '', '']])), 'idms-budget.csv', 'text/csv'); });
+  q('.id-iscsv').addEventListener('click', () => { if (isRows.length) save(bom(csv(isRows)), 'internal-standard-calibration.csv', 'text/csv'); });
+  const png = (svg: boolean) => { if (!drawBars) return; const W = 720, H = Number(figs[0].h); if (svg) { const P = svgPainter(W, H); P.poly([[0, 0], [W, 0], [W, H], [0, H]], '#ffffff', null); drawBars(P, W, H, { bg: '#ffffff', ink: '#000', muted: '#555', grid: '#e6e6e6' } as Palette); save(new Blob([P.toString()], { type: 'image/svg+xml' }), 'idms-contributions.svg', 'image/svg+xml'); } else { const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2; const x = c.getContext('2d')!; x.scale(2, 2); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); drawBars(canvasPainter(x), W, H, { bg: '#ffffff', ink: '#000', muted: '#555', grid: '#e6e6e6' } as Palette); c.toBlob((b) => b && save(b, 'idms-contributions.png', 'image/png')); } };
+  q('.id-png').addEventListener('click', () => png(false)); q('.id-svg').addEventListener('click', () => png(true));
+  wireCopy(q<HTMLButtonElement>('.id-copy'), () => copyText); wireCopy(q<HTMLButtonElement>('.id-iscopy'), () => isCopy);
+  wireDownloads(q('.dl'), () => ({ title: 'Isotope dilution', subtitle: q('.id-big').textContent ?? '', file: 'isotope-dilution', sections: report }));
+  q<HTMLTextAreaElement>('.id-cal').value = I.EXAMPLE.cal; build();
+</script>

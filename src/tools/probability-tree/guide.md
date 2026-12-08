@@ -12,7 +12,7 @@ order: 1191
 icon: chart
 works: offline
 updated: 2026-11-16
-related: [venn-diagram, distribution-explorer, diagnostic-test-calculator, elo-calculator]
+related: [venn-diagram, distribution-explorer, diagnostic-test-calculator, elo-calculator, probability-paradoxes]
 sources:
   - "Standard probability: the multiplication rule, the theorem of total probability, Bayes' theorem and independence. Written for fibub; no textbook text, figures or exercises are used. All story numbers are made up, and the screening example is a teaching model, not medical advice."
   - "Checked against exact fractions computed with Python's fractions module for four trees."

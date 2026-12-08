@@ -65,7 +65,21 @@ import mp_jacquard_loom from './_rc/mp-jacquard-loom.js';
 import mp_liquidated_damages from './_rc/mp-liquidated-damages.js';
 import mp_wood_frogs from './_rc/mp-wood-frogs.js';
 import mp_counterfactual_history from './_rc/mp-counterfactual-history.js';
-const extra = [mp_adverse_possession, mp_fruit_fly_sleep, mp_translator, mp_duty_to_rescue, mp_coral_symbionts, mp_thin_skull, mp_whale_falls, mp_counter_monuments, mp_mailbox_rule, mp_bird_compass, mp_serial_novels, mp_gift_economies, mp_cuneiform_letters, mp_lunar_calendars, mp_plain_meaning_rule, mp_genericide, mp_weekend, mp_oxygenation, mp_limitation_periods, mp_lake_turnover, mp_river_personhood, mp_orbital_cycles, mp_found_property, mp_sea_salt_balance, mp_buzz_pollination, mp_punctuation, mp_promissory_estoppel, mp_sealed_cave_life, mp_kelp_otters, mp_used_car_markets, mp_ozone_recovery, mp_recipe_books, mp_airspace_ownership, mp_deep_sea_light, mp_force_majeure, mp_seed_dormancy, mp_nominal_damages, mp_bacterial_persisters, mp_unconscionable_contracts, mp_plant_signals, mp_survey_wording, mp_leafcutter_ants, mp_tally_sticks, mp_contra_proferentem, mp_soil_crusts, mp_kintsugi, mp_laches, mp_tidal_zones, mp_replication_psychology, mp_juvenile_courts, mp_island_chains, mp_museum_labels, mp_birth_order, mp_dolphin_sleep, mp_planning_fallacy, mp_standing, mp_cepheid_distances, mp_flynn_effect, mp_fair_comment, mp_caveat_emptor, mp_anchoring, mp_jacquard_loom, mp_liquidated_damages, mp_wood_frogs, mp_counterfactual_history]; // more original passages, one per file in _rc/
+import mp_sovereign_immunity from './_rc/mp-sovereign-immunity.js';
+import mp_hydrothermal_vents from './_rc/mp-hydrothermal-vents.js';
+import mp_friendship_networks from './_rc/mp-friendship-networks.js';
+import mp_timing_mismatch from './_rc/mp-timing-mismatch.js';
+import mp_comparative_fault from './_rc/mp-comparative-fault.js';
+import mp_bailments from './_rc/mp-bailments.js';
+import mp_alpine_treelines from './_rc/mp-alpine-treelines.js';
+import mp_coastal_upwelling from './_rc/mp-coastal-upwelling.js';
+import mp_unjust_enrichment from './_rc/mp-unjust-enrichment.js';
+import mp_shop_displays from './_rc/mp-shop-displays.js';
+import mp_ocean_acidification from './_rc/mp-ocean-acidification.js';
+import mp_measures_as_targets from './_rc/mp-measures-as-targets.js';
+import mp_public_trust_shore from './_rc/mp-public-trust-shore.js';
+import mp_name_fashions from './_rc/mp-name-fashions.js';
+const extra = [mp_adverse_possession, mp_fruit_fly_sleep, mp_translator, mp_duty_to_rescue, mp_coral_symbionts, mp_thin_skull, mp_whale_falls, mp_counter_monuments, mp_mailbox_rule, mp_bird_compass, mp_serial_novels, mp_gift_economies, mp_cuneiform_letters, mp_lunar_calendars, mp_plain_meaning_rule, mp_genericide, mp_weekend, mp_oxygenation, mp_limitation_periods, mp_lake_turnover, mp_river_personhood, mp_orbital_cycles, mp_found_property, mp_sea_salt_balance, mp_buzz_pollination, mp_punctuation, mp_promissory_estoppel, mp_sealed_cave_life, mp_kelp_otters, mp_used_car_markets, mp_ozone_recovery, mp_recipe_books, mp_airspace_ownership, mp_deep_sea_light, mp_force_majeure, mp_seed_dormancy, mp_nominal_damages, mp_bacterial_persisters, mp_unconscionable_contracts, mp_plant_signals, mp_survey_wording, mp_leafcutter_ants, mp_tally_sticks, mp_contra_proferentem, mp_soil_crusts, mp_kintsugi, mp_laches, mp_tidal_zones, mp_replication_psychology, mp_juvenile_courts, mp_island_chains, mp_museum_labels, mp_birth_order, mp_dolphin_sleep, mp_planning_fallacy, mp_standing, mp_cepheid_distances, mp_flynn_effect, mp_fair_comment, mp_caveat_emptor, mp_anchoring, mp_jacquard_loom, mp_liquidated_damages, mp_wood_frogs, mp_counterfactual_history, mp_sovereign_immunity, mp_hydrothermal_vents, mp_friendship_networks, mp_timing_mismatch, mp_comparative_fault, mp_bailments, mp_alpine_treelines, mp_coastal_upwelling, mp_unjust_enrichment, mp_shop_displays, mp_ocean_acidification, mp_measures_as_targets, mp_public_trust_shore, mp_name_fashions]; // more original passages, one per file in _rc/
 const F = { section: 'rc', qtype: 'rc' };
 const it = (id, level, sub, q, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['lsat'], sub, facets: F, format: 'passage', group: 'p1', q: `<p>${q}</p>`, options, answer: 0, sol, trap });
 export default {

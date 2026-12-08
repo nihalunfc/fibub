@@ -1,0 +1,280 @@
+---
+// #T1890 Patch clamp analyser: voltage clamp (I-V, leak, G/Gmax, Boltzmann, decay time constants, series resistance) and current clamp (spikes, F-I, input resistance, sag).
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax pc">
+  <div class="ax-card">
+    <h2>1. Your recording</h2>
+    <label>Example <select class="pc-ex"></select></label>
+    <label style="margin-top:10px">Paste the sweeps: a time column, then one column per sweep (Clampfit text, CSV or tab-separated), or a long table with sweep, time and value columns
+      <textarea class="pc-data" rows="5" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".pc-data" maxMB={12} maxCols={200} maxRows={120000} />
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Time column is in <select class="pc-tu"><option value="auto" selected>Work it out</option><option value="ms">milliseconds</option><option value="s">seconds</option><option value="us">microseconds</option></select></label>
+      <label>Sampling interval, ms (only for a single column) <input class="pc-dt" inputmode="decimal" value="0.05" /></label>
+    </div>
+    <p class="ax-help pc-sum"></p>
+    <p class="ax-err pc-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. What you recorded</h2>
+    <div class="ax-seg pc-tabs" role="group" aria-label="Recording type"><button type="button" data-m="vc" aria-pressed="true">Voltage clamp: activation</button><button type="button" data-m="inact" aria-pressed="false">Voltage clamp: inactivation</button><button type="button" data-m="cc" aria-pressed="false">Current clamp</button></div>
+    <p class="ax-help pc-note" style="margin-top:8px"></p>
+    <div class="ax-grid">
+      <label><span class="pc-first-l">First command (mV)</span> <input class="pc-first" inputmode="decimal" value="-80" /></label>
+      <label>Step between sweeps <input class="pc-step" inputmode="decimal" value="10" /></label>
+      <label>Or list every command, separated by commas (overrides the two boxes) <input class="pc-list" spellcheck="false" placeholder="optional" /></label>
+    </div>
+    <h3>Time windows (ms)</h3>
+    <p class="ax-help">The baseline is measured before the step, the step runs from its start to its end, and the peak is looked for after a short skip (to ignore the capacitive transient).</p>
+    <div class="ax-grid">
+      <label>Baseline from <input class="pc-b0" inputmode="decimal" /></label>
+      <label>Baseline to <input class="pc-b1" inputmode="decimal" /></label>
+      <label>Step starts <input class="pc-ts" inputmode="decimal" /></label>
+      <label>Step ends <input class="pc-te" inputmode="decimal" /></label>
+      <label class="pc-v">Skip after step start <input class="pc-skip" inputmode="decimal" /></label>
+      <label class="pc-v">Peak window length <input class="pc-plen" inputmode="decimal" /></label>
+      <label>Steady-state window (last ms of step) <input class="pc-sslen" inputmode="decimal" /></label>
+      <label class="pc-v">Smooth the peak over (ms) <input class="pc-avg" inputmode="decimal" value="0.2" /></label>
+    </div>
+    <div class="pc-v">
+      <h3>Voltage clamp options</h3>
+      <div class="ax-grid">
+        <label style="flex-direction:row;display:flex;gap:8px;align-items:center"><input type="checkbox" class="pc-leak" checked /> Subtract a linear leak</label>
+        <label>Fit the leak on sweeps at or below (mV) <input class="pc-leakv" inputmode="decimal" value="-70" /></label>
+        <label>Reversal potential, mV (leave empty to find it from the I-V) <input class="pc-erev" inputmode="decimal" placeholder="automatic" /></label>
+        <label>Series resistance, MΩ (optional) <input class="pc-rs" inputmode="decimal" placeholder="for example 10" /></label>
+        <label>Rs compensation, % <input class="pc-comp" inputmode="decimal" value="0" /></label>
+        <label>Time constants <select class="pc-from"><option value="peak" selected>Fit from the peak to the end of the step</option><option value="start">Fit from the start of the peak window</option></select></label>
+        <label>Exponential <select class="pc-ord"><option value="1" selected>One exponential</option><option value="auto">Choose one or two by an F test</option><option value="2">Two exponentials</option></select></label>
+      </div>
+    </div>
+    <div class="pc-c" hidden>
+      <h3>Spike detection</h3>
+      <p class="ax-help">A spike starts where the voltage rises faster than the threshold slope. This is the usual way to find the threshold voltage.</p>
+      <div class="ax-grid">
+        <label>Threshold slope, mV per ms <input class="pc-dvdt" inputmode="decimal" value="20" /></label>
+        <label>Smallest spike height, mV <input class="pc-minamp" inputmode="decimal" value="30" /></label>
+        <label>Dead time after a spike, ms <input class="pc-refr" inputmode="decimal" value="1" /></label>
+        <label>Afterhyperpolarisation window, ms <input class="pc-ahpw" inputmode="decimal" value="20" /></label>
+      </div>
+    </div>
+    <p class="ax-err pc-aerr" hidden></p>
+  </div>
+
+  <div class="ax-card pc-out" hidden>
+    <h2>3. Results</h2>
+    <p class="ax-big pc-big" aria-live="polite"></p>
+    <p class="pc-say"></p>
+    <h3>All sweeps</h3>
+    <canvas class="ax-fig pc-trace" role="img" aria-label="All sweeps with the analysis windows"></canvas>
+    <h3 class="pc-t1"></h3>
+    <div class="ax-scroll pc-scroll"><table class="ax-table pc-tab"></table></div>
+    <h3 class="pc-t2"></h3>
+    <canvas class="ax-fig pc-fig" role="img" aria-label="First analysis plot"></canvas>
+    <canvas class="ax-fig pc-fig2" role="img" aria-label="Second analysis plot" style="margin-top:12px"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small pc-svg">Plot as SVG</button></div>
+    <div class="pc-facts"></div>
+    <h3>Look at one sweep</h3>
+    <label class="pc-swl">Sweep <select class="pc-sw"></select></label>
+    <canvas class="ax-fig pc-detail" role="img" aria-label="One sweep with its fit or its spikes"></canvas>
+    <div class="ax-scroll pc-scroll"><table class="ax-table pc-tab2"></table></div>
+    <details class="pc-work"><summary>Show the method</summary><div class="pc-workbody"></div></details>
+    <div class="ax-row" style="margin-top:12px">
+      <button type="button" class="btn small pc-copy">Copy result</button>
+      <button type="button" class="btn secondary small pc-csv">Sweep table as CSV</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .pc h3 { margin: 16px 0 6px; font-size: 15px; }
+  .pc td, .pc th { white-space: nowrap; }
+  .pc canvas.ax-fig { max-width: 800px; background: #fff; border: 1px solid var(--line); width: 100%; display: block; }
+  html[data-theme=dark] .pc canvas.ax-fig, html.red-mode .pc canvas.ax-fig { background: transparent; }
+  .pc .pc-tabs button[aria-pressed=true] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .pc details { margin-top: 12px; } .pc summary { cursor: pointer; padding: 4px 0; }
+  .pc .pc-workbody p { margin: 8px 0 0; font-size: 14px; }
+  .pc .pc-scroll { max-height: 340px; overflow: auto; }
+  .pc .pc-facts dl, .pc .pc-facts { margin: 8px 0 0; }
+  .pc textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .pc .pc-tabs { flex-wrap: wrap; }
+</style>
+
+<script>
+  import { csv, sig } from '../../lib/sci/num';
+  import * as P from '../../lib/sci/patch-clamp-analyser';
+  import { fillTable, wireCopy } from '../../lib/sci/glm-calculator-ui';
+  import { drawChart, canvasPainter, svgPainter, OKABE_ITO, type Painter, type Series } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, LIGHT, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.pc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => q<HTMLInputElement | HTMLSelectElement>(c).value;
+  const numv = (c: string, d: number) => { const s = val(c).trim().replace(',', '.'); if (s === '') return d; const v = Number(s); return Number.isFinite(v) ? v : d; };
+  const box = q<HTMLTextAreaElement>('.pc-data');
+  const EXS = P.examples();
+  q<HTMLSelectElement>('.pc-ex').replaceChildren(...EXS.map((e) => new Option(e.label, e.id)), new Option('My own recording', ''));
+  type Mode = 'vc' | 'inact' | 'cc';
+  let rec: P.Recording | null = null, mode: Mode = 'vc', report: Section[] = [], copyText = '', csvRows: (string | number)[][] = [], plotDraw: ((Pt: Painter, w: number, h: number, pal: Palette) => void) | null = null;
+  let kin: P.TauRow[] = [], ccRows: P.CcRow[] = [], vcRows: P.VcRow[] = [], lastCmd: number[] = [], lastW: P.Windows | null = null;
+  const f3 = (v: number, n = 3) => (Number.isFinite(v) ? sig(v, n) : '–');
+  const NOTE: Record<Mode, string> = {
+    vc: 'Steps of command voltage from a holding potential, current measured. Gives the I-V curve (with leak subtraction), reversal potential, conductance and a Boltzmann curve for activation, and decay time constants.',
+    inact: 'A prepulse of different voltages, then one test step. The peak in the test step against the prepulse voltage gives the steady-state inactivation (availability) curve. The command of each sweep is its prepulse voltage.',
+    cc: 'Steps of injected current, voltage recorded. Finds each spike by its rise rate and measures it, then gives the frequency-current curve, input resistance, sag and rheobase.',
+  };
+  const COLS = (n: number) => Array.from({ length: n }, (_, i) => OKABE_ITO[i % OKABE_ITO.length]);
+  const thin = (a: ArrayLike<number>, step: number) => Array.from({ length: Math.ceil(a.length / step) }, (_, i) => a[i * step]);
+
+  function readRec(): boolean {
+    q('.pc-err').hidden = true;
+    try {
+      rec = P.parseRecording(box.value, { dtMs: numv('.pc-dt', 0.05), timeUnit: val('.pc-tu') as 'auto' });
+      q('.pc-sum').textContent = `${rec.sweeps.length} sweep${rec.sweeps.length === 1 ? '' : 's'}, ${rec.t.length} points each, ${f3(rec.t[rec.t.length - 1] - rec.t[0])} ms long, sampled every ${f3(rec.dt)} ms (${f3(1 / rec.dt)} kHz)${rec.unitHint ? ', signal in ' + rec.unitHint : ''}. Time was read as ${rec.tHint === 'us' ? 'microseconds' : rec.tHint === 's' ? 'seconds' : 'milliseconds'}.`;
+      return true;
+    } catch (e) { rec = null; q('.pc-err').textContent = (e as Error).message; q('.pc-err').hidden = false; q('.pc-out').hidden = true; q('.pc-sum').textContent = ''; return false; }
+  }
+  function setWindows(w: P.Windows) { for (const [c, v] of [['b0', w.b0], ['b1', w.b1], ['ts', w.ts], ['te', w.te], ['skip', w.skip], ['plen', w.peakLen], ['sslen', w.ssLen]] as [string, number][]) q<HTMLInputElement>('.pc-' + c).value = String(+v.toFixed(3)); }
+  const getW = (): P.Windows => ({ b0: numv('.pc-b0', 0), b1: numv('.pc-b1', 1), ts: numv('.pc-ts', 1), te: numv('.pc-te', 2), skip: numv('.pc-skip', 0), peakLen: numv('.pc-plen', 1), ssLen: numv('.pc-sslen', 1), avg: numv('.pc-avg', 0.2) });
+  function setMode(m: Mode) {
+    mode = m; q('.pc-tabs').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.m === m)));
+    q('.pc-note').textContent = NOTE[m]; root.querySelectorAll<HTMLElement>('.pc-v').forEach((e) => (e.hidden = m === 'cc')); q('.pc-c').hidden = m !== 'cc';
+    q('.pc-first-l').textContent = m === 'cc' ? 'First current (pA)' : m === 'inact' ? 'First prepulse (mV)' : 'First command (mV)';
+  }
+
+  function analyse() {
+    if (!rec) return; const err = q('.pc-aerr'); err.hidden = true;
+    try {
+      const w = getW(), list = val('.pc-list').trim() ? val('.pc-list').split(/[,;\s]+/).filter(Boolean).map(Number) : undefined;
+      if (list && list.some((x) => !Number.isFinite(x))) throw new Error('The list of commands has something that is not a number.');
+      const cmd = P.commands(rec.sweeps.length, numv('.pc-first', 0), numv('.pc-step', 10), list); lastCmd = cmd; lastW = w;
+      report = []; csvRows = []; const facts: [string, string][] = [], work: string[] = []; let big = '', say = '';
+      const isV = mode !== 'cc'; q('.pc-swl').hidden = false;
+      if (isV) {
+        const leakOn = mode === 'vc' && (q<HTMLInputElement>('.pc-leak')).checked, rs = numv('.pc-rs', 0);
+        const m = P.vcMeasure(rec, cmd, w, { leakBelow: leakOn ? numv('.pc-leakv', -70) : undefined, rsMOhm: rs > 0 ? rs : undefined, compPct: numv('.pc-comp', 0), rel: mode === 'inact' ? 'steady' : 'baseline' });
+        vcRows = m.rows; const v = m.rows.map((r) => r.v), ip = m.rows.map((r) => r.peakSub), is = m.rows.map((r) => r.ssSub);
+        if (mode === 'vc') {
+          kin = P.vcKinetics(rec, cmd, w, { from: val('.pc-from') as 'peak', order: val('.pc-ord') === 'auto' ? 'auto' : val('.pc-ord') === '2' ? 2 : 1 });
+          const erevIn = val('.pc-erev').trim() !== '', rev = erevIn ? numv('.pc-erev', NaN) : P.reversal(v, ip);
+          const c = Number.isFinite(rev) ? P.conductance(v, ip, rev) : null; let b: P.Boltz | null = null, bErr = '';
+          if (c) { try { b = P.boltzmann(c.v, c.gn, 'activation'); } catch (e) { bErr = (e as Error).message; } }
+          const imax = ip.reduce((a, x) => (Math.abs(x) > Math.abs(a) ? x : a), 0), vimax = v[ip.indexOf(imax)];
+          big = b ? `Half-activation V½ = ${f3(b.v50, 3)} mV, slope k = ${f3(b.k, 3)} mV` : `Largest peak current ${f3(imax)} pA at ${f3(vimax)} mV`;
+          say = `${m.leak ? `Leak ${f3(m.leak.slope)} nS removed (fitted on ${m.leak.n} sweeps). ` : 'No leak subtraction. '}Largest peak ${f3(imax)} pA at ${f3(vimax)} mV. ${Number.isFinite(rev) ? `Reversal potential ${f3(rev, 3)} mV${erevIn ? ' (yours)' : ' (from the I-V curve)'}.` : 'The I-V curve does not cross zero, so there is no reversal potential. Type one in, or widen the voltage range.'}${bErr ? ' ' + bErr : ''}`;
+          const tm = new Map(kin.map((r) => [r.sweep, r]));
+          const head = ['V (mV)', 'Peak (pA)', 'Steady (pA)', 'τ (ms)', ...(val('.pc-ord') !== '1' ? ['τ fast', 'τ slow', 'Better'] : []), ...(rs > 0 ? ['Rs error (mV)'] : [])];
+          const rows = m.rows.map((r) => { const k = tm.get(r.sweep)!, f = k.fit, bi = k.bi; return [String(r.v), f3(r.peakSub), f3(r.ssSub), f ? f3(f.tau[0]) : '–', ...(val('.pc-ord') !== '1' ? [bi ? f3(bi.tau[0]) : '–', bi ? f3(bi.tau[1]) : '–', k.better === 2 ? 'two' : 'one'] : []), ...(rs > 0 ? [f3(r.vErr)] : [])]; });
+          q('.pc-t1').textContent = 'Per sweep'; fillTable(q('.pc-tab'), head, rows); csvRows = [head, ...rows];
+          q('.pc-t2').textContent = 'I-V curve and conductance';
+          const sc = (ser: Series[]) => ser;
+          const iv = { xLabel: 'Voltage (mV)', yLabel: 'Current (pA)', series: sc([{ name: 'Peak', x: v, y: ip, mode: 'both', marker: 'circle' }, { name: 'Steady state', x: v, y: is, mode: 'both', marker: 'open-square' }]), marks: [{ kind: 'hline' as const, at: 0, color: '#888888', dash: [4, 4] }, ...(Number.isFinite(rev) ? [{ kind: 'vline' as const, at: rev, color: '#D55E00', dash: [3, 3], label: 'reversal' }] : [])] };
+          const gser: Series[] = c ? [{ name: 'G / Gmax', x: c.v, y: c.gn, mode: 'points', marker: 'circle' }] : [];
+          if (b && c) { const lo = Math.min(...c.v), hi = Math.max(...c.v); const xs = Array.from({ length: 121 }, (_, i) => lo + ((hi - lo) * i) / 120); gser.push({ name: 'Boltzmann', x: xs, y: xs.map(b.f), mode: 'line', marker: 'none' }); }
+          setCharts(iv, { xLabel: 'Voltage (mV)', yLabel: 'Normalised conductance', series: gser, ...(b ? { marks: [{ kind: 'vline' as const, at: b.v50, color: '#888888', dash: [3, 3], label: 'V½' }] } : {}) }, 'I-V curve of the peak and steady-state current', 'Normalised conductance with the Boltzmann fit');
+          if (b) facts.push(['Boltzmann V½', `${f3(b.v50, 4)} ± ${f3(b.se.v50, 2)} mV`], ['Slope factor k', `${f3(b.k, 4)} ± ${f3(b.se.k, 2)} mV`], ['R² of the fit', f3(b.r2, 4)], ['Gmax', c ? `${f3(c.gmax)} nS` : '–']);
+          if (m.leak) facts.push(['Leak conductance', `${f3(m.leak.slope)} nS`], ['Leak fit R²', f3(m.leak.r2, 4)]);
+          const okTau = kin.filter((k) => k.fit); if (okTau.length) facts.push(['Time constants fitted', `${okTau.length} of ${kin.length} sweeps (${kin.filter((k) => !k.fit && k.reason).length} skipped: no clear decay or too small)`]);
+          work.push('Baseline is the mean current in the baseline window. The peak is the largest deviation, from baseline and the straight leak line, of a running mean over the smoothing time, inside the peak window; the steady-state value is the mean of the last milliseconds of the step.', 'Leak: a straight line is fitted to the steady-state current of the sweeps at or below the chosen voltage, where no voltage-gated current should flow, and that line is taken off every sweep.', 'Reversal potential: the last place the leak-subtracted peak I-V curve goes from inward (negative) to outward (positive), by straight-line interpolation. Conductance is G = I / (V − Vrev); points within 10 mV of Vrev are left out because the division is unreliable there.', 'Boltzmann: G/Gmax = 1 / (1 + exp((V½ − V) / k)), fitted by Levenberg-Marquardt least squares; the error bars are from the fit covariance.', 'Time constants: a single exponential I(t) = C + A·exp(−t/τ) is fitted by least squares from the peak to the end of the step (up to 600 points). With the F test, a second exponential is used only when it lowers the squared error significantly (p < 0.01) and the Akaike criterion agrees.', rs > 0 ? 'Series-resistance error: Verror = I × Rs × (1 − compensation), in mV (pA times MΩ gives µV).' : 'Add the series resistance to see the voltage error it causes at each step (Verror = I × Rs).', 'Checked against numpy polyfit and scipy curve_fit.');
+        } else {
+          const a = P.availability(v, ip); let b: P.Boltz | null = null, bErr = '';
+          try { b = P.boltzmann(a.v, a.gn, 'inactivation'); } catch (e) { bErr = (e as Error).message; }
+          big = b ? `Half-inactivation V½ = ${f3(b.v50, 3)} mV, slope k = ${f3(b.k, 3)} mV` : 'Inactivation curve could not be fitted'; say = `Largest test-step peak ${f3(a.imax)} pA. The peak is measured from the current at the end of the test step.${bErr ? ' ' + bErr : ''}`;
+          const head = ['Prepulse (mV)', 'Test peak (pA)', 'Availability'], rows = m.rows.map((r, i) => [String(r.v), f3(r.peakSub), f3(a.gn[i])]); q('.pc-t1').textContent = 'Per sweep'; fillTable(q('.pc-tab'), head, rows); csvRows = [head, ...rows];
+          q('.pc-t2').textContent = 'Steady-state inactivation';
+          const ser: Series[] = [{ name: 'Availability', x: a.v, y: a.gn, mode: 'points', marker: 'circle' }]; if (b) { const lo = Math.min(...a.v), hi = Math.max(...a.v), xs = Array.from({ length: 121 }, (_, i) => lo + ((hi - lo) * i) / 120); ser.push({ name: 'Boltzmann', x: xs, y: xs.map(b.f), mode: 'line', marker: 'none' }); }
+          setCharts({ xLabel: 'Prepulse voltage (mV)', yLabel: 'Normalised peak current', series: ser, ...(b ? { marks: [{ kind: 'vline' as const, at: b.v50, color: '#888888', dash: [3, 3], label: 'V½' }] } : {}) }, null, 'Steady-state inactivation with the Boltzmann fit', '');
+          if (b) facts.push(['Boltzmann V½', `${f3(b.v50, 4)} ± ${f3(b.se.v50, 2)} mV`], ['Slope factor k', `${f3(b.k, 4)} ± ${f3(b.se.k, 2)} mV`], ['R² of the fit', f3(b.r2, 4)]);
+          kin = []; work.push('Each sweep has a prepulse of a different voltage followed by the same test step. The peak current in the test step (measured from the current at the end of the step, which removes the leak) is divided by the largest peak to give the fraction of channels still available.', 'Boltzmann: h∞ = 1 / (1 + exp((V − V½) / k)), fitted by Levenberg-Marquardt least squares.', 'Checked against scipy curve_fit.');
+        }
+      } else {
+        const so = { dvdt: numv('.pc-dvdt', 20), minAmp: numv('.pc-minamp', 30), refractory: numv('.pc-refr', 1), ahpWin: numv('.pc-ahpw', 20) };
+        const rows = P.ccAnalyse(rec, cmd, w, so); ccRows = rows; const p = P.passive(rows);
+        const tot = rows.reduce((s, r) => s + r.n, 0), maxF = Math.max(...rows.map((r) => r.freq));
+        big = p.rin === p.rin ? `Input resistance ${f3(p.rin, 3)} MΩ${p.rheobase === p.rheobase ? `, rheobase ${p.rheobase} pA` : ''}` : tot ? `${tot} spikes found` : 'No spikes found';
+        say = `${tot} spike${tot === 1 ? '' : 's'} in ${rows.length} sweeps, up to ${f3(maxF)} Hz. ${p.rheobase === p.rheobase ? '' : 'No sweep fired, so there is no rheobase: try a lower slope threshold or a lower smallest height. '}${p.rin === p.rin ? '' : 'Input resistance needs at least 2 sub-threshold sweeps.'}`;
+        const head = ['Current (pA)', 'ΔV steady (mV)', 'Spikes', 'Rate (Hz)', 'Latency (ms)', 'Adaptation', 'Sag'], tr = rows.map((r) => [String(r.i), f3(r.dV), String(r.n), f3(r.freq), f3(r.latency), f3(r.adapt), f3(r.sag)]);
+        q('.pc-t1').textContent = 'Per sweep'; fillTable(q('.pc-tab'), head, tr); csvRows = [head, ...tr]; q('.pc-t2').textContent = 'Frequency-current and voltage-current curves';
+        const fi = rows.filter((r) => r.n > 0), sub = rows.filter((r) => r.n === 0);
+        const fser: Series[] = [{ name: 'Spike rate', x: rows.map((r) => r.i), y: rows.map((r) => r.freq), mode: 'both', marker: 'circle' }];
+        const vser: Series[] = [{ name: 'Sub-threshold', x: sub.map((r) => r.i), y: sub.map((r) => r.dV), mode: 'points', marker: 'circle' }, { name: 'Spiking', x: fi.map((r) => r.i), y: fi.map((r) => r.dV), mode: 'points', marker: 'open-circle' }];
+        if (p.rin === p.rin && sub.length >= 2) { const lo = Math.min(...rows.map((r) => r.i)), hi = Math.max(...rows.map((r) => r.i)); vser.push({ name: 'Slope = Rin', x: [lo, hi], y: [lo, hi].map((x) => p.intercept + (p.rin / 1000) * x), mode: 'line', marker: 'none' }); }
+        setCharts({ xLabel: 'Injected current (pA)', yLabel: 'Spike rate (Hz)', series: fser }, { xLabel: 'Injected current (pA)', yLabel: 'Steady voltage change (mV)', series: vser }, 'Spike rate against injected current', 'Steady voltage change against current with the input resistance line');
+        facts.push(['Input resistance', p.rin === p.rin ? `${f3(p.rin, 4)} ± ${f3(p.rinSe, 2)} MΩ (R² ${f3(p.r2, 3)}, ${p.n} sub-threshold sweeps)` : '–'], ['Rheobase (first sweep with a spike)', p.rheobase === p.rheobase ? `${p.rheobase} pA` : '–'], ['F-I slope', p.gain === p.gain ? `${f3(p.gain, 3)} Hz per pA (R² ${f3(p.gainR2, 3)}, ${p.gainN} spiking sweeps)` : '–']);
+        const neg = rows.filter((r) => r.sag === r.sag); if (neg.length) facts.push(['Sag ratio (most negative step)', f3(neg[0].sag, 3)]);
+        try { const s0 = rows.findIndex((r) => r.i < 0 && r.n === 0); if (s0 >= 0) { const mt = P.membraneTau(rec, s0, w); facts.push(['Membrane time constant', `${f3(mt.tau[0], 3)} ± ${f3(mt.se.tau[0], 2)} ms (step to ${rows[s0].i} pA)`]); } } catch { /* optional */ }
+        kin = []; work.push('A spike is counted where dV/dt (central difference) first reaches the threshold slope; the threshold voltage is the voltage at that sample. The peak is the highest point within 3 ms, the height is peak minus threshold, and the half-width is the time between the up and down crossings of half the height (straight-line interpolation).', 'Afterhyperpolarisation is the threshold minus the lowest voltage between 1 ms after the peak and the end of the window (or the next spike). Adaptation is the last interval divided by the first; latency is the time from step start to the first threshold.', 'Input resistance is the slope of the steady voltage change against current over the sweeps with no spikes. Sag is (baseline − minimum) / (baseline − steady voltage) on negative steps. The membrane time constant is a one-exponential fit to the response to the first negative sub-threshold step.', 'Checked against numpy and scipy (linregress, curve_fit).');
+      }
+      // sweep select and detail
+      const sel = q<HTMLSelectElement>('.pc-sw'), keep = sel.selectedIndex; sel.replaceChildren(...cmd.slice(0, rec.sweeps.length).map((c, i) => new Option(`${i + 1}: ${c} ${mode === 'cc' ? 'pA' : 'mV'}`, String(i)))); sel.selectedIndex = Math.min(Math.max(0, keep), rec.sweeps.length - 1);
+      q('.pc-big').textContent = big; q('.pc-say').textContent = say; q('.pc-out').hidden = false;
+      q('.pc-facts').replaceChildren(...facts.map(([k, v]) => { const p = document.createElement('p'); const s = document.createElement('strong'); s.textContent = k + ': '; p.append(s, v); p.style.margin = '4px 0'; return p; }));
+      q('.pc-workbody').replaceChildren(...work.map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+      drawTrace(); drawDetail();
+      report.unshift({ title: 'Patch clamp analysis', text: [big, say] } as Section);
+      report.push({ title: 'Per sweep', table: { head: csvRows[0] as string[], rows: csvRows.slice(1).map((r) => r.map(String)) } } as Section);
+      if (facts.length) report.push({ title: 'Fit results', facts } as Section);
+      copyText = [big, say, '', ...facts.map(([k, v]) => `${k}: ${v}`), '', ...csvRows.map((r) => r.join('\t'))].join('\n');
+    } catch (e) { err.textContent = (e as Error).message; err.hidden = false; q('.pc-out').hidden = true; }
+  }
+  type Ch = { xLabel: string; yLabel: string; series: Series[]; marks?: { kind: 'hline' | 'vline'; at: number; color?: string; dash?: number[]; label?: string }[] };
+  const pcolors = (pal: Palette) => (pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1']);
+  const chartOf = (c: Ch, pal: Palette, w: number, h: number, legend: 'auto' | 'none' = 'auto') => ({ ...c, w, h, legend, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null as null, colors: pcolors(pal) });
+  function makeFig(c: Ch, alt: string, el: string, w = 760, h = 380) { const draw = (Pt: Painter, ww: number, hh: number, pal: Palette) => drawChart(Pt, chartOf(c, pal, ww, hh)); const fig = { w, h, alt, draw: (ctx: CanvasRenderingContext2D, ww: number, hh: number, pal: Palette) => draw(canvasPainter(ctx), ww, hh, pal) }; paint(q<HTMLCanvasElement>(el), fig); report.push({ title: alt, figure: fig } as Section); return draw; }
+  let draws: ((Pt: Painter, w: number, h: number, pal: Palette) => void)[] = [];
+  function setCharts(a: Ch, b: Ch | null, altA: string, altB: string) {
+    report = []; draws = [makeFig(a, altA, '.pc-fig')]; plotDraw = draws[0];
+    q('.pc-fig2').hidden = !b; if (b) draws.push(makeFig(b, altB, '.pc-fig2'));
+
+  }
+  function drawTrace() {
+    if (!rec || !lastW) return; const w = lastW, n = rec.sweeps.length, step = Math.max(1, Math.ceil(rec.t.length / 700)), tt = thin(rec.t, step);
+    const ser: Series[] = rec.sweeps.map((y, i) => ({ name: `Sweep ${i + 1}`, x: tt, y: thin(y, step), mode: 'line' as const, marker: 'none' as const, width: 1, color: undefined }));
+    const marks = [w.ts, w.te].map((x) => ({ kind: 'vline' as const, at: x, color: '#888888', dash: [4, 4] }));
+    const c: Ch = { xLabel: 'Time (ms)', yLabel: mode === 'cc' ? 'Voltage (mV)' : 'Current (pA)', series: ser, marks };
+    void n; const fig = { w: 760, h: 340, alt: 'All sweeps; dashed lines mark the start and end of the step', draw: (ctx: CanvasRenderingContext2D, ww: number, hh: number, pal: Palette) => drawChart(canvasPainter(ctx), chartOf(c, pal, ww, hh, 'none')) };
+    paint(q<HTMLCanvasElement>('.pc-trace'), fig); report.push({ title: 'All sweeps', figure: fig } as Section);
+  }
+  function drawDetail() {
+    if (!rec || !lastW) return; const k = q<HTMLSelectElement>('.pc-sw').selectedIndex; if (k < 0) return; const y = rec.sweeps[k], step = Math.max(1, Math.ceil(rec.t.length / 900)), tt = thin(rec.t, step), ser: Series[] = [{ name: 'Recording', x: tt, y: thin(y, step), mode: 'line', marker: 'none', width: 1 }];
+    const t2 = q('.pc-tab2'); let alt = '';
+    if (mode === 'cc') {
+      const r = ccRows[k]; if (r) { ser.push({ name: 'Threshold', x: r.spikes.map((s) => s.tThr), y: r.spikes.map((s) => s.vThr), mode: 'points', marker: 'triangle' }, { name: 'Peak', x: r.spikes.map((s) => s.tPeak), y: r.spikes.map((s) => s.vPeak), mode: 'points', marker: 'diamond' }); }
+      const head = ['#', 'Threshold t (ms)', 'Threshold (mV)', 'Peak (mV)', 'Height (mV)', 'Half-width (ms)', 'Max rise (mV/ms)', 'Max fall (mV/ms)', 'AHP (mV)'], rows = (r?.spikes ?? []).map((s, i) => [String(i + 1), f3(s.tThr), f3(s.vThr), f3(s.vPeak), f3(s.amp), f3(s.halfWidth), f3(s.maxUp), f3(s.maxDown), f3(s.ahp)]);
+      fillTable(t2, head, rows); t2.hidden = !rows.length; alt = 'One sweep with each spike threshold and peak marked';
+    } else {
+      const row = kin[k]; t2.hidden = true;
+      if (mode === 'vc' && row?.fit) { const f = row.fit, base = vcRows[k]?.base ?? 0, xs = Array.from({ length: 150 }, (_, i) => row.t0 + ((row.t1 - row.t0) * i) / 149); ser.push({ name: row.bi && row.better === 2 ? 'Two exponentials' : 'Exponential fit', x: xs, y: xs.map((x) => (row.bi && row.better === 2 ? row.bi.f(x) : f.f(x)) + base), mode: 'line', marker: 'none', width: 2 }); }
+      alt = 'One sweep with its fitted exponential';
+      if (mode === 'vc' && row) q('.pc-say').dataset.k = String(k);
+    }
+    const c: Ch = { xLabel: 'Time (ms)', yLabel: mode === 'cc' ? 'Voltage (mV)' : 'Current (pA)', series: ser };
+    const fig = { w: 760, h: 340, alt, draw: (ctx: CanvasRenderingContext2D, ww: number, hh: number, pal: Palette) => drawChart(canvasPainter(ctx), chartOf(c, pal, ww, hh)) };
+    paint(q<HTMLCanvasElement>('.pc-detail'), fig);
+  }
+
+  function loadExample(id: string) {
+    const e = EXS.find((x) => x.id === id); if (!e) return;
+    box.value = e.text; q<HTMLSelectElement>('.pc-tu').value = 'auto'; if (!readRec()) return; setMode(e.mode); q<HTMLInputElement>('.pc-first').value = String(e.first); q<HTMLInputElement>('.pc-step').value = String(e.step); q<HTMLInputElement>('.pc-list').value = '';
+    setWindows(e.w); q<HTMLInputElement>('.pc-avg').value = String(e.w.avg ?? 0.2); q<HTMLInputElement>('.pc-leak').checked = e.mode === 'vc'; q<HTMLInputElement>('.pc-erev').value = ''; q<HTMLInputElement>('.pc-rs').value = '';
+    q('.pc-sum').textContent += ' ' + e.note; analyse();
+  }
+  q('.pc-ex').addEventListener('change', () => { const id = val('.pc-ex'); if (id) loadExample(id); });
+  let tmr = 0; const later = (f: () => void, ms = 350) => { clearTimeout(tmr); tmr = window.setTimeout(f, ms); };
+  box.addEventListener('input', () => { q<HTMLSelectElement>('.pc-ex').value = ''; later(() => { if (readRec()) { setWindows(P.defaultWindows(rec!.t)); analyse(); } }, 500); });
+  for (const c of ['.pc-tu', '.pc-dt']) q(c).addEventListener('change', () => { if (readRec()) analyse(); });
+  q('.pc-tabs').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { setMode((b as HTMLElement).dataset.m as Mode); analyse(); }));
+  root.querySelectorAll('.ax-card:nth-of-type(2) input, .ax-card:nth-of-type(2) select').forEach((el) => el.addEventListener('input', () => later(analyse)));
+  q('.pc-sw').addEventListener('change', drawDetail);
+  new MutationObserver(() => { if (rec && !q('.pc-out').hidden) analyse(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  wireCopy(q<HTMLButtonElement>('.pc-copy'), () => copyText);
+  q('.pc-csv').addEventListener('click', () => { if (csvRows.length) save(new TextEncoder().encode(csv(csvRows as (string | number)[][])), 'patch-clamp-sweeps.csv', 'text/csv'); });
+  q('.pc-svg').addEventListener('click', () => { if (plotDraw) { const w = 760, h = 380, S = svgPainter(w, h); S.poly([[0, 0], [w, 0], [w, h], [0, h]], '#ffffff', null); plotDraw(S, w, h, LIGHT); save(new Blob([S.toString()], { type: 'image/svg+xml' }), 'patch-clamp-plot.svg', 'image/svg+xml'); } });
+  wireDownloads(q('.dl'), () => ({ title: 'Patch clamp analysis', subtitle: q('.pc-big').textContent ?? '', file: 'patch-clamp-analysis', sections: report }));
+  q<HTMLSelectElement>('.pc-ex').value = 'vc'; loadExample('vc');
+</script>

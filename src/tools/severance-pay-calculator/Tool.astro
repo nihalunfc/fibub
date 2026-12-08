@@ -1,0 +1,107 @@
+---
+// #T1862 Severance pay calculator. Maths and rules in src/lib/everyday/severance-pay-calculator.ts.
+---
+<div class="tool-ui sev">
+  <div class="sev-grid">
+    <label>Which law covers the job?
+      <select data-k="region">
+        <option value="ON">Ontario (Employment Standards Act)</option>
+        <option value="FED">Federal (Canada Labour Code)</option>
+      </select>
+    </label>
+    <label>Weekly pay (regular wages)
+      <input type="text" inputmode="decimal" data-k="weekly" value="1000" />
+    </label>
+    <label>First day of work
+      <input type="date" data-k="start" value="2019-03-08" />
+    </label>
+    <label>Last day of work
+      <input type="date" data-k="end" value="2026-12-08" />
+    </label>
+    <label>Weeks of notice already given
+      <input type="text" inputmode="decimal" data-k="given" value="0" />
+    </label>
+    <label data-for="ON">Vacation pay on termination pay, %
+      <input type="text" inputmode="decimal" data-k="vacPct" value="4" />
+    </label>
+    <label data-for="ON">Employer payroll $2.5 million or more?
+      <select data-k="payroll"><option value="yes">Yes</option><option value="no">No</option><option value="closure">No, but 50+ let go in 6 months from a permanent closure</option></select>
+    </label>
+    <label data-for="FED">Days worked in a week
+      <input type="text" inputmode="decimal" data-k="days" value="5" />
+    </label>
+  </div>
+
+  <div class="sev-res" aria-live="polite">
+    <p class="sev-msg" hidden></p>
+    <div class="sev-ok">
+      <p class="sev-big"><span class="sev-total"></span> <span class="sev-sub">minimum owed in total</span></p>
+      <p class="sev-svc"></p>
+      <dl class="sev-facts">
+        <div><dt>Notice owed</dt><dd class="sev-nw"></dd></div>
+        <div><dt>Termination pay (notice not given)</dt><dd class="sev-tp"></dd></div>
+        <div class="sev-vacrow"><dt>Vacation pay on that</dt><dd class="sev-vp"></dd></div>
+        <div><dt>Severance pay</dt><dd class="sev-sp"></dd></div>
+      </dl>
+      <ol class="sev-steps"></ol>
+    </div>
+    <p class="sev-src"></p>
+    <button type="button" class="btn secondary sev-copy">Copy result</button>
+  </div>
+  <p class="sev-warn">Not legal advice. These are the legal minimums. A court can award much more (common-law "reasonable notice"), and a contract or union agreement can give more. Some jobs, and a firing for just cause, get no notice or severance. Check the official source or speak to a lawyer or your employment standards office.</p>
+</div>
+
+<style is:inline>
+  .sev { display: grid; gap: 14px; margin-bottom: 28px; }
+  .sev-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .sev label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .sev input, .sev select { font: inherit; font-size: 16px; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .sev input:focus, .sev select:focus { border-color: var(--accent); outline: none; }
+  .sev-res { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 10px; }
+  .sev-big { margin: 0; font-size: 30px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+  .sev-sub { font-size: 15px; font-weight: 500; color: var(--muted); }
+  .sev-svc { margin: 0; font-size: 15px; }
+  .sev-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin: 0; }
+  .sev-facts dt { font-size: 13px; color: var(--muted); }
+  .sev-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .sev-steps { margin: 0; padding-left: 20px; font-size: 14px; }
+  .sev-src, .sev-warn { margin: 0; font-size: 13px; color: var(--muted); }
+  .sev-msg { margin: 0; color: var(--warn); }
+  .sev [hidden] { display: none !important; }
+  .sev-copy { justify-self: start; }
+  @media (max-width: 480px) { .sev-grid, .sev-facts { grid-template-columns: minmax(0, 1fr); } }
+</style>
+
+<script>
+  import { service, severance, fm } from '../../lib/everyday/severance-pay-calculator';
+  const root = document.querySelector('.sev') as HTMLElement;
+  const q = (s: string) => root.querySelector(s) as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const n = (k: string) => { const v = parseFloat(el(k).value.replace(/,/g, '')); return Number.isFinite(v) ? v : 0; };
+  let text = '';
+  const run = () => {
+    const region = el('region').value as 'ON' | 'FED';
+    root.querySelectorAll<HTMLElement>('[data-for]').forEach((x) => { x.hidden = x.dataset.for !== region; });
+    const sv = service(el('start').value, el('end').value);
+    const msg = q('.sev-msg'), ok = q('.sev-ok');
+    const bad = !sv.ok ? 'Pick the first and last day of work (the last day must not be before the first).' : !(n('weekly') > 0) ? 'Type your weekly pay.' : n('weekly') > 1e7 ? 'That weekly pay looks too big. Check it.' : '';
+    msg.hidden = !bad; ok.hidden = !!bad; msg.textContent = bad;
+    q('.sev-src').textContent = region === 'ON'
+      ? 'Sources: ontario.ca, Your guide to the Employment Standards Act (Termination of employment; Severance pay), opened 2026-12-08.'
+      : 'Sources: canada.ca, Termination, layoff or dismissal (federal labour standards), opened 2026-12-08.';
+    if (bad) { text = ''; return; }
+    const o = severance({ region, totalMonths: sv.totalMonths, weekly: n('weekly'), noticeGiven: n('given'), payroll: el('payroll').value as any, daysPerWeek: n('days') || 5, vacPct: n('vacPct') });
+    q('.sev-total').textContent = fm(o.total);
+    q('.sev-svc').textContent = `Service: ${sv.years} years and ${sv.months} months.`;
+    q('.sev-nw').textContent = `${o.noticeWeeks} weeks`;
+    q('.sev-tp').textContent = fm(o.terminationPay);
+    q('.sev-vacrow').hidden = region !== 'ON';
+    q('.sev-vp').textContent = fm(o.vacOnNotice);
+    q('.sev-sp').textContent = o.sevEligible ? fm(o.severance) : 'Not owed';
+    q('.sev-steps').innerHTML = o.steps.map((s) => `<li>${s.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</li>`).join('');
+    text = `${region === 'ON' ? 'Ontario ESA' : 'Canada Labour Code'}: ${sv.years}y ${sv.months}m of service. Notice ${o.noticeWeeks} weeks, termination pay ${fm(o.terminationPay)}, severance ${o.sevEligible ? fm(o.severance) : 'not owed'}; total ${fm(o.total)}. Legal minimum only; check the official source.`;
+  };
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  q('.sev-copy').addEventListener('click', async (e) => { if (!text) return; try { await navigator.clipboard.writeText(text); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch {} });
+  run();
+</script>

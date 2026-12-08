@@ -1,0 +1,224 @@
+---
+// #T1802 Power laws: maximum-likelihood exponent with xmin by KS distance (Clauset-Shalizi-Newman), log-normal and exponential rivals, Pareto and Lorenz.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax pw">
+  <div class="ax-card">
+    <label class="pw-w">Data <select class="pw-ex" aria-label="Data"></select></label>
+    <p class="ax-help pw-why"></p>
+    <div class="pw-sim ax-grid" hidden>
+      <label>Exponent α (above 1)<input class="pw-a" inputmode="decimal" value="2.5" /></label>
+      <label>How many numbers<input class="pw-n" inputmode="numeric" value="1000" /></label>
+      <label>Smallest value x_min<input class="pw-xm" inputmode="decimal" value="1" /></label>
+      <label>Kind<select class="pw-disc"><option value="0">continuous</option><option value="1">whole numbers</option></select></label>
+    </div>
+    <label class="pw-paste" hidden><span class="pw-pl">Paste numbers (any separator; commas inside 1,234 are fine)</span><textarea class="pw-text" rows="5" spellcheck="false" placeholder="e.g. a column of populations, followers, file sizes, incomes"></textarea></label>
+    <div class="ax-grid pw-opt">
+      <label>Kind of data<select class="pw-kind"><option value="auto">Decide for me</option><option value="c">Continuous (any size)</option><option value="d">Whole numbers (counts)</option></select></label>
+      <label>Where the tail starts<select class="pw-xmode"><option value="auto">Find it (KS distance)</option><option value="fix">I will type it</option></select></label>
+      <label class="pw-fixl" hidden>x_min<input class="pw-fix" inputmode="decimal" /></label>
+      <div class="ax-row pw-btnrow"><button type="button" class="btn secondary small pw-new">New random data</button></div>
+    </div>
+    <p class="ax-err pw-err" role="alert" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Fit</h2>
+    <p class="pw-verdict" aria-live="polite"></p>
+    <dl class="ax-facts pw-facts"></dl>
+    <div class="ax-scroll"><table class="pw-lr"><thead><tr><th>Rival</th><th class="r">R</th><th class="r">p</th><th>Verdict</th></tr></thead><tbody></tbody></table></div>
+    <p class="ax-help">R = log-likelihood of the power law minus the rival's, with Vuong's test. Positive R favours the power law, negative the rival; a p-value above 0.1 means the data cannot tell them apart.</p>
+    <div class="ax-row"><button type="button" class="btn secondary small pw-boot">Goodness-of-fit p-value (100 simulations)</button><span class="pw-bootr" aria-live="polite"></span></div>
+    <p class="ax-help">Simulates 100 data sets from the fitted power law and refits each one. p is the share that fit worse than yours; below 0.1 rules the power law out. It takes a few seconds.</p>
+  </div>
+
+  <div class="ax-card">
+    <div class="ax-row"><h2 class="pw-h2">Log-log plot</h2><div class="ax-seg pw-view" role="group" aria-label="Plot type"><button type="button" data-v="ccdf" aria-pressed="true">Tail (CCDF)</button><button type="button" data-v="rank" aria-pressed="false">Rank-size (Zipf)</button></div></div>
+    <canvas class="pw-cv" role="img" aria-label="Log-log plot of the data with the fitted power law and its rivals" width="640" height="400"></canvas>
+    <p class="pw-read" aria-live="polite">Tap the plot to read a point.</p>
+    <div class="ax-legend"><span><i style="background:var(--accent)"></i>your data</span><span><i style="background:var(--accent2, #c26a00)"></i>power law</span><span><i class="pw-l1"></i>log-normal</span><span><i class="pw-l2"></i>exponential</span></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>How x_min was chosen</h2>
+    <p class="ax-help">For each possible start of the tail the best exponent is fitted and the distance D between the data and the fit is measured. The start with the smallest D is used (dot). Too low and the body spoils the fit; too high and few points remain.</p>
+    <canvas class="pw-ks" role="img" aria-label="KS distance against x_min" width="640" height="260"></canvas>
+  </div>
+
+  <div class="ax-card">
+    <h2>Pareto 80/20 and Lorenz curve</h2>
+    <p class="ax-help">The Lorenz curve shows the share of the total held by the poorest share of the people. The bow away from the diagonal is the Gini coefficient (0 = equal, 1 = one holds everything).</p>
+    <canvas class="pw-lz" role="img" aria-label="Lorenz curve" width="640" height="340"></canvas>
+    <dl class="ax-facts pw-lzf"></dl>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary pw-png">PNG</button><button type="button" class="btn secondary pw-csv">CSV</button><button type="button" class="btn secondary pw-copy">Copy summary</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .pw-w { max-width: 520px; }
+  .pw-sim, .pw-opt { margin-top: 10px; }
+  .pw-paste { margin-top: 10px; }
+  .pw-btnrow { align-self: end; }
+  .pw-cv, .pw-ks, .pw-lz { display: block; width: 100%; max-width: 680px; height: auto; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; }
+  .pw-cv { cursor: crosshair; }
+  .pw-read, .pw-verdict { font-size: 14px; margin: 8px 0 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .pw-verdict { font-size: 15px; margin: 0 0 12px; }
+  .pw-h2 { margin: 0; font-size: 17px; }
+  .pw-l1 { background: #009E73; } .pw-l2 { background: #CC79A7; }
+  .pw-lr { margin-top: 12px; } .pw-lr td, .pw-lr th { padding: 6px; }
+  .pw-bootr { font-size: 14px; }
+  .pw [hidden] { display: none !important; }
+</style>
+
+<script>
+  import * as L from '../../lib/sci/power-laws';
+  import { niceTicks, tickLabel, logTicks, OKABE_ITO } from '../../lib/sci/plot';
+  import { pagePalette, save, type Palette } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.pw') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const cv = $<HTMLCanvasElement>('.pw-cv'), ks = $<HTMLCanvasElement>('.pw-ks'), lz = $<HTMLCanvasElement>('.pw-lz'), exSel = $<HTMLSelectElement>('.pw-ex');
+  const f = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') : 'n/a');
+  const pc = (v: number, d = 1) => (Number.isFinite(v) ? (100 * v).toFixed(d) + '%' : 'n/a');
+  const fp = (p: number) => (p < 0.0001 ? '< 0.0001' : f(p, 3));
+  const val = (s: string) => $<HTMLInputElement>(s).value;
+
+  type Ex = { name: string; why: string; gen?: () => Float64Array; sim?: boolean; paste?: 'num' | 'text'; view?: 'ccdf' | 'rank'; broken?: boolean; truth?: () => number | null; fixX?: number };
+  let seed = 1;
+  const simArgs = () => ({ a: Number(val('.pw-a').replace(',', '.')), n: Math.round(Number(val('.pw-n').replace(/[, ]/g, ''))), xm: Number(val('.pw-xm').replace(',', '.')), d: val('.pw-disc') === '1' });
+  const EX: Ex[] = [
+    { name: 'Simulate from a power law', sim: true, why: 'Numbers drawn from a true power law with the exponent you choose, so you can check the fit against the truth. Whole-number data use the exact discrete law.', gen: () => { const s = simArgs(); return L.simPowerLaw(s.n, s.a, s.xm, s.d, seed); }, truth: () => simArgs().a },
+    { name: 'City sizes (made up)', why: 'A made-up country of 1,500 towns: most are a log-normal crowd of small places, while the biggest 15% follow a power law with exponent 2.1 (Zipf-like). The fit has to find where the tail begins.', gen: () => L.simBodyTail(1500, Math.log(9000), 0.7, 60000, 0.15, 2.1, seed, true), truth: () => 2.1 },
+    { name: 'Word counts, Zipf (simulated text)', why: 'A simulated text of 30,000 words where the r-th commonest word has probability proportional to 1/r. In the rank-size plot this is a line of slope −1 (Zipf’s law); counts of counts follow a power law with exponent 1 + 1/1 = 2.', gen: () => L.simZipf(30000, 4000, 1, seed), view: 'rank', truth: () => 2 },
+    { name: 'Incomes (made up)', why: 'A made-up population: 92% earn a log-normal wage around $40,000, and the top 8% follow a Pareto tail with exponent 2.7 above $120,000. Watch the 80/20 and Lorenz card.', gen: () => L.simBodyTail(3000, Math.log(40000), 0.6, 120000, 0.08, 2.7, seed, true), truth: () => 2.7 },
+    { name: 'Paste your own numbers', paste: 'num', why: 'Paste any positive numbers: city populations, followers, file sizes, earthquake energies, citations. Zeros, negatives and words are skipped. At least 30 numbers (ideally hundreds) work best.' },
+    { name: 'Paste a text (count its words)', paste: 'text', view: 'rank', why: 'Paste a long text. Each distinct word is counted, and the counts are fitted. Zipf’s law says the r-th commonest word occurs about 1/r times as often as the commonest, so the rank-size plot is roughly a straight line. Use thousands of words.' },
+    { name: 'Broken: log-normal data that looks straight', broken: true, why: 'These are log-normal numbers (σ = 1.8), not a power law. On the log-log plot the upper tail bends only gently and a line fits well, so the fit reports a convincing exponent. The log-normal rival fits just as well: the test cannot tell them apart. A straight line on a log-log plot is not proof.', gen: () => L.simLogNormal(2000, 0, 1.8, seed + 1), truth: () => null },
+    { name: 'Broken: exponential data', broken: true, why: 'Exponential numbers have a light tail, no power law at all. The fit hunts for a tail and settles on a large exponent (4 to 5), which is the sign of a curve that bends down. The tail has few points, so the rivals cannot be ruled out either: with data like this the verdict is "cannot tell", not "power law".', gen: () => L.simExponential(2000, 1, seed + 2), truth: () => null },
+    { name: 'Broken: least-squares slope is biased', broken: true, why: 'True power law with α = 2.5, 400 points. Compare the three exponents: the maximum-likelihood one is close to 2.5; the least-squares line through a log-binned histogram is too low (the sparse tail bins distort it). Averaged over many samples the line fits are biased low while the likelihood is not, and a line fit gives no honest error bar. x_min is fixed at 1 here.', gen: () => L.simPowerLaw(400, 2.5, 1, false, seed + 10), truth: () => 2.5, fixX: 1 },
+    { name: 'Broken: too few points', broken: true, why: 'Only 25 numbers from a true power law (α = 2.5). The tail has maybe 10 points, the exponent’s error bar is wide, and the rival models cannot be ruled out. Small samples cannot establish a power law.', gen: () => L.simPowerLaw(25, 2.5, 1, false, seed + 4), truth: () => 2.5 },
+  ];
+  exSel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
+
+  type State = { data: Float64Array; discrete: boolean; fit: L.Fit | null; sc: L.Scan | null; cmp: ReturnType<typeof L.compare> | null; alt: ReturnType<typeof L.altSurvival> | null; ls: { ccdf: number; hist: number } | null; note: string };
+  let ex = EX[0], view: 'ccdf' | 'rank' = 'ccdf', st: State = { data: new Float64Array(0), discrete: false, fit: null, sc: null, cmp: null, alt: null, ls: null, note: '' }, timer = 0, bootTok = 0, plotPts: { x: number; y: number; i: number }[] = [];
+  function err(m: string) { const e = $('.pw-err') as HTMLElement; e.hidden = !m; e.textContent = m; }
+
+  function load() {
+    ex = EX[Number(exSel.value)]; $('.pw-why').textContent = ex.why; ($('.pw-sim') as HTMLElement).hidden = !ex.sim; ($('.pw-paste') as HTMLElement).hidden = !ex.paste; ($('.pw-new') as HTMLElement).hidden = !ex.gen;
+    $('.pw-pl').textContent = ex.paste === 'text' ? 'Paste a text (words are counted for you)' : 'Paste numbers (any separator; commas inside 1,234 are fine)';
+    const fx = ex.fixX !== undefined; $<HTMLSelectElement>('.pw-xmode').value = fx ? 'fix' : 'auto'; if (fx) $<HTMLInputElement>('.pw-fix').value = String(ex.fixX); ($('.pw-fixl') as HTMLElement).hidden = !fx;
+    if (ex.view) setView(ex.view, false); compute();
+  }
+  function getData(): { data: Float64Array; note: string } | null {
+    err('');
+    if (ex.paste) {
+      const t = val('.pw-text'); if (!t.trim()) { err(''); return { data: new Float64Array(0), note: ex.paste === 'text' ? 'Paste a text to count its words.' : 'Paste some numbers to fit them.' }; }
+      if (ex.paste === 'text') { const w = L.wordCounts(t); if (w.counts.length < 30) { err('Found only ' + w.counts.length + ' different words. Paste a longer text (thousands of words).'); return null; } return { data: Float64Array.from(w.counts).sort(), note: `${w.counts.length.toLocaleString()} different words; the commonest is "${w.words[0]}" (${w.counts[0].toLocaleString()} times).` }; }
+      const r = L.parseNumbers(t); if (r.values.length < 30) { err(r.values.length ? `Only ${r.values.length} usable numbers. At least 30 are needed.` : 'No usable numbers found. Use digits, for example 1250 3.4e5 0.071.'); return null; }
+      if (r.values.length > 20000) { err('Using the first 20,000 numbers.'); r.values.length = 20000; }
+      return { data: Float64Array.from(r.values).sort(), note: `${r.values.length.toLocaleString()} numbers used${r.skipped || r.nonpositive ? `, ${r.skipped} words and ${r.nonpositive} zeros or negatives skipped` : ''}.` };
+    }
+    if (ex.sim) { const s = simArgs(); if (!(s.a > 1 && s.a <= 10)) { err('The exponent must be between 1 and 10.'); return null; } if (!(s.n >= 10 && s.n <= 20000)) { err('Use between 10 and 20,000 numbers.'); return null; } if (!(s.xm > 0)) { err('x_min must be above 0.'); return null; } if (s.d && !Number.isInteger(s.xm)) { err('For whole numbers x_min must be a whole number.'); return null; } }
+    return { data: ex.gen!(), note: '' };
+  }
+  function compute() {
+    clearTimeout(timer); bootTok++; $('.pw-bootr').textContent = ''; timer = window.setTimeout(() => {
+      const g = getData(); if (!g) return; const d = g.data;
+      if (!d.length) { st = { data: d, discrete: false, fit: null, sc: null, cmp: null, alt: null, ls: null, note: g.note }; $('.pw-verdict').textContent = g.note; $('.pw-facts').replaceChildren(); $('.pw-lr tbody').replaceChildren(); $('.pw-lzf').replaceChildren(); paint(); return; }
+      const kind = val('.pw-kind'), med = d[d.length >> 1]; const disc = kind === 'd' ? true : kind === 'c' ? false : L.isWhole(d) && med <= 100;
+      if (kind === 'd' && !L.isWhole(d)) { err('Some numbers are not whole, so "whole numbers" cannot be used.'); return; }
+      let xf: number | undefined; if (val('.pw-xmode') === 'fix') { xf = Number(val('.pw-fix').replace(',', '.')); if (!(xf > 0) || !Number.isFinite(xf)) { err('Type a positive x_min.'); return; } if (disc && !Number.isInteger(xf)) { err('For whole numbers x_min must be a whole number.'); return; } if (d.filter((x) => x >= xf!).length < 10) { err('Fewer than 10 numbers are at or above that x_min. Choose a smaller value.'); return; } }
+      const sc = L.scan(d, disc, xf); if (!sc) { err('Not enough spread in the numbers to fit a tail (at least 10 points above x_min are needed).'); return; }
+      const fit = sc.best, cmp = L.compare(d, fit, disc), alt = L.altSurvival(d, fit, disc), ls = L.lsAlpha(d, fit.xmin);
+      st = { data: d, discrete: disc, fit, sc, cmp, alt, ls, note: g.note }; report(); paint();
+    }, 20);
+  }
+  const rival = (a: L.Alt) => (a.p < 0.1 ? (a.R > 0 ? 'power law better' : 'rival better') : 'cannot tell');
+  function report() {
+    const { data: d, fit, cmp, ls, discrete } = st; if (!fit || !cmp || !ls) return; const N = d.length, truth = ex.truth ? ex.truth() : null;
+    const lnWin = cmp.logn.p < 0.1 && cmp.logn.R < 0, exWin = cmp.exp.p < 0.1 && cmp.exp.R < 0;
+    $('.pw-verdict').innerHTML = `${st.note ? st.note + ' ' : ''}Tail from x_min = <b>${f(fit.xmin, 4)}</b> (${fit.n.toLocaleString()} of ${N.toLocaleString()} points, ${pc(fit.n / N)}), ${discrete ? 'whole-number' : 'continuous'} fit: exponent <b>α = ${f(fit.alpha, 4)} ± ${f(fit.se, 2)}</b>. ` + (lnWin || exWin ? `<b>Not a power law:</b> the ${lnWin ? 'log-normal' : 'exponential'} fits this tail better.` : cmp.logn.p < 0.1 || cmp.exp.p < 0.1 ? `<b>Plausible power law:</b> it beats ${cmp.exp.p < 0.1 ? 'the exponential' : ''}${cmp.exp.p < 0.1 && cmp.logn.p < 0.1 ? ' and ' : ''}${cmp.logn.p < 0.1 ? 'the log-normal' : ''}${cmp.exp.p >= 0.1 || cmp.logn.p >= 0.1 ? ', and cannot be separated from the other rival' : ''}.` : `<b>Cannot tell:</b> neither rival is ruled out, so the data do not prove a power law.`) + ' Passing these tests is never proof; it only means the data are consistent with one.';
+    const row = (k: string, v: string, sub = '') => `<div><dt>${k}</dt><dd>${v}${sub ? `<small>${sub}</small>` : ''}</dd></div>`;
+    $('.pw-facts').innerHTML = row('Exponent (maximum likelihood)', f(fit.alpha, 4), `95% range ${f(fit.alpha - 1.96 * fit.se, 3)} to ${f(fit.alpha + 1.96 * fit.se, 3)}`) + (truth ? row('True exponent', f(truth, 3), `error ${f(fit.alpha - truth, 2)}`) : '') + row('x_min', f(fit.xmin, 5), 'smallest D') + row('KS distance D', f(fit.D, 3), 'data vs fitted tail') + row('Least squares, CCDF line', f(ls.ccdf, 3), `${ls.ccdf - fit.alpha >= 0 ? '+' : '−'}${f(Math.abs(ls.ccdf - fit.alpha), 2)} vs likelihood`) + row('Least squares, log-binned histogram', f(ls.hist, 3), `${ls.hist - fit.alpha >= 0 ? '+' : '−'}${f(Math.abs(ls.hist - fit.alpha), 2)} vs likelihood`);
+    const tr = (a: L.Alt) => `<tr><td>${a.name}<small style="display:block;color:var(--muted)">${a.params}</small></td><td class="r">${f(a.R, 4)}</td><td class="r">${fp(a.p)}</td><td>${rival(a)}</td></tr>`;
+    $('.pw-lr tbody').innerHTML = tr(cmp.logn) + tr(cmp.exp);
+    // Lorenz / Pareto
+    const sorted = d, G = L.gini(sorted), t20 = L.topShare(sorted, 0.2), tail: number[] = []; for (const x of sorted) if (x >= fit.xmin) tail.push(x); const Gt = L.gini(Float64Array.from(tail));
+    $('.pw-lzf').innerHTML = row('Gini (all numbers)', f(G, 3), '0 equal, 1 one holds all') + row('Top 20% hold', pc(t20), 'of the total') + row('Gini of the tail', f(Gt, 3), fit.alpha > 2 ? `power law predicts 1/(2α−3) = ${f(L.paretoGini(fit.alpha), 3)}` : 'α ≤ 2: no finite mean, no prediction') + row('Top 20% of the tail', pc(L.topShare(Float64Array.from(tail), 0.2)), fit.alpha > 2 ? `predicts ${pc(L.paretoTopShare(0.2, fit.alpha))}` : 'no prediction') + row('For the 80/20 rule', `α = ${f(L.paretoAlphaFor(0.2, 0.8), 4)}`, 'top 20% hold 80%');
+  }
+
+  // ---------- drawing ----------
+  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+  function size(c: HTMLCanvasElement, ar: number) { const dd = dpr(), w = Math.max(240, Math.min(680, c.parentElement!.clientWidth - 34)), h = Math.round(w * ar); c.width = Math.round(w * dd); c.height = Math.round(h * dd); const x = c.getContext('2d')!; x.setTransform(dd, 0, 0, dd, 0, 0); return { x, w, h }; }
+  const lg = Math.log10;
+  function logAxes(ctx: CanvasRenderingContext2D, pal: Palette, box: { L: number; T: number; pw: number; ph: number }, xl: [number, number], yl: [number, number], xlab: string, ylab: string) {
+    const X = (v: number) => box.L + ((lg(v) - lg(xl[0])) / (lg(xl[1]) - lg(xl[0]))) * box.pw, Y = (v: number) => box.T + (1 - (lg(v) - lg(yl[0])) / (lg(yl[1]) - lg(yl[0]))) * box.ph;
+    ctx.font = '11.5px system-ui, sans-serif'; ctx.lineWidth = 1;
+    const gy = logTicks(yl[0], yl[1]), gx = logTicks(xl[0], xl[1]);
+    ctx.strokeStyle = pal.grid; for (const t of gy.minor) { ctx.beginPath(); ctx.moveTo(box.L, Y(t)); ctx.lineTo(box.L + box.pw, Y(t)); ctx.stroke(); } for (const t of gx.minor) { ctx.beginPath(); ctx.moveTo(X(t), box.T); ctx.lineTo(X(t), box.T + box.ph); ctx.stroke(); }
+    ctx.strokeStyle = pal.line; ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; for (const t of gy.major) { ctx.beginPath(); ctx.moveTo(box.L, Y(t)); ctx.lineTo(box.L + box.pw, Y(t)); ctx.stroke(); ctx.fillText(tickLabel(t, t, true), box.L - 5, Y(t)); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (const t of gx.major) { ctx.beginPath(); ctx.moveTo(X(t), box.T); ctx.lineTo(X(t), box.T + box.ph); ctx.stroke(); ctx.fillText(tickLabel(t, t, true), X(t), box.T + box.ph + 6); }
+    ctx.fillText(xlab, box.L + box.pw / 2, box.T + box.ph + 22); ctx.save(); ctx.translate(11, box.T + box.ph / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'top'; ctx.fillText(ylab, 0, 0); ctx.restore();
+    return { X, Y };
+  }
+  function main(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); plotPts = []; const { data: d, fit, alt } = st; if (!fit || !alt) { ctx.fillStyle = pal.muted; ctx.textAlign = 'center'; ctx.font = '14px system-ui, sans-serif'; ctx.fillText(st.note || 'Nothing to plot yet', w / 2, h / 2); return; }
+    const N = d.length, box = { L: 52, T: 10, pw: w - 52 - 10, ph: h - 10 - 48 }, rank = view === 'rank';
+    const xl: [number, number] = rank ? [1, N * 1.1] : [d[0] / 1.15, d[N - 1] * 1.15], yl: [number, number] = rank ? [d[0] / 1.3, d[N - 1] * 1.3] : [1 / N / 1.5, 1.1];
+    const { X, Y } = logAxes(ctx, pal, box, rank ? xl : xl, yl, rank ? 'rank (1 = biggest)' : 'x', rank ? 'value' : 'share of data ≥ x (CCDF)');
+    const pt = (i: number) => (rank ? { px: X(N - i), py: Y(d[i]) } : { px: X(d[i]), py: Y((N - i) / N) });
+    ctx.fillStyle = pal.accent; let lx = -9, ly = -9;
+    for (let i = N - 1; i >= 0; i--) { if (!rank && i + 1 < N && d[i + 1] === d[i]) continue; const p = pt(i); if (Math.hypot(p.px - lx, p.py - ly) < 2.2 && i > 0) continue; lx = p.px; ly = p.py; ctx.globalAlpha = 0.8; ctx.beginPath(); ctx.arc(p.px, p.py, 2.2, 0, 7); ctx.fill(); plotPts.push({ x: p.px, y: p.py, i }); }
+    ctx.globalAlpha = 1; const pt0 = fit.n / N, hi = d[N - 1];
+    const curve = (S: (x: number) => number, col: string, dash: number[], lw: number) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.setLineDash(dash); ctx.beginPath(); let on = false; for (let k = 0; k <= 90; k++) { const x = fit.xmin * Math.pow(hi * 1.1 / fit.xmin, k / 90), s = pt0 * S(x); if (!rank && !(s > yl[0] / 1.5)) continue; const p = rank ? { px: X(s * N), py: Y(x) } : { px: X(x), py: Y(s) }; if (p.px < box.L - 1 || p.px > box.L + box.pw + 1) continue; on ? ctx.lineTo(p.px, p.py) : ctx.moveTo(p.px, p.py); on = true; } ctx.stroke(); ctx.setLineDash([]); };
+    curve(alt.logn, OKABE_ITO[2], [5, 4], 1.8); curve(alt.exp, OKABE_ITO[3], [2, 3], 1.8); curve((x) => L.plSurv(x, fit.alpha, fit.xmin, st.discrete), pal.accent2, [], 2.4);
+    ctx.strokeStyle = pal.muted; ctx.setLineDash([3, 3]); ctx.lineWidth = 1; ctx.beginPath(); if (rank) { const y = Y(fit.xmin); ctx.moveTo(box.L, y); ctx.lineTo(box.L + box.pw, y); } else { const x = X(fit.xmin); ctx.moveTo(x, box.T); ctx.lineTo(x, box.T + box.ph); } ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = pal.muted; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; if (rank) ctx.fillText('x_min', box.L + 4, Y(fit.xmin) + 3); else ctx.fillText('x_min', X(fit.xmin) + 4, box.T + 3);
+  }
+  function ksPlot(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); const sc = st.sc, fit = st.fit; if (!sc || !fit || sc.table.length < 2) { ctx.fillStyle = pal.muted; ctx.textAlign = 'center'; ctx.font = '14px system-ui, sans-serif'; ctx.fillText(sc && sc.table.length === 1 ? 'x_min was typed, so there is only one candidate' : 'Nothing to plot yet', w / 2, h / 2); return; }
+    const tb = sc.table, box = { L: 52, T: 10, pw: w - 52 - 10, ph: h - 10 - 46 }, xl: [number, number] = [tb[0].xmin / 1.1, tb[tb.length - 1].xmin * 1.1], dm = Math.max(...tb.map((t) => t.D)), yt = niceTicks(0, dm * 1.1, 4);
+    const X = (v: number) => box.L + ((lg(v) - lg(xl[0])) / (lg(xl[1]) - lg(xl[0]))) * box.pw, Y = (v: number) => box.T + (1 - v / (dm * 1.1)) * box.ph;
+    ctx.font = '11.5px system-ui, sans-serif'; ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; const ys = yt[1] - yt[0]; for (const t of yt) { ctx.beginPath(); ctx.moveTo(box.L, Y(t)); ctx.lineTo(box.L + box.pw, Y(t)); ctx.stroke(); ctx.fillText(tickLabel(t, ys), box.L - 5, Y(t)); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (const t of logTicks(xl[0], xl[1]).major) ctx.fillText(tickLabel(t, t, true), X(t), box.T + box.ph + 6); ctx.fillText('candidate x_min (log scale)', box.L + box.pw / 2, box.T + box.ph + 22);
+    ctx.save(); ctx.translate(11, box.T + box.ph / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('KS distance D', 0, 0); ctx.restore();
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 2; ctx.beginPath(); tb.forEach((t, i) => (i ? ctx.lineTo(X(t.xmin), Y(t.D)) : ctx.moveTo(X(t.xmin), Y(t.D)))); ctx.stroke();
+    ctx.fillStyle = pal.accent2; ctx.beginPath(); ctx.arc(X(fit.xmin), Y(fit.D), 5, 0, 7); ctx.fill();
+  }
+  function lorenzPlot(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); if (!st.data.length) return; const lc = L.lorenz(st.data, 300), S = Math.min(w - 60, h - 40), L0 = 44, T0 = 10, X = (v: number) => L0 + v * S, Y = (v: number) => T0 + (1 - v) * S;
+    ctx.font = '11.5px system-ui, sans-serif'; ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.lineWidth = 1; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; for (let p = 0; p <= 1.001; p += 0.25) { ctx.beginPath(); ctx.moveTo(L0, Y(p)); ctx.lineTo(L0 + S, Y(p)); ctx.moveTo(X(p), T0); ctx.lineTo(X(p), T0 + S); ctx.stroke(); ctx.fillText(Math.round(p * 100) + '%', L0 - 5, Y(p)); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (let p = 0; p <= 1.001; p += 0.25) ctx.fillText(Math.round(p * 100) + '%', X(p), T0 + S + 5); ctx.fillText('share of people, poorest first', L0 + S / 2, T0 + S + 20);
+    ctx.strokeStyle = pal.muted; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(1), Y(1)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 2.2; ctx.beginPath(); lc.forEach(([a, b], i) => (i ? ctx.lineTo(X(a), Y(b)) : ctx.moveTo(X(a), Y(b)))); ctx.stroke();
+    const low = 1 - L.topShare(st.data, 0.2); ctx.fillStyle = pal.accent2; ctx.beginPath(); ctx.arc(X(0.8), Y(low), 4.5, 0, 7); ctx.fill(); ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = pal.ink; ctx.fillText(`poorest 80% hold ${pc(low, 0)} (dot)`, L0 + 8, T0 + 6);
+  }
+  const paint = () => { const pal = pagePalette(); let a = size(cv, 0.68); main(a.x, a.w, a.h, pal); a = size(ks, 0.45); ksPlot(a.x, a.w, a.h, pal); a = size(lz, 0.62); lorenzPlot(a.x, a.w, a.h, pal); };
+  cv.addEventListener('pointerdown', (ev) => {
+    if (!plotPts.length) return; const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top; let best = plotPts[0], bd = 1e9; for (const p of plotPts) { const dd = (p.x - x) ** 2 + (p.y - y) ** 2; if (dd < bd) { bd = dd; best = p; } }
+    const N = st.data.length, i = best.i, v = st.data[i]; $('.pw-read').textContent = `${f(v, 5)} is rank ${(N - i).toLocaleString()} of ${N.toLocaleString()}; ${pc((N - i) / N, 2)} of the data are at least this big.`;
+  });
+
+  // ---------- bootstrap ----------
+  $('.pw-boot').addEventListener('click', () => {
+    const fit = st.fit; if (!fit) return; const tok = ++bootTok, out: number[] = [], total = 100, out2 = $('.pw-bootr'); let done = 0;
+    const step = () => { if (tok !== bootTok) return; const k = 5; out.push(...L.bootstrapChunk(st.data, fit, st.discrete, k, 1000 + done)); done += k; const p = out.filter((x) => x >= fit.D).length / out.length; out2.textContent = done < total ? `Working… ${done}/${total}` : `p = ${f(p, 2)}: ${p >= 0.1 ? 'the power law is not ruled out' : 'the power law is ruled out'} (${out.length} simulated data sets).`; if (done < total) setTimeout(step, 10); };
+    out2.textContent = 'Working…'; setTimeout(step, 10);
+  });
+
+  // ---------- wiring ----------
+  exSel.addEventListener('change', () => { $('.pw-read').textContent = 'Tap the plot to read a point.'; load(); });
+  root.querySelectorAll('.pw-sim input, .pw-sim select, .pw-opt select, .pw-fix').forEach((el) => el.addEventListener('change', () => { ($('.pw-fixl') as HTMLElement).hidden = val('.pw-xmode') !== 'fix'; compute(); }));
+  $('.pw-text').addEventListener('input', compute); $('.pw-fix').addEventListener('input', compute);
+  $('.pw-new').addEventListener('click', () => { seed += 17; compute(); });
+  const setView = (v: 'ccdf' | 'rank', redraw = true) => { view = v; root.querySelectorAll<HTMLButtonElement>('.pw-view button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v))); if (redraw) paint(); };
+  root.querySelectorAll<HTMLButtonElement>('.pw-view button').forEach((b) => b.addEventListener('click', () => setView(b.dataset.v as 'ccdf' | 'rank')));
+  window.addEventListener('resize', paint); new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  const summary = () => `${ex.name}\n${$('.pw-verdict').textContent}\n` + Array.from(root.querySelectorAll('.pw-facts div')).map((d) => `${d.querySelector('dt')!.textContent}: ${d.querySelector('dd')!.textContent}`).join('\n');
+  $('.pw-copy').addEventListener('click', async (ev) => { const b = ev.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(summary()); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy summary'), 1500); });
+  $('.pw-png').addEventListener('click', () => { const c = document.createElement('canvas'); c.width = 1200; c.height = 816; const x = c.getContext('2d')!; x.scale(2, 2); main(x, 600, 408, pagePalette()); c.toBlob((b) => b && save(b, 'power-law.png', 'image/png')); paint(); });
+  $('.pw-csv').addEventListener('click', () => { const d = st.data; if (!d.length) return; const N = d.length, r: (string | number)[][] = [['rank', 'value', 'ccdf']]; for (let i = N - 1; i >= 0; i--) r.push([N - i, d[i], (N - i) / N]); save(new Blob([csv(r)], { type: 'text/csv' }), 'power-law-data.csv', 'text/csv'); });
+  load();
+</script>

@@ -12,7 +12,7 @@ order: 1317
 icon: target
 works: offline
 updated: 2026-11-16
-related: [section-formula, pythagoras-proofs, herons-formula]
+related: [section-formula, pythagoras-proofs, herons-formula, triangle-calculator]
 sources:
   - "Standard coordinate geometry: the distance formula, the area of a triangle from its vertices, the converse of Pythagoras' theorem and slopes of perpendicular lines. Written for fibub."
   - "Checked against hand-worked cases ((1, 1), (5, 1), (1, 4): sides 4, 3, 5, area 6, right angle at A) and on 2000 random triangles against angles from the law of cosines."

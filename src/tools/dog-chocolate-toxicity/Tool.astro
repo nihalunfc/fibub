@@ -1,0 +1,94 @@
+---
+// #T1849 Dog chocolate toxicity
+import { TYPES } from '../../lib/everyday/dog-chocolate-toxicity';
+---
+<div class="tool-ui dct">
+  <section class="dct-alert" role="alert">
+    <h3>Call your vet or a pet poison line now</h3>
+    <p>Whatever this page says, if your dog has eaten chocolate, phone your vet, an emergency vet clinic or a pet poison line right away. Do it before waiting for signs. Keep the wrapper to read out the type and amount. Do not make your dog vomit unless a vet tells you to.</p>
+    <p class="dct-lines">Pet poison lines (fees may apply, check the official site): ASPCA Animal Poison Control (USA) 888-426-4435; Pet Poison Helpline (USA, Canada) 855-764-7661. In the UK, call your vet or look up the Animal PoisonLine. In India or the Gulf, call your nearest emergency vet.</p>
+  </section>
+  <section class="panel">
+    <div class="dct-row">
+      <label>Chocolate type
+        <select data-k="t">{TYPES.map((t) => <option value={t.id} selected={t.id === 'milk'}>{t.name}</option>)}</select>
+      </label>
+      <label>Amount eaten <input data-k="a" inputmode="decimal" value="50" /></label>
+      <label>Amount unit
+        <select data-k="au"><option value="g">grams (g)</option><option value="oz">ounces (oz)</option></select>
+      </label>
+      <label>Dog's weight <input data-k="w" inputmode="decimal" value="10" /></label>
+      <label>Weight unit
+        <select data-k="wu"><option value="kg">kilograms (kg)</option><option value="lb">pounds (lb)</option></select>
+      </label>
+      <label>Methylxanthines in the chocolate (mg per ounce)
+        <input data-k="mg" inputmode="decimal" />
+      </label>
+    </div>
+    <p class="dct-small">The last box fills in a typical value for the type. Real bars vary a lot with the cocoa share; if the pack gives theobromine and caffeine, add them (mg per ounce = mg per 100 g x 0.2835).</p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="dct-big dct-dose"></p>
+    <p class="dct-band"></p>
+    <p class="dct-text"></p>
+    <p class="dct-work"></p>
+    <button type="button" class="dct-copy">Copy result</button>
+  </section>
+  <p class="dct-fine">An estimate, not veterinary advice, and never a safe-amount check: dogs differ, and chocolate also carries fat, sugar and sometimes xylitol or raisins, which are harmful too. Figures: Merck Veterinary Manual, Chocolate Toxicosis in Animals (a stored copy of the page was read 2026-12-08); check the official source. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .dct { display: grid; gap: 14px; margin-bottom: 32px; }
+  .dct-alert { border: 3px solid #b00020; border-radius: 12px; padding: 14px 16px; background: var(--bg); }
+  .dct-alert h3 { margin: 0 0 6px; font-size: 20px; color: #b00020; }
+  html[data-theme=dark] .dct-alert h3 { color: #ff8a80; }
+  html[data-theme=dark] .dct-alert { border-color: #ff8a80; }
+  .dct-alert p { margin: 6px 0; }
+  .dct-lines { font-size: 14px; }
+  .dct .panel { padding: 16px; }
+  .dct-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .dct label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .dct input, .dct select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .dct input:focus, .dct select:focus { border-color: var(--accent); outline: none; }
+  .dct p { overflow-wrap: anywhere; }
+  .dct-big { font-size: 24px; font-weight: 700; margin: 4px 0; }
+  .dct-band { font-weight: 700; margin: 4px 0; }
+  .dct-small, .dct-work, .dct-fine { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+  .dct button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; margin-top: 8px; }
+  .dct-sev-0 .dct-band, .dct-sev-1 .dct-band { color: var(--ink); }
+  .dct-sev-2 .dct-band, .dct-sev-3 .dct-band, .dct-sev-4 .dct-band { color: #b00020; }
+  html[data-theme=dark] .dct-sev-2 .dct-band, html[data-theme=dark] .dct-sev-3 .dct-band, html[data-theme=dark] .dct-sev-4 .dct-band { color: #ff8a80; }
+</style>
+
+<script>
+  import { type, dose, band, totalMg, OZ, LB } from '../../lib/everyday/dog-chocolate-toxicity';
+  const root = document.querySelector('.dct') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let summary = '';
+  const fill = () => { el('mg').value = String(type(el('t').value).mgPerOz); };
+  const calc = () => {
+    const a = num(el('a').value), w = num(el('w').value), mg = num(el('mg').value);
+    const grams = el('au').value === 'oz' ? a * OZ : a, kg = el('wu').value === 'lb' ? w * LB : w;
+    const sec = root.querySelector('.panel[aria-live]') as HTMLElement;
+    sec.className = 'panel';
+    const clear = (m: string) => { q('dct-dose').textContent = ''; q('dct-band').textContent = ''; q('dct-work').textContent = ''; q('dct-text').textContent = m; summary = ''; };
+    if (!Number.isFinite(a) || a < 0) return clear('Type how much chocolate was eaten (a number, 0 or more). If you are not sure, assume the whole bar and call your vet.');
+    if (!Number.isFinite(w) || w <= 0) return clear('Type your dog\'s weight (a number more than 0).');
+    if (!Number.isFinite(mg) || mg < 0) return clear('Type the methylxanthines in mg per ounce (the box fills in a typical value when you change the type).');
+    if (kg > 120) return clear('That dog weight looks too high. Please check it.');
+    const d = dose(grams, kg, mg), b = band(d);
+    sec.classList.add('dct-sev-' + b.level);
+    q('dct-dose').textContent = `About ${n(d, 1)} mg per kg of your dog`;
+    q('dct-band').textContent = b.label;
+    q('dct-text').textContent = b.text + ' Call your vet or a pet poison line now whatever the figure.';
+    q('dct-work').textContent = `Working: ${n(grams, 1)} g = ${n(grams / OZ, 2)} oz x ${n(mg, 0)} mg per oz = ${n(totalMg(grams, mg), 0)} mg, divided by ${n(kg, 1)} kg = ${n(d, 1)} mg/kg. Bands: about 20 mg/kg mild signs, 40 to 50 heart effects, 60 and up seizures.`;
+    summary = `${n(grams, 0)} g of ${type(el('t').value).name.toLowerCase()} for a ${n(kg, 1)} kg dog is about ${n(d, 1)} mg/kg methylxanthines (${b.label}). Call your vet or a pet poison line now.`;
+  };
+  fill(); calc();
+  el('t').addEventListener('change', () => { fill(); calc(); });
+  root.addEventListener('input', calc);
+  q('dct-copy').addEventListener('click', () => { if (summary) navigator.clipboard?.writeText(summary); });
+</script>

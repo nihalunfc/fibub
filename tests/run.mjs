@@ -983,7 +983,7 @@ try {
     const log = JSON.parse(readFileSync('src/data/changelog.json', 'utf8'));
     const shownLog = await page.locator('.cl li').count();
     // Must match pageSize in src/pages/changes/[...page].astro.
-    const PAGE_LOG = 30;
+    const PAGE_LOG = 50;
     check(shownLog === Math.min(PAGE_LOG, log.length) && shownLog > 0, `change log: footer link opens it, ${shownLog} of ${log.length} changes on page 1`);
     const times = await page.$$eval('.cl time', (els) => els.map((e) => e.getAttribute('datetime')));
     check(times.every((t, i) => i === 0 || t <= times[i - 1]), 'change log: newest first, with times');

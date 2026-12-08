@@ -1,0 +1,278 @@
+---
+// #T1805 Fair division: cake cutting, goods, adjusted winner and fair rent.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax fd">
+  <div class="ax-card">
+    <label class="fd-fl">Ready-made example
+      <select class="fd-ex" aria-label="Ready-made example"></select>
+    </label>
+    <p class="fd-exnote ax-help"></p>
+    <div class="ax-seg fd-modes" role="group" aria-label="What to divide">
+      <button type="button" data-m="cake" aria-pressed="true">Cake</button>
+      <button type="button" data-m="goods" aria-pressed="false">Goods</button>
+      <button type="button" data-m="rent" aria-pressed="false">Rent</button>
+    </div>
+  </div>
+
+  <div class="ax-card fd-cake" data-for="cake">
+    <div class="ax-grid">
+      <label>Method
+        <select class="fd-proto" aria-label="Method">
+          <option value="dc">Divide and choose (2 people)</option>
+          <option value="ld3">Lone divider (3 people)</option>
+          <option value="last">Last diminisher (2 to 6)</option>
+          <option value="sc">Selfridge-Conway (3 people)</option>
+        </select>
+      </label>
+      <label>People <input class="fd-np" inputmode="numeric" value="2" /></label>
+    </div>
+    <p class="fd-chips-l ax-help">Tap a name, then paint what they like: tap or drag across the cake. Taller means they like that part more.</p>
+    <div class="fd-chips ax-row"></div>
+    <div class="ax-row" style="margin-top:8px"><label>Preset for them <select class="fd-pre" aria-label="Preset for the selected person"></select></label></div>
+    <canvas class="fd-cv" role="img" aria-label="Value of each part of the cake for each person, and who gets which part"></canvas>
+    <label style="margin-top:8px;display:block">The 20 numbers for the selected person (0 to 10, left to right)<input class="fd-nums" spellcheck="false" style="width:100%" /></label>
+    <p class="ax-err fd-err" hidden></p>
+  </div>
+
+  <div class="ax-card fd-goods" data-for="goods rent" hidden>
+    <p class="ax-help fd-gh" style="margin:0 0 8px"></p>
+    <label><span class="fd-gl">Values</span><textarea class="fd-tg" rows="5" spellcheck="false"></textarea></label>
+    <div class="ax-grid" style="margin-top:10px">
+      <label class="fd-algol" data-for="goods">Method
+        <select class="fd-algo" aria-label="Method">
+          <option value="rr">Round-robin</option>
+          <option value="nash">Maximum Nash welfare</option>
+          <option value="aw">Adjusted winner (2 people)</option>
+        </select>
+      </label>
+      <label class="fd-rentl" data-for="rent">Total rent<input class="fd-rent" inputmode="decimal" value="1000" /></label>
+    </div>
+    <p class="ax-err fd-err2" hidden></p>
+  </div>
+
+  <div class="ax-card fd-res" aria-live="polite">
+    <h2 class="fd-h">Result</h2>
+    <div class="fd-out"></div>
+    <div class="ax-scroll"><table class="fd-tbl"></table></div>
+    <ol class="fd-log"></ol>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary fd-png">PNG</button><button type="button" class="btn secondary fd-csv">CSV</button><button type="button" class="btn secondary fd-copy">Copy result</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .fd { display: grid; gap: 12px; }
+  .fd [hidden] { display: none !important; }
+  .fd-fl, .fd-tg { display: flex; flex-direction: column; font-weight: 600; }
+  .fd textarea { width: 100%; font: 14px ui-monospace, Menlo, monospace; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); resize: vertical; box-sizing: border-box; }
+  .fd-modes { margin-top: 10px; }
+  .fd-chips { margin: 6px 0; }
+  .fd-chip { border: 2px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; min-height: 40px; }
+  .fd-chip[aria-pressed=true] { border-width: 3px; font-weight: 700; }
+  .fd-cv { display: block; width: 100%; max-width: 760px; margin: 10px auto 0; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; cursor: crosshair; }
+  .fd-out p { margin: 4px 0; overflow-wrap: anywhere; }
+  .fd-ok { color: var(--good); font-weight: 700; }
+  .fd-bad { color: var(--bad); font-weight: 700; }
+  .fd-tbl { border-collapse: collapse; font-size: 13px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  .fd-tbl td, .fd-tbl th { border: 1px solid var(--line); padding: 3px 8px; text-align: right; white-space: nowrap; }
+  .fd-tbl td:first-child, .fd-tbl th:first-child { text-align: left; }
+  .fd-tbl td.env { color: var(--bad); font-weight: 700; }
+  .fd-tbl td.own { font-weight: 700; background: var(--bg); }
+  .fd-log { margin: 8px 0 0; padding-left: 1.6em; font-size: 14px; max-height: 220px; overflow: auto; }
+  .fd-bundle { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 6px; align-items: center; }
+  .fd-good { border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; font-size: 13px; background: var(--surface); }
+</style>
+
+<script>
+  import * as F from '../../lib/sci/fair-division';
+  import { pagePalette, save } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.fd')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const qa = (c: string) => [...root.querySelectorAll<HTMLElement>(c)];
+  const cv = q<HTMLCanvasElement>('.fd-cv');
+  const K = 20, NAMES = ['Ana', 'Ben', 'Cy', 'Dee', 'Eli', 'Fay'];
+  const COL = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9'], COLD = ['#56B4E9', '#E69F00', '#5fd3a8', '#e29ac6', '#f0c24a', '#9fd3f5'];
+  const f2 = (v: number) => (Math.round(v * 100) / 100).toString(), pc = (v: number) => (v * 100).toFixed(1) + '%';
+  const show = (s: string, m: string) => { const e = q(s); e.textContent = m; e.hidden = !m; };
+  let mode = 'cake', lastRows: (string | number)[][] = [], lastText = '';
+
+  // ---------- cake ----------
+  const PRE: Record<string, (i: number) => number> = {
+    'Likes everything the same': () => 5, 'Likes the left side': (i) => 10 - i * 0.45, 'Likes the right side': (i) => 1 + i * 0.45, 'Likes the middle': (i) => 1 + 9 * Math.exp(-((i - 9.5) ** 2) / 18),
+    'Two favourite parts': (i) => (i < 4 || (i >= 14 && i < 18) ? 9 : 1), 'Only the icing (last quarter)': (i) => (i >= 15 ? 10 : 0.2), 'Only the first bit': (i) => (i < 3 ? 10 : 0.2),
+  };
+  const raw: number[][] = [];
+  let np = 2, sel = 0, res: F.Result | null = null;
+  const setPre = (i: number, name: string) => { raw[i] = Array.from({ length: K }, (_, c) => Math.round(PRE[name](c) * 10) / 10); };
+  const preSel = q<HTMLSelectElement>('.fd-pre'); preSel.innerHTML = '<option value="">Choose...</option>' + Object.keys(PRE).map((k) => `<option>${k}</option>`).join('');
+  function ensure() { while (raw.length < 6) { const i = raw.length; setPre(i, 'Likes everything the same'); } }
+  ensure(); setPre(1, 'Likes the right side');
+  const dens = (): F.Dens[] | null => { const d = raw.slice(0, np).map((r) => F.normalise(r)); return d.every(Boolean) ? (d as F.Dens[]) : null; };
+  function chips() {
+    q('.fd-chips').innerHTML = Array.from({ length: np }, (_, i) => `<button type="button" class="fd-chip" data-i="${i}" aria-pressed="${i === sel}" style="border-color:${COL[i]}">${NAMES[i]}</button>`).join('');
+    qa('.fd-chip').forEach((b) => b.addEventListener('click', () => { sel = Number(b.dataset.i); chips(); q<HTMLInputElement>('.fd-nums').value = raw[sel].join(', '); draw(); }));
+  }
+  function runCake() {
+    const d = dens(); res = null;
+    if (!d) { show('.fd-err', `${NAMES[raw.slice(0, np).findIndex((r) => !F.normalise(r))]} likes nothing: paint at least one part.`); return; } show('.fd-err', '');
+    const p = q<HTMLSelectElement>('.fd-proto').value, nm = NAMES.slice(0, np);
+    res = p === 'dc' ? F.divideAndChoose(d, nm) : p === 'ld3' ? F.loneDivider(d, nm) : p === 'sc' ? F.selfridgeConway(d, nm) : F.lastDiminisher(d, nm);
+    const M = F.envyMatrix(d, res.pieces), env = F.envyPairs(M), own = M.map((r, i) => r[i]);
+    const prop = own.every((v) => v >= 1 / np - 1e-9), eq = Math.max(...own) - Math.min(...own) < 1e-6;
+    q('.fd-h').textContent = 'Result: who gets what';
+    let h = `<p>${prop ? '<span class="fd-ok">Proportional</span>: everyone gets at least 1/' + np + ' by their own measure.' : '<span class="fd-bad">Not proportional.</span>'}</p>`;
+    h += `<p>${env.length ? `<span class="fd-bad">Envy:</span> ${env.map(([i, j]) => `${nm[i]} would rather have ${nm[j]}'s share`).join('; ')}.` : '<span class="fd-ok">Envy-free</span>: nobody would swap shares with anybody.'}</p>`;
+    h += `<p>${eq ? 'Everyone gets exactly the same value (equitable).' : `Values received: ${own.map((v, i) => `${nm[i]} ${pc(v)}`).join(', ')}. Not equal, so not equitable.`}</p>`;
+    h += `<p class="ax-help">${res.pieces.length} pieces, ${res.cuts.length} cuts. Table: how much each person (row) thinks each share (column) is worth.</p>`;
+    if (np === 2) { const s = F.oneCutScan(d[0], d[1], 2000), e = s.bestEq!; h += `<p>With one cut and one piece each, the cut at ${f2(e.x)} (${e.left === 0 ? NAMES[0] + ' left' : NAMES[0] + ' right'}) gives both the same value, ${pc(Math.min(e.u0, e.u1))} to ${pc(Math.max(e.u0, e.u1))}. Equal values do not guarantee no envy: swap the pieces and both would be worse off and jealous.</p>`; }
+    q('.fd-out').innerHTML = h;
+    q('.fd-tbl').innerHTML = `<thead><tr><th>thinks it is worth</th>${nm.map((x) => `<th>${x}'s share</th>`).join('')}</tr></thead><tbody>${M.map((r, i) => `<tr><td>${nm[i]}</td>${r.map((v, j) => `<td class="${i === j ? 'own' : v > r[i] + 1e-6 ? 'env' : ''}">${pc(v)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+    q('.fd-log').innerHTML = res.log.map((l) => `<li>${l}</li>`).join('');
+    lastRows = [['person', ...nm.map((x) => x + "'s share")], ...M.map((r, i) => [nm[i], ...r.map((v) => Number(v.toFixed(4)))])];
+    lastText = `Cake cutting (${q<HTMLSelectElement>('.fd-proto').selectedOptions[0].text}): ${own.map((v, i) => `${nm[i]} ${pc(v)}`).join(', ')}; ${env.length ? 'envy present' : 'envy-free'}; ${prop ? 'proportional' : 'not proportional'}.`;
+  }
+  function draw() {
+    const pal = pagePalette(), dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(280, Math.min(760, cv.parentElement!.clientWidth - 32)), H = Math.round(W * 0.6), pl = 30, pt = 10, pb = 58, pr = 8;
+    cv.width = W * dpr; cv.height = H * dpr; cv.style.aspectRatio = `${W} / ${H}`; const g = cv.getContext('2d')!; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = pal.bg; g.fillRect(0, 0, W, H);
+    const col = (i: number) => (pal.red ? '#a30000' : pal.bg === '#ffffff' ? COL[i] : COLD[i]), X = (v: number) => pl + v * (W - pl - pr), Y = (v: number) => H - pb - v / 10 * (H - pb - pt);
+    g.font = '12px system-ui, sans-serif'; g.strokeStyle = pal.grid; g.fillStyle = pal.muted; g.lineWidth = 1; g.textAlign = 'right'; g.textBaseline = 'middle';
+    for (const t of [0, 5, 10]) { g.beginPath(); g.moveTo(pl, Y(t)); g.lineTo(W - pr, Y(t)); g.stroke(); g.fillText(String(t), pl - 4, Y(t)); }
+    g.textAlign = 'center'; g.textBaseline = 'top'; for (const t of [0, 0.5, 1]) g.fillText(String(t), X(t), H - pb + 3);
+    for (let i = np - 1; i >= 0; i--) {
+      const sel_ = i === sel; g.strokeStyle = col(i); g.lineWidth = sel_ ? 3 : 1.6; g.globalAlpha = sel_ ? 1 : 0.75; g.beginPath();
+      raw[i].forEach((v, c) => { const yy = Y(Math.min(10, v)); if (c === 0) g.moveTo(X(0), yy); else g.lineTo(X(c / K), Y(Math.min(10, raw[i][c - 1])) ); g.lineTo(X((c + 1) / K), yy); });
+      g.stroke(); if (sel_) { g.globalAlpha = 0.12; g.fillStyle = col(i); g.lineTo(X(1), Y(0)); g.lineTo(X(0), Y(0)); g.fill(); } g.globalAlpha = 1;
+    }
+    if (res) {
+      const y0 = H - pb + 22, hh = 16; g.lineWidth = 1;
+      for (const p of res.pieces) { g.fillStyle = col(p.owner); g.fillRect(X(p.a), y0, Math.max(1, X(p.b) - X(p.a)), hh); g.strokeStyle = pal.bg; g.strokeRect(X(p.a), y0, X(p.b) - X(p.a), hh); if (X(p.b) - X(p.a) > 22) { g.fillStyle = '#fff'; g.font = '600 11px system-ui, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(NAMES[p.owner].slice(0, 3), (X(p.a) + X(p.b)) / 2, y0 + hh / 2 + 0.5); } }
+      g.setLineDash([4, 3]); g.strokeStyle = pal.ink; for (const c of res.cuts) { g.beginPath(); g.moveTo(X(c), pt); g.lineTo(X(c), y0 + hh); g.stroke(); } g.setLineDash([]);
+    }
+  }
+  const painting = { on: false };
+  function paintAt(e: PointerEvent) {
+    const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), Wc = cv.width / dpr, Hc = cv.height / dpr;
+    const xv = (((e.clientX - r.left) / r.width) * Wc - 30) / (Wc - 38), c = Math.floor(xv * K), v = (Hc - 58 - ((e.clientY - r.top) / r.height) * Hc) / (Hc - 68) * 10;
+    if (c < 0 || c >= K) return; raw[sel][c] = Math.max(0, Math.min(10, Math.round(v * 10) / 10)); q<HTMLInputElement>('.fd-nums').value = raw[sel].join(', ');
+  }
+  cv.addEventListener('pointerdown', (e) => { painting.on = true; cv.setPointerCapture(e.pointerId); paintAt(e); refreshCake(); });
+  cv.addEventListener('pointermove', (e) => { if (painting.on) { paintAt(e); refreshCake(); } });
+  const endP = () => { painting.on = false; }; cv.addEventListener('pointerup', endP); cv.addEventListener('pointercancel', endP);
+  function refreshCake() { runCake(); draw(); }
+  q('.fd-nums').addEventListener('input', () => {
+    const a = q<HTMLInputElement>('.fd-nums').value.split(/[\s,;]+/).filter(Boolean).map(Number);
+    if (a.length < 2 || a.length > 60 || a.some((x) => !Number.isFinite(x) || x < 0)) { show('.fd-err', 'Type numbers (0 or more) separated by commas.'); return; }
+    raw[sel] = Array.from({ length: K }, (_, c) => a[Math.min(a.length - 1, Math.floor(c / K * a.length))]); show('.fd-err', ''); refreshCake();
+  });
+  preSel.addEventListener('change', () => { if (preSel.value) { setPre(sel, preSel.value); q<HTMLInputElement>('.fd-nums').value = raw[sel].join(', '); preSel.value = ''; refreshCake(); } });
+  q('.fd-np').addEventListener('input', () => { const v = Number(q<HTMLInputElement>('.fd-np').value); if (!Number.isInteger(v) || v < 2 || v > 6) { show('.fd-err', 'Choose 2 to 6 people.'); return; } np = v; if (sel >= np) sel = 0; chips(); q<HTMLInputElement>('.fd-nums').value = raw[sel].join(', '); refreshCake(); });
+  q('.fd-proto').addEventListener('change', () => { const p = q<HTMLSelectElement>('.fd-proto').value, need = p === 'dc' ? 2 : p === 'ld3' || p === 'sc' ? 3 : np; np = need; q<HTMLInputElement>('.fd-np').value = String(np); if (sel >= np) sel = 0; chips(); q<HTMLInputElement>('.fd-nums').value = raw[sel].join(', '); refreshCake(); });
+
+  // ---------- goods and rent ----------
+  type Table = { names: string[]; cols: string[]; rows: number[][]; err?: string };
+  function parseTable(t: string, label: string): Table {
+    const lines = t.split('\n').map((s) => s.trim()).filter(Boolean); let cols: string[] = [];
+    if (lines.length && new RegExp(`^${label}\\s*:`, 'i').test(lines[0])) { cols = lines.shift()!.split(':')[1].split(/[,;]+/).map((s) => s.trim()).filter(Boolean); }
+    const names: string[] = [], rows: number[][] = [];
+    for (const ln of lines) { const m = /^([^:]+):(.*)$/.exec(ln); if (!m) return { names, cols, rows, err: `"${ln.slice(0, 30)}" needs a colon: name, then the numbers.` }; const v = m[2].split(/[\s,;]+/).filter(Boolean).map(Number); if (v.some((x) => !Number.isFinite(x) || x < 0)) return { names, cols, rows, err: `${m[1].trim()}: use numbers that are 0 or more.` }; names.push(m[1].trim()); rows.push(v); }
+    if (!rows.length) return { names, cols, rows, err: 'Type one line per person.' };
+    const w = rows[0].length; if (rows.some((r) => r.length !== w)) return { names, cols, rows, err: 'Every person needs the same number of values.' };
+    if (w < 1 || w > 12) return { names, cols, rows, err: 'Use 1 to 12 items.' };
+    if (names.length < 2 || names.length > 6) return { names, cols, rows, err: 'Use 2 to 6 people.' };
+    if (rows.every((r) => r.every((x) => x === 0))) return { names, cols, rows, err: 'Everyone values nothing.' };
+    if (!cols.length) cols = Array.from({ length: w }, (_, i) => (label === 'Goods' ? `Good ${i + 1}` : `Room ${i + 1}`)); if (cols.length !== w) return { names, cols, rows, err: `The ${label.toLowerCase()} line has ${cols.length} names but ${w} values per person.` };
+    return { names, cols, rows };
+  }
+  const bundleHtml = (items: string[]) => `<div class="fd-bundle">${items.length ? items.map((x) => `<span class="fd-good">${x}</span>`).join('') : '<span class="ax-help">nothing</span>'}</div>`;
+  function runGoods() {
+    const t = parseTable(q<HTMLTextAreaElement>('.fd-tg').value, 'Goods'); show('.fd-err2', t.err ?? ''); if (t.err) { q('.fd-out').innerHTML = ''; q('.fd-tbl').innerHTML = ''; q('.fd-log').innerHTML = ''; return; }
+    const algo = q<HTMLSelectElement>('.fd-algo').value, { names, cols, rows: v } = t, n = names.length, m = cols.length; let out = '', log: string[] = [], alloc: F.Alloc = [], extra = '', shares: number[] | null = null;
+    q('.fd-h').textContent = 'Result: who gets what';
+    if (algo === 'aw') {
+      if (n !== 2) { show('.fd-err2', 'Adjusted winner is for exactly two people. Use two lines.'); q('.fd-out').innerHTML = ''; q('.fd-tbl').innerHTML = ''; return; }
+      const r = F.adjustedWinner(v[0], v[1]); shares = r.shareA; log = r.log;
+      out += `<p>${names[0]} ends with <b>${f2(r.totalA)}</b> of 100 points, ${names[1]} with <b>${f2(r.totalB)}</b>: <span class="fd-ok">equal</span> and both above 50, so nobody envies the other (each would value the other's share at ${f2(100 - r.totalB)} or less). No other split is better for both.</p>`;
+      const sp = r.shareA.filter((x) => x > 1e-9 && x < 1 - 1e-9).length; out += `<p>${sp ? `One good has to be shared (${cols[r.shareA.findIndex((x) => x > 1e-9 && x < 1 - 1e-9)]}): fine for money, time or a lease, harder for a piano.` : 'No good needed splitting.'}</p>`;
+      for (let p = 0; p < 2; p++) out += `<p><b>${names[p]}</b>${bundleHtml(cols.map((c, g) => { const s = p === 0 ? r.shareA[g] : 1 - r.shareA[g]; return s > 1e-9 ? (s < 1 - 1e-9 ? `${c} (${Math.round(s * 100)}%)` : c) : ''; }).filter(Boolean))}</p>`;
+      q('.fd-tbl').innerHTML = `<thead><tr><th>points</th>${cols.map((c) => `<th>${c}</th>`).join('')}<th>total</th></tr></thead><tbody>${[r.na, r.nb].map((row, p) => `<tr><td>${names[p]}</td>${row.map((x) => `<td>${f2(x)}</td>`).join('')}<td>${f2(p === 0 ? r.totalA : r.totalB)}</td></tr>`).join('')}</tbody>`;
+      q('.fd-log').innerHTML = log.map((l) => `<li>${l}</li>`).join(''); q('.fd-out').innerHTML = out;
+      lastRows = [['good', names[0] + ' share', names[1] + ' share'], ...cols.map((c, g) => [c, Number(r.shareA[g].toFixed(4)), Number((1 - r.shareA[g]).toFixed(4))])]; lastText = `Adjusted winner: ${names[0]} ${f2(r.totalA)} points, ${names[1]} ${f2(r.totalB)} points.`; return;
+    }
+    if (algo === 'rr') { const r = F.roundRobin(v); alloc = r.alloc; log = r.log.map((l) => l.replace(/person (\d+)/, (_, k) => names[Number(k) - 1])); }
+    else { const r = F.maxNash(v); if (!r) { show('.fd-err2', 'Maximum Nash welfare is searched exhaustively: use fewer people or goods (people to the power of goods up to 2 million).'); q('.fd-out').innerHTML = ''; return; } alloc = r.alloc; log = [`All ${Math.pow(n, m).toLocaleString('en')} ways to hand out the goods were tried.`, `Best: ${r.positive} of ${n} people get something they value, and the product of their values is ${f2(r.product)}.`]; extra = `<p class="ax-help">Maximum Nash welfare is always envy-free up to one good and Pareto optimal (Caragiannis and others, 2019).</p>`; }
+    const M = F.envyGoods(v, alloc), ef = F.isEF(v, alloc), ef1 = F.isEF1(v, alloc), env: [number, number][] = []; M.forEach((r, i) => r.forEach((x, j) => { if (i !== j && x > r[i] + 1e-9) env.push([i, j]); }));
+    const pd = F.paretoDominated(v, alloc);
+    out += `<p>${ef ? '<span class="fd-ok">Envy-free.</span> Nobody would swap bundles.' : `<span class="fd-bad">Not envy-free:</span> ${env.map(([i, j]) => `${names[i]} envies ${names[j]}`).join('; ')}.`}</p>`;
+    out += `<p>${ef1 ? '<span class="fd-ok">Envy-free up to one good (EF1)</span>: whenever someone envies, taking away one single good from the envied bundle ends the envy.' : '<span class="fd-bad">Not even EF1.</span>'}</p>`;
+    if (pd !== null) out += `<p>${pd ? '<span class="fd-bad">Not Pareto optimal</span>: some other split is at least as good for everyone and better for someone.' : '<span class="fd-ok">Pareto optimal</span> (checked against every possible split): nobody can gain without someone else losing.'}</p>`;
+    out += extra; out += alloc.map((b, i) => `<p><b>${names[i]}</b> (value ${f2(F.bundleVal(v[i], b))})${bundleHtml(b.slice().sort((a, c) => a - c).map((g) => cols[g]))}</p>`).join('');
+    q('.fd-out').innerHTML = out;
+    q('.fd-tbl').innerHTML = `<thead><tr><th>thinks it is worth</th>${names.map((x) => `<th>${x}'s bundle</th>`).join('')}</tr></thead><tbody>${M.map((r, i) => `<tr><td>${names[i]}</td>${r.map((x, j) => `<td class="${i === j ? 'own' : x > r[i] + 1e-9 ? 'env' : ''}">${f2(x)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+    q('.fd-log').innerHTML = log.map((l) => `<li>${l}</li>`).join('');
+    lastRows = [['person', 'goods', 'value'], ...alloc.map((b, i) => [names[i], b.map((g) => cols[g]).join(' + '), F.bundleVal(v[i], b)])]; lastText = `Fair division of goods (${algo === 'rr' ? 'round-robin' : 'max Nash welfare'}): ${alloc.map((b, i) => `${names[i]}: ${b.map((g) => cols[g]).join(' + ') || 'nothing'}`).join('; ')}. ${ef ? 'Envy-free.' : ef1 ? 'EF1 but not envy-free.' : 'Not EF1.'}`;
+  }
+  function runRent() {
+    const t = parseTable(q<HTMLTextAreaElement>('.fd-tg').value, 'Rooms'); show('.fd-err2', t.err ?? ''); if (t.err) { q('.fd-out').innerHTML = ''; q('.fd-tbl').innerHTML = ''; q('.fd-log').innerHTML = ''; return; }
+    const R = Number(q<HTMLInputElement>('.fd-rent').value); if (!(R > 0) || !Number.isFinite(R)) { show('.fd-err2', 'The total rent must be a number above 0.'); return; }
+    const { names, cols, rows } = t, n = names.length; if (cols.length !== n) { show('.fd-err2', `${n} people need ${n} rooms: give each person a bid for every room.`); return; }
+    const bids = rows.map((r) => { const s = r.reduce((a, b) => a + b, 0); return r.map((x) => (s > 0 ? x * R / s : R / n)); }), res_ = F.fairRent(bids, R);
+    if (!res_) { show('.fd-err2', 'No fair prices were found for these bids.'); return; }
+    const env = F.rentEnvy(bids, res_.assignment, res_.price), neg = res_.price.some((p) => p < 0);
+    q('.fd-h').textContent = 'Result: rooms and rents';
+    let h = `<p><span class="fd-ok">Envy-free rents</span> adding to ${f2(R)}: each person likes their own room and price at least as much as any other room at its price.</p>`;
+    h += names.map((nm, i) => `<p><b>${nm}</b> takes <b>${cols[res_.assignment[i]]}</b> for <b>${f2(res_.price[res_.assignment[i]])}</b> (a surplus of ${f2(res_.util[i])} by their own bids).</p>`).join('');
+    h += `<p>${neg ? '<span class="fd-bad">A negative price:</span> a room nobody wants much is so unattractive that its tenant is paid to take it, so everyone else can be happy with their price.' : 'Everyone is made as well off as possible at the bottom: the lowest surplus is ' + f2(res_.minUtil) + '.'}</p><p class="ax-help">Bids are scaled so each person's bids add to the rent. The rooms go to whoever, in total, values them most; then the prices are chosen so nobody envies, and the worst-off person gains as much as possible.</p>`;
+    q('.fd-out').innerHTML = h;
+    q('.fd-tbl').innerHTML = `<thead><tr><th>surplus if they took</th>${cols.map((c, j) => `<th>${c} at ${f2(res_.price[j])}</th>`).join('')}</tr></thead><tbody>${bids.map((r, i) => `<tr><td>${names[i]}</td>${r.map((b, j) => `<td class="${j === res_.assignment[i] ? 'own' : ''}">${f2(b - res_.price[j])}</td>`).join('')}</tr>`).join('')}</tbody>`;
+    q('.fd-log').innerHTML = [`Best matching of people to rooms by total bids: ${names.map((nm, i) => `${nm}-${cols[res_.assignment[i]]}`).join(', ')}.`, 'Prices follow from "nobody prefers another room" constraints, solved for the best minimum surplus.'].map((l) => `<li>${l}</li>`).join('');
+    void env; lastRows = [['person', 'room', 'rent'], ...names.map((nm, i) => [nm, cols[res_.assignment[i]], Number(res_.price[res_.assignment[i]].toFixed(2))])]; lastText = `Fair rent split of ${f2(R)}: ${names.map((nm, i) => `${nm} ${cols[res_.assignment[i]]} ${f2(res_.price[res_.assignment[i]])}`).join(', ')}.`;
+  }
+
+  // ---------- examples & wiring ----------
+  type Ex = { name: string; m: 'cake' | 'goods' | 'rent'; proto?: string; np?: number; dens?: (number[] | string)[]; goods?: string; algo?: string; rent?: string; note: string; broken?: boolean };
+  const LDENV = [[3, 112, 35, 117, 1, 92, 8, 1, 1, 139, 134, 23, 15, 25, 33, 69, 70, 12, 17, 91], [13, 27, 2, 96, 131, 12, 3, 213, 3, 23, 23, 3, 3, 56, 105, 2, 52, 179, 6, 48], [13, 10, 35, 91, 10, 3, 166, 62, 16, 244, 30, 4, 6, 193, 52, 32, 4, 22, 4, 2]];
+  const EX: Ex[] = [
+    { name: 'Cake: divide and choose, different tastes', m: 'cake', proto: 'dc', np: 2, dens: ['Likes everything the same', 'Likes the right side'], note: 'Ana cuts so she is happy with either piece; Ben picks. Nobody envies, but Ben (who likes the right) does better than Ana: the chooser has the edge.' },
+    { name: 'Cake: lone divider, three people', m: 'cake', proto: 'ld3', np: 3, dens: ['Likes everything the same', 'Likes the right side', 'Only the icing (last quarter)'], note: 'Ana cuts three pieces she likes equally. Ben and Cy mark which they would accept; matching them to acceptable pieces gives everyone at least 1/3.' },
+    { name: 'Cake: last diminisher, four people', m: 'cake', proto: 'last', np: 4, dens: ['Likes the left side', 'Likes the middle', 'Likes the right side', 'Two favourite parts'], note: 'A knife moves across the cake; each person may trim the marked piece to what they think is 1/4. The last to trim takes it. Everyone is guaranteed 1/4, but envy is possible.' },
+    { name: 'Cake: Selfridge-Conway, envy-free for three', m: 'cake', proto: 'sc', np: 3, dens: ['Likes everything the same', 'Likes the left side', 'Likes the middle'], note: 'The first envy-free method for three people (1960): cut, trim, choose in a set order, then share the trimmings. Check the table: nobody envies anybody.' },
+    { name: 'Cake: everybody agrees', m: 'cake', proto: 'last', np: 3, dens: ['Likes everything the same', 'Likes everything the same', 'Likes everything the same'], note: 'When everyone values the cake the same way, each person gets exactly 1/3 of it however the method works: no envy and equal values.' },
+    { name: 'Broken: proportional but envious', m: 'cake', proto: 'last', np: 3, dens: LDENV, note: 'Last diminisher guarantees everyone at least 1/3, but here someone still prefers another person\'s share. Proportional is weaker than envy-free; the Selfridge-Conway method on the same tastes has no envy.', broken: true },
+    { name: 'Broken: equal values, still envy', m: 'cake', proto: 'dc', np: 2, dens: ['Likes the left side', 'Likes the right side'], note: 'Look at the "equal value" cut in the text below the table: handing each person the piece they like less can make values equal while both envy. Equitable (equal values) and envy-free are different goals; divide and choose gives the second, not the first.', broken: true },
+    { name: 'Goods: round-robin, three people', m: 'goods', algo: 'rr', goods: 'Goods: Car, Piano, Sofa, TV, Bike, Lamp\nAna: 40 5 20 15 10 10\nBen: 10 40 10 20 10 10\nCy: 30 10 25 25 5 5', note: 'People take turns picking their favourite remaining item. It is always envy-free up to one good, but not always envy-free.' },
+    { name: 'Goods: maximum Nash welfare', m: 'goods', algo: 'nash', goods: 'Goods: Car, Piano, Sofa, TV, Bike, Lamp\nAna: 40 5 20 15 10 10\nBen: 10 40 10 20 10 10\nCy: 30 10 25 25 5 5', note: 'Searches every split for the one with the biggest product of values. It balances fairness and efficiency: EF1 and Pareto optimal.' },
+    { name: 'Goods: adjusted winner, two people', m: 'goods', algo: 'aw', goods: 'Goods: House, Boat, Dog\nAna: 60 30 10\nBen: 20 30 50', note: 'Each person spreads 100 points. Everything goes to the higher bidder, then the one who is ahead hands items over (splitting one) until points are equal: 70 to 70, and nobody envies.' },
+    { name: 'Broken: one item, two people', m: 'goods', algo: 'rr', goods: 'Goods: The only car\nAna: 100\nBen: 80', note: 'With one indivisible item, whoever does not get it envies the one who does: no envy-free split exists. It is still EF1 (remove the one item and the envy goes).', broken: true },
+    { name: 'Broken: EF1 is not envy-free', m: 'goods', algo: 'rr', goods: 'Goods: A, B, C\nAna: 50 30 20\nBen: 50 30 20', note: 'Same tastes, three items, two people: round-robin gives Ana A and C, Ben B. Ben envies Ana (70 against 30) though removing one item from her bundle (A) would end the envy.', broken: true },
+    { name: 'Rent: three housemates', m: 'rent', rent: '1000', goods: 'Rooms: Big, Middle, Small\nAna: 500 350 150\nBen: 400 400 200\nCy: 350 350 300', note: 'Each person says what each room is worth to them (bids add to the rent). The tool assigns rooms and sets rents so that nobody would swap rooms at those prices.' },
+    { name: 'Rent: two housemates', m: 'rent', rent: '1000', goods: 'Rooms: Front, Back\nAna: 600 400\nBen: 500 500', note: 'Ana likes the front much more, so she takes it at 550 and Ben pays 450: both end up 50 better off than their bids.' },
+    { name: 'Broken: a room that pays you', m: 'rent', rent: '1000', goods: 'Rooms: Front, Middle, Closet\nAna: 745 165 90\nBen: 819 58 123\nCy: 80 866 54', note: 'The closet is worth little to anyone while the other two rooms are in high demand. To stop envy of the good rooms the closet gets a negative rent: its tenant is paid.', broken: true },
+  ];
+  const exSel = q<HTMLSelectElement>('.fd-ex'); exSel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
+  function setMode(m: string) {
+    mode = m; qa('.fd-modes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    qa('[data-for]').forEach((e) => { e.hidden = !e.dataset.for!.split(' ').includes(m); });
+    q('.fd-cake').hidden = m !== 'cake'; q('.fd-goods').hidden = m === 'cake';
+    q('.fd-algol').hidden = m !== 'goods'; q('.fd-rentl').hidden = m !== 'rent';
+    q('.fd-gh').textContent = m === 'goods' ? 'One line per person: name, a colon, then what each good is worth to them. An optional first line names the goods: Goods: Car, Piano, Sofa.' : 'One line per person: name, a colon, then their bid for each room (what the room is worth to them). An optional first line names the rooms: Rooms: Big, Small. One room per person.';
+    q('.fd-gl').textContent = m === 'goods' ? 'Values' : 'Bids';
+    refresh();
+  }
+  function refresh() { if (mode === 'cake') { chips(); q<HTMLInputElement>('.fd-nums').value = raw[sel].join(', '); runCake(); draw(); } else if (mode === 'goods') runGoods(); else runRent(); }
+  qa('.fd-modes button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m!)));
+  ['.fd-tg', '.fd-algo', '.fd-rent'].forEach((s) => q(s).addEventListener('input', () => { if (mode !== 'cake') refresh(); }));
+  exSel.addEventListener('change', () => {
+    const e = EX[Number(exSel.value)]; q('.fd-exnote').innerHTML = (e.broken ? '<b>Broken case.</b> ' : '') + e.note;
+    if (e.m === 'cake') { np = e.np!; sel = 0; q<HTMLSelectElement>('.fd-proto').value = e.proto!; q<HTMLInputElement>('.fd-np').value = String(np); e.dens!.forEach((d, i) => { if (typeof d === 'string') setPre(i, d); else { const mx = Math.max(...d); raw[i] = d.map((x) => Math.round(x / mx * 100) / 10); } }); }
+    else { q<HTMLTextAreaElement>('.fd-tg').value = e.goods!; if (e.algo) q<HTMLSelectElement>('.fd-algo').value = e.algo; if (e.rent) q<HTMLInputElement>('.fd-rent').value = e.rent; }
+    setMode(e.m);
+  });
+  q('.fd-png').addEventListener('click', () => { if (mode !== 'cake') { renderTablePng(); return; } cv.toBlob((b) => b && save(b, 'fair-division.png', 'image/png')); });
+  function renderTablePng() { const lines = lastText.match(/.{1,70}(\s|$)/g) ?? [lastText], c = document.createElement('canvas'), pal = pagePalette(); c.width = 720; c.height = 40 + lines.length * 24; const g = c.getContext('2d')!; g.fillStyle = pal.bg; g.fillRect(0, 0, c.width, c.height); g.fillStyle = pal.ink; g.font = '16px system-ui, sans-serif'; lines.forEach((l, i) => g.fillText(l.trim(), 16, 32 + i * 24)); c.toBlob((b) => b && save(b, 'fair-division.png', 'image/png')); }
+  q('.fd-csv').addEventListener('click', () => save(new TextEncoder().encode(lastRows.map((r) => r.map((c) => `"${c}"`).join(',')).join('\n') + '\n'), 'fair-division.csv', 'text/csv'));
+  q('.fd-copy').addEventListener('click', async (ev) => { const t = ev.target as HTMLElement; try { await navigator.clipboard.writeText(lastText); t.textContent = 'Copied'; } catch { t.textContent = 'Copy failed'; } setTimeout(() => (t.textContent = 'Copy result'), 1500); });
+  window.addEventListener('resize', () => { if (mode === 'cake') draw(); });
+  new MutationObserver(() => { if (mode === 'cake') draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  exSel.value = '0'; exSel.dispatchEvent(new Event('change'));
+</script>

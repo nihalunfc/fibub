@@ -12,7 +12,7 @@ order: 1805
 icon: curve
 works: offline
 updated: 2026-11-16
-related: [depreciation, car-loan, lease-vs-buy]
+related: [depreciation, car-loan, lease-vs-buy, cost-per-wear]
 sources:
   - "Declining-balance method: value after a year = last year's value x (1 - rate). The typical year-by-year curves are rough round numbers for illustration (estimate), not data from any maker or market; change them to match prices you see for the same model. The extra loss for high mileage is a simple rule of thumb you can edit. Drawings are fibub's own."
 flow:

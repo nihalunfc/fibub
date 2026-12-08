@@ -1,0 +1,405 @@
+---
+// #T1895 Plate reader analyser: layout, blanks, 4PL/5PL standard curves, Z' factor, edge effects, growth rates and initial rates.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax pr">
+  <div class="ax-card">
+    <h2>1. Your plate</h2>
+    <label>Example <select class="pr-ex"></select></label>
+    <label style="margin-top:10px">Paste an export: a grid (rows A to H, columns 1 to 12, or 16 by 24), one block per read, or a table with Well, Time and Value columns
+      <textarea class="pr-data" rows="6" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".pr-data" maxMB={8} maxCols={60} maxRows={20000} />
+    <div class="ax-grid" style="margin-top:8px">
+      <label class="pr-intl" hidden>Time between reads <input class="pr-int" inputmode="decimal" value="1" /></label>
+      <label>Time unit <input class="pr-unit" value="min" /></label>
+    </div>
+    <p class="ax-help pr-sum"></p>
+    <p class="ax-err pr-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Layout: what is in each well</h2>
+    <p class="ax-help">Pick what to paint, then click wells. Click a row letter or column number for a whole row or column, or click one well and then shift-click another for a block. Wells with the same name are replicates. Wells with no label are ignored.</p>
+    <div class="ax-row pr-brush" role="group" aria-label="What to paint"></div>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Name <input class="pr-name" value="S#" spellcheck="false" /></label>
+      <label>Concentration (standards, or enzyme substrate) <input class="pr-conc" inputmode="decimal" placeholder="optional" /></label>
+      <label>Dilution factor <input class="pr-dil" inputmode="decimal" value="1" /></label>
+      <label>Replicates per sample (a # in the name counts up) <input class="pr-rep" inputmode="numeric" value="2" /></label>
+      <label>Fill order <select class="pr-ord"><option value="row">Along rows</option><option value="col">Down columns</option></select></label>
+      <label>First number <input class="pr-num" inputmode="numeric" value="1" /></label>
+    </div>
+    <div class="ax-scroll pr-plate" style="margin-top:10px"><canvas class="pr-lay" role="img" aria-label="Plate layout"></canvas></div>
+    <div class="ax-row" style="margin-top:8px"><span>Colour the plate by</span>
+      <select class="pr-view"><option value="layout" selected>Layout</option><option value="signal">Signal</option><option value="result">Result</option></select>
+      <button type="button" class="btn secondary small pr-clear">Clear layout</button></div>
+    <details class="pr-help"><summary>Standards helper (serial dilution)</summary>
+      <div class="ax-grid" style="margin-top:8px">
+        <label>Top concentration <input class="pr-st-top" inputmode="decimal" value="1000" /></label>
+        <label>Dilution step (for example 2 for two-fold) <input class="pr-st-f" inputmode="decimal" value="2" /></label>
+        <label>Number of standards <input class="pr-st-n" inputmode="numeric" value="7" /></label>
+        <label>Replicates <input class="pr-st-r" inputmode="numeric" value="2" /></label>
+        <label>Start at well <input class="pr-st-w" value="A1" /></label>
+        <label>Runs <select class="pr-st-d"><option value="down">Down the plate</option><option value="across">Across the plate</option></select></label>
+      </div>
+      <label class="pr-zero" style="display:flex;flex-direction:row;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" class="pr-st-z" checked /> Label the next well after the last standard as a zero standard (Blank)</label>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small pr-st-go">Place standards</button></div>
+    </details>
+    <details class="pr-lcsv"><summary>Layout as text (copy, edit, paste back)</summary>
+      <textarea class="pr-layt" rows="5" spellcheck="false" wrap="off" style="margin-top:8px"></textarea>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small pr-lapply">Use this layout</button><button type="button" class="btn secondary small pr-ldown">Download layout CSV</button></div>
+      <p class="ax-help">One line per well: well, kind (sample, standard, blank, pos, neg), name, concentration, dilution.</p>
+    </details>
+  </div>
+
+  <div class="ax-card">
+    <h2>3. Analysis</h2>
+    <div class="ax-seg pr-tabs" role="group" aria-label="Analysis"><button type="button" data-m="std" aria-pressed="true">Standard curve</button><button type="button" data-m="screen" aria-pressed="false">Screen quality</button><button type="button" data-m="growth" aria-pressed="false">Growth</button><button type="button" data-m="rate" aria-pressed="false">Rates (Vmax)</button></div>
+    <p class="ax-help pr-note" style="margin-top:8px"></p>
+    <div class="ax-grid" style="margin-top:8px">
+      <label class="pr-endl">Read to use <select class="pr-read"><option value="last" selected>Last read</option><option value="first">First read</option><option value="mean">Average of all reads</option></select></label>
+      <label style="flex-direction:row;display:flex;gap:8px;align-items:center"><input type="checkbox" class="pr-blank" checked /> Subtract the blank wells</label>
+    </div>
+    <div class="ax-grid pr-o pr-o-std" style="margin-top:8px">
+      <label>Curve <select class="pr-model"><option value="4PL" selected>4PL (symmetric S-curve)</option><option value="5PL">5PL (asymmetric)</option></select></label>
+      <label>Weighting <select class="pr-w"><option value="none" selected>None</option><option value="1/y">1/y</option><option value="1/y2">1/y²</option></select></label>
+      <label>Replicate spread limit, CV % <input class="pr-cv" inputmode="decimal" value="20" /></label>
+    </div>
+    <div class="ax-grid pr-o pr-o-screen" style="margin-top:8px" hidden>
+      <label>Call a hit when the robust z-score is at least <input class="pr-hz" inputmode="decimal" value="3" /></label>
+    </div>
+    <div class="ax-grid pr-o pr-o-growth" style="margin-top:8px" hidden>
+      <label>Window (reads fitted together) <input class="pr-gw" inputmode="numeric" value="5" /></label>
+      <label>Ignore readings at or below <input class="pr-gmin" inputmode="decimal" value="0.005" /></label>
+    </div>
+    <div class="ax-grid pr-o pr-o-rate" style="margin-top:8px" hidden>
+      <label>Rate from <select class="pr-rm"><option value="range" selected>A time range you choose</option><option value="steep">The steepest straight stretch</option></select></label>
+      <label class="pr-rr">From time <input class="pr-r1" inputmode="decimal" value="0" /></label>
+      <label class="pr-rr">To time <input class="pr-r2" inputmode="decimal" value="5" /></label>
+      <label class="pr-rs" hidden>Window (reads) <input class="pr-rw" inputmode="numeric" value="8" /></label>
+      <label>Signal per micromole needs ε (M⁻¹cm⁻¹), optional <input class="pr-eps" inputmode="decimal" placeholder="for example 18000" /></label>
+      <label>Path length, cm <input class="pr-path" inputmode="decimal" value="0.5" /></label>
+    </div>
+    <p class="ax-err pr-aerr" hidden></p>
+  </div>
+
+  <div class="ax-card pr-out" hidden>
+    <h2>4. Results</h2>
+    <p class="ax-big pr-big" aria-live="polite"></p>
+    <p class="pr-say"></p>
+    <div class="pr-body"></div>
+    <h3>Plot</h3>
+    <canvas class="ax-fig pr-fig" role="img" aria-label="Analysis plot"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small pr-svg">Plot as SVG</button></div>
+    <h3>Plate map</h3>
+    <canvas class="ax-fig pr-map" role="img" aria-label="Plate map"></canvas>
+    <details class="pr-work"><summary>Show the method</summary><div class="pr-workbody"></div></details>
+    <div class="ax-row" style="margin-top:12px">
+      <button type="button" class="btn small pr-copy">Copy result</button>
+      <button type="button" class="btn secondary small pr-csv">Everything as CSV</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .pr h3 { margin: 16px 0 6px; font-size: 15px; }
+  .pr td, .pr th { white-space: nowrap; }
+  .pr canvas.ax-fig, .pr .pr-plate canvas { max-width: 800px; background: #fff; border: 1px solid var(--line); width: 100%; }
+  .pr .pr-plate canvas { cursor: pointer; touch-action: manipulation; }
+  html[data-theme=dark] .pr canvas.ax-fig, html.red-mode .pr canvas.ax-fig, html[data-theme=dark] .pr .pr-plate canvas, html.red-mode .pr .pr-plate canvas { background: transparent; }
+  .pr .pr-brush button[aria-pressed=true] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .pr details { margin-top: 12px; } .pr summary { cursor: pointer; padding: 4px 0; }
+  .pr .pr-workbody p { margin: 8px 0 0; font-size: 14px; }
+  .pr .ok { color: var(--good, #146c34); } .pr .no { color: var(--bad, #b3261e); }
+  .pr .pr-body table { margin-bottom: 8px; }
+  .pr .pr-scroll { max-height: 360px; overflow: auto; }
+  .pr textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+</style>
+
+<script>
+  import { csv, sig } from '../../lib/sci/num';
+  import * as P from '../../lib/sci/plate-reader-analyser';
+  import { fillTable, wireCopy } from '../../lib/sci/glm-calculator-ui';
+  import { drawChart, canvasPainter, svgPainter, OKABE_ITO, type Painter } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, LIGHT, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.pr')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => q<HTMLInputElement | HTMLSelectElement>(c).value;
+  const numv = (c: string, d: number) => { const v = Number(val(c).replace(',', '.')); return Number.isFinite(v) ? v : d; };
+  const box = q<HTMLTextAreaElement>('.pr-data');
+  const EXS = P.examples();
+  q<HTMLSelectElement>('.pr-ex').replaceChildren(...EXS.map((e) => new Option(e.label, e.id)), new Option('My own plate', ''));
+  let plate: P.Plate | null = null, lay: P.Layout = [], mode: 'std' | 'screen' | 'growth' | 'rate' = 'std', excl = new Set<number>(), brush: P.Kind | 'exclude' | 'erase' = 'sample', anchor = -1;
+  let report: Section[] = [], copyText = '', csvText = '', plotDraw: ((Pt: Painter, w: number, h: number, pal: Palette) => void) | null = null, plotSize: [number, number] = [760, 380];
+  let resVals = new Float64Array(0), flagged = new Set<number>(), resName = 'Result', resFmt = (v: number) => sig(v, 3);
+  const f3 = (v: number, n = 3) => (Number.isFinite(v) ? sig(v, n) : '–');
+  const pv = (p: number) => (!Number.isFinite(p) ? '–' : p < 0.001 ? '< 0.001' : sig(p, 2));
+  const KC: Record<string, string> = { sample: '#56B4E9', standard: '#E69F00', blank: '#bbbbbb', pos: '#009E73', neg: '#D55E00' };
+  const KL: Record<string, string> = { sample: 'S', standard: 'Std', blank: 'Bl', pos: '+', neg: '−' };
+  const NOTE: Record<string, string> = {
+    std: 'Fits a 4PL or 5PL curve through the standards (replicates averaged, blank subtracted), then turns each sample signal back into a concentration and multiplies by its dilution factor.',
+    screen: 'For a screen: Z′ factor and signal window from the positive and negative controls, every well as a percent of that window, hit calls, and a check for edge effects and drift across the plate.',
+    growth: 'For a time series (for example OD600): the maximum growth rate, doubling time and lag from the steepest straight stretch of ln(signal) against time, per well and per group.',
+    rate: 'For a time series (for example product absorbance): the initial rate as the slope of a time range or the steepest straight stretch, per well and per group, with an optional Michaelis-Menten fit across concentrations.',
+  };
+
+  // ---------- reading ----------
+  function readPlate(keepLayout = false) {
+    q('.pr-err').hidden = true;
+    try {
+      const p = P.parsePlates(box.value);
+      if (!p.hasTimes && p.reads > 1) { const iv = numv('.pr-int', 1); p.times = p.times.map((_, i) => i * iv); }
+      q('.pr-intl').hidden = p.hasTimes || p.reads < 2;
+      const changed = !plate || plate.rows !== p.rows || plate.cols !== p.cols; plate = p;
+      if (changed || !keepLayout) { if (lay.length !== p.rows * p.cols) lay = new Array(p.rows * p.cols).fill(undefined); }
+      q('.pr-sum').textContent = `${p.rows * p.cols}-well plate (${p.rows} rows by ${p.cols} columns), ${p.reads} read${p.reads === 1 ? '' : 's'}${p.reads > 1 ? `, times ${f3(p.times[0])} to ${f3(p.times[p.reads - 1])} ${val('.pr-unit')}` : ''}.`;
+      q('.pr-lay').parentElement!.style.minWidth = '0'; q<HTMLCanvasElement>('.pr-lay').style.minWidth = p.rows * p.cols > 96 ? '620px' : '0';
+      return true;
+    } catch (e) { plate = null; q('.pr-sum').textContent = ''; q('.pr-err').textContent = (e as Error).message; q('.pr-err').hidden = false; q('.pr-out').hidden = true; return false; }
+  }
+
+  // ---------- layout editor ----------
+  const brushes: { id: string; label: string }[] = [...P.KINDS.map((k) => ({ id: k.kind as string, label: k.label })), { id: 'exclude', label: 'Exclude a well' }, { id: 'erase', label: 'Erase' }];
+  q('.pr-brush').replaceChildren(...brushes.map((b) => { const e = document.createElement('button'); e.type = 'button'; e.className = 'btn secondary small'; e.textContent = b.label; e.dataset.b = b.id; e.setAttribute('aria-pressed', String(b.id === brush)); e.addEventListener('click', () => { brush = b.id as typeof brush; anchor = -1; q('.pr-brush').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === e))); const d = { sample: 'S#', standard: 'Std#', blank: 'Blank', pos: 'Pos', neg: 'Neg' } as Record<string, string>; if (d[b.id] && (b.id !== 'sample' || !val('.pr-name'))) { q<HTMLInputElement>('.pr-name').value = d[b.id]; q<HTMLInputElement>('.pr-rep').value = b.id === 'sample' || b.id === 'standard' ? '2' : '1'; } }); return e; }));
+  function geom() { const p = plate!, cs = Math.min(46, 730 / p.cols), W = 30 + p.cols * cs, H = 26 + p.rows * cs; return { cs, W, H }; }
+  function ramp(t: number, pal: Palette) { const k = Math.min(1, Math.max(0, t)), dark = pal.bg !== '#ffffff'; const a = dark ? [30, 40, 60] : [240, 246, 252], b = dark ? [127, 178, 240] : [31, 95, 174]; return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`; }
+  function drawPlate(Pt: Painter, w: number, h: number, pal: Palette, view: string) {
+    const p = plate!, { cs } = geom(), x0 = 30, y0 = 22;
+    const vals = view === 'signal' ? signalVals() : view === 'result' ? resVals : null; let lo = Infinity, hi = -Infinity;
+    if (vals) for (let i = 0; i < vals.length; i++) if (lay[i] && Number.isFinite(vals[i])) { lo = Math.min(lo, vals[i]); hi = Math.max(hi, vals[i]); }
+    for (let c = 0; c < p.cols; c++) Pt.text(x0 + (c + 0.5) * cs, y0 - 8, String(c + 1), cs < 26 ? 9 : 11, pal.muted, 'middle', 'bottom');
+    for (let r = 0; r < p.rows; r++) Pt.text(x0 - 6, y0 + (r + 0.5) * cs, P.rowName(r), cs < 26 ? 9 : 11, pal.muted, 'end', 'middle');
+    for (let r = 0; r < p.rows; r++) for (let c = 0; c < p.cols; c++) {
+      const w2 = r * p.cols + c, d = lay[w2], cx = x0 + (c + 0.5) * cs, cy = y0 + (r + 0.5) * cs, rad = cs / 2 - 1.5;
+      let fill: string | null = null, stroke = pal.line, txt = '';
+      if (view === 'layout') { if (d) { fill = KC[d.kind]; txt = d.kind === 'sample' || d.kind === 'standard' ? '' : KL[d.kind]; } }
+      else if (d) { const v = vals![w2]; if (Number.isFinite(v)) { fill = ramp(hi > lo ? (v - lo) / (hi - lo) : 0.5, pal); txt = cs >= 40 ? resFmtFor(view)(v) : ''; } }
+      Pt.circle(cx, cy, rad, fill, stroke, 1);
+      if (txt) { const dark = fill?.startsWith('rgb') && view !== 'layout' ? /\d+/.test(fill) && Number(fill.slice(4).split(',')[0]) < 120 : false; Pt.text(cx, cy, txt, cs < 40 ? 9 : 10.5, view === 'layout' ? '#000' : dark ? '#fff' : pal.ink, 'middle', 'middle', 0, true); }
+      if (excl.has(w2)) { Pt.line([[cx - rad * 0.7, cy - rad * 0.7], [cx + rad * 0.7, cy + rad * 0.7]], pal.bad, 2); Pt.line([[cx - rad * 0.7, cy + rad * 0.7], [cx + rad * 0.7, cy - rad * 0.7]], pal.bad, 2); }
+      else if (flagged.has(w2) && view !== 'layout') Pt.circle(cx, cy, rad + 1, null, pal.bad, 2.2);
+      if (view === 'layout' && d && (d.kind === 'sample' || d.kind === 'standard') && cs >= 40) Pt.text(cx, cy, d.name.length > 5 ? d.name.slice(0, 4) + '…' : d.name, 9.5, '#000', 'middle', 'middle');
+    }
+    if (vals && Number.isFinite(lo)) { Pt.text(x0, h - 6, `${resFmtFor(view)(lo)} (light) to ${resFmtFor(view)(hi)} (dark)${view === 'result' ? ': ' + resName : ': signal'}${flagged.size ? '; red ring = flagged outlier' : ''}`, 10.5, pal.muted, 'start', 'bottom'); }
+    else if (view === 'layout') Pt.text(x0, h - 6, 'Blue sample, orange standard, grey blank, green positive control, red-orange negative control; red cross = excluded', 10.5, pal.muted, 'start', 'bottom');
+  }
+  const resFmtFor = (view: string) => (view === 'signal' ? (v: number) => sig(v, 3) : resFmt);
+  const signalVals = () => { const raw = P.endpoint(plate!, readSel()), b = q<HTMLInputElement>('.pr-blank').checked ? P.blankValue(lay, raw).mean : 0; return Float64Array.from(raw, (v) => v - b); };
+  function paintLayout() {
+    if (!plate) return; const { W, H } = geom(), view = val('.pr-view'), fig = { w: W + 6, h: H + 16, alt: 'Plate layout', draw: (ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) => drawPlate(canvasPainter(ctx), w, h, pal, view) };
+    paint(q<HTMLCanvasElement>('.pr-lay'), fig);
+    q<HTMLTextAreaElement>('.pr-layt').value = P.layoutToCsv(lay, plate.cols);
+  }
+  function wellAt(ev: MouseEvent): { w: number; row: number; col: number; kind: 'well' | 'row' | 'col' | 'all' } | null {
+    const cv = q<HTMLCanvasElement>('.pr-lay'), rect = cv.getBoundingClientRect(), { cs, W } = geom(), sx = (W + 6) / rect.width, X = (ev.clientX - rect.left) * sx, Y = (ev.clientY - rect.top) * sx, c = Math.floor((X - 30) / cs), r = Math.floor((Y - 22) / cs), p = plate!;
+    if (X < 30 && Y < 22) return { w: -1, row: -1, col: -1, kind: 'all' };
+    if (Y < 22 && c >= 0 && c < p.cols) return { w: -1, row: -1, col: c, kind: 'col' };
+    if (X < 30 && r >= 0 && r < p.rows) return { w: -1, row: r, col: -1, kind: 'row' };
+    if (r < 0 || c < 0 || r >= p.rows || c >= p.cols) return null;
+    return { w: r * p.cols + c, row: r, col: c, kind: 'well' };
+  }
+  function applyTo(wells: number[]) {
+    const p = plate!;
+    if (brush === 'erase') { wells.forEach((w) => { lay[w] = undefined; excl.delete(w); }); return; }
+    if (brush === 'exclude') { const all = wells.every((w) => excl.has(w)); wells.forEach((w) => (all ? excl.delete(w) : excl.add(w))); return; }
+    const order = [...wells].sort((a, b) => (val('.pr-ord') === 'row' ? a - b : (a % p.cols) - (b % p.cols) || Math.floor(a / p.cols) - Math.floor(b / p.cols)));
+    const nm = val('.pr-name').trim() || (brush === 'sample' ? 'S#' : brush), rep = Math.max(1, Math.round(numv('.pr-rep', 1))), c0 = val('.pr-conc').trim() === '' ? undefined : numv('.pr-conc', NaN), dil = numv('.pr-dil', 1) || 1, n0 = Math.round(numv('.pr-num', 1));
+    const perGroup = nm.includes('#') ? rep : order.length;
+    order.forEach((w, i) => { const n = n0 + Math.floor(i / perGroup); lay[w] = { kind: brush as P.Kind, name: nm.replace('#', String(n)), conc: brush === 'standard' || val('.pr-conc').trim() !== '' ? (c0 !== undefined && Number.isFinite(c0) ? c0 : undefined) : undefined, dil }; });
+    if (nm.includes('#')) q<HTMLInputElement>('.pr-num').value = String(n0 + Math.ceil(order.length / perGroup));
+  }
+  q('.pr-lay').addEventListener('click', (ev) => {
+    if (!plate) return; const h = wellAt(ev as MouseEvent); if (!h) return; const p = plate;
+    let wells: number[] = [];
+    if (h.kind === 'all') wells = Array.from({ length: p.rows * p.cols }, (_, i) => i);
+    else if (h.kind === 'row') wells = Array.from({ length: p.cols }, (_, c) => h.row * p.cols + c);
+    else if (h.kind === 'col') wells = Array.from({ length: p.rows }, (_, r) => r * p.cols + h.col);
+    else if ((ev as MouseEvent).shiftKey && anchor >= 0) { const r1 = Math.min(Math.floor(anchor / p.cols), h.row), r2 = Math.max(Math.floor(anchor / p.cols), h.row), c1 = Math.min(anchor % p.cols, h.col), c2 = Math.max(anchor % p.cols, h.col); for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) wells.push(r * p.cols + c); }
+    else wells = [h.w];
+    if (h.kind === 'well') anchor = h.w;
+    applyTo(wells); refresh();
+  });
+  q('.pr-clear').addEventListener('click', () => { if (plate) { lay = new Array(plate.rows * plate.cols).fill(undefined); excl.clear(); refresh(); } });
+  q('.pr-lapply').addEventListener('click', () => { if (!plate) return; try { lay = P.layoutFromCsv(val('.pr-layt'), plate.rows, plate.cols); q('.pr-aerr').hidden = true; refresh(); } catch (e) { q('.pr-aerr').textContent = (e as Error).message; q('.pr-aerr').hidden = false; } });
+  q('.pr-ldown').addEventListener('click', () => { if (plate) save(new TextEncoder().encode(P.layoutToCsv(lay, plate.cols)), 'plate-layout.csv', 'text/csv'); });
+  q('.pr-st-go').addEventListener('click', () => {
+    if (!plate) return; const p = plate, m = val('.pr-st-w').trim().toUpperCase().match(/^([A-P])0*(\d{1,2})$/);
+    if (!m) { q('.pr-aerr').textContent = 'Start well must look like A1.'; q('.pr-aerr').hidden = false; return; }
+    const r0 = m[1].charCodeAt(0) - 65, c0 = Number(m[2]) - 1, top = numv('.pr-st-top', 1000), f = numv('.pr-st-f', 2), n = Math.max(1, Math.round(numv('.pr-st-n', 7))), rep = Math.max(1, Math.round(numv('.pr-st-r', 2))), across = val('.pr-st-d') === 'across';
+    if (!(top > 0) || !(f > 1)) { q('.pr-aerr').textContent = 'The top concentration must be above 0 and the dilution step above 1.'; q('.pr-aerr').hidden = false; return; }
+    const put = (i: number, k: number, d: P.WellDef) => { const r = across ? r0 + k : r0 + i, c = across ? c0 + i : c0 + k; if (r < p.rows && c < p.cols) lay[r * p.cols + c] = d; };
+    for (let i = 0; i < n; i++) for (let k = 0; k < rep; k++) put(i, k, { kind: 'standard', name: `Std${i + 1}`, conc: top / f ** i, dil: 1 });
+    if (q<HTMLInputElement>('.pr-st-z').checked) for (let k = 0; k < rep; k++) put(n, k, { kind: 'blank', name: 'Blank', dil: 1 });
+    q('.pr-aerr').hidden = true; refresh();
+  });
+  q('.pr-view').addEventListener('change', paintLayout);
+
+  // ---------- analysis ----------
+  const readSel = (): P.ReadSel => { const v = val('.pr-read'); return v === 'mean' ? { mode: 'mean' } : v === 'first' ? { mode: 'first' } : v.startsWith('#') ? { mode: 'index', index: Number(v.slice(1)) } : { mode: 'last' }; };
+  function setReads() { const p = plate; if (!p) return; const cur = val('.pr-read'); const opts: [string, string][] = [['last', 'Last read'], ['first', 'First read'], ['mean', 'Average of all reads']]; if (p.reads > 2 && p.reads <= 60) p.times.forEach((t, k) => opts.push([`#${k}`, `Read ${k + 1} (${f3(t)} ${val('.pr-unit')})`])); q<HTMLSelectElement>('.pr-read').replaceChildren(...opts.map(([v, t]) => new Option(t, v, false, v === cur))); }
+  function showErr(m: string) { const e = q('.pr-aerr'); e.textContent = m; e.hidden = false; q('.pr-out').hidden = true; report = []; }
+  function table(cls: string, head: string[], rows: string[][], scroll = false) { const wrap = document.createElement('div'); wrap.className = 'ax-scroll' + (scroll ? ' pr-scroll' : ''); const t = document.createElement('table'); t.className = cls; fillTable(t, head, rows); t.querySelectorAll('tbody tr').forEach((r) => (r.children[0] as HTMLElement).classList.remove('r')); wrap.append(t); return wrap; }
+  const h3 = (t: string) => { const e = document.createElement('h3'); e.textContent = t; return e; };
+  const para = (t: string, cls = '') => { const e = document.createElement('p'); e.textContent = t; if (cls) e.className = cls; return e; };
+
+  function analyse() {
+    q('.pr-aerr').hidden = true;
+    if (!plate) return;
+    for (const m of ['std', 'screen', 'growth', 'rate']) q('.pr-o-' + m).hidden = m !== mode;
+    q('.pr-note').textContent = NOTE[mode]; q('.pr-endl').hidden = mode === 'growth' || mode === 'rate';
+    q('.pr-rr').parentElement!.querySelectorAll('.pr-rr').forEach((e) => ((e as HTMLElement).hidden = val('.pr-rm') !== 'range')); q('.pr-rs').hidden = val('.pr-rm') === 'range';
+    if (!lay.some(Boolean)) { showErr('Paint the layout first (step 2): standards, samples, blanks or controls. The examples come with a layout.'); paintLayout(); return; }
+    try {
+      const body = q('.pr-body'); body.replaceChildren(); report = []; csvRows = [];
+      const sub = q<HTMLInputElement>('.pr-blank').checked;
+      if (mode === 'std') doStd(sub); else if (mode === 'screen') doScreen(sub); else doKin(sub);
+      q('.pr-out').hidden = false; paintLayout(); drawMap();
+    } catch (e) { showErr((e as Error).message); }
+  }
+  let csvRows: (string | number)[][] = [];
+  const pushSection = (title: string, head: string[], rows: string[][], text?: string[]) => { report.push({ title, text, table: { head, rows, align: head.map((_, i) => (i ? 'r' : 'l')) as ('l' | 'r')[] } } as Section); csvRows.push([title], head, ...rows, []); };
+
+  function doStd(sub: boolean) {
+    const p = plate!, a = P.standardCurve(p, lay, readSel(), { model: val('.pr-model') as P.Model, weighting: val('.pr-w') as P.Weighting, subtractBlank: sub, cvMax: numv('.pr-cv', 20), zMax: 3.5, exclude: excl }), c = a.curve, body = q('.pr-body');
+    const unit = 'conc.';
+    flagged = new Set(a.excluded); resName = 'Back-calculated concentration'; resFmt = (v) => sig(v, 3);
+    resVals = new Float64Array(p.rows * p.cols).fill(NaN); const lo = Math.min(...a.stds.map((s) => s.signal)), hi = Math.max(...a.stds.map((s) => s.signal)), raw = P.endpoint(p, readSel()), b = sub ? a.blank.mean : 0;
+    raw.forEach((v, w) => { if (lay[w] && (lay[w]!.kind === 'sample' || lay[w]!.kind === 'standard')) resVals[w] = P.backCalc(c, v - b, lo, hi).conc; });
+    q('.pr-big').textContent = `${c.model} curve: R² = ${f3(c.r2, 4)}, EC50-type midpoint c = ${f3(c.c)}, slope b = ${f3(c.b)}; ${a.samples.length} sample${a.samples.length === 1 ? '' : 's'} read`;
+    const off = a.samples.filter((s) => s.status !== 'ok').length, hiCv = a.samples.filter((s) => s.cv > numv('.pr-cv', 20)).length, badStd = a.stds.filter((s) => !s.ok).length;
+    q('.pr-say').textContent = `Quantifiable range (standards recovering 80 to 120 %): ${f3(a.lloq)} to ${f3(a.uloq)} ${unit}${Number.isFinite(a.lod) ? `; detection limit from the blank (mean + 3 SD): ${f3(a.lod)}` : ''}. ${off ? `${off} sample${off === 1 ? ' is' : 's are'} outside the standards (flagged below; dilute or rerun). ` : ''}${badStd ? `${badStd} standard${badStd === 1 ? '' : 's'} recover outside 80 to 120 %. ` : ''}${hiCv ? `${hiCv} sample${hiCv === 1 ? ' has' : 's have'} replicate CV above the limit. ` : ''}${a.excluded.length ? `${a.excluded.length} well${a.excluded.length === 1 ? '' : 's'} flagged as outlier (shown with a red ring).` : ''}`;
+    const ch = ['Term', 'Value', 'SE', 'What it means'], cr: string[][] = [['a (response at zero)', f3(c.a), f3(c.se.a), 'Signal with no analyte.'], ['d (response at infinity)', f3(c.d), f3(c.se.d), 'Signal at saturation.'], ['c (midpoint)', f3(c.c), f3(c.se.c), 'Concentration halfway between a and d (for the 5PL, the inflection scale).'], ['b (slope)', f3(c.b), f3(c.se.b), 'Steepness of the curve.'], ...(c.model === '5PL' ? [['g (asymmetry)', f3(c.g), f3(c.se.g), '1 gives the symmetric 4PL.']] : []), ['Residual SE', f3(c.s), '', `${c.df} degrees of freedom; weighting ${c.weighting}.`]];
+    body.append(h3('Curve'), table('pr-curve', ch, cr)); pushSection('Curve', ch, cr, [q('.pr-big').textContent!]);
+    const sh = ['Standard', 'Signal', 'n', 'Back-calculated', 'Recovery %', ''], sr = a.stds.map((s) => [f3(s.conc), f3(s.signal), String(s.n), f3(s.back), f3(s.recovery, 4), s.ok ? 'ok' : 'outside 80 to 120 %']);
+    body.append(h3('Standards'), table('pr-stds', sh, sr)); pushSection('Standards', sh, sr);
+    const th = ['Sample', 'n', 'Signal', 'CV %', 'Conc.', 'Dilution', 'Result (conc. × dilution)', 'Flag'], tr = a.samples.map((s) => [s.name, String(s.n), f3(s.signal), f3(s.cv, 3), f3(s.conc), String(s.dil), f3(s.final), s.status === 'ok' ? (s.cv > numv('.pr-cv', 20) ? 'high CV' : '') : s.status === 'below' ? 'below the standards' : s.status === 'above' ? 'above the standards' : 'off the curve']);
+    body.append(h3('Samples'), table('pr-samples', th, tr, true)); pushSection('Samples', th, tr);
+    q('.pr-body').querySelectorAll('.pr-samples tbody tr').forEach((r, i) => { const f = tr[i][7]; if (f) (r.children[7] as HTMLElement).classList.add('no'); });
+    // plot
+    const xs = a.stds.map((s) => s.conc), xmin = Math.min(...xs) / 2, xmax = Math.max(...xs) * 2, curveX = Array.from({ length: 120 }, (_, i) => Math.exp(Math.log(xmin) + (i / 119) * (Math.log(xmax) - Math.log(xmin))));
+    const smp = a.samples.filter((s) => Number.isFinite(s.conc) && s.conc > 0);
+    const chart = { xLabel: 'Concentration (log scale)', yLabel: sub ? 'Signal after blank' : 'Signal', xLog: true, legend: 'below' as const, xMin: xmin, xMax: xmax, series: [{ name: `${c.model} fit`, x: curveX, y: curveX.map((x) => c.f(x)), mode: 'line' as const, color: OKABE_ITO[0], width: 2.2 }, { name: 'Standards', x: xs, y: a.stds.map((s) => s.signal), mode: 'points' as const, color: OKABE_ITO[1], marker: 'circle' as const, size: 5 }, ...(smp.length ? [{ name: 'Samples (diluted reading)', x: smp.map((s) => s.conc), y: smp.map((s) => s.signal), mode: 'points' as const, color: OKABE_ITO[2], marker: 'diamond' as const, size: 4 }] : [])] };
+    setPlot((Pt, w, h, pal) => drawChart(Pt, { ...chart, w, h, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8'] }), 'Standard curve with the standards and the samples read off it');
+    csvRows.push(['Wells'], ['well', 'kind', 'name', 'signal', 'result_concentration'], ...lay.map((d, w) => (d ? [P.wellName(Math.floor(w / p.cols), w % p.cols), d.kind, d.name, raw[w] - b, resVals[w]] : null)).filter(Boolean) as (string | number)[][]);
+    q('.pr-workbody').replaceChildren(...[
+      `Signal per well is the chosen read${sub ? ' minus the mean of the blank wells' : ''}; replicates of one name are averaged (a replicate far from the others, by a modified z-score of 3.5 from the median and MAD, is left out when there are 3 or more; duplicates far apart are only flagged).`,
+      `Curve: y = d + (a − d) / (1 + (x / c)^b)^g with g = 1 for the 4PL. Fitted by Levenberg-Marquardt least squares from several starting guesses, weighting ${c.weighting === 'none' ? 'none' : c.weighting === '1/y' ? '1/y' : '1/y²'}. Standard errors from the Jacobian. Back-calculation: x = c ((((a − d) / (y − d))^(1/g)) − 1)^(1/b); signals outside the asymptotes cannot be read.`,
+      'Recovery = back-calculated ÷ nominal standard concentration; 80 to 120 % is a common acceptance range. The detection limit is the concentration whose signal equals 3 SD of the blank wells. The result column multiplies the concentration by the dilution factor of the wells.',
+      'Checked against scipy curve_fit for 4PL and 5PL with and without weights.',
+    ].map((t) => para(t)));
+    copyText = [q('.pr-big').textContent, q('.pr-say').textContent, '', th.join('\t'), ...tr.map((r) => r.join('\t'))].join('\n');
+  }
+
+  function doScreen(sub: boolean) {
+    const p = plate!, s = P.screen(p, lay, readSel(), { subtractBlank: sub, zMin: numv('.pr-hz', 3), exclude: excl }), z = s.z, body = q('.pr-body');
+    const hits = s.hits.filter((h) => h.hit);
+    flagged = new Set(hits.map((h) => h.well)); resName = 'Percent of the control window (negative = 0, positive = 100)'; resFmt = (v) => `${Math.round(v)}`; resVals = Float64Array.from(s.pct);
+    q('.pr-big').textContent = `Z′ = ${f3(z.zp, 3)}: ${P.zComment(z.zp)}`;
+    const x = P.endpoint(p, readSel()), skip = new Set([...excl, ...hits.map((h) => h.well)]);
+    let edge: P.Edge | null = null, emsg = ''; try { edge = P.edgeEffect(p, lay, x, ['sample'], skip); } catch (e) { emsg = (e as Error).message; }
+    const eflag = edge && Math.abs(edge.diffPct) >= 5 && edge.p < 0.01;
+    q('.pr-say').textContent = `${hits.length} hit${hits.length === 1 ? '' : 's'} of ${s.hits.length} sample wells at |robust z| ≥ ${s.threshold}. Window: ${f3(Math.abs(z.mp - z.mn))} signal units between the controls, signal to background ${f3(z.sb)}. ${edge ? (eflag ? `Edge effect: outer wells read ${f3(Math.abs(edge.diffPct))} % ${edge.diffPct < 0 ? 'lower' : 'higher'} than inner wells (p ${pv(edge.p)}); consider leaving the outer ring empty or normalising by plate position.` : `No clear edge effect (outer wells differ by ${f3(edge.diffPct)} %, p ${pv(edge.p)}).`) : ''}`;
+    const zh = ['Quality measure', 'Value', 'What it means'], zr: string[][] = [['Z′ factor', f3(z.zp, 3), '1 − 3(SD pos + SD neg) / |mean pos − mean neg|. Above 0.5 is excellent, 0 to 0.5 marginal, below 0 unusable.'], ['Positive control', `${f3(z.mp)} ± ${f3(z.sp)} (n = ${z.np}, CV ${f3(z.cvp)} %)`, 'Mean ± SD.'], ['Negative control', `${f3(z.mn)} ± ${f3(z.sd)} (n = ${z.nn}, CV ${f3(z.cvn)} %)`, 'Mean ± SD.'], ['Signal to background', f3(z.sb), 'Higher control mean ÷ lower control mean.'], ['Signal to noise', f3(z.sn), '|mean difference| ÷ SD of the lower control.'], ['Signal window', f3(z.sw), '(|difference| − 3 (SD pos + SD neg)) ÷ larger SD.']];
+    body.append(h3('Assay quality'), table('pr-z', zh, zr)); body.querySelectorAll('.pr-z tbody tr td:nth-child(3), .pr-z thead th:nth-child(3)').forEach((c) => { c.classList.remove('r'); (c as HTMLElement).style.whiteSpace = 'normal'; }); pushSection('Assay quality', zh, zr, [q('.pr-big').textContent!]);
+    if (edge) { const eh = ['Check', 'Value', 'p'], er: string[][] = [['Outer ring mean (n = ' + edge.nEdge + ')', f3(edge.meanEdge), ''], ['Inner wells mean (n = ' + edge.nInner + ')', f3(edge.meanInner), ''], ['Difference, outer vs inner', `${f3(edge.diffPct)} %`, pv(edge.p)], ['Drift down the rows (signal per row)', f3(edge.rowSlope), pv(edge.rowP)], ['Drift across the columns (signal per column)', f3(edge.colSlope), pv(edge.colP)]]; body.append(h3('Edge effect and drift'), table('pr-edge', eh, er), para('Compares the outer ring with the inside using Welch’s t-test, for the sample wells except hits and excluded wells. It is meaningful when the sample wells are mostly alike (most wells of a screen are inactive).', 'ax-help')); pushSection('Edge effect and drift', eh, er); } else body.append(h3('Edge effect and drift'), para(emsg, 'ax-help'));
+    const hh = ['Well', 'Name', 'Signal', '% of window', 'Robust z', 'Hit'], hr = s.hits.slice().sort((a, b) => Math.abs(b.z) - Math.abs(a.z)).slice(0, 200).map((h) => [P.wellName(Math.floor(h.well / p.cols), h.well % p.cols), h.name, f3(h.value), f3(h.pct), f3(h.z), h.hit ? 'hit' : '']);
+    body.append(h3(`Samples, strongest first${s.hits.length > 200 ? ' (top 200; all are in the CSV)' : ''}`), table('pr-hits', hh, hr, true)); pushSection('Samples', hh, hr.slice(0, 60));
+    // plot: percent against well order
+    const ord = s.hits.slice().sort((a, b) => a.well - b.well), ctl = (k: P.Kind) => lay.map((d, w) => (d?.kind === k && Number.isFinite(s.pct[w]) ? w : -1)).filter((w) => w >= 0);
+    const chart = { xLabel: 'Well number (reading order A1, A2, ...)', yLabel: 'Percent of the control window', legend: 'below' as const, series: [{ name: 'Samples', x: ord.filter((h) => !h.hit).map((h) => h.well + 1), y: ord.filter((h) => !h.hit).map((h) => h.pct), mode: 'points' as const, color: OKABE_ITO[5], marker: 'circle' as const, size: 3 }, { name: 'Hits', x: ord.filter((h) => h.hit).map((h) => h.well + 1), y: ord.filter((h) => h.hit).map((h) => h.pct), mode: 'points' as const, color: OKABE_ITO[1], marker: 'diamond' as const, size: 5 }, { name: 'Negative control', x: ctl('neg').map((w) => w + 1), y: ctl('neg').map((w) => s.pct[w]), mode: 'points' as const, color: OKABE_ITO[6], marker: 'open-circle' as const, size: 4 }, { name: 'Positive control', x: ctl('pos').map((w) => w + 1), y: ctl('pos').map((w) => s.pct[w]), mode: 'points' as const, color: OKABE_ITO[2], marker: 'open-square' as const, size: 4 }], marks: [{ kind: 'hline' as const, at: s.centre - s.threshold * s.spread, color: '#888888', dash: [4, 3] }, { kind: 'hline' as const, at: s.centre + s.threshold * s.spread, color: '#888888', dash: [4, 3] }] };
+    setPlot((Pt, w, h, pal) => drawChart(Pt, { ...chart, w, h, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8'] }), 'Every well as a percent of the control window, in plate order, with the hit limits');
+    csvRows.push(['Samples (all)'], hh, ...s.hits.map((h) => [P.wellName(Math.floor(h.well / p.cols), h.well % p.cols), h.name, h.value, h.pct, h.z, h.hit ? 'hit' : '']));
+    q('.pr-workbody').replaceChildren(...[
+      'Z′ factor (Zhang, Chung and Oldenburg 1999): 1 − 3 (σ_pos + σ_neg) / |μ_pos − μ_neg| from the positive and negative control wells. It says how well the controls are separated, not whether any compound is a hit.',
+      `Normalisation: percent of window = 100 (x − μ_neg) / (μ_pos − μ_neg), so the negative control is 0 and the positive control 100. Hits: robust z = (percent − median of samples) / (1.4826 × MAD of samples), a hit when |z| ≥ ${s.threshold}. The dashed lines in the plot show those limits.`,
+      'Edge effect: Welch’s t-test of the outer ring (first and last row and column) against the inside, leaving out hits and excluded wells; drift: least-squares slope of signal against row number and against column number with its p-value.',
+      'Checked against numpy (Z′ and window statistics) and scipy (Welch t-test, linregress).',
+    ].map((t) => para(t)));
+    copyText = [q('.pr-big').textContent, q('.pr-say').textContent, '', zh.join('\t'), ...zr.map((r) => r.slice(0, 2).join('\t'))].join('\n');
+  }
+
+  function doKin(sub: boolean) {
+    const p = plate!, growth = mode === 'growth', body = q('.pr-body'), un = val('.pr-unit') || 'time', eps = numv('.pr-eps', 0), path = numv('.pr-path', 1);
+    const range = val('.pr-rm') === 'range' ? ([numv('.pr-r1', 0), numv('.pr-r2', 5)] as [number, number]) : undefined;
+    const k = P.kinetics(p, lay, { mode: mode as 'growth' | 'rate', window: Math.max(3, Math.round(numv(growth ? '.pr-gw' : '.pr-rw', growth ? 5 : 8))), minY: numv('.pr-gmin', 0.005), subtractBlank: sub, range, exclude: excl });
+    if (!k.rows.length) throw new Error('No non-blank wells are labelled. Label samples (and blanks) in step 2.');
+    resVals = new Float64Array(p.rows * p.cols).fill(NaN); flagged = new Set<number>();
+    const conv = (v: number) => (!growth && eps > 0 ? (v / (eps * path)) * 1e6 : v), rateUnit = !growth && eps > 0 ? `µM per ${un}` : `signal per ${un}`;
+    k.rows.forEach((r) => { if (growth) { resVals[r.well] = r.g!.ok ? r.g!.mu : NaN; if (!r.g!.ok) flagged.add(r.well); } else { resVals[r.well] = r.r!.ok ? conv(r.r!.slope) : NaN; if (!r.r!.ok || r.r!.r2 < 0.9) flagged.add(r.well); } });
+    resName = growth ? `Growth rate μ per ${un}` : `Rate, ${rateUnit}`; resFmt = (v) => sig(v, 2);
+    // groups
+    const gm = new Map<string, typeof k.rows>(); k.rows.forEach((r) => { const key = r.group; if (!gm.has(key)) gm.set(key, []); gm.get(key)!.push(r); });
+    const stat = (a: number[]) => { const v = a.filter(Number.isFinite); return { m: P.mean(v), s: P.sd(v), n: v.length }; };
+    const fmt = (a: number[], d = 3) => { const t = stat(a); return t.n ? (t.n > 1 ? `${f3(t.m, d)} ± ${f3(t.s, 2)}` : f3(t.m, d)) : '–'; };
+    let gh: string[], gr: string[][];
+    const concOf = (key: string) => lay[gm.get(key)![0].well]?.conc;
+    if (growth) { gh = ['Group', 'Wells', `μ per ${un}`, `Doubling time (${un})`, `Lag (${un})`, 'Plateau', 'R² of the fit']; gr = [...gm].map(([key, rs]) => [key, String(rs.length), fmt(rs.map((r) => r.g!.mu), 4), fmt(rs.map((r) => r.g!.doubling)), fmt(rs.map((r) => r.g!.lag)), fmt(rs.map((r) => r.g!.ymax)), fmt(rs.map((r) => r.g!.r2), 4)]); }
+    else { gh = ['Group', 'Conc.', 'Wells', `Rate (${rateUnit})`, 'R² of the line']; gr = [...gm].map(([key, rs]) => [key, f3(concOf(key) ?? NaN), String(rs.length), fmt(rs.map((r) => conv(r.r!.slope)), 4), fmt(rs.map((r) => r.r!.r2), 3)]); }
+    const bad = k.rows.filter((r) => (growth ? !r.g!.ok : !r.r!.ok)).length, lowR2 = !growth ? k.rows.filter((r) => r.r!.ok && r.r!.r2 < 0.9).length : 0;
+    const best = growth ? k.rows.filter((r) => r.g!.ok).sort((a, b) => b.g!.mu - a.g!.mu)[0] : null;
+    q('.pr-big').textContent = growth ? `${gm.size} group${gm.size === 1 ? '' : 's'}: ${gr.map((r) => `${r[0]} doubling ${r[3].split(' ')[0]} ${un}`).slice(0, 3).join('; ')}${gm.size > 3 ? '; …' : ''}` : `${gm.size} group${gm.size === 1 ? '' : 's'}: ${gr.map((r) => `${r[0]} ${r[3].split(' ')[0]}`).slice(0, 3).join('; ')} ${rateUnit}${gm.size > 3 ? '; …' : ''}`;
+    q('.pr-say').textContent = `${k.rows.length} wells analysed over ${p.reads} reads (${f3(p.times[0])} to ${f3(p.times[p.reads - 1])} ${un}). ${bad ? `${bad} well${bad === 1 ? '' : 's'} could not be fitted (red rings). ` : ''}${lowR2 ? `${lowR2} well${lowR2 === 1 ? ' has' : 's have'} a poor straight line (R² under 0.9): choose a shorter time range or check the data. ` : ''}${best ? `Fastest well: ${P.wellName(Math.floor(best.well / p.cols), best.well % p.cols)} (${best.group}).` : ''}`;
+    body.append(h3('By group'), table('pr-groups', gh, gr)); pushSection('By group', gh, gr, [q('.pr-big').textContent!]);
+    const wh = growth ? ['Well', 'Group', `μ per ${un}`, `Doubling (${un})`, `Lag (${un})`, 'Plateau', 'Fit window', 'R²'] : ['Well', 'Group', `Rate (${rateUnit})`, 'R²', 'Window', 'Reads'];
+    const wr = k.rows.map((r) => growth ? [r.name, r.group, r.g!.ok ? f3(r.g!.mu, 4) : r.g!.reason ?? '–', f3(r.g!.doubling), f3(r.g!.lag), f3(r.g!.ymax), r.g!.ok ? `${f3(r.g!.t1)} to ${f3(r.g!.t2)}` : '–', f3(r.g!.r2, 4)] : [r.name, r.group, r.r!.ok ? f3(conv(r.r!.slope), 4) : r.r!.reason ?? '–', f3(r.r!.r2, 3), r.r!.ok ? `${f3(r.r!.t1)} to ${f3(r.r!.t2)}` : '–', String(r.r!.points)]);
+    body.append(h3('Every well'), table('pr-wells', wh, wr, true)); csvRows.push(['By group'], gh, ...gr, [], ['Every well'], wh, ...wr);
+    let mm: P.MM | null = null; const concs = [...gm].map(([key, rs]) => ({ c: concOf(key), v: P.mean(rs.filter((r) => r.r?.ok).map((r) => conv(r.r!.slope))) })).filter((o) => o.c !== undefined && Number.isFinite(o.v) && o.c! > 0);
+    if (!growth && concs.length >= 3) { try { mm = P.michaelisMenten(concs.map((o) => o.c!), concs.map((o) => o.v)); const mh = ['Michaelis-Menten', 'Value', 'SE'], mr = [['Vmax', f3(mm.vmax, 4), f3(mm.seV, 2)], ['Km (same unit as the concentration field)', f3(mm.km, 4), f3(mm.seK, 2)], ['R²', f3(mm.r2, 4), '']]; body.append(h3('Michaelis-Menten across the groups'), table('pr-mm', mh, mr), para(`Rate = Vmax S / (Km + S) fitted to the mean rate of each group against its concentration (${concs.length} groups). Vmax is in ${rateUnit}.`, 'ax-help')); pushSection('Michaelis-Menten', mh, mr); } catch { /* skip */ } }
+    // plot: group means (growth: log y) with the fitted windows for the first well of each group
+    const cols = OKABE_ITO, names = [...gm.keys()].slice(0, 8), series: any[] = [];
+    names.forEach((nm, i) => { const rs = gm.get(nm)!; const ys = p.times.map((_, kk) => P.mean(rs.map((r) => P.valueAt(p, r.well, kk) - k.blank[kk]).filter(Number.isFinite))); const okIdx = growth ? ys.map((v, kk) => (v > 0 ? kk : -1)).filter((kk) => kk >= 0) : ys.map((_, kk) => kk); series.push({ name: nm, x: okIdx.map((kk) => p.times[kk]), y: okIdx.map((kk) => ys[kk]), mode: 'both' as const, color: cols[i % 8], marker: 'circle' as const, size: 2.5, width: 1.6 }); const f = rs.find((r) => (growth ? r.g?.ok : r.r?.ok)); if (f) { if (growth) { const g = f.g!, tt = [g.t1, g.t2]; series.push({ name: '', x: tt, y: tt.map((t) => Math.exp(g.intercept + g.mu * t)), mode: 'line' as const, color: cols[i % 8], width: 4 }); } else { const r = f.r!, tt = [r.t1, r.t2]; series.push({ name: '', x: tt, y: tt.map((t) => r.intercept + r.slope * t), mode: 'line' as const, color: cols[i % 8], width: 4 }); } } });
+    const chart = { xLabel: `Time (${un})`, yLabel: growth ? 'Signal after blank (log scale)' : 'Signal after blank', yLog: growth, legend: 'below' as const, series };
+    setPlot((Pt, w, h, pal) => drawChart(Pt, { ...chart, w, h, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1'] }), growth ? 'Mean growth curve of each group on a log scale, thick segments are the fitted exponential windows' : 'Mean signal of each group over time, thick segments are the fitted straight stretches');
+    q('.pr-workbody').replaceChildren(...(growth ? [
+      'For each well the signal minus the blank (mean of the blank wells at the same read) is taken on a natural-log scale. A window of the chosen number of consecutive reads, all above the cut-off, slides along; the window with the steepest least-squares slope gives the maximum specific growth rate μ.',
+      'Doubling time = ln 2 / μ. Lag, by the tangent method: the time at which the tangent through the middle of that window reaches the starting level (the median of the first three readings). Plateau = the highest reading. Groups show mean ± SD of their wells.',
+      'Checked against a numpy sliding-window polyfit.',
+    ] : [
+      'The rate of each well is the least-squares slope of the blank-corrected signal against time, either over the time range you give (best for initial rates, where the product has not yet saturated) or over the steepest window of consecutive reads. The steepest window picks the noisiest high slope when data are noisy, so prefer a time range.',
+      `With ε and path length the rate is converted to concentration: rate ÷ (ε × path) × 10⁶ gives µM per time unit (Beer-Lambert, A = ε c l). Michaelis-Menten v = Vmax S / (Km + S) is fitted to the group means by least squares.`,
+      'Checked against numpy polyfit and scipy curve_fit.',
+    ]).map((t) => para(t)));
+    copyText = [q('.pr-big').textContent, q('.pr-say').textContent, '', gh.join('\t'), ...gr.map((r) => r.join('\t'))].join('\n');
+  }
+
+  function setPlot(draw: (Pt: Painter, w: number, h: number, pal: Palette) => void, alt: string) {
+    plotDraw = draw; const fig = { w: 760, h: 380, alt, draw: (ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) => draw(canvasPainter(ctx), w, h, pal) };
+    paint(q<HTMLCanvasElement>('.pr-fig'), fig); report.push({ title: 'Plot', figure: fig } as Section);
+  }
+  function drawMap() {
+    if (!plate) return; const { W, H } = geom(), view = 'result', fig = { w: W + 6, h: H + 16, alt: 'Plate map of the result', draw: (ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) => drawPlate(canvasPainter(ctx), w, h, pal, view) };
+    paint(q<HTMLCanvasElement>('.pr-map'), fig); report.push({ title: 'Plate map', figure: fig } as Section);
+  }
+  function refresh() { paintLayout(); analyse(); }
+
+  // ---------- wiring ----------
+  function loadExample(id: string) {
+    const e = EXS.find((x) => x.id === id); if (!e) return;
+    box.value = e.text; plate = null; excl.clear(); readPlate(false); lay = P.layoutFromCsv(e.layout, plate!.rows, plate!.cols);
+    mode = e.mode; q('.pr-tabs').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.m === mode)));
+    if (mode === 'std') { q<HTMLSelectElement>('.pr-read').value = 'last'; }
+    if (mode === 'rate') { q<HTMLSelectElement>('.pr-rm').value = 'range'; q<HTMLInputElement>('.pr-r1').value = '0'; q<HTMLInputElement>('.pr-r2').value = '5'; q<HTMLInputElement>('.pr-eps').value = ''; q<HTMLInputElement>('.pr-name').value = 'S#'; }
+    if (mode === 'screen') q<HTMLInputElement>('.pr-blank').checked = false; else q<HTMLInputElement>('.pr-blank').checked = true;
+    q<HTMLInputElement>('.pr-unit').value = mode === 'growth' ? 'h' : mode === 'rate' ? 'min' : 'min'; setReads();
+    q('.pr-sum').textContent += ' ' + e.note; refresh();
+  }
+  q('.pr-ex').addEventListener('change', () => { const id = val('.pr-ex'); if (id) loadExample(id); });
+  let tmr = 0; const later = (f: () => void, ms = 350) => { clearTimeout(tmr); tmr = window.setTimeout(f, ms); };
+  box.addEventListener('input', () => { q<HTMLSelectElement>('.pr-ex').value = ''; later(() => { if (readPlate(true)) { setReads(); refresh(); } }, 500); });
+  q('.pr-unit').addEventListener('input', () => later(() => { setReads(); analyse(); }));
+  q('.pr-int').addEventListener('input', () => later(() => { if (readPlate(true)) analyse(); }));
+  q('.pr-tabs').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { mode = (b as HTMLElement).dataset.m as typeof mode; q('.pr-tabs').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); analyse(); }));
+  q('.pr-o-std').addEventListener('change', analyse); q('.pr-read').addEventListener('change', analyse); q('.pr-blank').addEventListener('change', analyse);
+  for (const c of ['.pr-o-screen', '.pr-o-growth', '.pr-o-rate', '.pr-o-std']) q(c).addEventListener('input', () => later(analyse));
+  q('.pr-o-rate').addEventListener('change', analyse); q('.pr-cv').addEventListener('input', () => later(analyse));
+  new MutationObserver(() => { if (plate && !q('.pr-out').hidden) analyse(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  wireCopy(q<HTMLButtonElement>('.pr-copy'), () => copyText);
+  q('.pr-csv').addEventListener('click', () => { if (csvRows.length) save(new TextEncoder().encode(csv(csvRows)), 'plate-analysis.csv', 'text/csv'); });
+  q('.pr-svg').addEventListener('click', () => { if (plotDraw) { const [w, h] = plotSize, S = svgPainter(w, h); S.poly([[0, 0], [w, 0], [w, h], [0, h]], '#ffffff', null); plotDraw(S, w, h, LIGHT); save(new Blob([S.toString()], { type: 'image/svg+xml' }), 'plate-plot.svg', 'image/svg+xml'); } });
+  wireDownloads(q('.dl'), () => ({ title: 'Plate reader analysis', subtitle: q('.pr-big').textContent ?? '', file: 'plate-analysis', sections: [{ title: 'Plate reader analysis', text: [q('.pr-big').textContent!, q('.pr-say').textContent!] } as Section, ...report] }));
+  q<HTMLSelectElement>('.pr-ex').value = 'std'; loadExample('std');
+</script>
