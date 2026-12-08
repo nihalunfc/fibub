@@ -3778,3 +3778,75 @@ return {
   ],
 };
 })();
+
+// ---- mp-right-of-publicity ----
+export const mp_right_of_publicity = (() => {
+// LSAT RC passage (law, main point): the right to control commercial use of one’s name and likeness. Original, written for fibub.
+const it = rc('p3501');
+return {
+  group: 'p3501',
+  passage: { title: 'Passage: whose face is it on the box?', passage: `<p>Most people would feel wronged to find their photograph on the packaging of a breakfast cereal they had never endorsed. In many legal systems the feeling now has a name, the right of publicity, which allows a person to forbid others from using his or her name, voice or likeness to sell goods without consent. The right began as a branch of privacy law. A man whose portrait was used in an advertisement was said to have been embarrassed, as if his private self had been put on display. That account worked poorly for celebrities, who are photographed daily and who often welcome publicity. A film star cannot plausibly claim to be embarrassed by a picture of her face; her complaint is that someone else has profited from it.</p>
+<p>Courts therefore shifted the basis of the right from injured feelings to lost value. A recognisable face, voice or manner can be worth a great deal of money, and it is usually built by years of work. If a manufacturer may borrow it for nothing, the person who built it loses the chance to sell it, and the manufacturer gets for free what a competitor would have paid for. Seen this way, the right resembles a property right, and some legal systems let it be sold, licensed and inherited.</p>
+<p>Critics have raised a serious objection. A right that behaves like property can outlive the person and fall into the hands of heirs who may use it to block a biography, a film or a painting that portrays the dead person in a way the family dislikes. Such a right threatens the freedom to write about real people, which societies have good reason to protect. Courts have tried to contain the danger by separating commercial uses, such as advertisements, from expressive ones, such as books and news reports. But the line is hard to draw. A poster, a video game that includes a real athlete, and a shirt printed with a portrait all mix commerce and expression.</p>
+<p>The difficulty is real, but it does not show that the right should be abandoned or turned into an unlimited property right. The reason for the right is to stop one party from taking the benefit of another’s reputation to sell something. That purpose also marks its edge. A use that borrows a person’s fame as a selling point falls within it; a use that tells the public something about the person, even for profit, does not. The right should therefore be read narrowly, should not last indefinitely after death, and should give way whenever the real attraction of a work lies in what it says and not in whose face it carries.</p>` },
+  items: [
+    it('lsat-rcm-33001', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The right of publicity is justified as protection against others borrowing a person’s reputation to sell goods, and the same justification limits it to such uses.', 'The right of publicity should be abolished because it threatens free expression.', 'Celebrities are more easily embarrassed by advertisements than other people are.', 'The right of publicity is best understood as a branch of privacy law.', 'Courts have succeeded in drawing a clear line between commercial and expressive uses.'],
+      '<p>The last paragraph gives the author’s conclusion: the right rests on one purpose, and that purpose also marks its limits. {A}. The author rejects abolition ({B}), says the privacy account worked poorly ({D}), and calls the line “hard to draw” ({E}).</p>', 'Taking the critics’ objection for the author’s own conclusion.'),
+    it('lsat-rcm-33002', 2, 'detail', 'According to the passage, why did the original privacy-based account of the right work poorly for celebrities?',
+      ['They are photographed constantly and often welcome publicity, so embarrassment is not their real complaint.', 'They are never photographed without consent.', 'They cannot sell their likenesses.', 'Their heirs can block biographies.', 'Courts refuse to hear their claims.'],
+      '<p>The first paragraph says that celebrities “are photographed daily and … often welcome publicity”, so their complaint is that another has profited. {A}. Heirs and biographies come up only in the third paragraph ({D}).</p>'),
+    it('lsat-rcm-33003', 3, 'function', 'The second paragraph serves primarily to',
+      ['explain why courts came to ground the right in lost value instead of injured feelings', 'argue that the right should last for ever', 'give examples of uses that the right should not reach', 'describe how celebrities earn their reputations', 'show that privacy law has no place in the matter'],
+      '<p>The paragraph begins “Courts therefore shifted the basis of the right” and gives the reasoning. {A}. The paragraph does not say that the right should be perpetual ({B}).</p>'),
+    it('lsat-rcm-33004', 3, 'inference', 'The passage most strongly suggests that, on the author’s view, a documentary film about a famous athlete that is sold for profit',
+      ['would not fall within the right of publicity merely because it is sold for profit', 'would always infringe the athlete’s right', 'could be blocked by the athlete’s heirs for any reason', 'is a purely commercial use', 'cannot be criticised by anyone'],
+      '<p>The last paragraph says that a use that “tells the public something about the person, even for profit,” falls outside the right. {A}. The documentary is expressive, so {D} is wrong.</p>'),
+    it('lsat-rcm-33005', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A right is introduced with its original basis, a new basis is explained, an objection to it is raised, and the author proposes how far it should extend.', 'A rule is stated, tested against several cases, and abandoned.', 'Two rival rights are compared and one is declared better.', 'A history of advertising is followed by a prediction.', 'A single example is analysed in each paragraph.'],
+      '<p>Paragraph 1 gives the right and its privacy basis; paragraph 2 the shift to lost value; paragraph 3 the critics’ objection; paragraph 4 the author’s view of its scope. {A}.</p>'),
+    it('lsat-rcm-33006', 4, 'attitude', 'The author’s attitude toward the critics’ objection in the third paragraph is best described as',
+      ['accepting it as a real concern while denying that it requires giving up the right', 'dismissing it as groundless', 'agreeing that the right should be abandoned', 'uncertain whether it was correctly stated', 'amused by the examples it uses'],
+      '<p>The fourth paragraph begins “The difficulty is real, but it does not show that the right should be abandoned”. {A}.</p>'),
+    it('lsat-rcm-33007', 5, 'application', 'Which one of the following uses would the author be most likely to regard as falling within the right of publicity?',
+      ['A bank prints a famous novelist’s face on its credit cards to attract customers, without asking her', 'A newspaper prints a photograph of a novelist beside a review of her new book', 'A biographer quotes a dead novelist’s letters in a published life', 'A painter exhibits a portrait of a novelist as a work of art', 'A historian describes a novelist’s habits in a lecture'],
+      '<p>The right applies where a person’s fame is borrowed “as a selling point”. {A} does that. The other options tell the public something about the person or present a work of expression.</p>')
+  ],
+};
+})();
+
+// ---- mp-periodical-cicadas ----
+export const mp_periodical_cicadas = (() => {
+// LSAT RC passage (natural science, main point): why some cicadas emerge together after 13 or 17 years. Original, written for fibub.
+const it = rc('p3502');
+return {
+  group: 'p3502',
+  passage: { title: 'Passage: the insects that keep a long calendar', passage: `<p>For most of their lives, periodical cicadas are invisible. The young spend thirteen or seventeen years underground, feeding on the sap of tree roots, and then climb out within a few weeks of one another, sometimes at densities of more than a million to an acre. They shed their skins, fill the woods with sound, mate, lay eggs and die, and the next generation drops to the soil to begin the count again. The adults live only a few weeks, so the whole above-ground life of a generation is over by midsummer. Two puzzles follow. Why do the adults come out all together? And why are the cycles so long, and why are they thirteen and seventeen years, rather than twelve or sixteen?</p>
+<p>The first puzzle has a convincing answer. Cicadas are slow, soft and apparently tasty; birds, squirrels and many other animals eat them eagerly. A single predator, however, can eat only so many in a day. When millions emerge at once, the predators are full long before the cicadas are gone, and most of the insects survive to reproduce. Mass emergence is therefore a form of safety in numbers, and it is supported by observation: stragglers that emerge a year early or late in small groups are eaten at far higher rates than the crowd.</p>
+<p>The second puzzle is harder. One proposal notes that thirteen and seventeen are prime numbers. A predator whose own population cycles every two, three, four or five years would meet the cicadas often if their cycle were twelve or sixteen years, which are multiples of those figures, but rarely if it were a prime. Computer models show that such a pattern can help. Yet there are doubts. The models depend on assumptions about predators that have not been confirmed, and some biologists point out that none of the animals that eat cicadas is known to have a population cycle of the kind the idea requires. Another proposal suggests that long and unusual cycles keep the cicada groups from interbreeding when they overlap, which would otherwise shorten their cycle. That too has been challenged.</p>
+<p>It is tempting to treat the two puzzles as one and to claim that the same logic explains both. The evidence does not allow it. The reason for emerging together rests on direct observation and on ordinary reasoning about hunger, while the reason for choosing a prime number remains an interesting hypothesis that has not been tested against the animals in the woods. A fair account would credit the first with confidence and the second with caution.</p>` },
+  items: [
+    it('lsat-rcm-33008', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The reason that periodical cicadas emerge together is well supported, but the reason for their prime-numbered cycles is still unproven.', 'Periodical cicadas emerge together because they are prime numbers.', 'Predators have no effect on periodical cicadas.', 'The cycles of periodical cicadas have been fully explained by computer models.', 'Cicadas that emerge early are safer than those in the crowd.'],
+      '<p>The last paragraph asks for confidence in the first explanation and caution about the second. {A}. {D} overstates the models, and {E} reverses the observation about stragglers.</p>', 'Merging the two puzzles, which the author explicitly separates.'),
+    it('lsat-rcm-33009', 2, 'detail', 'According to the passage, the young of periodical cicadas spend their years underground',
+      ['feeding on the sap of tree roots', 'eating other insects', 'avoiding all contact with roots', 'mating', 'singing in the soil'],
+      '<p>The first sentence of the first paragraph says so. {A}. Mating occurs after emergence ({D}).</p>'),
+    it('lsat-rcm-33010', 3, 'inference', 'The passage most strongly suggests that a group of cicadas that emerges a year early in small numbers',
+      ['is more likely to be eaten than the main crowd', 'will live longer than the main crowd', 'will shorten its own cycle', 'will be ignored by predators', 'cannot reproduce'],
+      '<p>The second paragraph says stragglers “are eaten at far higher rates than the crowd”. {A}. The passage does not say they cannot reproduce ({E}).</p>'),
+    it('lsat-rcm-33011', 3, 'function', 'The author mentions that “none of the animals that eat cicadas is known to have a population cycle of the kind the idea requires” primarily in order to',
+      ['give a reason for doubting the explanation based on prime numbers', 'show that predators ignore cicadas', 'argue that cicadas are not eaten', 'support the explanation for mass emergence', 'suggest that thirteen is not a prime number'],
+      '<p>The remark is one of the “doubts” about the proposal about primes. {A}. It does not bear on mass emergence, which is explained differently ({D}).</p>'),
+    it('lsat-rcm-33012', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['Two puzzles are posed, the first is answered with evidence, the second is shown to have proposals that are doubtful, and the author recommends different degrees of confidence in the two answers.', 'A theory is stated and then supported by one experiment.', 'Two methods are compared and the better one is selected.', 'A history of research is given in order of date.', 'A conclusion is stated at the start and repeated in each paragraph.'],
+      '<p>Paragraph 1 poses the puzzles; 2 answers the first; 3 reports the proposals for the second and the doubts; 4 weighs them. {A}.</p>'),
+    it('lsat-rcm-33013', 4, 'inference', 'According to the passage, a cycle of twelve years would be a disadvantage on the prime-number proposal because',
+      ['twelve is a multiple of several short predator cycles, so emergence would often coincide with predators at their peak', 'twelve is an odd number', 'predators cannot be satisfied by twelve years of growth', 'twelve is too long for the young to feed on roots', 'a twelve-year cycle prevents the young from mating'],
+      '<p>The third paragraph says a predator with a cycle of two, three, four or five years “would meet the cicadas often if their cycle were twelve or sixteen years, which are multiples of those figures”. {A}. The other options have no support in the passage.</p>'),
+    it('lsat-rcm-33014', 5, 'application', 'Which one of the following, if true, would most strengthen the author’s reason for treating the prime-number explanation with caution?',
+      ['No animal that feeds on cicadas has been shown to have a population cycle of two to five years.', 'Cicadas are eaten by birds.', 'Cicadas emerge in the spring.', 'Thirteen and seventeen are both odd numbers.', 'Stragglers are eaten more often than the main crowd.'],
+      '<p>The author’s caution rests on the lack of evidence that predators have the required cycles. A further finding of that kind strengthens it. {A}. The other options are already part of the passage or are irrelevant to the cycles of predators.</p>')
+  ],
+};
+})();

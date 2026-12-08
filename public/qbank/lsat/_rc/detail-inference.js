@@ -3870,7 +3870,7 @@ return {
       '<p>The second paragraph says so. {A}.</p>'),
     it('lsat-rcd-32017', 3, 'inference', 'The passage most strongly suggests that the words of a lullaby',
       ['may be unimportant to the baby, who responds mainly to the sound', 'are always soothing', 'are usually about wolves', 'are the same in every society', 'are written for the adult listener only'],
-      '<p>The third paragraph says “The words do not seem to matter much to the baby, who responds to the sound”. {A}. It says that many lullabies have alarming words, but not usually about wolves ({C}).</p>'),
+      '<p>The third paragraph says “The words do not seem to matter much to the baby, who responds to the sound”. {A}. Warnings of wolves are given only as one example of alarming words, and the passage does not say that most lullabies are about wolves ({C}).</p>'),
     it('lsat-rcd-32018', 3, 'function', 'The author mentions that “many listeners may have heard lullabies from other cultures” primarily in order to',
       ['qualify the conclusion that might be drawn from the listeners’ success', 'show that listeners were dishonest', 'argue that lullabies are all alike', 'explain why dance songs are faster', 'suggest that the second test was not carried out'],
       '<p>The sentence says the result “does not show that the features are in our nature”, because listeners may have learned them. {A}.</p>'),
@@ -3879,10 +3879,118 @@ return {
       '<p>The author’s qualification is that listeners may have heard other cultures’ lullabies. Listeners with no such experience would remove that doubt. {A}.</p>'),
     it('lsat-rcd-32020', 4, 'inference', 'The passage most strongly suggests that the two accounts in the last paragraph differ in that',
       ['one holds that the features arise from the sound of a calm voice and the other that they were favoured by what soothes infants', 'one denies that lullabies are sung to children', 'one holds that lullabies are learned and the other that they are inherited', 'one holds that dance songs are slow', 'one concerns words and the other concerns rhythm'],
-      '<p>The first account says the tune is “simply what a calm voice sounds like”; the second says that features “arose because infants respond best to them”. {A}. Neither account concerns learning against inheritance ({C}).</p>'),
+      '<p>The first account says the tune is “simply what a calm voice sounds like”; the second says that features “arose because infants respond best to them”. {A}. The passage does not frame either account as a contest between learning and inheritance ({C}).</p>'),
     it('lsat-rcd-32021', 5, 'inference', 'Which one of the following, if true, would most support the second account in the last paragraph over the first?',
       ['Newborns who have never heard a lullaby settle more quickly to slow, repeated, falling tunes than to the calm speaking voice of a parent.', 'Parents say that they enjoy singing lullabies.', 'Lullabies in some societies contain alarming words.', 'Dance songs are faster than lullabies in every society.', 'Listeners found healing songs hard to tell from love songs.'],
       '<p>The second account holds that the features suit infants. Newborn evidence of exactly this kind would support it, and the author notes that such evidence “is still thin”. {A}. The other options do not concern how infants respond.</p>')
+  ],
+};
+})();
+
+// ---- di-otoliths ----
+export const di_otoliths = (() => {
+// LSAT RC passage (natural science, detail and inference): reading a fish’s age and history from the stones in its ear. Original, written for fibub.
+const it = rc('p3507');
+return {
+  group: 'p3507',
+  passage: { title: 'Passage: the stone in a fish’s ear', passage: `<p>Inside the head of a bony fish, close to the structures that give it a sense of balance and hearing, lie small stones called otoliths. Unlike the bones of the skeleton, they are not made of living tissue that is replaced as the animal grows. They are built layer by layer from calcium carbonate, and once a layer has been laid down it is never dissolved or reworked. A fish carries them for life, and when it dies they often survive long after its body has gone. For this reason they are among the most informative objects that a biologist can take from a fish.</p>
+<p>The layers form at a regular rhythm. A thin layer is added each day, and in many species a broader band forms through each year, wider in the season of fast growth and narrower in the season of slow growth. A biologist who slices an otolith and counts its yearly bands can therefore state the age of the fish, in much the way that rings in a tree give its age. This is important to fisheries, because the age of the fish caught tells managers whether a population is full of young fish, which may mean that older ones have been caught out, or whether it still contains many old ones that can breed.</p>
+<p>The stone also records the water in which the fish lived. Small amounts of elements other than calcium, such as strontium and barium, are taken into each layer from the surrounding water, and their proportions differ from river to river, from estuary to open sea, and with the temperature. By measuring a line of tiny points from the centre of the otolith to its edge, researchers have reconstructed the places a fish had visited and the order in which it visited them. A salmon, for instance, shows a signature of fresh water in its earliest layers, a signature of the sea in the middle ones and, if it was caught on its way back, a return to fresh water at the edge.</p>
+<p>The method has limits. The chemistry of a layer depends on what is in the water, but also, to a smaller extent, on the fish’s own body and diet, so that two fish in the same water may differ slightly. Reading a layer as a measure of temperature or place usually requires a collection of otoliths from fish whose histories are known. The method is also destructive, for the stone must be cut, and the cutting of otoliths from rare species is a matter on which biologists disagree. These limits have not prevented the stones from becoming an essential tool.</p>` },
+  items: [
+    it('lsat-rcd-33001', 2, 'detail', 'According to the passage, otoliths are built from',
+      ['calcium carbonate laid down layer by layer', 'living tissue that is replaced as the fish grows', 'the same material as the fish’s scales', 'elements taken only from food', 'fat'],
+      '<p>The first paragraph says so. {A}. They are explicitly unlike bones made of living tissue that is replaced ({B}).</p>'),
+    it('lsat-rcd-33002', 2, 'detail', 'According to the passage, in many species the broader bands in an otolith are wider in',
+      ['the season of fast growth', 'the season of slow growth', 'every season equally', 'the season of spawning only', 'the first week of life only'],
+      '<p>The second paragraph says the bands are “wider in the season of fast growth and narrower in the season of slow growth”. {A}.</p>'),
+    it('lsat-rcd-33003', 3, 'inference', 'The passage most strongly suggests that a biologist who counts nine yearly bands in the otolith of a fish',
+      ['can conclude that the fish was about nine years old when it died', 'can conclude that the fish spent nine years in fresh water', 'can conclude that the fish was caught nine times', 'can say nothing about its age', 'has damaged the stone beyond use in every case'],
+      '<p>The second paragraph compares counting bands with counting tree rings to find age. {A}. The count gives age, not where the fish lived ({B}).</p>'),
+    it('lsat-rcd-33004', 3, 'function', 'The author’s mention of a salmon serves primarily to',
+      ['illustrate how the chemistry of successive layers can reveal a fish’s movements', 'argue that salmon are the best fish to study', 'suggest that salmon do not have otoliths', 'show that fresh water contains no strontium', 'explain how the age of a salmon is counted'],
+      '<p>The salmon example shows fresh-water, sea and fresh-water signatures in successive layers. {A}.</p>'),
+    it('lsat-rcd-33005', 4, 'inference', 'It can be inferred from the passage that managers of a fishery would have most reason for concern if otoliths from a catch showed that',
+      ['nearly all the fish were young', 'many fish were old', 'the fish had lived in the sea', 'the fish had been in fresh water', 'the stones contained calcium'],
+      '<p>The second paragraph says a population “full of young fish” may mean that older ones have been caught out. {A}. A catch containing many old fish suggests that breeders remain ({B}).</p>'),
+    it('lsat-rcd-33006', 4, 'inference', 'The author’s statement that the method “usually requires a collection of otoliths from fish whose histories are known” most strongly suggests that',
+      ['the meaning of a layer’s chemistry must be checked against fish whose movements are already recorded', 'otoliths are of no use in studying fish', 'every layer has the same chemistry', 'researchers cannot count the bands', 'fish whose histories are known are not found in the sea'],
+      '<p>The fourth paragraph says that the chemistry also depends on the fish’s body and diet, so a reader needs a reference set. {A}.</p>'),
+    it('lsat-rcd-33007', 5, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['Two fish that lived in the same water might show slightly different amounts of an element in their otoliths.', 'Two fish of the same age always have identical otoliths.', 'The chemistry of an otolith is determined only by the temperature of the water.', 'An otolith can be dissolved and rebuilt as the fish ages.', 'No scientist objects to cutting otoliths.'],
+      '<p>The fourth paragraph says that the body and diet have a smaller effect, so two fish in the same water “may differ slightly”. {A}. Layers are never dissolved or reworked ({D}), and biologists disagree about cutting rare species’ stones ({E}).</p>')
+  ],
+};
+})();
+
+// ---- di-anticipatory-breach ----
+export const di_anticipatory_breach = (() => {
+// LSAT RC passage (law, detail and inference): a party who announces before the due date that he will not perform. Original, written for fibub.
+const it = rc('p3508');
+return {
+  group: 'p3508',
+  passage: { title: 'Passage: the promise broken before it falls due', passage: `<p>Suppose a pottery agrees in March to deliver five hundred cups to a café in September, and in June writes that it has decided to make no cups at all. In an older view of contracts, the café could do nothing until September, for no one can break a promise before the time to keep it arrives. The law has since moved away from that view. Where one party clearly states that it will not perform, the other may treat the contract as broken at once, a rule called anticipatory repudiation. The reasoning is practical. A buyer who has been told that the goods will never come should not be required to wait for months, leaving its plans in suspense, before it may look for another supplier.</p>
+<p>The rule offers the wronged party a choice. It may accept the repudiation, end the contract and claim damages immediately, or it may wait for the date of performance in the hope that the other side will change its mind. The second course has a price. The law expects a party who has been told that performance will not come to take sensible steps to limit its loss, and it will not compensate a loss that could have been avoided by buying elsewhere. A café that waits until September and then complains of having no cups may find that it is awarded less than it hoped.</p>
+<p>The repudiation must be clear. A remark that a delivery “may be difficult” or an expression of worry about costs is not enough, because the other party can still hope for performance. Courts look for words or conduct that make it plain that the promise will not be kept, such as a flat refusal or the sale to another buyer of the very goods that were promised. When the doubt is real but short of that, the other side may in some systems ask for assurances in writing, and failure to give them within a reasonable time may be treated as repudiation.</p>
+<p>A party that has repudiated is not always bound by its words. It may take them back, so long as the other side has not yet accepted the repudiation, ended the contract or changed its position in reliance on it. After that moment the repudiation can no longer be withdrawn. The rule therefore rewards the party that acts promptly, whether to accept the breach or to hold the other to its promise, and it penalises the one that delays and leaves the matter unclear.</p>` },
+  items: [
+    it('lsat-rcd-33008', 2, 'detail', 'According to the passage, under the older view of contracts the café in the example could',
+      ['do nothing until the date for performance had arrived', 'sue at once for damages', 'demand assurances in writing', 'end the contract in June', 'buy cups from another supplier without any consequence'],
+      '<p>The first paragraph says that under the older view “the café could do nothing until September”. {A}.</p>'),
+    it('lsat-rcd-33009', 2, 'detail', 'According to the passage, a statement that a delivery “may be difficult” is',
+      ['not enough to be a repudiation', 'a clear repudiation', 'a withdrawal of an earlier repudiation', 'a reason to award extra damages', 'an acceptance of the contract'],
+      '<p>The third paragraph says so, since the other party “can still hope for performance”. {A}.</p>'),
+    it('lsat-rcd-33010', 3, 'inference', 'The passage most strongly suggests that a buyer who is told that goods will never come and who then waits until the due date before looking elsewhere',
+      ['may receive less compensation than if it had acted at once', 'will receive double damages', 'loses the right to any remedy whatever', 'has accepted the repudiation', 'may force the seller to perform'],
+      '<p>The second paragraph says that the law “will not compensate a loss that could have been avoided by buying elsewhere”. {A}. The passage does not say that all remedy is lost ({C}).</p>'),
+    it('lsat-rcd-33011', 3, 'function', 'The author’s mention of the sale to another buyer of the very goods that were promised serves primarily to',
+      ['give an example of conduct that can make a repudiation plain', 'show that sellers should never sell to other buyers', 'argue that assurances are unnecessary', 'explain why the older view was correct', 'suggest that damages should be doubled'],
+      '<p>The third paragraph lists “a flat refusal” and this sale as conduct that makes it plain that the promise will not be kept. {A}.</p>'),
+    it('lsat-rcd-33012', 4, 'inference', 'It can be inferred from the passage that a party who has stated that it will not perform may still insist on performing if',
+      ['the other side has not yet accepted the repudiation or acted in reliance on it', 'the date for performance is more than a month away', 'the other side has already ended the contract', 'the other side has bought goods elsewhere in reliance on the statement', 'the statement was made in writing'],
+      '<p>The fourth paragraph says the repudiation may be withdrawn “so long as the other side has not yet accepted ... or changed its position in reliance on it”. {A}. {C} and {D} describe moments after which it cannot be withdrawn.</p>'),
+    it('lsat-rcd-33013', 4, 'inference', 'The author’s description of the rule as one that “rewards the party that acts promptly” would be most strongly supported by which one of the following?',
+      ['A buyer who accepts a clear repudiation and buys elsewhere at once can recover its extra cost, while a buyer who waits may recover less.', 'A buyer who waits always recovers more than one who acts at once.', 'A buyer who is silent is bound by the repudiation.', 'A seller who repudiates may never take back its words.', 'A buyer may never seek damages before the due date.'],
+      '<p>The second paragraph says that a buyer who waits may find the damages reduced, while one who accepts and covers its loss is compensated. {A}. The other options contradict the passage.</p>'),
+    it('lsat-rcd-33014', 5, 'inference', 'Which one of the following situations would the passage most clearly treat as a repudiation of a contract to supply cups in September?',
+      ['In June the pottery writes that it has sold its kilns and will make no cups for anyone', 'In June the pottery mentions that clay prices have risen', 'In June the pottery says that deliveries may be slow', 'In June the café asks the pottery for a progress report', 'In June the pottery delivers fifty cups early'],
+      '<p>The statement that the pottery will make no cups at all is a flat refusal and so a clear repudiation. {A}. A remark about clay prices or slow delivery leaves hope of performance ({B}, {C}).</p>')
+  ],
+};
+})();
+
+// ---- di-bestiaries ----
+export const di_bestiaries = (() => {
+// LSAT RC passage (humanities, detail and inference): medieval bestiaries and the way they used animals. Original, written for fibub.
+const it = rc('p3509');
+return {
+  group: 'p3509',
+  passage: { title: 'Passage: the bestiary and the lessons of animals', passage: `<p>In the later Middle Ages, readers in much of Europe could turn to a kind of book called a bestiary, a collection of descriptions of animals, real and imaginary, each accompanied by a picture. A modern reader who opens one expecting natural history will be disappointed, for the bestiary is not a manual of zoology. Its entries borrow from a handful of ancient writers, adding and subtracting details, and each ends with a moral. The lion who is said to erase its tracks with its tail is a model of the person who hides good works; the pelican who wounds her own breast to feed her young is a sign of sacrifice. The animals were not examined so much as read, as a text from which the reader might learn to live well. Many entries were probably read aloud to groups, and a short, vivid story suited that purpose.</p>
+<p>For a long time scholars treated the bestiary as a curiosity, a monument to credulity. Recent work has taken a different view. The same manuscripts that describe a fabulous beast often contain careful accounts of dogs, horses and falcons that must have come from the experience of people who kept them, and the pictures show a keen eye for feathers and fur. The makers of bestiaries did not confuse the fable with the observation. They knew that a pelican does not literally wound itself; the point was that the story would be remembered, and the picture would help to fix it.</p>
+<p>The books were also made with care. Many were copied for wealthy patrons, with gold leaf on the animals’ backgrounds and the first letter of each entry drawn as an elaborate shape. The cost suggests that they were valued as treasures and not merely as aids to preaching. Some copies were passed between monasteries and noble houses over several centuries, and their margins carry the notes of later owners who added animals they had heard of or, occasionally, corrected a picture that they judged to be wrong.</p>
+<p>The bestiary, then, is better understood as a way of thinking than as a failed science. It assumed that the world was a book in which every creature had a meaning, and that the work of the reader was to find it. The idea sounds strange today, but it shaped how people looked at animals for centuries, and it left a legacy in the many proverbs and expressions, from the cunning fox to the faithful hound, that we still use without remembering where they came from.</p>` },
+  items: [
+    it('lsat-rcd-33015', 2, 'detail', 'According to the passage, each entry in a bestiary ends with',
+      ['a moral', 'a recipe', 'a map', 'a list of the animal’s habitats', 'a note from a later owner'],
+      '<p>The first paragraph says each entry “ends with a moral”. {A}. Later owners’ notes appear in the margins of some copies ({E}).</p>'),
+    it('lsat-rcd-33016', 2, 'detail', 'According to the passage, the entries in a bestiary borrowed from',
+      ['a handful of ancient writers', 'a single modern textbook', 'the notes of later owners only', 'the records of fishermen', 'the reports of travelling explorers only'],
+      '<p>The first paragraph says so. {A}.</p>'),
+    it('lsat-rcd-33017', 3, 'inference', 'The passage most strongly suggests that the makers of bestiaries',
+      ['distinguished between a story told for its moral and an observation of a real animal', 'believed that every fable was literally true', 'did not keep any animals themselves', 'wrote only for children', 'wished to replace natural history'],
+      '<p>The second paragraph says that the makers “did not confuse the fable with the observation”. {A}.</p>'),
+    it('lsat-rcd-33018', 3, 'function', 'The author’s mention of the notes of later owners in the margins serves primarily to',
+      ['suggest that the books were used and valued over a long period', 'show that the pictures were wrong', 'argue that the books were written by their owners', 'explain why the books were expensive', 'prove that bestiaries are scientific'],
+      '<p>The third paragraph uses the passing of copies between houses and owners’ notes as evidence of long use and value. {A}. Corrections of pictures were only occasional ({B}).</p>'),
+    it('lsat-rcd-33019', 4, 'inference', 'The passage suggests that the earlier scholars who treated the bestiary as a monument to credulity',
+      ['overlooked the careful observation found in some of its accounts of animals', 'had seen the manuscripts and found them dull', 'were mistaken about the existence of the bestiary', 'wrote the entries on pelicans', 'agreed with recent scholars'],
+      '<p>The second paragraph says recent work finds careful accounts and a keen eye in the same manuscripts, a view that the earlier scholars did not take. {A}. The passage says they differ from recent scholars ({E}).</p>'),
+    it('lsat-rcd-33020', 4, 'inference', 'The author’s observation that the books were copied with gold leaf for wealthy patrons most strongly supports which one of the following conclusions?',
+      ['The books were treasured objects as well as aids to preaching.', 'The books were intended only for the poor.', 'The books contained no moral teaching.', 'The books were produced quickly and cheaply.', 'The patrons were scientists.'],
+      '<p>The third paragraph says “The cost suggests that they were valued as treasures and not merely as aids to preaching”. {A}.</p>'),
+    it('lsat-rcd-33021', 5, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['Some expressions in current use about animals have a distant connection with the habit of reading animals for their meanings.', 'The bestiary was the first book of zoology.', 'The pelican in the bestiary is a real observation.', 'Every bestiary was written by a single author.', 'The proverbs about the fox originated in the margins of copies.'],
+      '<p>The last paragraph says the idea “left a legacy in the many proverbs and expressions ... that we still use without remembering where they came from”. {A}. The passage says the bestiary is not a manual of zoology ({B}) and that the pelican was a sign of sacrifice, not a real observation ({C}).</p>')
   ],
 };
 })();
