@@ -36,14 +36,39 @@ export function massInEinstein(thetaE: number, d: Dist): number { const r = thet
 export function delayScale(zl: number, d: Dist): number { return ((1 + zl) / C_LIGHT) * (d.Dl * d.Ds / d.Dls) * MPC * ARCSEC * ARCSEC; }
 
 // ---------- lens models ----------
-export type LensType = 'point' | 'sis' | 'sie' | 'nfw' | 'shear' | 'sheet';
+export type LensType = 'point' | 'sis' | 'sie' | 'epl' | 'nfw' | 'shear' | 'sheet';
 /** theta: Einstein radius (point, sis, sie) or deflection at the scale radius (nfw); rs: nfw scale radius; q, phi (deg): axis ratio and position angle of the major axis;
- *  gamma, phi: external shear strength and direction; kappa: constant convergence (mass sheet). */
-export type Lens = { type: LensType; x: number; y: number; theta?: number; q?: number; phi?: number; rs?: number; gamma?: number; kappa?: number };
+ *  epl: elliptical power law (Tessore and Metcalf 2015): theta is the Einstein radius (the circle of the same area holding a mean convergence of 1), q and phi as for the SIE,
+ *  slope the 3D density slope gamma' (rho ~ r^-gamma'; 2 is isothermal, and then it equals the SIE). gamma, phi: external shear strength and direction; kappa: constant convergence (mass sheet). */
+export type Lens = { type: LensType; x: number; y: number; theta?: number; q?: number; phi?: number; rs?: number; gamma?: number; kappa?: number; slope?: number };
+
 
 const h1 = (x: number) => (Math.abs(x - 1) < 1e-9 ? Math.log(0.5) + 1 : x < 1 ? Math.log(x / 2) + Math.acosh(1 / x) / Math.sqrt(1 - x * x) : Math.log(x / 2) + Math.acos(1 / x) / Math.sqrt(x * x - 1));
 const g1 = (x: number) => (Math.abs(x - 1) < 1e-9 ? 0.5 * Math.log(0.5) ** 2 : x < 1 ? 0.5 * Math.log(x / 2) ** 2 - 0.5 * Math.acosh(1 / x) ** 2 : 0.5 * Math.log(x / 2) ** 2 + 0.5 * Math.acos(1 / x) ** 2);
 export const nfwH = h1;
+
+/** Gauss hypergeometric 2F1(1, t/2; 2 - t/2; z) for a complex z with |z| < 1, by its power series (complex arithmetic on pairs). */
+function hyp2f1c(t: number, zr: number, zi: number): [number, number] {
+  const a = 1, b = t / 2, c = 2 - t / 2;
+  let tr = 1, ti = 0, sr = 1, si = 0;
+  for (let n = 0; n < 4000; n++) {
+    const f = ((a + n) * (b + n)) / ((c + n) * (n + 1));
+    const nr = f * (tr * zr - ti * zi), ni = f * (tr * zi + ti * zr);
+    tr = nr; ti = ni; sr += tr; si += ti;
+    if (Math.abs(tr) + Math.abs(ti) < 1e-16 * (Math.abs(sr) + Math.abs(si))) break;
+  }
+  return [sr, si];
+}
+/** Deflection of an elliptical power-law lens (Tessore and Metcalf 2015, eq. 13) at (dx, dy) from its centre, in the frame of the major axis.
+ * kappa = (2 - t)/2 (b/R)^t with R = sqrt(q^2 x^2 + y^2) and t = gamma' - 1; here b = theta sqrt(q). */
+export function eplDeflection(dx: number, dy: number, theta: number, q: number, slope: number): [number, number] {
+  const t = slope - 1, b = theta * Math.sqrt(q), R = Math.hypot(q * dx, dy);
+  if (R === 0) return [0, 0];
+  const phi = Math.atan2(dy, q * dx), fac = (1 - q) / (1 + q);
+  const [fr, fi] = hyp2f1c(t, -fac * Math.cos(2 * phi), -fac * Math.sin(2 * phi));
+  const k = ((2 * b) / (1 + q)) * (b / R) ** (t - 1), c = Math.cos(phi), s = Math.sin(phi);
+  return [k * (c * fr - s * fi), k * (s * fr + c * fi)];
+}
 /** Deflection (arcsec) of one component at sky position (x, y). */
 export function alphaOne(l: Lens, x: number, y: number): [number, number] {
   const dx = x - l.x, dy = y - l.y;
@@ -59,6 +84,11 @@ export function alphaOne(l: Lens, x: number, y: number): [number, number] {
       else { const f = Math.sqrt(1 - q * q), k = (l.theta! * Math.sqrt(q)) / f; au = k * Math.atan((f * u) / p); av = k * Math.atanh((f * v) / p); }
       return [c * au - s * av, s * au + c * av];
     }
+    case 'epl': {
+      const q = Math.min(Math.max(l.q ?? 1, 0.05), 1), ph = ((l.phi ?? 0) * Math.PI) / 180, c = Math.cos(ph), s = Math.sin(ph);
+      const [au, av] = eplDeflection(c * dx + s * dy, -s * dx + c * dy, l.theta!, q, l.slope ?? 2);
+      return [c * au - s * av, s * au + c * av];
+    }
     case 'nfw': { const r = Math.hypot(dx, dy); if (r === 0) return [0, 0]; const x1 = r / l.rs!, a = (l.theta! * h1(x1)) / (x1 * h1(1)); return [(a * dx) / r, (a * dy) / r]; }
     case 'shear': { const ph = ((l.phi ?? 0) * Math.PI) / 90, g1_ = l.gamma! * Math.cos(ph), g2 = l.gamma! * Math.sin(ph); return [g1_ * dx + g2 * dy, g2 * dx - g1_ * dy]; }
     case 'sheet': return [l.kappa! * dx, l.kappa! * dy];
@@ -71,6 +101,7 @@ export function psiOne(l: Lens, x: number, y: number): number {
     case 'point': return l.theta! ** 2 * Math.log(Math.hypot(dx, dy) || 1e-300);
     case 'sis': return l.theta! * Math.hypot(dx, dy);
     case 'sie': { const a = alphaOne(l, x, y); return dx * a[0] + dy * a[1]; } // homogeneous of degree 1
+    case 'epl': { const a = alphaOne(l, x, y); return (dx * a[0] + dy * a[1]) / (3 - (l.slope ?? 2)); } // homogeneous of degree 3 - gamma'
     case 'nfw': { const r = Math.hypot(dx, dy); return (l.theta! * l.rs! * g1(r / l.rs!)) / h1(1); }
     case 'shear': { const ph = ((l.phi ?? 0) * Math.PI) / 90, g1_ = l.gamma! * Math.cos(ph), g2 = l.gamma! * Math.sin(ph); return 0.5 * g1_ * (dx * dx - dy * dy) + g2 * dx * dy; }
     case 'sheet': return 0.5 * l.kappa! * (dx * dx + dy * dy);
@@ -178,7 +209,7 @@ export function findImages(ls: Lens[], bx: number, by: number, half: number, n =
       const x = -half + (i + 0.5) * d, y = -half + (j + 0.5) * d, r = refine(x, y); if (!r) continue;
       if (Math.abs(r[0]) > half * 1.05 || Math.abs(r[1]) > half * 1.05) continue;
       if (found.some((f) => Math.hypot(f.x - r[0], f.y - r[1]) < 2e-5 * Math.max(1, half))) continue;
-      if (ls.some((l) => Math.hypot(r[0] - l.x, r[1] - l.y) < 1e-7 && (l.type === 'sis' || l.type === 'sie' || l.type === 'point' || l.type === 'nfw'))) continue;
+      if (ls.some((l) => Math.hypot(r[0] - l.x, r[1] - l.y) < 1e-7 && (l.type === 'sis' || l.type === 'sie' || l.type === 'epl' || l.type === 'point' || l.type === 'nfw'))) continue;
       const A = jac(ls, r[0], r[1], 1e-6), det = A[0][0] * A[1][1] - A[0][1] * A[1][0], tr = A[0][0] + A[1][1];
       found.push({ x: r[0], y: r[1], mu: 1 / det, parity: det < 0 ? 'saddle' : tr > 0 ? 'minimum' : 'maximum', fermat: 0.5 * ((r[0] - bx) ** 2 + (r[1] - by) ** 2) - psi(ls, r[0], r[1]) });
     }
@@ -263,4 +294,112 @@ export function trackThrough(map: Float32Array, px: number, half: number, x0: nu
     s.push(t * Math.hypot(x1 - x0, y1 - y0)); mag.push(v);
   }
   return { s, mag };
+}
+
+// ---------- fitting a lens model to observed image positions ----------
+export type ObsImage = { x: number; y: number; /** position uncertainty in arcsec (default 0.003) */ sigma?: number; /** optional relative flux */ flux?: number; /** fractional flux uncertainty (default 0.1) */ fluxErr?: number };
+export type LensFitParam = 'theta' | 'q' | 'phi' | 'slope' | 'gamma' | 'phig' | 'bx' | 'by' | 'xl' | 'yl';
+export const LENSFIT_ORDER: LensFitParam[] = ['theta', 'q', 'phi', 'slope', 'gamma', 'phig', 'bx', 'by', 'xl', 'yl'];
+export type LensFitState = Record<LensFitParam, number>;
+const LF_BOUNDS: Record<LensFitParam, [number, number]> = { theta: [0.01, 100], q: [0.1, 1], phi: [-Infinity, Infinity], slope: [1.2, 2.9], gamma: [0, 0.5], phig: [-Infinity, Infinity], bx: [-100, 100], by: [-100, 100], xl: [-100, 100], yl: [-100, 100] };
+export function lensFromState(s: LensFitState): Lens[] {
+  const out: Lens[] = [{ type: 'epl', x: s.xl, y: s.yl, theta: s.theta, q: s.q, phi: s.phi, slope: s.slope }];
+  if (s.gamma > 0) out.push({ type: 'shear', x: s.xl, y: s.yl, gamma: s.gamma, phi: s.phig });
+  return out;
+}
+export type LensFitOptions = { free: LensFitParam[]; start?: Partial<LensFitState>; useFlux?: boolean; maxIter?: number };
+export type LensFitResult = { state: LensFitState; err: Partial<Record<LensFitParam, number>>; chi2: number; dof: number; nData: number; converged: boolean; names: LensFitParam[]; residuals: { dx: number; dy: number }[]; images: ImagePos[]; rms: number };
+
+/** Residuals of the image-plane-linearised fit: for each observed image the offset (arcsec / sigma) between where it is and where the model puts it, found as A^-1 (beta(theta) - beta_s);
+ * plus, optionally, the log flux ratio to the first image against the model's magnification ratio. */
+export function lensResiduals(s: LensFitState, imgs: ObsImage[], useFlux: boolean): number[] {
+  const ls = lensFromState(s), r: number[] = [];
+  const mu0 = (() => { const A = jac(ls, imgs[0].x, imgs[0].y, 1e-6); return Math.abs(A[0][0] * A[1][1] - A[0][1] * A[1][0]); })();
+  imgs.forEach((im, i) => {
+    const b = beta(ls, im.x, im.y), A = jac(ls, im.x, im.y, 1e-6), det = A[0][0] * A[1][1] - A[0][1] * A[1][0];
+    const rx = b[0] - s.bx, ry = b[1] - s.by, sg = im.sigma ?? 0.003;
+    r.push(((A[1][1] * rx - A[0][1] * ry) / det) / sg, ((-A[1][0] * rx + A[0][0] * ry) / det) / sg);
+    if (useFlux && i > 0 && im.flux && imgs[0].flux) r.push((Math.log(Math.abs(1 / det) / (1 / mu0 || 1)) - Math.log(im.flux / imgs[0].flux)) / (im.fluxErr ?? 0.1));
+  });
+  return r.map((v) => (Number.isFinite(v) ? v : 1e6));
+}
+
+/** Fit an elliptical power law plus external shear (and the unlensed source position) to observed image positions, and optionally flux ratios.
+ * Levenberg-Marquardt from several starting angles; the lens centre is held at start.xl, start.yl unless 'xl', 'yl' are free.
+ * Needs at least as many numbers (2 per image, plus flux ratios) as free parameters. */
+export function fitLensToImages(imgs: ObsImage[], o: LensFitOptions): LensFitResult | string {
+  const n = imgs.length;
+  if (n < 2) return 'Give at least 2 image positions.';
+  const useFlux = !!o.useFlux && imgs.every((i) => i.flux && i.flux > 0);
+  const names = LENSFIT_ORDER.filter((k) => o.free.includes(k));
+  const nData = 2 * n + (useFlux ? n - 1 : 0);
+  if (nData < names.length) return `${names.length} free parameters but only ${nData} numbers: fix some parameters (for example the slope or the shear) or add images.`;
+  const cx = o.start?.xl ?? 0, cy = o.start?.yl ?? 0;
+  const mean = (f: (i: ObsImage) => number) => imgs.reduce((a, i) => a + f(i), 0) / n;
+  const rE = mean((i) => Math.hypot(i.x - cx, i.y - cy));
+  const base: LensFitState = { theta: rE, q: 0.8, phi: 0, slope: 2, gamma: 0.05, phig: 0, bx: cx, by: cy, xl: cx, yl: cy, ...(o.start ?? {}) };
+  const clamp = (k: LensFitParam, v: number) => Math.min(LF_BOUNDS[k][1], Math.max(LF_BOUNDS[k][0], v));
+  const solve = (st0: LensFitState) => {
+    let s = { ...st0 };
+    const f = (t: LensFitState) => lensResiduals(t, imgs, useFlux), chi = (r: number[]) => r.reduce((a, v) => a + v * v, 0);
+    let r = f(s), c = chi(r), lam = 1e-2, converged = false, it = 0;
+    const steps: Record<LensFitParam, number> = { theta: 1e-5, q: 1e-5, phi: 1e-4, slope: 1e-5, gamma: 1e-5, phig: 1e-4, bx: 1e-6, by: 1e-6, xl: 1e-6, yl: 1e-6 };
+    const jacobian = (t: LensFitState, r0: number[]) => names.map((k) => { const t2 = { ...t, [k]: t[k] + steps[k] * (k === 'phi' || k === 'phig' ? 1 : 1) }; const r1 = f(t2); return r1.map((v, i) => (v - r0[i]) / steps[k]); });
+    for (; it < (o.maxIter ?? 80); it++) {
+      const J = jacobian(s, r), m = names.length;
+      const A = names.map((_, i) => names.map((__, j) => J[i].reduce((a, v, k) => a + v * J[j][k], 0))), g = names.map((_, i) => J[i].reduce((a, v, k) => a + v * r[k], 0));
+      let improved = false;
+      for (let tries = 0; tries < 12; tries++) {
+        const M = A.map((row, i) => row.map((v, j) => (i === j ? v + lam * (v || 1) + 1e-12 : v)));
+        const dp = solveLin(M, g.map((v) => -v)); if (!dp) { lam *= 10; continue; }
+        const t2 = { ...s }; names.forEach((k, i) => { t2[k] = clamp(k, s[k] + dp[i]); });
+        const r2 = f(t2), c2 = chi(r2);
+        if (c2 < c) { const gain = c - c2; s = t2; r = r2; c = c2; lam = Math.max(lam / 4, 1e-9); improved = true; if (gain < 1e-9 * Math.max(1, c)) converged = true; break; }
+        lam *= 5;
+      }
+      void m;
+      if (!improved) { converged = true; break; }
+      if (converged) break;
+    }
+    return { s, c, r, converged, it };
+  };
+  // try several starting orientations of the lens and shear
+  const starts: LensFitState[] = [];
+  for (const ph of [0, 45, 90, 135]) for (const pg of [0, 90]) starts.push({ ...base, phi: o.start?.phi ?? ph, phig: o.start?.phig ?? pg });
+  const tried = (o.start?.phi !== undefined && o.start?.phig !== undefined ? [starts[0]] : starts);
+  let best: ReturnType<typeof solve> | null = null;
+  for (const st of tried) { const sol = solve(st); if (!best || sol.c < best.c) best = sol; }
+  const s = best!.s;
+  // errors from the Gauss-Newton covariance
+  const err: Partial<Record<LensFitParam, number>> = {};
+  const r0 = lensResiduals(s, imgs, useFlux);
+  const J = names.map((k) => { const h = 1e-6; const r1 = lensResiduals({ ...s, [k]: s[k] + h }, imgs, useFlux); return r1.map((v, i) => (v - r0[i]) / h); });
+  const Aint = names.map((_, i) => names.map((__, j) => J[i].reduce((a, v, k) => a + v * J[j][k], 0)));
+  const inv = names.length ? invertMat(Aint) : null;
+  if (inv) names.forEach((k, i) => { err[k] = Math.sqrt(Math.max(inv[i][i], 0)); });
+  // model images of the fitted source, for the table
+  const ls = lensFromState(s), half = Math.max(1, 1.5 * Math.max(...imgs.map((i) => Math.hypot(i.x - s.xl, i.y - s.yl))));
+  const model = findImages(ls, s.bx, s.by, half, 200);
+  const residuals = imgs.map((im) => {
+    let bestM: ImagePos | null = null, bd = Infinity;
+    for (const m of model) { const d = Math.hypot(m.x - im.x, m.y - im.y); if (d < bd) { bd = d; bestM = m; } }
+    return { dx: bestM ? bestM.x - im.x : NaN, dy: bestM ? bestM.y - im.y : NaN };
+  });
+  const rms = Math.sqrt(residuals.reduce((a, v) => a + (Number.isFinite(v.dx) ? v.dx * v.dx + v.dy * v.dy : 0), 0) / n);
+  return { state: s, err, chi2: best!.c, dof: nData - names.length, nData, converged: best!.converged, names, residuals, images: model, rms };
+}
+function solveLin(A: number[][], b: number[]): number[] | null {
+  const n = b.length, M = A.map((r, i) => [...r, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    if (Math.abs(M[p][c]) < 1e-300) return null;
+    [M[c], M[p]] = [M[p], M[c]];
+    for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c] / M[c][c]; if (f) for (let j = c; j <= n; j++) M[r][j] -= f * M[c][j]; }
+  }
+  return M.map((r, i) => r[n] / r[i]);
+}
+function invertMat(A: number[][]): number[][] | null {
+  const n = A.length, cols: number[][] = [];
+  for (let j = 0; j < n; j++) { const e = Array(n).fill(0); e[j] = 1; const s = solveLin(A, e); if (!s) return null; cols.push(s); }
+  return A.map((_, i) => cols.map((c) => c[i]));
 }

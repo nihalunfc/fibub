@@ -11,7 +11,7 @@ ads: false
 order: 3328
 icon: sliders
 works: offline
-updated: 2026-12-07
+updated: 2026-12-08
 related: [curve-fitter, bootstrap-permutation, regression-workbench, distribution-explorer, bayesian-ab-test, uncertainty-calculator, nested-sampling, gaussian-process]
 sources:
   - "Goodman, J. and Weare, J. (2010), Ensemble samplers with affine invariance, Communications in Applied Mathematics and Computational Science 5, 65-80 (the stretch move)."
@@ -60,6 +60,12 @@ The posterior is proportional to prior times likelihood. With Gaussian errors th
 ## Worked example
 
 Twelve points (x from 0.5 to 9.5, y from 3.3 down to -7.6, each with a σ between 0.2 and 0.5) and the model m*x + b with wide uniform priors have an exact answer, because the posterior of a linear model with Gaussian errors is itself Gaussian: m = -1.2172 ± 0.0282, b = 3.7384 ± 0.1549, correlation -0.851 (numpy weighted least squares). Running 32 walkers for 6000 steps in the tool's test gives posterior means within 0.004 of the slope and 0.02 of the intercept, and standard deviations within 5 percent of those values. The correlation shows as a slanted ellipse in the corner plot.
+
+## Exoplanet radial velocities and correlated errors
+
+Choose the example "Exoplanet radial velocities" to fit a Keplerian orbit. The formula is `g + K*(cos(kepf(2*pi*(x-tp)/P, e) + w) + e*cos(w))`: g is the systemic velocity, K the semi-amplitude, tp the time of periastron, P the period, e the eccentricity and w the argument of periastron in radians. The function `kepf(M, e)` solves Kepler's equation for the mean anomaly M and returns the true anomaly; `kepE(M, e)` returns the eccentric anomaly. Both work in any formula on this tool and on the other formula tools. A stellar jitter term is the "constant scatter" option: ln s is the natural log of the extra noise in the same unit as your velocities, added in quadrature to each error bar. The example has P = 4.23 days, K = 56 m/s, e = 0.2 and is recovered to within the quoted limits. The Kepler solver agrees with scipy's root finder to 1e-12 even at e = 0.99.
+
+If your errors are correlated (red noise, supernova or H(z) covariance, detector systematics), open "Correlated errors" and paste the n by n covariance matrix of y, one row per point in the same order as the data. The σ column is then ignored and the likelihood is the multivariate Gaussian, checked against scipy.stats.multivariate_normal. A matrix that is not symmetric, not positive definite or the wrong size gets a plain message. Extra scatter, if switched on, is added to the diagonal. Up to 500 points.
 
 ## Limits
 

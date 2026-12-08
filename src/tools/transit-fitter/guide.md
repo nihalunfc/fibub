@@ -12,7 +12,7 @@ ads: false
 order: 3332
 icon: sliders
 works: offline
-updated: 2026-12-07
+updated: 2026-12-08
 related: [transit-planner, period-finder, curve-fitter, radial-velocity-fitter, variable-star-log]
 sources:
   - "Mandel, K. and Agol, E. (2002), Analytic light curves for planetary transit searches, ApJ 580, L171."
@@ -59,9 +59,13 @@ The star is a disk with intensity I(mu) = 1 - u1 (1 - mu) - u2 (1 - mu)^2. For a
 
 The built-in example is a synthetic curve (seed 7): 20 days at 10 minute cadence, a 3.42 day planet with Rp/R* = 0.085, a/R* = 9.2, b = 0.35, quadratic limb darkening and 450 ppm of noise. BLS returns P = 3.4198 d with a 7421 ppm box. The fit gives Rp/R* = 0.0840 +/- 0.0012, P = 3.42015 +/- 0.00011 d, a/R* = 9.66 +/- 0.66 and b = 0.19 +/- 0.34, with chi-square 1.03 per degree of freedom. Derived: depth 8327 ppm, T14 = 2.89 h, T23 = 2.43 h, inclination 88.9 degrees, stellar density 1.46 g/cm3, and for a Sun-sized star a planet of 9.2 Earth radii (0.82 Jupiter radii). The six individual transit times scatter by under a minute around a straight line, as injected. The model itself agrees with a numerical integration over the stellar disk to better than 2e-8 in flux (see the check script in the repository).
 
+## Eccentric orbits
+
+The parameter table now has two extra rows, √e cos ω and √e sin ω (Eastman et al. 2013), both 0 for a circular orbit. They give the eccentricity e and the argument of periastron ω of the star's orbit (90 degrees puts periastron at mid-transit). The light curve then follows the true planet position from Kepler's equation, the impact parameter b is the value at conjunction, b = (a/R*) cos i (1 − e²)/(1 + e sin ω), and the durations T14 and T23 use the Winn (2010) factor √(1 − e²)/(1 + e sin ω). Tick "Fit it" on both rows to fit them; they are often poorly constrained by one light curve, so give a prior from radial velocities where you can. The closed-form T14 agrees with the contact times of the model to better than 1 %.
+
 ## Limits
 
-- Circular orbits only (no eccentricity or argument of periastron), one planet at a time, no dilution or second-light terms.
+- One planet at a time (eccentricity is supported, but the stellar density from a/R* is the true density only if the orbit size is right, so it is degenerate with e in a single light curve), no dilution or second-light terms.
 - Not a full juliet: no Gaussian processes, no nested sampling, no joint radial-velocity fit.
 - No detrending beyond a linear baseline: remove stellar variability first.
 - Times are used as given; there is no UTC to BJD conversion.

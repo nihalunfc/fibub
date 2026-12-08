@@ -118,6 +118,8 @@ import DataFile from '../../components/DataFile.astro';
     { n: 'q2', label: 'q₂', unit: '', meaning: 'Limb darkening (Kipping 2013), between 0 and 1', free: false },
     { n: 'f0', label: 'f₀', unit: '', meaning: 'Baseline flux out of transit', free: true },
     { n: 'slope', label: 'slope', unit: '/day', meaning: 'Linear trend of the baseline', free: false },
+    { n: 'secw', label: '√e cos ω', unit: '', meaning: 'Eccentric orbit: 0 and 0 means a circular orbit. e = (√e cos ω)² + (√e sin ω)²', free: false },
+    { n: 'sesw', label: '√e sin ω', unit: '', meaning: 'Eccentric orbit: ω is the argument of periastron of the star (90° puts periastron at mid-transit)', free: false },
   ];
   const tab = q<HTMLTableElement>('.tf-par');
   tab.innerHTML = '<thead><tr><th>Parameter</th><th>Value</th><th>Fit it</th><th>What it means</th></tr></thead><tbody></tbody>';
@@ -212,7 +214,8 @@ import DataFile from '../../components/DataFile.astro';
       fact('Depth', `${sig(d.depth * 1e6, 4)} ppm`, 'how much starlight is blocked at mid-transit (limb darkening makes it a little more than k²)'),
       fact('T₁₄', Number.isFinite(d.T14) ? `${sig(d.T14 * 24, 4)} h` : 'no transit', 'first to last contact'),
       fact('T₂₃', Number.isFinite(d.T23) ? `${sig(d.T23 * 24, 4)} h` : 'grazing', 'flat-bottom part (second to third contact)'),
-      fact('Inclination', `${sig(d.inc, 4)}°`, 'cos i = b ÷ (a/R*)'),
+      fact('Inclination', `${sig(d.inc, 4)}°`, d.e > 0 ? 'from b, a/R*, e and ω (Winn 2010)' : 'cos i = b ÷ (a/R*)'),
+      ...(d.e > 0 ? [fact('Eccentricity', `e = ${sig(d.e, 3)}, ω = ${sig(d.w, 4)}°`, `durations are scaled by ${sig(Math.sqrt(1 - d.e * d.e) / (1 + d.e * Math.sin((d.w * Math.PI) / 180)), 4)} compared with a circular orbit`)] : []),
       fact('Stellar density', `${sig(d.rho, 3)} g/cm³`, `${sig(d.rho / 1.41, 3)} × the Sun`),
       fact('Planet radius', `${sig(rpE, 3)} Earth radii`, `${sig(rpJ, 3)} Jupiter radii, for a star of ${sig(rs, 3)} solar radii${rpErr ? `; ±${sig(rpErr * 100, 2)} %` : ''}`),
       fact('Transits in data', String(times.length || '–'), 'with enough points to time'),
@@ -380,7 +383,7 @@ import DataFile from '../../components/DataFile.astro';
   wireDownloads(q('.dl'), () => ({ title: 'Transit fit', subtitle: q('.tf-big').textContent ?? '', file: 'transit-fit', sections: report }));
 
   // ---- start ----
-  for (const [n, v] of [['t0', 0], ['P', 3], ['k', 0.1], ['aR', 8], ['rho', 1.4], ['b', 0.3], ['q1', 0.36], ['q2', 0.3], ['f0', 1], ['slope', 0]] as [ParamName, number][]) setVal(n, v);
+  for (const [n, v] of [['t0', 0], ['P', 3], ['k', 0.1], ['aR', 8], ['rho', 1.4], ['b', 0.3], ['q1', 0.36], ['q2', 0.3], ['f0', 1], ['slope', 0], ['secw', 0], ['sesw', 0]] as [ParamName, number][]) setVal(n, v);
   void uToQ; void durations;
   showRows(); demo(); analyse(false);
 </script>

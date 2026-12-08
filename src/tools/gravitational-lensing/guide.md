@@ -11,7 +11,7 @@ ads: true
 order: 3427
 icon: telescope
 works: offline
-updated: 2026-12-07
+updated: 2026-12-08
 related: [cosmology-calculator, redshift-calculator, rotation-curve-fitter, schwarzschild-orbits, fisher-forecast]
 sources:
   - "Schneider, P., Ehlers, J. and Falco, E. E. (1992), Gravitational Lenses, Springer; Narayan, R. and Bartelmann, M. (1996), Lectures on gravitational lensing, arXiv:astro-ph/9606001 (lens equation, Fermat potential, SIS and point lens)."
@@ -54,9 +54,15 @@ The lens equation is β = θ − α(θ), with α the sum of the components' defl
 
 For zl = 0.5, zs = 2, H0 = 70 and Ωm = 0.3 the distances are 1259.1, 1726.6 and 1097.1 Mpc (scipy quad). A 1e12 solar-mass point mass has θE = 2.027″ and a 250 km/s isothermal galaxy has θE = 1.145″. An SIS with θE = 1.2″ and a source 0.3″ off axis gives two images at +1.5″ and −0.9″ with magnifications 5 and −3 (the signed values add to 2), and the delay between them is 59.9 days, as (1 + zl)/(2c) · Dl Ds/Dls · (θA² − θB²) predicts. A point mass with θE = 1.2″ and the source 0.5″ away gives images at 1.476″ and −0.976″ and a total magnification of 2.554.
 
+## Power-law lens and fitting observed images
+
+The lens table has an EPL row: an elliptical power law (Tessore and Metcalf 2015) with Einstein radius θE, axis ratio q, angle and slope γ′ (density proportional to r to the power −γ′; 2 is isothermal and then it is the SIE). Add a shear row for external shear. The deflection is exact (hypergeometric series) and agrees with a numerical integral of the convergence to better than 1e-8.
+
+"Fit a lens to observed images" takes image positions (x, y, optional σ and flux, in arcseconds from the lens galaxy) and finds the EPL, shear and unlensed source position that put every image on one source. It minimises the offset between each image and its model position (linearised through the Jacobian, so no image search is needed in the loop) and tries several starting angles. Four images with a fixed slope leave one degree of freedom; tick "fit the flux ratios" or the slope when you have the fluxes. Uncertainties come from the curvature of χ² and assume your σ. "Use this model above" loads the result into the lens table. A mock quad of θE 1.3″, q 0.7, slope 2.1 and shear 0.06 is fitted back to 1e-6.
+
 ## Limits
 
-lenstronomy models many more profiles (Sérsic and Hernquist lenses, multipole terms), fits real images with a PSF reconstruction and pixelated sources, handles multi-plane lensing and does Bayesian sampling; this tool is for forward modelling and understanding. All lens components sit on one plane. The source is analytic, there is no real-data fitting, and the microlensing here has no finite-source effects. The SIE has no core. Mass-sheet and distance degeneracies mean time delays scale with the assumed H0.
+lenstronomy models many more profiles (Sérsic and Hernquist lenses, multipole terms), fits real images with a PSF reconstruction and pixelated sources, handles multi-plane lensing and does Bayesian sampling; this tool is for forward modelling and understanding. All lens components sit on one plane. The source is analytic, the fit works on image positions and flux ratios only (no pixel-level reconstruction), and the microlensing here has no finite-source effects. The SIE has no core. Mass-sheet and distance degeneracies mean time delays scale with the assumed H0.
 
 ## FAQs
 

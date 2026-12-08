@@ -15,12 +15,18 @@ import DataFile from '../../components/DataFile.astro';
         <option value="peak">Gaussian peak</option>
         <option value="power">Power law</option>
         <option value="gauss">Fit a distribution (Gaussian sample)</option>
+        <option value="rv">Exoplanet radial velocities (Keplerian orbit)</option>
+        <option value="linecov">Straight line with correlated errors (covariance matrix)</option>
       </select></label>
       <label>What to fit <select class="mc-mode"><option value="xy">y = f(x) from x, y, σ columns</option><option value="dist">A distribution to one column of values</option></select></label>
     </div>
     <label style="margin-top:10px"><span class="mc-dlab">Columns: x, y and (optional) the uncertainty σ of y</span> <textarea class="mc-in" rows="6" spellcheck="false"></textarea></label>
     <DataFile target=".mc-in" maxMB={10} maxCols={20} maxRows={50000} />
     <p class="ax-help mc-parse"></p>
+    <details class="mc-covd"><summary>Correlated errors: covariance matrix of y (optional)</summary>
+      <label style="margin-top:8px"><span>Paste an n by n matrix, one row per data point, in the same order as the data (numbers only). When it is filled in, the σ column is ignored: the likelihood is the multivariate Gaussian with this covariance.</span> <textarea class="mc-cov" rows="4" spellcheck="false" placeholder="leave empty for independent errors"></textarea></label>
+      <p class="ax-help mc-covmsg"></p>
+    </details>
     <label style="margin-top:10px"><span class="mc-flab">Model, y =</span> <input class="mc-f" type="text" spellcheck="false" autocomplete="off" /></label>
     <p class="ax-help mc-fhelp">Any formula in x with named parameters, such as <code>A*exp(-x/tau) + c</code> (exp, ln, sqrt, sin, cos, abs, pi). Every name other than x becomes a parameter.</p>
     <h3>Priors and starting values</h3>
@@ -69,7 +75,7 @@ import DataFile from '../../components/DataFile.astro';
 </div>
 
 <script>
-  import { formulaParams, makeData, makeModel, flatten, summarise, chainTau, predictiveBand, priorProblem, type Prior, type PriorKind, type Problem, type Chain } from '../../lib/sci/mcmc-fitter';
+  import { formulaParams, makeData, covProblem, type DataKind, makeModel, flatten, summarise, chainTau, predictiveBand, priorProblem, type Prior, type PriorKind, type Problem, type Chain } from '../../lib/sci/mcmc-fitter';
   import { traceFigure, cornerFigure, bandFigure } from '../../lib/sci/mcmc-fitter-draw';
   import { numericColumns, num, sig, csv } from '../../lib/sci/num';
   import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
@@ -78,13 +84,15 @@ import DataFile from '../../components/DataFile.astro';
   const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
   const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
 
-  type PreDef = { formula: string; priors: Prior[]; start: number[]; scatter: 'none' | 'fraction' | 'constant'; kind: 'line' | 'decay' | 'peak' | 'power' | 'gauss'; seed: number; mode: 'xy' | 'dist' };
+  type PreDef = { formula: string; priors: Prior[]; start: number[]; scatter: 'none' | 'fraction' | 'constant'; kind: DataKind; seed: number; mode: 'xy' | 'dist'; lnf?: [string, string, string]; steps?: number };
   const U = (a: number, b: number): Prior => ({ kind: 'uniform', a, b });
   const PRE: Record<string, PreDef> = {
     line: { formula: 'm*x + b', priors: [U(-5, 5), U(0, 10)], start: [-1, 3], scatter: 'fraction', kind: 'line', seed: 42, mode: 'xy' },
     decay: { formula: 'A*exp(-x/tau)', priors: [U(0, 50), U(0.1, 20)], start: [8, 2], scatter: 'none', kind: 'decay', seed: 7, mode: 'xy' },
     peak: { formula: 'A*exp(-(x-mu)^2/(2*s^2))', priors: [U(0, 30), U(-5, 5), U(0.1, 5)], start: [6, 0, 1], scatter: 'none', kind: 'peak', seed: 11, mode: 'xy' },
     power: { formula: 'a*x^p', priors: [{ kind: 'loguniform', a: 0.01, b: 100 }, U(-5, 5)], start: [1, -1], scatter: 'none', kind: 'power', seed: 5, mode: 'xy' },
+    rv: { formula: 'g + K*(cos(kepf(2*pi*(x-tp)/P, e) + w) + e*cos(w))', priors: [U(-50, 50), U(0, 200), U(0, 4.5), U(4, 4.5), U(0, 0.8), U(-3.1416, 3.1416)], start: [8, 55, 1.3, 4.23, 0.2, 1.1], scatter: 'constant', kind: 'rv', seed: 21, mode: 'xy', lnf: ['-5', '3', '0'], steps: 4000 },
+    linecov: { formula: 'a + m*x', priors: [U(-10, 10), U(-5, 5)], start: [1, 1], scatter: 'none', kind: 'linecov', seed: 8, mode: 'xy' },
     gauss: { formula: 'exp(-(x-mu)^2/(2*s^2))/(s*sqrt(2*pi))', priors: [U(-10, 10), { kind: 'loguniform', a: 0.05, b: 20 }], start: [2, 1], scatter: 'none', kind: 'gauss', seed: 3, mode: 'dist' },
   };
   const LNF: Prior = U(-10, 1);
@@ -103,7 +111,10 @@ import DataFile from '../../components/DataFile.astro';
     rows = new Map();
     const ps = formulaParams(p.formula);
     ps.forEach((n, i) => rows.set(n, { kind: p.priors[i].kind, a: String(p.priors[i].a), b: String(p.priors[i].b), start: String(p.start[i]) }));
-    sel('.mc-sc').value = p.scatter; lnfRow = { a: '-10', b: '1', start: '-1' };
+    sel('.mc-sc').value = p.scatter; lnfRow = p.lnf ? { a: p.lnf[0], b: p.lnf[1], start: p.lnf[2] } : { a: '-10', b: '1', start: '-1' };
+    inp('.mc-cov').value = d.cov ? d.cov.map((r) => r.map((v) => +v.toPrecision(5)).join('\t')).join('\n') : '';
+    q<HTMLDetailsElement>('.mc-covd').open = !!d.cov;
+    if (p.steps) inp('.mc-n').value = String(p.steps);
     readData(); modeLabels(); buildRows();
   }
   function modeLabels() {
@@ -142,7 +153,7 @@ import DataFile from '../../components/DataFile.astro';
     return { priors, start, lnf, lnfStart };
   }
 
-  let hasSigma = false;
+  let hasSigma = false, covMat: number[][] | null = null;
   const effScatter = (): 'none' | 'fraction' | 'constant' => { const v = sel('.mc-sc').value as 'none' | 'fraction' | 'constant'; return v === 'none' && !hasSigma && sel('.mc-mode').value === 'xy' ? 'constant' : v; };
 
   function readData(): { x: number[]; y: number[]; sigma: number[] | null } | string {
@@ -153,7 +164,7 @@ import DataFile from '../../components/DataFile.astro';
       const y = c.cols[0]?.filter((v) => !Number.isNaN(v)) ?? [];
       if (y.length < 3) return 'Paste at least 3 measured values (one column).';
       if (y.some((v) => !Number.isFinite(v))) return 'All values must be numbers.';
-      hasSigma = false; return { x: [], y, sigma: null };
+      hasSigma = false; covMat = null; return { x: [], y, sigma: null };
     }
     if (c.headers.length < 2) return 'Paste at least two columns: x and y (and σ if you have it).';
     const x: number[] = [], y: number[] = [], s: number[] = [];
@@ -164,7 +175,17 @@ import DataFile from '../../components/DataFile.astro';
       x.push(a); y.push(b); if (c.headers.length > 2) { if (!(e > 0)) return `Row ${r + 1}: the uncertainty σ must be a number above 0 (or remove the third column).`; s.push(e); }
     }
     if (x.length < 3) return 'Need at least 3 data points.';
-    hasSigma = s.length === x.length; return { x, y, sigma: hasSigma ? s : null };
+    hasSigma = s.length === x.length;
+    covMat = null; q('.mc-covmsg').textContent = '';
+    if (inp('.mc-cov').value.trim()) {
+      const cm = numericColumns(inp('.mc-cov').value), rowsM = cm.cols[0] ? cm.cols[0].map((_, i) => cm.cols.map((c) => c[i])) : [];
+      const bad = cm.cols.some((c) => c.some((v) => !Number.isFinite(v))) ? 'The covariance matrix must contain only numbers.' : covProblem(rowsM, x.length);
+      if (bad) return bad;
+      if (x.length > 500) return 'A covariance matrix is limited to 500 data points in the browser.';
+      covMat = rowsM; hasSigma = true; q('.mc-covmsg').textContent = `Using the ${x.length} by ${x.length} covariance matrix; the σ column is ignored.`;
+      return { x, y, sigma: rowsM.map((r, i) => Math.sqrt(r[i])) };
+    }
+    return { x, y, sigma: hasSigma ? s : null };
   }
 
   const fail = (m: string) => { q('.mc-err').textContent = m; q('.mc-err').hidden = false; q('.mc-status').textContent = ''; q('.mc-prog').hidden = true; q('.mc-stop').hidden = true; };
@@ -192,7 +213,7 @@ import DataFile from '../../components/DataFile.astro';
     if (steps * walkers * d.y.length > 4e9) return fail('That run is too big for a browser tab. Use fewer steps or walkers.');
     if (burn < 0 || burn >= steps) return fail('Burn-in must be at least 0 and less than the number of steps.');
     if (thin < 1) return fail('Thin must be 1 or more.');
-    prob = { formula, params: ps, mode: dist ? 'dist' : 'xy', x: d.x, y: d.y, sigma: d.sigma, priors: pr.priors, scatter: wantF ? effScatter() : 'none', lnfPrior: pr.lnf };
+    prob = { formula, params: ps, mode: dist ? 'dist' : 'xy', x: d.x, y: d.y, sigma: d.sigma, priors: pr.priors, scatter: wantF ? effScatter() : 'none', lnfPrior: pr.lnf, cov: dist ? null : covMat };
     try { makeModel(prob); } catch (e) { return fail(`Formula: ${(e as Error).message}.`); }
     q('.mc-err').hidden = true; seedUsed = seed;
     const start = [...pr.start, ...(wantF ? [pr.lnfStart] : [])];
@@ -272,6 +293,7 @@ import DataFile from '../../components/DataFile.astro';
   sel('.mc-pre').addEventListener('change', () => { setPreset(sel('.mc-pre').value); run(); });
   sel('.mc-mode').addEventListener('change', () => { modeLabels(); buildRows(); schedule(); });
   inp('.mc-in').addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(() => { readData(); buildRows(); run(); }, 700); });
+  inp('.mc-cov').addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(() => { readData(); buildRows(); run(); }, 700); });
   inp('.mc-f').addEventListener('input', () => { buildRows(); schedule(); });
   sel('.mc-sc').addEventListener('change', () => { buildRows(); schedule(); });
   q('.mc-pt').addEventListener('input', schedule); q('.mc-pt').addEventListener('change', schedule);
