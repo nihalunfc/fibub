@@ -1,0 +1,269 @@
+---
+// #T2099 Automatic differentiation: the computational graph, forward and reverse mode, symbolic and finite-difference comparisons, a tiny network.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax ad">
+  <div class="ax-card">
+    <label>Ready-made example <select class="ad-ex" aria-label="Ready-made example"></select></label>
+    <p class="ax-help ad-exnote"></p>
+    <label class="ad-fl" style="display:block;margin-top:10px">Formula f(x, y, ...)
+      <input class="ad-f" type="text" spellcheck="false" autocomplete="off" style="width:100%;font-family:ui-monospace,Menlo,Consolas,monospace" aria-label="Formula" /></label>
+    <pre class="ad-code" hidden></pre>
+    <p class="ax-err ad-err" hidden></p>
+    <div class="ad-vals" role="group" aria-label="Values of the variables"></div>
+    <label style="display:block;margin-top:8px">Differentiate with respect to <select class="ad-seed" aria-label="Variable to differentiate by"></select></label>
+    <ul class="ad-notes" aria-live="polite"></ul>
+  </div>
+
+  <div class="ax-card">
+    <h2>The computational graph</h2>
+    <p class="ax-help ad-modehelp"></p>
+    <div class="ax-row"><div class="ax-seg" role="group" aria-label="Mode"><button type="button" class="ad-mode" data-m="fwd" aria-pressed="true">Forward mode</button><button type="button" class="ad-mode" data-m="rev" aria-pressed="false">Reverse mode</button></div></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small ad-prev" aria-label="Previous step">&#9664;</button><button type="button" class="btn small ad-play">Play</button><button type="button" class="btn secondary small ad-next" aria-label="Next step">&#9654;</button><button type="button" class="btn secondary small ad-end">Show all</button></div>
+    <label style="display:block;margin-top:8px">Step <input class="ad-step" type="range" min="0" max="0" value="0" aria-label="Step" style="width:100%" /></label>
+    <p class="ad-cap" aria-live="polite"></p>
+    <div class="ax-scroll ad-gwrap"><canvas class="ad-cv" aria-label="Computational graph with values and derivatives"></canvas></div>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary ad-png">PNG</button><button type="button" class="btn secondary ad-csv">CSV</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Four ways to get the same derivative</h2>
+    <div class="ax-scroll"><table class="ad-tbl"></table></div>
+    <p class="ad-say" aria-live="polite"></p>
+    <p class="ad-sym"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Finite differences: the step size trap</h2>
+    <p class="ax-help">A finite difference estimates the slope as (f(x + h) &minus; f(x)) / h. A big h is a bad approximation (truncation error); a tiny h subtracts two nearly equal numbers (rounding error). The error is smallest near h &asymp; 1e-8 for the forward difference and 1e-5 for the central difference, and never reaches the exact answer that automatic differentiation gives.</p>
+    <label style="display:block">Step h = 10<sup class="ad-hexp">-8</sup> <input class="ad-h" type="range" min="-16" max="0" step="0.5" value="-8" aria-label="Exponent of the step size h" style="width:100%" /></label>
+    <canvas class="ad-cv-e" aria-label="Finite difference error against step size" style="width:100%;display:block"></canvas>
+    <p class="ad-hsay" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Cost: forward against reverse</h2>
+    <p class="ax-help">The derivative of a function with n inputs and m outputs is an m &times; n table (the Jacobian). Forward mode fills it one column per sweep through the graph (n sweeps); reverse mode fills it one row per sweep (m sweeps). Training a network has millions of inputs and one output, the loss, so reverse mode (backpropagation) wins by a factor of millions.</p>
+    <div class="ax-row"><label>Inputs n <input class="ad-n" type="number" inputmode="numeric" min="1" max="100000" value="9" style="width:6em" aria-label="Number of inputs" /></label><label>Outputs m <input class="ad-m" type="number" inputmode="numeric" min="1" max="100000" value="1" style="width:6em" aria-label="Number of outputs" /></label></div>
+    <p class="ad-cost" aria-live="polite"></p>
+    <canvas class="ad-cv-c" aria-label="Sweeps needed against number of inputs" style="width:100%;display:block"></canvas>
+  </div>
+
+  <div class="ax-card ad-netcard" hidden>
+    <h2>Train the network with reverse-mode gradients</h2>
+    <p class="ax-help">Each step runs one reverse sweep to get the gradient of the loss with respect to all 9 weights, then moves every weight a little downhill. This is backpropagation.</p>
+    <div class="ax-row"><label>Learning rate <input class="ad-lr" type="number" inputmode="decimal" step="any" min="0.001" max="2" value="0.2" style="width:6em" aria-label="Learning rate" /></label><button type="button" class="btn ad-train">Train 100 steps</button><button type="button" class="btn secondary ad-reset">Reset weights</button></div>
+    <p class="ad-netsay" aria-live="polite"></p>
+    <canvas class="ad-cv-n" aria-label="Loss against training step" style="width:100%;display:block"></canvas>
+  </div>
+</div>
+
+<style is:inline>
+  .ad-vals { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5em, 1fr)); gap: 6px; margin-top: 10px; }
+  .ad-vals label { font-size: 13px; display: block; }
+  .ad-vals input { width: 100%; min-height: 40px; box-sizing: border-box; }
+  .ad-code { margin: 10px 0 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; overflow-x: auto; background: var(--bg); }
+  .ad-notes { margin: 8px 0 0; padding-left: 18px; font-size: 14px; color: var(--bad, #b3261e); }
+  .ad-notes:empty { display: none; }
+  .ad-mode { min-height: 40px; }
+  .ad-gwrap { margin-top: 8px; }
+  .ad-cv { display: block; }
+  .ad-cap, .ad-say, .ad-sym, .ad-hsay, .ad-cost, .ad-netsay { margin: 8px 0 0; overflow-wrap: anywhere; font-size: 14px; }
+  .ad-sym { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .ad-tbl td, .ad-tbl th { padding: 4px 8px; font-size: 13px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ad-tbl td:first-child, .ad-tbl th:first-child { text-align: left; }
+  .ad-tbl .bad { color: var(--bad, #b3261e); font-weight: 700; }
+</style>
+
+<script>
+  import * as A from '../../lib/sci/automatic-differentiation';
+  import { drawChart, canvasPainter, niceTicks } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+
+  const root = document.querySelector('.ad') as HTMLElement;
+  const q = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as E;
+  const fIn = q<HTMLInputElement>('.ad-f'), seedS = q<HTMLSelectElement>('.ad-seed'), stepIn = q<HTMLInputElement>('.ad-step'), hIn = q<HTMLInputElement>('.ad-h');
+  let prog: A.Program | null = null, names: string[] = [], vals: number[] = [], built: A.Built | null = null, mode: 'fwd' | 'rev' = 'fwd', step = 0, timer = 0, ok = false, seedIdx = 0;
+  let loss: number[] = [];
+  const fmt = (v: number, d = 5) => (Number.isNaN(v) ? 'undefined' : v === Infinity ? 'infinite' : v === -Infinity ? '-infinite' : Math.abs(v) < 1e-300 ? '0' : Math.abs(v) >= 1e6 || Math.abs(v) < 1e-4 ? v.toExponential(2) : String(+v.toPrecision(d)));
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+  function evalFn(): A.Fn { return prog ? (v) => { const b = A.fromProgram(prog!, v); return b.tape.val(b.out); } : (v) => A.valueOf(fIn.value, Object.fromEntries(names.map((n, i) => [n, v[i]])), names); }
+
+  function build(rebuildInputs: boolean) {
+    const err = q('.ad-err'); ok = false; err.hidden = true; built = null;
+    try {
+      if (!prog) {
+        const nm = A.fromExpr(fIn.value, {}).names; if (rebuildInputs || nm.join() !== names.join()) { const old = Object.fromEntries(names.map((n, i) => [n, vals[i]])); names = nm; vals = nm.map((n) => (n in old ? old[n] : 1)); rebuildInputs = true; }
+      }
+      if (rebuildInputs) inputs();
+      const parsed = vals.map((v, i) => { const t = (root.querySelectorAll<HTMLInputElement>('.ad-vals input')[i]?.value ?? '').trim(); const n = t === '' ? NaN : Number(t); return n; });
+      if (parsed.some((v) => !Number.isFinite(v))) throw new A.ADError('Every variable needs a number.');
+      vals = parsed;
+      built = prog ? A.fromProgram(prog, vals) : A.fromExpr(fIn.value, Object.fromEntries(names.map((n, i) => [n, vals[i]])), names);
+      ok = true;
+    } catch (e: any) { err.textContent = e?.message ? (e.at !== undefined && !(e instanceof A.ADError) ? `${e.message}.` : String(e.message)) : 'This formula cannot be read.'; err.hidden = false; }
+    if (rebuildInputs || !seedS.options.length) { seedS.innerHTML = names.map((n, i) => `<option value="${i}">${esc(n)}</option>`).join(''); }
+    seedIdx = Math.min(+seedS.value || 0, Math.max(0, names.length - 1)); seedS.value = String(seedIdx);
+    all();
+  }
+  function inputs() {
+    q('.ad-vals').innerHTML = names.map((n, i) => `<label>${esc(n)} <input data-i="${i}" type="number" inputmode="decimal" step="any" value="${vals[i]}" aria-label="Value of ${esc(n)}" /></label>`).join('');
+    q('.ad-vals').querySelectorAll('input').forEach((el) => el.addEventListener('input', () => build(false)));
+  }
+  // ----- graph -----
+  const colW = 80, rowH = 56, bw = 66, bh = 44;
+  /** Layered layout: variables on the left, each operation one column right of its deepest input, constants just before their first user, rows ordered to cut crossings. */
+  function layout(T: A.Tape) {
+    const lv: number[] = [], key: number[] = [], users: number[][] = T.nodes.map(() => []);
+    T.nodes.forEach((n) => n.args.forEach((a) => users[a].push(n.id)));
+    T.nodes.forEach((n) => { lv[n.id] = n.args.length ? 1 + Math.max(...n.args.map((a) => lv[a])) : 0; });
+    let vi = 0; T.nodes.forEach((n) => { if (n.kind === 'var') key[n.id] = vi++; });
+    T.nodes.forEach((n) => { if (n.kind === 'op') { const ks = n.args.filter((a) => T.nodes[a].kind !== 'const').map((a) => key[a]); key[n.id] = ks.length ? ks.reduce((x, y) => x + y, 0) / ks.length : 0.5; } });
+    T.nodes.forEach((n) => { if (n.kind === 'const') { const u = users[n.id][0]; key[n.id] = u === undefined ? 0 : key[u] - 0.01; lv[n.id] = Math.max(0, (users[n.id].length ? Math.min(...users[n.id].map((x) => lv[x])) : 1) - 1); } });
+    const cols = Math.max(...lv) + 1, byCol: number[][] = Array.from({ length: cols }, () => []);
+    T.nodes.forEach((n) => byCol[lv[n.id]].push(n.id));
+    const pos = new Map<number, [number, number]>(); let rows = 1;
+    byCol.forEach((ids, c) => { ids.sort((x, y) => key[x] - key[y] || x - y); rows = Math.max(rows, ids.length); ids.forEach((id, r) => pos.set(id, [10 + c * colW, 10 + r * rowH])); });
+    return { pos, W: Math.max(cols * colW + 20, 300), H: rows * rowH + 20 };
+  }
+  function adjAt(T: A.Tape, out: number, upTo: number) { const adj = new Array(T.nodes.length).fill(0); adj[out] = 1; const { order } = A.reverseMode(T, out); for (let k = 0; k < upTo && k < order.length; k++) { const i = order[k]; T.nodes[i].args.forEach((a, j) => { if (T.nodes[a].kind !== 'const') adj[a] += T.nodes[i].part[j] * adj[i]; }); } return adj; }
+  function maxStep() { if (!built) return 0; return mode === 'fwd' ? built.tape.nodes.length - 1 : A.reverseMode(built.tape, built.out).order.length; }
+  function drawGraph(ctx: CanvasRenderingContext2D, pal = pagePalette()) {
+    const T = built!.tape, { pos } = layout(T), p = canvasPainter(ctx), small = T.nodes.length <= 16;
+    const fw = mode === 'fwd' ? A.forwardMode(T, T.varIds[seedIdx]) : null, adj = mode === 'rev' ? adjAt(T, built!.out, step) : null, order = A.reverseMode(T, built!.out).order;
+    const noteIds = new Set(T.notes.map((n) => n.node)), cur = mode === 'fwd' ? step : (order[step - 1] ?? -1);
+    T.nodes.forEach((n) => n.args.forEach((a, k) => { const [x0, y0] = pos.get(a)!, [x1, y1] = pos.get(n.id)!; const live = mode === 'fwd' ? n.id <= step : (adj![n.id] !== 0 || n.id === built!.out) && step > 0 && order.indexOf(n.id) < step; p.line([[x0 + bw, y0 + bh / 2], [x1, y1 + bh / 2]], live ? pal.accent : pal.line, live ? 1.6 : 1);
+      if (small && T.nodes[a].kind !== 'const') p.text(x0 + bw + (x1 - x0 - bw) * 0.78, y0 + bh / 2 + (y1 - y0) * 0.78 - 2, `\u2202${fmt(n.part[k], 3)}`, 9, pal.muted, 'middle', 'bottom'); }));
+    T.nodes.forEach((n) => {
+      const [x, y] = pos.get(n.id)!, showD = mode === 'fwd' ? n.id <= step : true;
+      p.poly([[x, y], [x + bw, y], [x + bw, y + bh], [x, y + bh]], n.kind === 'const' ? pal.grid : pal.bg, noteIds.has(n.id) ? pal.bad : n.id === cur ? pal.ink : pal.line, n.id === cur ? 2.4 : 1.2);
+      p.text(x + bw / 2, y + 3, n.label, 11, pal.ink, 'middle', 'top', 0, true);
+      p.text(x + bw / 2, y + 17, `v ${fmt(n.val, 4)}`, 10, pal.muted, 'middle', 'top');
+      if (n.kind === 'const') return;
+      if (mode === 'fwd') p.text(x + bw / 2, y + 30, showD ? `\u1e8b ${fmt(fw!.tan[n.id], 4)}` : '\u1e8b \u00b7', 10, showD ? pal.accent : pal.muted, 'middle', 'top', 0, showD);
+      else p.text(x + bw / 2, y + 30, `adj ${fmt(adj![n.id], 4)}`, 10, adj![n.id] !== 0 || n.id === built!.out ? pal.accent2 : pal.muted, 'middle', 'top', 0, adj![n.id] !== 0);
+    });
+  }
+  const graphSize = () => layout(built!.tape);
+  function graph() {
+    const cv = q<HTMLCanvasElement>('.ad-cv'), cap = q('.ad-cap');
+    if (!built) { cv.width = 1; cv.height = 1; cv.style.width = '0'; cap.textContent = ''; return; }
+    const { W, H } = graphSize(), dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = `${W}px`; cv.style.height = `${H}px`;
+    const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); drawGraph(ctx);
+    const T = built.tape;
+    if (mode === 'fwd') {
+      const n = T.nodes[step], fw = A.forwardMode(T, T.varIds[seedIdx]);
+      cap.textContent = n.kind === 'var' ? `Step ${step + 1}: ${n.label} = ${fmt(n.val)}. Its tangent is ${fmt(fw.tan[n.id])}: ${n.id === T.varIds[seedIdx] ? 'this is the variable we differentiate by, so its tangent is 1' : 'a variable we are not differentiating by has tangent 0'}.` : n.kind === 'const' ? `Step ${step + 1}: the constant ${n.label} never changes, so its tangent is 0.` : `Step ${step + 1}: ${n.label} gives value ${fmt(n.val)} and tangent ${n.args.map((a, k) => ({ a, k })).filter((z) => T.nodes[z.a].kind !== 'const').map((z) => `${fmt(n.part[z.k], 3)} × ${fmt(fw.tan[z.a], 3)}`).join(' + ') || '0'} = ${fmt(fw.tan[n.id])}. Value and derivative travel forward together.`;
+    } else {
+      const { order } = A.reverseMode(T, built.out);
+      if (step === 0) cap.textContent = `Start: the forward sweep has stored every value. The output's adjoint (how much the output changes per unit change of this node) is 1. Step forward to push adjoints backward.`;
+      else { const i = order[step - 1], n = T.nodes[i], adj = adjAt(T, built.out, step - 1); cap.textContent = `Step ${step}: ${n.label} has adjoint ${fmt(adj[i])}. It sends ${n.args.filter((a) => T.nodes[a].kind !== 'const').map((a) => `${fmt(adj[i])} × ${fmt(n.part[n.args.indexOf(a)], 3)} = ${fmt(adj[i] * n.part[n.args.indexOf(a)])} to ${T.nodes[a].label}`).join(' and ') || 'nothing (only constants below)'}.`; }
+    }
+    stepIn.max = String(maxStep()); stepIn.value = String(step);
+  }
+  // ----- comparison table -----
+  function table() {
+    const t = q('.ad-tbl'), say = q('.ad-say'), sym = q('.ad-sym'); if (!built) { t.innerHTML = ''; say.textContent = ''; sym.textContent = ''; return; }
+    const T = built.tape, f = evalFn(), h = Math.pow(10, +hIn.value), rev = A.reverseMode(T, built.out).adj, fwd = A.gradForward(T);
+    let anyNaN = false; const cols: string[][] = [[], [], [], [], []];
+    names.forEach((n, i) => {
+      const r = rev[T.varIds[i]], fw = fwd[i], s = prog ? null : A.symbolic(fIn.value, n, Object.fromEntries(names.map((m, k) => [m, vals[k]]))), ff = A.fdForward(f, vals, i, h), fc = A.fdCentral(f, vals, i, h);
+      if (!Number.isFinite(r)) anyNaN = true;
+      cols[0].push(`<td>${fmt(fw, 8)}</td>`); cols[1].push(`<td>${fmt(r, 8)}</td>`); cols[2].push(`<td>${s ? fmt(s.value, 8) : 'n/a'}</td>`);
+      cols[3].push(`<td class="${A.digits(ff, r) < 5 ? 'bad' : ''}">${fmt(ff, 8)}</td>`); cols[4].push(`<td class="${A.digits(fc, r) < 5 ? 'bad' : ''}">${fmt(fc, 8)}</td>`);
+    });
+    const lab = ['Forward AD', 'Reverse AD', 'Symbolic', 'Forward diff', 'Central diff'];
+    t.innerHTML = `<tr><th>Method</th>${names.map((n) => `<th>\u2202f/\u2202${esc(n)}</th>`).join('')}</tr>` + cols.map((c, k) => `<tr><td>${lab[k]}</td>${c.join('')}</tr>`).join('');
+    const si = seedIdx, s0 = prog ? null : A.symbolic(fIn.value, names[si], Object.fromEntries(names.map((m, k) => [m, vals[k]])));
+    say.textContent = `f = ${fmt(T.val(built.out), 10)}. Forward mode needed ${names.length} sweep${names.length > 1 ? 's' : ''} (one per input); reverse mode needed 1. Both match to rounding error${anyNaN ? ', except where the derivative is not defined (see the notes above)' : ''}. Finite differences use h = ${h.toExponential(0)}; red cells are off by more than 1 part in 100,000.`;
+    sym.textContent = s0 ? `Symbolic ∂f/∂${names[si]} = ${s0.text}    (${s0.size} nodes, against ${s0.originalSize} in f and ${A.opCount(T)} operations on the tape)` : prog ? 'Symbolic differentiation needs a formula; a program with loops and branches has none. Automatic differentiation differentiates the program that actually ran.' : 'No symbolic rule is written for this function here.';
+  }
+  // ----- finite difference plot -----
+  function fdplot() {
+    const cv = q<HTMLCanvasElement>('.ad-cv-e'), hs = q('.ad-hsay'); const w = Math.max(280, Math.min(720, cv.clientWidth || 340)), h = Math.round(w * 0.7), dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.aspectRatio = `${w} / ${h}`; const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    q('.ad-hexp').textContent = (+hIn.value).toString();
+    if (!built || !Number.isFinite(A.reverseMode(built.tape, built.out).adj[built.tape.varIds[seedIdx]])) { hs.textContent = built ? 'The exact derivative is not a finite number here, so there is no error to plot.' : ''; return; }
+    const exact = A.reverseMode(built.tape, built.out).adj[built.tape.varIds[seedIdx]], f = evalFn(), cur = A.errorCurve(f, vals, seedIdx, exact, -16, 0, 129), pal = pagePalette(), floor = (a: number[]) => a.map((e) => (e > 1e-17 && Number.isFinite(e) ? e : 1e-17));
+    drawChart(canvasPainter(ctx), { w, h, xLog: true, yLog: true, xLabel: 'Step size h', yLabel: 'Error of the slope', xMin: 1e-16, xMax: 1, yMin: 1e-17, legend: 'below', ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: [pal.accent, pal.accent2],
+      series: [{ name: 'forward difference', x: cur.hs, y: floor(cur.ef), mode: 'line', color: pal.accent, width: 1.8 }, { name: 'central difference', x: cur.hs, y: floor(cur.ec), mode: 'line', color: pal.accent2, width: 1.8 }, { name: 'automatic differentiation', x: [1e-16, 1], y: [1e-17, 1e-17], mode: 'line', color: pal.muted, dash: [4, 3], width: 1.5 }],
+      marks: [{ kind: 'vline', at: Math.pow(10, +hIn.value), color: pal.ink, dash: [3, 3] }] });
+    const hh = Math.pow(10, +hIn.value), ef = Math.abs(A.fdForward(f, vals, seedIdx, hh) - exact), ec = Math.abs(A.fdCentral(f, vals, seedIdx, hh) - exact), bf = Math.min(...cur.ef), bc = Math.min(...cur.ec);
+    hs.textContent = `At h = ${hh.toExponential(1)} the forward difference is off by ${ef.toExponential(1)} and the central by ${ec.toExponential(1)}. The best they ever do on this function is ${bf.toExponential(1)} and ${bc.toExponential(1)}. Automatic differentiation has no h to choose: forward and reverse mode agree to rounding.`;
+  }
+  // ----- cost chart -----
+  function cost() {
+    const n = Math.max(1, Math.floor(+q<HTMLInputElement>('.ad-n').value) || 1), m = Math.max(1, Math.floor(+q<HTMLInputElement>('.ad-m').value) || 1), say = q('.ad-cost');
+    const better = n === m ? 'They cost the same.' : n > m ? `Reverse mode is ${(n / m).toLocaleString('en', { maximumFractionDigits: 1 })} times cheaper in sweeps.` : `Forward mode is ${(m / n).toLocaleString('en', { maximumFractionDigits: 1 })} times cheaper in sweeps.`;
+    const here = built ? ` This formula: ${A.opCount(built.tape)} operations, ${A.sweepCost(built.tape)} multiply-adds per sweep, ${names.length} input${names.length > 1 ? 's' : ''}, 1 output.` : '';
+    say.textContent = `For ${n.toLocaleString('en')} input${n > 1 ? 's' : ''} and ${m.toLocaleString('en')} output${m > 1 ? 's' : ''}: forward mode needs ${n.toLocaleString('en')} sweeps, reverse mode ${m.toLocaleString('en')}. ${better}${here}`;
+    const cv = q<HTMLCanvasElement>('.ad-cv-c'), w = Math.max(280, Math.min(720, cv.clientWidth || 340)), h = Math.round(w * 0.6), dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.aspectRatio = `${w} / ${h}`; const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    const pal = pagePalette(), xs = [1, 10, 100, 1000, 10000, 100000];
+    drawChart(canvasPainter(ctx), { w, h, xLog: true, yLog: true, xLabel: 'Number of inputs n', yLabel: 'Sweeps through the graph', xMin: 1, xMax: 100000, yMin: 0.8, legend: 'below', ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: [pal.accent, pal.accent2],
+      series: [{ name: 'forward mode: n', x: xs, y: xs, mode: 'line', color: pal.accent, width: 2 }, { name: `reverse mode: m = ${m}`, x: [1, 100000], y: [m, m], mode: 'line', color: pal.accent2, width: 2 }, { name: 'your n', x: [n], y: [n], mode: 'points', marker: 'circle', size: 5, color: pal.ink }] });
+  }
+  // ----- network -----
+  function net() {
+    const card = q('.ad-netcard'); card.hidden = !(prog && prog.id === 'net'); if (card.hidden) return;
+    const say = q('.ad-netsay'), cv = q<HTMLCanvasElement>('.ad-cv-n'), w = Math.max(280, Math.min(720, cv.clientWidth || 340)), h = Math.round(w * 0.55), dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.aspectRatio = `${w} / ${h}`; const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    const now = built ? built.tape.val(built.out) : NaN; say.textContent = loss.length ? `Loss ${fmt(loss[0], 4)} before, ${fmt(loss[loss.length - 1], 4)} after ${loss.length - 1} steps. Current loss ${fmt(now, 4)}. One reverse sweep per step gave all 9 gradients; forward mode would have needed 9.` : `Current loss ${fmt(now, 4)} for one training example (inputs 0.5 and -1, target 0.8). Press Train.`;
+    if (loss.length > 1) { const pal = pagePalette(); drawChart(canvasPainter(ctx), { w, h, xLabel: 'Step', yLabel: 'Loss', legend: 'none', ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: [pal.accent], series: [{ name: 'loss', x: loss.map((_, i) => i), y: loss, mode: 'line', color: pal.accent, width: 2 }] }); }
+  }
+  q('.ad-train').addEventListener('click', () => { if (!built || !prog) return; const lr = Math.min(2, Math.max(0.001, +q<HTMLInputElement>('.ad-lr').value || 0.2)); const r = A.trainNet(vals, lr, 100); loss = r.loss; vals = r.w; inputs(); build(false); });
+  q('.ad-reset').addEventListener('click', () => { if (!prog) return; vals = prog.defaults.slice(); loss = []; inputs(); build(false); });
+  // ----- plumbing -----
+  function modeHelp() { q('.ad-modehelp').textContent = mode === 'fwd' ? 'Forward mode: each box carries its value v and its tangent ẋ, the derivative with respect to the chosen variable. Every operation passes both forward at once (dual numbers). One sweep gives one derivative.' : 'Reverse mode: first the values go forward and are stored. Then adjoints flow backward from the output: each box learns how much the output changes per unit change of it. One backward sweep gives the whole gradient.'; }
+  function all() {
+    modeHelp(); step = Math.min(step, maxStep()); graph(); table(); fdplot(); cost(); net();
+    const ul = q('.ad-notes'); ul.innerHTML = built ? [...built.tape.notes.map((n) => `<li>${esc(built!.tape.nodes[n.node].label)}: ${esc(n.msg)}.</li>`), ...built.tape.branches.map((b) => `<li style="color:var(--ink)">The if (${esc(b.desc)}) took the ${esc(b.taken)} branch; automatic differentiation sees only that branch.${b.close ? ' The test sits exactly on the switch point, where the true function has a corner or a jump.' : ''}</li>`)].filter((x, i, a) => a.indexOf(x) === i).slice(0, 6).join('') : '';
+    q('.ad-cv').toggleAttribute('hidden', !built);
+  }
+  const setStep = (s: number) => { step = Math.max(0, Math.min(maxStep(), s)); graph(); };
+  const stop = () => { if (timer) clearInterval(timer); timer = 0; q('.ad-play').textContent = 'Play'; };
+  q('.ad-play').addEventListener('click', () => { if (timer) { stop(); return; } if (!built) return; if (step >= maxStep()) step = 0; q('.ad-play').textContent = 'Pause'; setStep(step); timer = window.setInterval(() => { if (step >= maxStep()) { stop(); return; } setStep(step + 1); }, 700); });
+  q('.ad-prev').addEventListener('click', () => { stop(); setStep(step - 1); }); q('.ad-next').addEventListener('click', () => { stop(); setStep(step + 1); }); q('.ad-end').addEventListener('click', () => { stop(); setStep(maxStep()); });
+  stepIn.addEventListener('input', () => { stop(); setStep(+stepIn.value); });
+  root.querySelectorAll<HTMLButtonElement>('.ad-mode').forEach((b) => b.addEventListener('click', () => { stop(); mode = b.dataset.m as any; root.querySelectorAll('.ad-mode').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); step = maxStep(); all(); }));
+  seedS.addEventListener('change', () => { seedIdx = +seedS.value; all(); });
+  fIn.addEventListener('input', () => { if (!prog) { stop(); build(false); step = maxStep(); graph(); } });
+  hIn.addEventListener('input', () => { table(); fdplot(); });
+  q('.ad-n').addEventListener('input', cost); q('.ad-m').addEventListener('input', cost);
+  window.addEventListener('resize', () => { fdplot(); cost(); net(); });
+  new MutationObserver(() => all()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  q('.ad-csv').addEventListener('click', () => { if (!built) return; const T = built.tape, fw = A.forwardMode(T, T.varIds[seedIdx]), { adj } = A.reverseMode(T, built.out); const lines = ['node,operation,value,tangent_forward_wrt_' + names[seedIdx] + ',adjoint_reverse'].concat(T.nodes.map((n) => [n.id, JSON.stringify(n.label), n.val, fw.tan[n.id], adj[n.id]].join(','))); save(new Blob([lines.join('\n') + '\n'], { type: 'text/csv' }), 'automatic-differentiation-graph.csv', 'text/csv'); });
+  q('.ad-png').addEventListener('click', () => { if (!built) return; const { W, H } = graphSize(), c = document.createElement('canvas'); c.width = W * 2; c.height = (H + 34) * 2; const x = c.getContext('2d')!; x.scale(2, 2); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H + 34); x.fillStyle = '#0a0a0a'; x.font = 'bold 14px system-ui, sans-serif'; x.fillText(`${mode === 'fwd' ? 'Forward' : 'Reverse'} mode: ${prog ? prog.name : fIn.value}`.slice(0, 80), 8, 18); x.save(); x.translate(0, 28);
+    drawGraph(x, { ...pagePalette(), bg: '#fff', ink: '#0a0a0a', muted: '#555', line: '#bbb', grid: '#eee', accent: '#1f5fae', accent2: '#c26a00', bad: '#b3261e' } as any); x.restore(); x.fillStyle = '#5c5c5c'; x.font = '11px system-ui, sans-serif'; x.fillText('fibub.com', W - 62, H + 28); c.toBlob((b) => { if (b) save(b, 'automatic-differentiation.png', 'image/png'); }); });
+  // ----- examples -----
+  type Ex = { name: string; note: string; src?: string; prog?: string; vals: number[]; h?: number; mode?: 'fwd' | 'rev' };
+  const EX: Ex[] = [
+    { name: 'x y + sin(x): the textbook example', note: 'Two inputs, three operations. Forward mode needs two sweeps (one for x, one for y); reverse mode gets both partial derivatives in one backward sweep. Switch modes and step through.', src: 'x*y + sin(x)', vals: [2, 3], mode: 'rev' },
+    { name: 'sin(x) x^2: product and chain rule', note: 'AD applies the product rule and the chain rule automatically, node by node. Compare with the symbolic result below.', src: 'sin(x)*x^2', vals: [1.2] },
+    { name: 'exp(sin(x^2)): nested functions', note: 'Four operations in a row: the derivative is a product of four local slopes, found without ever writing a formula for it.', src: 'exp(sin(x^2))', vals: [1.3] },
+    { name: 'Rosenbrock function: a whole gradient', note: 'The classic optimiser test function at (-1.2, 1): gradient (-215.6, -88), exact. Reverse mode is why optimisers and neural networks can afford gradients of thousands of inputs.', src: '(1-x)^2 + 100*(y-x^2)^2', vals: [-1.2, 1], mode: 'rev' },
+    { name: 'x^x: the exponent depends on x too', note: 'Both the base and the exponent carry derivative, and the rule for xʸ has two parts. d/dx x^x = x^x (ln x + 1).', src: 'x^x', vals: [2] },
+    { name: 'A hard function for finite differences', note: 'exp(x) / (sin(x)^3 + cos(x)^3) at x = 1.5 is a standard test: the slope is large and the best finite difference still loses several digits, while AD matches the symbolic result to rounding.', src: 'exp(x)/(sin(x)^3 + cos(x)^3)', vals: [1.5] },
+    { name: "Newton's square root: differentiating a loop", note: 'The program repeats y = (y + x/y)/2 six times. AD differentiates the six steps that actually ran and lands on 1/(2 sqrt 2) = 0.35355, with no formula anywhere.', prog: 'newton', vals: [2] },
+    { name: 'A tiny neural network: backpropagation', note: 'Nine weights, one loss. One reverse sweep gives all nine gradients: that is backpropagation. Press Train to run gradient descent below.', prog: 'net', vals: [] },
+    { name: 'Expression swell: symbolic grows, AD does not', note: 'A product of six factors. The symbolic derivative has six long terms; the tape just has one node per operation. Look at the node counts under the table.', src: 'x*sin(x)*exp(x)*cos(x)*ln(x)*x', vals: [1.4] },
+    { name: 'Broken: finite differences with h = 1e-15', note: 'At x = 10 the numbers near 10 are spaced about 1.8e-15 apart, so x + 1e-15 is either x (slope 0) or the next number (slope near 1.8): garbage. The slider is at h = 1e-15; AD is not affected.', src: 'sin(x)', vals: [10], h: -15 },
+    { name: 'Broken: |x| at 0', note: 'abs has a corner at 0: slope -1 on one side, +1 on the other, no derivative at the corner. Forward and reverse mode must pick a number (here 0) and a warning is shown.', src: 'abs(x)', vals: [0] },
+    { name: 'Broken: sqrt(x) at 0', note: 'The true slope is infinite at 0. AD reports an infinite derivative, which poisons everything it touches.', src: 'sqrt(x)', vals: [0] },
+    { name: 'Broken: sqrt(x^2) at 0', note: 'The function is |x|, with a corner, but AD multiplies an infinite slope (of sqrt at 0) by 0 (the slope of x^2 at 0): undefined, in both modes. Away from 0 it gives exactly +1 or -1.', src: 'sqrt(x^2)', vals: [0] },
+    { name: 'Broken: if x > 0 sees only one branch', note: 'The program has two branches. At x = 1.5 the slope is 2x = 3. At x = 0 the code takes the else branch and reports -1, though the function has no derivative there (left slope -1, right slope 0).', prog: 'branch', vals: [0] },
+    { name: 'Broken: ReLU at 0', note: 'Neural networks use ReLU everywhere. At exactly 0 the slope is undefined; this program reports 0 because the else branch is a constant, and real libraries make a similar choice.', prog: 'relu', vals: [0] },
+  ];
+  const sel = q<HTMLSelectElement>('.ad-ex'); EX.forEach((e, i) => sel.add(new Option(e.name, String(i))));
+  function load(i: number) {
+    const e = EX[i]; stop(); loss = []; prog = e.prog ? A.PROGRAMS.find((p) => p.id === e.prog)! : null;
+    q('.ad-fl').toggleAttribute('hidden', !!prog); q('.ad-code').hidden = !prog; if (prog) q('.ad-code').textContent = prog.code; else fIn.value = e.src!;
+    names = prog ? prog.names.slice() : []; vals = prog ? (e.vals.length ? e.vals.slice() : prog.defaults.slice()) : e.vals.slice();
+    if (!prog) names = A.fromExpr(e.src!, {}).names; hIn.value = String(e.h ?? -8); mode = e.mode || 'fwd'; root.querySelectorAll('.ad-mode').forEach((x) => x.setAttribute('aria-pressed', String((x as HTMLElement).dataset.m === mode)));
+    q('.ad-exnote').textContent = e.note; seedS.innerHTML = ''; inputs(); build(false); step = maxStep(); all();
+  }
+  sel.addEventListener('change', () => load(+sel.value)); load(0);
+  (window as any).__ad = { get built() { return built; }, get names() { return names; }, get vals() { return vals; }, get mode() { return mode; }, get step() { return step; }, get loss() { return loss; } };
+</script>
