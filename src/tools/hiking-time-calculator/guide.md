@@ -12,7 +12,7 @@ order: 3520
 icon: mountain
 works: offline
 updated: 2026-12-07
-related: [sun-position-calculator, road-trip, pace-calculator]
+related: [sun-position-calculator, road-trip, pace-calculator, backpack-weight]
 sources:
   - "Naismith's rule (William W. Naismith, 1892): 5 km/h plus 1 hour per 600 m of ascent. Langmuir's descent corrections (Eric Langmuir, Mountaincraft and Leadership): subtract 10 minutes per 300 m of descent on slopes of 5 to 12 degrees, add 10 minutes per 300 m on slopes over 12 degrees. Tobler's hiking function (Waldo Tobler, 1993): speed in km/h = 6 exp(-3.5 |slope + 0.05|). See Wikipedia's Naismith's rule and Tobler's hiking function, checked 2026-12-07. fibub's fitness factor is a simplified multiplier in the spirit of Tranter's corrections, which are a published table: check the official source for the full table."
 flow:
