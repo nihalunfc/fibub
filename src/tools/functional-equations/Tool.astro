@@ -1,0 +1,222 @@
+---
+// #T1329 Functional equations: Cauchy (wild solutions), half-iterates, Gamma, Takagi, Cantor.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax fe">
+  <div class="ax-card">
+    <label class="fe-fl">Equation <select class="fe-ex" aria-label="Equation"></select></label>
+    <p class="fe-eq"></p>
+    <div class="fe-par"></div>
+    <div class="fe-iter" hidden>
+      <div class="ax-grid">
+        <label>g(x) = <input class="fe-g" spellcheck="false" autocapitalize="off" value="1.5*x*(1-x)" /></label>
+        <label>Look for a fixed point near <input class="fe-p" inputmode="decimal" value="0.3333" /></label>
+        <label>x from <input class="fe-xa" inputmode="decimal" value="0" /></label>
+        <label>x to <input class="fe-xb" inputmode="decimal" value="1" /></label>
+      </div>
+      <p class="ax-help">The tool looks for a function f with f(f(x)) = g(x) (a "half-iterate", the iteration analogue of a half-derivative), and for g^t for any t.</p>
+    </div>
+    <p class="fe-note"></p>
+    <p class="ax-err fe-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="fe-figs">
+      <figure><canvas class="fe-c1" role="img"></canvas><figcaption class="fe-cap1"></figcaption></figure>
+      <figure class="fe-f2"><canvas class="fe-c2" role="img"></canvas><figcaption class="fe-cap2"></figcaption></figure>
+    </div>
+    <p class="fe-probe ax-help" aria-live="polite"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary fe-png">PNG</button><button type="button" class="btn secondary fe-csv">CSV</button><button type="button" class="btn secondary small fe-copy">Copy result</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>What the numbers say</h2>
+    <dl class="ax-facts fe-facts"></dl>
+  </div>
+</div>
+
+<style is:inline>
+  .fe-fl { display: flex; flex-direction: column; font-weight: 600; }
+  .fe-eq { margin: 10px 0 0; font-family: ui-serif, Georgia, serif; font-size: 17px; overflow-wrap: anywhere; }
+  .fe-par { display: grid; gap: 8px; margin-top: 10px; }
+  .fe-par:empty { display: none; }
+  .fe-p { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) 4.5em; gap: 10px; align-items: center; font-size: 15px; }
+  .fe-p input[type=range] { width: 100%; accent-color: var(--accent); }
+  .fe-iter { margin-top: 12px; }
+  .fe-iter label { display: flex; flex-direction: column; font-size: 14px; gap: 4px; }
+  .fe-iter[hidden] { display: none; }
+  .fe-note { margin: 12px 0 0; font-size: 15px; overflow-wrap: anywhere; }
+  .fe-note b { color: var(--bad); }
+  .fe-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+  .fe-figs figure { margin: 0; min-width: 0; }
+  .fe-figs figure[hidden] { display: none; }
+  .fe-figs canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); cursor: crosshair; touch-action: pan-y; }
+  .fe-figs figcaption { font-size: 13px; color: var(--muted); margin-top: 4px; overflow-wrap: anywhere; }
+  .fe-probe { min-height: 1.4em; margin: 10px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import * as F from '../../lib/sci/functional-equations';
+  import { axes, polyline, dot, COLS, sizeCanvas, stackPng } from '../../lib/sci/transform-visualiser-plot';
+  import { parse, variables, compile } from '../../lib/sci/expr';
+  import { gamma } from '../../lib/sci/special-functions';
+  import { sig, csv } from '../../lib/sci/num';
+  import { pagePalette, save } from '../../lib/report';
+
+  type Par = { k: string; label: string; min: number; max: number; step: number; def: number };
+  const A = (k: string, label: string, min: number, max: number, step: number, def: number): Par => ({ k, label, min, max, step, def });
+  type Eq = { id: string; group: string; label: string; eq: string; note: string; why?: string; params?: Par[]; kind: 'cauchy' | 'hamel' | 'expo' | 'power' | 'dal' | 'gamma' | 'iter' | 'takagi' | 'cantor'; view: [number, number, number, number]; g?: string; guess?: number };
+  const EQS: Eq[] = [
+    { id: 'cauchy', group: 'Classic equations', label: 'Cauchy: f(x + y) = f(x) + f(y), nice solutions', kind: 'cauchy', eq: 'f(x + y) = f(x) + f(y)', params: [A('c', 'slope c', -3, 3, 0.1, 1.5)], view: [-3, 3, -6, 6], note: 'If f is continuous (or just bounded on some small interval, or measurable) the only solutions are the straight lines f(x) = c·x through the origin.' },
+    { id: 'expo', group: 'Classic equations', label: 'Exponential: f(x + y) = f(x)·f(y)', kind: 'expo', eq: 'f(x + y) = f(x) f(y)', params: [A('a', 'base a', 0.2, 3, 0.05, 2)], view: [-3, 3, -1, 8], note: 'Continuous solutions are a^x (and the zero function): addition turned into multiplication.' },
+    { id: 'power', group: 'Classic equations', label: 'Power: f(x·y) = f(x)·f(y)', kind: 'power', eq: 'f(x y) = f(x) f(y)', params: [A('c', 'power c', -2, 4, 0.05, 2)], view: [0, 3, -1, 6], note: 'For x > 0 the continuous solutions are x^c (take logarithms to turn this into Cauchy\'s equation).' },
+    { id: 'dal', group: 'Classic equations', label: 'd\'Alembert: f(x + y) + f(x − y) = 2 f(x) f(y)', kind: 'dal', eq: 'f(x + y) + f(x − y) = 2 f(x) f(y)', params: [A('k', 'k (curvature)', -4, 4, 0.1, -1)], view: [-6, 6, -3, 3], note: 'The continuous solutions are cosh(√k·x): for k < 0 that is cos(√−k·x), waves; for k > 0 it grows; for k = 0 it is the constant 1.' },
+    { id: 'gamma', group: 'Classic equations', label: 'Gamma: f(x + 1) = x·f(x), f(1) = 1', kind: 'gamma', eq: 'f(x + 1) = x f(x)', params: [A('c', 'wiggle c', 0, 0.6, 0.01, 0.3)], view: [0, 5, -1, 25], note: 'Γ(x) is a solution. So is Γ(x)·(1 + c·sin 2πx) for any c: the equation alone does not pin it down. Adding the rule that ln f is convex (Bohr-Mollerup) picks out Γ only.', why: 'The sine factor repeats every 1, so it cancels out of f(x+1) = x f(x). Without a regularity condition, functional equations of this kind have infinitely many solutions.' },
+    { id: 'takagi', group: 'Self-similar', label: 'Takagi (blancmange): T(x) = s(x) + T(2x)/2', kind: 'takagi', eq: 'T(x) = dist(x, nearest integer) + ½ T(2x)', params: [A('n', 'terms', 1, 12, 1, 4)], view: [0, 1, 0, 0.72], note: 'Adding ever finer zigzags gives a continuous function that has no derivative anywhere. Its highest point is 2/3 at x = 1/3.' },
+    { id: 'cantor', group: 'Self-similar', label: 'Cantor function: c(x) = ½ c(3x) on [0, ⅓]', kind: 'cantor', eq: 'c(x) = ½ c(3x), c(x) = ½ on [⅓, ⅔], c(x) = ½ + ½ c(3x − 2)', params: [A('n', 'levels', 1, 7, 1, 5)], view: [0, 1, 0, 1], note: 'A continuous staircase that rises from 0 to 1 but is flat almost everywhere: its derivative is 0 except on the Cantor set, which has length 0.' },
+    { id: 'it1', group: 'Half-iterates: f(f(x)) = g(x)', label: 'g(x) = x/2 + 1: a straight-line half-iterate', kind: 'iter', eq: 'f(f(x)) = x/2 + 1', g: 'x/2+1', guess: 2, params: [A('t', 'iterate t', 0, 2, 0.05, 0.5)], view: [-2, 6, -2, 6], note: 'Fixed point 2, multiplier ½. The half-iterate is f(x) = 2 + (x − 2)/√2, which you can check by hand: applying it twice shrinks the distance to 2 by ½.' },
+    { id: 'it2', group: 'Half-iterates: f(f(x)) = g(x)', label: 'g(x) = 1.5x(1 − x): a curved half-iterate near 1/3', kind: 'iter', eq: 'f(f(x)) = 1.5 x (1 − x)', g: '1.5*x*(1-x)', guess: 0.3333, params: [A('t', 'iterate t', 0, 2, 0.05, 0.5)], view: [0, 1, 0, 0.5], note: 'The fixed point 1/3 has multiplier ½, so Koenigs\' linearisation works. The orange curve f is g^½; slide t from 0 (the identity) to 1 (g itself) to see a whole family of iterates.' },
+    { id: 'it3', group: 'Half-iterates: f(f(x)) = g(x)', label: 'The same g near the repelling point 0', kind: 'iter', eq: 'f(f(x)) = 1.5 x (1 − x)', g: '1.5*x*(1-x)', guess: 0, params: [A('t', 'iterate t', 0, 2, 0.05, 0.5)], view: [-0.1, 0.5, -0.1, 0.5], note: 'At 0 the multiplier is 1.5 (repelling). The same construction works with the inverse map. Notice the half-iterate here is a different function from the one at 1/3: a half-iterate depends on which fixed point you build it around.' },
+    { id: 'itcos', group: 'Broken or strange', label: 'g(x) = cos x: no real half-iterate', kind: 'iter', eq: 'f(f(x)) = cos x', g: 'cos(x)', guess: 0.7391, params: [A('t', 'iterate t', 0, 2, 0.05, 0.5)], view: [-1, 2, -1, 2], note: 'The graph of g is shown, but no f(f(x)) = cos x exists near the fixed point 0.7391.', why: 'cos is decreasing there (multiplier −0.67). If f is continuous and one-to-one, f∘f is increasing whether f goes up or down. So no continuous f can have f∘f = cos near that point. Whole-number iterates (t = 2, 3) still work.' },
+    { id: 'itneg', group: 'Broken or strange', label: 'g(x) = −x: f(f(x)) = −x has no continuous solution', kind: 'iter', eq: 'f(f(x)) = −x', g: '-x', guess: 0, params: [A('t', 'iterate t', 0, 2, 0.05, 0.5)], view: [-2, 2, -2, 2], note: 'Think of f as a rotation by 90 degrees: it works in the plane (f(z) = i·z) but not on a line.', why: 'A decreasing map cannot be the square of a continuous one-to-one real function, for the reason above. (On the line there are only wild non-continuous solutions that swap points in pairs.)' },
+    { id: 'itsin', group: 'Broken or strange', label: 'g(x) = sin x: a parabolic point (multiplier 1)', kind: 'iter', eq: 'f(f(x)) = sin x', g: 'sin(x)', guess: 0.01, params: [A('t', 'iterate t', 0, 2, 0.05, 0.5)], view: [-1.5, 1.5, -1.5, 1.5], note: 'A half-iterate of sin does exist (it needs Fatou coordinates), but this tool\'s linearisation method cannot build it.', why: 'With multiplier exactly 1, orbits creep in like 1/√n and Schröder\'s equation has no solution. A different equation, Abel\'s α(g(x)) = α(x) + 1, handles it.' },
+    { id: 'itsq', group: 'Broken or strange', label: 'g(x) = x²: a superattracting point (multiplier 0)', kind: 'iter', eq: 'f(f(x)) = x²', g: 'x^2', guess: 0, params: [A('t', 'iterate t', 0, 2, 0.05, 0.5)], view: [0, 1.2, 0, 1.2], note: 'Here a half-iterate exists in closed form: f(x) = x^√2, since f(f(x)) = x^(√2·√2) = x². The linearising method fails, though.', why: 'The multiplier is 0, and Schröder\'s equation φ(g(x)) = 0·φ(x) forces φ = 0. Böttcher coordinates (φ(g(x)) = φ(x)²) are the right tool.' },
+    { id: 'hamel', group: 'Broken or strange', label: 'Cauchy without continuity: a wild additive function', kind: 'hamel', eq: 'f(x + y) = f(x) + f(y), f(1) = 1, f(√2) = c', params: [A('c', 'f(√2)', -2, 4, 0.05, 2.5), A('q', 'largest denominator', 1, 14, 1, 6)], view: [-3, 3, -6, 6], note: 'Every point has the form a + b√2 with fractions a, b, and f(a + b√2) = a + b·c. The graph is a dense cloud, not a line.', why: 'Using a Hamel basis of the reals over the rationals, f can be given any values on the basis, and it is still additive. Only when f(√2) = √2·f(1) is the picture a line. Otherwise the graph is dense in the whole plane and f is unbounded on every interval. (These need the axiom of choice to go beyond Q + Q√2, so no formula can draw them in full.)' },
+  ];
+  const root = document.querySelector<HTMLElement>('.fe')!;
+  const q = <E extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as E;
+  const qi = (c: string) => q<HTMLInputElement>(c);
+  const cv = [q<HTMLCanvasElement>('.fe-c1'), q<HTMLCanvasElement>('.fe-c2')], cap = [q('.fe-cap1'), q('.fe-cap2')];
+  const fmt = (v: number, n = 5) => { if (!Number.isFinite(v)) return 'not defined'; const t = sig(v, n); return /e|×/i.test(t) ? t : t.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''); };
+  const showErr = (m: string) => { const e = q('.fe-err'); e.textContent = m; e.hidden = !m; };
+  const P: Record<string, number> = {};
+  let eq = EQS[0], copyText = '', csvRows: (string | number)[][] = [], ax1: ReturnType<typeof axes> | null = null;
+  let probeFn: ((x: number) => string) | null = null;
+  const sel = q<HTMLSelectElement>('.fe-ex');
+  const groups = [...new Set(EQS.map((e) => e.group))];
+  sel.innerHTML = groups.map((g) => `<optgroup label="${g}">${EQS.filter((e) => e.group === g).map((e) => `<option value="${e.id}">${e.label}</option>`).join('')}</optgroup>`).join('');
+  let seed = 12345; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const linspace = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
+
+  function draw() {
+    showErr(''); const pal = pagePalette(), col = COLS(pal);
+    const [xa0, xb0, ya0, yb0] = eq.view; let xa = xa0, xb = xb0, ya = ya0, yb = yb0;
+    const facts: [string, string, string?][] = []; let curves: { name: string; xs: number[]; ys: number[]; c: number; dash?: number[]; w?: number }[] = [];
+    let extra: ((ctx: CanvasRenderingContext2D, ax: ReturnType<typeof axes>) => void) | null = null;
+    cv[1].parentElement!.hidden = true; let c2draw: (() => void) | null = null;
+    const xs = linspace(xa, xb, 700);
+    const resid = (f: (x: number) => number, rel: (x: number, y: number) => number, lo: number, hi: number) => { let m = 0; for (let i = 0; i < 400; i++) { const x = lo + rnd() * (hi - lo), y = lo + rnd() * (hi - lo); const r = Math.abs(rel(x, y)); if (Number.isFinite(r)) m = Math.max(m, r); } void f; return m; };
+    const k = eq.kind;
+    if (k === 'cauchy') { const c = P.c, f = (x: number) => c * x; curves = [{ name: `f(x) = ${fmt(c, 3)}x`, xs, ys: xs.map(f), c: 0 }]; const r = resid(f, (x, y) => f(x + y) - f(x) - f(y), -3, 3); facts.push(['Largest |f(x+y) − f(x) − f(y)| over 400 random pairs', fmt(r, 3), 'good']); probeFn = (x) => `f(${fmt(x, 4)}) = ${fmt(f(x), 6)}`; }
+    else if (k === 'expo') { const a = P.a, f = (x: number) => Math.pow(a, x); curves = [{ name: `f(x) = ${fmt(a, 3)}^x`, xs, ys: xs.map(f), c: 0 }]; const r = resid(f, (x, y) => (f(x + y) - f(x) * f(y)) / Math.max(1, Math.abs(f(x + y))), -2, 2); facts.push(['Largest relative error in f(x+y) = f(x)f(y)', fmt(r, 3), 'good']); probeFn = (x) => `f(${fmt(x, 4)}) = ${fmt(f(x), 6)}`; }
+    else if (k === 'power') { const c = P.c, f = (x: number) => Math.pow(x, c); const xp = xs.map((x) => (x > 0 ? x : NaN)); curves = [{ name: `f(x) = x^${fmt(c, 3)}`, xs: xp, ys: xp.map(f), c: 0 }]; let m = 0; for (let i = 0; i < 400; i++) { const x = 0.1 + rnd() * 3, y = 0.1 + rnd() * 3; m = Math.max(m, Math.abs(f(x * y) - f(x) * f(y)) / Math.max(1, Math.abs(f(x * y)))); } facts.push(['Largest relative error in f(xy) = f(x)f(y)', fmt(m, 3), 'good']); probeFn = (x) => `f(${fmt(x, 4)}) = ${fmt(f(x), 6)}`; }
+    else if (k === 'dal') { const kk = P.k, f = (x: number) => (kk > 0 ? Math.cosh(Math.sqrt(kk) * x) : kk < 0 ? Math.cos(Math.sqrt(-kk) * x) : 1); curves = [{ name: kk > 0 ? `cosh(${fmt(Math.sqrt(kk), 3)}x)` : kk < 0 ? `cos(${fmt(Math.sqrt(-kk), 3)}x)` : '1', xs, ys: xs.map(f), c: 0 }]; const r = resid(f, (x, y) => (f(x + y) + f(x - y) - 2 * f(x) * f(y)) / Math.max(1, Math.abs(f(x + y))), -2, 2); facts.push(['Largest relative error in the equation', fmt(r, 3), 'good']); probeFn = (x) => `f(${fmt(x, 4)}) = ${fmt(f(x), 6)}`; }
+    else if (k === 'gamma') {
+      const c = P.c, alt = (x: number) => F.gammaAlt(x, c), xp = linspace(0.02, 5, 700);
+      curves = [{ name: 'Γ(x)', xs: xp, ys: xp.map(gamma), c: 0 }, { name: `Γ(x)(1 + ${fmt(c, 2)} sin 2πx)`, xs: xp, ys: xp.map(alt), c: 1 }];
+      let m = 0; for (let i = 0; i < 300; i++) { const x = 0.3 + rnd() * 4; m = Math.max(m, Math.abs(alt(x + 1) - x * alt(x)) / Math.max(1, Math.abs(alt(x + 1)))); }
+      facts.push(['Largest error in f(x+1) = x·f(x) for the wiggly curve', fmt(m, 3), 'good'], ['f(1)', fmt(alt(1), 8)]);
+      const lc = F.minLogSecondDiff(alt, 0.5, 5); facts.push(['Is ln f convex? (Bohr-Mollerup)', c === 0 ? 'yes: this is Γ itself' : lc >= 0 ? 'yes (the wiggle is too small to show)' : `no: ln f bends the wrong way (second difference ${fmt(lc, 3)})`, lc >= 0 ? 'good' : 'bad']);
+      probeFn = (x) => `Γ(${fmt(x, 4)}) = ${fmt(gamma(x), 6)};  wiggly = ${fmt(alt(x), 6)}`;
+      cv[1].parentElement!.hidden = false; c2draw = () => { const { ctx, W, H } = sizeCanvas(cv[1], 0.5); const xl = linspace(0.5, 5, 400), ys = xl.map((x) => Math.log(Math.abs(alt(x)))); const lo = Math.min(...ys.filter(Number.isFinite)), hi = Math.max(...ys.filter(Number.isFinite)); const a2 = axes(ctx, W, H, pal, [0.5, 5], [lo - 0.3, hi + 0.3], { xlabel: 'x', ylabel: 'ln f(x)' }); polyline(ctx, a2, xl, xl.map((x) => Math.log(gamma(x))), col[0], 2.2); polyline(ctx, a2, xl, ys, col[1], 2.2); cap[1].textContent = 'The logarithms. ln Γ is convex (curves upward everywhere); the wiggly solution is not.'; };
+      yb = 25;
+    }
+    else if (k === 'takagi') { const n = P.n, part = (x: number) => F.takagi(x, n), full = (x: number) => F.takagi(x, 40); const xt = linspace(0, 1, 1200); curves = [{ name: 'T(x) (all terms)', xs: xt, ys: xt.map(full), c: 2, w: 1.2 }, { name: `first ${n} terms`, xs: xt, ys: xt.map(part), c: 0, w: 2.4 }]; let m = 0; for (let i = 0; i < 400; i++) { const x = rnd(); m = Math.max(m, Math.abs(full(x) - (Math.abs(x - Math.round(x)) + full(2 * x) / 2))); } facts.push(['Largest error in T(x) = dist(x) + T(2x)/2', fmt(m, 3), 'good'], ['T(1/3) (the maximum)', fmt(full(1 / 3), 10) + '  (exact value 2/3)'], ['Derivative', 'does not exist at any point']); extra = (ctx, ax) => dot(ctx, ax.X(1 / 3), ax.Y(2 / 3), 5, col[1], pal.bg, 1.5); probeFn = (x) => `T(${fmt(x, 4)}) = ${fmt(full(x), 8)}`; xa = 0; xb = 1; }
+    else if (k === 'cantor') { const n = P.n, full = (x: number) => F.cantor(x), xt = linspace(0, 1, 1500); const lv = (x: number) => { const m = 3 ** n; const fl = Math.min(m - 1, Math.floor(x * m)); return F.cantor((fl + 0.5) / m); }; curves = [{ name: 'c(x)', xs: xt, ys: xt.map(full), c: 0, w: 2.4 }, { name: `level ${n} staircase`, xs: xt, ys: xt.map(lv), c: 1, dash: [5, 4], w: 1.4 }]; let m = 0; for (let i = 0; i < 400; i++) { const x = rnd() / 3; m = Math.max(m, Math.abs(full(x) - full(3 * x) / 2)); } facts.push(['Largest error in c(x) = ½ c(3x) on [0, 1/3]', fmt(m, 3), 'good'], ['c(1/4)', fmt(full(0.25), 10) + '  (exact value 1/3)'], ['Flat parts so far', `${(1 - (2 / 3) ** n) * 100 > 99.99 ? '≈ 100' : fmt((1 - (2 / 3) ** n) * 100, 4)}% of the length at level ${n}`]); probeFn = (x) => `c(${fmt(x, 4)}) = ${fmt(full(x), 8)}`; }
+    else if (k === 'hamel') {
+      const c = P.c, Q = Math.round(P.q), pts = F.hamelPoints(c, Q, xb0);
+      const lineD = Math.abs(c - Math.SQRT2) < 1e-9;
+      curves = [{ name: 'the straight line y = x (continuous solution)', xs: [xa, xb], ys: [xa, xb], c: 2, dash: [5, 4], w: 1.4 }];
+      extra = (ctx, ax) => { ctx.save(); ctx.beginPath(); ctx.rect(ax.l, ax.t, ax.r - ax.l, ax.b - ax.t); ctx.clip(); ctx.fillStyle = col[0]; pts.x.forEach((x, i) => { ctx.globalAlpha = 0.65; ctx.fillRect(ax.X(x) - 1, ax.Y(pts.y[i]) - 1, 2.2, 2.2); }); ctx.restore(); };
+      // additivity on random pairs (exact in coordinates)
+      let m = 0; for (let i = 0; i < 300; i++) { const j = Math.floor(rnd() * pts.a.length), l = Math.floor(rnd() * pts.a.length); m = Math.max(m, Math.abs(F.hamel(c)(pts.a[j] + pts.a[l], pts.b[j] + pts.b[l]) - (pts.y[j] + pts.y[l]))); }
+      facts.push(['Points drawn', `${pts.x.length} (denominators up to ${Q})`], ['Additivity f(x+y) = f(x)+f(y) on 300 random pairs', `largest error ${fmt(m, 3)}`, 'good'], ['Is the graph a line?', lineD ? 'yes: f(√2) = √2 exactly, so f(x) = x on all of Q + Q√2' : 'no: it is a dense cloud', lineD ? 'good' : 'bad']);
+      probeFn = (x) => { const near = pts.x.reduce((bi, v, i) => (Math.abs(v - x) < Math.abs(pts.x[bi] - x) ? i : bi), 0); return `nearest drawn point: x = ${fmt(pts.x[near], 6)} (a = ${fmt(pts.a[near], 4)}, b = ${fmt(pts.b[near], 4)}), f(x) = ${fmt(pts.y[near], 6)}`; };
+      cv[1].parentElement!.hidden = false; c2draw = () => {
+        const { ctx, W, H } = sizeCanvas(cv[1], 0.62), X = 0.06; const zp: number[][] = [];
+        for (let b = -500; b <= 500; b++) for (const dd of [0, 1, -1]) { const a = -Math.round(b * Math.SQRT2) + dd, x = a + b * Math.SQRT2; if (Math.abs(x) <= X) zp.push([x, a + b * c]); }
+        const mx = Math.max(1, ...zp.map((p2) => Math.abs(p2[1]))), Y = mx * 1.08, cnt = zp.length;
+        const a2 = axes(ctx, W, H, pal, [-X, X], [-Y, Y], { xlabel: 'x (zoomed in at 0)', ylabel: 'f(x)' }); ctx.save(); ctx.beginPath(); ctx.rect(a2.l, a2.t, a2.r - a2.l, a2.b - a2.t); ctx.clip(); ctx.fillStyle = col[0];
+        for (const [x, y] of zp) ctx.fillRect(a2.X(x) - 1, a2.Y(y) - 1, 2.2, 2.2);
+        ctx.restore(); cap[1].textContent = `Zoom to |x| < ${X}: ${lineD ? 'the points stay on the line' : 'points with huge f(x) crowd right up to x = 0, so f is unbounded in every tiny interval (largest here: ' + fmt(mx, 3) + ')'}.`; void cnt; };
+      probeFn = probeFn;
+    }
+    else if (k === 'iter') {
+      const gs = qi('.fe-g').value, guess = Number(qi('.fe-p').value.replace(',', '.')), a = Number(qi('.fe-xa').value.replace(',', '.')), b = Number(qi('.fe-xb').value.replace(',', '.'));
+      if (!(b > a) || !Number.isFinite(a) || !Number.isFinite(b)) { showErr('Choose x from smaller than x to.'); return; }
+      if (!Number.isFinite(guess)) { showErr('Type a number near the fixed point you want.'); return; }
+      let g: (x: number) => number;
+      try { const node = parse(gs), vs = variables(node); if (vs.some((v) => v !== 'x')) throw new Error(`Only the letter x can be used, not "${vs.find((v) => v !== 'x')}"`); const cf = compile(node, ['x']); g = (x) => cf([x]); } catch (e) { showErr(((e as Error).message || 'That formula could not be read') + '.'); return; }
+      xa = a; xb = b;
+      // refine the fixed point from the guess (Newton on g(x) − x)
+      let p = guess; for (let i = 0; i < 100; i++) { const h = 1e-6, d = (g(p + h) - g(p - h)) / (2 * h) - 1; const f0 = g(p) - p; if (!Number.isFinite(f0) || !Number.isFinite(d) || Math.abs(d) < 1e-12) break; const np = p - f0 / d; if (Math.abs(np - p) < 1e-14) { p = np; break; } p = np; }
+      if (!Number.isFinite(p) || Math.abs(g(p) - p) > 1e-8) { showErr('No fixed point (g(x) = x) was found near that guess. Try another guess, or see the fixed points in the table below.'); }
+      const it = F.makeIterator(g, p), t = P.t ?? 0.5;
+      const xx = linspace(xa, xb, 360), gy = xx.map(g);
+      const ft = xx.map((x) => it.iter(x, t));
+      let lo = Math.min(...gy.filter(Number.isFinite), ...xx), hi = Math.max(...gy.filter(Number.isFinite), ...xx); if (eq.view[2] !== eq.view[3]) { lo = Math.max(lo, eq.view[2]); hi = Math.min(hi, eq.view[3]); if (!(hi > lo)) { lo = eq.view[2]; hi = eq.view[3]; } }
+      // if the user edited the box the view follows the range
+      if (sel.value === 'custom') { lo = Math.min(...gy.filter(Number.isFinite), a); hi = Math.max(...gy.filter(Number.isFinite), b); }
+      ya = lo; yb = hi;
+      curves = [{ name: 'y = x', xs: [xa, xb], ys: [xa, xb], c: 3, dash: [2, 4], w: 1.2 }, { name: 'g(x)', xs: xx, ys: gy, c: 0 }];
+      if (it.kind === 'attracting' || it.kind === 'repelling') curves.push({ name: `g^${fmt(t, 3)}(x)`, xs: xx, ys: ft, c: 1, w: 2.6 });
+      extra = (ctx, ax) => { if (Number.isFinite(p) && p >= xa && p <= xb) dot(ctx, ax.X(p), ax.Y(p), 5.5, pal.bg, pal.ink, 2); };
+      const fps = F.fixedPoints(g, xa, xb);
+      facts.push(['Fixed point used', Number.isFinite(p) ? `x = ${fmt(p, 10)}` : 'none'], ['Multiplier g′(p)', fmt(it.lambda, 8)], ['Type', it.kind === 'attracting' ? 'attracting (0 < λ < 1): Koenigs linearisation works' : it.kind === 'repelling' ? 'repelling (λ > 1): use the inverse map' : it.kind === 'negative' ? 'negative multiplier: NO real fractional iterate' : it.kind === 'parabolic' ? 'parabolic (λ = 1): needs Abel/Fatou coordinates' : it.kind === 'superattracting' ? 'superattracting (λ = 0): needs Böttcher coordinates' : 'none', it.kind === 'attracting' || it.kind === 'repelling' ? 'good' : 'bad']);
+      if (fps.length) facts.push(['All fixed points in the range', fps.map((f) => `${fmt(f.p, 6)} (λ = ${fmt(f.lambda, 4)})`).join(',  ')]);
+      if (it.kind === 'attracting' || it.kind === 'repelling') {
+        let m = 0, cnt = 0, mm = 0; for (let i = 0; i < 80; i++) { const x = xa + ((i + 0.5) / 80) * (xb - xa); const u = it.iter(it.iter(x, t), 1 - t); const w = g(x); if (Number.isFinite(u) && Number.isFinite(w)) { m = Math.max(m, Math.abs(u - w)); cnt++; } const h = it.iter(it.iter(x, 0.5), 0.5); if (Number.isFinite(h) && Number.isFinite(w)) mm = Math.max(mm, Math.abs(h - w)); }
+        facts.push([`Check g^(1−t) after g^t equals g (${cnt} points where defined)`, `largest error ${fmt(m, 3)}`, m < 1e-5 ? 'good' : 'warn'], ['Check f(f(x)) = g(x) for the half-iterate', `largest error ${fmt(mm, 3)}`, mm < 1e-5 ? 'good' : 'warn']);
+        facts.push(['Schröder coordinate φ(x) at x = ' + fmt((xa + xb) / 2, 3), fmt(it.schroeder((xa + xb) / 2), 8)]);
+        const holes = ft.filter((v) => !Number.isFinite(v)).length; if (holes) facts.push(['Where the method does not reach', `${Math.round((100 * holes) / ft.length)}% of the range is outside the basin of the fixed point (shown blank)`, 'warn']);
+      } else facts.push(['Why', it.why, 'bad']);
+      q('.fe-note').innerHTML = ''; if (sel.value !== 'custom') { q('.fe-note').append(document.createTextNode(eq.note)); if (eq.why) { const b2 = document.createElement('b'); b2.textContent = ' Why it breaks: '; q('.fe-note').append(b2, document.createTextNode(eq.why)); } }
+      probeFn = (x) => `x = ${fmt(x, 5)}:  g = ${fmt(g(x), 8)},  g^${fmt(t, 3)} = ${fmt(it.iter(x, t), 8)}`;
+    }
+    // y range for simple curves
+    if (k !== 'iter') { ya = ya0; yb = yb0; if (k === 'gamma') { yb = 25; ya = -1; } if (k === 'power' || k === 'expo') { const vals = curves.flatMap((c) => c.ys).filter(Number.isFinite); const mx = Math.max(...vals), mn = Math.min(...vals); yb = Math.min(mx * 1.1, 60); ya = Math.min(0, mn * 1.1) - 0.1; } if (k === 'cauchy') { const mx = Math.max(...curves[0].ys.map(Math.abs)); yb = Math.max(1, mx * 1.05); ya = -yb; } }
+    if (k === 'hamel' || k === 'cauchy') { /* fixed view */ }
+    const { ctx, W, H } = sizeCanvas(cv[0], k === 'iter' || k === 'cauchy' || k === 'hamel' ? 0.95 : 0.7);
+    const ax = (ax1 = axes(ctx, W, H, pal, [xa, xb], [ya, yb], { xlabel: 'x', ylabel: 'f(x)' }));
+    for (const c of curves) polyline(ctx, ax, c.xs, c.ys, c.c === 3 ? pal.muted : col[c.c % 4], c.w ?? 2.4, c.dash ?? []);
+    if (extra) extra(ctx, ax);
+    cv[0].setAttribute('aria-label', eq.label);
+    cap[0].innerHTML = curves.map((c) => `<span style="color:${c.c === 3 ? pal.muted : col[c.c % 4]}">■</span> ${c.name}`).join(' &nbsp; ') + (k === 'hamel' ? ` &nbsp; <span style="color:${col[0]}">■</span> the wild function (points)` : '') + '. Tap to read.';
+    if (c2draw) c2draw();
+    q('.fe-facts').innerHTML = facts.map(([kk, , c]) => `<div><dt>${kk}</dt><dd${c ? ` class="fe-${c}"` : ''}></dd></div>`).join('');
+    q('.fe-facts').querySelectorAll('dd').forEach((d, i) => (d.textContent = facts[i][1]));
+    copyText = `${eq.label}\n${eq.eq}\n` + facts.map((f) => f[0] + ': ' + f[1]).join('\n');
+    csvRows = [['x', ...curves.map((c) => c.name)], ...(k === 'hamel' ? [] : curves[0].xs.length > 3 ? curves[0].xs.map((x, i) => [+x.toPrecision(8), ...curves.map((c) => (c.xs.length === curves[0].xs.length && Number.isFinite(c.ys[i]) ? +c.ys[i].toPrecision(10) : ''))]) : curves[1].xs.map((x, i) => [+x.toPrecision(8), ...curves.slice(1).map((c) => (Number.isFinite(c.ys[i]) ? +c.ys[i].toPrecision(10) : ''))]))];
+    if (k === 'hamel') { const pts = F.hamelPoints(P.c, Math.round(P.q), eq.view[1]); csvRows = [['a', 'b', 'x = a + b*sqrt2', 'f(x) = a + b*c'], ...pts.a.map((a, i) => [a, pts.b[i], pts.x[i], pts.y[i]])]; }
+  }
+  cv[0].addEventListener('pointerdown', (e) => { if (!ax1 || !probeFn) return; const r = cv[0].getBoundingClientRect(); q('.fe-probe').textContent = probeFn(ax1.ix(e.clientX - r.left)); });
+
+  function params() {
+    const box = q('.fe-par'); for (const k of Object.keys(P)) delete P[k];
+    box.replaceChildren(...(eq.params ?? []).map((p) => {
+      P[p.k] = p.def; const d = document.createElement('label'); d.className = 'fe-p'; d.innerHTML = '<span></span><input type="range" /><input class="fe-pv" inputmode="decimal" />'; d.querySelector('span')!.textContent = p.label + ' =';
+      const [rg, nb] = d.querySelectorAll('input'); rg.min = String(p.min); rg.max = String(p.max); rg.step = String(p.step); rg.value = String(p.def); nb.value = String(p.def); rg.setAttribute('aria-label', 'Slider for ' + p.label); nb.setAttribute('aria-label', p.label);
+      const upd = (src: HTMLInputElement) => { const v = Number(src.value.replace(',', '.')); if (!Number.isFinite(v)) return; P[p.k] = v; (src === rg ? nb : rg).value = String(v); later(); };
+      rg.addEventListener('input', () => upd(rg)); nb.addEventListener('input', () => upd(nb)); return d;
+    }));
+  }
+  function apply() {
+    const e = EQS.find((x) => x.id === sel.value);
+    q('.fe-probe').textContent = '';
+    if (e) {
+      eq = e; q('.fe-eq').textContent = e.eq; params(); q('.fe-iter').hidden = e.kind !== 'iter';
+      if (e.kind === 'iter') { qi('.fe-g').value = e.g!; qi('.fe-p').value = String(e.guess); qi('.fe-xa').value = String(e.view[0]); qi('.fe-xb').value = String(e.view[1]); }
+      const n = q('.fe-note'); n.textContent = e.note; if (e.why) { const b = document.createElement('b'); b.textContent = ' Why it breaks: '; n.append(b, document.createTextNode(e.why)); }
+    }
+    draw();
+  }
+  let raf = 0; const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); };
+  sel.addEventListener('change', apply);
+  root.addEventListener('input', (e) => { const t = e.target as HTMLElement; if (t.matches('.fe-g, .fe-p, .fe-xa, .fe-xb')) { if (!sel.querySelector('option[value="custom"]')) { const o = document.createElement('option'); o.value = 'custom'; o.textContent = 'Your own g(x)'; sel.prepend(o); } sel.value = 'custom'; q('.fe-note').textContent = 'Your own g(x).'; later(); } });
+  q('.fe-png').addEventListener('click', async () => { const b = await stackPng(cv.filter((c) => !c.parentElement!.hidden), 'Functional equations: ' + eq.label, '#ffffff', '#000000'); if (b) save(b, `functional-${eq.id}.png`, 'image/png'); });
+  q('.fe-csv').addEventListener('click', () => save(new Blob([csv(csvRows)], { type: 'text/csv' }), `functional-${eq.id}.csv`, 'text/csv'));
+  q('.fe-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text above'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  let lastW = 0; new ResizeObserver(() => { const w = Math.round(root.clientWidth); if (w !== lastW) { lastW = w; later(); } }).observe(root);
+  new MutationObserver(() => later()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  sel.value = 'cauchy'; apply();
+</script>

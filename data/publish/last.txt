@@ -1,3 +1,3 @@
-2026-12-06
-src/blog/discoveries/geminids-crack-thermal-stress-20-kelvin-surface-heating-before-melting.md
-src/blog/discoveries/phaethon-geminid-parent-perihelion-1000-k-heating-rates-orbit-versus-spin.md
+2026-12-08
+src/blog/discoveries/qcd-vacuum-dark-energy-phantom-crossing-z-0-67-hubble-rate-check.md
+src/blog/discoveries/desi-dr2-bao-distances-lcdm-omega-m-0-2975-integral-check.md

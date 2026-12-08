@@ -1,0 +1,92 @@
+---
+// #T1467 Git helper
+---
+<div class="tool-ui gh">
+  <section class="panel">
+    <label class="gh-lab">What do you want to do?
+      <input class="gh-q" type="search" placeholder="for example: undo last commit" autocomplete="off" /></label>
+    <p class="gh-count" aria-live="polite"></p>
+    <ul class="gh-list"></ul>
+  </section>
+  <section class="panel gh-task" hidden>
+    <h3 class="gh-title"></h3>
+    <div class="gh-inputs"></div>
+    <p class="gh-danger" role="note"></p>
+    <ol class="gh-steps"></ol>
+    <p class="gh-note"></p>
+    <div class="gh-btns"><button type="button" class="gh-copy">Copy all commands</button></div>
+    <p class="gh-help gh-cmsg" aria-live="polite"></p>
+  </section>
+  <p class="gh-fine">Commands follow the official Git documentation (git-scm.com/docs, checked 2026-12-07); check it for your Git version. Nothing is run and nothing you type leaves this page. Before any command that rewrites or deletes history, make a backup branch with <code>git branch backup</code>.</p>
+</div>
+
+<style is:inline>
+  .gh { display: grid; gap: 14px; margin-bottom: 32px; }
+  .gh .panel { padding: 16px; }
+  .gh h3 { font-size: 17px; margin: 0 0 10px; }
+  .gh label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .gh input { font: inherit; color: var(--ink); padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .gh input:focus { border-color: var(--accent); outline: none; }
+  .gh-count, .gh-help, .gh-fine, .gh-note { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .gh-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; max-height: 340px; overflow-y: auto; }
+  .gh-list button { width: 100%; text-align: left; font: inherit; font-size: 15px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .gh-list button[aria-current="true"] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+  .gh-inputs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-bottom: 10px; }
+  .gh-danger { margin: 8px 0; padding: 8px 12px; border-radius: 10px; font-size: 14px; border: 1px solid #b00020; color: #b00020; }
+  .gh-danger:empty { display: none; }
+  .gh-steps { padding-left: 22px; margin: 8px 0; display: grid; gap: 12px; }
+  .gh-steps pre { margin: 0 0 4px; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .gh-steps span { font-size: 14px; }
+  .gh-btns { margin-top: 10px; }
+  .gh button.gh-copy { font: inherit; font-size: 15px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .gh [hidden] { display: none !important; }
+</style>
+
+<script>
+  import { TASKS, search, fill, defaults, type Task } from '../../lib/gaps/git-command-helper';
+  const root = document.querySelector('.gh') as HTMLElement;
+  const $ = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  let cur: Task | null = null, vals: Record<string, string> = {};
+  const list = () => {
+    const res = search(($('gh-q') as HTMLInputElement).value);
+    $('gh-count').textContent = res.length ? `${res.length} of ${TASKS.length} jobs` : 'No job matches. Try fewer or simpler words, like "undo" or "branch".';
+    const ul = $('gh-list'); ul.innerHTML = '';
+    for (const t of res) {
+      const li = document.createElement('li'), b = document.createElement('button');
+      b.type = 'button'; b.textContent = t.title; b.dataset.id = t.id; b.setAttribute('aria-current', String(cur?.id === t.id));
+      b.addEventListener('click', () => pick(t)); li.append(b); ul.append(li);
+    }
+  };
+  const showSteps = () => {
+    if (!cur) return;
+    const ol = $('gh-steps'); ol.innerHTML = '';
+    for (const s of cur.steps) {
+      const li = document.createElement('li'), pre = document.createElement('pre'), sp = document.createElement('span');
+      pre.textContent = fill(s.cmd, cur.inputs, vals); sp.textContent = s.why; li.append(pre, sp); ol.append(li);
+    }
+    $('gh-danger').textContent = cur.danger === 'rewrites' ? 'Careful: this rewrites history. It is safe on commits you have not pushed; on shared branches it can disturb other people.' : cur.danger === 'loses' ? 'Careful: this can delete work that cannot be brought back. Check twice, or make a backup branch first.' : '';
+    $('gh-note').textContent = cur.note || '';
+  };
+  const pick = (t: Task) => {
+    cur = t; vals = defaults(t);
+    $('gh-task').hidden = false; $('gh-title').textContent = t.title;
+    const box = $('gh-inputs'); box.innerHTML = '';
+    for (const i of t.inputs) {
+      const lab = document.createElement('label'), inp = document.createElement('input');
+      lab.textContent = i.label; inp.value = vals[i.key]; inp.dataset.k = i.key; inp.autocomplete = 'off'; inp.spellcheck = false;
+      if (i.num) inp.inputMode = 'numeric';
+      inp.addEventListener('input', () => { vals[i.key] = inp.value; showSteps(); });
+      lab.append(inp); box.append(lab);
+    }
+    showSteps(); list();
+    $('gh-task').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  };
+  ($('gh-q') as HTMLInputElement).addEventListener('input', list);
+  $('gh-copy').addEventListener('click', async () => {
+    if (!cur) return;
+    const text = cur.steps.map((s) => fill(s.cmd, cur!.inputs, vals)).join('\n');
+    try { await navigator.clipboard.writeText(text); $('gh-cmsg').textContent = 'Copied. Read each command before you run it.'; } catch { $('gh-cmsg').textContent = 'Copy blocked: select the commands and press Ctrl+C.'; }
+  });
+  list();
+  pick(TASKS[0]);
+</script>

@@ -11,8 +11,8 @@ ads: true
 order: 552
 icon: orbit
 works: offline
-updated: 2026-11-09
-related: [ode-solver, period-finder, plot-maker, fractal-explorer, coupled-oscillators, cellular-automata, fourier-visualiser, population-growth-models, equation-atlas]
+updated: 2026-12-07
+related: [ode-solver, period-finder, plot-maker, fractal-explorer, coupled-oscillators, cellular-automata, fourier-visualiser, population-growth-models, equation-atlas, delay-equations, recurrence-explorer, neural-fields, nbody-simulator, poincare-sections, kuramoto-model, dynamical-billiards, catastrophe-theory]
 sources:
   - "Methods: Lyapunov exponents of maps as the mean of ln|f′|; Benettin et al. (1980) and Shimada and Nagashima (1979) for flow spectra; period-doubling points solved from f^p(x) = x and (f^p)′(x) = −1. The systems and their classic parameter values are standard textbook mathematics."
 flow:
@@ -46,6 +46,24 @@ At r = 3.7 the logistic map is chaotic: the page shows λ = 0.3528 (averaged ove
 
 For the Lorenz system with σ = 10, ρ = 28, β = 8/3, averaging over 1000 time units gives λ₁ = 0.9069, λ₂ = −0.0007 and λ₃ = −14.573, close to the known 0.9056, 0, −14.5723. Their sum is −13.667 = −(σ + 1 + β), as it must be, and the Kaplan-Yorke dimension is about 2.06. The Hénon map with a = 1.4, b = 0.3 gives λ₁ = 0.41801 and λ₂ = −1.6220 from 100,000 steps (a million steps give 0.4195 and −1.6235), always summing to ln 0.3 = −1.2040; the Kaplan-Yorke dimension is 1.258.
 
+## More 3D flows, and your own
+
+The **3D flows** tab now holds nine systems, each with its standard parameters (the boxes show them; change any):
+
+- **Thomas**, x′ = sin y − bx and its cyclic copies, b = 0.208186. A very slow, gentle chaos (λ₁ about 0.01 to 0.03), so it needs a long run.
+- **Aizawa**, six parameters (a to f = 0.95, 0.7, 0.6, 3.5, 0.25, 0.1): a sphere with a tube through it.
+- **Halvorsen**, a = 1.4 (Sprott's chaotic value; the often-drawn a = 1.89 settles to a loop, λ₁ ≈ 0).
+- **Chen**, a, b, c = 35, 3, 28, a cousin of Lorenz with λ₁ about 2.0.
+- **Rabinovich-Fabrikant**, α = 0.14, γ = 0.1, which many other values send off to infinity.
+- **Dadras**, five parameters (3, 2.7, 1.7, 2, 9).
+- **Type your own**: write x′, y′ and z′ with x, y, z and any other single letters, which become parameters with a slider and a box each (so s*(y - x), x*(r - z) - y, x*y - b*z gives Lorenz). The formulas go through the same safe reader as the 1D map, so there is no eval.
+
+Under the picture, a line gives the **largest Lyapunov exponent**, estimated by following one tangent vector for 200 time units. It works for any flow, including typed ones, because the tool works out the Jacobian numerically. **Work out the exponents** gives all three over a longer time you choose. A positive largest exponent means chaos; zero means a loop or torus; negative means the path settles.
+
+Worked example: choose Chen. The quick estimate shows about 2.0, and the full run over 300 time units gives 2.019, −0.002 and −12.017, close to the published 2.0272, 0, −12.0272; their sum is −10 = −(a + b − c), the flow's divergence. For Lorenz at the standard values the estimate is 0.904 over 200 time units and 0.906 over 1000 (published 0.9056); Rössler (0.2, 0.2, 5.7) gives about 0.075 over 2000 (published 0.0714, and it needs a long run to settle).
+
+Where it breaks: in Type your own, x′ = x² makes x = 1/(1 − t), which is infinite at t = 1, so the path "blows up in finite time" and no exponent exists. Rabinovich-Fabrikant with α = 0.1 and γ = 0.1 does the same. A flow like x′ = −2x, y′ = −y, z′ = −z has all exponents negative: it only shrinks to the origin. A short run is only an estimate: Thomas's λ₁ reads 0.022 over 200 time units and 0.011 over 1000.
+
 ## How the maths was checked
 
 The map exponents, period-doubling points and Hénon exponents were compared with independent NumPy and SciPy code (exact derivatives, fsolve and QR), agreeing to 10⁻⁷ or better; the Lorenz and Rössler spectra with SciPy's solve_ivp and NumPy QR, and with the known published values.
@@ -54,7 +72,8 @@ The map exponents, period-doubling points and Hénon exponents were compared wit
 
 - A finite average is an estimate: the Lorenz λ₁ wobbles by about ±0.01 for 1000 time units. λ₂ of a flow should be 0; how close it gets shows the accuracy.
 - The period is found by checking when the orbit repeats to 10⁻⁷, after 5000 steps, up to period 64. Right at a bifurcation the orbit settles very slowly and the period can be misread.
-- The 3D view is a plain projection, so depth is shown by turning it, not by perspective.
+- The 3D view is a plain projection, so depth is shown by turning it, not by perspective. While you drag, the picture is drawn with fewer points to stay smooth on a phone, then redrawn in full when you let go.
+- The numerical Jacobian (central differences, step 10⁻⁶) is accurate to about 10⁻⁸, plenty for the exponents; it is the reason typed flows need no hand-made derivatives.
 
 ## Frequently asked questions
 

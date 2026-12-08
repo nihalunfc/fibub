@@ -1,0 +1,228 @@
+---
+// #T1377 Drum modes: eigenmodes of the Laplacian on circles, squares, triangles, L-shapes, drawn shapes and isospectral drums.
+import '../../styles/astro.css';
+---
+<div class="ax dm">
+  <div class="ax-card">
+    <div class="ax-row dm-top">
+      <label class="dm-w">Example <select class="dm-ex"></select></label>
+      <label class="dm-w">Shape <select class="dm-shape"></select></label>
+    </div>
+    <div class="dm-ctl"></div>
+    <div class="dm-paint" hidden>
+      <p class="ax-help">Tap or drag on the grid to paint the drum. Painted squares become the drum; the edges stay on the grid lines.</p>
+      <canvas class="dm-pcv" role="img" aria-label="Paint your drum shape"></canvas>
+      <div class="ax-row"><button type="button" class="btn secondary small dm-pclear">Clear</button><button type="button" class="btn secondary small dm-pfill">Fill all</button><label class="ax-check"><input type="checkbox" class="dm-perase" /> Erase instead</label></div>
+    </div>
+    <p class="dm-status" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>The drum and its modes</h2>
+    <div class="dm-modes" role="group" aria-label="Choose a mode"></div>
+    <canvas class="dm-cv dm-main" role="img" aria-label="Vibration pattern of the chosen mode"></canvas>
+    <div class="ax-row dm-view">
+      <div class="ax-seg" role="group" aria-label="View"><button type="button" class="dm-v" data-v="wave" aria-pressed="true">Vibrating</button><button type="button" class="dm-v" data-v="still" aria-pressed="false">Shape</button><button type="button" class="dm-v" data-v="sand" aria-pressed="false">Sand lines</button></div>
+      <button type="button" class="btn secondary small dm-play">Pause</button>
+      <button type="button" class="btn small dm-hear">Hear the drum</button>
+    </div>
+    <p class="ax-help dm-cap"></p>
+    <dl class="ax-facts dm-facts"></dl>
+    <p class="ax-help dm-why"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary dm-png">PNG</button><button type="button" class="btn secondary dm-csv">CSV</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Eigenvalues: computed and exact</h2>
+    <div class="dm-tabwrap"><table class="dm-tab"><thead><tr><th>#</th><th>Computed λ</th><th>Exact λ</th><th>Difference</th><th>Pitch ×</th></tr></thead><tbody class="dm-tb"></tbody></table></div>
+    <p class="ax-help dm-tabnote"></p>
+    <h3 class="dm-h3">How the eigenvalues count up (Weyl's law)</h3>
+    <canvas class="dm-cv dm-weyl" role="img" aria-label="Number of modes below a given eigenvalue"></canvas>
+    <p class="ax-help dm-weylcap"></p>
+  </div>
+
+  <div class="ax-card dm-cmp-card" hidden>
+    <h2>The two drums side by side</h2>
+    <p class="ax-help">Both are built from seven half-squares glued in two different ways. They look different, yet every eigenvalue matches: you cannot hear the shape of a drum.</p>
+    <canvas class="dm-cv dm-cmp" role="img" aria-label="The two isospectral drums with their first modes"></canvas>
+  </div>
+</div>
+
+<style is:inline>
+  .dm-top { align-items: end; }
+  .dm-w { flex: 1 1 220px; max-width: 380px; }
+  .dm-ctl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 8px 14px; margin: 10px 0 0; }
+  .dm-ctl:empty { display: none; }
+  .dm-ctl label { font-size: 14px; display: block; }
+  .dm-ctl input[type=range] { width: 100%; accent-color: var(--accent); }
+  .dm-cv, .dm-pcv { display: block; width: 100%; max-width: 640px; margin: 8px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .dm-pcv { max-width: 360px; touch-action: none; cursor: crosshair; }
+  .dm-modes { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .dm-modes button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; min-width: 44px; min-height: 40px; padding: 4px 8px; font: inherit; font-size: 13px; cursor: pointer; font-variant-numeric: tabular-nums; }
+  .dm-modes button[aria-pressed=true] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .dm-view { margin-top: 10px; }
+  .dm-status { margin: 10px 0 0; font-size: 14px; }
+  .dm-tabwrap { overflow-x: auto; }
+  .dm-tab { border-collapse: collapse; font-size: 13px; width: 100%; min-width: 420px; font-variant-numeric: tabular-nums; }
+  .dm-tab th, .dm-tab td { border-bottom: 1px solid var(--line); padding: 5px 6px; text-align: left; }
+  .dm-tab tr.sel td { background: var(--surface); font-weight: 600; }
+  .dm-h3 { font-size: 16px; margin: 16px 0 0; }
+  .dm-bad { color: var(--bad, #b3261e); font-weight: 600; }
+</style>
+
+<script>
+  import * as D from '../../lib/sci/drum-modes';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.dm') as HTMLElement; const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+  type Shape = { id: string; name: string; ctl: { k: string; label: string; min: number; max: number; step: number; val: number }[]; build: (v: Record<string, number>, n: number) => D.Grid; exact?: (v: Record<string, number>, c: number) => D.Mode[]; area: (v: Record<string, number>) => number; perim: (v: Record<string, number>) => number; nDefault: number; note: string; unit: (v: Record<string, number>) => [number, number]; outline?: (v: Record<string, number>) => [number, number][][] };
+  const rect = (w: number, h: number): [number, number][][] => [[[0, 0], [w, 0], [w, h], [0, h]]];
+  const SH: Shape[] = [
+    { id: 'square', name: 'Square', ctl: [], build: (v, n) => D.squareGrid(n), exact: (v, c) => D.rectEigenvalues(1, 1, c), area: () => 1, perim: () => 4, nDefault: 50, note: 'Exact: π²(m² + n²). Modes (m, n) and (n, m) have the same pitch, so the square has pairs of equal eigenvalues.', unit: () => [1, 1], outline: () => rect(1, 1) },
+    { id: 'rect', name: 'Rectangle', ctl: [{ k: 'a', label: 'Width', min: 1, max: 3, step: 0.1, val: 2 }], build: (v, n) => D.rectGrid(v.a, 1, n), exact: (v, c) => D.rectEigenvalues(v.a, 1, c), area: (v) => v.a, perim: (v) => 2 * (v.a + 1), nDefault: 40, note: 'Exact: π²(m²/a² + n²). With width a = 1 you get the square again; try 1.4142 (√2) to see nearly equal pitches.', unit: (v) => [v.a, 1], outline: (v) => rect(v.a, 1) },
+    { id: 'circle', name: 'Circle', ctl: [{ k: 'cut', label: 'Round edge: 1 = exact, 0 = staircase', min: 0, max: 1, step: 1, val: 1 }], build: (v, n) => D.circleGrid(1, n, v.cut !== 0), exact: (v, c) => D.circleEigenvalues(1, c), area: () => Math.PI, perim: () => 2 * Math.PI, nDefault: 40, note: 'Exact: λ = j² where j is a zero of a Bessel function J_m. Modes with m ≥ 1 come in pairs (cos mθ and sin mθ), so every eigenvalue after the first is double. The first is j₀₁² = 5.7832 (j₀₁ = 2.404826).', unit: () => [2, 2] },
+    { id: 'ellipse', name: 'Ellipse', ctl: [{ k: 'a', label: 'Long half-width', min: 1, max: 2, step: 0.05, val: 1.4 }], build: (v, n) => D.ellipseGrid(v.a, 1, n), area: (v) => Math.PI * v.a, perim: (v) => 2 * Math.PI * Math.sqrt((v.a * v.a + 1) / 2), nDefault: 36, note: 'No simple formula: the exact answer needs Mathieu functions. Squashing the circle splits its pairs of equal eigenvalues.', unit: (v) => [2 * v.a, 2] },
+    { id: 'triangle', name: 'Right triangle (half a square)', ctl: [], build: (v, n) => D.triangleGrid(n), exact: (v, c) => D.rightTriangleEigenvalues(1, c), area: () => 0.5, perim: () => 2 + Math.SQRT2, nDefault: 56, note: 'Exact: π²(m² + n²) with m > n ≥ 1, the square’s modes that are odd under a swap of x and y. The slanted edge runs through grid nodes, so there is no staircase error.', unit: () => [1, 1], outline: () => [[[0, 0], [1, 0], [0, 1]]] },
+    { id: 'lshape', name: 'L-shape', ctl: [], build: (v, n) => D.lGrid(n), area: () => 3, perim: () => 8, nDefault: 36, note: 'Three unit squares. No exact formula; the best computed first eigenvalue is 9.6397238 (Trefethen and Betcke, 2006). The re-entrant corner makes the mode sharp there and the grid converges slowly.', unit: () => [2, 2], outline: () => [[[0, 0], [2, 0], [2, 1], [1, 1], [1, 2], [0, 2]]] },
+    { id: 'ring', name: 'Ring (annulus)', ctl: [{ k: 'r1', label: 'Hole radius', min: 0.1, max: 0.8, step: 0.05, val: 0.4 }], build: (v, n) => D.ringGrid(v.r1, 1, n), area: (v) => Math.PI * (1 - v.r1 * v.r1), perim: (v) => 2 * Math.PI * (1 + v.r1), nDefault: 44, note: 'A circle of radius 1 with a hole. The staircase edge costs some accuracy here (a few tenths of a percent).', unit: () => [2, 2] },
+    { id: 'stadium', name: 'Stadium', ctl: [{ k: 'len', label: 'Straight part', min: 0.2, max: 2, step: 0.1, val: 1 }], build: (v, n) => D.stadiumGrid(v.len, 0.5, n), area: (v) => v.len + Math.PI / 4, perim: (v) => 2 * v.len + Math.PI, nDefault: 40, note: 'Two half-circles joined by straight sides. The stadium is a classic chaotic shape: some modes pile up on the “bouncing ball” paths between the straight edges.', unit: (v) => [v.len + 1, 1] },
+    { id: 'drawn', name: 'Draw your own', ctl: [], build: (v, n) => D.paintedGrid(cells, Math.max(3, Math.round(n / 8))), area: () => cells.flat().filter(Boolean).length, perim: () => 0, nDefault: 40, note: 'Paint cells on the small grid above. Any shape built from squares works, including shapes in several pieces (each piece then has its own set of modes).', unit: () => [cells[0].length, cells.length] },
+    { id: 'isoA', name: 'Isospectral drum A', ctl: [], build: (v, n) => D.triangleUnionGrid(D.ISO_A, Math.max(6, Math.round(n / 3))), area: () => 3.5, perim: () => 6 + 3 * Math.SQRT2, nDefault: 36, note: 'Seven half-squares glued as in Gordon, Webb and Wolpert (1992). Drum B has the same eigenvalues exactly.', unit: () => [3, 3] },
+    { id: 'isoB', name: 'Isospectral drum B', ctl: [], build: (v, n) => D.triangleUnionGrid(D.ISO_B, Math.max(6, Math.round(n / 3))), area: () => 3.5, perim: () => 6 + 3 * Math.SQRT2, nDefault: 36, note: 'The same seven half-squares, glued the other way (the Fano plane’s lines instead of its points).', unit: () => [3, 3] },
+  ];
+  type Ex = { name: string; shape: string; v?: Record<string, number>; n?: number; mode?: number; view?: string; why: string; broken?: boolean };
+  const EX: Ex[] = [
+    { name: 'Circle: Bessel zeros and the ring-shaped modes', shape: 'circle', mode: 0, why: 'The lowest mode is j₀₁² = 5.7832; the computed value agrees to about 4 digits. Next come a pair of modes with a nodal diameter (j₁₁² = 14.682).' },
+    { name: 'Square: modes (m, n) and Chladni-like lines', shape: 'square', mode: 4, view: 'sand', why: 'Eigenvalues are π²(m² + n²). Where two modes share a value (here (1, 2) and (2, 1)) any mix of them is also a mode, which is why the sand lines drawn by the computer may be a diagonal pattern or a cross.' },
+    { name: 'L-shape: the first eigenvalue is 9.6397', shape: 'lshape', mode: 0, why: 'A famous test problem. The first mode piles up away from the re-entrant corner; the corner makes the exact mode behave like r^(2/3) there, so finite differences converge slowly. The table also gives a corrected value.' },
+    { name: 'Right triangle: half a square', shape: 'triangle', mode: 0, why: 'The triangle’s modes are the square’s modes that are antisymmetric across the diagonal: λ = π²(m² + n²), m > n.' },
+    { name: 'Isospectral drum A (you cannot hear the shape)', shape: 'isoA', mode: 0, why: 'Drum A and drum B (next example) have different shapes but exactly the same eigenvalues, to every digit shown. Kac asked in 1966 whether you can hear the shape of a drum; Gordon, Webb and Wolpert answered no in 1992.' },
+    { name: 'Isospectral drum B', shape: 'isoB', mode: 0, why: 'Compare the table with drum A: identical. The mode pictures are different, but the sound is the same. Area and perimeter agree too (Weyl’s law fixes those).' },
+    { name: 'Stadium: bouncing-ball modes', shape: 'stadium', mode: 5, why: 'Some modes of the stadium are concentrated between the two flat sides, a signature of chaotic billiards.' },
+    { name: 'Broken: a circle drawn as a staircase on a coarse grid', shape: 'circle', v: { cut: 0 }, n: 14, broken: true, why: 'With the edge approximated by a staircase of 14 cells per unit the first eigenvalue is several percent too low (look at the Difference column), and the error only falls like the cell size (not its square). The default “exact round edge” setting measures how far the edge is from each grid point and does far better.' },
+    { name: 'Broken: a drawn shape in two pieces gives pairs of equal eigenvalues', shape: 'drawn', broken: true, why: 'Two identical separate pieces cannot talk to each other, so every eigenvalue is doubled. A single pinched-off blob would show its own set. Try painting a thin neck between the two pieces.' },
+    { name: 'Broken: the L-shape corner slows convergence', shape: 'lshape', n: 12, broken: true, why: 'For smooth shapes the error falls like h² (four times smaller when the cells are twice as small). At the L’s re-entrant corner the mode is not smooth, so the error falls only like h^(4/3). The extrapolated value in the table accounts for this.' },
+  ];
+
+  // ---------- state ----------
+  let cells: number[][] = Array.from({ length: 8 }, (_, r) => Array.from({ length: 8 }, (_, c) => ((r >= 1 && r <= 3 && c >= 1 && c <= 3) || (r >= 4 && r <= 6 && c >= 4 && c <= 6) ? 1 : 0)));
+  cells = [[0, 1, 1, 0, 0, 0], [1, 1, 1, 0, 0, 0], [1, 1, 1, 1, 1, 1], [0, 0, 0, 1, 1, 1], [0, 0, 0, 1, 1, 0]];
+  let shape = SH[0], v: Record<string, number> = {}, nres = 50, eig: D.Eig | null = null, exact: D.Mode[] = [], mode = 0, view = 'wave', playing = true, t0 = 0, raf = 0, tExt: number | null = null, busy = 0;
+  const exSel = $<HTMLSelectElement>('.dm-ex'), shSel = $<HTMLSelectElement>('.dm-shape');
+  exSel.innerHTML = '<option value="">Choose a ready-made example</option>' + EX.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
+  shSel.innerHTML = SH.map((s, i) => `<option value="${i}">${s.name}</option>`).join('');
+  const NMODES = 12;
+
+  function controls() {
+    const box = $<HTMLElement>('.dm-ctl'); box.innerHTML = '';
+    for (const c of shape.ctl) { const d = document.createElement('div'); d.innerHTML = `<label>${c.label} = <b>${v[c.k]}</b> <input type="range" min="${c.min}" max="${c.max}" step="${c.step}" value="${v[c.k]}" /></label>`; const inp = d.querySelector('input')!, b = d.querySelector('b')!; inp.addEventListener('input', () => { v[c.k] = +inp.value; b.textContent = inp.value; }); inp.addEventListener('change', () => solve()); box.appendChild(d.firstElementChild!); }
+    const d = document.createElement('div'); d.innerHTML = `<label>Grid detail: <b>${nres}</b> cells per unit <input type="range" min="8" max="${shape.id === 'circle' || shape.id === 'ring' || shape.id === 'stadium' ? 64 : 80}" step="2" value="${nres}" /></label>`; const inp = d.querySelector('input')!, b = d.querySelector('b')!; inp.addEventListener('input', () => { nres = +inp.value; b.textContent = inp.value; }); inp.addEventListener('change', () => solve()); box.appendChild(d.firstElementChild!);
+    $<HTMLElement>('.dm-paint').hidden = shape.id !== 'drawn'; $<HTMLElement>('.dm-cmp-card').hidden = !(shape.id === 'isoA' || shape.id === 'isoB');
+  }
+  function setShape(i: number, vals?: Record<string, number>, n?: number) {
+    shape = SH[i]; shSel.value = String(i); v = {}; for (const c of shape.ctl) v[c.k] = vals?.[c.k] ?? c.val; nres = n ?? shape.nDefault; mode = 0; controls(); if (shape.id === 'drawn') paintDraw();
+  }
+
+  // ---------- solve ----------
+  function solve() {
+    const my = ++busy; const st = $<HTMLElement>('.dm-status'); st.textContent = 'Working…';
+    setTimeout(() => {
+      if (my !== busy) return; const t = performance.now(); const g = shape.build(v, nres); const N = D.count(g);
+      if (N < 12) { eig = null; st.innerHTML = '<span class="dm-bad">That shape is too small or empty.</span> Paint a bigger area or raise the grid detail.'; draw(); return; }
+      if (N > 16000) { st.innerHTML = `<span class="dm-bad">Too many grid points (${N.toLocaleString('en')}).</span> Lower the grid detail.`; return; }
+      eig = D.eigenmodes(g, NMODES); exact = shape.exact ? shape.exact(v, NMODES) : [];
+      // a second, coarser solve for extrapolation on shapes with a corner
+      tExt = null; if (shape.id === 'lshape' && nres % 2 === 0 && nres >= 12) { const e2 = D.eigenmodes(shape.build(v, nres / 2), 1); tExt = D.richardson(e2.values[0], eig.values[0], 4 / 3); }
+      mode = Math.min(mode, eig.values.length - 1); const ms = Math.round(performance.now() - t);
+      st.textContent = `${N.toLocaleString('en')} grid points, solved in ${ms} ms. Largest residual ${sig(Math.max(...eig.residual), 2)}.`; modeButtons(); table(); facts(); draw(); weyl(); cmp();
+    }, 20);
+  }
+  function modeButtons() { const box = $<HTMLElement>('.dm-modes'); box.innerHTML = ''; (eig?.values ?? []).forEach((val, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = String(i + 1); b.title = 'λ = ' + sig(val, 5); b.setAttribute('aria-pressed', String(i === mode)); b.addEventListener('click', () => { mode = i; modeButtons(); facts(); table(); draw(); }); box.appendChild(b); }); }
+  function table() {
+    const tb = $<HTMLElement>('.dm-tb'); tb.innerHTML = ''; if (!eig) return; const lo = eig.values[0];
+    eig.values.forEach((val, i) => { const ex = exact[i]; const tr = document.createElement('tr'); if (i === mode) tr.className = 'sel'; tr.innerHTML = `<td>${i + 1}</td><td>${sig(val, 6)}</td><td>${ex ? sig(ex.lambda, 6) + '<br><small>' + ex.label + '</small>' : '–'}</td><td>${ex ? sig(((val - ex.lambda) / ex.lambda) * 100, 2) + ' %' : '–'}</td><td>${sig(Math.sqrt(val / lo), 4)}</td>`; tb.appendChild(tr); });
+    let note = shape.note; if (tExt !== null) note += ` Extrapolated first eigenvalue (using the error law h^(4/3)): ${sig(tExt, 6)} (best known 9.6397238).`; $<HTMLElement>('.dm-tabnote').innerHTML = note;
+  }
+  function facts() {
+    const f = $<HTMLElement>('.dm-facts'); if (!eig) { f.innerHTML = ''; return; } const val = eig.values[mode], ex = exact[mode], A = shape.id === 'drawn' ? D.gridArea(eig.grid) : shape.area(v);
+    f.innerHTML = `<div><dt>Mode ${mode + 1}: λ</dt><dd>${sig(val, 6)}<small>frequency ∝ √λ = ${sig(Math.sqrt(val), 5)}</small></dd></div><div><dt>Pitch above the lowest</dt><dd>× ${sig(Math.sqrt(val / eig.values[0]), 4)}</dd></div><div><dt>Exact value</dt><dd>${ex ? sig(ex.lambda, 6) : 'no closed form'}<small>${ex ? ex.label : ''}</small></dd></div><div><dt>Area of the drum</dt><dd>${sig(A, 4)}</dd></div>`;
+    $<HTMLElement>('.dm-why').innerHTML = exWhy;
+    $<HTMLElement>('.dm-cap').textContent = view === 'wave' ? 'Colour shows how far each point is raised (warm) or pressed down (cool). The lines where the colour stays neutral are the nodal lines: they do not move.' : view === 'still' ? 'The shape of the mode at its largest swing.' : 'Sand collects where the surface stays still. This is the membrane picture; real Chladni plates follow a different (biharmonic) equation, but the idea is the same.';
+  }
+  let exWhy = '';
+
+  // ---------- drawing ----------
+  const fit = (cv: HTMLCanvasElement, w0: number, hr: number) => { const w = Math.max(240, Math.min(w0, Math.round(cv.getBoundingClientRect().width || (cv.parentElement?.clientWidth ?? 360) - 32 || 320))); const h = Math.round(w * hr), dpr = Math.min(2, window.devicePixelRatio || 1); if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); } cv.style.aspectRatio = `${w} / ${h}`; const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { ctx, w, h }; };
+  const off = document.createElement('canvas');
+  // blue (pressed) - white - orange (raised): readable for colour-blind viewers and in dark mode via the background
+  function colour(val: number, dark: boolean): [number, number, number] { const a = clamp(Math.abs(val), 0, 1); const base: [number, number, number] = dark ? [10, 10, 10] : [255, 255, 255]; const hot: [number, number, number] = val >= 0 ? [213, 94, 0] : [0, 114, 178]; return [0, 1, 2].map((k) => Math.round(base[k] + (hot[k] - base[k]) * a)) as [number, number, number]; }
+  function paintMode(target: HTMLCanvasElement, e: D.Eig, m: number, ph: number, vw: string, maxW: number, maxH = 1.6) {
+    const pal = pagePalette(); const g = e.grid; const [uw, uh] = [(g.nx - 1) * g.h, (g.ny - 1) * g.h]; const hr = clamp(uh / uw, 0.25, maxH); const { ctx, w, h } = fit(target, maxW, hr); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const u = e.vectors[m]; let mx = 0; for (let k = 0; k < u.length; k++) mx = Math.max(mx, Math.abs(u[k])); if (!mx) return; const dark = pal.bg !== '#ffffff';
+    off.width = g.nx; off.height = g.ny; const oc = off.getContext('2d')!; const img = oc.createImageData(g.nx, g.ny); const amp = vw === 'wave' ? Math.cos(ph) : 1;
+    // the sign of an eigenvector is arbitrary; make the largest entry positive
+    let sgn = 1, best = 0; for (let k = 0; k < u.length; k++) if (Math.abs(u[k]) > best) { best = Math.abs(u[k]); sgn = Math.sign(u[k]); }
+    for (let j = 0; j < g.ny; j++) for (let i = 0; i < g.nx; i++) { const k = j * g.nx + i, o = ((g.ny - 1 - j) * g.nx + i) * 4; const ins = g.inside[k]; let c: [number, number, number];
+      if (!ins) c = dark ? [34, 34, 34] : [236, 236, 236]; else if (vw === 'sand') { const s = D.sand(u[k], mx, 0.07); c = dark ? [Math.round(10 + 215 * s), Math.round(10 + 200 * s), Math.round(10 + 130 * s)] : [Math.round(255 - 40 * s - 215 * 0), Math.round(255 - 70 * s), Math.round(255 - 170 * s)]; if (!dark && s > 0) c = [Math.round(255 - 75 * s), Math.round(255 - 120 * s), Math.round(255 - 215 * s)]; } else c = colour((sgn * u[k] / mx) * amp, dark);
+      img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255; }
+    oc.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, w, h);
+    ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.2; ctx.strokeRect(0.5, 0.5, w - 1, h - 1);
+    ctx.fillStyle = pal.ink; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(`mode ${m + 1}, λ = ${sig(e.values[m], 5)}`, 6, 5);
+  }
+  const mainCv = $<HTMLCanvasElement>('.dm-main');
+  function draw(ts = 0) { if (!eig) return; const ph = view === 'wave' ? (ts - t0) / 700 : 0; paintMode(mainCv, eig, mode, ph, view, 640); }
+  function loop(ts: number) { if (!t0) t0 = ts; if (playing && view === 'wave' && eig) draw(ts); raf = requestAnimationFrame(loop); }
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) raf = requestAnimationFrame(loop); else { playing = false; $<HTMLElement>('.dm-play').textContent = 'Play'; }
+  $<HTMLElement>('.dm-play').addEventListener('click', () => { playing = !playing; $<HTMLElement>('.dm-play').textContent = playing ? 'Pause' : 'Play'; if (!raf) raf = requestAnimationFrame(loop); });
+  root.querySelectorAll<HTMLElement>('.dm-v').forEach((b) => b.addEventListener('click', () => { view = b.dataset.v!; root.querySelectorAll('.dm-v').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); facts(); draw(performance.now()); }));
+
+  function weyl() {
+    if (!eig) return; const cv = $<HTMLCanvasElement>('.dm-weyl'); const { ctx, w, h } = fit(cv, 640, 0.5); const pal = pagePalette(); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const vals = eig.values, A = shape.id === 'drawn' ? D.gridArea(eig.grid) : shape.area(v), P = shape.id === 'drawn' ? 0 : shape.perim(v); const L1 = vals[vals.length - 1] * 1.05;
+    const N1 = vals.length + 1; const b = { l: 36, t: 8, w: w - 46, h: h - 34 }; const X = (x: number) => b.l + (x / L1) * b.w, Y = (y: number) => b.t + b.h - (y / N1) * b.h;
+    ctx.font = '11px system-ui, sans-serif'; ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; const xt = niceTicks(0, L1, 5), yt = niceTicks(0, N1, 5); ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (const t of xt) { ctx.beginPath(); ctx.moveTo(X(t), b.t); ctx.lineTo(X(t), b.t + b.h); ctx.stroke(); ctx.fillText(tickLabel(t, xt[1] - xt[0]), X(t), b.t + b.h + 4); } ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; for (const t of yt) { ctx.beginPath(); ctx.moveTo(b.l, Y(t)); ctx.lineTo(b.l + b.w, Y(t)); ctx.stroke(); ctx.fillText(tickLabel(t, yt[1] - yt[0]), b.l - 4, Y(t)); }
+    ctx.strokeStyle = pal.line; ctx.strokeRect(b.l, b.t, b.w, b.h); ctx.strokeStyle = pal.accent; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(0), Y(0)); vals.forEach((val, i) => { ctx.lineTo(X(val), Y(i)); ctx.lineTo(X(val), Y(i + 1)); }); ctx.stroke();
+    ctx.setLineDash([5, 4]); ctx.strokeStyle = pal.accent2; ctx.beginPath(); for (let i = 0; i <= 100; i++) { const x = (L1 * i) / 100, y = Math.max(0, D.weylCount(x, A, P)); i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)); } ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = pal.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.font = '12px system-ui, sans-serif'; ctx.fillText('— number of modes up to λ', b.l + 6, b.t + 4); ctx.fillStyle = pal.accent2; ctx.fillText('--- Weyl: A·λ/4π − P·√λ/4π', b.l + 6, b.t + 19);
+    $<HTMLElement>('.dm-weylcap').textContent = shape.id === 'drawn' ? 'The staircase is the real count; for a drawn shape the second (perimeter) term of Weyl’s law is left out.' : 'The area A fixes how fast modes appear (first term); the perimeter P corrects it (second term). That is how much of the shape you can hear for sure: Weyl 1911, Pleijel 1954.';
+  }
+  function cmp() {
+    if (!(shape.id === 'isoA' || shape.id === 'isoB')) return; const mk = (s: Shape) => D.eigenmodes(s.build({}, Math.max(6, Math.round(nres / 3))), 4);
+    const a = mk(SH.find((s) => s.id === 'isoA')!), b = mk(SH.find((s) => s.id === 'isoB')!); const cv = $<HTMLCanvasElement>('.dm-cmp'); const { ctx, w, h } = fit(cv, 640, 0.9); const pal = pagePalette(); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const tmp = document.createElement('canvas'); tmp.style.width = '10px'; const cells2: [D.Eig, number, number, number][] = [[a, 0, 0, 0], [b, 0, 1, 0], [a, 1, 0, 1], [b, 1, 1, 1]];
+    const cw = (w - 12) / 2, ch = (h - 12) / 2;
+    for (const [e, m, col, row] of cells2) { paintMode(tmp, e, m, 0, 'still', cw); ctx.drawImage(tmp, 0, 0, tmp.width, tmp.height, 4 + col * (cw + 4), 4 + row * (ch + 4), cw, Math.min(ch, cw * (tmp.height / tmp.width))); }
+    ctx.fillStyle = pal.ink; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(`A: ${sig(a.values[0], 6)}   B: ${sig(b.values[0], 6)}   (λ₁)`, w / 2, h - 2);
+  }
+
+  // ---------- paint ----------
+  const pcv = $<HTMLCanvasElement>('.dm-pcv'); let painting = false;
+  function paintDraw() { const R = cells.length, C = cells[0].length; const { ctx, w, h } = fit(pcv, 360, R / C); const pal = pagePalette(); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); const cw = w / C, chh = h / R; for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { if (cells[r][c]) { ctx.fillStyle = pal.accent; ctx.fillRect(c * cw, r * chh, cw, chh); } } ctx.strokeStyle = pal.line; ctx.lineWidth = 1; for (let c = 0; c <= C; c++) { ctx.beginPath(); ctx.moveTo(c * cw, 0); ctx.lineTo(c * cw, h); ctx.stroke(); } for (let r = 0; r <= R; r++) { ctx.beginPath(); ctx.moveTo(0, r * chh); ctx.lineTo(w, r * chh); ctx.stroke(); } }
+  function paintAt(ev: PointerEvent) { const r = pcv.getBoundingClientRect(); const R = cells.length, C = cells[0].length; const c = clamp(Math.floor(((ev.clientX - r.left) / r.width) * C), 0, C - 1), rr = clamp(Math.floor(((ev.clientY - r.top) / r.height) * R), 0, R - 1); const val = $<HTMLInputElement>('.dm-perase').checked ? 0 : 1; if (cells[rr][c] !== val) { cells[rr][c] = val; paintDraw(); } }
+  pcv.addEventListener('pointerdown', (ev) => { painting = true; pcv.setPointerCapture(ev.pointerId); paintAt(ev); }); pcv.addEventListener('pointermove', (ev) => { if (painting) paintAt(ev); }); const done = () => { if (painting) { painting = false; solve(); } }; pcv.addEventListener('pointerup', done); pcv.addEventListener('pointercancel', done);
+  $<HTMLElement>('.dm-pclear').addEventListener('click', () => { cells = cells.map((r) => r.map(() => 0)); paintDraw(); solve(); }); $<HTMLElement>('.dm-pfill').addEventListener('click', () => { cells = cells.map((r) => r.map(() => 1)); paintDraw(); solve(); });
+
+  // ---------- sound ----------
+  let actx: AudioContext | null = null;
+  $<HTMLElement>('.dm-hear').addEventListener('click', () => {
+    if (!eig) return; actx = actx || new (window.AudioContext || (window as any).webkitAudioContext)(); const f0 = 220, t = actx.currentTime, lo = eig.values[0]; const master = actx.createGain(); master.gain.value = 0.25; master.connect(actx.destination);
+    eig.values.forEach((val, i) => { const f = f0 * Math.sqrt(val / lo); if (f > 6000) return; const o = actx!.createOscillator(), g = actx!.createGain(); o.frequency.value = f; o.type = 'sine'; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5 / (1 + i * 0.5), t + 0.01); g.gain.exponentialRampToValueAtTime(0.0005, t + 2.5 - Math.min(1.5, i * 0.1)); o.connect(g); g.connect(master); o.start(t); o.stop(t + 2.6); });
+  });
+
+  // ---------- examples ----------
+  exSel.addEventListener('change', () => { if (exSel.value === '') return; applyEx(+exSel.value); });
+  shSel.addEventListener('change', () => { exSel.value = ''; exWhy = ''; setShape(+shSel.value); solve(); });
+  function applyEx(i: number) { const e = EX[i]; setShape(SH.findIndex((s) => s.id === e.shape), e.v, e.n); if (e.shape === 'drawn' && e.broken) { cells = [[1, 1, 0, 0, 1, 1], [1, 1, 0, 0, 1, 1], [1, 1, 0, 0, 1, 1]]; paintDraw(); } mode = e.mode ?? 0; view = e.view ?? 'wave'; root.querySelectorAll('.dm-v').forEach((x) => x.setAttribute('aria-pressed', String((x as HTMLElement).dataset.v === view))); exWhy = (e.broken ? '<b class="dm-bad">Broken case.</b> ' : '') + e.why; solve(); }
+  window.addEventListener('resize', () => { draw(performance.now()); weyl(); if (shape.id === 'drawn') paintDraw(); });
+  new MutationObserver(() => { draw(performance.now()); weyl(); cmp(); if (shape.id === 'drawn') paintDraw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+
+  // ---------- downloads ----------
+  $<HTMLElement>('.dm-png').addEventListener('click', () => { if (!eig) return; const pal = pagePalette(); const W = mainCv.width, H = mainCv.height + 70; const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d')!; x.fillStyle = pal.bg; x.fillRect(0, 0, W, H); x.fillStyle = pal.ink; x.font = '600 20px system-ui, sans-serif'; x.textBaseline = 'top'; x.fillText(`${shape.name}: mode ${mode + 1}, λ = ${sig(eig.values[mode], 6)}`, 10, 10); x.drawImage(mainCv, 0, 40); x.font = '14px system-ui, sans-serif'; x.fillStyle = pal.muted; x.fillText('fibub.com Drum modes', 10, H - 24); c.toBlob((b) => b && save(b, `drum-${shape.id}-mode${mode + 1}.png`, 'image/png')); });
+  $<HTMLElement>('.dm-csv').addEventListener('click', () => { if (!eig) return; const rows: (string | number)[][] = [['mode', 'lambda', 'exact_lambda', 'pitch_ratio']]; eig.values.forEach((val, i) => rows.push([i + 1, val, exact[i]?.lambda ?? '', Math.sqrt(val / eig!.values[0])])); save(new Blob([csv(rows)], { type: 'text/csv' }), `drum-${shape.id}-eigenvalues.csv`, 'text/csv'); });
+
+  setShape(0); applyEx(0);
+  (window as any).__dm = { get eig() { return eig; }, get shape() { return shape.id; }, get mode() { return mode; } };
+</script>

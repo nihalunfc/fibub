@@ -1,0 +1,99 @@
+---
+// #T1451 Phone number checker
+import '../../styles/astro.css';
+---
+<div class="ax pnf">
+  <div class="ax-card">
+    <h2>Number and country</h2>
+    <div class="ax-grid">
+      <label>Phone number <input class="pnf-one" inputmode="tel" placeholder="e.g. 098765 43210 or +44 20 7946 0958" autocomplete="off" spellcheck="false" /></label>
+      <label>Country, if the number has no + code <select class="pnf-cc"></select></label>
+    </div>
+    <p class="ax-help">The country is used to read numbers written the local way, such as 098765 43210. A number that starts with + and a country code is read on its own and ignores this choice. This checks the format only; it cannot tell if a number is in service or who owns it.</p>
+    <p class="ax-err pnf-load" hidden></p>
+  </div>
+
+  <div class="ax-card" aria-live="polite">
+    <h2>Result</h2>
+    <p class="ax-big pnf-verdict"></p>
+    <p class="ax-help pnf-note" style="margin-top:0"></p>
+    <dl class="ax-facts pnf-facts"></dl>
+    <div class="ax-row pnf-copies" style="margin-top:10px"></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Many numbers at once</h2>
+    <label>One number per line
+      <textarea class="pnf-many" rows="6" spellcheck="false" placeholder="098765 43210&#10;+1 416 967 1111&#10;07400 123456"></textarea>
+    </label>
+    <p class="ax-help">Numbers without a + code use the country chosen above. Results appear below as you type.</p>
+    <div class="ax-scroll" style="margin-top:10px"><table class="pnf-tab"></table></div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small pnf-csv">Copy as CSV</button>
+      <button type="button" class="btn secondary small pnf-dl">Download CSV</button>
+    </div>
+  </div>
+  <p class="ax-help">Numbering rules come from libphonenumber-js (MIT licence), a JavaScript port of Google's open libphonenumber data. Numbering plans change, so check the official source (the country's telecom regulator) for numbers that matter. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .pnf-tab td, .pnf-tab th { white-space: nowrap; }
+  .pnf-copies button { font: inherit; }
+</style>
+
+<script>
+  import { analyse, bulk, rowCells, HEAD, toCsv, type Row } from '../../lib/gaps/phone-number-formatter';
+  const root = document.querySelector('.pnf') as HTMLElement;
+  const q = <T extends HTMLElement>(c: string) => root.querySelector(c) as T;
+  const mk = (tag: string, text = '') => { const e = document.createElement(tag); if (text) e.textContent = text; return e; };
+  let lib: any = null;
+  let names: Intl.DisplayNames | null = null;
+  try { names = new Intl.DisplayNames(['en'], { type: 'region' }); } catch { names = null; }
+  const nameOf = (c: string) => (names?.of(c) as string) || c;
+  const sel = q<HTMLSelectElement>('.pnf-cc');
+  const guess = ((navigator.language || '').split('-')[1] || '').toUpperCase();
+
+  const fill = () => {
+    const list = (lib.getCountries() as string[]).map((c) => ({ c, n: nameOf(c), code: lib.getCountryCallingCode(c) })).sort((a, b) => a.n.localeCompare(b.n));
+    for (const x of list) { const o = mk('option', `${x.n} (+${x.code})`) as HTMLOptionElement; o.value = x.c; sel.append(o); }
+    sel.value = list.some((x) => x.c === guess) ? guess : 'IN';
+  };
+  const parse = (t: string, c?: string) => lib.parsePhoneNumberFromString(t, c);
+  const copyBtn = (label: string, text: string) => { const b = mk('button', 'Copy ' + label) as HTMLButtonElement; b.type = 'button'; b.className = 'btn secondary small'; b.addEventListener('click', () => { navigator.clipboard?.writeText(text); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy ' + label), 1500); }); return b; };
+
+  const one = () => {
+    if (!lib) return;
+    const r = analyse(parse, q<HTMLInputElement>('.pnf-one').value, sel.value);
+    const v = q('.pnf-verdict'), f = q('.pnf-facts'), cb = q('.pnf-copies'); f.innerHTML = ''; cb.innerHTML = '';
+    if (!r.input) { v.textContent = ''; q('.pnf-note').textContent = 'Type a number above.'; return; }
+    v.textContent = !r.ok ? 'Not a phone number' : r.valid ? 'Valid number' : r.possible ? 'Possible, but not valid' : 'Not valid';
+    q('.pnf-note').textContent = r.note;
+    if (!r.ok) return;
+    const add = (k: string, val: string) => { if (!val) return; const d = mk('div'); d.append(mk('dt', k), mk('dd', val)); f.append(d); };
+    add('Type', r.type); add('Country', r.country ? `${nameOf(r.country)} (${r.callingCode})` : '');
+    add('E.164', r.e164); add('International', r.international); add('National', r.national); add('RFC 3966 link', r.rfc3966);
+    for (const [k, t] of [['E.164', r.e164], ['international', r.international], ['national', r.national]]) cb.append(copyBtn(k, t));
+  };
+
+  let rows: Row[] = [];
+  const many = () => {
+    if (!lib) return;
+    rows = bulk(parse, q<HTMLTextAreaElement>('.pnf-many').value, sel.value);
+    const t = q<HTMLTableElement>('.pnf-tab'); t.innerHTML = '';
+    if (!rows.length) return;
+    const h = t.createTHead().insertRow(); for (const x of HEAD) h.append(mk('th', x));
+    const b = t.createTBody();
+    for (const r of rows) { const tr = b.insertRow(); rowCells(r, nameOf).forEach((c) => { tr.insertCell().textContent = c; }); }
+  };
+  const all = () => { one(); many(); };
+  q('.pnf-one').addEventListener('input', one);
+  q('.pnf-many').addEventListener('input', many);
+  sel.addEventListener('input', all);
+  q('.pnf-csv').addEventListener('click', (e) => { navigator.clipboard?.writeText(toCsv(rows, nameOf)); const b = e.target as HTMLElement; b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy as CSV'), 1500); });
+  q('.pnf-dl').addEventListener('click', () => {
+    if (!rows.length) return;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([toCsv(rows, nameOf)], { type: 'text/csv' })); a.download = 'phone-numbers.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  q('.pnf-note').textContent = 'Loading the number rules...';
+  import('libphonenumber-js/max').then((m) => { lib = m; fill(); all(); }).catch(() => { const e = q('.pnf-load'); e.textContent = 'The number rules could not be loaded. Reload the page.'; e.hidden = false; });
+</script>

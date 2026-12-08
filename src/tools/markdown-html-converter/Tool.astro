@@ -1,0 +1,99 @@
+---
+// #T1465 Markdown to HTML
+const sample = '# Hello\n\nThis is **Markdown**. Edit me.\n\n- a list\n- with [a link](https://example.com)\n\n| Name | Qty |\n|------|-----|\n| Pens | 3 |\n';
+---
+<div class="tool-ui mh">
+  <div class="mh-tabs" role="tablist" aria-label="Direction">
+    <button type="button" role="tab" data-dir="m2h" aria-selected="true">Markdown to HTML</button>
+    <button type="button" role="tab" data-dir="h2m" aria-selected="false">HTML to Markdown</button>
+  </div>
+  <section class="panel">
+    <label class="mh-lab"><span class="mh-inlab">Markdown</span>
+      <textarea class="mh-in" rows="12" spellcheck="false">{sample}</textarea></label>
+    <div class="mh-opts">
+      <label class="mh-ck mh-o-m2h"><input type="checkbox" class="mh-page" /> Make a full web page (html, head and body)</label>
+      <label class="mh-ck mh-o-m2h"><input type="checkbox" class="mh-ids" /> Keep id on headings (for links inside the page)</label>
+    </div>
+    <p class="mh-help mh-o-m2h">Raw HTML typed inside Markdown is shown as plain text, never run. Image and link addresses must start with http, https or a relative path.</p>
+    <p class="mh-err" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3 class="mh-outlab">HTML</h3>
+    <textarea class="mh-out" rows="12" readonly spellcheck="false" aria-label="Result"></textarea>
+    <div class="mh-btns">
+      <button type="button" class="mh-copy">Copy</button>
+      <button type="button" class="mh-dl">Download</button>
+    </div>
+  </section>
+  <section class="panel mh-pv-wrap">
+    <h3>Preview</h3>
+    <div class="mh-pv"></div>
+  </section>
+  <p class="mh-fine">Conversion happens on this device. Nothing you paste is sent anywhere. Supports headings, lists (and task lists), links, images, code blocks, tables, blockquotes, bold, italic and strikethrough, in the style of CommonMark and GitHub Markdown.</p>
+</div>
+
+<style is:inline>
+  .mh { display: grid; gap: 14px; margin-bottom: 32px; }
+  .mh .panel { padding: 16px; }
+  .mh h3 { font-size: 16px; margin: 0 0 10px; }
+  .mh-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .mh button { font: inherit; font-size: 15px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .mh-tabs button { flex: 1 1 140px; }
+  .mh-tabs button[aria-selected="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .mh-lab { display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
+  .mh textarea { font: 14px/1.45 ui-monospace, Menlo, Consolas, monospace; color: var(--ink); padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; resize: vertical; min-width: 0; }
+  .mh textarea:focus { border-color: var(--accent); outline: none; }
+  .mh-opts { display: grid; gap: 2px; margin-top: 8px; }
+  .mh-ck { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--ink); min-height: 36px; }
+  .mh input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }
+  .mh [hidden] { display: none !important; }
+  .mh-help, .mh-fine { color: var(--muted); font-size: 13px; margin: 6px 0; }
+  .mh-err { color: #b00020; font-size: 14px; margin: 4px 0 0; min-height: 1em; }
+  .mh-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .mh-pv { border: 1px solid var(--line); border-radius: 10px; padding: 12px; max-height: 420px; overflow: auto; overflow-wrap: anywhere; background: var(--bg); }
+  .mh-pv table { border-collapse: collapse; display: block; overflow-x: auto; }
+  .mh-pv th, .mh-pv td { border: 1px solid var(--line); padding: 4px 8px; }
+  .mh-pv pre { overflow-x: auto; background: var(--surface); padding: 8px; border-radius: 8px; }
+  .mh-pv blockquote { margin-left: 0; padding-left: 12px; border-left: 3px solid var(--line); color: var(--muted); }
+  .mh-pv img { max-width: 100%; height: auto; }
+</style>
+
+<script>
+  import { mdToHtml, htmlToMarkdown, htmlDocument, stripHeadingIds } from '../../lib/gaps/markdown-html-converter';
+  const root = document.querySelector('.mh') as HTMLElement;
+  const $ = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const inp = $('mh-in') as HTMLTextAreaElement, out = $('mh-out') as HTMLTextAreaElement;
+  let dir: 'm2h' | 'h2m' = 'm2h';
+  const run = () => {
+    $('mh-err').textContent = '';
+    if (dir === 'm2h') {
+      let h = mdToHtml(inp.value);
+      if (!(($('mh-ids') as HTMLInputElement).checked)) h = stripHeadingIds(h);
+      out.value = ($('mh-page') as HTMLInputElement).checked ? htmlDocument(h, (h.match(/<h1[^>]*>(.*?)<\/h1>/)?.[1] || 'Document').replace(/<[^>]*>/g, '')) : h + '\n';
+      $('mh-pv').innerHTML = h;
+    } else {
+      const doc = new DOMParser().parseFromString(inp.value, 'text/html');
+      out.value = htmlToMarkdown(doc.body as unknown as Parameters<typeof htmlToMarkdown>[0]);
+      // Preview shows the Markdown result as HTML, so the round trip can be checked.
+      $('mh-pv').innerHTML = mdToHtml(out.value);
+    }
+  };
+  const setDir = (d: 'm2h' | 'h2m') => {
+    dir = d;
+    root.querySelectorAll('.mh-tabs button').forEach((b) => b.setAttribute('aria-selected', String((b as HTMLElement).dataset.dir === d)));
+    root.querySelectorAll('.mh-o-m2h').forEach((x) => ((x as HTMLElement).hidden = d !== 'm2h'));
+    $('mh-inlab').textContent = d === 'm2h' ? 'Markdown' : 'HTML';
+    $('mh-outlab').textContent = d === 'm2h' ? 'HTML' : 'Markdown';
+    inp.value = d === 'm2h' ? '# Hello\n\nThis is **Markdown**. Edit me.\n\n- a list\n- with [a link](https://example.com)\n\n| Name | Qty |\n|------|-----|\n| Pens | 3 |\n' : '<h1>Hello</h1>\n<p>This is <strong>HTML</strong>. Edit me.</p>\n<ul><li>a list</li><li>with <a href="https://example.com">a link</a></li></ul>\n';
+    run();
+  };
+  root.querySelectorAll('.mh-tabs button').forEach((b) => b.addEventListener('click', () => setDir((b as HTMLElement).dataset.dir as 'm2h' | 'h2m')));
+  inp.addEventListener('input', run);
+  root.querySelectorAll('.mh-opts input').forEach((c) => c.addEventListener('change', run));
+  $('mh-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(out.value); $('mh-err').textContent = 'Copied.'; } catch { out.select(); $('mh-err').textContent = 'Copy blocked: the text is selected, press Ctrl+C.'; } });
+  $('mh-dl').addEventListener('click', () => {
+    const ext = dir === 'm2h' ? 'html' : 'md';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([out.value], { type: 'text/plain;charset=utf-8' })); a.download = 'converted.' + ext; document.body.append(a); a.click(); a.remove();
+  });
+  run();
+</script>

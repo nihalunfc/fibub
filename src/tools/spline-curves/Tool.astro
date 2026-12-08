@@ -1,0 +1,310 @@
+---
+// #T1376 Spline curves: Bezier, B-splines, NURBS, Catmull-Rom and interpolating splines; the Runge phenomenon.
+import '../../styles/astro.css';
+---
+<div class="ax sc">
+  <div class="ax-card">
+    <div class="ax-row sc-top">
+      <label class="sc-w">Example <select class="sc-ex"></select></label>
+      <label class="sc-w">Curve type <select class="sc-mode">
+        <option value="bezier">Bézier (de Casteljau)</option><option value="bspline">B-spline</option><option value="nurbs">NURBS (weighted B-spline)</option>
+        <option value="catmull">Catmull–Rom (through the points)</option><option value="interp">Cubic interpolating spline</option></select></label>
+    </div>
+    <p class="sc-what ax-help"></p>
+    <div class="sc-ctl"></div>
+    <svg class="sc-svg" viewBox="0 0 400 300" role="img" aria-label="Curve and its control points. Drag the points."></svg>
+    <p class="sc-read" aria-live="polite"></p>
+    <div class="ax-row sc-btns">
+      <button type="button" class="btn secondary small sc-add">Add a point</button>
+      <button type="button" class="btn secondary small sc-del">Remove last point</button>
+      <button type="button" class="btn secondary small sc-play">Play</button>
+    </div>
+    <p class="ax-help sc-why"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary sc-svgb">SVG</button><button type="button" class="btn secondary sc-pngb">PNG</button><button type="button" class="btn secondary sc-copy">Copy path</button></div>
+  </div>
+
+  <div class="ax-card sc-basis-card">
+    <h2>Blending functions</h2>
+    <p class="ax-help">Each curve point is a weighted average of the control points. These are the weights as the curve parameter runs along: where one is large, its control point pulls the hardest. Their sum is always 1.</p>
+    <canvas class="sc-cv sc-basis" role="img" aria-label="Blending functions"></canvas>
+  </div>
+
+  <div class="ax-card">
+    <h2>Interpolating a function: polynomial or spline?</h2>
+    <p class="ax-help">Draw a curve exactly through n + 1 points of a function. One high-degree polynomial can go badly wrong between equally spaced points (the Runge phenomenon). A cubic spline, or a polynomial through Chebyshev points (clustered at the ends), does not.</p>
+    <div class="ax-row sc-top">
+      <label class="sc-w">Example <select class="sc-rex"></select></label>
+      <label class="sc-w">Function f(x) <input class="sc-f" spellcheck="false" autocapitalize="off" autocomplete="off" /></label>
+    </div>
+    <p class="ax-err sc-ferr" hidden></p>
+    <div class="sc-rctl">
+      <label>Points n + 1 = <b class="sc-nv"></b> <input type="range" class="sc-n" min="2" max="60" value="12" /></label>
+      <label>Nodes <select class="sc-nodes"><option value="equi">Equally spaced</option><option value="cheb">Chebyshev (clustered at the ends)</option></select></label>
+    </div>
+    <canvas class="sc-cv sc-run" role="img" aria-label="Function and interpolants"></canvas>
+    <dl class="ax-facts sc-rfacts"></dl>
+    <p class="ax-help sc-rwhy"></p>
+    <h3 class="sc-h3">Largest error as the number of points grows</h3>
+    <canvas class="sc-cv sc-err" role="img" aria-label="Error against number of points"></canvas>
+    <p class="ax-help">Log scale. The vertical line marks your n. If a curve climbs, adding points makes that method worse.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .sc-top { align-items: end; margin-top: 10px; }
+  .sc-w { flex: 1 1 220px; max-width: 380px; }
+  .sc-w input { width: 100%; font-family: ui-monospace, Menlo, Consolas, monospace !important; }
+  .sc-ctl, .sc-rctl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px 14px; margin: 10px 0 4px; }
+  .sc-ctl:empty { display: none; }
+  .sc-ctl label, .sc-rctl label { font-size: 14px; display: block; }
+  .sc-ctl input[type=range], .sc-rctl input[type=range] { width: 100%; accent-color: var(--accent); }
+  .sc-ctl .ax-check { display: inline-flex; }
+  .sc-svg { display: block; width: 100%; max-width: 640px; margin: 8px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: none; user-select: none; }
+  .sc-svg circle.pt { cursor: grab; }
+  .sc-read { margin: 8px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; min-height: 1.4em; }
+  .sc-btns { margin-top: 8px; }
+  .sc-cv { display: block; width: 100%; max-width: 700px; margin: 8px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .sc-h3 { font-size: 16px; margin: 16px 0 0; }
+  .sc-rfacts { margin-top: 10px; }
+  .sc-bad { color: var(--bad, #b3261e); font-weight: 600; }
+</style>
+
+<script>
+  import * as S from '../../lib/sci/spline-curves';
+  import { parse, variables, compile, ExprError } from '../../lib/sci/expr';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+  import { sig } from '../../lib/sci/num';
+  import { parseEq, fillBox } from '../../lib/eq-param';
+
+  type P = S.P; type Mode = 'bezier' | 'bspline' | 'nurbs' | 'catmull' | 'interp';
+  const root = document.querySelector('.sc') as HTMLElement; const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const svg = $<SVGSVGElement>('.sc-svg'), NS = 'http://www.w3.org/2000/svg';
+  const mk = (tag: string, attrs: Record<string, string | number>) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, String(attrs[k])); return e; };
+
+  // ---------- state ----------
+  let customU: number[] | null = null; let mode: Mode = 'bezier', pts: P[] = [], wts: number[] = [], sel = 0, tpar = 0.4, deg = 3, knotKind = 'clamped', alpha = 0.5, closed = false, playing = false, cmp = false, hullOn = true;
+  const BLUE = () => pagePalette().accent;
+
+  type Ex = { U?: number[]; name: string; mode: Mode; pts: P[]; deg?: number; knots?: string; alpha?: number; closed?: boolean; w?: number[]; t?: number; why: string; broken?: boolean; cmp?: boolean };
+  const circ = S.circleNurbs(100); const CP: P[] = circ.P.map(([x, y]) => [200 + x, 150 - y] as P);
+  const EX: Ex[] = [
+    { name: 'Bézier: a cubic S-curve with its de Casteljau steps', mode: 'bezier', pts: [[40, 240], [90, 40], [260, 260], [360, 60]], t: 0.4, why: 'Drag the slider (or press Play). Each coloured line is a straight interpolation between neighbours at the same fraction t; repeat until one point is left. That point lies on the curve.' },
+    { name: 'Bézier of degree 7: the curve stays inside the hull', mode: 'bezier', pts: [[30, 250], [60, 60], [110, 270], [150, 40], [210, 260], [260, 50], [320, 250], [370, 80]], t: 0.5, why: 'Eight control points make a degree-7 curve. It touches only the first and last point and never leaves the convex hull of all of them. Moving one point changes the whole curve (no local control).' },
+    { name: 'B-spline (cubic): local control', mode: 'bspline', pts: [[30, 240], [80, 70], [140, 230], [200, 60], [260, 230], [320, 70], [370, 220]], deg: 3, knots: 'clamped', why: 'Drag a point: only a short stretch of the curve moves (each point affects at most 4 spans). The curve is smooth (C²) but does not pass through the interior points.' },
+    { name: 'B-spline with a repeated knot: a corner appears', mode: 'bspline', pts: [[30, 240], [80, 70], [140, 230], [200, 60], [260, 230], [320, 70], [370, 220]], deg: 3, knots: 'corner', broken: true, why: 'Repeating a knot p times drops the smoothness to C⁰: the curve now touches a control point with a sharp corner. Knot multiplicity m gives continuity C^(p−m).' },
+    { name: 'NURBS: an exact circle from 9 points', mode: 'nurbs', pts: CP, deg: 2, w: circ.w, cmp: true, U: circ.U, knots: 'custom', why: 'A polynomial curve can never be a circle. With weights 1 and √2/2 on a square of nine points, the rational curve is exactly round. The dashed curve uses the same points with all weights 1: not a circle. The curve is a true circle in shape; only its speed around the circle changes at the double knots, which is why it reports C0.' },
+    { name: 'NURBS: weights pull the curve toward a point', mode: 'nurbs', pts: [[40, 230], [120, 60], [200, 230], [280, 60], [360, 230]], deg: 3, w: [1, 1, 3, 1, 1], why: 'Select a point (tap it) and change its weight. A bigger weight pulls the curve closer to that point; weight 1 everywhere is an ordinary B-spline.' },
+    { name: 'Catmull–Rom (centripetal) through the points', mode: 'catmull', pts: [[40, 230], [110, 90], [180, 200], [240, 60], [300, 170], [360, 100]], alpha: 0.5, why: 'Unlike a B-spline, this curve passes through every point. Centripetal parametrisation (α = 0.5) avoids loops and overshoot.' },
+    { name: 'Broken: uniform Catmull–Rom on unevenly spaced points', mode: 'catmull', pts: [[30, 240], [200, 225], [215, 190], [220, 150], [380, 60]], alpha: 0, broken: true, why: 'With α = 0 every point gets the same parameter step however far apart they are, so a long gap followed by a short one makes the curve overshoot and loop. Switch to centripetal (0.5) to fix it.' },
+    { name: 'Broken: a negative weight sends a NURBS to infinity', mode: 'nurbs', pts: [[40, 230], [120, 60], [200, 230], [280, 60], [360, 230]], deg: 3, w: [1, 1, -2, 1, 1], broken: true, why: 'The curve is a ratio. If the weights blended at some parameter add up to zero, the division blows up and the curve runs off to infinity (drawn as a gap). Weights should stay positive.' },
+    { name: 'Interpolating cubic spline through points', mode: 'interp', pts: [[40, 230], [110, 90], [180, 200], [240, 60], [300, 170], [360, 100]], alpha: 0.5, why: 'A cubic spline through every point with continuous slope and curvature: the shape a thin flexible ruler (a draughtsman’s spline) takes. Compare with Catmull–Rom, which is only C¹.' },
+  ];
+
+  // ---------- geometry for the current curve ----------
+  type Geo = { poly: P[]; segs: P[][]; knots?: number[]; ok: boolean; msg: string; domain?: [number, number]; kinks?: P[]; basis?: { u: number[]; fns: number[][] } };
+  const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+  const dist = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  function buildKnots(n: number, p: number): number[] {
+    if (knotKind === 'custom' && customU && customU.length === n + p + 1) return customU.slice();
+    if (knotKind === 'uniform') return S.uniformKnots(n, p);
+    const U = S.clampedKnots(n, p);
+    if (knotKind === 'corner') { const k = n - p - 1; if (k >= 1) { const m = Math.min(p, k), start = Math.floor((k - m) / 2); for (let i = 0; i < m; i++) U[p + 1 + start + i] = 0.5; for (let i = 0; i < start; i++) U[p + 1 + i] = Math.min(U[p + 1 + i], 0.49 - 0.01 * (start - i)); for (let i = start + m; i < k; i++) U[p + 1 + i] = Math.max(U[p + 1 + i], 0.51 + 0.01 * (i - start - m)); } }
+    return U;
+  }
+  function geo(): Geo {
+    const n = pts.length; const g: Geo = { poly: [], segs: [], ok: true, msg: '' };
+    if (n < 2) { g.ok = false; g.msg = 'Add at least two points.'; return g; }
+    const M = 300;
+    if (mode === 'bezier') {
+      for (let i = 0; i <= M; i++) g.poly.push(S.deCasteljau(pts, i / M).pt);
+      g.segs = n <= 4 ? [pts] : [g.poly]; g.domain = [0, 1];
+      const f = (u: number) => S.bernstein(pts, u); void f;
+      const us: number[] = [], fns: number[][] = Array.from({ length: n }, () => []); for (let i = 0; i <= 200; i++) { const t = i / 200; us.push(t); for (let k = 0; k < n; k++) fns[k].push(S.binom(n - 1, k) * Math.pow(t, k) * Math.pow(1 - t, n - 1 - k)); } g.basis = { u: us, fns };
+    } else if (mode === 'bspline' || mode === 'nurbs') {
+      const p = clamp(deg, 1, n - 1); if (p !== deg) g.msg = `A degree-${deg} curve needs at least ${deg + 1} points; using degree ${p}.`;
+      const U = buildKnots(n, p); g.knots = U; const [a, b] = S.domain(U, p); g.domain = [a, b];
+      let gap = false;
+      for (let i = 0; i <= M; i++) { const u = a + ((b - a) * i) / M; const q = mode === 'nurbs' ? S.nurbsPoint(pts, wts, p, U, u * (i === M ? 1 : 1) - (i === M ? 1e-12 : 0)) : S.bsplinePoint(pts, p, U, i === M ? b - 1e-12 : u); if (!isFinite(q[0]) || Math.abs(q[0]) > 1e4 || Math.abs(q[1]) > 1e4) { if (!gap) g.poly.push([NaN, NaN]); gap = true; } else { gap = false; g.poly.push(q); } }
+      g.segs = [g.poly.filter((q) => isFinite(q[0]))]; if (g.poly.some((q) => !isFinite(q[0]))) { g.ok = true; g.msg += ' The weights add up to (nearly) zero somewhere, so the curve runs off to infinity there.'; }
+      g.kinks = []; const mult = S.multiplicities(U); for (const m of mult) { if (m.u > a + 1e-9 && m.u < b - 1e-9) { const q = mode === 'nurbs' ? S.nurbsPoint(pts, wts, p, U, m.u) : S.bsplinePoint(pts, p, U, m.u); if (isFinite(q[0])) g.kinks.push(q); } }
+      const us: number[] = [], fns: number[][] = Array.from({ length: n }, () => []); for (let i = 0; i <= 300; i++) { const u = a + ((b - a) * i) / 300, uu = i === 300 ? b - 1e-12 : u, sp = S.findSpan(n, p, uu, U), N = S.basisFuns(sp, uu, p, U); us.push(u); let den = 0; const row = new Array(n).fill(0); for (let k = 0; k <= p; k++) row[sp - p + k] = N[k] * (mode === 'nurbs' ? wts[sp - p + k] : 1); den = row.reduce((x, y) => x + y, 0); for (let k = 0; k < n; k++) fns[k].push(mode === 'nurbs' ? (den ? row[k] / den : NaN) : row[k]); } g.basis = { u: us, fns };
+    } else if (mode === 'catmull') {
+      const segs = S.catmullRomSegments(pts, alpha, closed); g.segs = segs; for (const s of segs) for (let i = 0; i <= 40; i++) g.poly.push(S.deCasteljau(s, i / 40).pt); g.kinks = pts.map((q) => q); g.domain = [0, segs.length];
+    } else {
+      if (n < 3) { g.ok = false; g.msg = 'Add at least three points for a spline.'; return g; }
+      const P2 = closed ? [...pts, pts[0]] : pts; const c = S.interpolatingCurve(P2, alpha); for (let i = 0; i <= M; i++) g.poly.push(c.at(c.s0 + ((c.s1 - c.s0) * i) / M)); g.segs = [g.poly]; g.kinks = pts.map((q) => q); g.domain = [c.s0, c.s1];
+    }
+    return g;
+  }
+  const polyLen = (poly: P[]) => { let L = 0; for (let i = 1; i < poly.length; i++) if (isFinite(poly[i][0]) && isFinite(poly[i - 1][0])) L += dist(poly[i], poly[i - 1]); return L; };
+
+  // ---------- drawing the SVG ----------
+  const path = (poly: P[]) => { let d = ''; let pen = false; for (const q of poly) { if (!isFinite(q[0])) { pen = false; continue; } d += (pen ? 'L' : 'M') + (+q[0].toFixed(2)) + ' ' + (+q[1].toFixed(2)); pen = true; } return d; };
+  let lastGeo: Geo | null = null, cmpPoly: P[] | null = null;
+  function draw() {
+    const pal = pagePalette(); const g = geo(); lastGeo = g; svg.innerHTML = '';
+    // control polygon
+    if (pts.length > 1 && (mode !== 'interp')) svg.appendChild(mk('polyline', { points: pts.map((p) => p.join(',')).join(' ') + (closed && (mode === 'catmull') ? ' ' + pts[0].join(',') : ''), fill: 'none', stroke: pal.muted, 'stroke-width': 1, 'stroke-dasharray': '5 4' }));
+    if (cmp && mode === 'nurbs') { const n = pts.length, p = clamp(deg, 1, n - 1), U = buildKnots(n, p), [a, b] = S.domain(U, p); const poly: P[] = []; for (let i = 0; i <= 300; i++) poly.push(S.bsplinePoint(pts, p, U, i === 300 ? b - 1e-12 : a + ((b - a) * i) / 300)); cmpPoly = poly; svg.appendChild(mk('path', { d: path(poly), fill: 'none', stroke: pal.accent2, 'stroke-width': 2, 'stroke-dasharray': '6 4' })); }
+    // de Casteljau levels
+    if (mode === 'bezier' && pts.length > 2) { const L = S.deCasteljau(pts, tpar).levels; const cols = ['#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#D55E00', '#7a7a00', '#0072B2', '#999']; for (let k = 1; k < L.length - 1; k++) { svg.appendChild(mk('polyline', { points: L[k].map((p) => p.join(',')).join(' '), fill: 'none', stroke: cols[(k - 1) % cols.length], 'stroke-width': 1.6 })); for (const p of L[k]) svg.appendChild(mk('circle', { cx: p[0], cy: p[1], r: 3, fill: cols[(k - 1) % cols.length] })); } }
+    if (g.ok) { svg.appendChild(mk('path', { d: path(g.poly), fill: 'none', stroke: pal.accent, 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' })); }
+    if (g.kinks && (mode === 'bspline' || mode === 'nurbs')) for (const q of g.kinks) svg.appendChild(mk('rect', { x: q[0] - 3, y: q[1] - 3, width: 6, height: 6, fill: pal.bg, stroke: pal.ink, 'stroke-width': 1.2 }));
+    if (mode === 'bezier') { const q = S.deCasteljau(pts, tpar).pt; svg.appendChild(mk('circle', { cx: q[0], cy: q[1], r: 6, fill: pal.ink, stroke: pal.bg, 'stroke-width': 2 })); }
+    // control points
+    pts.forEach((p, i) => {
+      const r = mode === 'nurbs' ? 7 + clamp(wts[i] ?? 1, 0, 4) * 1.5 : 8;
+      if (mode === 'nurbs') svg.appendChild(mk('circle', { cx: p[0], cy: p[1], r: r + 3, fill: 'none', stroke: i === sel ? pal.accent : pal.line, 'stroke-width': i === sel ? 2 : 1 }));
+      const c = mk('circle', { cx: p[0], cy: p[1], r: mode === 'nurbs' ? 6 : r, fill: i === sel ? pal.accent : pal.bg, stroke: pal.ink, 'stroke-width': 1.5, class: 'pt', 'data-i': i, tabindex: 0, role: 'button', 'aria-label': `Point ${i + 1}` });
+      svg.appendChild(c);
+      const tx = mk('text', { x: p[0] + 10, y: p[1] - 9, fill: pal.muted, 'font-size': 11, 'font-family': 'system-ui, sans-serif', 'pointer-events': 'none' }); tx.textContent = String(i + 1) + (mode === 'nurbs' ? ` w=${sig(wts[i] ?? 1, 3)}` : ''); svg.appendChild(tx);
+    });
+    readout(g); basis(g); controls();
+  }
+  function readout(g: Geo) {
+    const el = $<HTMLElement>('.sc-read');
+    if (!g.ok) { el.textContent = g.msg; return; }
+    const parts: string[] = []; if (g.msg) parts.push(g.msg);
+    parts.push(`${pts.length} points`);
+    if (mode === 'bezier') { const q = S.deCasteljau(pts, tpar).pt; parts.push(`degree ${pts.length - 1}`, `t = ${sig(tpar, 3)} gives (${sig(q[0], 4)}, ${sig(q[1], 4)})`, `length ≈ ${sig(polyLen(g.poly), 4)}`); }
+    else if (mode === 'bspline' || mode === 'nurbs') { const p = clamp(deg, 1, pts.length - 1); const mult = S.multiplicities(g.knots!).filter((m) => m.u > 1e-9 && m.u < 1 - 1e-9); const worst = mult.length ? Math.max(...mult.map((m) => m.mult)) : 1; parts.push(`degree ${p}`, `${Math.max(1, new Set(g.knots!.slice(p, pts.length + 1)).size - 1)} spans`, `smooth up to C${Math.max(0, p - worst)}${worst > 1 ? ` (a knot is repeated ${worst} times)` : ''}`, `length ≈ ${sig(polyLen(g.poly), 4)}`);
+      if (mode === 'nurbs' && cmp) { const xs2 = pts.map((q) => q[0]), ys2 = pts.map((q) => q[1]); const cx = (Math.min(...xs2) + Math.max(...xs2)) / 2, cy = (Math.min(...ys2) + Math.max(...ys2)) / 2; let lo = 1e9, hi = 0; for (const q of g.poly) if (isFinite(q[0])) { const r = Math.hypot(q[0] - cx, q[1] - cy); lo = Math.min(lo, r); hi = Math.max(hi, r); } parts.push(`distance from the centre: ${sig(lo, 8)} to ${sig(hi, 8)}`); if (hi - lo < 1e-9) parts.push('exactly a circle'); } }
+    else if (mode === 'catmull') parts.push(`${g.segs.length} Bézier pieces`, `passes through every point`, `smooth to C¹ (the slope is continuous, the curvature jumps)`, `length ≈ ${sig(polyLen(g.poly), 4)}`);
+    else parts.push('passes through every point', 'smooth to C² (slope and curvature are continuous)', `length ≈ ${sig(polyLen(g.poly), 4)}`);
+    el.textContent = parts.join(' · ');
+  }
+  function basis(g: Geo) {
+    const card = $<HTMLElement>('.sc-basis-card'); if (!g.basis) { card.hidden = true; return; } card.hidden = false;
+    const cv = $<HTMLCanvasElement>('.sc-basis'); const { ctx, w, h } = fit(cv, 0.4); const pal = pagePalette(); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const u = g.basis.u, a = u[0], b = u[u.length - 1]; const bx = { l: 36, t: 8, w: w - 46, h: h - 34 };
+    const X = (v: number) => bx.l + ((v - a) / (b - a)) * bx.w, Y = (v: number) => bx.t + bx.h - clamp(v, -0.5, 1.5) / 1.5 * bx.h * 0.67 - bx.h * 0.33 * 0 - (bx.h * 0.33) * (0);
+    const y0 = (v: number) => bx.t + bx.h - ((v + 0.3) / 1.6) * bx.h;
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (const v of [0, 0.5, 1]) { ctx.beginPath(); ctx.moveTo(bx.l, y0(v)); ctx.lineTo(bx.l + bx.w, y0(v)); ctx.stroke(); ctx.fillText(String(v), bx.l - 4, y0(v)); } void X; void Y;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; const xt = niceTicks(a, b, 5); for (const v of xt) if (v >= a && v <= b) ctx.fillText(tickLabel(v, xt[1] - xt[0]), bx.l + ((v - a) / (b - a)) * bx.w, bx.t + bx.h + 4);
+    ctx.strokeStyle = pal.line; ctx.strokeRect(bx.l, bx.t, bx.w, bx.h);
+    const cols = pal.bg === '#ffffff' ? ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#6a5a00', '#999999'] : ['#56B4E9', '#F28F5A', '#4FD6A8', '#E39AC4', '#F0C040', '#9BD3F5', '#c9b26b', '#bbbbbb'];
+    g.basis.fns.forEach((f, k) => { ctx.strokeStyle = cols[k % cols.length]; ctx.lineWidth = k === sel ? 3 : 1.6; ctx.beginPath(); let pen = false; f.forEach((v, i) => { if (!isFinite(v) || Math.abs(v) > 3) { pen = false; return; } const x = bx.l + ((u[i] - a) / (b - a)) * bx.w, y = y0(v); if (pen) ctx.lineTo(x, y); else { ctx.moveTo(x, y); pen = true; } }); ctx.stroke(); });
+    ctx.fillStyle = pal.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('the thick line is the selected point', bx.l + 4, bx.t + 3);
+  }
+  function controls() {
+    const box = $<HTMLElement>('.sc-ctl'); const key = `${mode}|${pts.length}|${sel}`; if (box.dataset.key === key && mode !== 'bspline') { /* keep sliders while dragging */ }
+    if (box.dataset.key === key) return; box.dataset.key = key; box.innerHTML = '';
+    const add = (h: string) => { const d = document.createElement('div'); d.innerHTML = h; box.appendChild(d.firstElementChild!); return box.lastElementChild as HTMLElement; };
+    $<HTMLButtonElement>('.sc-play').hidden = mode !== 'bezier';
+    if (mode === 'bezier') { const e = add(`<label>Parameter t = <b>${sig(tpar, 3)}</b> <input type="range" min="0" max="1000" value="${Math.round(tpar * 1000)}" /></label>`); e.querySelector('input')!.addEventListener('input', (ev) => { tpar = +(ev.target as HTMLInputElement).value / 1000; e.querySelector('b')!.textContent = sig(tpar, 3); draw(); }); }
+    if (mode === 'bspline' || mode === 'nurbs') {
+      const e = add(`<label>Degree p = <b>${deg}</b> <input type="range" min="1" max="6" value="${deg}" /></label>`); e.querySelector('input')!.addEventListener('input', (ev) => { deg = +(ev.target as HTMLInputElement).value; e.querySelector('b')!.textContent = String(deg); draw(); });
+      const k = add(`<label>Knots <select><option value="clamped">Clamped (reaches the ends)</option><option value="uniform">Uniform (floats free of the ends)</option><option value="corner">Repeated knot (corner)</option>${customU ? '<option value="custom">From the example</option>' : ''}</select></label>`); const ks = k.querySelector('select')!; ks.value = knotKind; ks.addEventListener('change', () => { knotKind = ks.value; draw(); });
+    }
+    if (mode === 'nurbs') { const w = wts[sel] ?? 1; const e = add(`<label>Weight of point ${sel + 1} = <b>${sig(w, 3)}</b> <input type="range" min="-300" max="1000" value="${Math.round(w * 100)}" /></label>`); e.querySelector('input')!.addEventListener('input', (ev) => { wts[sel] = +(ev.target as HTMLInputElement).value / 100; e.querySelector('b')!.textContent = sig(wts[sel], 3); draw(); });
+      const c = add(`<label class="ax-check"><input type="checkbox" ${cmp ? 'checked' : ''}/> Compare with all weights = 1 (dashed)</label>`); c.querySelector('input')!.addEventListener('change', (ev) => { cmp = (ev.target as HTMLInputElement).checked; draw(); }); }
+    if (mode === 'catmull' || mode === 'interp') {
+      const e = add(`<label>Parametrisation <select><option value="0">Uniform (α = 0)</option><option value="0.5">Centripetal (α = 0.5)</option><option value="1">Chordal (α = 1)</option></select></label>`); const s = e.querySelector('select')!; s.value = String(alpha); s.addEventListener('change', () => { alpha = +s.value; draw(); });
+      const c = add(`<label class="ax-check"><input type="checkbox" ${closed ? 'checked' : ''}/> Closed loop</label>`); c.querySelector('input')!.addEventListener('change', (ev) => { closed = (ev.target as HTMLInputElement).checked; draw(); });
+    }
+    const hint: Record<Mode, string> = { bezier: 'One polynomial curve of degree n − 1 from n control points (the first and last are on the curve).', bspline: 'Pieces of polynomial joined smoothly; each control point only affects a short stretch (local control).', nurbs: 'A B-spline with a weight on each point, divided out: conics (circles, ellipses) become exact.', catmull: 'Cubic pieces that pass through every point; the slope at a point comes from its two neighbours.', interp: 'One cubic piece between points with slope and curvature matching: the “bent ruler” curve.' };
+    $<HTMLElement>('.sc-what').textContent = hint[mode];
+  }
+
+  // ---------- dragging ----------
+  let drag = -1;
+  const toSvg = (ev: PointerEvent): P => { const r = svg.getBoundingClientRect(); return [clamp(((ev.clientX - r.left) / r.width) * 400, 4, 396), clamp(((ev.clientY - r.top) / r.height) * 300, 4, 296)]; };
+  svg.addEventListener('pointerdown', (ev) => { const t = ev.target as Element; if (t.classList.contains('pt')) { drag = +t.getAttribute('data-i')!; sel = drag; try { svg.setPointerCapture(ev.pointerId); } catch { /* synthetic events */ } ev.preventDefault(); $<HTMLElement>('.sc-ctl').dataset.key = ''; draw(); } });
+  svg.addEventListener('pointermove', (ev) => { if (drag < 0) return; pts[drag] = toSvg(ev); draw(); });
+  const up = () => { drag = -1; }; svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+  svg.addEventListener('keydown', (ev) => { const t = ev.target as Element; if (!t.classList.contains('pt')) return; const i = +t.getAttribute('data-i')!; const d: Record<string, P> = { ArrowLeft: [-4, 0], ArrowRight: [4, 0], ArrowUp: [0, -4], ArrowDown: [0, 4] }; if (d[(ev as KeyboardEvent).key]) { ev.preventDefault(); pts[i] = [clamp(pts[i][0] + d[(ev as KeyboardEvent).key][0], 4, 396), clamp(pts[i][1] + d[(ev as KeyboardEvent).key][1], 4, 296)]; sel = i; draw(); (svg.querySelector(`circle[data-i="${i}"]`) as SVGElement | null)?.focus(); } });
+  $<HTMLElement>('.sc-add').addEventListener('click', () => { if (pts.length >= 14) return; const a = pts[pts.length - 1] ?? [200, 150], b = pts[pts.length - 2] ?? [100, 150]; pts.push([clamp(a[0] + (a[0] - b[0]) * 0.6 + 8, 8, 392), clamp(a[1] + (a[1] - b[1]) * 0.6 - 14, 8, 292)]); wts.push(1); customU = null; if (knotKind === 'custom') knotKind = 'clamped'; sel = pts.length - 1; $<HTMLElement>('.sc-ctl').dataset.key = ''; draw(); });
+  $<HTMLElement>('.sc-del').addEventListener('click', () => { if (pts.length <= 2) return; pts.pop(); wts.pop(); customU = null; if (knotKind === 'custom') knotKind = 'clamped'; sel = Math.min(sel, pts.length - 1); $<HTMLElement>('.sc-ctl').dataset.key = ''; draw(); });
+  // play (de Casteljau animation)
+  let raf = 0, t0 = 0;
+  const tick = (ts: number) => { if (!playing) return; if (!t0) t0 = ts - tpar * 4000; tpar = ((ts - t0) % 4000) / 4000; const sl = $<HTMLInputElement>('.sc-ctl input[type=range]'); if (sl) { sl.value = String(Math.round(tpar * 1000)); const b = sl.parentElement!.querySelector('b'); if (b) b.textContent = sig(tpar, 3); } draw(); raf = requestAnimationFrame(tick); };
+  $<HTMLElement>('.sc-play').addEventListener('click', () => { playing = !playing; $<HTMLElement>('.sc-play').textContent = playing ? 'Pause' : 'Play'; t0 = 0; if (playing) raf = requestAnimationFrame(tick); else cancelAnimationFrame(raf); });
+
+  // ---------- examples, mode ----------
+  const exSel = $<HTMLSelectElement>('.sc-ex'), modeSel = $<HTMLSelectElement>('.sc-mode');
+  exSel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
+  function load(i: number) {
+    const e = EX[i]; mode = e.mode; modeSel.value = mode; pts = e.pts.map((p) => [p[0], p[1]] as P); wts = e.w ? e.w.slice() : pts.map(() => 1); deg = e.deg ?? 3; customU = e.U ?? null; knotKind = e.knots ?? 'clamped'; alpha = e.alpha ?? 0.5; closed = !!e.closed; cmp = !!e.cmp; tpar = e.t ?? 0.4; sel = 0; playing = false; $<HTMLElement>('.sc-play').textContent = 'Play';
+    $<HTMLElement>('.sc-why').innerHTML = (e.broken ? '<b class="sc-bad">Broken case.</b> ' : '') + e.why; $<HTMLElement>('.sc-ctl').dataset.key = ''; draw();
+  }
+  exSel.addEventListener('change', () => load(+exSel.value));
+  modeSel.addEventListener('change', () => { mode = modeSel.value as Mode; $<HTMLElement>('.sc-ctl').dataset.key = ''; if (mode === 'nurbs' && wts.length !== pts.length) wts = pts.map(() => 1); $<HTMLElement>('.sc-why').textContent = ''; exSel.value = String(EX.findIndex((e) => e.mode === mode)); draw(); });
+
+  // ---------- exports ----------
+  function svgText(): string {
+    const pal = { ink: '#0a0a0a', accent: '#1f5fae', muted: '#5c5c5c' }; const g = lastGeo!; if (!g || !g.ok) return '';
+    const d = mode === 'bezier' && pts.length <= 4 ? S.svgPath([pts]) : mode === 'catmull' ? S.svgPath(g.segs) : path(g.poly);
+    const ptsEls = pts.map((p, i) => `<circle cx="${+p[0].toFixed(2)}" cy="${+p[1].toFixed(2)}" r="5" fill="#fff" stroke="${pal.ink}"/>`).join('');
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="800" height="600"><rect width="400" height="300" fill="#fff"/>${mode === 'interp' ? '' : `<polyline points="${pts.map((p) => p.map((v) => +v.toFixed(2)).join(',')).join(' ')}" fill="none" stroke="${pal.muted}" stroke-dasharray="5 4"/>`}<path d="${d}" fill="none" stroke="${pal.accent}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${ptsEls}<text x="8" y="292" font-family="sans-serif" font-size="10" fill="${pal.muted}">fibub.com Spline curves</text></svg>`;
+  }
+  $<HTMLElement>('.sc-svgb').addEventListener('click', () => { const t = svgText(); if (t) save(new Blob([t], { type: 'image/svg+xml' }), `spline-${mode}.svg`, 'image/svg+xml'); });
+  $<HTMLElement>('.sc-copy').addEventListener('click', async () => { const g = lastGeo; if (!g?.ok) return; const d = mode === 'bezier' && pts.length <= 4 ? S.svgPath([pts]) : mode === 'catmull' ? S.svgPath(g.segs) : path(g.poly); try { await navigator.clipboard.writeText(d); $<HTMLElement>('.sc-copy').textContent = 'Copied'; setTimeout(() => ($<HTMLElement>('.sc-copy').textContent = 'Copy path'), 1500); } catch { $<HTMLElement>('.sc-read').textContent = d; } });
+  $<HTMLElement>('.sc-pngb').addEventListener('click', () => { const t = svgText(); if (!t) return; const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = 800; c.height = 600; c.getContext('2d')!.drawImage(img, 0, 0, 800, 600); c.toBlob((b) => b && save(b, `spline-${mode}.png`, 'image/png')); }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(t); });
+
+  // ---------- canvas helper ----------
+  const fit = (cv: HTMLCanvasElement, hr: number) => { const w = Math.max(260, Math.min(700, Math.round(cv.getBoundingClientRect().width || (cv.parentElement?.clientWidth ?? 360) - 32 || 320))); const h = Math.round(w * hr), dpr = Math.min(2, window.devicePixelRatio || 1); if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); } cv.style.aspectRatio = `${w} / ${h}`; const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { ctx, w, h }; };
+
+  // ---------- Runge section ----------
+  type RE = { name: string; f: string; n: number; nodes: 'equi' | 'cheb'; why: string; broken?: boolean };
+  const REX: RE[] = [
+    { name: 'Runge function with 12 equally spaced points', f: '1/(1+25*x^2)', n: 12, nodes: 'equi', why: 'Already at 12 points the polynomial swings well above and below the function near the ends, though it hits every point.' },
+    { name: 'Broken: Runge function with 21 equally spaced points', f: '1/(1+25*x^2)', n: 21, nodes: 'equi', broken: true, why: 'More points makes it worse: the largest error grows roughly like 2ⁿ. The function is perfectly smooth on the real line, but its complex poles at ±0.2i trap equally spaced polynomial interpolation (Runge, 1901).' },
+    { name: 'The same, with Chebyshev points: fixed', f: '1/(1+25*x^2)', n: 21, nodes: 'cheb', why: 'Clustering the points toward the ends (x = cos of equal angles) tames the wiggles: the error now falls steadily as n grows, about 1.22⁻ⁿ here.' },
+    { name: 'Broken: |x| has a corner, so even Chebyshev points converge slowly', f: 'abs(x)', n: 21, nodes: 'cheb', broken: true, why: 'A smooth interpolant cannot follow a corner. The error falls only like 1/n, much slower than for smooth functions. With equally spaced points it does not converge at all.' },
+    { name: 'A smooth function that interpolates beautifully: sin(3x)', f: 'sin(3*x)', n: 10, nodes: 'equi', why: 'For an entire function (no poles anywhere) even equally spaced polynomial interpolation converges, because 3x is small compared with the degree growth.' },
+    { name: 'Cubic spline versus polynomial on a step-like curve', f: 'tanh(10*x)', n: 24, nodes: 'equi', why: 'tanh(10x) has poles at ±iπ/20, close to the real line. The polynomial rings at the ends; the spline only has small local error near the steep part.' },
+  ];
+  const rexSel = $<HTMLSelectElement>('.sc-rex'); rexSel.innerHTML = REX.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
+  const fBox = $<HTMLInputElement>('.sc-f'), ferr = $<HTMLElement>('.sc-ferr'), nSl = $<HTMLInputElement>('.sc-n'), nodeSel = $<HTMLSelectElement>('.sc-nodes');
+  let fn: ((x: number) => number) | null = null;
+  function readF(): boolean {
+    try { const node = parse(fBox.value); const bad = variables(node).find((v) => v !== 'x'); if (bad) throw new ExprError(`"${bad}" is not known here. Use x and numbers.`, 0); const c = compile(node, ['x']); const g = (x: number) => c([x]); for (let i = 0; i <= 40; i++) { const x = -1 + i / 20; if (!Number.isFinite(g(x))) throw new ExprError(`That formula is not a number at x = ${sig(x, 3)}. Try another one on [−1, 1].`, 0); } fn = g; ferr.hidden = true; return true; }
+    catch (e) { ferr.hidden = false; ferr.textContent = e instanceof ExprError ? e.message : 'That formula could not be read.'; return false; }
+  }
+  function drawRunge() {
+    if (!fn) return; const f = fn; const n = +nSl.value - 1; $<HTMLElement>('.sc-nv').textContent = String(n + 1); const pal = pagePalette();
+    const xs = nodeSel.value === 'cheb' ? S.chebyshevNodes(n) : S.equispaced(n), ys = xs.map(f); const poly = S.barycentric(xs, ys); const spl = S.cubicSpline(xs, ys, xs.length >= 4 ? 'notaknot' : 'natural');
+    const { ctx, w, h } = fit($<HTMLCanvasElement>('.sc-run'), 0.62); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const grid: number[] = []; for (let i = 0; i <= 600; i++) grid.push(-1 + i / 300); const fv = grid.map(f), pv = grid.map(poly), sv = grid.map(spl.at);
+    const lim = Math.max(1.2, ...fv.map(Math.abs)) * 1.3; let lo = Math.min(...fv, -0.2), hi = Math.max(...fv, 1.2); const clipLo = Math.max(lo - (hi - lo) * 0.1, -lim), clipHi = Math.min(hi + (hi - lo) * 0.1, lim * 1.2 + 0.5);
+    const b = { l: 42, t: 8, w: w - 52, h: h - 34 }; const X = (v: number) => b.l + ((v + 1) / 2) * b.w, Y = (v: number) => b.t + b.h - ((clamp(v, clipLo - 1, clipHi + 1) - clipLo) / (clipHi - clipLo)) * b.h;
+    ctx.font = '11px system-ui, sans-serif'; ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; const yt = niceTicks(clipLo, clipHi, 5); ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; for (const v of yt) { if (v < clipLo || v > clipHi) continue; ctx.beginPath(); ctx.moveTo(b.l, Y(v)); ctx.lineTo(b.l + b.w, Y(v)); ctx.stroke(); ctx.fillText(tickLabel(v, yt[1] - yt[0]), b.l - 4, Y(v)); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (const v of [-1, -0.5, 0, 0.5, 1]) ctx.fillText(String(v), X(v), b.t + b.h + 4); ctx.strokeStyle = pal.line; ctx.strokeRect(b.l, b.t, b.w, b.h);
+    ctx.save(); ctx.beginPath(); ctx.rect(b.l, b.t, b.w, b.h); ctx.clip();
+    const line = (v: number[], c: string, wd: number, dash: number[] = []) => { ctx.strokeStyle = c; ctx.lineWidth = wd; ctx.setLineDash(dash); ctx.beginPath(); v.forEach((y, i) => (i ? ctx.lineTo(X(grid[i]), Y(y)) : ctx.moveTo(X(grid[i]), Y(y)))); ctx.stroke(); ctx.setLineDash([]); };
+    const light = pal.bg === '#ffffff'; line(sv, light ? '#D55E00' : '#F28F5A', 2, [6, 3]); line(pv, light ? '#0072B2' : '#56B4E9', 2.2); line(fv, pal.ink, 1.6, [2, 3]);
+    ctx.fillStyle = pal.ink; xs.forEach((x, i) => { ctx.beginPath(); ctx.arc(X(x), Y(ys[i]), 3, 0, 7); ctx.fill(); }); ctx.restore();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.font = '12px system-ui, sans-serif'; const lg = [['function', pal.ink], ['polynomial of degree ' + n, light ? '#0072B2' : '#56B4E9'], ['cubic spline', light ? '#D55E00' : '#F28F5A']]; lg.forEach(([t, c], i) => { ctx.fillStyle = c; ctx.fillText('— ' + t, b.l + 6, b.t + 4 + i * 15); });
+    const ep = S.maxError(f, poly, -1, 1), es = S.maxError(f, spl.at, -1, 1), L = n <= 80 ? S.lebesgue(xs, 2001) : NaN;
+    const facts = $<HTMLElement>('.sc-rfacts'); const fmt = (v: number) => (isFinite(v) ? sig(v, 3) : 'not a number');
+    facts.innerHTML = `<div><dt>Polynomial: largest error</dt><dd class="${ep > 0.5 ? 'sc-bad' : ''}">${fmt(ep)}</dd></div><div><dt>Cubic spline: largest error</dt><dd>${fmt(es)}</dd></div><div><dt>Lebesgue constant of these nodes</dt><dd>${fmt(L)}<small>worst-case amplification of data errors</small></dd></div>`;
+    errChart(n, f);
+  }
+  function errChart(n0: number, f: (x: number) => number) {
+    const { ctx, w, h } = fit($<HTMLCanvasElement>('.sc-err'), 0.55); const pal = pagePalette(); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const ns: number[] = []; for (let k = 2; k <= 60; k += 2) ns.push(k);
+    const ser = [{ name: 'polynomial, equal spacing', c: '#D55E00', d: [] as number[], f: (k: number) => S.maxError(f, S.barycentric(S.equispaced(k), S.equispaced(k).map(f)), -1, 1, 801) }, { name: 'polynomial, Chebyshev', c: '#0072B2', d: [], f: (k: number) => S.maxError(f, S.barycentric(S.chebyshevNodes(k), S.chebyshevNodes(k).map(f)), -1, 1, 801) }, { name: 'cubic spline, equal spacing', c: '#009E73', d: [], f: (k: number) => { const x = S.equispaced(k); return S.maxError(f, S.cubicSpline(x, x.map(f), k >= 3 ? 'notaknot' : 'natural').at, -1, 1, 801); } }];
+    const dark = pal.bg !== '#ffffff'; if (dark) { ser[0].c = '#F28F5A'; ser[1].c = '#56B4E9'; ser[2].c = '#4FD6A8'; }
+    for (const s of ser) s.d = ns.map((k) => { const e = s.f(k); return isFinite(e) && e > 0 ? Math.log10(Math.max(e, 1e-16)) : NaN; });
+    const all = ser.flatMap((s) => s.d).filter(isFinite); const lo = Math.floor(Math.min(...all, -2)), hi = Math.ceil(Math.max(...all, 1));
+    const b = { l: 40, t: 8, w: w - 50, h: h - 34 }; const X = (v: number) => b.l + ((v - 2) / 58) * b.w, Y = (v: number) => b.t + b.h - ((v - lo) / (hi - lo)) * b.h;
+    ctx.font = '11px system-ui, sans-serif'; ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; for (let v = lo; v <= hi; v += Math.max(1, Math.round((hi - lo) / 6))) { ctx.beginPath(); ctx.moveTo(b.l, Y(v)); ctx.lineTo(b.l + b.w, Y(v)); ctx.stroke(); ctx.fillText('1e' + v, b.l - 4, Y(v)); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (const v of [2, 10, 20, 30, 40, 50, 60]) ctx.fillText(String(v + 1), X(v), b.t + b.h + 4); ctx.strokeStyle = pal.line; ctx.strokeRect(b.l, b.t, b.w, b.h);
+    ctx.fillStyle = pal.muted; ctx.fillText('number of points', b.l + b.w / 2, b.t + b.h + 17);
+    for (const s of ser) { ctx.strokeStyle = s.c; ctx.lineWidth = 2; ctx.beginPath(); let pen = false; s.d.forEach((v, i) => { if (!isFinite(v)) { pen = false; return; } const x = X(ns[i]), y = Y(v); if (pen) ctx.lineTo(x, y); else { ctx.moveTo(x, y); pen = true; } }); ctx.stroke(); }
+    ctx.strokeStyle = pal.ink; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(X(Math.min(60, Math.max(2, n0))), b.t); ctx.lineTo(X(Math.min(60, Math.max(2, n0))), b.t + b.h); ctx.stroke(); ctx.setLineDash([]);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.font = '12px system-ui, sans-serif'; ser.forEach((s, i) => { ctx.fillStyle = s.c; ctx.fillText('— ' + s.name, b.l + 6, b.t + 4 + i * 15); });
+  }
+  function loadR(i: number) { const e = REX[i]; fBox.value = e.f; nSl.value = String(e.n); nodeSel.value = e.nodes; $<HTMLElement>('.sc-rwhy').innerHTML = (e.broken ? '<b class="sc-bad">Broken case.</b> ' : '') + e.why; if (readF()) drawRunge(); }
+  rexSel.addEventListener('change', () => loadR(+rexSel.value));
+  fBox.addEventListener('input', () => { if (readF()) drawRunge(); });
+  nSl.addEventListener('input', () => { if (fn || readF()) drawRunge(); }); nodeSel.addEventListener('change', () => drawRunge());
+  window.addEventListener('resize', () => { draw(); drawRunge(); });
+  new MutationObserver(() => { draw(); drawRunge(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+
+  load(0); loadR(0);
+  { const e = parseEq(location.search, 1)[0]; if (e) { fillBox(fBox, e.replace(/^f\(x\)\s*=\s*/i, '')); } }
+  (window as any).__sc = { get pts() { return pts; }, get mode() { return mode; }, get geo() { return lastGeo; } };
+</script>

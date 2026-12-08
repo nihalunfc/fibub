@@ -1,0 +1,337 @@
+---
+// #T1301 Markov chains: discrete-time (transition matrix) and continuous-time (generator) chains, exact. Runs in the browser; nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import { PRESETS } from '../../lib/sci/markov-chains';
+const first = PRESETS[0];
+---
+<div class="ax mkc">
+  <div class="ax-card">
+    <h2>Your chain</h2>
+    <div class="ax-grid mk-top">
+      <label>Example
+        <select class="mk-preset">{PRESETS.map((p) => <option value={p.id}>{p.name}</option>)}</select>
+      </label>
+      <label>Kind of chain
+        <select class="mk-mode"><option value="d">Discrete time: transition matrix P</option><option value="c">Continuous time: generator Q</option></select>
+      </label>
+      <label>Show numbers as
+        <select class="mk-fmt"><option value="f">Fractions (exact)</option><option value="d">Decimals</option></select>
+      </label>
+    </div>
+    <label style="margin-top:8px">State names, separated by commas <input class="mk-names" type="text" value={first.states} spellcheck="false" autocomplete="off" /></label>
+    <label style="margin-top:8px"><span class="mk-mlabel">Transition matrix P: one row per state, entries as fractions or decimals</span> <textarea class="mk-mat" rows="6" spellcheck="false">{first.matrix}</textarea></label>
+    <label style="margin-top:8px">Starting distribution (one number per state, adding to 1) <input class="mk-x0" type="text" value={first.x0} spellcheck="false" autocomplete="off" /></label>
+    <p class="ax-help mk-blurb">{first.blurb}</p>
+    <p class="ax-err mk-err" hidden></p>
+    <div class="ax-row mk-fix" hidden><button type="button" class="btn secondary small mk-norm">Scale each row to add to 1</button></div>
+  </div>
+
+  <div class="mk-out" hidden>
+    <div class="ax-card">
+      <h2>Structure</h2>
+      <p class="mk-sum"></p>
+      <div class="ax-scroll"><table class="mk-classes"></table></div>
+      <p class="ax-help mk-cnote"></p>
+      <canvas class="ax-fig mk-graph"></canvas>
+      <p class="ax-help mk-gnote"></p>
+    </div>
+
+    <div class="ax-card">
+      <h2>Long run</h2>
+      <div class="mk-stat"></div>
+      <h3>Mean first-passage times <span class="mk-unit"></span></h3>
+      <p class="ax-help">Row i, column j: the average number of steps (or time) to reach j starting from i. On the diagonal it is the mean return time. ∞ means it may never get there.</p>
+      <div class="ax-scroll"><table class="mk-pass"></table></div>
+    </div>
+
+    <div class="ax-card mk-abs" hidden>
+      <h2>Absorption</h2>
+      <p class="ax-help mk-abs-note"></p>
+      <h3>Expected steps before absorption</h3>
+      <div class="ax-scroll"><table class="mk-steps"></table></div>
+      <h3>Where it ends up (absorption probabilities)</h3>
+      <div class="ax-scroll"><table class="mk-probs"></table></div>
+      <h3>Fundamental matrix N = (I − T)<sup>−1</sup></h3>
+      <p class="ax-help">Entry (i, j) is the expected number of visits to transient state j starting from transient state i.</p>
+      <div class="ax-scroll"><table class="mk-N"></table></div>
+    </div>
+
+    <div class="ax-card">
+      <h2 class="mk-nh">After n steps</h2>
+      <div class="ax-grid">
+        <label><span class="mk-nlabel">Steps n</span> <input class="mk-n" type="text" value="5" inputmode="decimal" spellcheck="false" autocomplete="off" /></label>
+      </div>
+      <p class="ax-err mk-nerr" hidden></p>
+      <h3 class="mk-pn-h">P<sup>n</sup></h3>
+      <div class="ax-scroll"><table class="mk-pn"></table></div>
+      <p class="ax-help mk-xn"></p>
+      <canvas class="ax-fig mk-evo"></canvas>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small mk-csv">Download this matrix (CSV)</button></div>
+    </div>
+
+    <div class="ax-card">
+      <h2>Simulate a path</h2>
+      <div class="ax-grid">
+        <label>Start in <select class="mk-start"></select></label>
+        <label>Steps <input class="mk-steps-n" type="text" value="200" inputmode="numeric" /></label>
+        <label>Seed <input class="mk-seed" type="text" value="1" inputmode="numeric" /></label>
+      </div>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small mk-run">Run</button><button type="button" class="btn secondary small mk-new">New seed</button><button type="button" class="btn secondary small mk-pathcsv">Download path (CSV)</button></div>
+      <p class="ax-err mk-serr" hidden></p>
+      <canvas class="ax-fig mk-pathfig"></canvas>
+      <p class="ax-help mk-path"></p>
+      <div class="ax-scroll"><table class="mk-freq"></table></div>
+      <p class="ax-help mk-fnote"></p>
+    </div>
+    <p class="ax-help">Next steps: do the matrix algebra by hand with the <a href="/science/matrix-calculator/">matrix calculator</a>, study the graph with <a href="/science/graph-algorithms/">graph algorithms</a>, or look at a walk in space with <a href="/science/random-walk-diffusion/">random walk and diffusion</a>.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { PRESETS, parseChain, normaliseRows, classesOf, stationaryDistributions, absorption, passageTimes, exactPower, toF, fPower, evolve, expmGenerator, simulate, qText, qDec, MarkovError, type Chain } from '../../lib/sci/markov-chains';
+  import { parseQ, Q } from '../../lib/sci/matrix';
+  import { chartFigure, OKABE_ITO } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.mkc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const MINUS = '−';
+  let chain: Chain | null = null, figs: Record<string, Figure> = {}, report: Section[] = [];
+  let pnRows: string[][] = [], simPath: { path: Uint16Array; times?: Float64Array } | null = null;
+
+  const fmtMode = () => inp('.mk-fmt').value;
+  const cell = (x: Q | null, fr = fmtMode() === 'f') => (x === null ? '∞' : fr ? (x.d > 10n ** 9n || x.n > 10n ** 12n ? qDec(x) : qText(x)) : qDec(x));
+  const flt = (x: number) => (Object.is(x, -0) ? '0' : x === 0 ? '0' : (Math.abs(x) < 1e-4 || Math.abs(x) >= 1e7 ? x.toExponential(5) : String(+x.toPrecision(6))).replace('-', MINUS));
+
+  function table(t: HTMLTableElement, head: string[], rows: string[][], corner = '', left = false) {
+    t.replaceChildren();
+    const h = t.createTHead().insertRow(); [corner, ...head].forEach((s, j) => { const th = document.createElement('th'); th.textContent = s; if (j && !left) th.className = 'r'; h.append(th); });
+    const b = t.createTBody();
+    rows.forEach((r) => { const tr = b.insertRow(); r.forEach((c, j) => { const td = j ? tr.insertCell() : (tr.appendChild(document.createElement('th')) as HTMLElement); td.textContent = c; if (j && !left) td.className = 'r'; (td as HTMLElement).style.whiteSpace = 'nowrap'; }); });
+  }
+  const sec = (t: HTMLTableElement, title: string): Section => { const hs = [...t.tHead!.rows[0].cells].map((c) => c.textContent!); const rows = [...t.tBodies[0].rows].map((r) => [...r.cells].map((c) => c.textContent!)); return { title, table: { head: hs, rows, align: hs.map((_, i) => (i ? 'r' : 'l')) as ('l' | 'r')[] } }; };
+
+  // ----- state graph -----
+  function graphFigure(c: Chain, recurrent: boolean[]): Figure | null {
+    const n = c.names.length;
+    if (n > 12) return null;
+    const w = 420, h = 340, cx = w / 2, cy = h / 2, R = n === 1 ? 0 : Math.min(w, h) / 2 - 58, r = 19;
+    const pos = c.names.map((_, i) => { const a = -Math.PI / 2 + (2 * Math.PI * i) / n; return [cx + R * Math.cos(a), cy + R * Math.sin(a)] as [number, number]; });
+    const lab = (x: Q) => { if (c.continuous) return qText(x); const s = qText(x); return s.length <= 6 ? s : qDec(x, 3); };
+    return {
+      w, h, alt: `State graph of the chain with ${n} states; arrows are labelled with ${c.continuous ? 'rates' : 'probabilities'}.`,
+      draw(ctx, W, H, pal) {
+        ctx.lineWidth = 1.4; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const arrow = (x: number, y: number, ang: number) => { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 8 * Math.cos(ang - 0.4), y - 8 * Math.sin(ang - 0.4)); ctx.lineTo(x - 8 * Math.cos(ang + 0.4), y - 8 * Math.sin(ang + 0.4)); ctx.closePath(); ctx.fill(); };
+        for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+          const p = c.P[i][j]; if (p.isZero() || (c.continuous && i === j)) continue;
+          ctx.strokeStyle = pal.muted; ctx.fillStyle = pal.muted;
+          if (i === j) {
+            const ang = Math.atan2(pos[i][1] - cy, pos[i][0] - cx), ox = n === 1 ? 0 : Math.cos(ang), oy = n === 1 ? -1 : Math.sin(ang);
+            const lx = pos[i][0] + ox * (r + 9), ly = pos[i][1] + oy * (r + 9);
+            ctx.beginPath(); ctx.arc(lx, ly, 10, 0, 2 * Math.PI); ctx.stroke();
+            ctx.fillStyle = pal.ink; ctx.fillText(lab(p), pos[i][0] + ox * (r + 28), pos[i][1] + oy * (r + 28)); continue;
+          }
+          const [x1, y1] = pos[i], [x2, y2] = pos[j], dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 1;
+          const mx = (x1 + x2) / 2 - (dy / d) * 0.2 * d, my = (y1 + y2) / 2 + (dx / d) * 0.2 * d;
+          const sa = Math.atan2(my - y1, mx - x1), ea = Math.atan2(y2 - my, x2 - mx);
+          const sx = x1 + r * Math.cos(sa), sy = y1 + r * Math.sin(sa), ex = x2 - r * Math.cos(ea), ey = y2 - r * Math.sin(ea);
+          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(mx, my, ex, ey); ctx.stroke(); arrow(ex, ey, ea);
+          const tx = 0.25 * sx + 0.5 * mx + 0.25 * ex, ty = 0.25 * sy + 0.5 * my + 0.25 * ey;
+          const tw = ctx.measureText(lab(p)).width + 4; ctx.fillStyle = pal.bg; ctx.fillRect(tx - tw / 2, ty - 7, tw, 14); ctx.fillStyle = pal.ink; ctx.fillText(lab(p), tx, ty);
+        }
+        c.names.forEach((nm, i) => {
+          ctx.beginPath(); ctx.arc(pos[i][0], pos[i][1], r, 0, 2 * Math.PI); ctx.fillStyle = pal.bg; ctx.fill();
+          ctx.lineWidth = recurrent[i] ? 2.6 : 1.4; ctx.strokeStyle = recurrent[i] ? pal.accent : pal.ink; ctx.stroke(); ctx.lineWidth = 1.4;
+          ctx.fillStyle = pal.ink; ctx.font = `${nm.length <= 4 ? 11 : nm.length <= 7 ? 8.5 : 7}px system-ui, sans-serif`; ctx.fillText(nm.length > 9 ? nm.slice(0, 8) + '…' : nm, pos[i][0], pos[i][1]); ctx.font = '11px system-ui, sans-serif';
+        });
+      },
+    };
+  }
+
+  // ----- reading input -----
+  function readX0(n: number): Q[] | string {
+    const parts = inp('.mk-x0').value.split(/[,;\s]+/).filter(Boolean);
+    if (parts.length !== n) return `The starting distribution needs ${n} number${n === 1 ? '' : 's'}, one per state (you gave ${parts.length}).`;
+    let v: Q[]; try { v = parts.map(parseQ); } catch (e) { return `Starting distribution: ${(e as Error).message}.`; }
+    if (v.some((x) => x.sign() < 0)) return 'The starting distribution cannot have negative entries.';
+    const s = v.reduce((a, b) => a.add(b), Q.ZERO);
+    if (!s.isOne()) return `The starting distribution adds to ${qText(s)}, but it must add to 1.`;
+    return v;
+  }
+
+  function showErr(m: string, fix = false) { const e = q('.mk-err'); e.textContent = m; e.hidden = false; q('.mk-fix').hidden = !fix; q('.mk-out').hidden = true; chain = null; }
+
+  function calc() {
+    const cont = inp('.mk-mode').value === 'c';
+    q('.mk-mlabel').textContent = cont ? 'Generator Q: one row per state, off-diagonal rates ≥ 0, each row adds to 0' : 'Transition matrix P: one row per state, entries as fractions or decimals';
+    q('.mk-nlabel').textContent = cont ? 'Time t' : 'Steps n';
+    q('.mk-nh').textContent = cont ? 'At time t' : 'After n steps';
+    q('.mk-pn-h').innerHTML = cont ? 'P(t) = exp(Qt)' : 'P<sup>n</sup>';
+    let c: Chain;
+    try { c = parseChain(inp('.mk-names').value, q<HTMLTextAreaElement>('.mk-mat').value, cont); }
+    catch (e) {
+      const msg = (e as Error).message;
+      return showErr(e instanceof MarkovError ? msg : `Matrix: ${msg}`, !cont && /^Every row must add to 1/.test(msg));
+    }
+    const n = c.names.length;
+    const x0 = readX0(n); if (typeof x0 === 'string') return showErr(x0);
+    q('.mk-err').hidden = true; q('.mk-fix').hidden = true; q('.mk-out').hidden = false; chain = c;
+    report = [];
+    const names = c.names;
+    // Structure
+    const cls = classesOf(c), stat = stationaryDistributions(c, cls), ab = absorption(c, cls, stat), pass = passageTimes(c);
+    const closedN = cls.filter((k) => k.closed).length;
+    const irreducible = cls.length === 1;
+    const period = cls.length === 1 ? cls[0].period : null;
+    q('.mk-sum').textContent = irreducible ? `Irreducible${!c.continuous ? (period === 1 ? ' and aperiodic' : period ? `, period ${period}` : '') : ''}: every state can reach every other.` : `${cls.length} communicating classes: ${closedN} closed (recurrent) and ${cls.length - closedN} transient.`;
+    const absStates = cls.filter((k) => k.closed && k.states.length === 1 && (c.continuous ? true : c.P[k.states[0]][k.states[0]].isOne())).map((k) => names[k.states[0]]);
+    table(q<HTMLTableElement>('.mk-classes'), ['States', 'Type', ...(c.continuous ? [] : ['Period'])], cls.map((k, i) => [`${i + 1}`, `{${k.states.map((s) => names[s]).join(', ')}}`, k.closed ? (k.states.length === 1 && absStates.includes(names[k.states[0]]) ? 'recurrent (absorbing)' : 'recurrent') : 'transient', ...(c.continuous ? [] : [k.period === null ? 'none' : String(k.period)])].slice(0, c.continuous ? 3 : 4)), 'Class', true);
+    q('.mk-cnote').textContent = (absStates.length ? `Absorbing: ${absStates.join(', ')}. ` : '') + 'Recurrent: once in, the chain keeps returning. Transient: the chain eventually leaves for good.' + (c.continuous ? '' : ' Period: the chain can only return to a state in multiples of this many steps (1 = aperiodic).');
+    const rec = Array(n).fill(false); cls.forEach((k) => { if (k.closed) k.states.forEach((s) => { rec[s] = true; }); });
+    const gf = graphFigure(c, rec);
+    const gcv = q<HTMLCanvasElement>('.mk-graph');
+    if (gf) { gcv.hidden = false; paint(gcv, gf); figs.graph = gf; q('.mk-gnote').textContent = 'Arrows run from a state to the states it can move to, labelled with ' + (c.continuous ? 'the rate' : 'the probability') + '. A coloured ring marks a recurrent state.'; }
+    else { gcv.hidden = true; delete figs.graph; q('.mk-gnote').textContent = 'The drawing is shown for chains with up to 12 states.'; }
+
+    // Long run
+    const st = q('.mk-stat'); st.replaceChildren();
+    const mk = (t: string, tag = 'p') => { const e = document.createElement(tag); e.textContent = t; return e; };
+    st.append(mk(stat.length === 1 ? (c.continuous ? 'Stationary distribution π (πQ = 0)' : 'Stationary distribution π (πP = π)') : `${stat.length} closed classes, so there are ${stat.length} stationary distributions (and every mix of them is stationary too)`, 'h3'));
+    const stRows = stat.map((s, k) => [stat.length === 1 ? 'π' : `π (class ${cls.indexOf(cls.filter((x) => x.closed)[k]) + 1})`, ...s.pi.map((v) => cell(v))]);
+    const stT = document.createElement('table'); table(stT, names, stRows); const wrap = document.createElement('div'); wrap.className = 'ax-scroll'; wrap.append(stT); st.append(wrap);
+    st.append(mk(c.continuous ? 'π tells you the long-run fraction of time spent in each state.' : (period && period > 1 ? 'π is the long-run fraction of time in each state; because the chain is periodic, P^n itself never settles to it.' : 'π is the long-run fraction of time in each state' + (cls.length === 1 ? ', and P^n approaches a matrix whose rows all equal π.' : '.')), 'p'));
+    st.lastElementChild!.className = 'ax-help';
+    if (ab && stat.length > 0) {
+      const lr = document.createElement('table'); table(lr, names, ab.longRun.map((r, i) => [names[i], ...r.map((v) => cell(v))]), 'Start');
+      const d = document.createElement('details'); d.innerHTML = '<summary>Long-run fraction of time in each state, from each starting state</summary>'; const w2 = document.createElement('div'); w2.className = 'ax-scroll'; w2.append(lr); d.append(w2); st.append(d);
+      report.push(sec(lr, 'Long-run fraction of time, from each starting state'));
+    }
+    q('.mk-unit').textContent = c.continuous ? '(time units)' : '(steps)';
+    table(q<HTMLTableElement>('.mk-pass'), names, pass.map((r, i) => [names[i], ...r.map((v) => cell(v))]), 'From \\ to');
+    report.unshift({ title: 'Structure', text: [q('.mk-sum').textContent!, q('.mk-cnote').textContent!], ...(gf ? { figure: gf } : {}) }, sec(q<HTMLTableElement>('.mk-classes'), 'Communicating classes'), { ...sec(stT, c.continuous ? 'Stationary distribution' : 'Stationary distribution') }, sec(q<HTMLTableElement>('.mk-pass'), 'Mean first-passage and return times'));
+
+    // Absorption
+    const abs = q('.mk-abs');
+    if (ab) {
+      abs.hidden = false;
+      const tn = ab.transient.map((i) => names[i]), cn = ab.closedClasses.map((k) => (k.length === 1 ? names[k[0]] : `{${k.map((s) => names[s]).join(', ')}}`));
+      q('.mk-abs-note').textContent = `Transient states: ${tn.join(', ')}. The chain ends in ${ab.closedClasses.length === 1 ? 'the closed class ' : 'one of the closed classes '}${cn.join(', ')}.`;
+      table(q<HTMLTableElement>('.mk-steps'), [c.continuous ? 'Steps of the jump chain' : 'Expected steps', 'Std. deviation', ...(c.continuous ? ['Expected time'] : [])], ab.transient.map((i, a) => [names[i], cell(ab.steps[a]), flt(Math.sqrt(Math.max(0, ab.variance[a].toNumber()))), ...(c.continuous ? [cell(ab.time![a])] : [])]), 'Start');
+      table(q<HTMLTableElement>('.mk-probs'), cn, ab.transient.map((i, a) => [names[i], ...ab.probs[a].map((v) => cell(v))]), 'Start');
+      table(q<HTMLTableElement>('.mk-N'), tn, ab.N.map((r, a) => [tn[a], ...r.map((v) => cell(v))]), '');
+      report.push(sec(q<HTMLTableElement>('.mk-steps'), 'Expected steps before absorption'), sec(q<HTMLTableElement>('.mk-probs'), 'Absorption probabilities'));
+    } else abs.hidden = true;
+
+    // Start state list for simulation
+    const sel = q<HTMLSelectElement>('.mk-start'), keep = sel.value;
+    sel.replaceChildren(...names.map((nm, i) => new Option(nm, String(i)))); if (keep && +keep < n) sel.value = keep;
+    nstep(x0); simulateNow();
+    return;
+  }
+
+  function nstep(x0?: Q[]) {
+    if (!chain) return;
+    const c = chain, n = c.names.length, err = q('.mk-nerr');
+    const xs = x0 ?? (readX0(n) as Q[]);
+    const raw = inp('.mk-n').value.trim().replace(',', '.');
+    const val = Number(raw);
+    const bad = (m: string) => { err.textContent = m; err.hidden = false; };
+    if (!raw || !Number.isFinite(val) || val < 0) return bad(c.continuous ? 'Type a time t of 0 or more, for example 2.5.' : 'Type a whole number of steps, 0 or more.');
+    if (!c.continuous && !Number.isInteger(val)) return bad('The number of steps must be a whole number.');
+    if (!c.continuous && val > 1e6) return bad('Up to 1,000,000 steps here.');
+    if (c.continuous && val > 1e6) return bad('Up to t = 1,000,000 here.');
+    err.hidden = true;
+    const names = c.names;
+    let Pn: string[][], xn: number[], exactNote = '';
+    const Pf = toF(c.P), x0f = xs.map((v) => v.toNumber());
+    if (!c.continuous) {
+      let M: (Q | number)[][];
+      if (val <= 200) { const E = exactPower(c.P, val); M = E; Pn = E.map((r) => r.map((v) => cell(v))); const xq = xs.map((_, j) => xs.reduce((s, xi, i) => s.add(xi.mul(E[i][j])), Q.ZERO)); xn = xq.map((v) => v.toNumber()); q('.mk-xn').textContent = `Distribution after ${val} step${val === 1 ? '' : 's'}: ` + names.map((nm, j) => `${nm} ${cell(xq[j])}`).join(', ') + '.'; exactNote = 'exact'; }
+      else { const F = fPower(Pf, val); Pn = F.map((r) => r.map(flt)); xn = F[0].map((_, j) => x0f.reduce((s, xi, i) => s + xi * F[i][j], 0)); q('.mk-xn').textContent = `Distribution after ${val} steps: ` + names.map((nm, j) => `${nm} ${flt(xn[j])}`).join(', ') + '. (Decimals above 200 steps.)'; }
+      void M; void exactNote;
+    } else {
+      const F = expmGenerator(Pf, val);
+      Pn = F.map((r) => r.map(flt)); xn = F[0].map((_, j) => x0f.reduce((s, xi, i) => s + xi * F[i][j], 0));
+      q('.mk-xn').textContent = `Distribution at time ${val}: ` + names.map((nm, j) => `${nm} ${flt(xn[j])}`).join(', ') + '. Computed by uniformisation (decimals).';
+    }
+    table(q<HTMLTableElement>('.mk-pn'), names, Pn.map((r, i) => [names[i], ...r]), 'From \\ to');
+    pnRows = [['', ...names], ...Pn.map((r, i) => [names[i], ...r.map((s) => s.replace(MINUS, '-'))])];
+    // evolution plot
+    const T = 60;
+    let X: number[][], tx: number[];
+    if (!c.continuous) { const K = Math.max(10, Math.min(60, Math.ceil(val) + 5)); X = evolve(x0f, Pf, K); tx = X.map((_, k) => k); }
+    else { const tmax = val > 0 ? val : 1; tx = Array.from({ length: T + 1 }, (_, k) => (tmax * k) / T); X = tx.map((t) => { const F = expmGenerator(Pf, t); return F[0].map((_, j) => x0f.reduce((s, xi, i) => s + xi * F[i][j], 0)); }); }
+    const series = names.slice(0, 8).map((nm, j) => ({ name: nm, x: tx, y: X.map((r) => r[j]), mode: (c.continuous ? 'line' : 'both') as 'line' | 'both', size: 2.5, width: 2 }));
+    const fig = chartFigure({ w: 420, h: 260, xLabel: c.continuous ? 'time t' : 'step n', yLabel: 'probability', yMin: 0, yMax: 1, legend: 'below', series }, `Probability of each state against ${c.continuous ? 'time' : 'step'}, starting from the chosen distribution`);
+    paint(q<HTMLCanvasElement>('.mk-evo'), fig); figs.evo = fig;
+    report = report.filter((s) => !s.title.startsWith('Probabilities'));
+    report.push({ ...sec(q<HTMLTableElement>('.mk-pn'), c.continuous ? `P(t) at t = ${val}` : `P^n at n = ${val}`), text: [q('.mk-xn').textContent!], figure: fig });
+  }
+
+  function simulateNow() {
+    if (!chain) return;
+    const c = chain, err = q('.mk-serr'), names = c.names, n = names.length;
+    const steps = Number(inp('.mk-steps-n').value.replace(/[,\s]/g, '')), seed = Number(inp('.mk-seed').value.trim());
+    if (!Number.isInteger(steps) || steps < 1 || steps > 2_000_000) { err.textContent = 'Steps must be a whole number from 1 to 2,000,000.'; err.hidden = false; return; }
+    if (!Number.isInteger(seed)) { err.textContent = 'The seed must be a whole number, for example 1.'; err.hidden = false; return; }
+    err.hidden = true;
+    const sim = simulate(c, +q<HTMLSelectElement>('.mk-start').value, steps, seed);
+    simPath = sim;
+    const show = Math.min(steps, 300), x: number[] = [], y: number[] = [];
+    for (let k = 0; k < show; k++) { x.push(c.continuous ? sim.times![k] : k, c.continuous ? sim.times![k + 1] : k + 1); y.push(sim.path[k], sim.path[k]); }
+    const fig = chartFigure({ w: 420, h: 220, xLabel: c.continuous ? 'time' : 'step', yLabel: 'state number', yMin: -0.5, yMax: n - 0.5, legend: 'none', series: [{ name: 'Path', x, y, mode: 'line', width: 1.8 }] }, `Simulated path through the states (state numbers 1 to ${n} shown as 0 to ${n - 1})`);
+    paint(q<HTMLCanvasElement>('.mk-pathfig'), fig); figs.path = fig;
+    q('.mk-path').textContent = `Seed ${seed}. First ${Math.min(steps, 40)} states: ` + Array.from(sim.path.slice(0, Math.min(steps + 1, 40))).map((s) => names[s]).join(' → ') + (steps > 39 ? ' …' : '') + `. In the plot the state number is its position in your list, starting at 0.`;
+    const cls = classesOf(c), stat = stationaryDistributions(c, cls);
+    const piMix = stat.length === 1 ? stat[0].pi : null;
+    table(q<HTMLTableElement>('.mk-freq'), names, [['Simulated', ...sim.freq.map((v) => flt(v))], ...(piMix ? [['Stationary π', ...piMix.map((v) => flt(v.toNumber()))]] : [])], '');
+    q('.mk-fnote').textContent = (c.continuous ? 'Simulated fractions are the share of time spent in each state. ' : 'Simulated fractions are the share of the visits to each state. ') + (piMix ? 'With more steps they come closer to π.' : 'This chain has more than one closed class, so the result depends on the start and the seed.');
+    report = report.filter((s) => s.title !== 'Simulation');
+    report.push({ ...sec(q<HTMLTableElement>('.mk-freq'), 'Simulation'), text: [q('.mk-path').textContent!], figure: fig });
+  }
+
+  function loadPreset(id: string) {
+    const p = PRESETS.find((x) => x.id === id)!;
+    inp('.mk-names').value = p.states; q<HTMLTextAreaElement>('.mk-mat').value = p.matrix; inp('.mk-mode').value = p.continuous ? 'c' : 'd'; inp('.mk-x0').value = p.x0 ?? ''; q('.mk-blurb').textContent = p.blurb;
+    inp('.mk-n').value = p.continuous ? '2' : id === 'cycle' ? '7' : '5';
+    calc();
+  }
+  const resetMode = () => { q('.mk-blurb').textContent = ''; };
+  q('.mk-preset').addEventListener('change', () => loadPreset(inp('.mk-preset').value));
+  q('.mk-mode').addEventListener('change', () => { resetMode(); calc(); });
+  ['.mk-names', '.mk-mat', '.mk-x0'].forEach((s) => q(s).addEventListener('input', () => { resetMode(); calc(); }));
+  q('.mk-fmt').addEventListener('change', calc);
+  q('.mk-n').addEventListener('input', () => nstep());
+  q('.mk-run').addEventListener('click', simulateNow);
+  q('.mk-start').addEventListener('change', simulateNow);
+  ['.mk-steps-n', '.mk-seed'].forEach((s) => q(s).addEventListener('change', simulateNow));
+  q('.mk-new').addEventListener('click', () => { inp('.mk-seed').value = String(1 + Math.floor(Math.random() * 99999)); simulateNow(); });
+  q('.mk-norm').addEventListener('click', () => { try { q<HTMLTextAreaElement>('.mk-mat').value = normaliseRows(q<HTMLTextAreaElement>('.mk-mat').value); calc(); } catch (e) { q('.mk-err').textContent = (e as Error).message; } });
+  q('.mk-csv').addEventListener('click', () => save(new Blob([pnRows.map((r) => r.join(',')).join('\n') + '\n'], { type: 'text/csv' }), 'markov-matrix.csv', 'text/csv'));
+  q('.mk-pathcsv').addEventListener('click', () => {
+    if (!simPath || !chain) return;
+    const names = chain.names, lines = [`step,state${simPath.times ? ',time' : ''}`];
+    for (let k = 0; k < simPath.path.length; k++) lines.push(`${k},"${names[simPath.path[k]].replace(/"/g, '""')}"${simPath.times ? ',' + simPath.times[k] : ''}`);
+    save(new Blob([lines.join('\n') + '\n'], { type: 'text/csv' }), 'markov-path.csv', 'text/csv');
+  });
+  document.addEventListener('fibub:theme', () => { const m: Record<string, string> = { graph: '.mk-graph', evo: '.mk-evo', path: '.mk-pathfig' }; for (const k of Object.keys(figs)) paint(q<HTMLCanvasElement>(m[k]), figs[k]); });
+  inp('.mk-mode').value = 'd'; calc();
+  wireDownloads(q('.dl'), () => ({ title: 'Markov chain', subtitle: chain ? `${chain.names.length} states, ${chain.continuous ? 'continuous time' : 'discrete time'}` : '', file: 'markov-chain', sections: report }));
+</script>
+
+<style is:inline>
+  .mkc h3 { margin: 16px 0 8px; font-size: 15px; }
+  .mkc a { color: var(--accent); }
+  .mkc .mk-out { display: grid; gap: 14px; margin-top: 14px; }
+  .mkc textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; width: 100%; }
+  .mkc input[type=text], .mkc select { max-width: 100%; }
+  .mkc details { margin-top: 10px; }
+  .mkc summary { cursor: pointer; font-weight: 600; }
+  .mkc table th:first-child { text-align: left; font-weight: 600; }
+  .mkc canvas { display: block; width: 100%; max-width: 480px; height: auto; margin: 8px auto; }
+  .mkc .mk-sum { font-size: 18px; font-weight: 700; margin: 0 0 10px; }
+</style>

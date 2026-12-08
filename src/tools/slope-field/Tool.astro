@@ -58,6 +58,7 @@ import SmQuiz from '../../components/SmQuiz.astro';
 
 <script>
   import { ODE_PRESETS, paramsOf, trace, solveTo, type OdePreset } from '../../lib/sci/school-r-ode';
+  import { parseEq, fillBox } from '../../lib/eq-param';
   import { parse, compile, variables } from '../../lib/sci/expr';
   import { paint, type Palette } from '../../lib/report';
   import { view, px, py, wx, wy, axes, dot, pointer, fmt, type View } from '../../lib/sm-graph';
@@ -180,6 +181,7 @@ import SmQuiz from '../../components/SmQuiz.astro';
   ['.sf-own', '.sf-x0', '.sf-x1', '.sf-y0', '.sf-y1'].forEach((s) => q(s).addEventListener('input', () => { pts = []; build(); }));
   document.addEventListener('fibub:theme', draw);
   setEq();
+  { const e = parseEq(location.search, 1)[0]; if (e) { const sel = q<HTMLSelectElement>('.sf-eq'); sel.value = 'own'; sel.dispatchEvent(new Event('change')); fillBox(q<HTMLInputElement>('.sf-own'), e.replace(/^(y'|dy\/dx)\s*=\s*/i, '')); } }
 
   quiz(q('.sf-quiz'), (): Question[] => {
     const k = pick([0.1, 0.2, 0.5]), y0 = rint(2, 9), t = rint(1, 5);

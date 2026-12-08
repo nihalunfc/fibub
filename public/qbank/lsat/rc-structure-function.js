@@ -12,7 +12,18 @@ import sf_dialect_levelling from './_rc/sf-dialect-levelling.js';
 import sf_sediment_dna from './_rc/sf-sediment-dna.js';
 import sf_glacier_surges from './_rc/sf-glacier-surges.js';
 import sf_regulatory_sandboxes from './_rc/sf-regulatory-sandboxes.js';
-const extra = [sf_default_pensions, sf_rock_art, sf_class_actions, sf_time_banks, sf_mapmaking, sf_eyewitness_memory, sf_crater_counting, sf_oral_history, sf_dialect_levelling, sf_sediment_dna, sf_glacier_surges, sf_regulatory_sandboxes]; // more original passages, one per file in _rc/
+import sf_aquifer_recharge from './_rc/sf-aquifer-recharge.js';
+import sf_census_undercount from './_rc/sf-census-undercount.js';
+import sf_folk_song_collecting from './_rc/sf-folk-song-collecting.js';
+import sf_footnotes from './_rc/sf-footnotes.js';
+import sf_parking from './_rc/sf-parking.js';
+import sf_restorative_justice from './_rc/sf-restorative-justice.js';
+import sf_butterfly_mimicry from './_rc/sf-butterfly-mimicry.js';
+import sf_commons_governance from './_rc/sf-commons-governance.js';
+import sf_arbitration_clauses from './_rc/sf-arbitration-clauses.js';
+import sf_language_nests from './_rc/sf-language-nests.js';
+import sf_res_ipsa from './_rc/sf-res-ipsa.js';
+const extra = [sf_default_pensions, sf_rock_art, sf_class_actions, sf_time_banks, sf_mapmaking, sf_eyewitness_memory, sf_crater_counting, sf_oral_history, sf_dialect_levelling, sf_sediment_dna, sf_glacier_surges, sf_regulatory_sandboxes, sf_aquifer_recharge, sf_census_undercount, sf_folk_song_collecting, sf_footnotes, sf_parking, sf_restorative_justice, sf_butterfly_mimicry, sf_commons_governance, sf_arbitration_clauses, sf_language_nests, sf_res_ipsa]; // more original passages, one per file in _rc/
 const F = { section: 'rc', qtype: 'rc' };
 const it = (id, level, sub, q, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['lsat'], sub, facets: F, format: 'passage', group: 'p1', q: `<p>${q}</p>`, options, answer: 0, sol, trap });
 export default {

@@ -93,6 +93,7 @@ import '../../styles/astro.css';
 </style>
 
 <script>
+  import { parseEq, fillBox } from '../../lib/eq-param';
   import { readFormulas, gradientOf, jacobian, divCurl, classify, findZeros, evenLines, unitDir, rk4, circleIntegrals, divCurlText, viridis, rgb, diverge, hex, percentile, type VF, type Bounds, type Line, type Crit } from '../../lib/sci/vector-field-plotter';
   import { contour, type Piece } from '../../lib/sci/grapher';
   import { niceTicks } from '../../lib/sci/plot';
@@ -465,4 +466,9 @@ import '../../styles/astro.css';
   new MutationObserver(() => schedule()).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
   document.addEventListener('visibilitychange', wake);
   loadExample('rot');
+  { // ?eq=P;Q opens a field, ?eq=phi its gradient
+    const es = parseEq(location.search, 2).map((e) => e.replace(/^(P|Q|F|φ|phi)\s*=\s*/i, ''));
+    if (es.length === 2) { setMode('field', false); fillBox(q<HTMLInputElement>('.vf-P'), es[0]); fillBox(q<HTMLInputElement>('.vf-Q'), es[1]); }
+    else if (es.length === 1) { setMode('grad', false); fillBox(q<HTMLInputElement>('.vf-phi'), es[0]); }
+  }
 </script>

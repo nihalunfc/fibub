@@ -1,0 +1,33 @@
+// LSAT RC passage (social science): language nests for threatened languages. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p199');
+export default {
+  group: 'p199',
+  passage: { title: 'Passage: raising a language in the nursery', passage: `<p>When the last fluent speakers of a language are grandparents, the usual response of governments is to offer classes. Children are taught vocabulary, grammar and songs for a few hours a week, and officials hope that a language lost at home can be rebuilt in the classroom. The results have been disappointing in a consistent way. Pupils pass examinations and can name the colours, yet they seldom use the language with one another, and as adults they pass it on to no one. A language is not preserved by being studied; it is preserved by being used to do things that matter to the speakers.</p>
+<p>That insight lies behind a different approach, which began among the Māori people of New Zealand in the early 1980s and has since been copied in Hawaii, Finland and Canada. In a "language nest", very young children spend whole days in the care of older fluent speakers who talk to them only in the heritage language. The children are not taught the language; they are fed, comforted, scolded and amused in it, as any child acquires a first language. Within a few years a generation of children has emerged who speak the language as naturally as their grandparents did, and the nest has become a place where the old and the young are brought together.</p>
+<p>Nests are no cure by themselves. A child who leaves the nest for a school conducted entirely in the majority language will often lose the heritage language within a few years, because it is no longer needed in the places where the child spends the day. Communities that have kept their gains have therefore extended the idea upward, building schools in the heritage language and training teachers to staff them. The strategy also depends on a resource that cannot be replaced: fluent elders. In many places the last elders are very old, and a nest can only begin while they are still able to take part, which gives the work a hard deadline that no budget can extend.</p>
+<p>Critics have pointed out that nests reach only a small number of children and say little about the many languages that no longer have any fluent elders. This is true, but it shows the limit of the method rather than a fault in its principle. Where elders are available, the evidence suggests that no other measure has so reliably produced new speakers. Where they are not, communities must rely on recordings, written materials and adult learners who may one day take the elders’ place. Whatever the circumstances, the lesson of the nest remains that a language survives when children need it for their daily lives, and that policy should be judged by how much of a child’s day it fills, not by how many lessons it offers.</p>` },
+  items: [
+    it('lsat-rsf-1481', 2, 'function', 'The first paragraph primarily serves to',
+      ['describe a common response to language loss and the reason it has been disappointing', 'argue that languages are not worth preserving', 'introduce the author’s account of a language nest', 'criticise elderly speakers', 'compare several countries’ education budgets'],
+      '<p>The paragraph describes class-based efforts and their results, then states the lesson that use matters. {A}. The nest is introduced in paragraph 2 ({C}).</p>'),
+    it('lsat-rsf-1482', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A familiar approach and its shortcomings are described, an alternative is explained, its limits are acknowledged, and an objection to it is answered.', 'A historical narrative is presented in date order with no evaluation.', 'Two methods are described and the author declines to compare them.', 'A theory is stated and then supported by a single detailed experiment.', 'A problem is posed and three unrelated solutions are listed.'],
+      '<p>Paragraph 1: classes; 2: nests; 3: limits; 4: critics and the response. {A}.</p>'),
+    it('lsat-rsf-1483', 3, 'function', 'The author mentions that children in language nests are "fed, comforted, scolded and amused" in the heritage language primarily to',
+      ['illustrate that the children acquire the language by using it in daily life rather than by being taught it', 'suggest that nests are strict institutions', 'argue that care of children should be paid', 'show that elders dislike classrooms', 'prove that all children learn two languages equally well'],
+      '<p>The sentence is paired with "The children are not taught the language". {A}.</p>'),
+    it('lsat-rsf-1484', 4, 'function', 'The author’s discussion of children who leave the nest for a school in the majority language serves primarily to',
+      ['show why the nest approach has to be extended beyond the early years', 'argue that nests should be abandoned', 'demonstrate that children cannot learn two languages', 'suggest that schools are unnecessary', 'criticise the Māori initiative'],
+      '<p>The text says communities that kept their gains "extended the idea upward". {A}.</p>'),
+    it('lsat-rsf-1485', 4, 'function', 'The reference to a "hard deadline that no budget can extend" most likely serves to',
+      ['emphasise that the method depends on elders who are not a renewable resource', 'argue that nests are too costly', 'suggest that governments should spend less', 'criticise schools for being late', 'show that nests last only a few years'],
+      '<p>The deadline arises because the "last elders are very old", so the nest "can only begin while they are still able". {A}.</p>'),
+    it('lsat-rsf-1486', 4, 'function', 'The last paragraph’s treatment of the critics’ objection can best be described as',
+      ['conceding that the objection identifies a limit, while denying that it undermines the principle', 'rejecting the objection as false', 'accepting that the method has failed', 'ignoring the objection', 'using the objection to argue for classroom teaching'],
+      '<p>The author says "This is true, but it shows the limit of the method rather than a fault in its principle". {A}.</p>'),
+    it('lsat-rsf-1487', 5, 'function', 'The final sentence of the passage serves primarily to',
+      ['state a standard by which language policy should be judged', 'summarise the history of language nests', 'present a new objection to nests', 'introduce a fresh example from another country', 'argue that elders should be paid'],
+      '<p>It generalises the lesson of the nest into a test for policy: how much of a child’s day it fills, not how many lessons it offers. {A}.</p>'),
+  ],
+};

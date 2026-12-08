@@ -1,0 +1,420 @@
+---
+// #T1356 Topological bands: tight-binding models, Berry phase, Chern number, Z2 and edge states, in the browser.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax tb">
+  <div class="ax-card">
+    <h2>Model</h2>
+    <div class="ax-grid">
+      <label>Example <select class="tb-pre"></select></label>
+      <label>Dimensions <select class="tb-dim"><option value="1">1 (a chain)</option><option value="2">2 (a plane)</option></select></label>
+      <label title="How many of the lowest bands are filled">Filled bands <input class="tb-nocc" inputmode="numeric" value="1" /></label>
+    </div>
+    <div class="tb-cols">
+      <label>Orbitals, one per line <span class="ax-help tb-ohelp" style="margin:0"></span><textarea class="tb-orb" rows="5" spellcheck="false"></textarea></label>
+      <label>Hoppings, one per line <span class="ax-help tb-hhelp" style="margin:0"></span><textarea class="tb-hop" rows="5" spellcheck="false"></textarea></label>
+    </div>
+    <label style="margin-top:10px">Parameters <input class="tb-par" spellcheck="false" /></label>
+    <div class="ax-grid tb-parin" style="margin-top:8px"></div>
+    <label style="margin-top:10px">Path through the zone <input class="tb-path" spellcheck="false" /></label>
+    <p class="ax-help tb-note"></p>
+    <p class="ax-err tb-err" hidden></p>
+  </div>
+
+  <div class="ax-card tb-out" hidden>
+    <h2>Bulk bands</h2>
+    <p class="ax-big tb-big"></p>
+    <canvas class="ax-fig tb-f1"></canvas>
+    <p class="ax-help">Blue bands are filled, orange bands are empty. The horizontal axis follows the path you typed, in reduced coordinates (k1, k2 from 0 to 1 means one full reciprocal vector).</p>
+    <dl class="ax-facts tb-facts"></dl>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small tb-csv">Bands (CSV)</button><button type="button" class="btn secondary small tb-svg">Bands (SVG)</button><button type="button" class="btn secondary small tb-copy">Copy results</button></div>
+
+    <div class="tb-sec2">
+      <h3>Topological invariants</h3>
+      <div class="ax-grid" style="max-width:420px"><label class="tb-gw">Grid for the Chern number <input class="tb-N" inputmode="numeric" value="24" /></label></div>
+      <dl class="ax-facts tb-inv" style="margin-top:10px"></dl>
+      <p class="ax-help tb-invhelp"></p>
+    </div>
+
+    <div class="tb-sec2 tb-zone" hidden>
+      <h3>Map over the whole zone</h3>
+      <div class="ax-grid" style="max-width:520px"><label>Show <select class="tb-map"><option value="curv">Berry curvature of the filled bands</option><option value="ev">Energy of the top filled band</option><option value="ec">Energy of the lowest empty band</option><option value="gap">Direct gap</option></select></label></div>
+      <canvas class="ax-fig tb-f2" style="max-width:520px;margin-top:8px"></canvas>
+      <p class="ax-help tb-maphelp"></p>
+    </div>
+
+    <div class="tb-sec2 tb-wil" hidden>
+      <h3>Wannier-centre flow (Wilson loop)</h3>
+      <div class="ax-grid" style="max-width:520px"><label>Range of k2 <select class="tb-wr"><option value="half">0 to 1/2 (for Z2)</option><option value="full">0 to 1 (for the Chern number)</option></select></label></div>
+      <canvas class="ax-fig tb-f3" style="margin-top:8px"></canvas>
+      <p class="ax-help tb-whelp"></p>
+    </div>
+  </div>
+
+  <div class="ax-card tb-edge" hidden>
+    <h2 class="tb-eh">Edge states</h2>
+    <div class="ax-grid" style="max-width:520px"><label class="tb-nw">Cells across <input class="tb-Ny" inputmode="numeric" value="20" /></label></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small tb-erun">Compute edge states</button><button type="button" class="btn secondary small tb-estop" hidden>Stop</button><span class="ax-help tb-eprog" style="margin:0"></span></div>
+    <p class="ax-err tb-eerr" hidden></p>
+    <canvas class="ax-fig tb-f4" style="margin-top:10px" hidden></canvas>
+    <p class="ax-help tb-ehelp"></p>
+    <div class="tb-wf" hidden>
+      <h3>Wave function of one state</h3>
+      <div class="ax-grid" style="max-width:640px"><label class="tb-wk">k along the edge <input class="tb-wkv" inputmode="decimal" value="0.5" /></label><label>Energy to look near <input class="tb-wE" inputmode="decimal" value="0" /></label><label>Edge <select class="tb-wside"><option value="any">either</option><option value="bottom">first cell side</option><option value="top">last cell side</option></select></label></div>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small tb-wrun">Show the state</button></div>
+      <canvas class="ax-fig tb-f5" style="margin-top:8px" hidden></canvas>
+      <p class="ax-help tb-whelp2"></p>
+    </div>
+  </div>
+
+  <div class="ax-card tb-scan" hidden>
+    <h2>Scan a parameter</h2>
+    <p class="ax-help" style="margin-top:0">Sweep one parameter (a line plot of the invariant and the gap, or the Thouless pump) or two parameters (a phase diagram).</p>
+    <div class="ax-grid">
+      <label>Parameter 1 <select class="tb-p1"></select></label>
+      <label>From <input class="tb-x0" inputmode="decimal" /></label>
+      <label>To <input class="tb-x1" inputmode="decimal" /></label>
+      <label>Points <input class="tb-nx" inputmode="numeric" value="41" /></label>
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Parameter 2 (optional) <select class="tb-p2"></select></label>
+      <label>From <input class="tb-y0" inputmode="decimal" /></label>
+      <label>To <input class="tb-y1" inputmode="decimal" /></label>
+      <label>Points <input class="tb-ny" inputmode="numeric" value="25" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small tb-srun">Run the scan</button><button type="button" class="btn secondary small tb-sstop" hidden>Stop</button><span class="ax-help tb-sprog" style="margin:0"></span></div>
+    <p class="ax-err tb-serr" hidden></p>
+    <div class="tb-sout" hidden>
+      <p class="ax-big tb-sbig" style="font-size:18px"></p>
+      <canvas class="ax-fig tb-f6"></canvas>
+      <canvas class="ax-fig tb-f7" style="margin-top:8px" hidden></canvas>
+      <p class="ax-help tb-shelp"></p>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small tb-scsv">Scan data (CSV)</button></div>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .tb .tb-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 10px 12px; margin-top: 10px; }
+  .tb .tb-cols textarea, .tb .tb-par, .tb .tb-path { font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .tb h3 { margin: 22px 0 8px; font-size: 15px; }
+  .tb .tb-sec2 { margin-top: 6px; }
+  .tb .tb-ohelp, .tb .tb-hhelp { display: block; }
+</style>
+
+<script>
+  import * as T from '../../lib/sci/topological-bands';
+  import { sig, csv } from '../../lib/sci/num';
+  import { drawChart, canvasPainter, svgPainter, OKABE_ITO, niceTicks, type Chart, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.tb')!;
+  const q = <E extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as E;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c), ta = (c: string) => q<HTMLTextAreaElement>(c);
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '–');
+  const setFacts = (el: HTMLElement, list: [string, string, string?][]) => el.replaceChildren(...list.map(([k, v, s]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (s) { const e = document.createElement('small'); e.textContent = s; dd.append(e); } return d; }));
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+  const BLUE = '#0072B2', ORANGE = '#D55E00';
+  type Fig = Figure & { svg?: () => string };
+  function chartFig(build: (pal: Palette) => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Fig {
+    return {
+      w, h, alt,
+      draw: (ctx, W, H, pal) => drawChart(canvasPainter(ctx), { ...build(pal), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }),
+      svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(LIGHT), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return P.toString(); },
+    };
+  }
+  /** A map of values on an n x n grid (row j = k2 index, column i = k1 index), diverging blue-orange around `mid`. */
+  function mapFig(G: Float64Array, n: number, mid: number, span: number, xl: string, yl: string, alt: string, cat = false): Fig {
+    return {
+      w: 520, h: 470, alt,
+      draw: (ctx, W, H, pal) => {
+        const P = canvasPainter(ctx), x0 = 46, y0 = 12, size = Math.min(W - x0 - 14, H - y0 - 70), cell = size / n;
+        const bg = pal.bg === '#ffffff' ? [255, 255, 255] : pal.red ? [0, 0, 0] : [10, 10, 10];
+        const pos = pal.red ? [200, 0, 0] : [213, 94, 0], neg = pal.red ? [90, 0, 0] : [0, 114, 178];
+        for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
+          const v = (G[a * n + b] - mid) / (span || 1), al = Math.min(1, Math.abs(v)), tg = v >= 0 ? pos : neg;
+          ctx.fillStyle = `rgb(${Math.round(bg[0] + (tg[0] - bg[0]) * al)},${Math.round(bg[1] + (tg[1] - bg[1]) * al)},${Math.round(bg[2] + (tg[2] - bg[2]) * al)})`;
+          ctx.fillRect(x0 + a * cell, y0 + (n - 1 - b) * cell, cell + 0.6, cell + 0.6);
+        }
+        P.line([[x0, y0], [x0 + size, y0], [x0 + size, y0 + size], [x0, y0 + size], [x0, y0]], pal.ink, 1);
+        for (const v of [0, 0.5, 1]) { const px = x0 + v * size, py = y0 + size - v * size; P.line([[px, y0 + size], [px, y0 + size + 4]], pal.ink, 1); P.text(px, y0 + size + 6, String(v), 11, pal.ink, 'middle', 'top'); P.line([[x0 - 4, py], [x0, py]], pal.ink, 1); P.text(x0 - 7, py, String(v), 11, pal.ink, 'end', 'middle'); }
+        P.text(x0 + size / 2, y0 + size + 22, xl, 12, pal.ink, 'middle', 'top'); P.text(12, y0 + size / 2, yl, 12, pal.ink, 'middle', 'middle', -90);
+        // colour bar
+        const by = y0 + size + 42, bw = size;
+        for (let i = 0; i < 60; i++) { const v = -1 + (2 * i) / 59, al = Math.abs(v), tg = v >= 0 ? pos : neg; ctx.fillStyle = `rgb(${Math.round(bg[0] + (tg[0] - bg[0]) * al)},${Math.round(bg[1] + (tg[1] - bg[1]) * al)},${Math.round(bg[2] + (tg[2] - bg[2]) * al)})`; ctx.fillRect(x0 + (i * bw) / 60, by, bw / 60 + 1, 9); }
+        P.text(x0, by + 11, fmt(mid - span, 3), 11, pal.ink, 'start', 'top'); P.text(x0 + bw / 2, by + 11, fmt(mid, 3), 11, pal.ink, 'middle', 'top'); P.text(x0 + bw, by + 11, fmt(mid + span, 3), 11, pal.ink, 'end', 'top');
+        void cat;
+      },
+    };
+  }
+
+  // ---------------- state
+  let model: T.Model | null = null, M: T.Num | null = null, dim: 1 | 2 = 2, nocc = 1;
+  let bandsData: ReturnType<typeof T.bandPath> | null = null, figs: Record<string, Fig> = {}, summary = '', chern: T.ChernResult | null = null, curPreset: T.Preset | null = null;
+  let report: Section[] = [], scanCsv: (string | number)[][] = [];
+
+  // ---------------- form
+  const pre = sel('.tb-pre');
+  pre.replaceChildren(...T.PRESETS.map((p, i) => new Option(p.name, String(i))), new Option('My own model', 'own'));
+  function loadPreset(i: number) {
+    const p = T.PRESETS[i]; curPreset = p; dim = p.dim; sel('.tb-dim').value = String(p.dim);
+    ta('.tb-orb').value = p.orbs; ta('.tb-hop').value = p.hops; inp('.tb-par').value = p.params; inp('.tb-nocc').value = String(p.nocc); inp('.tb-path').value = p.path; inp('.tb-Ny').value = String(p.edgeY ?? 20);
+    sel('.tb-wr').value = p.z2 ? 'half' : 'full'; q('.tb-note').textContent = p.note; setScanDefaults(p);
+    buildParInputs();
+  }
+  function setHelp() {
+    q('.tb-ohelp').textContent = dim === 1 ? 'name  x  energy   (x: position in the cell, 0 to 1)' : 'name  x  y  energy   (x, y: position in the cell, 0 to 1)';
+    q('.tb-hhelp').textContent = (dim === 1 ? 'i  j  n  value' : 'i  j  n1  n2  value') + '   (the energy <i in this cell | H | j in cell n>; the reverse hop is added for you)';
+  }
+  function buildParInputs() {
+    const box = q('.tb-parin'); box.replaceChildren();
+    let list: { name: string; value: number }[] = [];
+    try { list = T.parseParams(inp('.tb-par').value); } catch { /* shown by compute */ }
+    for (const p of list) {
+      const l = document.createElement('label'); l.textContent = p.name + ' '; const i = document.createElement('input'); i.inputMode = 'decimal'; i.value = String(p.value); i.dataset.name = p.name;
+      i.addEventListener('input', () => { const v = Number(i.value.replace(',', '.')); if (i.value.trim() === '' || !Number.isFinite(v)) return; const cur = T.parseParams(inp('.tb-par').value).map((x) => (x.name === p.name ? `${x.name} = ${v}` : `${x.name} = ${x.value}`)); inp('.tb-par').value = cur.join(', '); pre.value = pre.value === 'own' ? 'own' : pre.value; schedule(); });
+      l.append(i); box.append(l);
+    }
+    const names = list.map((p) => p.name);
+    sel('.tb-p1').replaceChildren(...names.map((n) => new Option(n, n))); sel('.tb-p2').replaceChildren(new Option('none', ''), ...names.map((n) => new Option(n, n)));
+    if (curPreset?.scan && names.includes(curPreset.scan.px)) { sel('.tb-p1').value = curPreset.scan.px; if (curPreset.scan.py && names.includes(curPreset.scan.py)) sel('.tb-p2').value = curPreset.scan.py; }
+  }
+  function setScanDefaults(p: T.Preset) {
+    const s = p.scan; if (!s) return;
+    inp('.tb-x0').value = String(s.x0); inp('.tb-x1').value = String(s.x1); inp('.tb-y0').value = String(s.y0 ?? 0); inp('.tb-y1').value = String(s.y1 ?? 1);
+    inp('.tb-nx').value = s.py ? '25' : '41'; inp('.tb-ny').value = '25';
+  }
+  pre.addEventListener('change', () => { if (pre.value !== 'own') { loadPreset(Number(pre.value)); setHelp(); compute(); } });
+  sel('.tb-dim').addEventListener('change', () => { dim = Number(sel('.tb-dim').value) as 1 | 2; pre.value = 'own'; setHelp(); schedule(); });
+  for (const c of ['.tb-orb', '.tb-hop', '.tb-nocc', '.tb-path']) q(c).addEventListener('input', () => { pre.value = 'own'; schedule(); });
+  inp('.tb-par').addEventListener('input', () => { pre.value = 'own'; schedule(); });
+  inp('.tb-par').addEventListener('change', buildParInputs);
+  inp('.tb-N').addEventListener('input', () => schedule());
+  sel('.tb-map').addEventListener('change', () => drawZone());
+  sel('.tb-wr').addEventListener('change', () => drawWilson());
+  let timer = 0;
+  function schedule() { clearTimeout(timer); timer = window.setTimeout(compute, 280); }
+  const showErr = (m: string) => { const e = q('.tb-err'); e.textContent = m; e.hidden = !m; if (m) q('.tb-out').hidden = true; };
+  const src = () => ({ dim, orb: ta('.tb-orb').value, hop: ta('.tb-hop').value, par: inp('.tb-par').value, over: {} as Record<string, number> });
+
+  // ---------------- compute
+  function compute() {
+    clearTimeout(timer);
+    try {
+      const n = Math.round(Number(inp('.tb-nocc').value));
+      model = T.parseModel(dim, ta('.tb-orb').value, ta('.tb-hop').value, inp('.tb-par').value); M = T.evalModel(model);
+      if (!(n >= 1 && n <= M.n)) throw new Error(`Filled bands must be a whole number from 1 to ${M.n} (the number of orbitals).`);
+      nocc = n;
+      const pts = T.parsePath(inp('.tb-path').value, dim);
+      bandsData = T.bandPath(M, pts, M.n > 6 ? 40 : 70);
+    } catch (e) { showErr((e as Error).message); M = null; return; }
+    showErr(''); q('.tb-out').hidden = false; q('.tb-edge').hidden = false; q('.tb-scan').hidden = false; q('.tb-eh').textContent = dim === 1 ? 'Edge states of an open chain' : 'Edge states of a ribbon';
+    q('.tb-nw').firstChild!.textContent = dim === 1 ? 'Cells in the chain ' : 'Cells across the ribbon ';
+    q('.tb-wk').hidden = dim === 1; q('.tb-zone').hidden = dim === 1;
+    const M0 = M!, bd = bandsData!;
+    const series: Series[] = bd.bands.map((y, b) => ({ name: b === 0 ? 'filled bands' : b === nocc ? 'empty bands' : '', x: bd.x, y, mode: 'line' as const, color: b < nocc ? BLUE : ORANGE, width: 1.8 }));
+    const xmax = bd.x[bd.x.length - 1];
+    figs.f1 = chartFig(() => ({ xLabel: 'Path through the zone', yLabel: 'Energy', series: series.map((s) => ({ ...s, name: s.name })), legend: 'inside', xMin: 0, xMax: xmax, grid: true, marks: bd.ticks.map((t) => ({ kind: 'vline' as const, at: t.x, color: '#888888', dash: [3, 3], label: t.label })) }), 720, 380, 'Band structure along the chosen path');
+    const gi = T.gapInfo(M0, nocc, dim === 2 ? 28 : 200);
+    const facts: [string, string, string?][] = [['Orbitals per cell', String(M0.n)], ['Filled bands', String(nocc)]];
+    if (nocc < M0.n) { facts.push(['Direct gap (smallest)', fmt(gi.direct, 4), 'smallest energy distance between the top filled and lowest empty band at the same k']); facts.push(['Full gap', fmt(gi.indirect, 4), gi.indirect <= 1e-6 ? 'zero or negative: the bands touch or overlap, so the system is a metal or a semimetal' : 'top of the filled bands to the bottom of the empty bands']); }
+    setFacts(q('.tb-facts'), facts);
+    q('.tb-big').textContent = `${dim}D model, ${M0.n} orbital${M0.n > 1 ? 's' : ''}, ${M0.hops.length} hopping${M0.hops.length === 1 ? '' : 's'}`;
+    invariants(gi); drawAll();
+  }
+
+  let zoneCache: { curv?: Float64Array; ev?: Float64Array; ec?: Float64Array; gap?: Float64Array; n: number } | null = null;
+  let flowCache: Record<string, T.WilsonFlow> = {};
+  function invariants(gi: ReturnType<typeof T.gapInfo>) {
+    const M0 = M!, list: [string, string, string?][] = [], lines: string[] = [];
+    const help = q('.tb-invhelp'); chern = null; zoneCache = null; flowCache = {}; q('.tb-wil').hidden = true;
+    const gapOK = nocc < M0.n && gi.direct > 1e-3;
+    q('.tb-gw').hidden = dim === 1;
+    if (nocc >= M0.n) { setFacts(q('.tb-inv'), []); help.textContent = 'All bands are filled, so there is nothing to compute. Lower "Filled bands".'; summary = lines.join('\n'); return; }
+    if (!gapOK) { help.textContent = 'The filled and empty bands touch (the direct gap is about zero), so no invariant is defined here. Change a parameter to open a gap.'; setFacts(q('.tb-inv'), [['Direct gap', fmt(gi.direct, 3), 'about zero']]); summary = ''; return; }
+    if (dim === 1) {
+      const z = T.zakPhase(M0, nocc, 240), P = z / (2 * Math.PI), w = T.winding(M0);
+      list.push(['Zak (Berry) phase', fmt(z, 5) + ' rad', `${fmt(z / Math.PI, 4)} x pi: ${Math.abs(Math.abs(z) - Math.PI) < 1e-3 ? 'the quantised value pi (topological, with inversion symmetry about the cell centre)' : Math.abs(z) < 1e-3 ? 'zero (trivial)' : 'not quantised (no symmetry, or polarised)'}`]);
+      list.push(['Polarisation', fmt(P, 5), 'sum of the Wannier centres, in units of the lattice constant (mod 1)']);
+      if (Number.isFinite(w)) list.push(['Winding number', String(w), 'of H_01(k) around zero (two-orbital chains with no onsite energy); its absolute value counts the edge states per end']);
+      lines.push(`Zak phase ${fmt(z, 5)} rad`, `Polarisation ${fmt(P, 5)}`); help.textContent = 'The Zak phase is the Berry phase of the filled bands around the whole zone. It depends on where the unit cell starts, so quantisation to 0 or pi needs a cell that is symmetric about its centre.';
+    } else {
+      const N = Math.max(6, Math.min(80, Math.round(Number(inp('.tb-N').value)) || 24));
+      chern = T.chernFHS(M0, nocc, N);
+      list.push(['Chern number', String(chern.C + 0), `sum of the Berry flux over the zone divided by 2 pi = ${fmt(chern.Craw, 6)} (an integer to rounding means the grid is fine enough)`]);
+      lines.push(`Chern number ${chern.C}`);
+      if (nocc % 2 === 0) {
+        const f = T.wilsonFlow(M0, nocc, 30, 50, false); flowCache.half = f;
+        list.push(['Z2 invariant', f.z2 === null ? 'not defined' : String(f.z2), f.kramers ? 'from the crossings of the Wannier-centre flow between k2 = 0 and 1/2 (needs time-reversal symmetry; 1 means a quantum spin Hall insulator)' : 'the Wannier centres are not in Kramers pairs at k2 = 0 and 1/2, so this model is not time-reversal symmetric']);
+        if (f.z2 !== null) lines.push(`Z2 ${f.z2}`);
+      }
+      help.textContent = 'The Chern number counts how many times the Berry phase winds over the zone. A non-zero value means chiral edge states and a quantised Hall conductance (C e^2/h). For a time-reversal symmetric model the Chern number is zero, and the Z2 invariant tells the two phases apart.';
+      q('.tb-wil').hidden = false; q('.tb-wr').value = nocc % 2 === 0 ? 'half' : 'full';
+    }
+    setFacts(q('.tb-inv'), list); summary = [q('.tb-big').textContent, ...lines].join('\n');
+  }
+  function zoneGrid(kind: 'ev' | 'ec' | 'gap'): Float64Array {
+    const n = M!.n > 8 ? 24 : 48, G = new Float64Array(n * n);
+    for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { const e = T.bandsAt(M!, a / n, b / n); G[a * n + b] = kind === 'ev' ? e[nocc - 1] : kind === 'ec' ? e[nocc] : e[nocc] - e[nocc - 1]; }
+    return G;
+  }
+  function drawZone() {
+    if (dim === 1 || !M || nocc >= M.n) { q('.tb-zone').hidden = true; return; }
+    q('.tb-zone').hidden = false; const kind = sel('.tb-map').value as 'curv' | 'ev' | 'ec' | 'gap';
+    zoneCache = zoneCache ?? { n: 0 };
+    let G: Float64Array, n: number, mid: number, span: number;
+    if (kind === 'curv') {
+      if (!chern) { q('.tb-zone').hidden = true; return; }
+      G = chern.curvature; n = chern.N; let mx = 0; for (const v of G) mx = Math.max(mx, Math.abs(v)); mid = 0; span = Math.max(mx, 1e-3);
+      q('.tb-maphelp').textContent = `Berry curvature of the filled bands (orange positive, blue negative). It adds up to 2 pi times the Chern number (${chern.C}). Peaks sit where the gap is smallest. Largest value ${fmt(mx, 3)}.`;
+    } else {
+      G = (zoneCache as Record<string, Float64Array>)[kind] ?? ((zoneCache as Record<string, Float64Array>)[kind] = zoneGrid(kind)); n = Math.round(Math.sqrt(G.length));
+      let lo = Infinity, hi = -Infinity; for (const v of G) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+      mid = (lo + hi) / 2; span = (hi - lo) / 2 || 1; q('.tb-maphelp').textContent = `${sel('.tb-map').selectedOptions[0].textContent}: lowest ${fmt(lo, 4)} (blue), highest ${fmt(hi, 4)} (orange).`;
+    }
+    figs.f2 = mapFig(G, n, mid, span, 'k1', 'k2', 'Map over the Brillouin zone'); paint(q<HTMLCanvasElement>('.tb-f2'), figs.f2);
+  }
+  function drawWilson() {
+    if (dim === 1 || !M || nocc >= M.n || !chern) { q('.tb-wil').hidden = true; return; }
+    const full = sel('.tb-wr').value === 'full', key = full ? 'full' : 'half';
+    const f = (flowCache[key] ??= T.wilsonFlow(M, nocc, full ? 48 : 30, 50, full));
+    const sers: Series[] = []; for (let s = 0; s < nocc; s++) sers.push({ name: s === 0 ? 'Wannier centres' : '', x: f.ky, y: f.centres.map((c) => c[s]), mode: 'points', marker: 'circle', size: 3, color: BLUE });
+    figs.f3 = chartFig(() => ({ xLabel: 'k2', yLabel: 'Wannier centre (cell units)', series: sers, legend: 'none', xMin: 0, xMax: full ? 1 : 0.5, yMin: 0, yMax: 1, grid: true }), 720, 340, 'Flow of the hybrid Wannier centres');
+    paint(q<HTMLCanvasElement>('.tb-f3'), figs.f3);
+    q('.tb-whelp').textContent = full ? `Each dot is a Wannier centre (the position of the filled band's charge along direction 1) at one value of k2. The centres wind ${f.chernFlow} time${Math.abs(f.chernFlow ?? 0) === 1 ? '' : 's'} around the cell as k2 goes round: that winding is the Chern number.` : `The Wannier centres of a time-reversal symmetric insulator start in Kramers pairs at k2 = 0 and rejoin at k2 = 1/2. If the lines cross a reference line an odd number of times in between, Z2 = 1. Here: ${f.z2 === null ? 'not defined (the centres are not in pairs)' : `Z2 = ${f.z2}`}.`;
+  }
+  function drawAll() {
+    paint(q<HTMLCanvasElement>('.tb-f1'), figs.f1); drawZone(); drawWilson(); buildReport();
+  }
+  function buildReport() {
+    if (!M || !bandsData) return;
+    const rows: [string, string][] = [['Orbitals', String(M.n)], ['Filled bands', String(nocc)], ...q('.tb-inv').querySelectorAll('div').length ? Array.from(q('.tb-inv').querySelectorAll('div')).map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.firstChild!.textContent!] as [string, string]) : []];
+    report = [{ title: 'Model', text: [inp('.tb-par').value, 'Orbitals:', ...ta('.tb-orb').value.split('\n'), 'Hoppings:', ...ta('.tb-hop').value.split('\n')] }, { title: 'Bands and invariants', facts: rows, figure: figs.f1 }];
+    if (figs.f2 && !q('.tb-zone').hidden) report.push({ title: 'Map over the zone', figure: figs.f2 });
+    if (figs.f3 && !q('.tb-wil').hidden) report.push({ title: 'Wannier-centre flow', figure: figs.f3 });
+    if (figs.f4 && !q<HTMLCanvasElement>('.tb-f4').hidden) report.push({ title: 'Edge states', figure: figs.f4 });
+    if (figs.f6 && !q('.tb-sout').hidden) report.push({ title: 'Parameter scan', figure: figs.f6 });
+  }
+  new MutationObserver(() => { if (M) { for (const [k, c] of [['f1', '.tb-f1'], ['f2', '.tb-f2'], ['f3', '.tb-f3'], ['f4', '.tb-f4'], ['f5', '.tb-f5'], ['f6', '.tb-f6'], ['f7', '.tb-f7']] as const) if (figs[k] && !q<HTMLCanvasElement>(c).hidden) paint(q<HTMLCanvasElement>(c), figs[k]); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+
+  // ---------------- worker jobs (edge states, scans)
+  let worker: Worker | null = null, job = '';
+  function getWorker() { if (!worker) worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }); return worker; }
+  function stopWorker() { worker?.terminate(); worker = null; job = ''; q('.tb-estop').hidden = true; q('.tb-sstop').hidden = true; q('.tb-eprog').textContent = ''; q('.tb-sprog').textContent = ''; q('.tb-erun').removeAttribute('disabled'); q('.tb-srun').removeAttribute('disabled'); }
+  q('.tb-estop').addEventListener('click', stopWorker); q('.tb-sstop').addEventListener('click', stopWorker);
+  const eerr = (m: string) => { const e = q('.tb-eerr'); e.textContent = m; e.hidden = !m; };
+  q('.tb-erun').addEventListener('click', () => {
+    if (!M) return; eerr('');
+    const Ny = Math.round(Number(inp('.tb-Ny').value)); if (!(Ny >= 4 && Ny <= (dim === 1 ? 200 : 60))) { eerr(`Choose between 4 and ${dim === 1 ? 200 : 60} cells.`); return; }
+    stopWorker(); job = 'edge'; q('.tb-estop').hidden = false; q('.tb-erun').setAttribute('disabled', ''); q('.tb-eprog').textContent = 'Working…';
+    const w = getWorker(); w.onmessage = (ev) => onMsg(ev.data, Ny); w.onerror = () => { eerr('The calculation failed.'); stopWorker(); };
+    w.postMessage(dim === 2 ? { kind: 'ribbon', src: src(), Ny, nk: 61 } : { kind: 'chain', src: src(), N: Ny, nocc });
+  });
+  q('.tb-wrun').addEventListener('click', () => {
+    if (!M || dim === 1) return; const k = Number(inp('.tb-wkv').value.replace(',', '.')), E = Number(inp('.tb-wE').value.replace(',', '.')), Ny = Math.round(Number(inp('.tb-Ny').value));
+    if (!Number.isFinite(k) || !Number.isFinite(E)) { eerr('Type numbers for k and the energy.'); return; } eerr('');
+    stopWorker(); job = 'state'; const w = getWorker(); w.onmessage = (ev) => onMsg(ev.data, Ny); w.postMessage({ kind: 'state', src: src(), Ny, k, E, side: sel('.tb-wside').value });
+  });
+  q('.tb-srun').addEventListener('click', () => {
+    if (!M) return; const serr = q('.tb-serr'); serr.hidden = true;
+    const px = sel('.tb-p1').value, py = sel('.tb-p2').value || null, x0 = Number(inp('.tb-x0').value), x1 = Number(inp('.tb-x1').value), nx = Math.round(Number(inp('.tb-nx').value));
+    const y0 = Number(inp('.tb-y0').value), y1 = Number(inp('.tb-y1').value), ny = Math.round(Number(inp('.tb-ny').value));
+    const bad = (m: string) => { serr.textContent = m; serr.hidden = false; };
+    if (!px) return bad('This model has no parameters to scan. Add one to the parameters line, for example M = 0.2.');
+    if (![x0, x1].every(Number.isFinite) || !(nx >= 2 && nx <= 400)) return bad('Type a range and 2 to 400 points for parameter 1.');
+    if (py && (![y0, y1].every(Number.isFinite) || !(ny >= 2 && ny <= 80) || py === px)) return bad('Parameter 2 needs a different parameter, a range and 2 to 80 points.');
+    if (py && nx > 80) return bad('A two-parameter scan allows at most 80 points per axis.');
+    const xs = Array.from({ length: nx }, (_, i) => x0 + ((x1 - x0) * i) / (nx - 1)), ys = py ? Array.from({ length: ny }, (_, i) => y0 + ((y1 - y0) * i) / (ny - 1)) : [];
+    stopWorker(); job = 'scan'; q('.tb-sstop').hidden = false; q('.tb-srun').setAttribute('disabled', ''); q('.tb-sprog').textContent = 'Working…';
+    const z2 = dim === 2 && nocc % 2 === 0 && !!curPreset?.z2 && !py;
+    const w = getWorker(); w.onmessage = (ev) => onMsg(ev.data, 0, { px, py, xs, ys, z2 }); w.onerror = () => { bad('The scan failed.'); stopWorker(); };
+    w.postMessage({ kind: 'scan', src: src(), px, xs, py, ys, nocc, z2 });
+  });
+  function onMsg(d: { kind: string; result?: any; message?: string; f?: number }, Ny: number, scanInfo?: { px: string; py: string | null; xs: number[]; ys: number[]; z2: boolean }) {
+    if (d.kind === 'progress') { q('.tb-sprog').textContent = `Working… ${Math.round(100 * (d.f ?? 0))} %`; return; }
+    if (d.kind === 'error') { if (job === 'scan') { const e = q('.tb-serr'); e.textContent = d.message ?? ''; e.hidden = false; } else eerr(d.message ?? ''); stopWorker(); return; }
+    const wasJob = job; stopWorker();
+    if (d.kind === 'ribbon') drawRibbon(d.result as T.RibbonBands, Ny);
+    else if (d.kind === 'chain') drawChain(d.result);
+    else if (d.kind === 'state') drawState(d.result, Ny);
+    else if (d.kind === 'scan' && scanInfo) drawScan(d.result as T.ScanPoint[], scanInfo);
+    void wasJob;
+  }
+  function drawRibbon(r: T.RibbonBands, Ny: number) {
+    const bulk: Series = { name: 'bulk or mixed', x: [], y: [], mode: 'points', marker: 'circle', size: 1.8, color: '#999999' }, bot: Series = { name: 'first-cell edge', x: [], y: [], mode: 'points', marker: 'circle', size: 2.6, color: BLUE }, top: Series = { name: 'last-cell edge', x: [], y: [], mode: 'points', marker: 'circle', size: 2.6, color: ORANGE };
+    r.k.forEach((k, i) => r.E[i].forEach((e, m) => { const w = r.edge[i][m], s = w > 0.25 ? bot : w < -0.25 ? top : bulk; s.x.push(k); s.y.push(e); }));
+    figs.f4 = chartFig(() => ({ xLabel: 'k1 along the ribbon', yLabel: 'Energy', series: [bulk, bot, top], legend: 'inside', xMin: 0, xMax: 1, grid: true }), 720, 400, 'Ribbon band structure with edge states');
+    const c = q<HTMLCanvasElement>('.tb-f4'); c.hidden = false; paint(c, figs.f4); q('.tb-wf').hidden = false;
+    q('.tb-ehelp').textContent = `A ribbon ${Ny} cells wide with open edges. Grey states live in the bulk; blue states sit on the first-cell edge and orange states on the last-cell edge (more than a quarter of their weight in the outer 3 cells). Edge bands that cross the bulk gap are the signature of a topological phase: their number is the Chern number (or, with time-reversal symmetry, a Kramers pair per edge for Z2 = 1).`;
+    buildReport();
+  }
+  function drawChain(r: { values: number[]; inGap: { index: number; energy: number; weights: number[] }[]; mid: number; half: number }) {
+    const idx = r.values.map((_, i) => i), inG = new Set(r.inGap.map((g) => g.index));
+    const a: Series = { name: 'bulk levels', x: [], y: [], mode: 'points', marker: 'circle', size: 2.6, color: '#999999' }, b: Series = { name: 'in the gap (edge states)', x: [], y: [], mode: 'points', marker: 'circle', size: 4, color: ORANGE };
+    idx.forEach((i) => { const s = inG.has(i) ? b : a; s.x.push(i + 1); s.y.push(r.values[i]); });
+    figs.f4 = chartFig(() => ({ xLabel: 'Level number', yLabel: 'Energy', series: [a, b], legend: 'inside', grid: true }), 720, 340, 'Energy levels of an open chain');
+    const c = q<HTMLCanvasElement>('.tb-f4'); c.hidden = false; paint(c, figs.f4);
+    const wfs = r.inGap.slice(0, 2); q('.tb-wf').hidden = !wfs.length;
+    if (wfs.length) {
+      const sers: Series[] = wfs.map((g, s) => ({ name: `E = ${fmt(g.energy, 3)}`, x: g.weights.map((_, i) => i + 1), y: g.weights, mode: 'both', marker: 'circle', size: 3, color: s ? ORANGE : BLUE }));
+      figs.f5 = chartFig(() => ({ xLabel: 'Cell', yLabel: '|wave function|² per cell', series: sers, legend: 'inside', yMin: 0, grid: true }), 720, 300, 'Edge-state wave functions'); const c5 = q<HTMLCanvasElement>('.tb-f5'); c5.hidden = false; paint(c5, figs.f5);
+      q('.tb-whelp2').textContent = 'The two levels inside the gap are the end states of the open chain: their weight decays into the chain from the ends (and they are zero-energy modes for the SSH and Kitaev chains).';
+    }
+    q('.tb-ehelp').textContent = r.inGap.length ? `An open chain has ${r.inGap.length} level${r.inGap.length > 1 ? 's' : ''} inside the bulk gap: the end states that a non-trivial Zak phase / winding predicts (bulk-boundary correspondence).` : 'No level lies inside the gap: this chain has no end states (a trivial phase), or the chain is too short for the gap.';
+    buildReport();
+  }
+  function drawState(r: { energy: number; weights: number[] }, Ny: number) {
+    figs.f5 = chartFig(() => ({ xLabel: 'Cell across the ribbon (1 = first)', yLabel: '|wave function|² per cell', series: [{ name: `E = ${fmt(r.energy, 4)}`, x: r.weights.map((_, i) => i + 1), y: r.weights, mode: 'both', marker: 'circle', size: 3, color: BLUE }], legend: 'inside', yMin: 0, grid: true }), 720, 300, 'Wave function across the ribbon');
+    const c5 = q<HTMLCanvasElement>('.tb-f5'); c5.hidden = false; paint(c5, figs.f5);
+    q('.tb-whelp2').textContent = `State at k1 = ${inp('.tb-wkv').value} with energy ${fmt(r.energy, 4)} (the closest to ${inp('.tb-wE').value}). An edge state decays from one side of the ${Ny}-cell ribbon; a bulk state spreads over all cells.`;
+  }
+  function drawScan(res: T.ScanPoint[], s: { px: string; py: string | null; xs: number[]; ys: number[]; z2: boolean }) {
+    q('.tb-sout').hidden = false; const f6 = q<HTMLCanvasElement>('.tb-f6'), f7 = q<HTMLCanvasElement>('.tb-f7');
+    scanCsv = [[s.px, ...(s.py ? [s.py] : []), 'invariant', 'zak_rad', 'gap']]; res.forEach((p) => scanCsv.push([p.x, ...(s.py ? [p.y ?? ''] : []), p.topo ?? '', p.zak ?? '', p.gap]));
+    const kind = dim === 1 ? 'Zak phase / pi' : s.z2 ? 'Z2' : 'Chern number';
+    if (!s.py) {
+      f7.hidden = false;
+      const topo: Series = { name: kind, x: res.map((p) => p.x), y: res.map((p) => (p.topo === null ? NaN : p.topo)), mode: 'both', marker: 'circle', size: 3, color: BLUE };
+      const tsers: Series[] = [topo];
+      let pump = '';
+      if (dim === 1) { const un = T.unwrap(res.map((p) => p.zak ?? 0)); tsers.push({ name: 'polarisation, followed continuously (cells)', x: res.map((p) => p.x), y: un.map((v) => v / (2 * Math.PI)), mode: 'line', color: ORANGE }); tsers[0] = { ...topo, y: res.map((p) => (p.topo ?? 0)) }; const ch = (un[un.length - 1] - un[0]) / (2 * Math.PI); pump = ` Following the polarisation continuously, it changes by ${fmt(ch, 4)} cells over the scan: if the parameter runs round a closed loop, that is the charge pumped per cycle (the Thouless pump; an integer for a loop that stays gapped).`; }
+      figs.f6 = chartFig(() => ({ xLabel: s.px, yLabel: dim === 1 ? 'Zak phase / pi, polarisation' : kind, series: tsers.map((t) => ({ ...t, y: t.y.map((v) => (Number.isFinite(v) ? v : NaN)) })), legend: 'below', grid: true }), 720, 340, 'Invariant against the parameter');
+      const gap: Series = { name: 'full gap (top filled to bottom empty)', x: res.map((p) => p.x), y: res.map((p) => p.gap), mode: 'line', color: BLUE };
+      figs.f7 = chartFig(() => ({ xLabel: s.px, yLabel: 'Energy gap', series: [gap], legend: 'none', grid: true, marks: [{ kind: 'hline', at: 0, color: '#888888', dash: [3, 3] }] }), 720, 280, 'Gap against the parameter');
+      paint(f6, figs.f6); paint(f7, figs.f7);
+      q('.tb-shelp').textContent = `Where the gap closes (the lower plot touches zero) the invariant can change; gaps that stay open keep it fixed. Missing points are gap closings, where no invariant is defined.${pump}`;
+      q('.tb-sbig').textContent = `${kind} against ${s.px}`;
+    } else {
+      f7.hidden = true; const nx = s.xs.length, ny = s.ys.length;
+      figs.f6 = {
+        w: 720, h: 460, alt: 'Phase diagram',
+        draw: (ctx, W, H, pal) => {
+          const P = canvasPainter(ctx), x0 = 56, y0 = 12, sw = W - x0 - 18, sh = H - y0 - 70, cw = sw / nx, ch = sh / ny;
+          const vals = res.map((p) => p.topo).filter((v): v is number => v !== null), lo = Math.min(...vals, 0), hi = Math.max(...vals, 0);
+          const col = (v: number | null) => { if (v === null) return pal.bg === '#ffffff' ? '#d9d9d9' : '#333333'; if (v === 0) return pal.bg === '#ffffff' ? '#ffffff' : '#0a0a0a'; const pal2 = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00']; const i = Math.abs(Math.round(v)) - 1; return v > 0 ? pal2[i % 5] : (['#56B4E9', '#F0A07A', '#7FD6BD', '#E3B7D0', '#F2CF80'])[i % 5]; };
+          res.forEach((p, k) => { const a = k % nx, b = Math.floor(k / nx); ctx.fillStyle = col(p.topo); ctx.fillRect(x0 + a * cw, y0 + (ny - 1 - b) * ch, cw + 0.6, ch + 0.6); });
+          P.line([[x0, y0], [x0 + sw, y0], [x0 + sw, y0 + sh], [x0, y0 + sh], [x0, y0]], pal.ink, 1);
+          for (const v of niceTicks(s.xs[0], s.xs[nx - 1], 5)) { if (v < Math.min(s.xs[0], s.xs[nx - 1]) - 1e-9 || v > Math.max(s.xs[0], s.xs[nx - 1]) + 1e-9) continue; const px = x0 + ((v - s.xs[0]) / (s.xs[nx - 1] - s.xs[0])) * sw; P.line([[px, y0 + sh], [px, y0 + sh + 4]], pal.ink, 1); P.text(px, y0 + sh + 6, String(+v.toFixed(3)), 11, pal.ink, 'middle', 'top'); }
+          for (const v of niceTicks(s.ys[0], s.ys[ny - 1], 5)) { if (v < Math.min(s.ys[0], s.ys[ny - 1]) - 1e-9 || v > Math.max(s.ys[0], s.ys[ny - 1]) + 1e-9) continue; const py = y0 + sh - ((v - s.ys[0]) / (s.ys[ny - 1] - s.ys[0])) * sh; P.line([[x0 - 4, py], [x0, py]], pal.ink, 1); P.text(x0 - 7, py, String(+v.toFixed(3)), 11, pal.ink, 'end', 'middle'); }
+          P.text(x0 + sw / 2, y0 + sh + 22, s.px, 12, pal.ink, 'middle', 'top'); P.text(14, y0 + sh / 2, s.py!, 12, pal.ink, 'middle', 'middle', -90);
+          let lx = x0; for (let v = Math.round(lo); v <= Math.round(hi); v++) { ctx.fillStyle = col(v); ctx.fillRect(lx, y0 + sh + 42, 14, 12); ctx.strokeStyle = pal.ink; ctx.strokeRect(lx, y0 + sh + 42, 14, 12); P.text(lx + 18, y0 + sh + 48, `${kind} ${v}`, 11, pal.ink, 'start', 'middle'); lx += 22 + P.measure(`${kind} ${v}`, 11); }
+          ctx.fillStyle = col(null); ctx.fillRect(lx, y0 + sh + 42, 14, 12); P.text(lx + 18, y0 + sh + 48, 'gap closed', 11, pal.ink, 'start', 'middle');
+        },
+      };
+      paint(f6, figs.f6); q('.tb-shelp').textContent = `Each pixel is one calculation. Colours mark the integer ${kind}; grey pixels are where the filled and empty bands touch. Phase boundaries sit on the gap-closing lines.`;
+      q('.tb-sbig').textContent = `Phase diagram: ${s.px} against ${s.py}`;
+    }
+    buildReport();
+  }
+
+  // ---------------- downloads
+  q('.tb-csv').addEventListener('click', () => { if (!bandsData) return; const bd = bandsData, rows: (string | number)[][] = [['x', 'k1', 'k2', ...bd.bands.map((_, i) => `band${i + 1}`)]]; bd.x.forEach((x, i) => rows.push([x, bd.k[i][0], bd.k[i][1], ...bd.bands.map((b) => b[i])])); save(new Blob([csv(rows)], { type: 'text/csv' }), 'topological-bands.csv', 'text/csv'); });
+  q('.tb-svg').addEventListener('click', () => { const f = figs.f1; if (f?.svg) save(new Blob([f.svg()], { type: 'image/svg+xml' }), 'topological-bands.svg', 'image/svg+xml'); });
+  q('.tb-scsv').addEventListener('click', () => { if (scanCsv.length) save(new Blob([csv(scanCsv)], { type: 'text/csv' }), 'topological-bands-scan.csv', 'text/csv'); });
+  q('.tb-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary || q('.tb-big').textContent || ''); const b = q('.tb-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* clipboard blocked */ } });
+  wireDownloads(q('.dl'), () => ({ title: 'Topological bands', subtitle: q('.tb-big').textContent ?? '', file: 'topological-bands', sections: report }));
+
+  loadPreset(4); pre.value = '4'; setHelp(); compute();
+</script>

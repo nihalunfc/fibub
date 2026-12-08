@@ -32,4 +32,8 @@ export default async ({ page, check, BASE }) => {
   // png
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('.cp-png')]);
   check(dl.suggestedFilename().endsWith('.png'), 'complex-plotter: PNG downloads');
+  // ?eq= prefill
+  await page.goto(`${BASE}/science/complex-plotter/?eq=z%5E3-1`); await page.waitForTimeout(1200);
+  check((await page.inputValue('.cp-in')) === 'z^3-1', 'complex-plotter: ?eq= fills the formula box');
+  check(((await page.textContent('.cp')) || '').includes('3') && !((await page.textContent('.cp')) || '').includes('NaN'), 'complex-plotter: ?eq= formula is analysed');
 };

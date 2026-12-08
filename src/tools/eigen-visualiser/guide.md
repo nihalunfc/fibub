@@ -12,7 +12,7 @@ order: 3303
 icon: sigma
 works: offline
 updated: 2026-12-06
-related: [matrix-transform, matrix-calculator, ode-solver, function-grapher, chaos-explorer, vector-field-plotter, tensor-fields, equation-atlas]
+related: [matrix-transform, matrix-calculator, ode-solver, function-grapher, chaos-explorer, vector-field-plotter, tensor-fields, equation-atlas, random-matrices]
 sources:
   - "Standard linear algebra: characteristic polynomial, Jacobi eigen-solver for symmetric matrices, the closed-form 2 by 2 SVD, the power method and the trace-determinant classification of linear systems (for example Strang, Linear Algebra and Its Applications; Strogatz, Nonlinear Dynamics and Chaos). Drawings are fibub's own."
   - "Checked against hand-worked cases: Fibonacci matrix (eigenvalues 1.618 and -0.618, rate 0.382), symmetric 3 by 3 (2 + sqrt 2, 2, 2 - sqrt 2), Jordan block perturbation (change 1e-8 moves eigenvalues 1e-4)."

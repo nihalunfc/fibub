@@ -97,6 +97,7 @@ import '../../styles/astro.css';
 </style>
 
 <script>
+  import { parseEq, fillBox } from '../../lib/eq-param';
   import { compileComplex, findSpecials, phaseColour, modulusColour, ExprError, type Compiled, type Special } from '../../lib/sci/complex-plotter';
   import { niceTicks, tickLabel } from '../../lib/sci/plot';
   import { sig } from '../../lib/sci/num';
@@ -542,4 +543,5 @@ import '../../styles/astro.css';
 
   W = Math.max(240, Math.round(cz.clientWidth || 600)); H = Math.round(W * 0.75);
   loadExample('rat');
+  { const e = parseEq(location.search, 1)[0]; if (e) { fillBox(input, e.replace(/^(w|f\(z\))\s*=\s*/i, '')); } }
 </script>

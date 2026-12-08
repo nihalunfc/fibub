@@ -12,7 +12,7 @@ order: 6
 icon: sigma
 works: offline
 updated: 2026-11-16
-related: [decay-calculator, decay-chain, uncertainty-calculator, gamma-shielding, spectrum-peak-fitter, hypothesis-tests, distribution-explorer, sample-size]
+related: [decay-calculator, decay-chain, uncertainty-calculator, gamma-shielding, spectrum-peak-fitter, hypothesis-tests, distribution-explorer, sample-size, upper-limits]
 sources:
   - "Currie, L. A. (1968), Limits for qualitative detection and quantitative determination, Analytical Chemistry 40, 586 to 593 (decision threshold and detection limit formulas)."
   - "Poisson counting, dead-time models and optimum counting-time division: standard results, for example Knoll, G. F., Radiation Detection and Measurement. Exact Poisson limits: Garwood, F. (1936), Biometrika 28, 437."

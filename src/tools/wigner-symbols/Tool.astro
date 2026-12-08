@@ -1,0 +1,198 @@
+---
+// #T1300 Wigner symbols: 3j, 6j, 9j, Clebsch-Gordan, Racah W and the full coupling table, exact. Runs in the browser; nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax wsc">
+  <div class="ax-card">
+    <h2>One symbol</h2>
+    <div class="ax-grid" style="grid-template-columns:minmax(0,30rem)">
+      <label>Symbol
+        <select class="ws-mode">
+          <option value="cg" selected>Clebsch-Gordan ⟨j1 m1 j2 m2 | J M⟩</option>
+          <option value="3j">Wigner 3j symbol</option>
+          <option value="6j">Wigner 6j symbol</option>
+          <option value="w">Racah W coefficient</option>
+          <option value="9j">Wigner 9j symbol</option>
+        </select>
+      </label>
+    </div>
+    <div class="ws-fields" style="margin-top:8px"></div>
+    <p class="ax-help ws-hint"></p>
+    <p class="ax-err ws-err" hidden></p>
+    <div class="ws-res" hidden>
+      <p class="ax-big ws-big"></p>
+      <div class="ws-math" aria-hidden="true"></div>
+      <dl class="ax-facts ws-facts"></dl>
+      <p class="ws-why ax-help" hidden></p>
+      <p class="ws-method ax-help"></p>
+      <div class="ax-row" style="margin-top:8px">
+        <button type="button" class="btn secondary small ws-copy">Copy result</button>
+        <button type="button" class="btn secondary small ws-latex">Copy as LaTeX</button>
+        <button type="button" class="btn secondary small ws-sympy">Copy as SymPy</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Coupling table j1 ⊗ j2</h2>
+    <div class="ax-grid">
+      <label>j1 <input class="ws-t1" type="text" value="1" spellcheck="false" autocomplete="off" inputmode="text" /></label>
+      <label>j2 <input class="ws-t2" type="text" value="1/2" spellcheck="false" autocomplete="off" inputmode="text" /></label>
+    </div>
+    <p class="ax-err ws-terr" hidden></p>
+    <div class="ws-tab-out">
+      <p class="ax-help ws-tsum"></p>
+      <h3>Coupled states in terms of |m1 m2⟩</h3>
+      <div class="ws-exp"></div>
+      <h3>Coefficient table</h3>
+      <div class="ax-scroll"><table class="ws-table"></table></div>
+      <p class="ax-help ws-tnote"></p>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small ws-csv">Download all coefficients (CSV)</button></div>
+    </div>
+    <p class="ax-help">Each column is a coupled state |J M⟩ and each row an uncoupled state |m1 m2⟩; the entry is the Clebsch-Gordan coefficient ⟨j1 m1; j2 m2 | J M⟩ in exact form ±√(p/q). Every column has squares adding to 1. Next steps: build the operators in a basis with the <a href="/science/operator-algebra/">operator algebra tool</a> or look at orbitals with <a href="/science/hydrogen-orbitals/">hydrogen orbitals</a>.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { threeJ, clebschGordan, sixJ, nineJ, racahW, parseTwice, twiceText, twiceAscii, radText, radSimple, radLatex, radPython, radSquare, radFloat, couplingTable, WignerError, type Sym } from '../../lib/sci/wigner-symbols';
+  import { wireDownloads, save, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.wsc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const fact = (k: string, v: string) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; return d; };
+
+  // Each mode: rows of fields, [label, default, kind] where kind j = non-negative, m = signed.
+  type Spec = { rows: [string, string, 'j' | 'm'][][]; hint: string; method: string };
+  const MODES: Record<string, Spec> = {
+    cg: { rows: [[['j1', '1', 'j'], ['m1', '0', 'm'], ['j2', '1', 'j'], ['m2', '0', 'm'], ['J', '2', 'j'], ['M', '0', 'm']]], hint: 'The weight of |j1 m1⟩|j2 m2⟩ in the coupled state |J M⟩. It is zero unless M = m1 + m2 and |j1 − j2| ≤ J ≤ j1 + j2.', method: 'Racah\'s formula for the 3j symbol, then ⟨j1 m1 j2 m2 | J M⟩ = (−1)^(j1−j2+M) √(2J+1) (j1 j2 J; m1 m2 −M).' },
+    '3j': { rows: [[['j1', '2', 'j'], ['j2', '1', 'j'], ['j3', '1', 'j']], [['m1', '0', 'm'], ['m2', '1', 'm'], ['m3', '−1', 'm']]], hint: 'Top row: the three angular momenta (they must make a triangle). Bottom row: their z-components, which must add up to 0.', method: 'Racah\'s closed formula: a sign, a square root of factorials, and a finite sum over t of ±1/(t! (…)!…). Factorials are exact big integers.' },
+    '6j': { rows: [[['j1', '1', 'j'], ['j2', '1', 'j'], ['j3', '1', 'j']], [['j4', '1', 'j'], ['j5', '1', 'j'], ['j6', '1', 'j']]], hint: 'Four triples must make triangles: (j1 j2 j3), (j1 j5 j6), (j4 j2 j6) and (j4 j5 j3). It describes recoupling three angular momenta.', method: 'Racah\'s formula: four triangle factors Δ(abc) = √((a+b−c)!(a−b+c)!(−a+b+c)!/(a+b+c+1)!) times a sum over t of (−1)^t (t+1)!/(products of factorials).' },
+    w: { rows: [[['j1', '1', 'j'], ['j2', '1', 'j'], ['J', '1', 'j'], ['j3', '1', 'j'], ['J12', '1', 'j'], ['J23', '1', 'j']]], hint: 'Racah\'s W(j1 j2 J j3; J12 J23): the recoupling coefficient between coupling j1 j2 first and coupling j2 j3 first.', method: 'W(a b c d; e f) = (−1)^(a+b+c+d) {a b e; d c f}, a 6j symbol with a sign.' },
+    '9j': { rows: [[['j11', '1', 'j'], ['j12', '1', 'j'], ['j13', '1', 'j']], [['j21', '1', 'j'], ['j22', '1', 'j'], ['j23', '1', 'j']], [['j31', '2', 'j'], ['j32', '2', 'j'], ['j33', '2', 'j']]], hint: 'Every row and every column must make a triangle. It describes recoupling four angular momenta (LS to jj coupling).', method: 'A sum over x of (−1)^(2x)(2x+1) times three 6j symbols, added exactly as sums of radicals.' },
+  };
+  const vals: Record<string, string[]> = {};
+  let mode = 'cg', last: { sym: Sym; label: string; latex: string; sympy: string; text: string } | null = null;
+  let tableRows: ReturnType<typeof couplingTable> = [], tj = [0, 0], report: Section[] = [];
+
+  // temml for pretty maths (loaded only when needed)
+  let temml: any = null;
+  const tex = async (el: HTMLElement, s: string) => { try { temml ??= (await import('temml')).default; el.innerHTML = temml.renderToString(s, { displayMode: true, annotate: false, throwOnError: false }); el.hidden = false; } catch { el.hidden = true; } };
+
+  function buildFields() {
+    const spec = MODES[mode], box = q('.ws-fields');
+    box.replaceChildren();
+    const store = vals[mode] ??= spec.rows.flat().map((f) => f[1]);
+    let k = 0;
+    for (const row of spec.rows) {
+      const g = document.createElement('div'); g.className = 'ax-grid ws-row'; g.style.gridTemplateColumns = `repeat(${row.length}, minmax(0, 1fr))`;
+      for (const [lab] of row) {
+        const l = document.createElement('label'), i = document.createElement('input'), idx = k++;
+        i.type = 'text'; i.value = store[idx]; i.spellcheck = false; i.autocomplete = 'off'; i.inputMode = 'text'; i.setAttribute('aria-label', lab);
+        i.addEventListener('input', () => { store[idx] = i.value; calc(); });
+        l.append(lab, i); g.append(l);
+      }
+      box.append(g);
+    }
+    q('.ws-hint').textContent = spec.hint;
+  }
+  const fmtList = (xs: number[]) => xs.map(twiceText).join(', ');
+
+  function calc() {
+    const err = q('.ws-err'), res = q('.ws-res');
+    const fail = (m: string) => { err.textContent = m; err.hidden = false; res.hidden = true; last = null; };
+    const spec = MODES[mode], store = vals[mode], names = spec.rows.flat().map((f) => f[0]);
+    let t: number[];
+    try { t = store.map((s, i) => parseTwice(s, names[i])); } catch (e) { return fail((e as Error).message); }
+    let sym: Sym, label: string, latex: string, sympy: string;
+    const L = (x: number) => twiceText(x);
+    const sq = (xs: number[]) => xs.map((x) => `Rational(${x}, 2)`).join(', ');
+    const tl = (x: number) => { const a = Math.abs(x); const s = a % 2 ? `\\frac{${a}}{2}` : `${a / 2}`; return (x < 0 ? '-' : '') + s; };
+    try {
+      if (mode === 'cg') { sym = clebschGordan(t[0], t[1], t[2], t[3], t[4], t[5]); label = `⟨${L(t[0])} ${L(t[1])}; ${L(t[2])} ${L(t[3])} | ${L(t[4])} ${L(t[5])}⟩`; latex = `\\langle ${tl(t[0])}\\,${tl(t[1])};\\,${tl(t[2])}\\,${tl(t[3])} \\mid ${tl(t[4])}\\,${tl(t[5])}\\rangle`; sympy = `clebsch_gordan(${sq([t[0], t[2], t[4], t[1], t[3], t[5]])})`; }
+      else if (mode === '3j') { sym = threeJ(t[0], t[1], t[2], t[3], t[4], t[5]); label = `(${L(t[0])} ${L(t[1])} ${L(t[2])}; ${L(t[3])} ${L(t[4])} ${L(t[5])})`; latex = `\\begin{pmatrix} ${t.slice(0, 3).map(tl).join(' & ')} \\\\ ${t.slice(3).map(tl).join(' & ')} \\end{pmatrix}`; sympy = `wigner_3j(${sq(t)})`; }
+      else if (mode === '6j') { sym = sixJ(t); label = `{${L(t[0])} ${L(t[1])} ${L(t[2])}; ${L(t[3])} ${L(t[4])} ${L(t[5])}}`; latex = `\\begin{Bmatrix} ${t.slice(0, 3).map(tl).join(' & ')} \\\\ ${t.slice(3).map(tl).join(' & ')} \\end{Bmatrix}`; sympy = `wigner_6j(${sq(t)})`; }
+      else if (mode === 'w') { sym = racahW(t[0], t[1], t[2], t[3], t[4], t[5]); label = `W(${L(t[0])} ${L(t[1])} ${L(t[2])} ${L(t[3])}; ${L(t[4])} ${L(t[5])})`; latex = `W(${t.slice(0, 4).map(tl).join('\\,')};\\,${tl(t[4])}\\,${tl(t[5])})`; sympy = `racah(${sq(t)})`; }
+      else { sym = nineJ([t.slice(0, 3), t.slice(3, 6), t.slice(6, 9)]); label = `{${t.slice(0, 3).map(L).join(' ')}; ${t.slice(3, 6).map(L).join(' ')}; ${t.slice(6).map(L).join(' ')}}`; latex = `\\begin{Bmatrix} ${t.slice(0, 3).map(tl).join(' & ')} \\\\ ${t.slice(3, 6).map(tl).join(' & ')} \\\\ ${t.slice(6).map(tl).join(' & ')} \\end{Bmatrix}`; sympy = `wigner_9j(${sq(t)})`; }
+    } catch (e) { return fail(e instanceof WignerError ? e.message : 'Could not work that out.'); }
+    err.hidden = true; res.hidden = false;
+    const text = radText(sym.rad);
+    q('.ws-big').textContent = `${label} = ${text}`;
+    const facts = [fact('Exact value', text), fact('Decimal', sym.zero ? '0' : sym.value.toPrecision(12).replace(/\.?0+$/, ''))];
+    const s2 = radSquare(sym.rad);
+    if (s2 && s2.q !== 1n) facts.splice(1, 0, fact('Simplified', radSimple(sym.rad)), fact('Value squared', `${s2.p}/${s2.q}`));
+    else if (s2) facts.splice(1, 0, fact('Value squared', `${s2.p}`));
+    if (sym.zero) facts.splice(1, 1);
+    q('.ws-facts').replaceChildren(...facts);
+    q('.ws-method').textContent = `Method: ${spec.method}`;
+    const why = q('.ws-why');
+    if (sym.zero) { why.textContent = `Why it is zero: ${sym.why}`; why.hidden = false; } else why.hidden = true;
+    last = { sym, label, latex: `${latex} = ${radLatex(sym.rad)}`, sympy: `${sympy}  # = ${radPython(sym.rad)}`, text: `${label} = ${text}` };
+    tex(q('.ws-math'), last.latex);
+    report = [{ title: 'Symbol', text: [last.text], facts: facts.map((f) => [f.querySelector('dt')!.textContent!, f.querySelector('dd')!.textContent!] as [string, string]) }];
+    if (tableRows.length) report.push(tableSection());
+  }
+
+  const ket = (a: number, b: number) => `|${twiceText(a)}, ${twiceText(b)}⟩`;
+  function tableSection(): Section {
+    const head = ['', ...tableRows.map((r) => `|${twiceText(r.J)} ${twiceText(r.M)}⟩`)];
+    const keys: string[] = []; for (let a = tj[0]; a >= -tj[0]; a -= 2) for (let b = tj[1]; b >= -tj[1]; b -= 2) keys.push(`${a},${b}`);
+    const rows = keys.map((k) => { const [a, b] = k.split(',').map(Number); return [ket(a, b), ...tableRows.map((r) => { const tm = r.terms.find((x) => x.m1 === a && x.m2 === b); return tm ? radText(tm.cg) : '' ; })]; });
+    return { title: `Coupling table ${twiceText(tj[0])} ⊗ ${twiceText(tj[1])}`, table: { head, rows, align: head.map((_, i) => (i ? 'r' : 'l')) as ('l' | 'r')[] } };
+  }
+
+  function calcTable() {
+    const err = q('.ws-terr'), out = q('.ws-tab-out');
+    const fail = (m: string) => { err.textContent = m; err.hidden = false; out.hidden = true; tableRows = []; };
+    let a: number, b: number;
+    try { a = parseTwice(q<HTMLInputElement>('.ws-t1').value, 'j1'); b = parseTwice(q<HTMLInputElement>('.ws-t2').value, 'j2'); } catch (e) { return fail((e as Error).message); }
+    if (a < 0 || b < 0) return fail('j1 and j2 cannot be negative.');
+    if ((a + 1) * (b + 1) > 400) return fail('That table has more than 400 states. Try j1 and j2 up to about 9/2.');
+    err.hidden = true; out.hidden = false;
+    tj = [a, b]; tableRows = couplingTable(a, b);
+    q('.ws-tsum').textContent = `${twiceText(a)} ⊗ ${twiceText(b)} = ${Array.from({ length: Math.min(a, b) + 1 }, (_, i) => twiceText(a + b - 2 * i)).join(' ⊕ ')}: ${(a + 1) * (b + 1)} states in all.`;
+    const exp = q('.ws-exp'); exp.replaceChildren();
+    const MAXSHOW = 60;
+    tableRows.slice(0, MAXSHOW).forEach((r) => {
+      const p = document.createElement('p'); p.className = 'ws-line';
+      p.textContent = `|${twiceText(r.J)} ${twiceText(r.M)}⟩ = ` + r.terms.map((t, i) => { const c = radText(t.cg); const neg = c.startsWith('−'); const body = neg ? c.slice(1) : c; return (i === 0 ? (neg ? '−' : '') : neg ? ' − ' : ' + ') + (body === '1' ? '' : body + ' ') + ket(t.m1, t.m2); }).join('');
+      exp.append(p);
+    });
+    if (tableRows.length > MAXSHOW) { const p = document.createElement('p'); p.className = 'ax-help'; p.textContent = `Showing the first ${MAXSHOW} of ${tableRows.length} states; the CSV has every coefficient.`; exp.append(p); }
+    const sec = tableSection(), tab = q<HTMLTableElement>('.ws-table');
+    tab.innerHTML = '<thead><tr></tr></thead><tbody></tbody>';
+    if (tableRows.length <= 80) {
+      sec.table!.head.forEach((h, j) => { const th = document.createElement('th'); th.textContent = h; if (j) th.className = 'r'; tab.tHead!.rows[0].append(th); });
+      sec.table!.rows.forEach((rw) => { const tr = tab.tBodies[0].insertRow(); rw.forEach((c, j) => { const td = tr.insertCell(); td.textContent = c === '' ? '·' : c; td.className = j ? 'r' : ''; td.style.whiteSpace = 'nowrap'; }); });
+      q('.ws-tnote').textContent = 'A dot means the coefficient is zero (the m values do not add up to M, or J is out of range).';
+    } else { tab.replaceChildren(); q('.ws-tnote').textContent = 'The grid is left out above 80 coupled states; use the state list above or the CSV.'; }
+    report = [...(last ? [{ title: 'Symbol', text: [last.text] }] : []), sec];
+  }
+
+  q('.ws-mode').addEventListener('change', () => { mode = (q<HTMLSelectElement>('.ws-mode')).value; buildFields(); calc(); });
+  ['.ws-t1', '.ws-t2'].forEach((c) => q(c).addEventListener('input', () => { calcTable(); calc(); }));
+  const copy = async (s: string, b: HTMLElement) => { try { await navigator.clipboard.writeText(s); } catch { const t = document.createElement('textarea'); t.value = s; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); } const o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); };
+  q('.ws-copy').addEventListener('click', (e) => last && copy(`${last.text} (≈ ${last.sym.value})`, e.currentTarget as HTMLElement));
+  q('.ws-latex').addEventListener('click', (e) => last && copy(last.latex, e.currentTarget as HTMLElement));
+  q('.ws-sympy').addEventListener('click', (e) => last && copy(`from sympy import Rational, sqrt\nfrom sympy.physics.wigner import clebsch_gordan, wigner_3j, wigner_6j, wigner_9j, racah\nprint(${last.sympy.split('  #')[0]})  # ${last.sympy.split('# ')[1] ?? ''}`, e.currentTarget as HTMLElement));
+  q('.ws-csv').addEventListener('click', () => {
+    const lines = ['j1,m1,j2,m2,J,M,exact,decimal'];
+    for (const r of tableRows) for (const t of r.terms) lines.push([twiceAscii(tj[0]), twiceAscii(t.m1), twiceAscii(tj[1]), twiceAscii(t.m2), twiceAscii(r.J), twiceAscii(r.M), '"' + radText(t.cg).replace('−', '-') + '"', String(+radFloat(t.cg).toPrecision(15))].join(','));
+    save(new Blob([lines.join('\n') + '\n'], { type: 'text/csv' }), 'coupling-table.csv', 'text/csv');
+  });
+  document.addEventListener('fibub:theme', () => { if (last) tex(q('.ws-math'), last.latex); });
+  buildFields(); calcTable(); calc();
+  wireDownloads(q('.dl'), () => ({ title: 'Wigner symbols', subtitle: last?.text ?? '', file: 'wigner-symbols', sections: report }));
+</script>
+
+<style is:inline>
+  .wsc h3 { margin: 16px 0 8px; font-size: 15px; }
+  .wsc a { color: var(--accent); }
+  .wsc .ws-math { overflow-x: auto; max-width: 100%; margin: 4px 0; }
+  .wsc .ws-line { margin: 4px 0; font-size: 15px; overflow-wrap: anywhere; }
+  .wsc .ws-row { margin-top: 6px; }
+  .wsc .ws-fields input { width: 100%; min-width: 0; }
+  .wsc .ws-big { overflow-wrap: anywhere; }
+  .wsc .ws-mode { width: 100%; max-width: 30rem; }
+</style>

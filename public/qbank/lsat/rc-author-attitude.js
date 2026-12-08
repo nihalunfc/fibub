@@ -11,7 +11,18 @@ import aa_congestion_charging from './_rc/aa-congestion-charging.js';
 import aa_brutalist_buildings from './_rc/aa-brutalist-buildings.js';
 import aa_tidal_lagoons from './_rc/aa-tidal-lagoons.js';
 import aa_silent_film_scores from './_rc/aa-silent-film-scores.js';
-const extra = [aa_microfinance, aa_jazz_recordings, aa_de_extinction, aa_open_plan_offices, aa_photo_archives, aa_student_samples, aa_bird_counts, aa_congestion_charging, aa_brutalist_buildings, aa_tidal_lagoons, aa_silent_film_scores]; // more original passages, one per file in _rc/
+import aa_tulip_mania from './_rc/aa-tulip-mania.js';
+import aa_polygraph from './_rc/aa-polygraph.js';
+import aa_wood_firing from './_rc/aa-wood-firing.js';
+import aa_ancestry_tests from './_rc/aa-ancestry-tests.js';
+import aa_legal_fictions from './_rc/aa-legal-fictions.js';
+import aa_hot_hand from './_rc/aa-hot-hand.js';
+import aa_graphic_novels from './_rc/aa-graphic-novels.js';
+import aa_marginalia from './_rc/aa-marginalia.js';
+import aa_league_tables from './_rc/aa-league-tables.js';
+import aa_reenactment from './_rc/aa-reenactment.js';
+import aa_time_use_diaries from './_rc/aa-time-use-diaries.js';
+const extra = [aa_microfinance, aa_jazz_recordings, aa_de_extinction, aa_open_plan_offices, aa_photo_archives, aa_student_samples, aa_bird_counts, aa_congestion_charging, aa_brutalist_buildings, aa_tidal_lagoons, aa_silent_film_scores, aa_tulip_mania, aa_polygraph, aa_wood_firing, aa_ancestry_tests, aa_legal_fictions, aa_hot_hand, aa_graphic_novels, aa_marginalia, aa_league_tables, aa_reenactment, aa_time_use_diaries]; // more original passages, one per file in _rc/
 const F = { section: 'rc', qtype: 'rc' };
 const it = (id, level, sub, q, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['lsat'], sub, facets: F, format: 'passage', group: 'p1', q: `<p>${q}</p>`, options, answer: 0, sol, trap });
 export default {

@@ -1,0 +1,388 @@
+---
+// #T1335 Neural fields: Gray-Scott patterns (flat, donut, sphere), Lenia and the Amari neural field, live.
+import '../../styles/astro.css';
+---
+<div class="ax nf">
+  <div class="ax-card">
+    <div class="ax-row nf-top">
+      <div class="ax-seg" role="group" aria-label="Model">
+        <button type="button" class="nf-model" data-m="gs" aria-pressed="true">Spots and stripes</button>
+        <button type="button" class="nf-model" data-m="lenia" aria-pressed="false">Lenia</button>
+        <button type="button" class="nf-model" data-m="amari" aria-pressed="false">Neural field</button>
+      </div>
+      <label class="nf-exl">Example <select class="nf-ex"></select></label>
+    </div>
+    <p class="nf-eqn" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="ax-row nf-ctl">
+      <button type="button" class="btn small nf-play">Pause</button>
+      <button type="button" class="btn secondary small nf-reset">New start</button>
+      <label class="nf-sp">Speed <select class="nf-speed"><option value="0.5">×½</option><option value="1" selected>×1</option><option value="4">×4</option><option value="12">×12</option></select></label>
+      <label class="nf-sp nf-surfwrap">Surface <select class="nf-surf"><option value="flat">Wrap-around square (torus)</option><option value="donut">Donut surface (3D torus)</option><option value="sphere">Sphere</option></select></label>
+      <label class="nf-sp nf-dimwrap" hidden>Space <select class="nf-dim"><option value="1">A ring (1D)</option><option value="2">A sheet (2D)</option></select></label>
+    </div>
+    <canvas class="nf-cv nf-main" role="img" aria-label="The simulation now"></canvas>
+    <p class="nf-cap nf-cap1"></p>
+    <canvas class="nf-cv nf-st" role="img" aria-label="Activity over time" hidden></canvas>
+    <p class="nf-cap nf-cap2" hidden>Position left to right, time down the page. Colour is the activity.</p>
+    <p class="nf-read" aria-live="polite">Tap the picture to poke it.</p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary nf-png">PNG</button>
+      <button type="button" class="btn secondary nf-csv">CSV</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Settings</h2>
+    <div class="nf-params"></div>
+    <label class="ax-check nf-forcew" hidden><input type="checkbox" class="nf-force" /> Allow a time step above the safe limit (and watch it break)</label>
+  </div>
+
+  <div class="ax-card">
+    <h2>Numbers</h2>
+    <p class="nf-status"></p>
+    <dl class="ax-facts nf-facts"></dl>
+    <p class="nf-why"></p>
+    <p class="nf-note"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .nf-top { align-items: end; }
+  .nf-exl { flex: 1 1 220px; max-width: 380px; }
+  .nf-eqn { font-size: 15px; margin: 10px 0 0; font-family: ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+  .nf-cv { display: block; width: 100%; max-width: 560px; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; cursor: crosshair; image-rendering: pixelated; }
+  .nf-cv.nf-3d { touch-action: none; cursor: grab; }
+  .nf-st { max-width: 560px; }
+  .nf-cap { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+  .nf-read { margin: 8px 0 0; font-size: 15px; min-height: 1.4em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .nf-sp { display: flex; flex-direction: row !important; align-items: center; gap: 6px !important; }
+  .nf-params { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 10px 14px; }
+  .nf-params input[type=range] { width: 100%; accent-color: var(--accent); }
+  .nf-params b { font-variant-numeric: tabular-nums; color: var(--ink); }
+  .nf-forcew { margin-top: 12px; }
+  .nf-status { margin: 0 0 10px; }
+  .nf-why, .nf-note { margin: 10px 0 0; font-size: 15px; }
+  .nf-why:empty, .nf-note:empty { display: none; }
+  @media (max-width: 560px) { .nf-sp { flex: 1 1 100%; } .nf-sp select { flex: 1; } }
+</style>
+
+<script>
+  import * as N from '../../lib/sci/neural-fields';
+  import { VIRIDIS, DIVERGING, colour } from '../../lib/sci/pde-explorer';
+  import { pagePalette, save, fileSafe } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.nf') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = $<HTMLCanvasElement>('.nf-main'), cvSt = $<HTMLCanvasElement>('.nf-st');
+
+  type Model = 'gs' | 'lenia' | 'amari';
+  type Ctl = { k: string; label: string; min: number; max: number; step: number; val: number; rebuild?: boolean; fmt?: (v: number) => string };
+  type Ex = { label: string; model: Model; surf?: 'flat' | 'donut' | 'sphere'; dim?: 1 | 2; preset: string; vals?: Record<string, number>; force?: boolean; why?: string; broken?: boolean };
+
+  const GSX: Ex[] = [
+    { label: 'Mitosis: spots that split in two (flat)', model: 'gs', surf: 'flat', preset: 'mitosis' },
+    { label: 'Solitons: steady spots (flat)', model: 'gs', surf: 'flat', preset: 'spots' },
+    { label: 'Coral: branching growth (flat)', model: 'gs', surf: 'flat', preset: 'coral' },
+    { label: 'Maze (flat)', model: 'gs', surf: 'flat', preset: 'maze' },
+    { label: 'Worms and stripes (flat)', model: 'gs', surf: 'flat', preset: 'worms' },
+    { label: 'Mitosis on a sphere', model: 'gs', surf: 'sphere', preset: 'mitosis' },
+    { label: 'Worms on a sphere', model: 'gs', surf: 'sphere', preset: 'worms' },
+    { label: 'Spots on a donut surface', model: 'gs', surf: 'donut', preset: 'spots' },
+    { label: 'Coral on a donut surface', model: 'gs', surf: 'donut', preset: 'coral' },
+    { label: 'Broken: both chemicals spread equally (no pattern)', model: 'gs', surf: 'flat', preset: 'mitosis', vals: { Du: 0.5, Dv: 0.5 }, broken: true, why: 'A Turing pattern needs the inhibitor to travel further than the activator. With equal diffusion the spots blur away and the dish goes back to plain, empty chemical.' },
+    { label: 'Broken: kill rate too high (everything dies)', model: 'gs', surf: 'flat', preset: 'mitosis', vals: { F: 0.03, k: 0.075 }, broken: true, why: 'v is removed faster than the reaction u·v² can make it, so the activator vanishes and u refills to 1. The map of (F, k) has only a narrow band that makes patterns.' },
+    { label: 'Broken: feed too high (washed out)', model: 'gs', surf: 'flat', preset: 'mitosis', vals: { F: 0.09, k: 0.06 }, broken: true, why: 'Fresh u floods in faster than v can use it, so the seeded spots are diluted to nothing.' },
+    { label: 'Broken: time step above the stable limit (blows up)', model: 'gs', surf: 'flat', preset: 'mitosis', vals: { dt: 2.6 }, force: true, broken: true, why: 'The explicit step over-corrects the fastest wiggles once the diffusion step passes its limit, so the grid fills with a checkerboard that doubles each step.' },
+  ];
+  const LX: Ex[] = Object.entries(N.LENIA_PRESETS).map(([k, v]) => ({ label: v.label, model: 'lenia' as Model, preset: k, broken: v.label.startsWith('Broken'), why: v.note }));
+  const AX: Ex[] = [
+    { label: 'A bump that remembers (1D ring)', model: 'amari', dim: 1, preset: 'bump' },
+    { label: 'Rows of bumps from noise (1D ring)', model: 'amari', dim: 1, preset: 'stripes' },
+    { label: 'Spots and stripes from noise (2D sheet)', model: 'amari', dim: 2, preset: 'stripes' },
+    { label: 'Broken: too weak (the push fades)', model: 'amari', dim: 1, preset: 'weak', broken: true, why: N.AMARI_PRESETS.weak.note },
+    { label: 'Broken: runaway (the whole field fires)', model: 'amari', dim: 1, preset: 'runaway', broken: true, why: N.AMARI_PRESETS.runaway.note },
+  ];
+  const EXS: Record<Model, Ex[]> = { gs: GSX, lenia: LX, amari: AX };
+
+  const ROWS = 150;
+  let model: Model = 'gs', ex: Ex = GSX[0], surf: 'flat' | 'donut' | 'sphere' = 'flat', dim: 1 | 2 = 1;
+  let playing = true, speed = 1, seedN = 1, raf = 0, force = false;
+  let gs: N.GrayScott | null = null, le: N.Lenia | null = null, am: N.Amari | null = null;
+  let vals: Record<string, number> = {};
+  let hist: number[] = [], histT: number[] = [];
+  let ring = new Float32Array(0), rows = 0, rowT: number[] = [];
+  let yaw = 0.6, pitch = 0.9, auto = true, idbuf: Int32Array | null = null, idW = 0;
+  const gsSize = { flat: 128, donut: 5000, sphere: 5000 };
+
+  const ctlGS = (): Ctl[] => [
+    { k: 'F', label: 'Feed rate F', min: 0.01, max: 0.1, step: 0.0005, val: 0.0367, fmt: (v) => v.toFixed(4) },
+    { k: 'k', label: 'Kill rate k', min: 0.04, max: 0.08, step: 0.0005, val: 0.0649, fmt: (v) => v.toFixed(4) },
+    { k: 'Du', label: 'u spreads at', min: 0.1, max: 1.5, step: 0.05, val: 1, fmt: (v) => v.toFixed(2) },
+    { k: 'Dv', label: 'v spreads at', min: 0.1, max: 1, step: 0.05, val: 0.5, fmt: (v) => v.toFixed(2) },
+    { k: 'dt', label: 'Time step', min: 0.2, max: 1, step: 0.05, val: 1, fmt: (v) => v.toFixed(2) },
+    { k: 'size', label: 'Detail (grid)', min: 0, max: 2, step: 1, val: 1, rebuild: true, fmt: (v) => ['coarse', 'medium', 'fine'][v] },
+  ];
+  const ctlL = (): Ctl[] => [
+    { k: 'mu', label: 'Growth centre μ', min: 0.05, max: 0.45, step: 0.005, val: 0.1, fmt: (v) => v.toFixed(3) },
+    { k: 'sigma', label: 'Growth width σ', min: 0.002, max: 0.12, step: 0.001, val: 0.015, fmt: (v) => v.toFixed(3) },
+    { k: 'dt', label: 'Time step', min: 0.02, max: 1, step: 0.01, val: 0.1, fmt: (v) => v.toFixed(2) },
+    { k: 'R', label: 'Kernel radius (cells)', min: 6, max: 16, step: 1, val: 10, rebuild: true, fmt: (v) => String(v) },
+    { k: 'rings', label: 'Kernel rings', min: 1, max: 3, step: 1, val: 1, rebuild: true, fmt: (v) => String(v) },
+    { k: 'n', label: 'World size', min: 0, max: 2, step: 1, val: 1, rebuild: true, fmt: (v) => ['64 × 64', '128 × 128', '256 × 256'][v] },
+  ];
+  const ctlA = (): Ctl[] => [
+    { k: 'Ae', label: 'Excitation strength', min: 0, max: 5, step: 0.05, val: 2, fmt: (v) => v.toFixed(2) },
+    { k: 'se', label: 'Excitation width', min: 0.3, max: 3, step: 0.05, val: 1, rebuild: true, fmt: (v) => v.toFixed(2) },
+    { k: 'Ai', label: 'Inhibition strength', min: 0, max: 5, step: 0.05, val: 1.5, fmt: (v) => v.toFixed(2) },
+    { k: 'si', label: 'Inhibition width', min: 0.5, max: 6, step: 0.05, val: 2, rebuild: true, fmt: (v) => v.toFixed(2) },
+    { k: 'h', label: 'Resting level h', min: -1, max: 0.5, step: 0.01, val: -0.35, fmt: (v) => v.toFixed(2) },
+    { k: 'beta', label: 'Sharpness (0 = on/off)', min: 0, max: 20, step: 0.5, val: 0, fmt: (v) => (v === 0 ? 'on/off' : v.toFixed(1)) },
+    { k: 'theta', label: 'Firing threshold', min: -0.5, max: 0.8, step: 0.01, val: 0, fmt: (v) => v.toFixed(2) },
+  ];
+  let ctls: Ctl[] = [];
+
+  // ---------- building ----------
+  function applyPreset() {
+    vals = {}; for (const c of ctls) vals[c.k] = c.val;
+    if (model === 'gs') { const P = N.GS_PRESETS[ex.preset]; vals.F = P.F; vals.k = P.k; vals.size = surf === 'flat' ? 1 : 1; }
+    else if (model === 'lenia') { const P = N.LENIA_PRESETS[ex.preset].p; vals.mu = P.mu; vals.sigma = P.sigma; vals.dt = P.dt; vals.R = P.R; vals.rings = P.beta.length; vals.n = 1; }
+    else { const P = N.AMARI_PRESETS[ex.preset].p; Object.assign(vals, { Ae: P.Ae, se: P.se, Ai: P.Ai, si: P.si, h: P.h, beta: P.beta, theta: P.theta }); }
+    if (ex.vals) Object.assign(vals, ex.vals);
+    force = !!ex.force;
+  }
+  function buildParams() {
+    const box = $<HTMLElement>('.nf-params'); box.innerHTML = '';
+    for (const c of ctls) {
+      const lab = document.createElement('label'); const f = c.fmt || ((v: number) => String(v));
+      lab.innerHTML = `<span>${c.label}: <b class="nf-v-${c.k}">${f(vals[c.k])}</b></span><input type="range" min="${c.min}" max="${c.max}" step="${c.step}" value="${vals[c.k]}" data-k="${c.k}" />`;
+      const inp = lab.querySelector('input') as HTMLInputElement;
+      inp.addEventListener('input', () => { vals[c.k] = +inp.value; lab.querySelector('b')!.textContent = f(vals[c.k]); if (c.rebuild) { clearTimeout(tm); tm = window.setTimeout(() => { rebuild(false); kick(); }, 200); } else pushParams(); });
+      box.appendChild(lab);
+    }
+    $<HTMLElement>('.nf-forcew').hidden = model !== 'gs'; $<HTMLInputElement>('.nf-force').checked = force;
+  }
+  let tm = 0;
+  function pushParams() {
+    if (model === 'gs' && gs) { gs.p.F = vals.F; gs.p.k = vals.k; gs.p.Du = vals.Du; gs.p.Dv = vals.Dv; gs.p.dt = vals.dt; gs.forceBig = force; if (force) gs.p.dt = Math.max(gs.p.dt, ex.vals?.dt ?? gs.p.dt); }
+    if (model === 'lenia' && le) { le.p.mu = vals.mu; le.p.sigma = vals.sigma; le.p.dt = vals.dt; }
+    if (model === 'amari' && am) { am.p.Ae = vals.Ae; am.p.Ai = vals.Ai; am.p.h = vals.h; am.p.beta = vals.beta; am.p.theta = vals.theta; am.setKernel(); }
+    if (!playing) draw();
+  }
+  const leniaBeta = (r: number) => r === 1 ? [1] : r === 2 ? [0.5, 1] : [0.25, 0.5, 1];
+  function rebuild(reseed = true) {
+    if (reseed) seedN++;
+    hist = []; histT = []; rows = 0; rowT = [];
+    const eq = $<HTMLElement>('.nf-eqn');
+    $<HTMLElement>('.nf-surfwrap').hidden = model !== 'gs'; $<HTMLElement>('.nf-dimwrap').hidden = model !== 'amari';
+    const is3d = model === 'gs' && surf !== 'flat'; cv.classList.toggle('nf-3d', is3d);
+    cvSt.hidden = !(model === 'amari' && dim === 1); $<HTMLElement>('.nf-cap2').hidden = cvSt.hidden;
+    if (model === 'gs') {
+      eq.textContent = 'u_t = Du ∇²u − u v² + F (1 − u)     v_t = Dv ∇²v + u v² − (F + k) v';
+      const sz = Math.round(vals.size ?? 1); let S: N.Surface;
+      if (surf === 'flat') S = N.flatTorus([96, 128, 192][sz]);
+      else if (surf === 'donut') { const m = [[40, 80], [56, 112], [72, 144]][sz]; S = N.donut(m[0], m[1], 2, 1); }
+      else S = N.sphere([2500, 5000, 8000][sz]);
+      gs = new N.GrayScott(S, { F: vals.F, k: vals.k, Du: vals.Du, Dv: vals.Dv, dt: vals.dt }); gs.forceBig = force; le = null; am = null;
+      gs.seed(seedN, Math.max(4, Math.round(S.n / 2500)));
+      idbuf = null; ring = new Float32Array(0);
+    } else if (model === 'lenia') {
+      eq.textContent = 'A ← clip( A + dt · G(K ∗ A) ),  G(u) = 2 exp(−(u − μ)² / 2σ²) − 1,  K = a smooth ring of radius R';
+      const n = [64, 128, 256][Math.round(vals.n ?? 1)];
+      le = new N.Lenia(n, { R: vals.R, mu: vals.mu, sigma: vals.sigma, dt: vals.dt, beta: leniaBeta(Math.round(vals.rings)) }); le.seed(seedN); gs = null; am = null;
+    } else {
+      eq.textContent = 'τ u_t = −u + w ∗ f(u) + h + input,   w = excitation (narrow) − inhibition (wide),  f = firing rate';
+      const L1 = N.AMARI_PRESETS[ex.preset].L1; const n1 = dim === 1 ? 256 : 64;
+      const pp = N.AMARI_PRESETS[ex.preset].p;
+      am = new N.Amari(n1, L1, { ...pp, Ae: vals.Ae, se: vals.se, Ai: vals.Ai, si: vals.si, h: vals.h, beta: vals.beta, theta: vals.theta }, dim);
+      const r = N.rng(seedN); for (let i = 0; i < am.u.length; i++) am.u[i] = vals.h + (ex.preset === 'stripes' ? vals.theta - vals.h + 0.05 * (r() - 0.5) * 2 : 0);
+      if (ex.preset !== 'stripes') pokeAmari(0.5, 0.5, 300);
+      ring = new Float32Array(ROWS * n1); gs = null; le = null;
+    }
+    $<HTMLElement>('.nf-cap1').textContent = '';
+  }
+  // ---------- stepping ----------
+  let last = 0, cool = 0;
+  function frame(ts: number) {
+    raf = 0; if (!playing) return;
+    const t0 = performance.now();
+    if (model === 'gs' && gs && !gs.blown) { const target = 6 * speed; const h = gs.forceBig ? gs.p.dt : Math.min(gs.p.dt, gs.stableDt()); let done = 0; while (done < target && performance.now() - t0 < 11) { gs.step(h); done += h; } }
+    else if (model === 'lenia' && le) { const n = Math.max(1, Math.round(speed)); for (let i = 0; i < n && performance.now() - t0 < 12; i++) le.step(); }
+    else if (model === 'amari' && am) {
+      const target = Math.max(2, Math.round(10 * speed)); for (let i = 0; i < target; i++) { am.step(); if (am.dim === 1 && i % 4 === 0) pushRow(); }
+      if (am.dim === 1) pushRow();
+    }
+    if (model === 'gs' && surf !== 'flat' && auto) yaw += 0.004;
+    note(); draw(); last = ts; raf = requestAnimationFrame(frame);
+  }
+  function pushRow() {
+    if (!am) return; const n = am.n; if (rows >= ROWS) { ring.copyWithin(0, n); rowT.shift(); rows = ROWS - 1; }
+    for (let i = 0; i < n; i++) ring[rows * n + i] = am.u[i]; rowT.push(am.t); rows++;
+  }
+  function kick() { if (!raf && playing) raf = requestAnimationFrame(frame); else if (!playing) draw(); }
+  function note() { const m = model === 'gs' ? gs?.sums().v : model === 'lenia' ? le?.mass() : am ? am.u.reduce((a, b) => a + b, 0) : 0; const t = model === 'gs' ? gs!.t : model === 'lenia' ? le!.t : am!.t; hist.push(m ?? 0); histT.push(t); if (hist.length > 4000) { hist.shift(); histT.shift(); } }
+
+  // ---------- drawing ----------
+  const off = document.createElement('canvas');
+  function fit(c: HTMLCanvasElement, aspect: number) { const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr) || 300, h = Math.round(w * aspect); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return { ctx: c.getContext('2d')!, w, h }; }
+  function paintGrid(vals2: ArrayLike<number>, n: number, m: number, lo: number, hi: number, signed = false) {
+    off.width = n; off.height = m; const c = off.getContext('2d')!; const img = c.createImageData(n, m); const map = signed ? DIVERGING : VIRIDIS;
+    for (let i = 0; i < n * m; i++) { const k = colour(map, vals2[i], lo, hi); img.data[i * 4] = k[0]; img.data[i * 4 + 1] = k[1]; img.data[i * 4 + 2] = k[2]; img.data[i * 4 + 3] = 255; }
+    c.putImageData(img, 0, 0);
+  }
+  function legend(ctx: CanvasRenderingContext2D, w: number, h: number, lo: number, hi: number, pal: ReturnType<typeof pagePalette>, signed = false) {
+    const bw = Math.min(150, w * 0.4), x0 = w - bw - 8, y0 = h - 16, map = signed ? DIVERGING : VIRIDIS;
+    for (let i = 0; i < bw; i++) { const k = colour(map, lo + (hi - lo) * i / bw, lo, hi); ctx.fillStyle = `rgb(${k[0]},${k[1]},${k[2]})`; ctx.fillRect(x0 + i, y0, 1, 7); }
+    ctx.fillStyle = pal.ink; ctx.font = `${Math.round(w / 40) + 3}px system-ui, sans-serif`; ctx.textBaseline = 'bottom'; ctx.textAlign = 'left'; ctx.fillText(sig(lo, 2), x0, y0 - 1); ctx.textAlign = 'right'; ctx.fillText(sig(hi, 2), x0 + bw, y0 - 1);
+  }
+  function label(ctx: CanvasRenderingContext2D, txt: string, pal: ReturnType<typeof pagePalette>, w: number) { ctx.save(); ctx.fillStyle = pal.ink; ctx.font = `${Math.round(w / 40) + 3}px system-ui, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.shadowColor = pal.bg; ctx.shadowBlur = 4; ctx.fillText(txt, 6, 6); ctx.restore(); }
+  function draw() {
+    const pal = pagePalette(); stats();
+    if (model === 'gs' && gs) { if (surf === 'flat') drawFlat(pal); else draw3d(pal); }
+    else if (model === 'lenia' && le) { const { ctx, w, h } = fit(cv, 1); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); paintGrid(le.A, le.n, le.n, 0, 1); ctx.imageSmoothingEnabled = false; ctx.drawImage(off, 0, 0, w, h); legend(ctx, w, h, 0, 1, pal); label(ctx, `t = ${sig(le.t, 4)}`, pal, w); $<HTMLElement>('.nf-cap1').textContent = 'Colour: how full each cell is (0 empty, 1 full). The world wraps around at the edges.'; }
+    else if (am) drawAmari(pal);
+  }
+  function drawFlat(pal: ReturnType<typeof pagePalette>) {
+    const g = gs!, S = g.S; const { ctx, w, h } = fit(cv, 1); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    paintGrid(g.V, S.nx!, S.ny!, 0, 0.45); ctx.imageSmoothingEnabled = false; ctx.drawImage(off, 0, 0, w, h); legend(ctx, w, h, 0, 0.45, pal); label(ctx, `t = ${sig(g.t, 4)}`, pal, w);
+    $<HTMLElement>('.nf-cap1').textContent = 'Colour: v, the chemical that makes the pattern (0 to 0.45). The square wraps around: left meets right, top meets bottom.';
+  }
+  function draw3d(pal: ReturnType<typeof pagePalette>) {
+    const g = gs!, S = g.S; const { ctx, w, h } = fit(cv, 1); const img = ctx.createImageData(w, h); const d = img.data;
+    const bg = pal.bg === '#ffffff' ? [255, 255, 255] : [10, 10, 10]; for (let i = 0; i < w * h; i++) { d[i * 4] = bg[0]; d[i * 4 + 1] = bg[1]; d[i * 4 + 2] = bg[2]; d[i * 4 + 3] = 255; }
+    const zb = new Float32Array(w * h).fill(-1e9); if (!idbuf || idbuf.length !== w * h) idbuf = new Int32Array(w * h); idbuf.fill(-1); idW = w;
+    const scale = surf === 'sphere' ? 1 : 3, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const rad = Math.max(1, Math.round(w * 0.42 / scale * Math.sqrt(4 * Math.PI / S.n) * (surf === 'sphere' ? 0.8 : 0.9) * (surf === 'donut' ? 1.3 : 1.0) + 0.6));
+    const sc = w * 0.46 / scale, P = S.pos;
+    for (let i = 0; i < S.n; i++) {
+      const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+      const x1 = x * cy - y * sy, y1 = x * sy + y * cy; const y2 = y1 * cp - z * sp, z2 = y1 * sp + z * cp;
+      const sx = Math.round(w / 2 + x1 * sc), syy = Math.round(h / 2 - z2 * sc), depth = -y2;
+      const k = colour(VIRIDIS, g.V[i], 0, 0.45);
+      for (let a = -rad; a <= rad; a++) for (let b = -rad; b <= rad; b++) {
+        if (a * a + b * b > rad * rad + 1) continue; const X = sx + a, Y = syy + b; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const o = Y * w + X;
+        if (depth > zb[o]) { zb[o] = depth; idbuf[o] = i; d[o * 4] = k[0]; d[o * 4 + 1] = k[1]; d[o * 4 + 2] = k[2]; }
+      }
+    }
+    ctx.putImageData(img, 0, 0); legend(ctx, w, h, 0, 0.45, pal); label(ctx, `t = ${sig(g.t, 4)}`, pal, w);
+    $<HTMLElement>('.nf-cap1').textContent = (surf === 'sphere' ? 'A sphere' : 'A donut surface') + ': drag to turn it. Colour: v (0 to 0.45). Diffusion follows the curved surface, so the pattern wraps all the way round.';
+  }
+  function drawAmari(pal: ReturnType<typeof pagePalette>) {
+    const a = am!; const { ctx, w, h } = fit(cv, a.dim === 1 ? 0.5 : 1); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const th = a.p.theta; let lo = Infinity, hi = -Infinity; for (let i = 0; i < a.u.length; i++) { const v = a.u[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+    if (!Number.isFinite(lo)) return; lo = Math.min(lo, th - 0.2); hi = Math.max(hi, th + 0.2);
+    if (a.dim === 2) { paintGrid(a.u, a.n, a.n, lo, hi); ctx.imageSmoothingEnabled = false; ctx.drawImage(off, 0, 0, w, h); legend(ctx, w, h, lo, hi, pal); label(ctx, `t = ${sig(a.t, 4)}`, pal, w); $<HTMLElement>('.nf-cap1').textContent = 'Colour: activity u. Bright patches are neurons that are firing (above the threshold).'; return; }
+    const m = { l: 8, r: 8, t: 22, b: 8 }, pw = w - m.l - m.r, ph = h - m.t - m.b; const Y = (v: number) => m.t + (1 - (v - lo) / (hi - lo)) * ph;
+    ctx.strokeStyle = pal.muted; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(m.l, Y(th)); ctx.lineTo(w - m.r, Y(th)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 2.5; ctx.beginPath(); for (let i = 0; i < a.n; i++) { const x = m.l + (i / (a.n - 1)) * pw; i ? ctx.lineTo(x, Y(a.u[i])) : ctx.moveTo(x, Y(a.u[i])); } ctx.stroke(); ctx.lineWidth = 1;
+    label(ctx, `t = ${sig(a.t, 4)}   dashed line: firing threshold`, pal, w);
+    $<HTMLElement>('.nf-cap1').textContent = 'Activity u along a ring (left edge meets right edge). Neurons above the dashed line are firing.';
+    const st = fit(cvSt, 0.5); const c2 = st.ctx; c2.fillStyle = pal.bg; c2.fillRect(0, 0, st.w, st.h); const rr = Math.max(1, rows);
+    paintGrid(ring.subarray(0, rr * a.n), a.n, rr, lo, hi); c2.imageSmoothingEnabled = false; c2.drawImage(off, 0, 0, a.n, rr, 0, 0, st.w, Math.round(st.h * rr / ROWS)); legend(c2, st.w, st.h, lo, hi, pal);
+  }
+
+  // ---------- numbers and explanations ----------
+  function stats() {
+    const f = $<HTMLElement>('.nf-facts'), st = $<HTMLElement>('.nf-status'); const row = (k: string, v: string, sm = '') => `<div><dt>${k}</dt><dd>${v}${sm ? `<small>${sm}</small>` : ''}</dd></div>`;
+    let h = '', why = ex.why || '', nt = '';
+    if (model === 'gs' && gs) {
+      const r = gs.range(), s = gs.sums(), b = gs.blobs(0.15), sd = gs.stableDt(), over = gs.p.dt > sd * 1.0001;
+      h = row('Time', sig(gs.t, 4)) + row('Steps taken', String(gs.steps)) + row('Spots and stripes', String(b), 'separate pieces where v > 0.15') + row('Largest v', sig(r.hi, 3)) + row('Total v', sig(s.v, 4)) + row('Safe time step', sig(sd, 3), over ? (force ? 'you are above it' : 'each step is split to stay safe') : 'you are below it');
+      if (gs.blown) st.innerHTML = '<span class="ax-pill bad">Blew up</span> The numbers overflowed: the time step is above the stable limit, so the explicit scheme over-corrects and the error doubles each step.';
+      else if (gs.t > 400 && r.hi < 0.01) st.innerHTML = '<span class="ax-pill bad">Died</span> v has vanished and u is back to 1 everywhere: nothing is left to see.';
+      else if (gs.t > 400 && r.hi - r.lo < 0.02) st.innerHTML = '<span class="ax-pill warn">Flat</span> The pattern has smoothed into a uniform state.';
+      else st.innerHTML = `<span class="ax-pill good">Pattern</span> ${b} separate piece${b === 1 ? '' : 's'} so far (t = ${sig(gs.t, 4)}).`;
+      nt = `Feed F ${vals.F.toFixed(4)}, kill k ${vals.k.toFixed(4)}. Small changes to these two numbers turn spots into stripes or mazes. ` + (N.GrayScott.fixedPoints(vals.F, vals.k).length ? 'A uniform reacting state exists here; the empty state u = 1, v = 0 is always a steady state too.' : 'No uniform reacting state exists here, so the only steady state is empty: spots can only live while they are fed by diffusion.');
+      if (!(gs.blown || r.hi < 0.01)) why = ex.why && ex.broken ? ex.why : '';
+    } else if (model === 'lenia' && le) {
+      const m = le.mass(), frac = m / (le.n * le.n); h = row('Time', sig(le.t, 4)) + row('Total mass', sig(m, 4), 'sum of all cells') + row('Fraction filled', (frac * 100).toFixed(1) + ' %');
+      if (le.t > 5 && m < 1e-3) st.innerHTML = '<span class="ax-pill bad">Died out</span> Every cell has decayed to zero.';
+      else if (frac > 0.6) st.innerHTML = '<span class="ax-pill warn">Flooded</span> The pattern has taken over the whole world.';
+      else st.innerHTML = '<span class="ax-pill good">Alive</span> Mass is held up by the growth rule.';
+      nt = ex.preset in N.LENIA_PRESETS ? N.LENIA_PRESETS[ex.preset].note : ''; if (!ex.broken) why = '';
+    } else if (am) {
+      let mx = -Infinity, on = 0; for (let i = 0; i < am.u.length; i++) { if (am.u[i] > mx) mx = am.u[i]; if (am.u[i] > am.p.theta) on++; } const frac = on / am.u.length;
+      h = row('Time', sig(am.t, 4)) + row('Firing', (frac * 100).toFixed(1) + ' %', 'of the field above the threshold') + row('Highest activity', sig(mx, 3));
+      if (am.dim === 1 && am.p.beta === 0) { const sol = N.Amari.bumpSolutions(am.p); const stab = sol.find((s) => s.stable); h += row('Theory: stable bump width', stab ? sig(stab.a, 3) : 'none', stab ? `now ${sig(am.bumpWidth(), 3)}` : 'no stable bump exists'); }
+      if (am.t > 15 && frac === 0) st.innerHTML = '<span class="ax-pill warn">Silent</span> Nothing is firing. Tap the picture to give it a push.';
+      else if (frac > 0.9) st.innerHTML = '<span class="ax-pill bad">Runaway</span> Almost every neuron is firing.';
+      else st.innerHTML = `<span class="ax-pill good">Active</span> ${(frac * 100).toFixed(0)}% of the field is firing.`;
+      nt = N.AMARI_PRESETS[ex.preset].note + (am.dim === 1 && am.p.beta === 0 ? ' With an on/off firing rule, Amari (1977) showed a bump of width a can stay only if the area of the kernel from 0 to a equals minus the resting level: the "Theory" line compares that with what you see.' : ''); if (!ex.broken) why = '';
+    }
+    f.innerHTML = h; $<HTMLElement>('.nf-why').textContent = why ? 'Why: ' + why : ''; $<HTMLElement>('.nf-note').textContent = nt;
+  }
+
+  // ---------- poking ----------
+  function pokeAmari(fx: number, fy: number, steps = 60) {
+    if (!am) return; const a = am; const saveT = a.t;
+    for (let i = 0; i < a.u.length; i++) a.I[i] = 0;
+    if (a.dim === 1) { for (let i = 0; i < a.n; i++) { let d = Math.abs(i / a.n - fx); d = Math.min(d, 1 - d); a.I[i] = 2 * Math.exp(-((d * a.L) ** 2) / 2); } }
+    else { for (let y = 0; y < a.n; y++) for (let x = 0; x < a.n; x++) { let dx = Math.abs(x / a.n - fx), dy = Math.abs(y / a.n - fy); dx = Math.min(dx, 1 - dx); dy = Math.min(dy, 1 - dy); a.I[y * a.n + x] = 2 * Math.exp(-((dx * dx + dy * dy) * a.L * a.L) / 2); } }
+    for (let s = 0; s < steps; s++) a.step(); a.I.fill(0); a.t = saveT + steps * a.p.dt; void saveT;
+  }
+  function poke(ev: PointerEvent) {
+    const r = cv.getBoundingClientRect(), fx = (ev.clientX - r.left) / r.width, fy = (ev.clientY - r.top) / r.height; const out = $<HTMLElement>('.nf-read');
+    if (model === 'gs' && gs) {
+      let id = -1;
+      if (surf === 'flat') { const S = gs.S; id = Math.max(0, Math.min(S.ny! - 1, Math.floor(fy * S.ny!))) * S.nx! + Math.max(0, Math.min(S.nx! - 1, Math.floor(fx * S.nx!))); }
+      else if (idbuf) { const X = Math.floor(fx * idW), Y = Math.floor(fy * idW); id = idbuf[Y * idW + X] ?? -1; }
+      if (id < 0) return; const S = gs.S; const seen = new Set<number>([id]); let front = [id];
+      for (let d = 0; d < 3; d++) { const nx: number[] = []; for (const i of front) for (let m = 0; m < S.k; m++) { const j = S.nbr[i * S.k + m]; if (!seen.has(j)) { seen.add(j); nx.push(j); } } front = nx; }
+      for (const i of seen) { gs.U[i] = 0.5; gs.V[i] = 0.25; }
+      out.textContent = `Added a drop of v here (u = ${sig(gs.U[id], 3)}, v = ${sig(gs.V[id], 3)}).`;
+    } else if (model === 'lenia' && le) { le.blob(fx * le.n, fy * le.n, 1.2 * le.p.R, seedN + (performance.now() | 0)); out.textContent = 'Dropped some noise here: it may grow into something or die.'; }
+    else if (am) { pokeAmari(fx, fy, 60); out.textContent = am.dim === 1 ? `Pushed the field at ${sig(fx * am.L, 3)} of ${am.L}.` : 'Pushed the field here.'; }
+    if (!playing) draw();
+  }
+  let drag: { x: number; y: number; moved: boolean } | null = null;
+  cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, moved: false }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', (e) => {
+    if (drag && model === 'gs' && surf !== 'flat') { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) { drag.moved = true; auto = false; yaw += dx * 0.01; pitch = Math.max(-1.5, Math.min(1.5, pitch + dy * 0.01)); drag.x = e.clientX; drag.y = e.clientY; if (!playing) draw(); } }
+    else if (drag && (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 6)) drag.moved = true;
+    if (!drag) readOut(e);
+  });
+  cv.addEventListener('pointerup', (e) => { if (drag && !drag.moved) poke(e); drag = null; });
+  function readOut(e: PointerEvent) {
+    const r = cv.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height, out = $<HTMLElement>('.nf-read');
+    if (model === 'gs' && gs && surf === 'flat') { const S = gs.S, i = Math.floor(fy * S.ny!) * S.nx! + Math.floor(fx * S.nx!); if (i >= 0 && i < S.n) out.textContent = `u = ${sig(gs.U[i], 3)}, v = ${sig(gs.V[i], 3)}`; }
+    else if (model === 'lenia' && le) { const i = Math.floor(fy * le.n) * le.n + Math.floor(fx * le.n); if (i >= 0 && i < le.A.length) out.textContent = `cell value ${sig(le.A[i], 3)}`; }
+    else if (am && am.dim === 2) { const i = Math.floor(fy * am.n) * am.n + Math.floor(fx * am.n); if (i >= 0 && i < am.u.length) out.textContent = `u = ${sig(am.u[i], 3)}`; }
+    else if (am) { const i = Math.max(0, Math.min(am.n - 1, Math.round(fx * (am.n - 1)))); out.textContent = `x = ${sig(i * am.dx, 3)}: u = ${sig(am.u[i], 3)}`; }
+  }
+
+  // ---------- wiring ----------
+  function fillEx() { const s = $<HTMLSelectElement>('.nf-ex'); s.innerHTML = EXS[model].map((e, i) => `<option value="${i}">${e.label}</option>`).join(''); s.value = String(EXS[model].indexOf(ex)); }
+  function setModel(m: Model, e?: Ex) {
+    model = m; ex = e || EXS[m][0]; if (ex.surf) surf = ex.surf; if (ex.dim) dim = ex.dim;
+    for (const b of root.querySelectorAll<HTMLElement>('.nf-model')) b.setAttribute('aria-pressed', String(b.dataset.m === m));
+    ctls = m === 'gs' ? ctlGS() : m === 'lenia' ? ctlL() : ctlA(); applyPreset(); $<HTMLSelectElement>('.nf-surf').value = surf; $<HTMLSelectElement>('.nf-dim').value = String(dim);
+    fillEx(); buildParams(); rebuild(); playing = true; $<HTMLElement>('.nf-play').textContent = 'Pause'; $<HTMLElement>('.nf-read').textContent = 'Tap the picture to poke it.'; kick();
+  }
+  root.querySelectorAll<HTMLElement>('.nf-model').forEach((b) => b.addEventListener('click', () => setModel(b.dataset.m as Model)));
+  $<HTMLSelectElement>('.nf-ex').addEventListener('change', (e) => setModel(model, EXS[model][+(e.target as HTMLSelectElement).value]));
+  $<HTMLSelectElement>('.nf-surf').addEventListener('change', (e) => { surf = (e.target as HTMLSelectElement).value as typeof surf; ex = { ...ex, surf }; rebuild(); playing = true; $<HTMLElement>('.nf-play').textContent = 'Pause'; kick(); });
+  $<HTMLSelectElement>('.nf-dim').addEventListener('change', (e) => { dim = +(e.target as HTMLSelectElement).value as 1 | 2; ex = { ...ex, dim }; rebuild(); playing = true; kick(); });
+  $<HTMLSelectElement>('.nf-speed').addEventListener('change', (e) => { speed = +(e.target as HTMLSelectElement).value; });
+  $<HTMLInputElement>('.nf-force').addEventListener('change', (e) => { force = (e.target as HTMLInputElement).checked; const c = ctls.find((q) => q.k === 'dt'); if (c) { const inp = root.querySelector('[data-k=dt]') as HTMLInputElement; inp.max = force ? '3' : '1'; c.max = force ? 3 : 1; if (!force && vals.dt > 1) { vals.dt = 1; inp.value = '1'; (root.querySelector('.nf-v-dt') as HTMLElement).textContent = '1.00'; } } pushParams(); });
+  $<HTMLElement>('.nf-play').addEventListener('click', (e) => { playing = !playing; (e.target as HTMLElement).textContent = playing ? 'Pause' : 'Play'; kick(); });
+  $<HTMLElement>('.nf-reset').addEventListener('click', () => { rebuild(); playing = true; $<HTMLElement>('.nf-play').textContent = 'Pause'; kick(); });
+  window.addEventListener('resize', () => draw());
+  new MutationObserver(() => draw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+
+  $<HTMLElement>('.nf-png').addEventListener('click', () => { const pal = pagePalette(); const parts = [cv, ...(!cvSt.hidden ? [cvSt] : [])]; const W = Math.max(...parts.map((c) => c.width)), H = parts.reduce((a, c) => a + c.height, 0) + 70; const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d')!; x.fillStyle = pal.bg; x.fillRect(0, 0, W, H); x.fillStyle = pal.ink; x.font = '600 20px system-ui, sans-serif'; x.textBaseline = 'top'; x.fillText(`${ex.label}, t = ${sig(model === 'gs' ? gs!.t : model === 'lenia' ? le!.t : am!.t, 4)}`, 10, 10); let y = 40; for (const p of parts) { x.drawImage(p, 0, y); y += p.height; } x.font = '14px system-ui, sans-serif'; x.fillStyle = pal.muted; x.fillText('fibub.com Neural fields', 10, H - 24); c.toBlob((b) => b && save(b, fileSafe('neural-fields-' + ex.preset) + '.png', 'image/png')); });
+  $<HTMLElement>('.nf-csv').addEventListener('click', () => {
+    let rowsOut: (string | number)[][] = [];
+    if (model === 'gs' && gs) { const S = gs.S; rowsOut = [['i', 'x', 'y', 'z', 'u', 'v']]; for (let i = 0; i < S.n; i++) rowsOut.push([i, S.pos[i * 3], S.pos[i * 3 + 1], S.pos[i * 3 + 2], gs.U[i], gs.V[i]]); }
+    else if (model === 'lenia' && le) { rowsOut = [['x', 'y', 'value']]; for (let i = 0; i < le.A.length; i++) rowsOut.push([i % le.n, Math.floor(i / le.n), le.A[i]]); }
+    else if (am) { rowsOut = [am.dim === 1 ? ['x', 'u'] : ['x', 'y', 'u']]; for (let i = 0; i < am.u.length; i++) rowsOut.push(am.dim === 1 ? [i * am.dx, am.u[i]] : [(i % am.n) * am.dx, Math.floor(i / am.n) * am.dx, am.u[i]]); }
+    save(new Blob([csv(rowsOut)], { type: 'text/csv' }), fileSafe('neural-fields-' + ex.preset) + '.csv', 'text/csv');
+  });
+
+  setModel('gs');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches && gs) { for (let i = 0; i < 40; i++) gs.advance(6); playing = false; $<HTMLElement>('.nf-play').textContent = 'Play'; auto = false; draw(); }
+  (window as any).__nf = { get gs() { return gs; }, get lenia() { return le; }, get amari() { return am; }, get model() { return model; }, set playing(v: boolean) { playing = v; }, step(k: number) { for (let i = 0; i < k; i++) { if (gs) gs.advance(1); if (le) le.step(); if (am) am.step(); } draw(); } };
+</script>

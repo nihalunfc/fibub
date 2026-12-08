@@ -1,0 +1,495 @@
+---
+// #T1334 Curved space: equations and geodesics on a sphere, the hyperbolic plane, a flat torus, and round a black hole.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax cs">
+  <div class="ax-card">
+    <div class="ax-seg" role="group" aria-label="Which space">
+      <button type="button" data-sp="sphere" aria-pressed="true">Sphere</button>
+      <button type="button" data-sp="hyp" aria-pressed="false">Hyperbolic</button>
+      <button type="button" data-sp="torus" aria-pressed="false">Flat torus</button>
+      <button type="button" data-sp="bh" aria-pressed="false">Black hole</button>
+    </div>
+    <div class="ax-row" style="margin-top:10px">
+      <label class="cs-exl">Example <select class="cs-ex" aria-label="Example"></select></label>
+    </div>
+    <p class="ax-help cs-note" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <canvas class="cs-cv" role="img" aria-label="Curved space picture"></canvas>
+    <canvas class="cs-map" role="img" aria-label="The same route on a flat map" hidden></canvas>
+    <p class="ax-help cs-hint"></p>
+
+    <div class="cs-panel" data-p="sphere">
+      <div class="cs-grid">
+        <label>A latitude <input class="cs-in" data-k="alat" inputmode="decimal" /></label>
+        <label>A longitude <input class="cs-in" data-k="alon" inputmode="decimal" /></label>
+        <label>B latitude <input class="cs-in" data-k="blat" inputmode="decimal" /></label>
+        <label>B longitude <input class="cs-in" data-k="blon" inputmode="decimal" /></label>
+      </div>
+      <div class="ax-row" style="margin-top:6px">
+        <label class="ax-check"><input type="checkbox" class="cs-tri" /> Third point C (triangle)</label>
+        <label class="ax-check"><input type="checkbox" class="cs-fld" checked /> Colour by f</label>
+      </div>
+      <div class="cs-grid cs-cpt" hidden>
+        <label>C latitude <input class="cs-in" data-k="clat" inputmode="decimal" /></label>
+        <label>C longitude <input class="cs-in" data-k="clon" inputmode="decimal" /></label>
+      </div>
+      <label class="cs-sl">Circle round A, radius <input type="range" class="cs-rad" min="0" max="3.1" step="0.05" value="0" aria-label="Circle radius" /><b class="cs-radv">off</b></label>
+    </div>
+    <div class="cs-panel" data-p="hyp" hidden>
+      <div class="ax-row">
+        <label class="ax-check"><input type="checkbox" class="cs-htri" /> Triangle ABC</label>
+        <label class="ax-check"><input type="checkbox" class="cs-par" /> Lines through C that miss line AB</label>
+        <label class="ax-check"><input type="checkbox" class="cs-hfld" checked /> Colour by f</label>
+      </div>
+      <label class="cs-sl">Circle round A, radius <input type="range" class="cs-hrad" min="0" max="4" step="0.05" value="0" aria-label="Circle radius" /><b class="cs-hradv">off</b></label>
+    </div>
+    <div class="cs-panel" data-p="torus" hidden>
+      <div class="cs-grid">
+        <label>Direction <select class="cs-dir"><option value="int">whole numbers p : q</option><option value="irr">1 : √2 (irrational)</option></select></label>
+        <label class="cs-sl">p <input type="range" class="cs-p" min="0" max="5" step="1" value="2" /><b class="cs-pv">2</b></label>
+        <label class="cs-sl">q <input type="range" class="cs-q" min="0" max="5" step="1" value="3" /><b class="cs-qv">3</b></label>
+        <label class="cs-sl">Length <input type="range" class="cs-len" min="0.1" max="30" step="0.1" value="3.6" /><b class="cs-lv">3.6</b></label>
+      </div>
+      <div class="ax-row"><label class="ax-check"><input type="checkbox" class="cs-tfld" checked /> Colour by f</label></div>
+    </div>
+    <div class="cs-panel" data-p="bh" hidden>
+      <div class="ax-seg cs-bhm" role="group" aria-label="What to trace">
+        <button type="button" data-bm="beam" aria-pressed="true">Beam of light</button>
+        <button type="button" data-bm="ray" aria-pressed="false">One ray</button>
+        <button type="button" data-bm="orbit" aria-pressed="false">Orbit</button>
+      </div>
+      <label class="cs-sl cs-bb">Impact parameter b <input type="range" class="cs-b" min="0.5" max="8" step="0.05" value="3" /><b class="cs-bv">3</b></label>
+      <label class="cs-sl cs-oh" hidden>Angular momentum h <input type="range" class="cs-h" min="1.2" max="6" step="0.01" value="2.2" /><b class="cs-hv">2.2</b></label>
+      <label class="cs-sl cs-ora" hidden>Start distance (far point) <input type="range" class="cs-ra" min="3" max="40" step="0.5" value="12" /><b class="cs-rav">12</b></label>
+    </div>
+
+    <div class="cs-fwrap">
+      <label class="cs-f"><span>f(<span class="cs-vars"></span>) =</span> <input class="cs-fi" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Formula to colour the space" /></label>
+      <p class="ax-err cs-err" hidden></p>
+      <p class="ax-help cs-fhelp"></p>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small cs-png">Download PNG</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>What the numbers say</h2>
+    <div class="ax-scroll"><table class="cs-st"></table></div>
+    <p class="ax-help cs-why"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .cs-exl { flex: 1 1 260px; max-width: 520px; }
+  .cs-note { min-height: 1.3em; color: var(--ink); margin: 8px 0 0; }
+  .cs-cv, .cs-map { display: block; width: 100%; max-width: 640px; margin: 0 auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: none; }
+  .cs-cv { aspect-ratio: 1 / 1; cursor: grab; }
+  .cs-map { aspect-ratio: 2 / 1; margin-top: 8px; }
+  .cs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px 12px; margin-top: 8px; }
+  .cs-grid[hidden] { display: none; }
+  .cs-in { min-width: 0; width: 100%; }
+  .ax .cs-sl { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; flex-wrap: nowrap; font-size: 15px; margin-top: 8px; }
+  .cs-sl input[type=range] { flex: 1; min-width: 80px; accent-color: var(--accent); }
+  .cs-sl b { font-family: ui-monospace, Menlo, monospace; min-width: 2.8em; }
+  .cs-panel { margin-top: 8px; }
+  .cs-panel[hidden] { display: none; }
+  .cs-fwrap { margin-top: 12px; }
+  .cs-f { display: flex; flex-direction: column; font-weight: 600; }
+  .cs-fi { font-family: ui-monospace, Menlo, Consolas, monospace !important; }
+  .cs-st th { text-align: left; font-weight: 600; width: 38%; }
+  .cs-st td { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+</style>
+
+<script>
+  import * as C from '../../lib/sci/curved-space-plotter';
+  import { parse, variables, compile, ExprError } from '../../lib/sci/expr';
+  import { pagePalette, save } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.cs')!;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = q<HTMLCanvasElement>('.cs-cv'), mp = q<HTMLCanvasElement>('.cs-map');
+  type Space = 'sphere' | 'hyp' | 'torus' | 'bh';
+  const D2R = Math.PI / 180;
+
+  // ---------- state ----------
+  const S = {
+    space: 'sphere' as Space,
+    sph: { a: [51.5074, -0.1278] as [number, number], b: [40.7128, -74.006] as [number, number], c: [-33.8688, 151.2093] as [number, number], tri: false, rad: 0, yaw: 0.9, pitch: 0.4, fld: true },
+    hyp: { a: [-0.45, -0.1] as C.P2, b: [0.5, -0.25] as C.P2, c: [0.05, 0.5] as C.P2, tri: false, par: false, rad: 0, fld: true },
+    tor: { a: [0.2, 0.3] as C.P2, b: [0.85, 0.8] as C.P2, mode: 'int', p: 2, q: 3, len: 3.6, fld: true },
+    bh: { mode: 'beam' as 'beam' | 'ray' | 'orbit', b: 3, h: 2.2, ra: 12 },
+    f: { sphere: 'cos(2*lon)*cos(lat)^2', hyp: 'sin(3*r+a)', torus: 'sin(2*pi*u)+sin(2*pi*2*v)' } as Record<string, string>,
+  };
+  const VARS: Record<string, string[]> = { sphere: ['lat', 'lon'], hyp: ['r', 'a'], torus: ['u', 'v'] };
+  const FHELP: Record<string, string> = {
+    sphere: 'lat is latitude and lon is longitude, both in radians (π/2 is the pole). Functions: sin, cos, tan, exp, log, sqrt, abs, atan2 and more; pi and e are known.',
+    hyp: 'r is the hyperbolic distance from the centre of the disk, a is the angle in radians. Colours repeat every time f goes through the colour scale, so rings of equal r show as rings.',
+    torus: 'u and v run from 0 to 1 across the square and wrap round: a good f is periodic, like sin(2*pi*u). If it is not, you see a seam where the sides meet.',
+  };
+
+  type Ex = { space: Space; note: string; broken?: boolean; f?: string; apply: () => void };
+  const set = (o: Record<string, unknown>, k: string, v: unknown) => { o[k] = v; };
+  const EX: Record<string, Ex> = {
+    'ny': { space: 'sphere', note: 'London to New York, about 5570 km. The shortest route is a great circle: the curve you get by slicing the sphere through its centre. On the flat map below it is curved, yet it is the straightest line the sphere has.', apply: () => { Object.assign(S.sph, { a: [51.5074, -0.1278], b: [40.7128, -74.006], tri: false, rad: 0, yaw: 0.9, pitch: 0.55 }); } },
+    'tokyo': { space: 'sphere', note: 'London to Tokyo: the great circle climbs towards the Arctic before coming back down, which is why flights from Europe to East Asia often pass close to the pole. A flat map shows it as a long detour but it is the shortest route.', apply: () => { Object.assign(S.sph, { a: [51.5074, -0.1278], b: [35.6762, 139.6503], tri: false, rad: 0, yaw: -1.6, pitch: 0.9 }); } },
+    'octant': { space: 'sphere', note: 'A triangle with three right angles: the corner of an orange cut in 8 pieces. Its angles add to 270°, not 180°. The extra 90° (π/2) is its area on the unit sphere: area = angle excess.', apply: () => { Object.assign(S.sph, { a: [0, 0], b: [0, 90], c: [90, 0], tri: true, rad: 0, yaw: 0.8, pitch: 0.5 }); } },
+    'scircle': { space: 'sphere', note: 'A circle of radius r on a unit sphere has circumference 2π sin r, less than the flat-plane 2πr. At r = π/2 it is a great circle and starts shrinking again: past the equator the circle gets smaller.', apply: () => { Object.assign(S.sph, { a: [30, 20], b: [45, 90], tri: false, rad: 1.2, yaw: -0.3, pitch: 0.4 }); } },
+    'antipodal': { space: 'sphere', broken: true, note: 'Broken: antipodal points (opposite ends of a diameter) have infinitely many shortest routes, one for every meridian. The formula still gives the distance (π) but "the" geodesic is no longer unique, and the route (bearing) is undefined.', apply: () => { Object.assign(S.sph, { a: [0, 0], b: [0, 180], tri: false, rad: 0, yaw: 0, pitch: 0.2 }); } },
+    'seam': { space: 'sphere', broken: true, f: 'lon', note: 'Broken: f = lon (longitude) is not a function on the sphere. It jumps from +π to −π at the date line (a seam), and at the poles every longitude meets so f has no value there. Functions on a sphere must be single valued, like cos(lon)*cos(lat).', apply: () => { Object.assign(S.sph, { a: [10, 20], b: [40, 100], tri: false, rad: 0, yaw: 0.2, pitch: 0.7, fld: true }); } },
+    'hgeo': { space: 'hyp', note: 'In the Poincaré disk every straight line (geodesic) is a circle arc that meets the boundary at right angles. The boundary is infinitely far away: the distance between the two points grows without limit as they approach the edge.', apply: () => { Object.assign(S.hyp, { a: [-0.45, -0.1], b: [0.5, -0.25], tri: false, par: false, rad: 0 }); } },
+    'htri': { space: 'hyp', note: 'A hyperbolic triangle has angles that add to LESS than 180°. The missing amount, π minus the sum, is its area (in curvature −1 units), so no triangle can be bigger than π. Drag the corners towards the edge: the angles shrink towards 0.', apply: () => { Object.assign(S.hyp, { a: [-0.5, -0.3], b: [0.55, -0.2], c: [0.05, 0.55], tri: true, par: false, rad: 0 }); } },
+    'hpar': { space: 'hyp', broken: true, note: 'Broken: Euclid\'s parallel postulate fails. Through C there are infinitely many lines that never meet line AB (orange); only the two limiting ones (thick) touch AB at infinity. The blue lines cross it.', apply: () => { Object.assign(S.hyp, { a: [-0.5, -0.2], b: [0.5, -0.2], c: [0, 0.4], tri: false, par: true, rad: 0 }); } },
+    'hcircle': { space: 'hyp', note: 'A circle of hyperbolic radius r has circumference 2π sinh r, which grows exponentially, far faster than the flat 2πr. That is why the hyperbolic plane has so much room: it is where the "more space than you expect" in trees and networks comes from.', apply: () => { Object.assign(S.hyp, { a: [0, 0], b: [0.5, -0.25], tri: false, par: false, rad: 1.8 }); } },
+    'hedge': { space: 'hyp', broken: true, f: 'r', note: 'Broken: near the edge of the disk the picture is a poor map. Two points that look 0.01 apart on screen can be several units apart in the space. The colour here is f = r, the true distance from the centre: it keeps growing, but the pixels cannot show it.', apply: () => { Object.assign(S.hyp, { a: [0.9, 0.2], b: [0.9, -0.2], tri: false, par: false, rad: 0, fld: true }); } },
+    'tclosed': { space: 'torus', note: 'On a flat torus (a video-game screen that wraps) straight lines with rational slope p : q close up after length √(p² + q²): here 2 : 3 closes after √13 ≈ 3.61 and wraps 2 times across and 3 times up.', apply: () => { Object.assign(S.tor, { mode: 'int', p: 2, q: 3, len: Math.sqrt(13), a: [0.2, 0.3], b: [0.85, 0.8] }); } },
+    'tshort': { space: 'torus', note: 'The shortest path between two points on the torus may go through the edge. A (0.2, 0.3) and B (0.85, 0.8) look 0.82 apart in the square but are only 0.51 apart through the corner. Distances are measured by checking the 9 neighbouring copies.', apply: () => { Object.assign(S.tor, { mode: 'int', p: 1, q: 1, len: 0.05, a: [0.2, 0.3], b: [0.85, 0.8] }); } },
+    'tirr': { space: 'torus', broken: true, note: 'Broken: with slope 1 : √2 (irrational) the line never closes. However long you let it run it never returns exactly to its start and, given time, passes as close as you like to every point of the torus. Slide Length up to 30.', apply: () => { Object.assign(S.tor, { mode: 'irr', p: 1, q: 1, len: 14, a: [0.2, 0.3], b: [0.85, 0.8] }); } },
+    'bbeam': { space: 'bh', note: 'Light is bent by gravity. Rays closer than 2.6 r_s (the critical impact parameter 3√3/2 · r_s) to the line through the centre are captured; rays just outside loop round before escaping. Distances are in units of the Schwarzschild radius r_s.', apply: () => { Object.assign(S.bh, { mode: 'beam', b: 3 }); } },
+    'bphoton': { space: 'bh', note: 'At r = 1.5 r_s (the photon sphere, dashed) light can circle the black hole. It is an unstable orbit: a ray at b just above 2.598 r_s winds almost a full circle before leaving. Slide b between 2.55 and 2.65.', apply: () => { Object.assign(S.bh, { mode: 'ray', b: 2.62 }); } },
+    'bweak': { space: 'bh', note: 'Far away the bending is small and matches Einstein\'s 1919 result: deflection = 4GM/(c²b) = 2 r_s / b. Starlight grazing the Sun bends by 1.75 arcseconds.', apply: () => { Object.assign(S.bh, { mode: 'ray', b: 7 }); } },
+    'bcirc': { space: 'bh', note: 'A circular orbit at 6 r_s: for a particle the closest stable circular orbit (ISCO) is 3 r_s, where h = √3 r_s c. Orbit at 6 r_s is stable and perfectly round.', apply: () => { const h = Math.sqrt(0.5 * 36 / (6 - 1.5)); Object.assign(S.bh, { mode: 'orbit', h, ra: 6 }); } },
+    'bprec': { space: 'bh', note: 'An elliptical orbit does not close: the nearest point advances each lap (Mercury\'s perihelion advances 43 arcseconds per century because of this). The tool prints the advance per orbit and compares it with the weak-field value 3π r_s / p.', apply: () => { Object.assign(S.bh, { mode: 'orbit', h: C.hFromTurning(30, 10), ra: 30 }); } },
+    'bplunge': { space: 'bh', broken: true, note: 'Broken: below angular momentum h = √3 ≈ 1.73 (the ISCO) there is no stable orbit at all. The particle spirals in and the equation says it reaches r = r_s in finite proper time. The tool stops there: r = r_s is where these coordinates break (a coordinate singularity, not a real one).', apply: () => { Object.assign(S.bh, { mode: 'orbit', h: 1.6, ra: 8 }); } },
+    'bcapture': { space: 'bh', broken: true, note: 'Broken: this ray has b = 2.4, below the critical 2.598, so it is captured: the integration ends at the horizon r = r_s. No finite deflection angle exists for captured rays and the table says so.', apply: () => { Object.assign(S.bh, { mode: 'ray', b: 2.4 }); } },
+  };
+  const GROUPS: [string, Space][] = [['Sphere', 'sphere'], ['Hyperbolic plane', 'hyp'], ['Flat torus', 'torus'], ['Black hole (Schwarzschild)', 'bh']];
+  const exSel = q<HTMLSelectElement>('.cs-ex');
+  function fillExamples(sp: Space) {
+    exSel.innerHTML = '';
+    for (const [label, s] of GROUPS) if (s === sp) {
+      const g = document.createElement('optgroup'); g.label = label;
+      for (const [id, e] of Object.entries(EX)) if (e.space === s && !e.broken) g.append(new Option(e.note.split('.')[0].slice(0, 70), id));
+      const g2 = document.createElement('optgroup'); g2.label = 'Broken or strange';
+      for (const [id, e] of Object.entries(EX)) if (e.space === s && e.broken) g2.append(new Option(e.note.replace(/^Broken: /, '').split('.')[0].slice(0, 70), id));
+      exSel.append(g, g2);
+    }
+  }
+  const TITLES: Record<string, string> = { ny: 'London to New York: a great circle', tokyo: 'London to Tokyo: over the Arctic', octant: 'Triangle with three right angles', scircle: 'Circle on a sphere', antipodal: 'Antipodal points: no single shortest route', seam: 'f = lon: a seam and a missing pole', hgeo: 'Two points and their geodesic', htri: 'Triangle: angle sum below 180°', hpar: 'Parallel lines: many through one point', hcircle: 'Circle grows exponentially', hedge: 'Near the edge the map misleads', tclosed: 'Closed geodesic, slope 2 : 3', tshort: 'Shortest path wraps round the edge', tirr: 'Irrational slope never closes', bbeam: 'A beam of light bent by gravity', bphoton: 'Near the photon sphere', bweak: 'Weak bending: 2 r_s / b', bcirc: 'Circular orbit at 6 r_s', bprec: 'Orbit that does not close (precession)', bplunge: 'Below the ISCO: plunge', bcapture: 'Ray captured by the horizon' };
+  const relabel = () => { exSel.querySelectorAll('option').forEach((o) => { o.textContent = TITLES[o.value] ?? o.textContent; }); };
+
+  // ---------- field ----------
+  let fval: ((v: ArrayLike<number>) => number) | null = null, fvars: string[] = [];
+  const fi = q<HTMLInputElement>('.cs-fi');
+  function readF(): boolean {
+    const err = q('.cs-err'); const names = VARS[S.space]; fval = null;
+    if (!names) { err.hidden = true; return true; }
+    const src = fi.value.trim();
+    if (!src) { err.hidden = false; err.textContent = 'Type a formula, or untick "Colour by f".'; return false; }
+    try {
+      const tree = parse(src), vs = variables(tree), bad = vs.filter((v) => !names.includes(v));
+      if (bad.length) throw new ExprError(`Unknown name "${bad[0]}": use ${names.join(' and ')}`, 0);
+      fval = compile(tree, names); fvars = names; fval([0.3, 0.2]); err.hidden = true; S.f[S.space] = src; return true;
+    } catch (e) { fval = null; err.hidden = false; err.textContent = (e as Error).message || 'Could not read that formula.'; return false; }
+  }
+  const wantField = () => S.space === 'sphere' ? S.sph.fld : S.space === 'hyp' ? S.hyp.fld : S.space === 'torus' ? S.tor.fld : false;
+  const STOPS = [[68, 1, 84], [59, 82, 139], [33, 144, 140], [93, 200, 99], [253, 231, 37]];
+  function viridis(t: number): [number, number, number] {
+    t = Math.max(0, Math.min(1, t)); const x = t * (STOPS.length - 1), i = Math.min(STOPS.length - 2, Math.floor(x)), f = x - i;
+    return [0, 1, 2].map((k) => STOPS[i][k] + (STOPS[i + 1][k] - STOPS[i][k]) * f) as [number, number, number];
+  }
+  const off = document.createElement('canvas');
+  function fieldImage(w: number, h: number, at: (x: number, y: number) => number[] | null): HTMLCanvasElement {
+    off.width = w; off.height = h; const ctx = off.getContext('2d')!, img = ctx.createImageData(w, h);
+    const vals = new Float32Array(w * h).fill(NaN); let lo = Infinity, hi = -Infinity;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const a = at(i, j); if (!a || !fval) continue; let v = NaN; try { v = fval(a); } catch { v = NaN; }
+      if (Number.isFinite(v)) { vals[j * w + i] = v; if (v < lo) lo = v; if (v > hi) hi = v; }
+    }
+    if (!(hi > lo)) { lo -= 1; hi += 1; }
+    for (let k = 0; k < w * h; k++) {
+      const v = vals[k], o = k * 4;
+      if (Number.isNaN(v)) { if (at(k % w, Math.floor(k / w))) { img.data[o] = 200; img.data[o + 1] = 200; img.data[o + 2] = 200; img.data[o + 3] = 255; } continue; }
+      const c = viridis((v - lo) / (hi - lo)); img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0); return off;
+  }
+
+  // ---------- drawing helpers ----------
+  let W = 400, ctx: CanvasRenderingContext2D;
+  const lineBoth = (path: () => void, col = '#fff', w = 2.6, dash: number[] = []) => {
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.setLineDash(dash);
+    ctx.beginPath(); path(); ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.lineWidth = w + 2.4; ctx.stroke();
+    ctx.beginPath(); path(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); ctx.restore();
+  };
+  const dotBoth = (x: number, y: number, label: string, col = '#fff') => {
+    ctx.beginPath(); ctx.arc(x, y, 6.5, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#000'; ctx.stroke();
+    ctx.font = 'bold 14px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.lineWidth = 3.5; ctx.strokeStyle = '#000'; ctx.strokeText(label, x + 9, y - 6); ctx.fillStyle = '#fff'; ctx.fillText(label, x + 9, y - 6);
+  };
+  const fmt = (x: number, d = 4) => Number.isFinite(x) ? String(Number(x.toFixed(d))) : '—';
+  const deg = (x: number) => `${fmt(x / D2R, 2)}°`;
+  const rows: [string, string][] = []; let why = '';
+
+  // ---------- sphere ----------
+  function projSph(v: C.V3): { x: number; y: number; z: number } {
+    const cy = Math.cos(S.sph.yaw), sy = Math.sin(S.sph.yaw), cp = Math.cos(S.sph.pitch), sp = Math.sin(S.sph.pitch);
+    // rotate so that the point at longitude yaw, latitude pitch faces the viewer (+z towards the viewer)
+    const x1 = cy * v[0] + sy * v[1], y1 = -sy * v[0] + cy * v[1], z1 = v[2];
+    return { x: y1, y: z1 * cp - x1 * sp, z: x1 * cp + z1 * sp };
+  }
+  function invSph(px: number, py: number): C.V3 | null { // from screen disc (px, py in [-1, 1]) to a unit vector
+    const r2 = px * px + py * py; if (r2 > 1) return null;
+    const z = Math.sqrt(1 - r2), cp = Math.cos(S.sph.pitch), sp = Math.sin(S.sph.pitch), cy = Math.cos(S.sph.yaw), sy = Math.sin(S.sph.yaw);
+    const x1 = z * cp - py * sp, z1 = py * cp + z * sp, y1 = px;
+    return [cy * x1 - sy * y1, sy * x1 + cy * y1, z1];
+  }
+  const vecOf = (p: [number, number]) => C.sphVec(p[0] * D2R, p[1] * D2R);
+  function drawSphere() {
+    const N = Math.min(W, 220), cx = W / 2, R = W * 0.46, pal = pagePalette();
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, W);
+    if (S.sph.fld && fval) { const im = fieldImage(N, N, (i, j) => { const v = invSph(((i + 0.5) / N - 0.5) * 2 * (W / 2 / R), -((j + 0.5) / N - 0.5) * 2 * (W / 2 / R)); if (!v) return null; const [la, lo] = C.sphLatLon(v); return [la, lo]; }); ctx.imageSmoothingEnabled = true; ctx.drawImage(im, 0, 0, W, W); }
+    else { ctx.beginPath(); ctx.arc(cx, cx, R, 0, 7); ctx.fillStyle = pal.grid; ctx.fill(); }
+    const P = (v: C.V3) => { const p = projSph(v); return { x: cx + p.x * R, y: cx - p.y * R, z: p.z }; };
+    // graticule
+    ctx.save(); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,.35)';
+    const trace = (pts: C.V3[]) => { ctx.beginPath(); let pen = false; for (const v of pts) { const p = P(v); if (p.z < 0) { pen = false; continue; } pen ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); pen = true; } ctx.stroke(); };
+    for (let la = -60; la <= 60; la += 30) trace(Array.from({ length: 73 }, (_, k) => C.sphVec(la * D2R, (k * 5 - 180) * D2R)));
+    for (let lo = -180; lo < 180; lo += 30) trace(Array.from({ length: 37 }, (_, k) => C.sphVec((k * 5 - 90) * D2R, lo * D2R)));
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(cx, cx, R, 0, 7); ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.5; ctx.stroke();
+    const A = vecOf(S.sph.a), B = vecOf(S.sph.b), Cc = vecOf(S.sph.c);
+    const arc = (u: C.V3, v: C.V3, col: string) => {
+      const pts: C.V3[] = Array.from({ length: 101 }, (_, k) => C.slerp(u, v, k / 100));
+      for (const front of [false, true]) lineBoth(() => { let pen = false; for (const w of pts) { const p = P(w); if ((p.z >= 0) !== front) { pen = false; continue; } pen ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); pen = true; } }, col, front ? 3 : 1.5, front ? [] : [4, 4]);
+    };
+    arc(A, B, '#fff');
+    if (S.sph.tri) { arc(B, Cc, '#ffd166'); arc(A, Cc, '#ffd166'); }
+    if (S.sph.rad > 0) { // circle of angular radius r about A
+      const r = S.sph.rad, e1: C.V3 = Math.abs(A[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]; const t1 = norm(cross(A, e1)), t2 = cross(A, t1);
+      const pts: C.V3[] = Array.from({ length: 121 }, (_, k) => { const t = (k / 120) * 2 * Math.PI; return [0, 1, 2].map((i) => Math.cos(r) * A[i] + Math.sin(r) * (Math.cos(t) * t1[i] + Math.sin(t) * t2[i])) as C.V3; });
+      lineBoth(() => { let pen = false; for (const w of pts) { const p = P(w); if (p.z < 0) { pen = false; continue; } pen ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); pen = true; } }, '#ff9f68', 2.4);
+    }
+    for (const [v, l] of [[A, 'A'], [B, 'B']] as [C.V3, string][]) { const p = P(v); if (p.z >= 0) dotBoth(p.x, p.y, l); }
+    if (S.sph.tri) { const p = P(Cc); if (p.z >= 0) dotBoth(p.x, p.y, 'C', '#ffd166'); }
+  }
+  const cross = (a: C.V3, b: C.V3): C.V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const norm = (a: C.V3): C.V3 => { const n = Math.hypot(...a) || 1; return [a[0] / n, a[1] / n, a[2] / n]; };
+  function drawMap() {
+    const w = Math.max(240, Math.round(mp.clientWidth || 360)), h = Math.round(w / 2), dpr = Math.min(3, window.devicePixelRatio || 1);
+    mp.width = Math.round(w * dpr); mp.height = Math.round(h * dpr);
+    const c2 = mp.getContext('2d')!; c2.setTransform(dpr, 0, 0, dpr, 0, 0); const pal = pagePalette();
+    c2.fillStyle = pal.bg; c2.fillRect(0, 0, w, h);
+    if (S.sph.fld && fval) { const im = fieldImage(180, 90, (i, j) => [(0.5 - (j + 0.5) / 90) * Math.PI, ((i + 0.5) / 180 - 0.5) * 2 * Math.PI]); c2.imageSmoothingEnabled = true; c2.drawImage(im, 0, 0, w, h); }
+    c2.strokeStyle = 'rgba(255,255,255,.5)'; c2.lineWidth = 1;
+    for (let lo = -150; lo <= 150; lo += 30) { c2.beginPath(); c2.moveTo(((lo + 180) / 360) * w, 0); c2.lineTo(((lo + 180) / 360) * w, h); c2.stroke(); }
+    for (let la = -60; la <= 60; la += 30) { c2.beginPath(); c2.moveTo(0, ((90 - la) / 180) * h); c2.lineTo(w, ((90 - la) / 180) * h); c2.stroke(); }
+    c2.strokeStyle = pal.ink; c2.strokeRect(0.5, 0.5, w - 1, h - 1);
+    const X = (lo: number) => ((lo + 180) / 360) * w, Y = (la: number) => ((90 - la) / 180) * h;
+    const A = vecOf(S.sph.a), B = vecOf(S.sph.b);
+    const strokeRoute = (pts: [number, number][], col: string, dash: number[]) => {
+      c2.save(); c2.setLineDash(dash); c2.lineJoin = 'round';
+      for (const [cc, ww] of [['rgba(0,0,0,.75)', 5.4], [col, 3]] as [string, number][]) { c2.beginPath(); let prev: number | null = null; for (const [la, lo] of pts) { if (prev !== null && Math.abs(lo - prev) > 180) { c2.stroke(); c2.beginPath(); prev = null; } prev === null ? c2.moveTo(X(lo), Y(la)) : c2.lineTo(X(lo), Y(la)); prev = lo; } c2.strokeStyle = cc; c2.lineWidth = ww; c2.stroke(); }
+      c2.restore();
+    };
+    strokeRoute(Array.from({ length: 121 }, (_, k) => { const [la, lo] = C.sphLatLon(C.slerp(A, B, k / 120)); return [la / D2R, lo / D2R] as [number, number]; }), '#fff', []);
+    let lo2 = S.sph.b[1]; if (lo2 - S.sph.a[1] > 180) lo2 -= 360; else if (lo2 - S.sph.a[1] < -180) lo2 += 360;
+    strokeRoute([[S.sph.a[0], S.sph.a[1]], [S.sph.b[0], lo2]], '#ff9f68', [6, 5]);
+    c2.font = 'bold 13px system-ui, sans-serif';
+    for (const [p, l] of [[S.sph.a, 'A'], [S.sph.b, 'B']] as [[number, number], string][]) { c2.beginPath(); c2.arc(X(p[1]), Y(p[0]), 5, 0, 7); c2.fillStyle = '#fff'; c2.fill(); c2.strokeStyle = '#000'; c2.lineWidth = 2; c2.stroke(); c2.fillStyle = '#fff'; c2.strokeText(l, X(p[1]) + 8, Y(p[0]) - 6); c2.lineWidth = 3; c2.strokeStyle = '#000'; c2.strokeText(l, X(p[1]) + 8, Y(p[0]) - 6); c2.fillText(l, X(p[1]) + 8, Y(p[0]) - 6); }
+  }
+  function sphereTable() {
+    const a = S.sph.a, b = S.sph.b, A = vecOf(a), B = vecOf(b), ang = C.sphAngle(A, B), km = ang * C.R_EARTH_KM;
+    rows.push(['Shortest distance A to B', `${fmt(ang, 5)} rad = ${deg(ang)} of arc`], ['On Earth (radius 6371 km)', `${fmt(km, 1)} km = ${fmt(km * 0.621371, 1)} miles`]);
+    if (ang > Math.PI - 1e-6) rows.push(['Initial bearing', 'undefined: every direction is a shortest route']);
+    else rows.push(['Initial bearing A to B', deg(C.bearing(a[0] * D2R, a[1] * D2R, b[0] * D2R, b[1] * D2R))]);
+    let hv = 0; for (let k = 0; k <= 200; k++) hv = Math.max(hv, C.sphLatLon(C.slerp(A, B, k / 200))[0]); const lowest = Math.min(...Array.from({ length: 201 }, (_, k) => C.sphLatLon(C.slerp(A, B, k / 200))[0]));
+    rows.push(['Highest latitude on the route', `${fmt(hv / D2R, 2)}° (lowest ${fmt(lowest / D2R, 2)}°)`]);
+    if (S.sph.tri) { const t = C.sphTriangle(A, B, vecOf(S.sph.c)); rows.push(['Triangle angles', t.angles.map(deg).join(', ')], ['Angle sum', `${deg(t.sum)} (flat would be 180°)`], ['Angle excess = area on the unit sphere', `${fmt(t.area, 5)}`]); }
+    if (S.sph.rad > 0) { const c = C.sphCircle(S.sph.rad); rows.push(['Circle round A, radius r', `${fmt(S.sph.rad, 3)} rad`], ['Circumference', `${fmt(c.circumference, 4)} (flat plane would give ${fmt(2 * Math.PI * S.sph.rad, 4)})`], ['Area', `${fmt(c.area, 4)} (flat: ${fmt(Math.PI * S.sph.rad ** 2, 4)})`]); }
+    why = 'On a sphere "straight" means a great circle, the intersection with a plane through the centre. Triangles bulge: angles add to more than 180°. Dashed orange on the flat map is the straight line a flat map would suggest, which is not the shortest route.';
+  }
+
+  // ---------- hyperbolic ----------
+  function hypDraw() {
+    const pal = pagePalette(), cx = W / 2, R = W * 0.47; ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, W);
+    const toS = (p: C.P2): [number, number] => [cx + p[0] * R, cx - p[1] * R];
+    if (S.hyp.fld && fval) { const N = Math.min(W, 220); const im = fieldImage(N, N, (i, j) => { const x = ((i + 0.5) / N - 0.5) * 2 * (W / 2 / R), y = -((j + 0.5) / N - 0.5) * 2 * (W / 2 / R), m = Math.hypot(x, y); if (m >= 1) return null; return [2 * Math.atanh(m), Math.atan2(y, x)]; }); ctx.imageSmoothingEnabled = true; ctx.drawImage(im, 0, 0, W, W); }
+    else { ctx.beginPath(); ctx.arc(cx, cx, R, 0, 7); ctx.fillStyle = pal.grid; ctx.fill(); }
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cx, R, 0, 7); ctx.clip();
+    // a few geodesics through the centre and rings as a graticule
+    ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1;
+    for (const r of [0.5, 1, 1.5, 2, 3]) { const d = C.hypCircleDisc([0, 0], r); ctx.beginPath(); ctx.arc(cx, cx, d.radius * R, 0, 7); ctx.stroke(); }
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(cx, cx, R, 0, 7); ctx.strokeStyle = pal.ink; ctx.lineWidth = 2; ctx.stroke();
+    const A = S.hyp.a, B = S.hyp.b, Cc = S.hyp.c;
+    const geo = (u: C.P2, v: C.P2, col: string, w = 3, extend = false, dash: number[] = []) => { const pts = extend ? C.hypGeodesic(u, v, -12, 13, 240) : C.hypGeodesic(u, v, 0, 1, 80); lineBoth(() => { let pen = false; for (const p of pts) { if (Math.hypot(p[0], p[1]) > 0.9995) { pen = false; continue; } const s = toS(p); pen ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); pen = true; } }, col, w, dash); };
+    if (S.hyp.par) {
+      const fan = C.parallelFan(A, B, Cc, 36), kc = C.poincareToKlein(Cc);
+      const ray = (end: C.P2, col: string, w: number) => { const pts = C.hypGeodesic(Cc, [end[0] * 0.9995, end[1] * 0.9995], 0, 1, 120); lineBoth(() => { pts.forEach((p, k) => { const sc = toS(p); k ? ctx.lineTo(sc[0], sc[1]) : ctx.moveTo(sc[0], sc[1]); }); }, col, w); };
+      fan.angles.forEach((th, i) => { for (const end of C.kleinChord(kc, th)) ray(end, fan.meets[i] ? '#56B4E9' : '#E69F00', 1.3); });
+      for (const th of fan.limits) ray(C.kleinChord(kc, th)[1], '#fff', 3.2);
+    }
+    geo(A, B, '#fff', 3.2, true);
+    if (S.hyp.tri) { geo(B, Cc, '#ffd166'); geo(A, Cc, '#ffd166'); }
+    if (S.hyp.rad > 0) { const d = C.hypCircleDisc(A, S.hyp.rad); lineBoth(() => { ctx.arc(...toS(d.centre), d.radius * R, 0, 7); }, '#ff9f68', 2.4); }
+    dotBoth(...toS(A), 'A'); dotBoth(...toS(B), 'B'); if (S.hyp.tri || S.hyp.par) dotBoth(...toS(Cc), 'C', '#ffd166');
+  }
+  function hypTable() {
+    const A = S.hyp.a, B = S.hyp.b, d = C.hypDist(A, B);
+    rows.push(['Distance A to B', `${fmt(d, 4)} (on the screen it looks like ${fmt(Math.hypot(A[0] - B[0], A[1] - B[1]), 3)} of the disk's radius)`], ['A and B from the centre', `${fmt(C.hypDist([0, 0], A), 3)} and ${fmt(C.hypDist([0, 0], B), 3)}`]);
+    if (S.hyp.tri) { const t = C.hypTriangle(A, B, S.hyp.c); rows.push(['Triangle angles', t.angles.map(deg).join(', ')], ['Angle sum', `${deg(t.sum)}, always less than 180°`], ['Area = π − angle sum', `${fmt(t.area, 5)} (never more than π ≈ 3.1416)`]); }
+    if (S.hyp.rad > 0) { const c = C.hypCircle(S.hyp.rad); rows.push(['Circle round A, radius r', fmt(S.hyp.rad, 3)], ['Circumference 2π sinh r', `${fmt(c.circumference, 4)} (flat plane: ${fmt(2 * Math.PI * S.hyp.rad, 4)})`], ['Area 2π (cosh r − 1)', `${fmt(c.area, 4)} (flat: ${fmt(Math.PI * S.hyp.rad ** 2, 4)})`]); }
+    if (S.hyp.par) { const f = C.parallelFan(A, B, S.hyp.c, 72), miss = f.meets.filter((x) => !x).length; rows.push(['Of 72 lines through C', `${miss} never meet line AB (orange), ${72 - miss} do (blue)`]); }
+    why = 'In the hyperbolic plane (curvature −1) every line is a circle arc square to the edge. Space is exponentially roomy: circles grow like e^r, triangles have angle sum below 180°, and there are infinitely many parallels. Drag A, B and C.';
+  }
+
+  // ---------- torus ----------
+  const TS = { x0: 0, y0: 0, size: 0 };
+  function torusDraw() {
+    const pal = pagePalette(), pad = 14, size = W - 2 * pad; TS.x0 = pad; TS.y0 = pad; TS.size = size; ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, W);
+    if (S.tor.fld && fval) { const N = Math.min(240, size); const im = fieldImage(N, N, (i, j) => [(i + 0.5) / N, 1 - (j + 0.5) / N]); ctx.drawImage(im, pad, pad, size, size); }
+    else { ctx.fillStyle = pal.grid; ctx.fillRect(pad, pad, size, size); }
+    ctx.strokeStyle = pal.ink; ctx.lineWidth = 2; ctx.strokeRect(pad, pad, size, size);
+    const X = (u: number) => pad + u * size, Y = (v: number) => pad + (1 - v) * size;
+    // arrows: opposite edges are glued
+    ctx.fillStyle = pal.ink; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('edges are glued: left = right, top = bottom', W / 2, W - 2);
+    const dirs = S.tor.mode === 'irr' ? [1, Math.SQRT2] : [S.tor.p, S.tor.q];
+    if (dirs[0] || dirs[1]) {
+      const pieces = C.torusLine(S.tor.a, dirs[0], dirs[1], S.tor.len);
+      lineBoth(() => { for (const pc of pieces) pc.forEach((p, k) => k ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); }, '#fff', 2);
+    }
+    const dd = C.torusDist(S.tor.a, S.tor.b);
+    const dx = dd.image[0] - S.tor.a[0], dy = dd.image[1] - S.tor.a[1];
+    if (dd.d > 1e-9) lineBoth(() => { for (const pc of C.torusLine(S.tor.a, dx, dy, dd.d)) pc.forEach((p, k) => k ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); }, '#ff9f68', 3, [6, 4]);
+    dotBoth(X(S.tor.a[0]), Y(S.tor.a[1]), 'A'); dotBoth(X(S.tor.b[0]), Y(S.tor.b[1]), 'B', '#ff9f68');
+  }
+  function torusTable() {
+    const dd = C.torusDist(S.tor.a, S.tor.b), flat = Math.hypot(S.tor.a[0] - S.tor.b[0], S.tor.a[1] - S.tor.b[1]);
+    rows.push(['Shortest distance A to B', `${fmt(dd.d, 4)} (orange dashed); straight across the square it would be ${fmt(flat, 4)}`]);
+    if (S.tor.mode === 'irr') rows.push(['Line direction', '1 : √2, irrational, so the line never closes'], ['Line length so far', fmt(S.tor.len, 1)]);
+    else if (S.tor.p === 0 && S.tor.q === 0) rows.push(['Line direction', 'choose p or q above zero']);
+    else { const g = gcdI(S.tor.p, S.tor.q), p = S.tor.p / g, q2 = S.tor.q / g; rows.push(['Line direction p : q', `${S.tor.p} : ${S.tor.q} (reduced ${p} : ${q2})`], ['Closes after length', `${fmt(C.closedGeodesicLength(p, q2), 4)} = √(${p}² + ${q2}²)`], ['Line length now', `${fmt(S.tor.len, 2)}${Math.abs(S.tor.len / C.closedGeodesicLength(p, q2) - Math.round(S.tor.len / C.closedGeodesicLength(p, q2))) < 0.02 && S.tor.len > 0.5 ? ': back at the start' : ''}`]); }
+    why = 'A flat torus has zero curvature, so triangles have angle sum exactly 180° and straight lines are ordinary lines that wrap. It is the screen of Pac-Man or Asteroids. Distances use the nearest of 9 copies of each point.';
+  }
+  const gcdI = (a: number, b: number): number => (b ? gcdI(b, a % b) : Math.abs(a) || 1);
+
+  // ---------- black hole ----------
+  function bhDraw() {
+    const pal = pagePalette(); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, W);
+    const mode = S.bh.mode; let Rv = mode === 'orbit' ? Math.max(6, S.bh.ra * 1.15) : 9; if (mode === 'orbit' && S.bh.ra > 30) Rv = 34;
+    const k = (W / 2 - 6) / Rv, cx = W / 2, X = (x: number) => cx + x * k, Y = (y: number) => cx - y * k;
+    const ring = (r: number, col: string, dash: number[], label: string) => { ctx.save(); ctx.setLineDash(dash); ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cx, r * k, 0, 7); ctx.stroke(); ctx.restore(); ctx.fillStyle = pal.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText(label, cx + r * k * 0.72 + 3, cx - r * k * 0.72 - 3); };
+    ring(C.R_ISCO, pal.muted, [5, 4], 'ISCO 3'); ring(C.R_PHOTON, pal.accent2, [3, 3], 'photon sphere 1.5');
+    ctx.beginPath(); ctx.arc(cx, cx, Math.max(2, C.R_HORIZON * k), 0, 7); ctx.fillStyle = pal.ink; ctx.fill();
+    const path = (t: C.Track, sgn: number, start: number, mirror: boolean, col: string, w: number) => {
+      ctx.beginPath(); for (let i = 0; i < t.r.length; i++) { const a = start + sgn * t.phi[i], r = Math.min(t.r[i], 1e4), x = r * Math.cos(a), y = (mirror ? -1 : 1) * r * Math.sin(a); i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)); }
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.stroke();
+    };
+    const R0 = Math.max(60, Rv * 6);
+    const ray = (b: number, col: string, w: number) => { const t = C.lightRay(Math.abs(b), R0, 0.01); path(t, -1, Math.PI - Math.asin(Math.abs(b) / R0), b < 0, col, w); return t; };
+    const okabe = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9'];
+    if (mode === 'beam') { const bs: number[] = []; for (let b = -8; b <= 8.001; b += 0.8) bs.push(Math.round(b * 10) / 10); bs.forEach((b, i) => { ray(b === 0 ? 0.001 : b, Math.abs(b) < C.B_CRIT ? okabe[1] : okabe[0], 1.6); void i; }); }
+    else if (mode === 'ray') ray(S.bh.b, okabe[0], 2.6);
+    else { const t = C.particleOrbit(S.bh.h, S.bh.ra, 0.01, 24 * Math.PI); path(t, 1, 0, false, okabe[0], 2.2); const e = t.r.length - 1; const a = t.phi[e], r = Math.min(t.r[e], 1e4); ctx.beginPath(); ctx.arc(X(r * Math.cos(a)), Y(r * Math.sin(a)), 5, 0, 7); ctx.fillStyle = okabe[1]; ctx.fill(); }
+  }
+  function bhTable() {
+    rows.push(['Units', 'distances in r_s = 2GM/c² (the horizon is at 1)'], ['Horizon / photon sphere / ISCO', `${C.R_HORIZON} / ${C.R_PHOTON} / ${C.R_ISCO} r_s`], ['Critical impact parameter', `3√3/2 = ${fmt(C.B_CRIT, 4)} r_s`]);
+    if (S.bh.mode === 'ray') {
+      const t = C.lightRay(S.bh.b, 400, 0.004);
+      if (t.captured) rows.push(['This ray (b = ' + fmt(S.bh.b, 2) + ')', `captured: b is below ${fmt(C.B_CRIT, 3)}, the integration ends at the horizon, there is no deflection angle`]);
+      else { const dfl = t.swept - (Math.PI - 2 * Math.asin(S.bh.b / 400)); rows.push(['This ray (b = ' + fmt(S.bh.b, 2) + ')', `escapes, bent by ${deg(dfl)} (${fmt(dfl, 4)} rad)`], ['Weak-field estimate 2 r_s / b', S.bh.b > 5 ? `${fmt(2 / S.bh.b, 4)} rad (first order; exact at large b)` : `${fmt(2 / S.bh.b, 4)} rad, too crude this close in`]); }
+    } else if (S.bh.mode === 'beam') rows.push(['Beam', 'rays with |b| below 2.598 r_s (orange) are captured; those above (blue) are bent and escape']);
+    else {
+      const rp = C.periapsis(S.bh.h, S.bh.ra), co = C.circularOrbits(S.bh.h);
+      rows.push(['Angular momentum h', `${fmt(S.bh.h, 3)} r_s c (the ISCO needs √3 = 1.7321)`], ['Circular orbits', co ? `stable at ${fmt(co.stable, 3)} r_s, unstable at ${fmt(co.unstable, 3)} r_s` : 'none: h is below √3']);
+      if (rp === null) rows.push(['Orbit', 'plunges to the horizon']);
+      else { const pr = C.precession(S.bh.ra, rp), p = (2 * S.bh.ra * rp) / (S.bh.ra + rp); rows.push(['Near and far points', `${fmt(rp, 3)} and ${fmt(S.bh.ra, 3)} r_s`], ['Near point advances per orbit', Number.isFinite(pr) ? `${deg(pr)} (weak-field 3π r_s / p = ${deg((3 * Math.PI) / p)})` : 'plunges before one orbit is done']); }
+    }
+    why = 'These are the exact Schwarzschild equations for light (u″ + u = 3/2 u²) and for a particle (u″ + u = 1/(2h²) + 3/2 u²), with u = r_s/r, solved step by step. The horizon r_s is a coordinate singularity of these coordinates, not a place where the physics breaks: nothing special happens to a falling observer there.';
+  }
+
+  // ---------- paint ----------
+  function paint() {
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    W = Math.max(240, Math.round(cv.clientWidth || 360)); cv.width = Math.round(W * dpr); cv.height = Math.round(W * dpr);
+    ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    rows.length = 0; why = '';
+    const sp = S.space;
+    if (wantField() && !fval) readF();
+    if (sp === 'sphere') { drawSphere(); drawMap(); sphereTable(); }
+    else if (sp === 'hyp') { hypDraw(); hypTable(); }
+    else if (sp === 'torus') { torusDraw(); torusTable(); }
+    else { bhDraw(); bhTable(); }
+    const t = q<HTMLTableElement>('.cs-st'); t.innerHTML = '<tbody></tbody>';
+    t.tBodies[0].replaceChildren(...rows.map((r) => { const tr = document.createElement('tr'); tr.innerHTML = '<th scope="row"></th><td></td>'; tr.cells[0].textContent = r[0]; tr.cells[1].textContent = r[1]; return tr; }));
+    q('.cs-why').textContent = why;
+    cv.setAttribute('aria-label', ({ sphere: 'Globe with a great-circle route', hyp: 'Poincaré disk with geodesics', torus: 'Flat torus square with a straight line', bh: 'Light rays and orbits round a black hole' } as Record<string, string>)[sp]);
+  }
+
+  // ---------- controls ----------
+  function syncInputs() {
+    const set2 = (k: string, v: number) => { const i = root.querySelector<HTMLInputElement>(`.cs-in[data-k=${k}]`); if (i && document.activeElement !== i) i.value = String(Number(v.toFixed(4))); };
+    set2('alat', S.sph.a[0]); set2('alon', S.sph.a[1]); set2('blat', S.sph.b[0]); set2('blon', S.sph.b[1]); set2('clat', S.sph.c[0]); set2('clon', S.sph.c[1]);
+    q<HTMLInputElement>('.cs-tri').checked = S.sph.tri; q('.cs-cpt').hidden = !S.sph.tri; q<HTMLInputElement>('.cs-fld').checked = S.sph.fld;
+    q<HTMLInputElement>('.cs-rad').value = String(S.sph.rad); q('.cs-radv').textContent = S.sph.rad ? String(S.sph.rad) : 'off';
+    q<HTMLInputElement>('.cs-htri').checked = S.hyp.tri; q<HTMLInputElement>('.cs-par').checked = S.hyp.par; q<HTMLInputElement>('.cs-hfld').checked = S.hyp.fld;
+    q<HTMLInputElement>('.cs-hrad').value = String(S.hyp.rad); q('.cs-hradv').textContent = S.hyp.rad ? String(S.hyp.rad) : 'off';
+    q<HTMLSelectElement>('.cs-dir').value = S.tor.mode; q<HTMLInputElement>('.cs-p').value = String(S.tor.p); q('.cs-pv').textContent = String(S.tor.p); q<HTMLInputElement>('.cs-q').value = String(S.tor.q); q('.cs-qv').textContent = String(S.tor.q);
+    q<HTMLInputElement>('.cs-len').value = String(S.tor.len); q('.cs-lv').textContent = String(Number(S.tor.len.toFixed(2))); q<HTMLInputElement>('.cs-tfld').checked = S.tor.fld;
+    q<HTMLInputElement>('.cs-b').value = String(S.bh.b); q('.cs-bv').textContent = String(Number(S.bh.b.toFixed(2)));
+    q<HTMLInputElement>('.cs-h').value = String(S.bh.h); q('.cs-hv').textContent = String(Number(S.bh.h.toFixed(2)));
+    q<HTMLInputElement>('.cs-ra').value = String(S.bh.ra); q('.cs-rav').textContent = String(S.bh.ra);
+    root.querySelectorAll<HTMLButtonElement>('.cs-bhm button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.bm === S.bh.mode)));
+    q('.cs-bb').hidden = S.bh.mode !== 'ray'; q('.cs-oh').hidden = S.bh.mode !== 'orbit'; q('.cs-ora').hidden = S.bh.mode !== 'orbit';
+  }
+  const HINT: Record<Space, string> = {
+    sphere: 'Drag the globe to turn it. Below the globe is the same route on a flat map: white is the shortest route, dashed orange is the straight line on that map.',
+    hyp: 'Drag the points A, B and C. White is the straight line (geodesic) through A and B, continued to the edge of the disk.',
+    torus: 'Drag A and B. The white line is a straight line from A; orange dashed is the shortest path from A to B.',
+    bh: 'Distances are in Schwarzschild radii. The black disk is the horizon, dashed rings mark the photon sphere and the innermost stable orbit.',
+  };
+  function setSpace(sp: Space, example = true) {
+    S.space = sp; fillExamples(sp); relabel();
+    root.querySelectorAll<HTMLButtonElement>('.ax-seg[aria-label="Which space"] button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sp === sp)));
+    root.querySelectorAll<HTMLElement>('.cs-panel').forEach((p) => { p.hidden = p.dataset.p !== sp; });
+    mp.hidden = sp !== 'sphere'; q('.cs-fwrap').hidden = sp === 'bh'; q('.cs-hint').textContent = HINT[sp];
+    if (sp !== 'bh') { q('.cs-vars').textContent = VARS[sp].join(', '); fi.value = S.f[sp]; q('.cs-fhelp').textContent = FHELP[sp]; fval = null; }
+    if (example) { const first = Object.entries(EX).find(([, e]) => e.space === sp)![0]; exSel.value = first; applyEx(first); } else paint();
+  }
+  function applyEx(id: string) {
+    const e = EX[id]; e.apply();
+    if (e.f !== undefined) { S.f[e.space] = e.f; fi.value = e.f; } else if (e.space !== 'bh') { fi.value = S.f[e.space]; }
+    const n = q('.cs-note'); n.textContent = e.note; n.classList.toggle('cs-broken', !!e.broken);
+    fval = null; syncInputs(); paint();
+  }
+  root.querySelectorAll<HTMLButtonElement>('.ax-seg[aria-label="Which space"] button').forEach((b) => b.addEventListener('click', () => setSpace(b.dataset.sp as Space)));
+  exSel.addEventListener('change', () => applyEx(exSel.value));
+  fi.addEventListener('input', () => { fval = null; paint(); });
+  root.querySelectorAll<HTMLInputElement>('.cs-in').forEach((i) => i.addEventListener('input', () => {
+    const v = Number(i.value.replace(',', '.')); if (!Number.isFinite(v) || i.value.trim() === '') return;
+    const k = i.dataset.k!, tgt = k[0] === 'a' ? S.sph.a : k[0] === 'b' ? S.sph.b : S.sph.c, idx = k.endsWith('lat') ? 0 : 1;
+    tgt[idx] = idx === 0 ? Math.max(-90, Math.min(90, v)) : ((v + 540) % 360) - 180 || (v === 180 ? 180 : 0); paint();
+  }));
+  const on = (sel: string, ev: string, f: (el: HTMLInputElement) => void) => q<HTMLInputElement>(sel).addEventListener(ev, (e) => { f(e.target as HTMLInputElement); syncInputs(); paint(); });
+  on('.cs-tri', 'change', (e) => { S.sph.tri = e.checked; }); on('.cs-fld', 'change', (e) => { S.sph.fld = e.checked; });
+  on('.cs-rad', 'input', (e) => { S.sph.rad = Number(e.value); });
+  on('.cs-htri', 'change', (e) => { S.hyp.tri = e.checked; }); on('.cs-par', 'change', (e) => { S.hyp.par = e.checked; }); on('.cs-hfld', 'change', (e) => { S.hyp.fld = e.checked; });
+  on('.cs-hrad', 'input', (e) => { S.hyp.rad = Number(e.value); });
+  on('.cs-p', 'input', (e) => { S.tor.p = Number(e.value); S.tor.mode = 'int'; }); on('.cs-q', 'input', (e) => { S.tor.q = Number(e.value); S.tor.mode = 'int'; });
+  on('.cs-len', 'input', (e) => { S.tor.len = Number(e.value); }); on('.cs-tfld', 'change', (e) => { S.tor.fld = e.checked; });
+  on('.cs-dir', 'change', (e) => { S.tor.mode = (e as unknown as HTMLSelectElement).value; });
+  on('.cs-b', 'input', (e) => { S.bh.b = Number(e.value); }); on('.cs-h', 'input', (e) => { S.bh.h = Number(e.value); }); on('.cs-ra', 'input', (e) => { S.bh.ra = Number(e.value); });
+  root.querySelectorAll<HTMLButtonElement>('.cs-bhm button').forEach((b) => b.addEventListener('click', () => { S.bh.mode = b.dataset.bm as 'beam' | 'ray' | 'orbit'; syncInputs(); paint(); }));
+  q('.cs-png').addEventListener('click', () => { paint(); cv.toBlob((b) => { if (b) save(b, 'curved-space.png', 'image/png'); }); });
+
+  // ---------- pointer: drag points / turn globe ----------
+  let drag: { kind: 'pt'; which: 'a' | 'b' | 'c' } | { kind: 'rot'; x: number; y: number } | null = null;
+  const local = (e: PointerEvent): [number, number] => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * W]; };
+  cv.addEventListener('pointerdown', (e) => {
+    cv.setPointerCapture(e.pointerId); const [x, y] = local(e);
+    if (S.space === 'sphere') { drag = { kind: 'rot', x: e.clientX, y: e.clientY }; return; }
+    if (S.space === 'hyp') { const R = W * 0.47, cx = W / 2; let best: 'a' | 'b' | 'c' = 'a', bd = Infinity; for (const k of ['a', 'b', 'c'] as const) { if (k === 'c' && !(S.hyp.tri || S.hyp.par)) continue; const p = S.hyp[k]; const d = Math.hypot(cx + p[0] * R - x, cx - p[1] * R - y); if (d < bd) { bd = d; best = k; } } drag = { kind: 'pt', which: best }; moveHyp(x, y); return; }
+    if (S.space === 'torus') { let best: 'a' | 'b' = 'a', bd = Infinity; for (const k of ['a', 'b'] as const) { const p = S.tor[k]; const d = Math.hypot(TS.x0 + p[0] * TS.size - x, TS.y0 + (1 - p[1]) * TS.size - y); if (d < bd) { bd = d; best = k; } } drag = { kind: 'pt', which: best }; moveTor(x, y); }
+  });
+  function moveHyp(x: number, y: number) { if (!drag || drag.kind !== 'pt') return; const R = W * 0.47, cx = W / 2; let px = (x - cx) / R, py = -(y - cx) / R; const m = Math.hypot(px, py); if (m > 0.985) { px *= 0.985 / m; py *= 0.985 / m; } S.hyp[drag.which] = [px, py]; paint(); }
+  function moveTor(x: number, y: number) { if (!drag || drag.kind !== 'pt') return; const w = drag.which as 'a' | 'b'; S.tor[w] = [Math.max(0, Math.min(0.999, (x - TS.x0) / TS.size)), Math.max(0, Math.min(0.999, 1 - (y - TS.y0) / TS.size))]; paint(); }
+  cv.addEventListener('pointermove', (e) => {
+    if (!drag) return; const [x, y] = local(e);
+    if (drag.kind === 'rot') { S.sph.yaw += (e.clientX - drag.x) * 0.008; S.sph.pitch = Math.max(-1.5, Math.min(1.5, S.sph.pitch - (e.clientY - drag.y) * 0.008)); drag = { kind: 'rot', x: e.clientX, y: e.clientY }; paint(); }
+    else if (S.space === 'hyp') moveHyp(x, y); else if (S.space === 'torus') moveTor(x, y);
+  });
+  const up = () => { drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  new ResizeObserver(() => { if (Math.round(cv.clientWidth) !== W) paint(); }).observe(cv);
+  setSpace('sphere');
+</script>
