@@ -12,7 +12,7 @@ order: 3223
 icon: curve
 works: offline
 updated: 2026-12-05
-related: [baby-feeding-log, due-date-calculator, pregnancy-week-by-week, health-log, baby-milestones]
+related: [baby-feeding-log, due-date-calculator, pregnancy-week-by-week, health-log, baby-milestones, baby-clothes-size]
 sources:
   - "WHO Multicentre Growth Reference Study Group (2006). WHO Child Growth Standards: length/height-for-age, weight-for-age, weight-for-length, weight-for-height and body mass index-for-age: methods and development. Geneva: World Health Organization. Official LMS tables for 0 to 24 months, weight-for-age, length-for-age, head circumference-for-age and weight-for-length, girls and boys (who.int/tools/child-growth-standards/standards, tables checked 2026-12-05). The L, M and S values are copied unchanged."
   - "Cole TJ, Green PJ (1992). Smoothing reference centile curves: the LMS method and penalized likelihood. Statistics in Medicine 11: 1305–1319 (z = ((x/M)^L − 1) / (L × S))."
