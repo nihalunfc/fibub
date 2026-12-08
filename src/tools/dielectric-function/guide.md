@@ -12,7 +12,7 @@ order: 3610
 icon: sliders
 works: offline
 updated: 2026-12-07
-related: [fdtd-simulator, thin-film-coating, sellmeier-fitter, polarisation-calculator, tauc-plot, curve-fitter, mie-scattering]
+related: [fdtd-simulator, thin-film-coating, sellmeier-fitter, polarisation-calculator, tauc-plot, curve-fitter, mie-scattering, plasmonics]
 sources:
   - "Drude and Lorentz models: Dressel and Gruner, Electrodynamics of Solids (Cambridge University Press, 2002); Fox, Optical Properties of Solids (Oxford, 2010). Tauc-Lorentz: Jellison and Modine (1996), Applied Physics Letters 69, 371 (erratum 69, 2137)."
   - "Kramers-Kronig analysis of reflectance: Lucarini, Saarinen, Peiponen and Vartiainen, Kramers-Kronig Relations in Optical Materials Research (Springer, 2005); extrapolations after Dressel and Gruner, chapter 4. Transfer matrix for films: Born and Wolf, Principles of Optics (7th ed.), section 1.6. Sum rule: Dressel and Gruner section 5.2."

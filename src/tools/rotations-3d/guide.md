@@ -13,7 +13,7 @@ order: 3980
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [matrix-transform,vector-lab-3d,quaternion-julia,four-d-viewer,equation-atlas]
+related: [matrix-transform,vector-lab-3d,quaternion-julia,four-d-viewer,equation-atlas, geometric-algebra]
 sources:
   - "Formulas: rotation matrices about x, y and z; quaternion to matrix and back (Shepperd’s method); the quaternion q = (cos t/2, n sin t/2); all 12 Euler sequences, intrinsic or extrinsic (see Diebel 2006, Representing Attitude: Euler Angles, Unit Quaternions, and Rotation Vectors, Stanford)."
   - "SLERP: Shoemake, Animating Rotation with Quaternion Curves, SIGGRAPH 1985. The belt trick is drawn by moving a path of rotations in the unit quaternions; checked in tests/eqviz2/rotations-3d.mjs for continuity, plate orientation and the fact that the 720 degree belt retraces itself."

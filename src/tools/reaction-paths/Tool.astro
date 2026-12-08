@@ -1,0 +1,297 @@
+---
+// #T2034 Reaction paths: NEB, climbing image, string and dimer methods on 2D model surfaces, with harmonic transition state theory.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax rp">
+  <div class="ax-card">
+    <h2>1. Surface and end points</h2>
+    <div class="ax-grid">
+      <label>Example <select class="rp-pre"></select></label>
+      <label>Surface <select class="rp-surf">
+        <option value="mb">Muller-Brown</option>
+        <option value="wq">Wolfe-Quapp</option>
+        <option value="leps">LEPS: A + BC (collinear)</option>
+        <option value="typed">My own formula V(x, y)</option>
+      </select></label>
+      <label>Start x <input class="rp-sx" inputmode="decimal" value="-0.558" /></label>
+      <label>Start y <input class="rp-sy" inputmode="decimal" value="1.442" /></label>
+      <label>End x <input class="rp-ex" inputmode="decimal" value="0.623" /></label>
+      <label>End y <input class="rp-ey" inputmode="decimal" value="0.028" /></label>
+      <label class="ax-check"><input type="checkbox" class="rp-relax" checked /> Relax the end points to the nearest minimum first</label>
+      <label class="ax-check"><input type="checkbox" class="rp-viaon" /> Bend the first guess through a point</label>
+      <label class="rp-via-l" hidden>Via x <input class="rp-vx" inputmode="decimal" value="0" /></label>
+      <label class="rp-via-l" hidden>Via y <input class="rp-vy" inputmode="decimal" value="1" /></label>
+    </div>
+    <div class="rp-typed" hidden>
+      <label>V(x, y) <input class="rp-src" value="(x^2-1)^2 + 2*(y - 0.3*x)^2 + 0.2*x" spellcheck="false" /></label>
+      <div class="ax-grid" style="margin-top:8px"><label>x from <input class="rp-x0" inputmode="decimal" value="-2" /></label><label>x to <input class="rp-x1" inputmode="decimal" value="2" /></label><label>y from <input class="rp-y0" inputmode="decimal" value="-1.5" /></label><label>y to <input class="rp-y1" inputmode="decimal" value="1.5" /></label></div>
+    </div>
+    <p class="ax-err rp-err" hidden></p>
+    <p class="ax-help rp-desc"></p>
+    <label style="margin-top:8px; max-width: 320px">A tap on the map sets <select class="rp-click"><option value="">nothing</option><option value="s">the start</option><option value="e">the end</option><option value="v">the via point</option><option value="d">the dimer start</option></select></label>
+    <canvas class="ax-fig rp-c1" style="margin-top:8px; touch-action: manipulation"></canvas>
+    <p class="ax-help rp-h1">Shading is the energy (darker is higher, contour lines mark equal steps). Dashed: first guess. Dots: the images of the band. Cross: refined saddle point.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Method</h2>
+    <div class="ax-seg rp-tabs" role="tablist" aria-label="Method">
+      <button type="button" data-m="ci" aria-pressed="true">Climbing-image NEB</button>
+      <button type="button" data-m="neb" aria-pressed="false">NEB</button>
+      <button type="button" data-m="str" aria-pressed="false">String method</button>
+      <button type="button" data-m="dim" aria-pressed="false">Dimer</button>
+    </div>
+    <p class="ax-help rp-mh"></p>
+    <div class="ax-grid">
+      <label class="rp-g-img">Images <input class="rp-n" inputmode="numeric" value="14" /></label>
+      <label class="rp-g-k">Spring constant <input class="rp-k" inputmode="decimal" value="1" /></label>
+      <label class="rp-g-ca">Start climbing after step <input class="rp-ca" inputmode="numeric" value="50" /></label>
+      <label class="rp-g-dx" hidden>Dimer start x <input class="rp-dx" inputmode="decimal" value="-0.8" /></label>
+      <label class="rp-g-dx" hidden>Dimer start y <input class="rp-dy" inputmode="decimal" value="0.65" /></label>
+      <label class="rp-g-dx" hidden>Axis angle (degrees) <input class="rp-da" inputmode="decimal" value="90" /></label>
+      <label>Stop when the force is below <input class="rp-f" inputmode="decimal" value="0.01" /></label>
+      <label>Most steps <input class="rp-it" inputmode="numeric" value="5000" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:12px"><button type="button" class="btn small rp-run">Run</button><button type="button" class="btn secondary small rp-stop" hidden>Stop</button><span class="ax-help rp-stat" style="margin:0"></span></div>
+    <p class="ax-err rp-merr" hidden></p>
+  </div>
+
+  <div class="ax-card rp-out">
+    <h2>3. Result</h2>
+    <p class="rp-big ax-big" aria-live="polite"></p>
+    <dl class="ax-facts rp-facts"></dl>
+    <p class="ax-help rp-meaning"></p>
+    <div class="ax-grid rp-figs" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; margin-top: 10px"><div><canvas class="ax-fig rp-c2"></canvas><p class="ax-help">Energy along the path. Dots are images; the line is a smooth fit through them.</p></div><div><canvas class="ax-fig rp-c3"></canvas><p class="ax-help">Largest force on any image, per step (log scale). The run stops when it falls below your limit.</p></div></div>
+    <h3 style="margin:14px 0 6px; font-size:16px">Rate from harmonic transition state theory</h3>
+    <p class="ax-help" style="margin-top:0">The surface is in model units. Say what they mean to get frequencies and a rate: the energy unit in eV, the length unit in Angstrom, the moving mass and the temperature.</p>
+    <div class="ax-grid"><label>1 energy unit = (eV) <input class="rp-ue" inputmode="decimal" value="0.01" /></label><label>1 length unit = (Angstrom) <input class="rp-ul" inputmode="decimal" value="1" /></label><label>Mass (amu) <input class="rp-um" inputmode="decimal" value="12" /></label><label>Temperature (K) <input class="rp-ut" inputmode="decimal" value="300" /></label></div>
+    <dl class="ax-facts rp-tst" style="margin-top:10px"></dl>
+    <p class="ax-help rp-tstm"></p>
+    <div class="ax-scroll rp-tab" style="margin-top:8px"></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small rp-copy">Copy result</button><button type="button" class="btn secondary small rp-csv">Path (CSV)</button><button type="button" class="btn secondary small rp-png">Map (PNG)</button><button type="button" class="btn secondary small rp-svg">Profile (SVG)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .rp .ax-fig { max-width: 100%; }
+  .rp .ax-seg { max-width: 100%; }
+  .rp .ax-seg button { padding: 7px 10px; }
+  .rp .rp-big { margin: 0 0 8px; }
+</style>
+
+<script>
+  import * as RP from '../../lib/sci/reaction-paths';
+  import { sig, csv } from '../../lib/sci/num';
+  import { drawChart, canvasPainter, svgPainter, OKABE_ITO, type Chart } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.rp')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const numOf = (c: string, d = NaN) => { const v = parseFloat(inp(c).value.replace(',', '.')); return Number.isFinite(v) ? v : d; };
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '-');
+  const fmtE = (v: number) => (Number.isFinite(v) ? (Math.abs(v) >= 1e4 || (Math.abs(v) < 1e-2 && v !== 0) ? v.toExponential(3) : sig(v, 4)) : '-');
+  const err = (c: string, m: string) => { q(c).textContent = m; q(c).hidden = !m; };
+  type Fig = Figure & { svg: () => string };
+
+  type Pre = { name: string; surf: string; m: string; s: [number, number]; e: [number, number]; relax: boolean; units: [number, number, number, number]; n: number; text: string; dim?: [number, number, number] };
+  const PRES: Pre[] = [
+    { name: 'Muller-Brown: climbing-image NEB', surf: 'mb', m: 'ci', s: [-0.558, 1.442], e: [0.623, 0.028], relax: true, units: [0.01, 1, 12, 300], n: 14, text: 'Path from the deepest minimum to the lower-right one, through the shallow middle minimum. The climbing image finds the highest saddle exactly.' },
+    { name: 'Muller-Brown: plain NEB', surf: 'mb', m: 'neb', s: [-0.558, 1.442], e: [0.623, 0.028], relax: true, units: [0.01, 1, 12, 300], n: 20, text: 'Without the climbing image the highest image only sits near the saddle; the barrier read from it is slightly low unless the band is fine.' },
+    { name: 'Muller-Brown: string method', surf: 'mb', m: 'str', s: [-0.558, 1.442], e: [0.623, 0.028], relax: true, units: [0.01, 1, 12, 300], n: 30, text: 'Every image rolls downhill and the string is re-spaced evenly. It converges to the same minimum energy path.' },
+    { name: 'Muller-Brown: dimer from a guess', surf: 'mb', m: 'dim', s: [-0.558, 1.442], e: [0.623, 0.028], relax: true, units: [0.01, 1, 12, 300], n: 14, dim: [-0.7, 0.55, 90], text: 'No end points needed: the dimer starts near a saddle, turns to the lowest-curvature direction and climbs. Try the start (0.1, 0.35) for the other saddle.' },
+    { name: 'Wolfe-Quapp valley between two minima', surf: 'wq', m: 'ci', s: [-1.174, 1.477], e: [1.124, -1.485], relax: true, units: [0.1, 1, 12, 300], n: 18, text: 'Two deep minima at opposite corners. The band shows which saddle the lowest path really uses.' },
+    { name: 'LEPS: A + BC exchange reaction', surf: 'leps', m: 'ci', s: [0.742, 3.2], e: [3.2, 0.742], relax: false, units: [1, 1, 1.008, 300], n: 16, text: 'Atom A approaches the BC molecule and C leaves. The ends sit far out where the surface is flat; the saddle is on the diagonal. Energy in eV, distance in Angstrom.' },
+  ];
+  sel('.rp-pre').replaceChildren(...PRES.map((p, i) => new Option(p.name, String(i))), new Option('My own setup', 'own'));
+
+  const METHOD_HELP: Record<string, string> = {
+    ci: 'A chain of images between the end points, joined by springs. Forces act only across the path, so the chain relaxes onto the minimum energy path; the top image then climbs to the saddle (it feels no springs and its force along the path is flipped).',
+    neb: 'The nudged elastic band: only the force across the path moves each image and springs keep them evenly spaced along it. The top image is near, not on, the saddle.',
+    str: 'The string method: each image steps downhill, then the whole string is spaced evenly again along a smooth curve. There are no springs to tune.',
+    dim: 'The dimer method: two nearby images measure the curvature. The axis turns to the softest direction, then the dimer climbs along it and descends in all others, ending at a first-order saddle. It needs only a start near the saddle.',
+  };
+  let method = 'ci', surf: RP.Surface = RP.mullerBrown(), running = false, stopFlag = false;
+  let runner: RP.Runner | null = null, result: RP.PathResult | null = null, saddlePt: RP.Vec | null = null, startP: RP.Vec = [0, 0], endP: RP.Vec = [0, 0], guess: RP.Vec[] = [];
+  let report: Section[] = [], copyText = '', csvRows: (string | number)[][] = [], figProfile: Fig | null = null, figMapC: HTMLCanvasElement | null = null, snaps: { iter: number; images: RP.Vec[] }[] = [];
+  let lastMapKey = '';
+
+  function buildSurface(): RP.Surface {
+    const v = sel('.rp-surf').value;
+    if (v === 'typed') { const a = numOf('.rp-x0'), b = numOf('.rp-x1'), c = numOf('.rp-y0'), d = numOf('.rp-y1'); if (!(b > a) || !(d > c)) throw new Error('"to" must be larger than "from" for x and y.'); return RP.typedSurface(inp('.rp-src').value, a, b, c, d, [numOf('.rp-sx'), numOf('.rp-sy')], [numOf('.rp-ex'), numOf('.rp-ey')]); }
+    return RP.SURFACES[v]();
+  }
+  const pt = (a: string, b: string): RP.Vec => [numOf(a), numOf(b)];
+  function checkPoint(p: RP.Vec, name: string) { if (!Number.isFinite(p[0]) || !Number.isFinite(p[1])) throw new Error(`${name} needs two numbers.`); if (p[0] < surf.xmin || p[0] > surf.xmax || p[1] < surf.ymin || p[1] > surf.ymax) throw new Error(`${name} is outside the map (x from ${surf.xmin} to ${surf.xmax}, y from ${surf.ymin} to ${surf.ymax}).`); }
+
+  // ----- the map -----
+  const M = { l: 50, b: 32, r: 24, t: 8 };
+  function mapSize() { const w = 520, ih = (w - M.l - M.r) * (surf.ymax - surf.ymin) / (surf.xmax - surf.xmin); return { w, h: Math.round(Math.max(240, Math.min(560, ih + M.t + M.b))) }; }
+  let grid: { n: number; m: number; E: Float32Array; lo: number; hi: number } | null = null;
+  function buildGrid() {
+    const nx = 150, ny = Math.max(60, Math.round(150 * (surf.ymax - surf.ymin) / (surf.xmax - surf.xmin))), E = new Float32Array(nx * ny), all: number[] = [];
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const v = surf.V(surf.xmin + ((surf.xmax - surf.xmin) * i) / (nx - 1), surf.ymax - ((surf.ymax - surf.ymin) * j) / (ny - 1)); E[j * nx + i] = Number.isFinite(v) ? v : NaN; if (Number.isFinite(v)) all.push(v); }
+    all.sort((a, b) => a - b); const lo = all[0] ?? 0, hi = all[Math.floor(all.length * 0.8)] ?? lo + 1; grid = { n: nx, m: ny, E, lo, hi: hi > lo ? hi : lo + 1 };
+  }
+  const hex = (s: string) => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
+  const toPx = (p: RP.Vec, W: number, H: number) => [M.l + ((p[0] - surf.xmin) / (surf.xmax - surf.xmin)) * (W - M.l - M.r), H - M.b - ((p[1] - surf.ymin) / (surf.ymax - surf.ymin)) * (H - M.t - M.b)] as [number, number];
+  const fromPx = (px: number, py: number, W: number, H: number): RP.Vec => [surf.xmin + ((px - M.l) / (W - M.l - M.r)) * (surf.xmax - surf.xmin), surf.ymin + ((H - M.b - py) / (H - M.t - M.b)) * (surf.ymax - surf.ymin)];
+  const off = document.createElement('canvas');
+  function mapFig(): Figure {
+    const { w, h } = mapSize();
+    return {
+      w, h, alt: 'Energy map of the surface with the path', draw: (ctx, W, H, pal: Palette) => {
+        if (!grid) return; const g = grid, ink = hex(pal.ink.length === 7 ? pal.ink : '#000000'), bg = hex(pal.bg.length === 7 ? pal.bg : '#ffffff');
+        off.width = g.n; off.height = g.m; const oc = off.getContext('2d')!, img = oc.createImageData(g.n, g.m), nb = 14;
+        const band = (v: number) => Math.floor(Math.min(1, Math.max(0, (v - g.lo) / (g.hi - g.lo))) * nb);
+        for (let j = 0; j < g.m; j++) for (let i = 0; i < g.n; i++) {
+          const v = g.E[j * g.n + i], t = Math.min(1, Math.max(0, (v - g.lo) / (g.hi - g.lo))), o = (j * g.n + i) * 4; let a = 0.06 + 0.5 * t;
+          const bv = band(v); const edge = (i + 1 < g.n && band(g.E[j * g.n + i + 1]) !== bv) || (j + 1 < g.m && band(g.E[(j + 1) * g.n + i]) !== bv); if (edge) a = Math.min(1, a + 0.28);
+          if (pal.red) { img.data[o] = Math.round(255 * a); img.data[o + 1] = 0; img.data[o + 2] = 0; } else for (let k = 0; k < 3; k++) img.data[o + k] = Math.round(bg[k] + (ink[k] - bg[k]) * a);
+          img.data[o + 3] = Number.isFinite(v) ? 255 : 0;
+        }
+        oc.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(off, M.l, M.t, W - M.l - M.r, H - M.t - M.b);
+        ctx.strokeStyle = pal.line; ctx.lineWidth = 1; ctx.strokeRect(M.l + 0.5, M.t + 0.5, W - M.l - M.r - 1, H - M.t - M.b - 1);
+        ctx.fillStyle = pal.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        for (let k = 0; k <= 4; k++) { const x = surf.xmin + ((surf.xmax - surf.xmin) * k) / 4, [px] = toPx([x, surf.ymin], W, H); ctx.fillText(sig(x, 3), px, H - M.b + 4); }
+        ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; for (let k = 0; k <= 4; k++) { const y = surf.ymin + ((surf.ymax - surf.ymin) * k) / 4, [, py] = toPx([surf.xmin, y], W, H); ctx.fillText(sig(y, 3), M.l - 4, py); }
+        ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(surf.xLabel, M.l + (W - M.l - M.r) / 2, H - 1); ctx.save(); ctx.translate(10, M.t + (H - M.t - M.b) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'top'; ctx.fillText(surf.yLabel, 0, -2); ctx.restore();
+        const line = (pts: RP.Vec[], col: string, wd: number, dash: number[] = []) => { if (pts.length < 2) return; ctx.beginPath(); pts.forEach((p, i) => { const [x, y] = toPx(p, W, H); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.strokeStyle = col; ctx.lineWidth = wd; ctx.setLineDash(dash); ctx.stroke(); ctx.setLineDash([]); };
+        const c0 = pal.red ? '#ff4030' : pal.bg === '#ffffff' ? OKABE_ITO[1] : '#E69F00', c1 = pal.red ? '#ff4030' : pal.bg === '#ffffff' ? OKABE_ITO[0] : '#56B4E9';
+        if (guess.length) line(guess, pal.muted, 1.4, [5, 4]);
+        snaps.forEach((s, i) => { if (i % 3 === 0 && i < snaps.length - 1) line(s.images, pal.muted, 0.8); });
+        const cur = runner ? runner.images() : [];
+        if (runner && runner.method === 'Dimer') { line(cur, c1, 2); } else { line(cur, c1, 2); }
+        const dot = (p: RP.Vec, r: number, fill: string, stroke?: string) => { const [x, y] = toPx(p, W, H); ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fillStyle = fill; ctx.fill(); if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.4; ctx.stroke(); } };
+        if (runner && runner.method !== 'Dimer') { let top = 0; const E = cur.map((p) => surf.V(p[0], p[1])); E.forEach((e, i) => { if (e > E[top]) top = i; }); cur.forEach((p, i) => { if (i > 0 && i < cur.length - 1) dot(p, i === top && runner!.climbing ? 5 : 3, i === top && runner!.climbing ? c0 : c1, pal.bg); }); }
+        if (saddlePt) { const [x, y] = toPx(saddlePt, W, H); ctx.strokeStyle = c0; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(x - 7, y - 7); ctx.lineTo(x + 7, y + 7); ctx.moveTo(x - 7, y + 7); ctx.lineTo(x + 7, y - 7); ctx.stroke(); }
+        const mark = (p: RP.Vec, label: string) => { dot(p, 5, pal.ink, pal.bg); const [x, y] = toPx(p, W, H); ctx.fillStyle = pal.ink; ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText(label, x + 7, y - 4); };
+        if (method !== 'dim') { mark(startP, 'start'); mark(endP, 'end'); } else if (runner) { const d: RP.Vec = [numOf('.rp-dx'), numOf('.rp-dy')]; if (Number.isFinite(d[0])) mark(d, 'dimer start'); }
+      },
+    };
+  }
+  function drawMap() { const key = sel('.rp-surf').value + inp('.rp-src').value + [inp('.rp-x0').value, inp('.rp-x1').value, inp('.rp-y0').value, inp('.rp-y1').value]; if (key !== lastMapKey || !grid) { buildGrid(); lastMapKey = key; } paint(q<HTMLCanvasElement>('.rp-c1'), mapFig()); figMapC = q<HTMLCanvasElement>('.rp-c1'); }
+  q('.rp-c1').addEventListener('click', (e) => {
+    const what = sel('.rp-click').value; if (!what) return; const c = q<HTMLCanvasElement>('.rp-c1'), r = c.getBoundingClientRect(), { w, h } = mapSize(), p = fromPx(((e as MouseEvent).clientX - r.left) * (w / r.width), ((e as MouseEvent).clientY - r.top) * (h / r.height), w, h);
+    if (p[0] < surf.xmin || p[0] > surf.xmax || p[1] < surf.ymin || p[1] > surf.ymax) return; const f = (v: number) => String(+v.toFixed(3));
+    if (what === 's') { inp('.rp-sx').value = f(p[0]); inp('.rp-sy').value = f(p[1]); } if (what === 'e') { inp('.rp-ex').value = f(p[0]); inp('.rp-ey').value = f(p[1]); }
+    if (what === 'v') { inp('.rp-viaon').checked = true; q('.rp-via-l').hidden = false; root.querySelectorAll<HTMLElement>('.rp-via-l').forEach((l) => { l.hidden = false; }); inp('.rp-vx').value = f(p[0]); inp('.rp-vy').value = f(p[1]); }
+    if (what === 'd') { inp('.rp-dx').value = f(p[0]); inp('.rp-dy').value = f(p[1]); }
+    sel('.rp-pre').value = 'own'; prepare();
+  });
+
+  function setMethod(m: string) {
+    method = m; root.querySelectorAll<HTMLButtonElement>('.rp-tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    q('.rp-mh').textContent = METHOD_HELP[m]; const dim = m === 'dim';
+    root.querySelectorAll<HTMLElement>('.rp-g-dx').forEach((l) => { l.hidden = !dim; }); show('.rp-g-img', !dim && m !== 'dim'); show('.rp-g-k', m === 'neb' || m === 'ci'); show('.rp-g-ca', m === 'ci');
+    if (dim && !Number.isFinite(numOf('.rp-dx'))) { inp('.rp-dx').value = String(surf.guess?.[0] ?? 0); inp('.rp-dy').value = String(surf.guess?.[1] ?? 0); }
+  }
+  const show = (c: string, on: boolean) => { q(c).hidden = !on; };
+  root.querySelectorAll<HTMLButtonElement>('.rp-tabs button').forEach((b) => b.addEventListener('click', () => { setMethod(b.dataset.m!); sel('.rp-pre').value = 'own'; prepare(); }));
+
+  function prepare() {
+    err('.rp-err', '');
+    try {
+      surf = buildSurface(); show('.rp-typed' as string, sel('.rp-surf').value === 'typed'); q('.rp-desc').textContent = surf.note;
+      startP = pt('.rp-sx', '.rp-sy'); endP = pt('.rp-ex', '.rp-ey'); guess = [];
+      if (Number.isFinite(startP[0]) && Number.isFinite(endP[0]) && !(inp('.rp-viaon').checked && !Number.isFinite(numOf('.rp-vx')))) guess = RP.interpolatePath(startP, endP, 40, inp('.rp-viaon').checked ? pt('.rp-vx', '.rp-vy') : undefined);
+      runner = null; result = null; saddlePt = null; snaps = []; drawMap();
+    } catch (e) { err('.rp-err', (e as Error).message); }
+  }
+  q('.rp-typed').hidden = true;
+  const show2 = () => { q('.rp-typed').hidden = sel('.rp-surf').value !== 'typed'; };
+  sel('.rp-surf').addEventListener('input', () => { show2(); const S = sel('.rp-surf').value !== 'typed' ? RP.SURFACES[sel('.rp-surf').value]() : null; if (S) { inp('.rp-sx').value = String(S.start[0]); inp('.rp-sy').value = String(S.start[1]); inp('.rp-ex').value = String(S.end[0]); inp('.rp-ey').value = String(S.end[1]); inp('.rp-relax').checked = S.relaxEnds; if (S.guess) { inp('.rp-dx').value = String(S.guess[0]); inp('.rp-dy').value = String(S.guess[1]); } } sel('.rp-pre').value = 'own'; prepare(); });
+  for (const c of ['.rp-sx', '.rp-sy', '.rp-ex', '.rp-ey', '.rp-vx', '.rp-vy', '.rp-src', '.rp-x0', '.rp-x1', '.rp-y0', '.rp-y1', '.rp-dx', '.rp-dy']) q(c).addEventListener('input', () => { sel('.rp-pre').value = 'own'; prepare(); });
+  inp('.rp-viaon').addEventListener('input', () => { root.querySelectorAll<HTMLElement>('.rp-via-l').forEach((l) => { l.hidden = !inp('.rp-viaon').checked; }); prepare(); });
+
+  function applyPreset(i: number) {
+    const p = PRES[i]; sel('.rp-surf').value = p.surf; show2(); inp('.rp-sx').value = String(p.s[0]); inp('.rp-sy').value = String(p.s[1]); inp('.rp-ex').value = String(p.e[0]); inp('.rp-ey').value = String(p.e[1]); inp('.rp-relax').checked = p.relax; inp('.rp-viaon').checked = false; root.querySelectorAll<HTMLElement>('.rp-via-l').forEach((l) => { l.hidden = true; });
+    inp('.rp-ue').value = String(p.units[0]); inp('.rp-ul').value = String(p.units[1]); inp('.rp-um').value = String(p.units[2]); inp('.rp-ut').value = String(p.units[3]); inp('.rp-n').value = String(p.n);
+    if (p.dim) { inp('.rp-dx').value = String(p.dim[0]); inp('.rp-dy').value = String(p.dim[1]); inp('.rp-da').value = String(p.dim[2]); }
+    setMethod(p.m); prepare(); q('.rp-desc').textContent = p.text; run();
+  }
+  sel('.rp-pre').addEventListener('change', () => { const v = sel('.rp-pre').value; if (v !== 'own') applyPreset(Number(v)); });
+
+  // ----- running -----
+  const raf = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+  async function run() {
+    if (running) return; err('.rp-merr', ''); prepare(); if (!q('.rp-err').hidden) return;
+    try {
+      checkPoint(startP, 'The start'); checkPoint(endP, 'The end');
+      const n = Math.round(numOf('.rp-n', 14)), k = numOf('.rp-k', 1), fmax = numOf('.rp-f', 0.01), maxIt = Math.round(numOf('.rp-it', 5000)), ca = Math.round(numOf('.rp-ca', 50));
+      if (method !== 'dim' && !(n >= 5 && n <= 80)) throw new Error('Use 5 to 80 images.'); if (!(fmax > 0) || !(maxIt >= 10 && maxIt <= 200000)) throw new Error('The force limit must be above 0 and the most steps between 10 and 200 000.');
+      if ((method === 'neb' || method === 'ci') && !(k > 0)) throw new Error('The spring constant must be above 0.');
+      running = true; stopFlag = false; q('.rp-run').hidden = true; q('.rp-stop').hidden = false; saddlePt = null; result = null;
+      let a = startP, b = endP, msg = '';
+      if (method !== 'dim' && inp('.rp-relax').checked) { const ra = RP.relax(surf, a), rb = RP.relax(surf, b); a = ra.p; b = rb.p; msg = ra.converged && rb.converged ? 'End points relaxed to minima.' : 'An end point did not reach a minimum (it may run off the map).'; startP = a; endP = b; guess = RP.interpolatePath(a, b, 40, inp('.rp-viaon').checked ? pt('.rp-vx', '.rp-vy') : undefined); }
+      if (method !== 'dim' && Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-3) throw new Error('The start and end are the same place (after relaxing). Pick two different minima.');
+      const via = inp('.rp-viaon').checked ? pt('.rp-vx', '.rp-vy') : undefined; if (via) checkPoint(via, 'The via point');
+      if (method === 'neb' || method === 'ci') runner = RP.createNEB({ S: surf, start: a, end: b, n, k, climb: method === 'ci', climbAfter: ca, fmax, maxIter: maxIt, via });
+      else if (method === 'str') runner = RP.createString({ S: surf, start: a, end: b, n, fmax: Math.max(fmax, 1e-6), maxIter: maxIt, via });
+      else { const d: RP.Vec = [numOf('.rp-dx'), numOf('.rp-dy')], th = (numOf('.rp-da', 90) * Math.PI) / 180; checkPoint(d, 'The dimer start'); runner = RP.createDimer({ S: surf, start: d, direction: [Math.cos(th), Math.sin(th)], fmax, maxIter: maxIt }); }
+      const t0 = performance.now(); let frame = 0;
+      while (!runner.done && !stopFlag) { runner.step(method === 'dim' ? 2 : 15); snaps = runner.snapshots; if (frame++ % 2 === 0) { drawMap(); q('.rp-stat').textContent = `${msg} Step ${runner.iter}, largest force ${fmtE(runner.fmax)}`; await raf(); } if (performance.now() - t0 > 120000) break; }
+      finish(runner, stopFlag, msg);
+    } catch (e) { err('.rp-merr', (e as Error).message); q('.rp-stat').textContent = ''; }
+    running = false; q('.rp-run').hidden = false; q('.rp-stop').hidden = true;
+  }
+  q('.rp-run').addEventListener('click', () => run());
+  q('.rp-stop').addEventListener('click', () => { stopFlag = true; });
+
+  function eigText(p: RP.Vec) { const e = RP.eig2(RP.hessian(surf, p)); return `${fmtE(e.values[0])} and ${fmtE(e.values[1])}`; }
+  function finish(r: RP.Runner, stopped: boolean, msg: string) {
+    const facts: [string, string][] = []; let big = '';
+    snaps = r.snapshots; const converged = r.done && !stopped && (r.method === 'Dimer' ? r.fmax < numOf('.rp-f', 0.01) : r.method === 'String' || r.fmax < numOf('.rp-f', 0.01));
+    if (r.method === 'Dimer') {
+      const d = r as unknown as { pos: () => RP.Vec; curvature: number }, p = d.pos(), ref = RP.refineStationary(surf, p), sp = ref.converged ? ref.p : p; saddlePt = sp; const Es = surf.V(sp[0], sp[1]), e = RP.eig2(RP.hessian(surf, sp));
+      big = `Saddle at (${fmt(sp[0], 4)}, ${fmt(sp[1], 4)}), energy ${fmt(Es, 5)}`;
+      facts.push(['Saddle position', `(${fmt(sp[0], 5)}, ${fmt(sp[1], 5)})`], ['Saddle energy', fmt(Es, 6)], ['Curvature along the dimer axis', fmtE(d.curvature)], ['Hessian eigenvalues', `${fmtE(e.values[0])}, ${fmtE(e.values[1])}`], ['Kind of point', e.values[0] < 0 && e.values[1] > 0 ? 'first-order saddle (one negative)' : e.values[0] > 0 ? 'minimum' : 'higher-order point'], ['Steps', String(r.iter)], ['Largest force at the end', fmtE(r.fmax)], ['Converged', converged ? 'yes' : 'no']);
+      result = null; copyText = ['Reaction paths: dimer (fibub.com/science/reaction-paths/)', big, ...facts.map(([a, b]) => `${a}: ${b}`)].join('\n');
+      q('.rp-tst').replaceChildren(); q('.rp-tstm').textContent = 'The dimer finds a saddle only. Use a band or string between two minima for a barrier and rate.'; q('.rp-tab').replaceChildren();
+      csvRows = [['step_x', 'step_y', 'energy'], ...r.images().map((p) => [p[0], p[1], surf.V(p[0], p[1])])];
+      const profile = mkFig(() => ({ series: [{ name: 'energy at the dimer centre', x: r.images().map((_, i) => i), y: r.images().map((p) => surf.V(p[0], p[1])), mode: 'both', marker: 'circle', size: 2.5, color: OKABE_ITO[0], width: 1.6 }], xLabel: 'Step', yLabel: 'Energy', legend: 'inside' }), 520, 300, 'Energy of the dimer centre per step');
+      finalFigs(profile, r, facts, big, stopped, msg); return;
+    }
+    const im = r.images(), a = RP.analysePath(surf, im); result = a; saddlePt = a.saddle; const e = RP.eig2(RP.hessian(surf, a.saddle)), eR = RP.eig2(RP.hessian(surf, im[0])), eP = RP.eig2(RP.hessian(surf, im[im.length - 1]));
+    big = `Barrier ${fmt(a.barrierF, 4)} forward, ${fmt(a.barrierB, 4)} back; saddle energy ${fmt(a.Esaddle, 5)}`;
+    facts.push(['Forward barrier', fmt(a.barrierF, 5)], ['Reverse barrier', fmt(a.barrierB, 5)], ['Reaction energy', fmt(a.E[a.E.length - 1] - a.E[0], 5)], ['Saddle position (polished)', `(${fmt(a.saddle[0], 5)}, ${fmt(a.saddle[1], 5)})`], ['Saddle Hessian eigenvalues', `${fmtE(e.values[0])}, ${fmtE(e.values[1])}`], ['Highest image energy', fmt(a.EmaxImage, 5)], ['Path length', fmt(a.s[a.s.length - 1], 4)], ['Steps', String(r.iter)], ['Largest force at the end', fmtE(r.fmax)], ['Converged', converged ? 'yes' : r.method === 'String' && r.done && !stopped ? 'yes (images stopped moving)' : 'no']);
+    copyText = ['Reaction paths: ' + r.method + ' (fibub.com/science/reaction-paths/)', big, ...facts.map(([x, y]) => `${x}: ${y}`)].join('\n');
+    // transition state theory
+    const u: RP.Units = { eV: numOf('.rp-ue'), angstrom: numOf('.rp-ul'), mass: numOf('.rp-um'), T: numOf('.rp-ut') };
+    const tst = RP.harmonicTST(surf, im[0], a.saddle, u), tstB = RP.harmonicTST(surf, im[im.length - 1], a.saddle, u);
+    const tf: [string, string][] = tst.ok ? [['Barrier (forward)', `${fmt(tst.dE, 4)} eV`], ['Frequencies at the start', `${fmtE(tst.nuR[0])} and ${fmtE(tst.nuR[1])} Hz`], ['Frequency at the saddle', `${fmtE(tst.nuTS)} Hz (+ imaginary ${fmtE(tst.nuImag)} Hz)`], ['Prefactor (Vineyard)', `${fmtE(tst.prefactor)} per s`], ['Rate, forward', `${fmtE(tst.kForward)} per s`], ['Rate with Wigner correction', `${fmtE(tst.kWigner)} per s (x ${fmt(tst.wigner, 3)})`], ['Eyring (no frequencies)', `${fmtE(tst.kEyring)} per s`], ...(tstB.ok ? [['Rate, reverse', `${fmtE(tstB.kForward)} per s`] as [string, string]] : [])] : [];
+    q('.rp-tst').replaceChildren(...tf.map(([x, y]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = x; d.querySelector('dd')!.textContent = y; return d; }));
+    q('.rp-tstm').textContent = tst.ok ? 'Harmonic TST: k = (nu1 nu2 / nu_saddle) exp(-barrier / kT), with the two real frequencies at the start and the one real frequency at the saddle (Vineyard 1957). The Wigner factor is a first quantum correction for tunnelling; it is only meaningful when it stays close to 1.' : (tst.reason ?? '') + ' Rate left out.';
+    if (tst.ok) facts.push(...tf.slice(3, 6));
+    void eR; void eP;
+    const tb = q('.rp-tab'); const t = document.createElement('table'); t.innerHTML = '<thead><tr><th>Image</th><th class="r">x</th><th class="r">y</th><th class="r">Energy</th></tr></thead><tbody>' + im.map((p, i) => `<tr><td>${i}</td><td class="r">${fmt(p[0], 4)}</td><td class="r">${fmt(p[1], 4)}</td><td class="r">${fmt(a.E[i], 5)}</td></tr>`).join('') + '</tbody>'; tb.replaceChildren(t);
+    csvRows = [['image', 'x', 'y', 'energy', 'arc_length'], ...im.map((p, i) => [i, p[0], p[1], a.E[i], a.s[i]])];
+    const sm = RP.smoothProfile(surf, im, 8);
+    const profile = mkFig(() => ({ series: [{ name: 'interpolated energy', x: sm.s, y: sm.E, mode: 'line', color: OKABE_ITO[0], width: 1.8 }, { name: 'images', x: a.s, y: a.E, mode: 'points', marker: 'circle', size: 3, color: OKABE_ITO[1] }], xLabel: 'Distance along the path', yLabel: 'Energy', legend: 'inside', marks: [{ kind: 'hline', at: a.Esaddle, dash: [4, 4], label: 'saddle' }] }), 520, 300, 'Energy along the path');
+    finalFigs(profile, r, facts, big, stopped, msg);
+  }
+  function mkFig(build: () => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Fig {
+    const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+    return { w, h, alt, draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); }, svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return P.toString(); } };
+  }
+  function finalFigs(profile: Fig, r: RP.Runner, facts: [string, string][], big: string, stopped: boolean, msg: string) {
+    q('.rp-big').textContent = big; q('.rp-facts').replaceChildren(...facts.map(([a, b]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = a; d.querySelector('dd')!.textContent = b; return d; }));
+    q('.rp-meaning').textContent = r.method === 'Dimer' ? 'A first-order saddle has exactly one negative Hessian eigenvalue: the reaction coordinate. The dimer climbs along it and is at rest in the other direction.' : 'The barrier is the saddle energy minus the energy of each end. Without the climbing image the top image is below the true saddle, so the saddle is polished by a Newton search from it.';
+    figProfile = profile; paint(q<HTMLCanvasElement>('.rp-c2'), profile); drawMap();
+    const hist = r.history.filter((h) => h.fmax > 0); const conv = mkFig(() => ({ series: [{ name: 'largest force', x: hist.map((h) => h.iter), y: hist.map((h) => h.fmax), mode: 'line', color: OKABE_ITO[2], width: 1.8 }], xLabel: 'Step', yLabel: 'Largest force', yLog: true, legend: 'inside' }), 520, 300, 'Convergence');
+    paint(q<HTMLCanvasElement>('.rp-c3'), hist.length > 2 ? conv : { w: 520, h: 40, alt: '', draw: () => {} });
+    q('.rp-stat').textContent = `${msg} ${stopped ? 'Stopped.' : 'Done.'}`;
+    report = [{ title: 'Result', facts }, { title: 'Map', figure: mapFig() }, { title: 'Energy along the path', figure: profile }];
+    // refresh the TST when units change
+  }
+  for (const c of ['.rp-ue', '.rp-ul', '.rp-um', '.rp-ut']) q(c).addEventListener('input', () => { if (runner && runner.done && runner.method !== 'Dimer') finish(runner, false, ''); });
+
+  q('.rp-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); const b = q('.rp-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* blocked */ } });
+  q('.rp-csv').addEventListener('click', () => { if (csvRows.length) save(new Blob([csv(csvRows)], { type: 'text/csv' }), 'reaction-path.csv', 'text/csv'); });
+  q('.rp-png').addEventListener('click', () => figMapC?.toBlob((b) => { if (b) save(b, 'reaction-path-map.png', 'image/png'); }));
+  q('.rp-svg').addEventListener('click', () => { if (figProfile) save(new Blob([figProfile.svg()], { type: 'image/svg+xml' }), 'reaction-path-profile.svg', 'image/svg+xml'); });
+  wireDownloads(q('.dl'), () => ({ title: 'Reaction paths', subtitle: copyText.split('\n')[1] ?? '', file: 'reaction-paths', sections: report }));
+  void result; setMethod('ci'); applyPreset(0);
+</script>
