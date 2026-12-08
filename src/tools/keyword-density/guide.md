@@ -38,7 +38,7 @@ Use it to spot words you lean on too much, or to see whether the topic you mean 
 
 ## What each setting does
 
-- **Leave out common words**: hides one-word stop words and phrases that start or end with one, so "of the" and "the cat" are hidden while "state of the art" is kept. The percent is still worked out against all words.
+- **Leave out common words**: hides one-word stop words and phrases that start or end with one, so "of the" and "the cat" are hidden while "bag of tricks" is kept. The percent is still worked out against all words.
 - **Only seen at least**: hides phrases that appear fewer times than this.
 - **Target phrase**: counts exact word-for-word matches, ignoring capitals.
 
