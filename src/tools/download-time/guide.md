@@ -13,7 +13,7 @@ order: 3553
 icon: clock
 works: offline
 updated: 2026-12-07
-related: [internet-speed-test, number-base-converter, unit-converter]
+related: [internet-speed-test, number-base-converter, unit-converter, video-file-size]
 sources:
   - "SI prefixes (kilo, mega, giga as powers of 1000) from the BIPM SI Brochure, and binary prefixes (kibi, mebi, gibi as powers of 1024) from IEC 80000-13, checked 2026-12-07."
   - "The 10% overhead default is a rule of thumb for headers and retries, not a measured value. Real speeds vary, so check your own speed on the day."

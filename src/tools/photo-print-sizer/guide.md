@@ -13,7 +13,7 @@ order: 3164
 icon: image
 works: offline
 updated: 2026-12-05
-related: [passport-photo, image-resizer, printable-paper, paper-sizes]
+related: [passport-photo, image-resizer, printable-paper, paper-sizes, depth-of-field-calculator]
 sources:
   - "Print sizes are standard photo sizes: inches converted at 25.4 mm to the inch; 4 x 6 in = 101.6 x 152.4 mm; A4 = 210 x 297 mm (ISO 216); US Letter = 8.5 x 11 in. Wallet = 2.5 x 3.5 in. Passport sizes shown (2 x 2 in, 35 x 45 mm, 50 x 70 mm) are the common ones for the US, UK/EU/India and Canada; your office's own page decides, so check the official source."
 flow:
