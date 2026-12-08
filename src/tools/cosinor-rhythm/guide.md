@@ -12,7 +12,7 @@ order: 4069
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [time-series-analyser, signal-smoother, fourier-visualiser, curve-fitter]
+related: [time-series-analyser, signal-smoother, fourier-visualiser, curve-fitter, mixed-cosinor]
 sources:
   - "Cornelissen G (2014) Cosinor-based rhythmometry. Theoretical Biology and Medical Modelling 11:16: the cosinor model, MESOR, amplitude, acrophase and their confidence intervals (delta method and confidence-ellipse tangents). Checked against numpy least squares and a brute-force ellipse search."
   - "Lomb NR (1976) Astrophysics and Space Science 39:447; Scargle JD (1982) Astrophysical Journal 263:835; Zechmeister M, Kuerster M (2009) Astronomy and Astrophysics 496:577 (floating mean); Baluev RV (2008) Monthly Notices of the Royal Astronomical Society 385:1279 (false-alarm probability). Power and false-alarm values were checked against astropy's LombScargle."

@@ -14,7 +14,7 @@ order: 4002
 icon: curve
 works: offline
 updated: 2026-12-08
-related: [regression-workbench, time-series-analyser, trend-analyser, correlation-matrix]
+related: [regression-workbench, time-series-analyser, trend-analyser, correlation-matrix, prais-winsten]
 sources:
   - "Segmented regression for interrupted time series: Wagner, Soumerai, Zhang and Ross-Degnan (2002), Journal of Clinical Pharmacy and Therapeutics 27; Bernal, Cummins and Gasparrini (2017), International Journal of Epidemiology 46. Newey and West (1987), Econometrica 55; automatic lag from Newey and West (1994). Checked against statsmodels OLS with HAC covariance. Example data made up."
 flow:

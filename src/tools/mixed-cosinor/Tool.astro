@@ -1,0 +1,285 @@
+---
+// #T1883 Mixed cosinor: population-mean cosinor (Bingham 1982) and mixed-effects cosinor for several subjects.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax mcs">
+  <div class="ax-card">
+    <h2>1. Your data</h2>
+    <label>Example <select class="mcs-ex"><option value="ex" selected>Body temperature in 12 shift workers, two groups</option><option value="">My own data</option></select></label>
+    <label style="margin-top:10px">Table with a header row, one row per measurement: subject, time, value (and optionally a group)
+      <textarea class="mcs-data" rows="7" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".mcs-data" maxMB={5} maxCols={30} maxRows={50000} />
+    <p class="ax-help">Time is a number counted from any starting point (for example hours since the first sample). Rows with an empty cell in a used column are left out. The example is made up. Nothing leaves your device.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Columns and model</h2>
+    <div class="ax-grid">
+      <label>Subject <select class="mcs-s"></select></label>
+      <label>Time <select class="mcs-t"></select></label>
+      <label>Time is in <select class="mcs-unit"><option value="hours" selected>hours</option><option value="minutes">minutes</option><option value="days">days</option></select></label>
+      <label>Value <select class="mcs-v"></select></label>
+      <label>Group (optional, one per subject) <select class="mcs-g"></select></label>
+      <label>Period (hours) <input class="mcs-period" inputmode="decimal" value="24" /></label>
+      <label>Confidence level <select class="mcs-conf"><option value="0.9">90 %</option><option value="0.95" selected>95 %</option><option value="0.99">99 %</option></select></label>
+      <label>Random effects in the mixed model <select class="mcs-re"><option value="int" selected>Intercept only (subjects differ in MESOR)</option><option value="diag">Intercept, cos and sin, independent (subjects also differ in amplitude and timing)</option><option value="full">Intercept, cos and sin, all correlated</option></select></label>
+      <label>Fitting method <select class="mcs-meth"><option value="ml" selected>Maximum likelihood</option><option value="reml">Restricted maximum likelihood</option></select></label>
+      <label class="mcs-cmp" hidden>Compare group <select class="mcs-ga"></select></label>
+      <label class="mcs-cmp" hidden>with group <select class="mcs-gb"></select></label>
+    </div>
+    <p class="ax-help">A cosinor fits y = MESOR + A·cos(2π(t − peak) ÷ period) to each subject: the MESOR is the rhythm-adjusted mean, the amplitude A is half the peak-to-trough swing, and the acrophase is where the peak falls. The population-mean method averages the subjects’ fits (Bingham 1982); the mixed model fits all subjects at once and lets the subjects differ at random.</p>
+    <p class="ax-err mcs-err" hidden></p>
+  </div>
+
+  <div class="ax-card mcs-out" hidden>
+    <h2>3. Results</h2>
+    <p class="ax-big mcs-big" aria-live="polite"></p>
+    <p class="mcs-say"></p>
+    <p class="ax-err mcs-warn" hidden></p>
+    <h3>Population-mean cosinor (average of the subjects’ fits)</h3>
+    <div class="ax-scroll"><table class="mcs-pop"></table></div>
+    <p class="ax-help mcs-pophelp"></p>
+    <h3>Mixed-effects cosinor</h3>
+    <p class="ax-help mcs-mixwait" hidden>Fitting the mixed model …</p>
+    <div class="mcs-mixbox">
+      <div class="ax-scroll"><table class="mcs-fix"></table></div>
+      <div class="ax-scroll"><table class="mcs-mix"></table></div>
+      <p class="ax-help mcs-mixhelp"></p>
+    </div>
+    <div class="mcs-gbox" hidden>
+      <h3>Comparing the two groups</h3>
+      <div class="ax-scroll"><table class="mcs-gpop"></table></div>
+      <div class="ax-scroll"><table class="mcs-gtests"></table></div>
+      <p class="ax-help">Tests on the subjects’ separate fits (Bingham et al. 1982). The mixed-model comparison below adds group differences in MESOR, cos and sin to the fixed effects.</p>
+      <div class="ax-scroll"><table class="mcs-gmix"></table></div>
+    </div>
+    <h3>Each subject</h3>
+    <div class="ax-scroll"><table class="mcs-subj"></table></div>
+    <h3>Plots</h3>
+    <div class="ax-grid" style="max-width:640px"><label>Plot <select class="mcs-plot"><option value="curves" selected>Data and fitted curves</option><option value="region">Confidence region of the rhythm (amplitude and acrophase)</option></select></label></div>
+    <canvas class="ax-fig mcs-fig" role="img" aria-label="Cosinor plot"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small mcs-svg">Plot as SVG</button></div>
+    <details class="mcs-work"><summary>Show the method</summary><div class="mcs-workbody"></div></details>
+    <div class="ax-row" style="margin-top:12px">
+      <button type="button" class="btn small mcs-copy">Copy result</button>
+      <button type="button" class="btn secondary small mcs-csv">Tables CSV</button>
+      <button type="button" class="btn secondary small mcs-csvc">Fitted values CSV</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .mcs h3 { margin: 16px 0 6px; font-size: 15px; }
+  .mcs td, .mcs th { white-space: nowrap; }
+  .mcs .ax-scroll { margin-bottom: 8px; }
+  .mcs .mcs-work summary { cursor: pointer; padding: 4px 0; }
+  .mcs .mcs-workbody p { margin: 8px 0 0; font-size: 14px; }
+  .mcs canvas.ax-fig { max-width: 760px; margin-top: 10px; background: #fff; border: 1px solid var(--line); }
+  html[data-theme=dark] .mcs canvas.ax-fig, html.red-mode .mcs canvas.ax-fig { background: transparent; }
+</style>
+
+<script>
+  import { csv } from '../../lib/sci/num';
+  import { normPpf } from '../../lib/sci/distributions';
+  import * as C from '../../lib/sci/mixed-cosinor';
+  import { g, fillTable, wireCopy } from '../../lib/sci/glm-calculator-ui';
+  import { drawChart, svgPainter, canvasPainter, OKABE_ITO } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, type Section, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.mcs')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  const box = q<HTMLTextAreaElement>('.mcs-data');
+  box.value = C.EXAMPLE;
+  let table: { head: string[]; rows: string[][] } | null = null, data: C.Data | null = null, fits: C.SubjectFit[] = [], period = 24, pop: C.PopMean | null = null, mixed: C.Mixed | null = null;
+  let fig: Figure | null = null, svgFn: ((w: number, h: number) => string) | null = null, csvRows: (string | number)[][] = [], fitRows: (string | number)[][] = [], copyText = '', run = 0;
+  let tables: Record<string, { head: string[]; rows: string[][] }> = {}, gcmp: C.GroupCompare | null = null, mixedG: C.Mixed | null = null;
+  const f3 = (v: number) => (Number.isFinite(v) ? g(v, 3) : '–');
+  const pv = (p: number) => (Number.isFinite(p) ? (p < 0.001 ? '< 0.001' : String(Number(p.toPrecision(2)) < 0.1 ? Number(p.toPrecision(2)) : Number(p.toFixed(3)))) : '–');
+  const clock = (h: number) => (Math.abs(period - 24) < 1e-9 && Number.isFinite(h) ? ` (${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60) % 60).padStart(2, '0')})` : '');
+  const hh = (h: number) => (Number.isFinite(h) ? `${g(h, 3)} h${clock(h)}` : '–');
+  const deg = (h: number) => (Number.isFinite(h) ? `${(-(360 * h) / period).toFixed(1)}°` : '–');
+  const isMissing = (c: string) => c === '' || /^(na|nan|n\/a|null|none|-|\.|missing)$/i.test(c.trim());
+  const numericCol = (j: number) => { const v = table!.rows.map((r) => (r[j] ?? '').trim()).filter((s) => !isMissing(s)); return v.length > 0 && v.every((s) => Number.isFinite(Number(s.replace(',', '.')))); };
+
+  function readTable(pre?: boolean) {
+    try { table = C.tableFrom(box.value); } catch (e) { table = null; showError((e as Error).message); return; }
+    const h = table.head, find = (re: RegExp, d: number) => { const i = h.findIndex((x) => re.test(x)); return i >= 0 ? i : Math.min(d, h.length - 1); };
+    const keep = (c: string, d: string) => (h.includes(sel(c).value) ? sel(c).value : d);
+    const s = pre ? 'subject' : keep('.mcs-s', h[find(/subj|id|animal|patient|person|name/i, 0)]), t = pre ? 'hour' : keep('.mcs-t', h[find(/time|hour|clock|day|zt|ct/i, 1)]), v = pre ? 'temp' : keep('.mcs-v', h[find(/value|temp|y|measure|level|rate/i, 2)]);
+    sel('.mcs-s').replaceChildren(...h.map((c) => new Option(c, c, false, c === s)));
+    sel('.mcs-t').replaceChildren(...h.map((c) => new Option(c, c, false, c === t)));
+    sel('.mcs-v').replaceChildren(...h.map((c) => new Option(c, c, false, c === v)));
+    const gc = pre ? 'group' : h.includes(sel('.mcs-g').value) ? sel('.mcs-g').value : '';
+    sel('.mcs-g').replaceChildren(new Option('none', '', false, gc === ''), ...h.map((c) => new Option(c, c, false, c === gc)));
+    calc();
+  }
+  function showError(m: string) { const e = q('.mcs-err'); e.textContent = m; e.hidden = false; q('.mcs-out').hidden = true; run++; }
+
+  function calc() {
+    if (!table) return;
+    const my = ++run;
+    try {
+      const h = table.head, si = h.indexOf(sel('.mcs-s').value), ti = h.indexOf(sel('.mcs-t').value), vi = h.indexOf(sel('.mcs-v').value), gi = sel('.mcs-g').value ? h.indexOf(sel('.mcs-g').value) : -1;
+      if (new Set([si, ti, vi, ...(gi >= 0 ? [gi] : [])]).size < (gi >= 0 ? 4 : 3)) throw new Error('Subject, time, value and group must be different columns.');
+      if (!numericCol(ti) || !numericCol(vi)) throw new Error('The time and value columns must be numbers.');
+      period = Number(q<HTMLInputElement>('.mcs-period').value.replace(',', '.'));
+      if (!(period > 0)) throw new Error('Type a period above 0 (in hours), for example 24.');
+      data = C.readLong(table.rows, { subject: si, time: ti, value: vi, group: gi }, sel('.mcs-unit').value as C.Unit);
+      const sf = C.subjectFits(data, period); fits = sf.fits;
+      const conf = Number(sel('.mcs-conf').value);
+      pop = C.popMean(fits, period, conf);
+      // group choice
+      const cmpEls = root.querySelectorAll<HTMLElement>('.mcs-cmp'), two = data.groups.length >= 2;
+      cmpEls.forEach((e) => (e.hidden = !two));
+      if (two) { const ga = sel('.mcs-ga'), gb = sel('.mcs-gb'), a0 = ga.value, b0 = gb.value; ga.replaceChildren(...data.groups.map((x) => new Option(x, x, false, x === (a0 || data!.groups[0])))); gb.replaceChildren(...data.groups.map((x) => new Option(x, x, false, x === (b0 || data!.groups[1])))); }
+      q('.mcs-err').hidden = true; q('.mcs-out').hidden = false;
+      const wr = q('.mcs-warn'), w = [...data.notes, ...(sf.skipped.length ? [`Left out of the per-subject fits: ${sf.skipped.join(', ')}.`] : [])]; wr.textContent = w.join(' '); wr.hidden = !w.length;
+      renderPop(conf);
+      mixed = null; mixedG = null; gcmp = null;
+      q('.mcs-mixwait').hidden = false; q('.mcs-mixbox').hidden = true;
+      setTimeout(() => { if (my === run) runMixed(my, conf); }, 30);
+    } catch (e) { showError((e as Error).message); }
+  }
+
+  function renderPop(conf: number) {
+    const p = pop!, lvl = `${Math.round(conf * 100)} %`, d = data!;
+    const rg = p.reg, pk = (v: number) => hh(v);
+    const rows: string[][] = [
+      ['MESOR (rhythm-adjusted mean)', f3(p.mesor), `${f3(p.mesorLo)} to ${f3(p.mesorHi)}`, `SE ${f3(p.mesorSe)}`],
+      ['Amplitude', f3(p.amp), rg.inside ? `0 to ${f3(rg.ampHi)}` : `${f3(rg.ampLo)} to ${f3(rg.ampHi)}`, `SE ${f3(p.ampSe)}`],
+      ['Peak time (acrophase)', pk(p.peak), rg.inside ? 'not defined (no clear rhythm)' : `${pk(rg.peakLo)} to ${pk(rg.peakHi)}`, `${deg(p.peak)}`],
+      ['Test of a rhythm (Hotelling T²)', `F = ${f3(p.F)}`, `df 2, ${p.df2}`, `p ${pv(p.p).startsWith('<') ? pv(p.p) : '= ' + pv(p.p)}`],
+    ];
+    const head = ['Quantity', 'Estimate', `${lvl} interval`, 'Note'];
+    fillTable(q('.mcs-pop'), head, rows); q('.mcs-pop').querySelectorAll('tbody tr').forEach((r) => ((r.children[0] as HTMLElement).className = ''));
+    q('.mcs-pophelp').textContent = `${p.k} subjects. The amplitude and peak-time intervals come from the ${lvl} confidence region of (cos, sin) over subjects (Bingham 1982): the region’s nearest and farthest points from the origin give the amplitude limits, and the two lines from the origin touching the region give the peak-time limits. If the region contains the origin the rhythm is not detected and the peak time has no interval.`;
+    tables.pop = { head, rows };
+    // subjects
+    const sh = ['Subject', ...(d.groups.length > 1 ? ['Group'] : []), 'Values', 'MESOR', 'Amplitude', 'Peak time', 'R²', 'p'], sr = fits.map((f) => [f.label, ...(d.groups.length > 1 ? [f.group] : []), String(f.n), f3(f.mesor), f3(f.amp), hh(f.peak), f3(f.r2), pv(f.p)]);
+    fillTable(q('.mcs-subj'), sh, sr); q('.mcs-subj').querySelectorAll('tbody tr').forEach((r) => { (r.children[0] as HTMLElement).className = ''; if (d.groups.length > 1) (r.children[1] as HTMLElement).className = ''; });
+    tables.subj = { head: sh, rows: sr };
+    q('.mcs-big').textContent = `Population rhythm: MESOR ${f3(p.mesor)}, amplitude ${f3(p.amp)}${rg.inside ? '' : ` (${lvl} CI ${f3(rg.ampLo)} to ${f3(rg.ampHi)})`}, peak at ${pk(p.peak)}; p ${pv(p.p).startsWith('<') ? pv(p.p) : '= ' + pv(p.p)}`;
+    q('.mcs-say').textContent = `${p.k} subjects, ${d.t.length} measurements, period ${period} h. Amplitude is half the swing from the lowest to the highest point of the fitted cosine.`;
+    plot();
+  }
+
+  function runMixed(my: number, conf: number) {
+    try {
+      const re = sel('.mcs-re').value as C.ReStructure, method = sel('.mcs-meth').value as 'ml' | 'reml';
+      mixed = C.fitMixed(data!, period, { re, method, level: conf });
+      const m = mixed, lvl = `${Math.round(conf * 100)} %`;
+      const fh = ['Fixed effect', 'Estimate', 'SE', 'z', 'p'], fr = m.names.map((n, i) => [n, f3(m.beta[i]), f3(m.se[i]), f3(m.z[i]), pv(m.p[i])]);
+      fillTable(q('.mcs-fix'), fh, fr); q('.mcs-fix').querySelectorAll('tbody tr').forEach((r) => ((r.children[0] as HTMLElement).className = ''));
+      const rg = m.reg, mh = ['Quantity', 'Estimate', `${lvl} interval`], mr: string[][] = [
+        ['Population MESOR', f3(m.mesor), `${f3(m.mesor - normPpf(1 - (1 - conf) / 2) * m.se[0])} to ${f3(m.mesor + normPpf(1 - (1 - conf) / 2) * m.se[0])}`],
+        ['Population amplitude', f3(m.amp), rg.inside ? `0 to ${f3(rg.ampHi)}` : `${f3(rg.ampLo)} to ${f3(rg.ampHi)}`],
+        ['Population peak time', hh(m.peak), rg.inside ? 'not defined' : `${hh(rg.peakLo)} to ${hh(rg.peakHi)}`],
+        ['Test of a rhythm: Wald', `χ² = ${f3(m.wald)} (2 df)`, `p ${pv(m.waldP)}`],
+        ['Test of a rhythm: likelihood ratio', Number.isFinite(m.lrt) ? `χ² = ${f3(m.lrt)} (2 df)` : '–', `p ${pv(m.lrtP)}`],
+        ['Residual SD', f3(Math.sqrt(m.sigma2)), ''],
+        ...m.sd.map((s, i) => [`Between-subject SD of ${m.reNames[i]}`, f3(s), '']),
+        ['Share of variance between subjects (MESOR)', `${(100 * m.iccMesor).toFixed(0)} %`, ''],
+        [`Log-likelihood (${m.method === 'ml' ? 'ML' : 'REML'}) / AIC / BIC`, `${f3(m.logLik)} / ${f3(m.aic)} / ${f3(m.bic)}`, `${m.npar} parameters`],
+      ];
+      fillTable(q('.mcs-mix'), mh, mr); q('.mcs-mix').querySelectorAll('tbody tr').forEach((r) => ((r.children[0] as HTMLElement).className = ''));
+      q('.mcs-mixhelp').textContent = `${m.k} subjects, ${m.n} measurements. The random effects let each subject have their own ${m.re === 'int' ? 'MESOR' : 'MESOR, cos and sin (so their own amplitude and peak time)'}; the fixed effects are the population rhythm. The region uses the model’s covariance of (cos, sin) and a large-sample χ² limit, so with few subjects it is a little too narrow. ${m.notes.join(' ')}`;
+      tables.fix = { head: fh, rows: fr }; tables.mix = { head: mh, rows: mr };
+      // group comparison
+      const gbox = q('.mcs-gbox'); gbox.hidden = true; gcmp = null; mixedG = null;
+      const ga = sel('.mcs-ga').value, gb = sel('.mcs-gb').value;
+      if (data!.groups.length >= 2 && ga && gb && ga !== gb) {
+        const fa = fits.filter((f) => f.group === ga), fb = fits.filter((f) => f.group === gb);
+        if (fa.length >= 3 && fb.length >= 3) {
+          gcmp = C.compareGroups(fa, fb, ga, gb, period, conf);
+          const gh = ['Group', 'Subjects', 'MESOR', 'Amplitude', 'Peak time'], gr = [gcmp.popA, gcmp.popB].map((x, i) => [i ? gb : ga, String(x.k), f3(x.mesor), f3(x.amp), hh(x.peak)]);
+          gr.push(['Difference (first minus second)', '', f3(gcmp.mesorDiff), f3(gcmp.ampDiff), `${g(gcmp.peakDiffH, 3)} h`]);
+          fillTable(q('.mcs-gpop'), gh, gr); q('.mcs-gpop').querySelectorAll('tbody tr').forEach((r) => ((r.children[0] as HTMLElement).className = ''));
+          const th = ['Test', 'Statistic', 'df', 'p', 'Meaning'], tr = gcmp.tests.map((x) => [x.name, x.stat, x.df, pv(x.p), x.note]);
+          fillTable(q('.mcs-gtests'), th, tr); q('.mcs-gtests').querySelectorAll('tbody tr').forEach((r) => { (r.children[0] as HTMLElement).className = ''; (r.children[4] as HTMLElement).className = ''; });
+          tables.gpop = { head: gh, rows: gr }; tables.gtests = { head: th, rows: tr };
+          try {
+            mixedG = C.fitMixed(data!, period, { re, method: 'ml', level: conf, groupCompare: [ga, gb] });
+            const idx = [3, 4, 5], m2 = mixedG, rr = idx.map((i) => [m2.names[i], f3(m2.beta[i]), f3(m2.se[i]), f3(m2.z[i]), pv(m2.p[i])]);
+            const c3: number[][] = [[m2.cov[4][4], m2.cov[4][5]], [m2.cov[5][4], m2.cov[5][5]]], b2 = [m2.beta[4], m2.beta[5]], det = c3[0][0] * c3[1][1] - c3[0][1] ** 2, w = (b2[0] * (c3[1][1] * b2[0] - c3[0][1] * b2[1]) + b2[1] * (-c3[0][1] * b2[0] + c3[0][0] * b2[1])) / det;
+            rr.push(['Rhythm differs (cos and sin together)', '', '', `χ² = ${f3(w)} (2 df)`, pv(1 - 0)]);
+            rr[3][4] = pv(chi2p(w));
+            fillTable(q('.mcs-gmix'), ['Group difference (mixed model)', 'Estimate', 'SE', 'z', 'p'], rr); q('.mcs-gmix').querySelectorAll('tbody tr').forEach((r) => ((r.children[0] as HTMLElement).className = ''));
+            tables.gmix = { head: ['Group difference (mixed model)', 'Estimate', 'SE', 'z', 'p'], rows: rr };
+          } catch { q('.mcs-gmix').replaceChildren(); }
+          gbox.hidden = false;
+        }
+      }
+      q('.mcs-mixwait').hidden = true; q('.mcs-mixbox').hidden = false;
+      finish();
+    } catch (e) { q('.mcs-mixwait').hidden = true; q('.mcs-mixbox').hidden = false; q('.mcs-mixhelp').textContent = `The mixed model could not be fitted: ${(e as Error).message}`; q('.mcs-fix').replaceChildren(); q('.mcs-mix').replaceChildren(); mixed = null; finish(); }
+  }
+  // chi-square (2 df) upper tail is exp(-x/2)
+  const chi2p = (x: number) => (x > 0 ? Math.exp(-x / 2) : 1);
+
+  function plot() {
+    if (!pop || !data) return;
+    const kind = sel('.mcs-plot').value, d = data, p = pop;
+    let chart: any;
+    if (kind === 'curves') {
+      const t0 = Math.min(...d.t), t1 = Math.max(...d.t), ts = Array.from({ length: 241 }, (_, i) => t0 + ((t1 - t0) * i) / 240), series: any[] = [];
+      const ids = [...new Set(d.subj)];
+      series.push({ name: 'Measurements', x: d.t, y: d.y, mode: 'points', color: '#999999', size: 2.4 });
+      fits.forEach((f, i) => { if (i < 12) series.push({ name: i === 0 ? 'Each subject' : '', x: ts, y: ts.map((t) => f.mesor + f.beta * Math.cos((2 * Math.PI * t) / period) + f.gamma * Math.sin((2 * Math.PI * t) / period)), mode: 'line', color: '#bbbbbb', width: 1 }); });
+      void ids;
+      const useM = mixed ? { m: mixed.beta[0], b: mixed.beta[1], g: mixed.beta[2], name: 'Mixed model, population' } : null;
+      series.push({ name: 'Population mean of the subjects', x: ts, y: ts.map((t) => p.mesor + p.beta * Math.cos((2 * Math.PI * t) / period) + p.gamma * Math.sin((2 * Math.PI * t) / period)), mode: 'line', color: OKABE_ITO[0], width: 2.8 });
+      if (useM) series.push({ name: useM.name, x: ts, y: ts.map((t) => useM.m + useM.b * Math.cos((2 * Math.PI * t) / period) + useM.g * Math.sin((2 * Math.PI * t) / period)), mode: 'line', color: OKABE_ITO[1], dash: [6, 4], width: 2.4 });
+      chart = { w: 720, h: 380, xLabel: 'Time (hours)', yLabel: sel('.mcs-v').value, legend: 'below', series };
+    } else {
+      const R = p.reg, pts = fits.map((f) => [f.beta, f.gamma]), ell = R.ellipse, all = [...pts.map((a) => a[0]), ...ell.map((a) => a[0]), 0], all2 = [...pts.map((a) => a[1]), ...ell.map((a) => a[1]), 0];
+      const lo = Math.min(...all, ...all2), hi = Math.max(...all, ...all2), pad = 0.08 * (hi - lo), series: any[] = [
+        { name: 'Subjects', x: pts.map((a) => a[0]), y: pts.map((a) => a[1]), mode: 'points', color: '#888888', size: 3.4 },
+        { name: 'Confidence region', x: ell.map((a) => a[0]), y: ell.map((a) => a[1]), mode: 'line', color: OKABE_ITO[0], width: 2 },
+        { name: 'Population mean', x: [p.beta], y: [p.gamma], mode: 'points', color: OKABE_ITO[1], size: 5.5, marker: 'diamond' },
+        { name: 'Origin (no rhythm)', x: [0], y: [0], mode: 'points', color: '#000000', marker: 'cross', size: 5 },
+      ];
+      if (!R.inside) for (const th of [R.thLo, R.thHi]) { const L = (hi - lo) * 1.5; series.push({ name: '', x: [0, L * Math.cos(th)], y: [0, L * Math.sin(th)], mode: 'line', color: OKABE_ITO[1], dash: [4, 3], width: 1.2 }); }
+      chart = { w: 560, h: 480, xLabel: 'cos coefficient', yLabel: 'sin coefficient', xMin: lo - pad, xMax: hi + pad, yMin: lo - pad, yMax: hi + pad, legend: 'below', series, marks: [{ kind: 'hline', at: 0, color: '#bbbbbb' }, { kind: 'vline', at: 0, color: '#bbbbbb' }] };
+    }
+    const W0 = chart.w, H0 = chart.h;
+    fig = { w: W0, h: H0, alt: 'Cosinor plot', draw: (ctx, W, H, pal) => drawChart(canvasPainter(ctx), { ...chart, w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4'] }) };
+    svgFn = () => { const P = svgPainter(W0, H0); P.poly([[0, 0], [W0, 0], [W0, H0], [0, H0]], '#ffffff', null); drawChart(P, { ...chart, ink: '#000000', muted: '#555555', gridColor: '#e6e6e6', bg: null, colors: OKABE_ITO }); return P.toString(); };
+    paint(q<HTMLCanvasElement>('.mcs-fig'), fig);
+  }
+
+  function finish() {
+    plot();
+    const names = Object.keys(tables);
+    csvRows = names.flatMap((k) => [[k], tables[k].head, ...tables[k].rows, []]);
+    fitRows = [['subject', 'time (h)', 'value', 'fitted (mixed model, with subject effects)', 'population curve (mixed model)'], ...(mixed ? mixedRows() : [])];
+    copyText = [q('.mcs-big').textContent, q('.mcs-say').textContent, '', ...['pop', 'mix'].filter((k) => tables[k]).flatMap((k) => [tables[k].head.join('\t'), ...tables[k].rows.map((r) => r.join('\t')), ''])].join('\n');
+    const T = (title: string, k: string, align?: string[]) => (tables[k] ? [{ title, table: { head: tables[k].head, rows: tables[k].rows, align: align ?? tables[k].head.map((_, i) => (i ? 'r' : 'l')) } }] : []);
+    report = [{ title: 'Mixed cosinor', text: [q('.mcs-big').textContent!, q('.mcs-say').textContent!] }, ...T('Population-mean cosinor', 'pop'), ...T('Mixed model: fixed effects', 'fix'), ...T('Mixed model: summary', 'mix'), ...T('Groups', 'gpop'), ...T('Group tests', 'gtests', ['l', 'r', 'r', 'r', 'l']), ...T('Group differences in the mixed model', 'gmix'), ...T('Each subject', 'subj'), ...(fig ? [{ title: 'Plot', figure: fig }] : [])] as Section[];
+  }
+  let report: Section[] = [];
+  function mixedRows(): (string | number)[][] {
+    const d = data!, m = mixed!, out: (string | number)[][] = [];
+    // rows in the order the model used them: subjects with 3+ values, in label order
+    let k = 0; for (const lab of m.labels) { const i = d.labels.indexOf(lab); d.subj.forEach((s, r) => { if (s === i) { out.push([lab, d.t[r], d.y[r], m.fitted[k], m.marginal[k]]); k++; } }); }
+    return out;
+  }
+
+  sel('.mcs-ex').addEventListener('change', () => { if (sel('.mcs-ex').value === 'ex') { box.value = C.EXAMPLE; q<HTMLInputElement>('.mcs-period').value = '24'; sel('.mcs-unit').value = 'hours'; readTable(true); } });
+  let tmr = 0;
+  box.addEventListener('input', () => { sel('.mcs-ex').value = ''; clearTimeout(tmr); tmr = window.setTimeout(() => readTable(), 400); });
+  for (const c of ['.mcs-s', '.mcs-t', '.mcs-v', '.mcs-g', '.mcs-unit', '.mcs-conf', '.mcs-re', '.mcs-meth', '.mcs-ga', '.mcs-gb']) sel(c).addEventListener('change', calc);
+  q('.mcs-period').addEventListener('input', () => { clearTimeout(tmr); tmr = window.setTimeout(calc, 500); });
+  sel('.mcs-plot').addEventListener('change', plot);
+  document.addEventListener('fibub:theme', () => fig && paint(q<HTMLCanvasElement>('.mcs-fig'), fig));
+  q('.mcs-csv').addEventListener('click', () => csvRows.length && save(new TextEncoder().encode(csv(csvRows)), 'mixed-cosinor-tables.csv', 'text/csv'));
+  q('.mcs-csvc').addEventListener('click', () => fitRows.length > 1 && save(new TextEncoder().encode(csv(fitRows)), 'mixed-cosinor-fitted.csv', 'text/csv'));
+  q('.mcs-svg').addEventListener('click', () => { if (svgFn) save(new Blob([svgFn(0, 0)], { type: 'image/svg+xml' }), 'mixed-cosinor-plot.svg', 'image/svg+xml'); });
+  wireCopy(q<HTMLButtonElement>('.mcs-copy'), () => copyText);
+  wireDownloads(q('.dl'), () => ({ title: 'Mixed cosinor', subtitle: q('.mcs-big').textContent ?? '', file: 'mixed-cosinor', sections: report }));
+  void gcmp; void mixedG;
+  readTable(true);
+</script>
