@@ -1,0 +1,33 @@
+// LSAT RC passage (humanities, detail and inference): the clocks that let sailors find their longitude. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p1510');
+export default {
+  group: 'p1510',
+  passage: { title: 'Passage: the clock that crossed the ocean', passage: `<p>For most of the history of sailing, a captain in mid-ocean could find how far north or south he was with ease and how far east or west with great difficulty. Latitude can be read from the height of the sun at noon or of the pole star at night. Longitude is another matter. The Earth turns through fifteen degrees every hour, so that a navigator who knows the time at his home port, and who can judge local noon by the sun, can calculate how far he has travelled from home: each hour of difference means fifteen degrees of longitude. The method is simple in principle. The difficulty was that no clock of the seventeenth century could keep reliable time on a ship.</p>
+<p>The pendulum clocks that were then the best timekeepers failed at sea, for the rolling of the deck destroyed their regularity. Changes of temperature made the metal parts expand and contract, so that a clock ran faster in the cold and slower in the heat, and a long voyage passed through every climate. The consequence was costly. Ships were wrecked by captains who believed themselves to be in open water, and in 1707 a squadron of warships ran onto rocks off the south-west coast of England, with the loss of some thousands of lives. A few years later, the British Parliament offered a large prize to anyone who could devise a way to find longitude to within half a degree.</p>
+<p>The prize was won, after decades of effort, by a carpenter and clockmaker from Yorkshire named John Harrison. He built a series of timekeepers without pendulums, using springs, balanced wheels and combinations of metals that expanded in opposite directions and thereby cancelled the effect of changing temperature. His fourth instrument, about the size of a large pocket watch, was tested on a voyage to Jamaica and lost only a few seconds in nearly three months, an accuracy many times better than the prize required. Even so, the officials who administered the award were reluctant to pay. Some were astronomers who believed that longitude should be found from the positions of the moon, and they demanded repeated trials before they conceded.</p>
+<p>It would be wrong to suppose that the clock replaced all other methods at once. The instruments were expensive, and for years only a few vessels carried them. Navigators continued to use the moon, and some preferred to use both methods as a check on each other. But within a generation of Harrison’s success, copies of his design, made more cheaply, were in use on the ships of several navies, and the loss of vessels from errors in longitude fell sharply.</p>` },
+  items: [
+    it('lsat-rcd-13064', 2, 'detail', 'According to the passage, a navigator can calculate how far east or west he has travelled from home if he knows',
+      ['the time at his home port and can judge local noon by the sun', 'the height of the pole star', 'the temperature of the sea', 'the weight of the ship', 'the speed of the wind at noon'],
+      '<p>Paragraph 1: knowing the home-port time and judging local noon gives the longitude, at fifteen degrees per hour. {A}.</p>'),
+    it('lsat-rcd-13065', 2, 'detail', 'According to the passage, pendulum clocks failed at sea partly because',
+      ['the rolling of the deck destroyed their regularity', 'they were made of wood', 'they could not be wound', 'they ran too accurately', 'sailors refused to read them'],
+      '<p>Paragraph 2: "the rolling of the deck destroyed their regularity". {A}. Temperature was a second cause.</p>'),
+    it('lsat-rcd-13066', 3, 'inference', 'The passage suggests that Harrison’s use of combinations of metals that expanded in opposite directions was intended to',
+      ['prevent changes in temperature from altering the rate of the clock', 'make the clock heavier', 'reduce the effect of the rolling of the deck', 'make the clock louder', 'allow the clock to use a pendulum'],
+      '<p>Paragraph 3: the metals "cancelled the effect of changing temperature". {A}. {C} is wrong: the deck\'s rolling was handled by dropping the pendulum.</p>'),
+    it('lsat-rcd-13067', 3, 'function', 'The author mentions the loss of a squadron of warships in 1707 primarily to',
+      ['show that errors in finding longitude had grave consequences that led to the offer of a prize', 'argue that warships are dangerous', 'describe Harrison’s birthplace', 'prove that latitude cannot be found', 'support the claim that the moon is unreliable'],
+      '<p>The loss is given as a consequence of the problem and is followed by the prize. {A}.</p>'),
+    it('lsat-rcd-13068', 4, 'inference', 'The passage most strongly suggests that the officials who were reluctant to pay the prize',
+      ['may have been influenced by a belief that longitude should be found by another method', 'doubted that the clock was accurate on the voyage', 'had been shipwrecked', 'preferred pendulum clocks', 'did not know the offer had been made'],
+      '<p>Paragraph 3 notes that some were astronomers who believed longitude should be found from the moon. {A}. The clock\'s accuracy was not in doubt, since it was "many times better than the prize required" ({B}).</p>'),
+    it('lsat-rcd-13069', 4, 'inference', 'It can be inferred from the passage that, in the years soon after Harrison’s success, ships equipped with his design',
+      ['were fewer in number than ships without it, because of the expense, but grew in number as cheaper copies were made', 'were forbidden from using the moon', 'immediately replaced all other methods', 'were never wrecked', 'were not allowed in navies'],
+      '<p>Paragraph 4: instruments were expensive and few at first, but cheaper copies spread within a generation. {A}. {D} is too strong; loss "fell sharply".</p>'),
+    it('lsat-rcd-13070', 5, 'weaken', 'Which one of the following, if true, would most weaken the author’s suggestion that the spread of Harrison-type clocks reduced the loss of ships from errors in longitude?',
+      ['The fall in such losses began, and was complete, before any ship carried a clock of Harrison’s kind, and was due to the adoption of new charts and lighthouses.', 'Harrison was born in Yorkshire.', 'Some ships still used the moon.', 'The instruments were expensive.', 'The prize was large.'],
+      '<p>If the fall happened before the clocks were used, the clocks cannot be its cause. {A}. The others do not break the link.</p>'),
+  ],
+};
