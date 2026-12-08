@@ -1,4 +1,4 @@
-// #T2040 Josephson junctions, pinned to recent papers:
+// #T2022 Josephson junctions, pinned to recent papers:
 //  - Seleznev and Fominov (2024), arXiv:2407.05670, Eqs. 12 and 38 (A = 0): retrapping current j_r = 4 eps / pi with eps = 1 / sqrt(beta_c) for small eps; and Eq. 51:
 //    resonant switching current j_sw = sqrt(1 - (Omega / omega_p)^4), i.e. omega_0(i) = omega_p (1 - i^2)^(1/4) equals the drive frequency.
 //  - Kammerer et al. (2024), arXiv:2411.15048, Eq. 7: the barrier in the cubic approximation (4 sqrt(2) / 3) E_J (1 - I/Ic)^(3/2); Ic = 242 uA, f_p = 138.3 GHz.

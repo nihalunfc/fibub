@@ -1,4 +1,4 @@
-// #T2041 Plasmonics, pinned to a recent paper: Tene et al. (2025), "Advanced SPR-Based Biosensors for Potential Use in Cancer Detection: A Theoretical Approach",
+// #T2023 Plasmonics, pinned to a recent paper: Tene et al. (2025), "Advanced SPR-Based Biosensors for Potential Use in Cancer Detection: A Theoretical Approach",
 // Sensors 25, 2685 (doi 10.3390/s25092685, MDPI open access): Kretschmann set-up with a BK7 prism (n = 1.5151), silver n = 0.056253 + 4.2760i at 633 nm, 55 nm film,
 // sensing medium 1.349: resonance angle 69.76 deg; shift from the PBS reference (1.335) 1.70 deg; 55 nm is the optimum silver thickness.
 import { sprDip, bestThickness } from '../../src/lib/sci/plasmonics.ts';

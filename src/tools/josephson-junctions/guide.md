@@ -2,7 +2,7 @@
 name: Josephson junctions
 num: 4340
 shelf: science
-code: T2040
+code: T2022
 section: condensed-matter-physics
 title: "Josephson junctions: RCSJ simulator, I-V, Shapiro steps and SQUID"
 summary: "Simulate one Josephson junction in your browser: I-V curves with hysteresis, Shapiro steps under microwaves, thermal escape from the tilted washboard, Fraunhofer and DC SQUID patterns."

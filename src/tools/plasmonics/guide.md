@@ -2,7 +2,7 @@
 name: Plasmonics
 num: 4341
 shelf: science
-code: T2041
+code: T2023
 section: optics-and-photonics
 title: "Plasmonics: surface plasmon resonance, SPR angle and LSPR calculator"
 summary: "Gold and silver permittivity, surface plasmon propagation length, Kretschmann and Otto SPR reflectance and sensor sensitivity, and the colour of metal nanoparticles (spheres, rods, discs), all in your browser."

@@ -1,4 +1,4 @@
-// #T2040 Josephson junctions
+// #T2022 Josephson junctions
 export const path = '/science/josephson-junctions/';
 export default async ({ page, check, BASE, OUT, readFileSync }) => {
   const R = '.jjn ';
