@@ -14,7 +14,7 @@ export default async ({ page, check, BASE }) => {
   check((await page.textContent('.csc .csc-conv tbody')).includes('35.8 to 37 in'), 'clothing-size-converter: inches shown, bust 35.8 to 37 in');
   await page.selectOption('.csc [data-k="grp"]', 'm-tops');
   const m = await big();
-  check(m.includes('US / UK 40') && m.includes('EU 50') && m.includes('Australia 102'), "clothing-size-converter: men's US 40 = EU 50, AU 102");
+  check(m.includes('US / UK 40') && m.includes('EU 50') && m.includes('Australia 102') && m.includes('Japan LL'), "clothing-size-converter: men's US 40 = EU 50, AU 102, Japan LL");
   await page.selectOption('.csc [data-k="sys"]', 'letter'); await page.selectOption('.csc [data-k="val"]', 'M');
   check((await page.locator('.csc .csc-conv tbody tr').count()) === 1, "clothing-size-converter: men's tops letter M is one row");
   await page.selectOption('.csc [data-k="grp"]', 'w-tops'); await page.selectOption('.csc [data-k="sys"]', 'letter'); await page.selectOption('.csc [data-k="val"]', 'S');

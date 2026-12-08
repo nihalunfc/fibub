@@ -27,7 +27,8 @@ const wB = ranges(W.map((x) => x[6])), wW = ranges(W.map((x) => x[7])), wH = ran
 const womenRows: Row[] = W.map(([us, uk, eu, au, jp, letter], i) => ({ us: String(us), uk, eu, au, jp: String(jp), letter, bust: wB[i], waist: wW[i], hip: wH[i] }));
 
 // Men's tops: US and UK size = chest in inches, EU = chest cm / 2, AU = chest in cm. JP letter sizes (S, M, L, LL, 3L).
-const MT: [number, string, string][] = [[34, 'XS', 'S'], [36, 'S', 'S'], [38, 'M', 'M'], [40, 'L', 'L'], [42, 'XL', 'LL'], [44, 'XXL', 'LL'], [46, '3XL', '3L'], [48, '4XL', '4L']];
+// JP letters run about one size small: US/UK 34 = JP S, 36 = M, 38 = L, 40 = LL, 42 = 3L (Mercari Japan size chart, checked 2026-12-08).
+const MT: [number, string, string][] = [[34, 'XS', 'S'], [36, 'S', 'M'], [38, 'M', 'L'], [40, 'L', 'LL'], [42, 'XL', '3L'], [44, 'XXL', '3L'], [46, '3XL', '4L'], [48, '4XL', '4L']];
 const mtB = ranges(MT.map(([n]) => n * 2.54)), mtW = ranges(MT.map(([n]) => n * 2.54 - 15));
 const menTops: Row[] = MT.map(([n, letter, jp], i) => ({ us: String(n), uk: String(n), eu: String(n + 10), au: String(Math.round(n * 2.54)), jp, letter, bust: mtB[i], waist: mtW[i] }));
 // Men's trousers: US and UK size = waist in inches, EU = inches + 16, AU = waist in cm.
