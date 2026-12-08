@@ -37,6 +37,29 @@ import DataFile from '../../components/DataFile.astro';
       <p class="ax-help">Non-negative unmixing forces every abundance to be zero or more, which is physically right and avoids dark holes where noise pushed a value below zero; it is slower on noisy pixels. A reference measured on your own microscope with your own settings is better than a library curve.</p>
       <p class="ax-err su-err3" hidden></p>
       <div class="su-diag"></div>
+      <h3 style="margin:14px 0 6px;font-size:15px">Reference spectra and how alike they are</h3>
+      <canvas class="su-refcv" aria-label="Overlay of the reference spectra" hidden></canvas>
+      <div class="ax-scroll"><table class="su-cos"></table></div>
+      <p class="ax-help su-cosnote"></p>
+      <details class="su-libd" style="margin-top:12px"><summary><b>Spectra library</b>: add spectra from a CSV (wavelength and one column per fluorophore, FPbase-style) and turn them into references</summary>
+        <p class="ax-help">Paste or open a table whose first column is wavelength (nm) and whose other columns are spectra (a header row names them; blank cells are fine). A three-column table of name, wavelength and value also works. The library lives only on this page: it is not stored, and closing the page forgets it.</p>
+        <textarea class="su-lib" rows="5" spellcheck="false" wrap="off" aria-label="Spectra table"></textarea>
+        <DataFile target=".su-lib" maxMB={5} maxCols={60} maxRows={20000} />
+        <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small su-libadd">Add to the library</button><button type="button" class="btn secondary small su-libex">Use a made-up example</button><button type="button" class="btn secondary small su-libclear">Empty the library</button></div>
+        <p class="ax-err su-liberr" hidden></p>
+        <div class="su-liblist"></div>
+        <div class="ax-grid" style="margin-top:8px">
+          <label>First channel centre (nm) <input class="su-l0" type="number" step="any" value="500" inputmode="decimal" /></label>
+          <label>Step between channels (nm) <input class="su-ls" type="number" step="any" value="30" inputmode="decimal" /></label>
+          <label>Band width of each channel (nm) <input class="su-lw" type="number" min="0" step="any" value="20" inputmode="decimal" /></label>
+          <label>Number of channels <input class="su-ln" type="number" min="2" step="1" value="5" inputmode="numeric" /></label>
+        </div>
+        <p class="ax-help">Each reference value is the mean of the library spectrum across the channel's band, so the numbers match what your detector would collect. Set the centres and width to your detection windows; the number of channels must match your images.</p>
+        <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small su-libuse">Use the ticked spectra as references</button></div>
+        <canvas class="su-libcv" aria-label="Overlay of the library spectra" hidden></canvas>
+        <div class="ax-scroll"><table class="su-libcos"></table></div>
+        <p class="ax-help su-libnote"></p>
+      </details>
     </div>
 
     <div class="ax-card su-out" hidden>
@@ -78,6 +101,9 @@ import DataFile from '../../components/DataFile.astro';
   .su canvas { display: block; max-width: 100%; }
   .su .su-prev { width: 100%; max-width: 420px; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #000; margin-top: 8px; image-rendering: pixelated; }
   .su .su-prev.pick { outline: 2px solid var(--accent, #1f5fae); cursor: crosshair; }
+  .su .su-refcv, .su .su-libcv { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); margin-top: 8px; }
+  .su .su-liblist label { display: inline-flex; gap: 6px; align-items: center; margin: 4px 12px 4px 0; }
+  .su td.hi { color: var(--bad, #b3261e); font-weight: 700; } .su td.mid { color: var(--warn, #8a5300); font-weight: 700; }
   .su .su-scv { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); margin-top: 10px; }
   .su .su-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 10px; margin-top: 10px; }
   .su .su-tile { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
@@ -153,13 +179,14 @@ import DataFile from '../../components/DataFile.astro';
 
   // ------------------------------------------------------------------ run
   function setup(): boolean {
-    err('', '.su-err3'); q('.su-diag').innerHTML = ''; design = null;
+    err('', '.su-err3'); q('.su-diag').innerHTML = ''; design = null; refOverlay();
     if (!val('.su-ref').trim()) { q('.su-out').hidden = true; return false; }
     try {
       const s = U.parseSpectra(val('.su-ref')); if (planes.length && s.rows !== planes.length) throw new U.UnmixError(`The references have ${s.rows} rows but you opened ${planes.length} channels. One row per channel is needed.`);
       refNames = s.names; design = U.design(U.normaliseColumns(s.cols, val('.su-norm') as 'sum' | 'max' | 'none'));
     } catch (e) { err(e instanceof Error ? e.message : 'Could not read the references.', '.su-err3'); q('.su-out').hidden = true; return false; }
     const v = U.judge(design, refNames); q('.su-diag').innerHTML = `<p class="su-v" style="font-weight:600">Condition number ${g(design.cond, 4)}; noise amplification per fluorophore: ${refNames.map((n, i) => `${n} ×${g(design!.amp[i], 3)}`).join(', ')}.</p>` + v.map((x) => `<p class="su-v ${x.level}">${x.text.replace(/</g, '&lt;')}</p>`).join('');
+    refOverlay();
     return true;
   }
   function run() {
@@ -193,6 +220,57 @@ import DataFile from '../../components/DataFile.astro';
   q('.su-same').addEventListener('change', show);
   let tm = 0; q('.su-ref').addEventListener('input', () => { clearTimeout(tm); tm = window.setTimeout(run, 400); });
 
+
+  // ------------------------------------------------------------------ overlay, similarity and the spectra library (in this page only)
+  const hl = (t: string) => t.replace(/</g, '&lt;');
+  const cosTable = (el: HTMLElement, nms: string[], cos: number[][]) => {
+    el.innerHTML = '<thead><tr><th></th>' + nms.map((n) => `<th>${hl(n)}</th>`).join('') + '</tr></thead><tbody>' + nms.map((n, i) => `<tr><td>${hl(n)}</td>${nms.map((_, j) => { const c = cos[i][j]; return `<td${i !== j && c > 0.99 ? ' class="hi"' : i !== j && c > 0.95 ? ' class="mid"' : ''}>${Number.isFinite(c) ? c.toFixed(3) : '-'}</td>`; }).join('')}</tr>`).join('') + '</tbody>';
+  };
+  const cosVerdict = (nms: string[], cos: number[][]) => { const bad: string[] = []; for (let i = 0; i < nms.length; i++) for (let j = i + 1; j < nms.length; j++) if (cos[i][j] > 0.95) bad.push(`${nms[i]} and ${nms[j]} (${cos[i][j].toFixed(3)})`); return bad.length ? `Too close to separate well: ${bad.join('; ')}. Red is above 0.99, brown above 0.95. Change the detection windows, pick a more distinct fluorophore, or accept noisier unmixed channels.` : 'No pair is above 0.95, so the shapes differ enough to separate. 1 means the same shape, 0 means no overlap.'; };
+  const drawOverlay = (cv: HTMLCanvasElement, series: any[], xLabel: string, vlines: number[] = []) => {
+    const ch = { xLabel, yLabel: 'Relative signal', legend: 'below' as const, series, marks: vlines.map((at) => ({ kind: 'vline' as const, at, color: '#bbbbbb', dash: [2, 3] })) };
+    const fig: Figure = { w: 720, h: 300, alt: 'Overlay of spectra', draw: (ctx, w, h, pal) => drawChart(canvasPainter(ctx), { ...ch, w, h, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1'] }) };
+    cv.hidden = false; paint(cv, disp(cv, fig));
+  };
+  function refOverlay() {
+    const cv = q<HTMLCanvasElement>('.su-refcv'); if (!design) { cv.hidden = true; q('.su-cos').innerHTML = ''; q('.su-cosnote').textContent = ''; return; }
+    let axis: number[] | null = null, axName = 'Channel'; try { const s = U.parseSpectra(val('.su-ref')); axis = s.axis; if (s.axisName) axName = s.axisName; } catch { /* keep channel numbers */ }
+    const x = axis ?? design.cols[0].map((_, i) => i + 1);
+    drawOverlay(cv, design.cols.map((c, i) => { const mx = Math.max(...c) || 1; return { name: refNames[i], x, y: c.map((v) => v / mx), mode: 'both', color: OKABE_ITO[i % 8], marker: 'circle', size: 3, width: 1.8 }; }), axName);
+    cosTable(q('.su-cos'), refNames, design.cos); q('.su-cosnote').textContent = 'Cosine similarity of every pair of reference spectra (peak-scaled in the plot, as pasted in the table). ' + cosVerdict(refNames, design.cos);
+  }
+  let library: U.LibSpectrum[] = [];
+  const libErr = (m: string) => { const e = q('.su-liberr'); e.textContent = m; e.hidden = !m; };
+  const ticked = () => [...q('.su-liblist').querySelectorAll<HTMLInputElement>('input:checked')].map((i) => library[Number(i.value)]);
+  function libList() {
+    q('.su-liblist').innerHTML = library.length ? library.map((l, i) => `<label><input type="checkbox" value="${i}" ${i < 6 ? 'checked' : ''} /> ${hl(l.name)} <small>(${l.x[0]} to ${l.x[l.x.length - 1]} nm)</small></label>`).join('') : '<p class="ax-help">The library is empty.</p>';
+    libView();
+  }
+  function libView() {
+    const sel = ticked(), cv = q<HTMLCanvasElement>('.su-libcv'); q('.su-libnote').textContent = '';
+    if (!sel.length) { cv.hidden = true; q('.su-libcos').innerHTML = ''; return; }
+    drawOverlay(cv, sel.map((l, i) => { const mx = Math.max(...l.y) || 1; return { name: l.name, x: l.x, y: l.y.map((v) => v / mx), mode: 'line', color: OKABE_ITO[i % 8], width: 1.8 }; }), 'Wavelength (nm)', U.channelCentres(Number(val('.su-l0')) || 0, Number(val('.su-ls')) || 0, Math.min(40, Math.round(Number(val('.su-ln')) || 0))));
+    if (sel.length > 1) { try { const sm = U.librarySimilarity(sel), nms = sel.map((l) => l.name); cosTable(q('.su-libcos'), nms, sm.cos); q('.su-libnote').textContent = `Cosine similarity over ${sm.from} to ${sm.to} nm, where all ticked spectra have data. ` + cosVerdict(nms, sm.cos) + ' Grey dotted lines mark the channel centres.'; } catch (e) { q('.su-libcos').innerHTML = ''; q('.su-libnote').textContent = e instanceof Error ? e.message : ''; } } else q('.su-libcos').innerHTML = '';
+  }
+  function libAdd(text: string) {
+    libErr(''); try { const got = U.parseLibrary(text); for (const g2 of got) { const k = library.findIndex((l) => l.name === g2.name); if (k >= 0) library[k] = g2; else library.push(g2); } libList(); } catch (e) { libErr(e instanceof Error ? e.message : 'Could not read the table.'); }
+  }
+  q('.su-libadd').addEventListener('click', () => libAdd(val('.su-lib')));
+  q('.su-libex').addEventListener('click', () => { const wl = Array.from({ length: 126 }, (_, i) => 450 + 2 * i), gs = (c: number, sd: number) => wl.map((w) => Math.exp(-0.5 * ((w - c) / sd) ** 2)); const A = gs(520, 18), B = gs(545, 20), C = gs(610, 22); q<HTMLTextAreaElement>('.su-lib').value = ['Wavelength (nm),Dye A em,Dye B em,Dye C em', ...wl.map((w, i) => `${w},${A[i].toFixed(5)},${B[i].toFixed(5)},${C[i].toFixed(5)}`)].join('\n'); libAdd(val('.su-lib')); });
+  q('.su-libclear').addEventListener('click', () => { library = []; libList(); libErr(''); });
+  q('.su-liblist').addEventListener('change', libView);
+  for (const c of ['.su-l0', '.su-ls', '.su-ln']) q(c).addEventListener('input', libView);
+  q('.su-libuse').addEventListener('click', () => {
+    libErr(''); const sel = ticked(); if (!sel.length) { libErr('Tick at least one spectrum in the library.'); return; }
+    const n = Math.round(Number(val('.su-ln'))), step = Number(val('.su-ls')), bw = Number(val('.su-lw')), first = Number(val('.su-l0'));
+    if (!(n >= 2) || !Number.isFinite(first) || !Number.isFinite(step) || !(bw >= 0)) { libErr('Give the first centre, a step, a band width of 0 or more and at least 2 channels.'); return; }
+    if (planes.length && n !== planes.length) { libErr(`Your images have ${planes.length} channels but you asked for ${n}. Set the number of channels to ${planes.length}.`); return; }
+    const centres = U.channelCentres(first, step, n), conv = sel.map((l) => U.toChannels(l, centres, bw)), gaps = conv.reduce((t, c) => t + c.gaps, 0);
+    q<HTMLTextAreaElement>('.su-ref').value = U.referenceTable(sel.map((l) => l.name), centres, conv.map((c) => c.values));
+    if (gaps) libErr(`${gaps} channel value${gaps === 1 ? '' : 's'} fall outside a spectrum's wavelength range and were set to 0: check the centres.`);
+    run();
+  });
+
   // ------------------------------------------------------------------ spectrum mode
   let sFig: Figure | null = null, sDraw: ((P: Painter, w: number, h: number, pal: Palette) => void) | null = null, sCopy = '', sRows: (string | number)[][] = [], sReport: Section[] = [];
   function spec() {
@@ -220,8 +298,9 @@ import DataFile from '../../components/DataFile.astro';
   q('.su-spng').addEventListener('click', () => { if (!sDraw) return; const c = document.createElement('canvas'); c.width = 1440; c.height = 640; const ctx = c.getContext('2d')!; ctx.scale(2, 2); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 720, 320); sDraw(canvasPainter(ctx), 720, 320, { bg: '#ffffff', ink: '#000', muted: '#555', grid: '#e6e6e6' } as Palette); c.toBlob((b) => b && save(b, 'spectral-fit.png', 'image/png')); });
   q('.su-ssvg').addEventListener('click', () => { if (!sDraw) return; const P = svgPainter(720, 320); P.poly([[0, 0], [720, 0], [720, 320], [0, 320]], '#ffffff', null); sDraw(P, 720, 320, { bg: '#ffffff', ink: '#000', muted: '#555', grid: '#e6e6e6' } as Palette); save(new Blob([P.toString()], { type: 'image/svg+xml' }), 'spectral-fit.svg', 'image/svg+xml'); });
   wireDownloads(q('.dl'), () => ({ title: 'Spectral unmixing', subtitle: q('.su-sbig').textContent ?? '', file: 'spectral-unmixing', sections: sReport }));
+  document.addEventListener('fibub:theme', () => { if (design) refOverlay(); libView(); });
   document.addEventListener('fibub:theme', () => sFig && paint(q<HTMLCanvasElement>('.su-scv'), disp(q<HTMLCanvasElement>('.su-scv'), sFig))); window.addEventListener('resize', () => sFig && paint(q<HTMLCanvasElement>('.su-scv'), disp(q<HTMLCanvasElement>('.su-scv'), sFig)));
 
   q('.su-modes').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; const m = b.dataset.m; q('.su-modes').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); q('.su-img').hidden = m !== 'img'; q('.su-spec').hidden = m !== 'spec'; if (m === 'spec' && !val('.su-st').trim()) { q<HTMLTextAreaElement>('.su-st').value = U.exampleSpectrumTable(); } if (m === 'spec') spec(); });
-  q('.su-ex').dispatchEvent(new Event('click'));
+  libList(); q('.su-ex').dispatchEvent(new Event('click'));
 </script>

@@ -88,8 +88,12 @@ export function powerFromEvents(d: number, hr: number, k: number, alpha: number,
   return normCdf(delta - z) + (sides === 2 ? normCdf(-delta - z) : 0);
 }
 export type Design = {
-  hazard: Hazard; hr: number; k: number; alpha: number; sides: 1 | 2; power: number; method: 'schoenfeld' | 'freedman';
+  hazard: Hazard; hr: number; k: number; alpha: number; sides: 1 | 2; power: number; method: 'schoenfeld' | 'freedman' | 'rubinstein' | 'lakatos';
   accrual: number; total: number; dropout: number; competing: number; margin: number;
+  /** Lakatos only: hazard ratio by time since randomisation (pieces sorted, first at 0), e.g. 0,1 then 6,0.6 for an effect that starts after 6 months. Default: `hr` throughout. */
+  hrPieces?: Piece[];
+  /** Lakatos only: relative accrual rate by time since the start of recruitment (pieces from 0, up to `accrual`). Default: even. */
+  accrualPieces?: Piece[];
 };
 export type Result = {
   events: number; eventsCeil: number; pControl: number; pTreat: number; pAvg: number; nTotal: number; nControl: number; nTreat: number; nTotalCeil: number;
@@ -98,8 +102,10 @@ export type Result = {
 };
 const medianOf = (h: Hazard) => { let lo = 0, hi = 1; while (survAt(h, hi) > 0.5 && hi < 1e12) hi *= 2; if (survAt(h, hi) > 0.5) return Infinity; for (let i = 0; i < 100; i++) { const m = (lo + hi) / 2; if (survAt(h, m) > 0.5) lo = m; else hi = m; } return (lo + hi) / 2; };
 export function checkDesign(d: Design) {
-  if (!(d.hr > 0)) throw new Error('The hazard ratio must be above 0.');
-  if (d.margin === 1 && Math.abs(Math.log(d.hr)) < 1e-9) throw new Error('A hazard ratio of exactly 1 cannot be told from no difference with any number of patients. Pick a hazard ratio other than 1.');
+  if (!(d.hr > 0) || (d.hrPieces ?? []).some((p) => !(p.rate > 0))) throw new Error('The hazard ratio must be above 0.');
+  if (d.method === 'rubinstein' && d.hazard.length > 1) throw new Error('Rubinstein assumes one constant (exponential) hazard. Use a median, a rate or survival at one time, or choose Lakatos for piecewise hazards.');
+  const flat = d.method === 'lakatos' && d.hrPieces?.length ? d.hrPieces.every((p) => Math.abs(Math.log(p.rate)) < 1e-9) : Math.abs(Math.log(d.hr)) < 1e-9;
+  if (d.margin === 1 && flat) throw new Error('A hazard ratio of exactly 1 cannot be told from no difference with any number of patients. Pick a hazard ratio other than 1.');
   if (!(d.k > 0)) throw new Error('The allocation ratio must be above 0 (for example 1 for equal groups).');
   if (!(d.alpha > 0 && d.alpha < 1)) throw new Error('The significance level must be between 0 and 1.');
   if (!(d.power > 0 && d.power < 1)) throw new Error('The power must be between 0 and 1.');
@@ -113,22 +119,95 @@ export function checkDesign(d: Design) {
 export function design(d: Design): Result {
   checkDesign(d);
   const t: Test = { alpha: d.alpha, sides: d.sides, power: d.power };
-  const events = d.margin !== 1 ? eventsSchoenfeld(d.hr, d.k, t, d.margin) : d.method === 'freedman' ? eventsFreedman(d.hr, d.k, t) : eventsSchoenfeld(d.hr, d.k, t);
+  if (d.method === 'lakatos') return designLakatos(d);
+  const events = d.method === 'rubinstein' ? NaN : d.margin !== 1 ? eventsSchoenfeld(d.hr, d.k, t, d.margin) : d.method === 'freedman' ? eventsFreedman(d.hr, d.k, t) : eventsSchoenfeld(d.hr, d.k, t);
   const hT = scaleHazard(d.hazard, d.hr);
   const probs = (c: number) => ({ c: armProbs(d.hazard, d.dropout, c, d.accrual, d.total).pEvent, t: armProbs(hT, d.dropout, c, d.accrual, d.total).pEvent });
   const withC = probs(d.competing), noC = probs(0);
   const pAvg = (p: { c: number; t: number }) => (p.c + d.k * p.t) / (1 + d.k);
-  const nTotal = events / pAvg(withC), nTot0 = events / pAvg(noC);
+  let nTotal = events / pAvg(withC), nTot0 = events / pAvg(noC), ev = events;
+  if (d.method === 'rubinstein') { nTotal = patientsRubinstein(d.hr, d.k, t, withC.c, withC.t, d.margin); nTot0 = patientsRubinstein(d.hr, d.k, t, noC.c, noC.t, d.margin); ev = nTotal * pAvg(withC); }
   const nC = nTotal / (1 + d.k), nT = (nTotal * d.k) / (1 + d.k);
   return {
-    events, eventsCeil: Math.ceil(events), pControl: withC.c, pTreat: withC.t, pAvg: pAvg(withC), nTotal, nControl: nC, nTreat: nT, nTotalCeil: Math.ceil(Math.ceil(nC) + Math.ceil(nT)),
-    eventsNoCompeting: events, patientsNoCompeting: nTot0, inflation: nTotal / nTot0, survControlEnd: survAt(d.hazard, d.total), survTreatEnd: survAt(hT, d.total), medianControl: medianOf(d.hazard), medianTreat: medianOf(hT),
+    events: ev, eventsCeil: Math.ceil(ev), pControl: withC.c, pTreat: withC.t, pAvg: pAvg(withC), nTotal, nControl: nC, nTreat: nT, nTotalCeil: Math.ceil(Math.ceil(nC) + Math.ceil(nT)),
+    eventsNoCompeting: d.method === 'rubinstein' ? nTot0 * pAvg(noC) : events, patientsNoCompeting: nTot0, inflation: nTotal / nTot0, survControlEnd: survAt(d.hazard, d.total), survTreatEnd: survAt(hT, d.total), medianControl: medianOf(d.hazard), medianTreat: medianOf(hT),
     zsum: zA(d.alpha, d.sides) + zB(d.power), fraction: pAvg(withC),
   };
 }
+/** Rubinstein, Gail and Santner (1981) for exponential survival: the variance of ln(hazard ratio) is 1/E_control + 1/E_new, with E the expected
+ *  events of each arm, so N = (z_a + z_b)^2 (1 + k) (1 / (k p_new) + 1 / p_control) / (ln HR - ln HR0)^2, p = the chance of an event
+ *  during accrual plus follow-up (with loss to follow-up). */
+export function patientsRubinstein(hr: number, k: number, t: Test, pC: number, pT: number, hr0 = 1): number {
+  const dl = Math.log(hr) - Math.log(hr0); return ((zA(t.alpha, t.sides) + zB(t.power)) ** 2 * (1 + k) * (1 / (k * pT) + 1 / pC)) / (dl * dl);
+}
+
+// ---------- Lakatos (1988) Markov model: non-proportional hazards, delayed effect, loss to follow-up, non-uniform accrual ----------
+/** Hazard of the new arm: control hazard times the hazard ratio in force at each moment (pieces merged). */
+export function mergeHazard(h: Hazard, hrs: Piece[]): Hazard {
+  const cuts = [...new Set([...h.map((p) => p.from), ...hrs.map((p) => p.from)])].sort((a, b) => a - b), at = (ps: Piece[], t: number) => { let r = ps[0].rate; for (const p of ps) if (t >= p.from) r = p.rate; return r; };
+  return cuts.map((c) => ({ from: c, rate: at(h, c) * at(hrs, c) }));
+}
+export function parsePieces(text: string, what: string): Piece[] {
+  const out: Piece[] = [];
+  for (const line of text.split(/\n|;/).map((x) => x.trim()).filter(Boolean)) {
+    const m = line.split(/[,\s]+/).map(Number);
+    if (m.length < 2 || m.some((v) => !Number.isFinite(v))) throw new Error(`Write each ${what} piece as "start time, value", one per line, for example 0, 1.`);
+    out.push({ from: m[0], rate: m[1] });
+  }
+  out.sort((a, b) => a.from - b.from);
+  if (out.length && out[0].from !== 0) throw new Error(`The first ${what} piece must start at time 0.`);
+  if (out.some((p, i) => i && p.from === out[i - 1].from) || out.some((p) => !(p.rate >= 0))) throw new Error(`The ${what} pieces need different start times and values of 0 or more.`);
+  return out;
+}
+/**
+ * Lakatos: time is cut into small steps. A patient entering at step m is at risk in each arm with the survival implied by the arm's piecewise
+ * hazard (by time since entry), the loss rate and any competing hazard. At each calendar step the two arms' at-risk numbers R and event counts D
+ * are summed over all entry cohorts. The log-rank statistic then has mean sum(D_new - D s0) and variance sum(D s0 (1 - s0)), where s0 = HR0 rho / (1 + HR0 rho) is the
+ * share of events in the new arm expected under the null (HR0 = 1, or the margin) and rho = R_new / R_control. Both scale with the number of patients N,
+ * so N = (z_a + z_b)^2 V / U^2 per unit enrolled.
+ */
+export function lakatos(d: Design, steps = 1500) {
+  const T = d.total, A = d.accrual, dt = T / steps, hC = d.hazard, hT = mergeHazard(d.hazard, d.hrPieces?.length ? d.hrPieces : [{ from: 0, rate: d.hr }]);
+  const acc = d.accrualPieces?.length ? d.accrualPieces : [{ from: 0, rate: 1 }], accRate = (t: number) => { let r = acc[0].rate; for (const p of acc) if (t >= p.from) r = p.rate; return r; };
+  const nA = A > 0 ? Math.ceil(A / dt - 1e-9) : 1, w: number[] = []; let wsum = 0;
+  for (let m = 0; m < nA; m++) { const a = m * dt, b = Math.min((m + 1) * dt, A > 0 ? A : dt); let x = 0; if (A > 0) { const q = 8; for (let i = 0; i < q; i++) x += accRate(a + ((i + 0.5) * (b - a)) / q) * ((b - a) / q); } else x = 1; w.push(x); wsum += x; }
+  if (!(wsum > 0)) throw new Error('The accrual pattern puts nobody into the study. Check the accrual pieces.');
+  w.forEach((_, i) => (w[i] /= wsum));
+  const exit = d.dropout + d.competing;
+  const arm = (h: Hazard) => { const r = new Array(steps).fill(0), e = new Array(steps).fill(0); let at = 1; for (let i = 0; i < steps; i++) { const lam = (cumHaz(h, (i + 1) * dt) - cumHaz(h, i * dt)) / dt, nu = lam + exit; r[i] = at; if (nu > 0) { e[i] = (at * lam / nu) * (1 - Math.exp(-nu * dt)); at *= Math.exp(-nu * dt); } } return { r, e }; };
+  const c = arm(hC), n = arm(hT), wc = 1 / (1 + d.k), wt = d.k / (1 + d.k);
+  let U = 0, V = 0, E = 0, Ec = 0, Et = 0;
+  for (let j = 0; j < steps; j++) {
+    let Rc = 0, Rt = 0, Dc = 0, Dt = 0;
+    for (let m = 0; m < nA && m <= j; m++) { Rc += w[m] * c.r[j - m]; Rt += w[m] * n.r[j - m]; Dc += w[m] * c.e[j - m]; Dt += w[m] * n.e[j - m]; }
+    Dc *= wc; Dt *= wt; Rc *= wc; Rt *= wt; const D = Dc + Dt; if (!(D > 0) || !(Rc > 0)) continue;
+    const rho = Rt / Rc, s0 = (d.margin * rho) / (1 + d.margin * rho);
+    U += Dt - D * s0; V += D * s0 * (1 - s0); E += D; Ec += Dc; Et += Dt;
+  }
+  const zs = zA(d.alpha, d.sides) + zB(d.power), N = (zs * zs * V) / (U * U), z = zA(d.alpha, d.sides);
+  return {
+    nTotal: N, events: N * E, eventsPerPatient: E, pControl: Ec / wc, pTreat: Et / wt, mu: (N0: number) => (Math.abs(U) * Math.sqrt(N0)) / Math.sqrt(V),
+    power: (N0: number) => { const mu = (Math.abs(U) * Math.sqrt(N0)) / Math.sqrt(V); return normCdf(mu - z) + (d.sides === 2 ? normCdf(-mu - z) : 0); }, hT,
+  };
+}
+function designLakatos(d: Design): Result {
+  const L = lakatos(d), t: Test = { alpha: d.alpha, sides: d.sides, power: d.power }, pAvg = (L.pControl + d.k * L.pTreat) / (1 + d.k), nC = L.nTotal / (1 + d.k), nT = (L.nTotal * d.k) / (1 + d.k);
+  return {
+    events: L.events, eventsCeil: Math.ceil(L.events), pControl: L.pControl, pTreat: L.pTreat, pAvg, nTotal: L.nTotal, nControl: nC, nTreat: nT, nTotalCeil: Math.ceil(Math.ceil(nC) + Math.ceil(nT)),
+    eventsNoCompeting: L.events, patientsNoCompeting: L.nTotal, inflation: 1, survControlEnd: survAt(d.hazard, d.total), survTreatEnd: survAt(L.hT, d.total), medianControl: medianOf(d.hazard), medianTreat: medianOf(L.hT),
+    zsum: zA(t.alpha, t.sides) + zB(t.power), fraction: pAvg,
+  };
+}
+
 /** Power for a given total number of patients (expected events from the design, then the Schoenfeld power). */
 export function powerForN(d: Design, nTotal: number): { power: number; events: number } {
   checkDesign(d);
+  if (d.method === 'lakatos') { const L = lakatos(d); return { events: nTotal * L.eventsPerPatient, power: L.power(nTotal) }; }
+  if (d.method === 'rubinstein') {
+    const t = { alpha: d.alpha, sides: d.sides, power: d.power }, pc = armProbs(d.hazard, d.dropout, d.competing, d.accrual, d.total).pEvent, pt = armProbs(scaleHazard(d.hazard, d.hr), d.dropout, d.competing, d.accrual, d.total).pEvent;
+    const dl = Math.log(d.hr) - Math.log(d.margin), nc = nTotal / (1 + d.k), nt = (nTotal * d.k) / (1 + d.k), mu = Math.abs(dl) / Math.sqrt(1 / (nt * pt) + 1 / (nc * pc)), z = zA(t.alpha, t.sides);
+    return { events: nc * pc + nt * pt, power: normCdf(mu - z) + (d.sides === 2 ? normCdf(-mu - z) : 0) };
+  }
   const hT = scaleHazard(d.hazard, d.hr), pc = armProbs(d.hazard, d.dropout, d.competing, d.accrual, d.total).pEvent, pt = armProbs(hT, d.dropout, d.competing, d.accrual, d.total).pEvent;
   const events = (nTotal * (pc + d.k * pt)) / (1 + d.k);
   return { events, power: powerFromEvents(events, d.hr, d.k, d.alpha, d.sides, d.margin) };

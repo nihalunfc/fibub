@@ -48,6 +48,25 @@ import DataFile from '../../components/DataFile.astro';
   </div>
 
   <div class="ax-card">
+    <h2>3b. Shortcut: S and hc in, Er and H out</h2>
+    <p class="ax-help">Papers usually print the contact stiffness S and the contact depth hc (or the area A) and not the curve. Type them here and get the reduced modulus, sample modulus and hardness without a curve. It uses the tip, Poisson ratios and indenter modulus from section 2.</p>
+    <div class="ax-grid">
+      <label>Contact stiffness S <input class="ni-dS" type="number" step="any" value="0.1774" inputmode="decimal" /></label>
+      <label>S unit <select class="ni-dSu"><option value="1">mN/nm</option><option value="0.001">µN/nm (= kN/m)</option><option value="0.000001">N/m</option></select></label>
+      <label>You know <select class="ni-dmode"><option value="hc">Contact depth hc</option><option value="A">Contact area A</option></select></label>
+      <label><span class="ni-dvl">Contact depth hc</span> <input class="ni-dv" type="number" step="any" value="363.6" inputmode="decimal" /></label>
+      <label><span class="ni-dvul">hc unit</span> <select class="ni-dvu"></select></label>
+      <label>Maximum load Pmax (optional, for H) <input class="ni-dP" type="number" step="any" value="10" inputmode="decimal" /></label>
+      <label>Load unit <select class="ni-dPu"><option value="1">mN</option><option value="0.001">µN</option><option value="1000">N</option></select></label>
+      <label>β convention <select class="ni-dbeta"><option value="">As in section 2</option><option value="1">1.000 (original 1992 paper)</option><option value="1.034">1.034 (Berkovich, King)</option><option value="1.012">1.012 (Vickers, Hay)</option></select></label>
+    </div>
+    <p class="ax-help">β is a small correction for tips that are not round. Older papers used 1.000, newer Berkovich work 1.034, which raises Er by about 3.4% when you drop it, so match the paper you compare with. The table shows all three.</p>
+    <p class="ax-err ni-derr" hidden></p>
+    <p class="ni-dverdict" style="font-weight:700;margin:6px 0" aria-live="polite"></p>
+    <div class="ax-scroll"><table class="ni-dtab"></table></div>
+  </div>
+
+  <div class="ax-card">
     <h2>4. Indentation size effect (Nix-Gao)</h2>
     <p class="ax-help">Hardness often rises at shallow depths. Nix and Gao's model, H² = H0² (1 + h*/hc), is a straight line of H² against 1/hc: H0 is the hardness at large depth and h* a length that sets how fast it rises. Press "Add to size-effect table" after analysing curves at several depths, or paste your own rows: contact depth (nm), then hardness (GPa).</p>
     <textarea class="ni-ng" rows="5" spellcheck="false" wrap="off" placeholder="60&#9;7.0&#10;100&#9;5.87"></textarea>
@@ -69,7 +88,7 @@ import DataFile from '../../components/DataFile.astro';
 </style>
 
 <script>
-  import { parseCurve, analyse, nixGao, unloadCurve, exampleCurve, defaults, TIPS, type Opts, type Result, type Curve, type Tip } from '../../lib/sci/nanoindentation';
+  import { parseCurve, analyse, fromStiffness, nixGao, unloadCurve, exampleCurve, defaults, TIPS, type Opts, type Result, type Curve, type Tip } from '../../lib/sci/nanoindentation';
   import { sig, csv } from '../../lib/sci/num';
   import { chartFigure, drawChart, svgPainter, OKABE_ITO, type Series } from '../../lib/sci/plot';
   import { paint, save, LIGHT } from '../../lib/report';
@@ -174,4 +193,23 @@ import DataFile from '../../components/DataFile.astro';
   for (const c of ['.ni-C', '.ni-beta', '.ni-eps', '.ni-nu', '.ni-Ei', '.ni-nui', '.ni-lo', '.ni-hi', '.ni-drift', '.ni-cf', '.ni-zero']) { q(c).addEventListener('input', () => later(run)); q(c).addEventListener('change', () => later(run)); }
   inp('.ni-ng').addEventListener('input', () => later(nixRun, 400));
   q('.ni-ex').click(); q('.ni-ngex').click();
+  const DU: Record<string, [string, string][]> = { hc: [['1', 'nm'], ['1000', 'µm'], ['0.1', 'Å']], A: [['1', 'nm²'], ['1e6', 'µm²'], ['0.01', 'Å²']] };
+  function dFill() {
+    const m = sel('.ni-dmode').value; q('.ni-dvl').textContent = m === 'hc' ? 'Contact depth hc' : 'Contact area A'; q('.ni-dvul').textContent = m === 'hc' ? 'hc unit' : 'A unit';
+    sel('.ni-dvu').innerHTML = DU[m].map((u) => `<option value="${u[0]}">${u[1]}</option>`).join('');
+  }
+  function dRun() {
+    err('.ni-derr', ''); q('.ni-dverdict').textContent = ''; q('.ni-dtab').innerHTML = '';
+    try {
+      const o = opts(); const b = sel('.ni-dbeta').value; if (b) o.beta = Number(b);
+      const m = sel('.ni-dmode').value, v = val('.ni-dv') * Number(sel('.ni-dvu').value), P = inp('.ni-dP').value.trim() ? val('.ni-dP') * Number(sel('.ni-dPu').value) : undefined;
+      const r = fromStiffness({ S: val('.ni-dS') * Number(sel('.ni-dSu').value), hc: m === 'hc' ? v : undefined, A: m === 'A' ? v : undefined, Pmax: P }, o);
+      q('.ni-dverdict').textContent = `Er = ${fx(r.Er, 4)} GPa, E = ${fx(r.E, 4)} GPa${Number.isFinite(r.H) ? `, H = ${fx(r.H, 4)} GPa` : ''} (β = ${o.beta}, A = ${fx(r.A, 5)} nm², hc = ${fx(r.hc, 5)} nm).`;
+      q('.ni-dtab').innerHTML = '<thead><tr><th>β</th><th>Er (GPa)</th><th>E (GPa)</th></tr></thead><tbody>' + r.ErByBeta.map((x) => `<tr><td>${x.beta.toFixed(3)}</td><td>${fx(x.Er, 4)}</td><td>${fx(x.E, 4)}</td></tr>`).join('') + '</tbody>' + (r.warnings.length ? `<caption>${r.warnings.join(' ')}</caption>` : '');
+    } catch (e) { err('.ni-derr', e instanceof Error ? e.message : 'The calculation failed.'); }
+  }
+  dFill(); sel('.ni-dmode').addEventListener('change', () => { dFill(); inp('.ni-dv').value = sel('.ni-dmode').value === 'hc' ? '363.6' : '3238228'; dRun(); });
+  for (const c of ['.ni-dS', '.ni-dSu', '.ni-dv', '.ni-dvu', '.ni-dP', '.ni-dPu', '.ni-dbeta', '.ni-tip', '.ni-C', '.ni-beta', '.ni-nu', '.ni-Ei', '.ni-nui']) { q(c).addEventListener('input', () => later(dRun)); q(c).addEventListener('change', () => later(dRun)); }
+  dRun();
+
 </script>

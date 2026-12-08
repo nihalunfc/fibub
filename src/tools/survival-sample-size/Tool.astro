@@ -17,9 +17,16 @@ import Downloads from '../../components/Downloads.astro';
       <label class="sss-np" hidden>Patients in total <input class="sss-n" inputmode="numeric" value="300" /></label>
       <label class="sss-twoonly">Question <select class="sss-hyp"><option value="sup" selected>Is the new treatment different?</option><option value="ni">Is it not worse than control by more than a margin?</option></select></label>
       <label class="sss-mg" hidden>Margin (hazard ratio) <input class="sss-margin" inputmode="decimal" value="1.3" /></label>
-      <label class="sss-twoonly">Formula <select class="sss-method"><option value="schoenfeld" selected>Schoenfeld</option><option value="freedman">Freedman</option></select></label>
+      <label class="sss-twoonly">Formula <select class="sss-method"><option value="schoenfeld" selected>Schoenfeld</option><option value="freedman">Freedman</option><option value="rubinstein">Rubinstein (exponential, from event chances)</option><option value="lakatos">Lakatos (hazard ratio that changes, uneven accrual)</option></select></label>
     </div>
-    <p class="ax-help">The hazard ratio is the assumed effect: 0.7 means the new treatment lowers the event rate by 30 % at every moment. Below 1 is better when the event is bad (death, relapse). Schoenfeld and Freedman agree closely; Freedman is a little different for large effects.</p>
+    <div class="sss-lk" hidden>
+      <label>Hazard ratio by time since randomisation: one line per piece, "start time, hazard ratio" (leave empty to use the hazard ratio above all the time)
+        <textarea class="sss-hrp" rows="2" spellcheck="false" placeholder="0, 1&#10;6, 0.6"></textarea></label>
+      <label style="margin-top:10px">Recruitment speed: one line per piece, "start time, relative rate" (empty means even recruitment over the accrual time)
+        <textarea class="sss-accp" rows="2" spellcheck="false" placeholder="0, 1&#10;6, 3"></textarea></label>
+      <p class="ax-help">Lakatos follows both groups through small time steps, so the hazard ratio can change: "0, 1" and "6, 0.6" means no effect for 6 months and a hazard ratio of 0.6 after. Loss to follow-up and recruitment speed are built in. The hazard ratio box above is then only used for the checks; the pieces decide the result.</p>
+    </div>
+    <p class="ax-help">The hazard ratio is the assumed effect: 0.7 means the new treatment lowers the event rate by 30 % at every moment. Below 1 is better when the event is bad (death, relapse). Schoenfeld and Freedman agree closely; Freedman is a little different for large effects. Rubinstein starts from the chance of an event in each group (exponential survival only). Lakatos is the one to use when the effect is delayed or fades, because the others assume the hazard ratio never changes.</p>
   </div>
 
   <div class="ax-card">
@@ -47,6 +54,11 @@ import Downloads from '../../components/Downloads.astro';
     <p class="ax-big sss-big" aria-live="polite"></p>
     <p class="sss-say"></p>
     <dl class="ax-facts sss-facts"></dl>
+    <div class="sss-cmpbox" hidden>
+      <h3>The formulas side by side</h3>
+      <div class="ax-scroll"><table class="sss-cmp"></table></div>
+      <p class="ax-help sss-cmphelp"></p>
+    </div>
     <h3>Sample size for other effects and powers</h3>
     <div class="ax-scroll"><table class="sss-grid"></table></div>
     <p class="ax-help">Total patients (events in brackets) for the same study with another hazard ratio, at three powers.</p>
@@ -101,7 +113,7 @@ import Downloads from '../../components/Downloads.astro';
   function layout() {
     const one = sel('.sss-design').value === 'one', t = sel('.sss-st').value, ni = sel('.sss-hyp').value === 'ni', pw = sel('.sss-find').value === 'p';
     show('.sss-twoonly', !one); show('.sss-a1', t === 'median'); show('.sss-a2', t === 'rate'); show('.sss-a3', t === 'surv'); show('.sss-a4', t === 'pw');
-    show('.sss-mg', !one && ni); show('.sss-pw', !pw); show('.sss-np', pw);
+    show('.sss-lk', !one && sel('.sss-method').value === 'lakatos'); show('.sss-mg', !one && ni); show('.sss-pw', !pw); show('.sss-np', pw);
     if (ni && sel('.sss-sides').value === '2') sel('.sss-sides').value = '1';
   }
   function showError(m: string) { const e = q('.sss-err'); e.textContent = m; e.hidden = false; q('.sss-out').hidden = true; report = []; }
@@ -119,6 +131,7 @@ import Downloads from '../../components/Downloads.astro';
       let big = '', say = '', grid: { head: string[]; rows: string[][] } = { head: [], rows: [] };
       let powerCurve: { n: number[]; p: number[] } = { n: [], p: [] }, mark: { n: number; p: number } = { n: 0, p: 0 };
       let hT: S.Hazard;
+      q('.sss-cmpbox').hidden = true;
       if (one) {
         const o: S.OneSample = { hazard: h, hr, alpha, sides, power, accrual: acc, total: tot, dropout: drop };
         const r = S.oneSample(o);
@@ -133,9 +146,19 @@ import Downloads from '../../components/Downloads.astro';
         grid = { head: ['Hazard ratio', ...pws.map((p) => `${Math.round(p * 100)} % power`)], rows: hrs.map((x) => [String(x), ...pws.map((p) => { try { const rr = S.oneSample({ ...o, hr: x, power: p }); return `${nf(rr.nCeil)} (${nf(rr.eventsH1)})`; } catch { return '–'; } })]) };
       } else {
         const k = val('.sss-k'), ni = sel('.sss-hyp').value === 'ni', comp = lossRate(val('.sss-comp') || 0);
-        const d: S.Design = { hazard: h, hr, k, alpha, sides, power, method: sel('.sss-method').value as any, accrual: acc, total: tot, dropout: drop, competing: comp, margin: ni ? val('.sss-margin') : 1 };
+        const hrP = q<HTMLTextAreaElement>('.sss-hrp').value.trim() ? S.parsePieces(q<HTMLTextAreaElement>('.sss-hrp').value, 'hazard ratio') : undefined, accP = q<HTMLTextAreaElement>('.sss-accp').value.trim() ? S.parsePieces(q<HTMLTextAreaElement>('.sss-accp').value, 'recruitment') : undefined, lk = sel('.sss-method').value === 'lakatos';
+        if (lk && hrP && hrP[0].from !== 0) throw new Error('The first hazard ratio piece must start at time 0.');
+        const d: S.Design = { hazard: h, hr: lk && hrP ? hrP[hrP.length - 1].rate : hr, k, alpha, sides, power, method: sel('.sss-method').value as any, accrual: acc, total: tot, dropout: drop, competing: comp, margin: ni ? val('.sss-margin') : 1, ...(lk ? { hrPieces: hrP, accrualPieces: accP } : {}) };
         if (ni && !(d.margin > 0)) throw new Error('The margin must be a number above 0.');
-        const r = S.design(d); hT = S.scaleHazard(h, hr);
+        const r = S.design(d); hT = d.method === 'lakatos' && d.hrPieces ? S.mergeHazard(h, d.hrPieces) : S.scaleHazard(h, d.hr);
+        const cmpRows: string[][] = [];
+        for (const [lab, m] of [['Schoenfeld', 'schoenfeld'], ['Freedman', 'freedman'], ['Rubinstein', 'rubinstein'], ['Lakatos', 'lakatos']] as const) {
+          try { const dm = { ...d, method: m, hr: m === 'lakatos' && hrP ? hrP[hrP.length - 1].rate : hr, hrPieces: m === 'lakatos' ? hrP : undefined, accrualPieces: m === 'lakatos' ? accP : undefined } as S.Design, rm = S.design(dm); cmpRows.push([lab + (m === d.method ? ' (used)' : ''), nf(rm.eventsCeil), nf(rm.nTotalCeil)]); } catch { cmpRows.push([lab, '–', '–']); }
+        }
+        fillTable(q('.sss-cmp'), ['Formula', 'Events', 'Patients'], cmpRows); q('.sss-cmp').querySelectorAll('tbody tr').forEach((r2) => ((r2.children[0] as HTMLElement).className = ''));
+        const sp = Math.max(...cmpRows.map((c2) => Number(c2[1].replace(/,/g, ''))).filter(Number.isFinite)) / Math.min(...cmpRows.map((c2) => Number(c2[1].replace(/,/g, ''))).filter(Number.isFinite));
+        q('.sss-cmphelp').textContent = `${hrP || accP ? 'Lakatos uses your pieces; the other three assume the single hazard ratio above and even recruitment. ' : ''}With a constant hazard ratio the four land within a few percent (Freedman is the highest here). They differ when the effect is large (Freedman and Schoenfeld part ways), when survival is not exponential or loss to follow-up is heavy (Rubinstein works from the event chances), and above all when the hazard ratio changes with time or recruitment is uneven: only Lakatos sees that. Events from the largest to the smallest differ by ${g((sp - 1) * 100, 2)} % in this design.`;
+        q('.sss-cmpbox').hidden = false;
         const pf = findP ? S.powerForN(d, n) : null, nn = findP ? n : r.nTotal, pwr = findP ? pf!.power : power;
         big = findP ? `Power ${pct1(pwr)} with ${nf(n)} patients (${nf(pf!.events)} events expected)` : `${nf(r.eventsCeil)} events, ${nf(r.nTotalCeil)} patients (${nf(Math.ceil(r.nControl))} control + ${nf(Math.ceil(r.nTreat))} new)`;
         say = `${ni ? `Non-inferiority: the new treatment is not worse than control by a hazard ratio of ${g(d.margin, 3)} or more, if its true hazard ratio is ${g(hr, 3)}.` : `The log-rank test detects a hazard ratio of ${g(hr, 3)}.`} The events decide the power; patients are the events divided by the chance a patient has one: ${pct1(r.pControl)} in control and ${pct1(r.pTreat)} in the new group by the end of the study.`;
@@ -160,6 +183,7 @@ import Downloads from '../../components/Downloads.astro';
       q('.sss-workbody').replaceChildren(...[
         'Events. For the log-rank test under proportional hazards the number of events needed is d = (z₁₋α/s + z_power)² (1 + k)² / (k (ln HR)²) (Schoenfeld 1983), where k is the number of new-treatment patients per control patient and s is 2 or 1 for a two- or one-sided test. Freedman (1982) uses d = (z₁₋α/s + z_power)² (1 + k·HR)² / (k (1 − HR)²). For non-inferiority ln HR is replaced by ln HR − ln(margin) and the test is one-sided.',
         'Patients. A patient entering at time u (evenly over the accrual period) is followed to the end of the study at T, so has T − u of follow-up. With control hazard h(t) (constant or piecewise), loss to follow-up at rate η and competing event hazard c, the chance of the event is ∫ h(s) exp(−H(s) − (η + c) s) ds over that follow-up, averaged over u. The new group has hazard HR × h(t). Patients = events ÷ the average of the two chances, weighted by the allocation.',
+        'Rubinstein, Gail and Santner (1981): for exponential survival the variance of ln HR is 1/E_control + 1/E_new, E being the expected events in each group (patients × the chance of an event), so patients = (z₁₋α/s + z_power)² (1 + k)(1/(k p_new) + 1/p_control) ÷ (ln HR)². Lakatos (1988): time is cut into small steps; both groups are followed with their own hazards, loss to follow-up and recruitment pattern, and at every step the expected log-rank numerator (events in the new group minus its share of all events) and variance are added up. Patients N = (z₁₋α/s + z_power)² V / U², events = N × events per patient. The log-rank shares are computed from the numbers at risk, so a delayed or fading effect and uneven recruitment are handled exactly as the model describes. Checked against a continuous-time integration and a simulated log-rank trial.',
         'Power for a given number of patients first turns the patients into expected events the same way, then uses power = Φ(√(d k) / (1 + k) × |ln HR| − z₁₋α/s).',
         'One-sample log-rank (against a standard population): with E₀ the number of events expected under the standard hazard, O − E has variance about HR × E₀ when the hazard ratio is HR, so E₀ = (z₁₋α/s + z_power √HR)² / (HR − 1)²; patients = E₀ ÷ the expected cumulative standard hazard per patient (Finkelstein, Muzikansky and Schoenfeld 2003; Wu 2015).',
         'Competing event: treated as an extra constant hazard that removes patients before they can have the event; the hazard ratio is taken as the subdistribution hazard ratio (Latouche, Porcher and Chevret 2004), a rough guide only.',

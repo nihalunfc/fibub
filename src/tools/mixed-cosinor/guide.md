@@ -14,7 +14,7 @@ works: offline
 updated: 2026-12-08
 related: [cosinor-rhythm, time-series-analyser, mixed-models]
 sources:
-  - "Bingham, Arbogast, Cornelissen, Lee and Halberg (1982), Inferential statistical methods for estimating and comparing cosinor parameters, Chronobiologia 9:397-439; Cornelissen (2014), Cosinor-based rhythmometry, Theoretical Biology and Medical Modelling 11:16; Zar (1999), Biostatistical Analysis, for the Watson-Williams test; Pinheiro and Bates (2000), Mixed-Effects Models in S and S-PLUS, for the linear mixed model. Checked against an independent numpy implementation of Bingham's formulas (per-subject least squares, Hotelling T-squared, confidence region limits by dense sampling of the ellipse, two-sample tests) and statsmodels MixedLM (maximum likelihood) for three random-effects structures. Example data made up."
+  - "Bingham, Arbogast, Cornelissen, Lee and Halberg (1982), Inferential statistical methods for estimating and comparing cosinor parameters, Chronobiologia 9:397-439; Cornelissen (2014), Cosinor-based rhythmometry, Theoretical Biology and Medical Modelling 11:16; Zar (1999), Biostatistical Analysis, for the Watson-Williams test; Pinheiro and Bates (2000), Mixed-Effects Models in S and S-PLUS, for the linear mixed model. Checked against an independent numpy implementation of Bingham's formulas (per-subject least squares, Hotelling T-squared, confidence region limits by dense sampling of the ellipse, two-sample tests) and statsmodels MixedLM (maximum likelihood) for three random-effects structures. Example data made up. The summary input fits a weighted cosinor (weights 1/SEM squared) and was checked against statsmodels WLS and scipy."
 flow:
   - { icon: table, label: "Paste data" }
   - { icon: sliders, label: "Set period" }
@@ -38,6 +38,7 @@ A cosinor fits a cosine wave to a rhythm: the MESOR is the rhythm-adjusted mean,
 - **Intercept only**: subjects differ in MESOR but share the rhythm. **Independent** and **correlated** let each subject have their own amplitude and peak time as well.
 - **Maximum likelihood** or **restricted maximum likelihood**: the way the variances are estimated. Use maximum likelihood to compare models.
 - **Confidence region plot**: the ellipse for (cos, sin). If it excludes the origin the rhythm is detected; the amplitude limits are its nearest and farthest points, and the peak-time limits are the two lines from the origin touching it.
+- **Data format: summary** (one row per time point with a mean and its SEM, or SD and n): for papers that give only group means, for example numbers digitised from a figure. The tool fits one weighted cosinor to the means, with weights 1/SEM² (an SD is turned into an SEM by dividing by the square root of n). **SEMs as relative weights** (default) multiplies the covariance by the weighted residual mean square and uses F and t values on (points - 3) degrees of freedom, as R `lm` with weights does; **SEMs as exact** trusts the SEMs as the true standard errors and uses chi-square and normal values. Either way the interval depends on the reported SEMs, so a digitised or rounded SEM gives a digitised or rounded interval. There are no subjects in this format, so there is no mixed model, no group comparison and no per-subject table, and at least 4 time points are needed.
 
 ## The method
 
@@ -51,7 +52,7 @@ In the example data the population MESOR is 36.86 degrees, the amplitude 0.27 (9
 
 ## Limits
 
-The R packages also fit several periods at once, non-linear cosinors, covariates in the rhythm parameters and more complex random-effect structures (nested subjects, correlated errors). This tool fits one period at a time, with subject-level random effects only, and uses a large-sample region for the mixed model, which is a little too narrow with few subjects. The population-mean method needs at least 3 subjects with 5 or more values each spread over the cycle; the Watson-Williams test is rough if the peak times are widely spread.
+The R packages also fit several periods at once, non-linear cosinors, covariates in the rhythm parameters and more complex random-effect structures (nested subjects, correlated errors). The summary format treats the means as independent, which they are not if the same animals were measured at every time point (the SEMs of repeated measures understate the uncertainty). This tool fits one period at a time, with subject-level random effects only, and uses a large-sample region for the mixed model, which is a little too narrow with few subjects. The population-mean method needs at least 3 subjects with 5 or more values each spread over the cycle; the Watson-Williams test is rough if the peak times are widely spread.
 
 ## Privacy
 
@@ -64,5 +65,7 @@ Your data stay in your browser. Nothing is uploaded or stored.
 **Why is the acrophase negative in some papers?** Chronobiology reports the phase in degrees as minus 360 times the peak time over the period; the table shows both the time and the degrees.
 
 **What if the region contains the origin?** Then there is no detectable rhythm at that confidence level; the amplitude limits start at 0 and the peak time has no interval.
+
+**Which format should I use?** If you have the raw measurements per subject, use the per-subject format: it uses the real between-subject spread. Use the summary format only when a paper gives you nothing but means and SEMs.
 
 **Can I use clock times?** Convert them to hours since the first sample (for example 13:30 as 13.5) or use a time column in hours, minutes or days and choose the unit.

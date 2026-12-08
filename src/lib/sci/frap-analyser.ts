@@ -130,3 +130,42 @@ export function exampleFrap(): { text: string; w: number } {
   }
   return { text: lines.join('\n'), w };
 }
+
+// ---------- diffusion formulas side by side ----------
+/** Exact t½ / τD for the Soumpasis circular-spot model (f = 0.5), about 0.895. D = w² / (4 τD) then gives D = (t½/τD) w² / (4 t½) = 0.224 w² / t½. */
+export function soumpasisHalfRatio(): number {
+  let a = 1e-6, b = 1e3; // f(t/τD) rises from 0 to 1
+  for (let i = 0; i < 200; i++) { const m = 0.5 * (a + b); if (soumpasis(m, 1) < 0.5) a = m; else b = m; }
+  return 0.5 * (a + b);
+}
+export const AXELROD_GAMMA = 0.88; // Axelrod et al. (1976), tabulated γD for a uniform circular disc: t½ = γD w² / (4 D)
+export type Conv = { name: string; formula: string; constant: string; D: number; note: string };
+/** Diffusion coefficient (µm²/s) from the half-time t12 (s) and nominal bleach radius w (µm) by three conventions; re is an optional effective radius from the bleach profile. */
+export function diffusionFormulas(t12: number, w: number, re?: number): Conv[] {
+  if (!(t12 > 0) || !(w > 0)) return [];
+  const g = soumpasisHalfRatio(), reEff = re && re > 0 ? re : w, out: Conv[] = [];
+  out.push({ name: 'Soumpasis (1983)', formula: 'D = 0.224 w² / t½', constant: `${(g / 4).toFixed(4)} = ${g.toFixed(4)} / 4`, D: (g / 4) * w * w / t12, note: 'Circular spot with a sharp edge, exact Bessel solution; the constant is the half-time of that curve.' });
+  out.push({ name: 'Axelrod uniform disc (1976)', formula: 'D = γ w² / (4 t½)', constant: `γ = ${AXELROD_GAMMA} (${(AXELROD_GAMMA / 4).toFixed(4)})`, D: (AXELROD_GAMMA / 4) * w * w / t12, note: 'Same disc model with the rounded γ Axelrod tabulated in 1976.' });
+  out.push({ name: 'Confocal (Kang 2012)', formula: 'D = (re² + rn²) / (8 t½)', constant: `0.125 (re = ${reEff.toPrecision(3)} µm, rn = ${w} µm)`, D: (reEff * reEff + w * w) / (8 * t12), note: re && re > 0 ? 'Uses the effective radius measured from your bleach profile.' : 'With no profile re = rn, so this is w² / (4 t½): the constant is 0.25, 11.6% above Soumpasis.' });
+  if (re && re > 0 && Math.abs(re - w) > 1e-9) out.push({ name: 'Soumpasis with effective radius', formula: 'D = 0.224 re² / t½', constant: `${(g / 4).toFixed(4)} with w = re = ${re.toPrecision(3)} µm`, D: (g / 4) * re * re / t12, note: 'The disc formula with the measured radius in place of the nominal one.' });
+  return out;
+}
+/** Effective radius from a bleach profile: rows of position (µm) and intensity right after the bleach divided by the pre-bleach intensity. Fits ln(-ln I) = ln K − 2 (x − x0)² / re² (Gaussian bleach, Kang et al. 2012) by least squares on the points where the dip is clearly there. */
+export function effectiveRadius(text: string): { re: number; K: number; x0: number; n: number } {
+  const x: number[] = [], d: number[] = [];
+  for (const raw of text.split(/\r?\n/)) { const c = raw.trim().split(/[\t;, ]+/).filter(Boolean).map((v) => Number(v.replace(/[−–]/g, '-'))); if (c.length >= 2 && c.every((v, i) => i > 1 || Number.isFinite(v)) && c[1] > 0 && c[1] < 1) { x.push(c[0]); d.push(-Math.log(c[1])); } }
+  if (!d.length) throw new Error('The bleach profile needs rows of position (µm) and relative intensity (0 to 1) with a clear dip.');
+  const dm = Math.max(...d), idx = d.map((v, i) => (v >= 0.1 * dm ? i : -1)).filter((i) => i >= 0);
+  if (idx.length < 4) throw new Error('At least 4 profile points must be inside the dip to measure its width.');
+  // quadratic least squares of ln d on x
+  const X = idx.map((i) => x[i]), Y = idx.map((i) => Math.log(d[i])), m = X.length, xm = X.reduce((a, b) => a + b, 0) / m;
+  const S = (p: number, q = 0) => X.reduce((s, v, i) => s + (v - xm) ** p * Y[i] ** q, 0);
+  // normal equations for y = a + b u + c u², u = x − xm
+  const s2 = S(2), s3 = S(3), s4 = S(4), t0 = S(0, 1), t1 = S(1, 1), t2 = S(2, 1);
+  const A = [[m, 0, s2, t0], [0, s2, s3, t1], [s2, s3, s4, t2]];
+  for (let c = 0; c < 3; c++) { let p = c; for (let r = c + 1; r < 3; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r; [A[c], A[p]] = [A[p], A[c]]; for (let r = 0; r < 3; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < 4; k++) A[r][k] -= f * A[c][k]; } }
+  const a = A[0][3] / A[0][0], b = A[1][3] / A[1][1], c = A[2][3] / A[2][2];
+  if (!(c < 0)) throw new Error('The profile does not look like a dip with a peak in the middle. Check the two columns.');
+  const u0 = -b / (2 * c), ln = a + b * u0 + c * u0 * u0;
+  return { re: Math.sqrt(-2 / c), K: Math.exp(ln), x0: xm + u0, n: m };
+}

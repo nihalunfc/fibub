@@ -49,6 +49,16 @@ The models are compared by AICc, so you can see whether the extra parameters of 
 - **Full scale**: rescales so that the first post-bleach frame is 0 and the pre-bleach level is 1. The mobile fraction is the same either way; the plot is easier to compare between cells.
 - **Bleach spot radius**: used only for D = w² / (4 τD). Leave it 0 to skip the diffusion model.
 
+## Which diffusion formula, and why they differ by 11%
+
+The page lists D by several conventions next to each other, each with the constant it uses. They all start from the half-time of recovery and the radius of the bleach spot, but they assume different spots.
+
+- **Soumpasis (1983)**: a circular spot with a sharp edge. The exact solution reaches half recovery at t½ = 0.895 τD with τD = w² / (4 D), so D = 0.224 w² / t½. This is the default, and the headline D comes from fitting the whole curve rather than from t½ alone.
+- **Axelrod uniform disc (1976)**: the same disc with Axelrod's rounded table value γ = 0.88, D = 0.88 w² / (4 t½) = 0.22 w² / t½, about 2% below Soumpasis. The gap is rounding in the old table.
+- **Confocal (Kang et al. 2012)**: D = (re² + rn²) / (8 t½), where rn is the nominal radius you set and re the effective radius of the bleach. Real confocal bleaches are not sharp discs: the laser keeps bleaching during the pulse and the edge is blurred. If you do not know re it is taken as rn, and the formula becomes w² / (4 t½), a constant of 0.25 instead of 0.224. That 11.6% is the whole "11% gap" between papers that quote 0.224 and papers that quote 0.25: they assume a different spot shape, not a different measurement.
+
+To measure re, make a line scan across the spot in the first post-bleach image, divide it by the same scan before the bleach, and paste position (µm) and relative intensity in the bleach profile box. The tool fits a Gaussian dip, ln(−ln I) = ln K − 2 (x − x0)² / re², to the points that are at least a tenth as deep as the deepest one, and shows re. The confocal formula then uses it, and an extra Soumpasis row is added with w replaced by re. The choice box only changes which D is shown first; the interval on D is given only for the curve fit. It is the half-time of the best-fitting model that goes into the formulas, so a poor fit gives a poor D whatever the convention.
+
 ## The method
 
 After normalisation the recovery is fitted by least squares (Levenberg-Marquardt) with three models: I(t) = I0 + A (1 - exp(-k t)); the sum of two such terms; and the Soumpasis circular-spot solution I(t) = I0 + A exp(-x) [I0(x) + I1(x)], with x = 2 τD / t, τD = w² / (4 D). The mobile fraction is (plateau - I0) / (1 - I0); the half-time is the time for half of the recovery; the D interval is a 95% t interval on ln τD. AICc = n ln(SSE / n) + 2(k + 1) plus the small-sample term compares the models.
@@ -59,7 +69,7 @@ The example has 5 pre-bleach frames and 70 frames of recovery at 0.2 s, a spot o
 
 ## Limits
 
-This analysis assumes a uniform circular bleach, free 2D diffusion for the D value and a bleach that is quick compared with the recovery. Reaction-dominated recovery, effective diffusion in the nucleus, strip or line bleaches (Axelrod's 1D formula, Sprague's binding models) and drawing regions on an image sequence are not included: measure the intensities in your imaging software and paste them here.
+This analysis assumes a uniform circular bleach, free 2D diffusion for the D value and a bleach that is quick compared with the recovery. Reaction-dominated recovery, effective diffusion in the nucleus, strip or line bleaches (Axelrod's 1D formula, Sprague's binding models), a bleach profile that is not roughly Gaussian (use re from your own image analysis instead) and drawing regions on an image sequence are not included: measure the intensities in your imaging software and paste them here.
 
 ## FAQs
 

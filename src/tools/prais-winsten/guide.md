@@ -14,7 +14,7 @@ works: offline
 updated: 2026-12-08
 related: [interrupted-time-series, time-series-analyser, regression-workbench]
 sources:
-  - "Prais and Winsten (1954), Trend estimators and serial correlation, Cowles Commission Discussion Paper 383; Cochrane and Orcutt (1949), Application of least squares regression to relationships containing auto-correlated error terms, Journal of the American Statistical Association 44:32-61; the rho estimators follow Stata prais (regress, tscorr, dw, theil, nagar); Bernal, Cummins and Gasparrini (2017), Interrupted time series regression for the evaluation of public health interventions, International Journal of Epidemiology 46:348. Checked against an independent numpy implementation of the iteration (10 estimator and rho-method combinations on 3 series), statsmodels GLSAR (Cochrane-Orcutt) and statsmodels GLS with the exact AR(1) covariance matrix (Prais-Winsten). Example data made up."
+  - "Prais and Winsten (1954), Trend estimators and serial correlation, Cowles Commission Discussion Paper 383; Cochrane and Orcutt (1949), Application of least squares regression to relationships containing auto-correlated error terms, Journal of the American Statistical Association 44:32-61; the rho estimators follow Stata prais (regress, tscorr, dw, theil, nagar); Bernal, Cummins and Gasparrini (2017), Interrupted time series regression for the evaluation of public health interventions, International Journal of Epidemiology 46:348. Checked against an independent numpy implementation of the iteration (10 estimator and rho-method combinations on 3 series), statsmodels GLSAR (Cochrane-Orcutt) and statsmodels GLS with the exact AR(1) covariance matrix (Prais-Winsten). Example data made up. Panel option: Beck and Katz (1995), What to do (and not to do) with time-series cross-section data, American Political Science Review 89:634-647, as Stata xtpcse with ar1 and psar1; checked against an independent numpy implementation that builds the full block covariance matrix."
 flow:
   - { icon: table, label: "Paste series" }
   - { icon: sliders, label: "Pick model" }
@@ -38,6 +38,7 @@ When the errors of a regression follow the previous period, as they usually do i
 - **Prais-Winsten** keeps the first row (scaled by sqrt(1 - rho^2)); **Cochrane-Orcutt** drops it. They differ most in short series.
 - **Estimate rho by**: regress the residuals on their lag (Stata's default), the autocorrelation of the residuals, 1 - DW/2, Theil, Theil-Nagar, or Yule-Walker (as in statsmodels).
 - **Two-step only**: estimate rho once from the ordinary fit and refit once, without iterating.
+- **Panel id column** (optional): for long-format data with one row per panel (country, site, patient) and period. Each panel is transformed with its own rho or one common rho, and the standard errors are the Beck-Katz panel-corrected ones, as Stata `xtpcse` with `correlation(ar1)` (common rho) or `correlation(psar1)` (a rho per panel). The tool shows a table of rho and Durbin-Watson for each panel. The panels must share the same periods (periods missing from any panel are dropped), and panel-corrected errors need enough periods per panel, roughly as many as panels. Unlike the single-series fit, the panel fit estimates rho once from the pooled ordinary residuals and does not iterate, as `xtpcse` does; tests use the normal distribution.
 
 ## The method
 
@@ -51,7 +52,7 @@ In the example, rho is estimated at 0.63 and the Durbin-Watson statistic falls f
 
 ## Limits
 
-Stata and R also handle higher-order autocorrelation (AR(2) and more), panel data with panel-specific rho, and report more fit statistics. This tool handles AR(1) errors with evenly spaced periods; the series must be in time order, and a lagged outcome among the covariates is not corrected for. If rho comes out near 1 the series may need differencing instead.
+Stata and R also handle higher-order autocorrelation (AR(2) and more) and report more fit statistics; panel mode has no panel fixed effects (add panel dummies as columns) and no unbalanced-panel pairwise option. This tool handles AR(1) errors with evenly spaced periods; the series must be in time order, and a lagged outcome among the covariates is not corrected for. If rho comes out near 1 the series may need differencing instead.
 
 ## Privacy
 
@@ -64,5 +65,7 @@ Your data stay in your browser. Nothing is uploaded or stored.
 **What is a good Durbin-Watson value?** Near 2. Below 1.5 or above 2.5 suggests autocorrelation. After the transformation it should be close to 2.
 
 **Why does Cochrane-Orcutt give different numbers?** It drops the first observation, so it uses one row less and its estimate of rho and the coefficients differ a little.
+
+**Common or per-panel rho?** A common rho is steadier when each panel has few periods; a rho per panel is better when panels clearly differ, but each one is estimated from only its own T periods and can be noisy.
 
 **Can I add a seasonal term?** Add columns such as month dummies or sine and cosine terms to your table and tick them as covariates.

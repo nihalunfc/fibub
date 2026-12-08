@@ -15,4 +15,13 @@ export default async ({ page, check, BASE, OUT, readFileSync }) => {
   check((await t('.fr-err')).length > 5 || (await page.isHidden('.fr .fr-res')), 'frap: text gives a friendly message or no result');
   await page.click('.fr .fr-ex'); await wait(1500);
   { const [d] = await Promise.all([page.waitForEvent('download'), page.click('.fr .fr-dcsv')]); const f = OUT + 'frap.csv'; await d.saveAs(f); const r = readFileSync(f, 'utf8').trim().split('\n'); check(r.length === 71 && r[0].includes('time_s'), 'frap: curve CSV has 70 post-bleach rows'); }
+  // diffusion formulas and bleach profile
+  await page.click('.fr .fr-ex'); await wait(1500);
+  { const d = await t('.fr-dif'); check(d.includes('Soumpasis (1983)') && d.includes('Axelrod uniform disc') && d.includes('Confocal (Kang 2012)') && d.includes('0.224'), 'frap: the three diffusion formulas are listed side by side with their constants'); }
+  await page.fill('.fr .fr-prof', Array.from({ length: 17 }, (_, i) => { const x = -4 + i * 0.5; return `${x}\t${Math.exp(-1.6 * Math.exp((-2 * x * x) / 4)).toFixed(5)}`; }).join('\n')); await wait(1200);
+  check((await t('.fr-difnote')).includes('Effective radius from your profile: 2') && (await t('.fr-dif')).includes('effective radius'), 'frap: a bleach profile gives re = 2 um and an extra row');
+  await page.selectOption('.fr .fr-conv', 'conf'); await wait(900);
+  check((await t('.fr-sum')).includes('From the half-time with the formula you chose') && (await t('.fr-verdict')).includes('D = '), 'frap: choosing the confocal formula changes the headline D');
+  await page.fill('.fr .fr-prof', '1\t5'); await wait(900);
+  check((await t('.fr-difnote')).includes('profile'), 'frap: a bad profile gives a message');
 };

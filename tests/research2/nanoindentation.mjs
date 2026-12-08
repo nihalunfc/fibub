@@ -28,4 +28,10 @@ near('Nix-Gao H0', ng.H0, ref.ng.H0, 1e-6); near('Nix-Gao h*', ng.hStar, ref.ng.
 let m1 = ''; try { N.analyse({ h: [1, 2, 3], P: [1, 2, 3] }, N.defaults()); } catch (e) { m1 = e.message; } yes('too few points gives a message', m1.includes('at least 12'));
 let m2 = ''; try { N.nixGao([100, 200], [3, 2]); } catch (e) { m2 = e.message; } yes('Nix-Gao with 2 depths gives a message', m2.includes('at least 3'));
 const p = N.parseCurve('depth load\n1 2\n3 4\n', 'hP', 1, 1); yes('parse skips header', p.curve.h.length === 2 && p.skipped === 1);
+// S and hc in (references computed independently in python: Er = sqrt(pi) S / (2 beta sqrt(A)), A = 24.494 hc^2)
+{ const o = N.defaults(), d = N.fromStiffness({ S: 0.1774, hc: 363.6, Pmax: 10 }, o);
+  near('direct: area', d.A, 3238228.29024, 1e-9); near('direct: Er beta 1.034', d.Er, 84.49369177560366, 1e-9); near('direct: E', d.E, 88.57917561009307, 1e-9); near('direct: H', d.H, 3.0881084048768077, 1e-9);
+  near('direct: Er beta 1.000', d.ErByBeta[0].Er, 87.36647729597418, 1e-9); near('direct: Er beta 1.012', d.ErByBeta[2].Er, 86.33051116202982, 1e-9); near('direct: E beta 1.012', d.ErByBeta[2].E, 90.66159839729686, 1e-9);
+  const a = N.fromStiffness({ S: 0.1774, A: 3238228.29024 }, o); near('direct from A: hc recovered', a.hc, 363.6, 1e-8); near('direct from A: Er', a.Er, 84.49369177560366, 1e-9); yes('direct without Pmax gives no hardness', Number.isNaN(a.H));
+  let m = ''; try { N.fromStiffness({ S: 0.1 }, o); } catch (e) { m = e.message; } yes('direct without hc or A gives a message', m.includes('hc or the contact area')); }
 process.exit(bad ? 1 : 0);

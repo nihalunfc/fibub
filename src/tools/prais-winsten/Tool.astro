@@ -7,7 +7,7 @@ import DataFile from '../../components/DataFile.astro';
 <div class="ax pwr">
   <div class="ax-card">
     <h2>1. Your data</h2>
-    <label>Example <select class="pwr-ex"><option value="ex" selected>Monthly rate with a drop at month 25</option><option value="">My own data</option></select></label>
+    <label>Example <select class="pwr-ex"><option value="ex" selected>Monthly rate with a drop at month 25</option><option value="panel">Panel: 5 sites, 24 months, a made-up outcome and a dose</option><option value="">My own data</option></select></label>
     <label style="margin-top:10px">Table with a header row, one row per period in time order (paste from a spreadsheet, or CSV)
       <textarea class="pwr-data" rows="7" spellcheck="false" wrap="off"></textarea></label>
     <DataFile target=".pwr-data" maxMB={5} maxCols={30} maxRows={20000} />
@@ -19,10 +19,12 @@ import DataFile from '../../components/DataFile.astro';
     <div class="ax-grid">
       <label>Model <select class="pwr-mode"><option value="its" selected>Interrupted time series (level and slope change)</option><option value="reg">Regression on covariates you choose</option></select></label>
       <label>Outcome (y) <select class="pwr-y"></select></label>
-      <label class="pwr-itsonly">Time column <select class="pwr-t"></select></label>
+      <label class="pwr-tcol">Time column <select class="pwr-t"></select></label>
       <label class="pwr-itsonly">Intervention starts at (first time after the change) <input class="pwr-start" inputmode="decimal" value="25" /></label>
       <label>Estimator <select class="pwr-est"><option value="pw" selected>Prais-Winsten (keeps the first row)</option><option value="co">Cochrane-Orcutt (drops the first row)</option></select></label>
       <label>Estimate rho by <select class="pwr-rm"></select></label>
+      <label>Panel id column (optional) <select class="pwr-pan"></select></label>
+      <label class="pwr-panonly">Rho across panels <select class="pwr-prho"><option value="common" selected>One common rho (Stata ar1)</option><option value="panel">A rho for each panel (Stata psar1)</option></select></label>
       <label>Confidence level <select class="pwr-conf"><option value="0.9">90 %</option><option value="0.95" selected>95 %</option><option value="0.99">99 %</option></select></label>
     </div>
     <label style="margin-top:10px;flex-direction:row;display:flex;gap:8px;align-items:center"><input type="checkbox" class="pwr-two" /> Two-step only (estimate rho once from the ordinary fit; do not iterate)</label>
@@ -30,6 +32,7 @@ import DataFile from '../../components/DataFile.astro';
       <legend class="pwr-xleg">Covariates (optional numeric columns)</legend>
       <div class="pwr-xs"></div>
     </fieldset>
+    <p class="ax-help pwr-panhelp pwr-panonly">Panel data (long format: one row per panel and period). Each panel is transformed with its own rho (or the common one), the transformed data are fitted together, and the standard errors are the Beck-Katz panel-corrected ones, which allow the panels to have different error variances and to be correlated in the same period. Every panel needs the same periods; periods missing from any panel are dropped from all.</p>
     <p class="ax-help pwr-rmhelp"></p>
     <p class="ax-help">Errors that follow the previous period (rho above 0) make ordinary least squares standard errors too small. This fits the model with AR(1) errors e<sub>t</sub> = rho · e<sub>t−1</sub> + u<sub>t</sub> by repeating: estimate rho, transform the data, refit, until rho stops changing.</p>
     <p class="ax-err pwr-err" hidden></p>
@@ -48,13 +51,17 @@ import DataFile from '../../components/DataFile.astro';
       <div class="ax-scroll"><table class="pwr-nw"></table></div>
       <p class="ax-help">Same level and slope change, but with the ordinary least-squares coefficients and Newey-West standard errors (the method in the Interrupted time series tool). If both agree, the conclusion does not depend on the way autocorrelation is handled.</p>
     </div>
+    <div class="pwr-panonly"><h3>Rho for each panel</h3>
+    <div class="ax-scroll"><table class="pwr-ptab"></table></div>
+    <p class="ax-help">The ordinary-fit Durbin-Watson of each panel is shown beside its rho. With one common rho every panel uses the same value. The standard errors come from a covariance matrix of the panels (Beck-Katz), so they are valid only when there are enough periods per panel (as a guide, at least as many periods as panels).</p></div>
     <h3>Checks on the errors</h3>
     <div class="ax-scroll"><table class="pwr-diag"></table></div>
     <p class="ax-help">The Durbin-Watson statistic is near 2 when there is no first-order autocorrelation (below 2 means positive). After the transformation it should move towards 2. The Ljung-Box test looks at the first several autocorrelations together: a small p means some autocorrelation is left.</p>
-    <h3>Iteration history</h3>
-    <div class="ax-scroll"><table class="pwr-hist"></table></div>
+    <div class="pwr-nopan"><h3>Iteration history</h3>
+    <div class="ax-scroll"><table class="pwr-hist"></table></div></div>
     <h3>Plots</h3>
     <div class="ax-grid" style="max-width:640px"><label>Plot <select class="pwr-plot"><option value="fit" selected>Data, fitted line and counterfactual</option><option value="acf">Residual autocorrelation before and after</option><option value="res">Residuals over time</option></select></label></div>
+    <p class="ax-help pwr-panonly">For panel data the plot shows the transformed residuals of every panel over the periods.</p>
     <canvas class="ax-fig pwr-fig" role="img" aria-label="Model plot"></canvas>
     <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small pwr-svg">Plot as SVG</button></div>
     <details class="pwr-work"><summary>Show the method</summary><div class="pwr-workbody"></div></details>
@@ -94,6 +101,8 @@ import DataFile from '../../components/DataFile.astro';
   const box = q<HTMLTextAreaElement>('.pwr-data');
   box.value = W.EXAMPLE;
   sel('.pwr-rm').replaceChildren(...W.RHO_METHODS.map((m) => new Option(m.label, m.id, false, m.id === 'regress')));
+  type PanSt = { fit: W.PanelFit; time: number[]; yname: string; its: boolean };
+  let pan: PanSt | null = null;
   type St = { fit: W.Fit; y: number[]; time: number[]; xcols: string[]; its: W.ItsDesign | null; X: number[][]; names: string[]; cf: number[] | null; yname: string };
   let table: { head: string[]; rows: string[][] } | null = null, st: St | null = null, fig: Figure | null = null, svgFn: ((w: number, h: number) => string) | null = null, report: Section[] = [], csvRows: (string | number)[][] = [], seriesRows: (string | number)[][] = [], copyText = '';
   const f3 = (v: number) => (Number.isFinite(v) ? g(v, 3) : '–');
@@ -110,11 +119,12 @@ import DataFile from '../../components/DataFile.astro';
     sel('.pwr-y').replaceChildren(...h.map((c) => new Option(c, c, false, c === ycol)));
     sel('.pwr-t').replaceChildren(new Option('row number (1, 2, 3 …)', '', false, false), ...h.map((c) => new Option(c, c, false, c === tcol)));
     if (pre) q<HTMLInputElement>('.pwr-start').value = '25';
+    sel('.pwr-pan').replaceChildren(new Option('none (one series)', '', false, true), ...h.map((c) => new Option(c, c, false, false)));
     refreshXs(pre ? [] : undefined);
     calc();
   }
   function refreshXs(keep?: string[]) {
-    const h = table!.head, bad = [sel('.pwr-y').value, sel('.pwr-t').value], prev = keep ?? checked(q('.pwr-xs'));
+    const h = table!.head, bad = [sel('.pwr-y').value, sel('.pwr-t').value, sel('.pwr-pan').value], prev = keep ?? checked(q('.pwr-xs'));
     const cand = h.filter((c, j) => numericCol(j) && !bad.includes(c));
     checkList(q('.pwr-xs'), cand, prev.filter((c) => cand.includes(c)));
   }
@@ -124,17 +134,27 @@ import DataFile from '../../components/DataFile.astro';
     if (!table) return;
     const its = sel('.pwr-mode').value === 'its';
     root.querySelectorAll<HTMLElement>('.pwr-itsonly').forEach((e) => (e.hidden = !its));
+    q('.pwr-tcol').hidden = !its && !sel('.pwr-pan').value;
     q('.pwr-xleg').textContent = its ? 'Extra covariates (optional numeric columns, for example a season or a control)' : 'Covariates (tick the columns to put in the model)';
+    const panelOn = !!sel('.pwr-pan').value;
+    root.querySelectorAll<HTMLElement>('.pwr-panonly').forEach((e) => (e.hidden = !panelOn && !e.matches('.pwr-panhelp')));
+    q('.pwr-panhelp').hidden = !panelOn;
+    root.querySelectorAll<HTMLElement>('.pwr-nopan').forEach((e) => (e.hidden = panelOn));
+    q('.pwr-plot').parentElement!.parentElement!.hidden = panelOn;
     const rm = W.RHO_METHODS.find((m) => m.id === sel('.pwr-rm').value)!; q('.pwr-rmhelp').textContent = `${rm.label}: ${rm.help}.`;
     try {
       const h = table.head, yi = h.indexOf(sel('.pwr-y').value), ti = sel('.pwr-t').value ? h.indexOf(sel('.pwr-t').value) : -1, xs = checked(q('.pwr-xs')), xi = xs.map((c) => h.indexOf(c));
-      const used = [yi, ...(its && ti >= 0 ? [ti] : []), ...xi];
+      const pi = panelOn ? h.indexOf(sel('.pwr-pan').value) : -1;
+      const used = [yi, ...((its || panelOn) && ti >= 0 ? [ti] : []), ...xi, ...(pi >= 0 ? [pi] : [])];
+      if (panelOn && its && ti < 0) throw new Error('For an interrupted time series with panels, choose the time column.');
       if (new Set(used).size < used.length) throw new Error('The outcome, time and covariate columns must all be different.');
       if (!its && !xs.length) throw new Error('Tick at least one covariate, or switch to the interrupted time series model.');
       const keepRows = table.rows.filter((r) => used.every((j) => !isMissing(r[j] ?? '')));
       const dropped = table.rows.length - keepRows.length;
       const col = (j: number) => keepRows.map((r) => num(r[j]));
-      if (used.some((j) => !numericCol(j))) throw new Error('A column you picked has text in it. Choose numeric columns.');
+      if (used.filter((j) => j !== pi).some((j) => !numericCol(j))) throw new Error('A column you picked has text in it. Choose numeric columns.');
+      if (panelOn) { calcPanel(keepRows, h, yi, ti, xi, xs, pi, its, dropped); return; }
+      pan = null;
       const y = col(yi), xcols = xi.map(col), n = y.length, time = its ? (ti >= 0 ? col(ti) : y.map((_, i) => i + 1)) : y.map((_, i) => i + 1);
       const extra = y.map((_, i) => xcols.map((c) => c[i]));
       let X: number[][], names: string[], itsD: W.ItsDesign | null = null, start = NaN;
@@ -149,6 +169,79 @@ import DataFile from '../../components/DataFile.astro';
       void n; void dropped;
       render(dropped);
     } catch (e) { showError((e as Error).message); }
+  }
+
+  function calcPanel(rows: string[][], h: string[], yi: number, ti: number, xi: number[], xs: string[], pi: number, its: boolean, dropped: number) {
+    const ids: string[] = []; const by = new Map<string, string[][]>();
+    for (const r of rows) { const id = r[pi].trim(); if (!by.has(id)) { by.set(id, []); ids.push(id); } by.get(id)!.push(r); }
+    if (ids.length < 2) throw new Error('The panel column has only one value. Pick a column with one value per panel (a country, a patient, a site).');
+    let kept = ids.map((id) => by.get(id)!), note = '';
+    if (ti >= 0) {
+      kept = kept.map((g2) => [...g2].sort((a, b) => num(a[ti]) - num(b[ti])));
+      const count = new Map<number, number>(); kept.forEach((g2) => new Set(g2.map((r) => num(r[ti]))).forEach((t) => count.set(t, (count.get(t) ?? 0) + 1)));
+      const common = new Set([...count].filter(([, c]) => c === ids.length).map(([t]) => t));
+      if (kept.some((g2) => new Set(g2.map((r) => num(r[ti]))).size !== g2.length)) throw new Error('A panel has two rows for the same period. Each panel needs one row per period.');
+      const before = kept.reduce((s2, g2) => s2 + g2.length, 0);
+      kept = kept.map((g2) => g2.filter((r) => common.has(num(r[ti]))));
+      const lost = before - kept.reduce((s2, g2) => s2 + g2.length, 0);
+      if (lost) note = `${lost} row${lost === 1 ? '' : 's'} in periods that not every panel has were left out.`;
+    }
+    if (new Set(kept.map((g2) => g2.length)).size > 1) throw new Error('The panels have different numbers of rows. Choose a time column so the common periods can be found, or remove the extra rows.');
+    if (!kept[0].length) throw new Error('No period is present in every panel.');
+    const start = Number(q<HTMLInputElement>('.pwr-start').value.replace(',', '.'));
+    if (its && !Number.isFinite(start)) throw new Error('Type the time at which the intervention starts (the first period after the change).');
+    let names = ['Intercept', ...xs];
+    const panels: W.PanelIn[] = kept.map((g2, i) => {
+      const y = g2.map((r) => num(r[yi])), ex = g2.map((r) => xi.map((j) => num(r[j])));
+      if (its) { const d = W.itsDesign(g2.map((r) => num(r[ti])), start, ex, xs); names = d.names; return { id: ids[i], X: d.X, y }; }
+      return { id: ids[i], X: ex.map((e) => [1, ...e]), y };
+    });
+    const fit = W.fitPanelAr1(panels, names, { method: sel('.pwr-est').value as 'pw' | 'co', rhoMethod: sel('.pwr-rm').value as W.RhoMethod, rhoMode: sel('.pwr-prho').value as 'common' | 'panel', conf: Number(sel('.pwr-conf').value) });
+    q('.pwr-err').hidden = true; q('.pwr-out').hidden = false; st = null;
+    pan = { fit, time: kept[0].map((r, i) => (ti >= 0 ? num(r[ti]) : i + 1)), yname: sel('.pwr-y').value, its };
+    renderPanel(dropped, note);
+  }
+
+  function renderPanel(dropped: number, note: string) {
+    const { fit: f, its } = pan!, lvl = `${Math.round(f.conf * 100)} %`, name = f.method === 'pw' ? 'Prais-Winsten' : 'Cochrane-Orcutt';
+    const wr = q('.pwr-warn'), warns = [...f.notes, ...(note ? [note] : []), ...(dropped ? [`${dropped} row${dropped === 1 ? '' : 's'} with a missing value left out.`] : [])]; wr.textContent = warns.join(' '); wr.hidden = !warns.length;
+    const ch = ['Term', name, 'Panel-corrected SE', 'z', 'p', `${lvl} CI`, 'SE without panel correction', 'OLS', 'OLS SE'], cr = f.coefs.map((c) => [c.name, f3(c.est), f3(c.se), f3(c.z), pv(c.p), `${f3(c.lo)} to ${f3(c.hi)}`, f3(c.seClassic), f3(c.ols), f3(c.olsSe)]);
+    fillTable(q('.pwr-coef'), ch, cr); q('.pwr-coef').querySelectorAll('tbody tr').forEach((r) => ((r.children[0] as HTMLElement).className = ''));
+    q('.pwr-coefhelp').textContent = `${f.nPanels} panels x ${f.T} periods. ${f.rhoMode === 'common' ? `One common rho = ${f3(f.rho)}.` : `A rho for each panel (average ${f3(f.rho)}).`} Panel-corrected standard errors (Beck and Katz) with z-based p-values and intervals, as Stata xtpcse. The OLS columns are the pooled ordinary fit, shown for comparison.`;
+    const slopes = f.coefs.slice(1);
+    q('.pwr-big').textContent = its ? `Level change ${f3(f.coefs[2].est)} (${lvl} CI ${f3(f.coefs[2].lo)} to ${f3(f.coefs[2].hi)}), p ${pv(f.coefs[2].p)}; slope change ${f3(f.coefs[3].est)} per period, p ${pv(f.coefs[3].p)}` : `rho = ${f3(f.rho)}; ${slopes.map((c) => `${c.name} ${f3(c.est)} (p ${pv(c.p)})`).join('; ')}`;
+    q('.pwr-say').textContent = `${name} with AR(1) errors and panel-corrected standard errors: ${f.nPanels} panels, ${f.T} periods each, ${f.rhoMode === 'common' ? 'one common rho' : 'a rho per panel'}.${Number.isFinite(f.waldChi2) ? ` Wald chi-square of all slopes ${f3(f.waldChi2)} on ${f.k - 1} degrees of freedom, p ${pv(f.waldP)}.` : ''}`;
+    q('.pwr-nwbox').hidden = true;
+    const ph = ['Panel', 'Periods', 'rho', 'Durbin-Watson (ordinary fit)'], pr = f.panels.map((p) => [p.id, String(p.n), f3(p.rho), f3(p.dw)]);
+    fillTable(q('.pwr-ptab'), ph, pr); q('.pwr-ptab').querySelectorAll('tbody tr').forEach((r) => ((r.children[0] as HTMLElement).className = ''));
+    const dh = ['Quantity', 'Value'], dr: string[][] = [['Panels / periods per panel', `${f.nPanels} / ${f.T}`], ['Observations in the transformed fit', String(f.resid.reduce((s, r) => s + r.length, 0))], ['Root mean square error (transformed)', f3(f.sigma)], ['R² of the original data with these coefficients', f3(f.r2)], ...(Number.isFinite(f.waldChi2) ? [['Wald chi-square (slopes)', `${f3(f.waldChi2)}, p ${pv(f.waldP)}`]] : [])];
+    fillTable(q('.pwr-diag'), dh, dr); q('.pwr-diag').querySelectorAll('tbody tr').forEach((r) => ((r.children[0] as HTMLElement).className = ''));
+    q('.pwr-workbody').replaceChildren(...[
+      'Each panel i is transformed with its rho_i (the common rho, or its own): rows t = 2…T become y_t − rho y_t−1 and X_t − rho X_t−1, and Prais-Winsten keeps row 1 scaled by √(1 − rho²). The transformed rows of all panels are fitted by ordinary least squares, once, from rho estimated on the pooled ordinary residuals (as Stata xtpcse does; it does not iterate).',
+      'Standard errors (Beck and Katz 1995): with u the transformed residuals, S_ij = Σ_t u_it u_jt ÷ T estimates the variance of each panel and the covariance between panels in the same period, and V = (X′X)⁻¹ X′(S ⊗ I)X (X′X)⁻¹. They need T large enough to estimate S, and a balanced panel. Tests use the normal distribution, as xtpcse does.',
+      'Checked against an independent numpy implementation that builds the full block matrix S ⊗ I (both estimators, common and per-panel rho, five rho methods, two simulated panels).',
+    ].map((t) => { const p2 = document.createElement('p'); p2.textContent = t; return p2; }));
+    csvRows = [ch, ...cr, [], ph, ...pr, [], dh, ...dr];
+    seriesRows = [['panel', 'period', 'transformed residual'], ...f.resid.flatMap((r, i) => r.map((v, t) => [f.panels[i].id, pan!.time[f.method === 'pw' ? t : t + 1], v]))];
+    copyText = [q('.pwr-big').textContent, q('.pwr-say').textContent, '', ch.join('\t'), ...cr.map((r) => r.join('\t')), '', ph.join('\t'), ...pr.map((r) => r.join('\t'))].join('\n');
+    plotPanel();
+    report = [
+      { title: `${name} regression for panel data`, text: [q('.pwr-big').textContent!, q('.pwr-say').textContent!] },
+      { title: 'Coefficients', table: { head: ch, rows: cr, align: ch.map((_, i) => (i ? 'r' : 'l')) as any }, text: [q('.pwr-coefhelp').textContent!] },
+      { title: 'Rho for each panel', table: { head: ph, rows: pr, align: ['l', 'r', 'r', 'r'] as any } },
+      { title: 'Checks', table: { head: dh, rows: dr, align: ['l', 'r'] as any } },
+      ...(fig ? [{ title: 'Plot', figure: fig }] : []),
+    ] as Section[];
+  }
+
+  function plotPanel() {
+    const { fit: f, time } = pan!, tt = f.method === 'pw' ? time : time.slice(1);
+    const chart: any = { xLabel: 'Period', yLabel: 'Transformed residual', legend: f.nPanels <= 8 ? 'below' : 'none', series: f.resid.map((r, i) => ({ name: f.panels[i].id, x: tt, y: r, mode: 'both', color: OKABE_ITO[i % OKABE_ITO.length], size: 2.2, width: 1 })), marks: [{ kind: 'hline', at: 0, color: '#888888' }] };
+    const full = (w: number, h: number, extra: any) => ({ ...chart, w, h, ...extra });
+    fig = { w: 720, h: 360, alt: 'Residuals of each panel over time', draw: (ctx, W2, H2, pal) => drawChart(canvasPainter(ctx), full(W2, H2, { ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4'] })) };
+    svgFn = (w, h) => { const P = svgPainter(w, h); P.poly([[0, 0], [w, 0], [w, h], [0, h]], '#ffffff', null); drawChart(P, full(w, h, { ink: '#000000', muted: '#555555', gridColor: '#e6e6e6', bg: null, colors: OKABE_ITO })); return P.toString(); };
+    paint(q<HTMLCanvasElement>('.pwr-fig'), fig);
+    report = report.filter((s2) => s2.title !== 'Plot'); report.push({ title: 'Plot', figure: fig } as Section);
   }
 
   function render(dropped: number) {
@@ -215,15 +308,15 @@ import DataFile from '../../components/DataFile.astro';
     report = report.filter((s) => s.title !== 'Plot'); report.push({ title: 'Plot', figure: fig } as Section);
   }
 
-  sel('.pwr-ex').addEventListener('change', () => { if (sel('.pwr-ex').value === 'ex') { box.value = W.EXAMPLE; sel('.pwr-mode').value = 'its'; readTable(true); } });
+  sel('.pwr-ex').addEventListener('change', () => { if (sel('.pwr-ex').value === 'panel') { box.value = W.EXAMPLE_PANEL; sel('.pwr-mode').value = 'reg'; readTable(true); sel('.pwr-pan').value = 'site'; sel('.pwr-t').value = 'month'; sel('.pwr-y').value = 'outcome'; refreshXs(['dose']); calc(); } else if (sel('.pwr-ex').value === 'ex') { box.value = W.EXAMPLE; sel('.pwr-mode').value = 'its'; readTable(true); } });
   let tmr = 0;
   box.addEventListener('input', () => { sel('.pwr-ex').value = ''; clearTimeout(tmr); tmr = window.setTimeout(() => readTable(), 400); });
-  for (const c of ['.pwr-y', '.pwr-t']) sel(c).addEventListener('change', () => { refreshXs(); calc(); });
-  for (const c of ['.pwr-mode', '.pwr-est', '.pwr-rm', '.pwr-conf']) sel(c).addEventListener('change', calc);
+  for (const c of ['.pwr-y', '.pwr-t', '.pwr-pan']) sel(c).addEventListener('change', () => { refreshXs(); calc(); });
+  for (const c of ['.pwr-mode', '.pwr-est', '.pwr-rm', '.pwr-conf', '.pwr-prho']) sel(c).addEventListener('change', calc);
   q('.pwr-two').addEventListener('change', calc);
   q('.pwr-xs').addEventListener('change', calc);
   q('.pwr-start').addEventListener('input', () => { clearTimeout(tmr); tmr = window.setTimeout(calc, 400); });
-  sel('.pwr-plot').addEventListener('change', () => st && plot());
+  sel('.pwr-plot').addEventListener('change', () => st && !pan && plot());
   document.addEventListener('fibub:theme', () => fig && paint(q<HTMLCanvasElement>('.pwr-fig'), fig));
   q('.pwr-csv').addEventListener('click', () => csvRows.length && save(new TextEncoder().encode(csv(csvRows)), 'prais-winsten-tables.csv', 'text/csv'));
   q('.pwr-csvc').addEventListener('click', () => seriesRows.length > 1 && save(new TextEncoder().encode(csv(seriesRows)), 'prais-winsten-series.csv', 'text/csv'));
