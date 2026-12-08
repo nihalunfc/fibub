@@ -53,4 +53,5 @@ export default async ({ page, check, BASE }) => {
   await ex('Packings in higher dimensions (E8, Leech)'); check(await page.locator('.lp .lp-table tbody tr').count() === 9, 'lattice-packings: 9 rows of dimensions');
   const tb = await txt('.lp-table'); check(tb.includes('240') && tb.includes('196,560') && tb.includes('0.2537') && tb.includes('0.001930'), 'lattice-packings: E8 240, Leech 196,560, densities 0.2537 and 0.001930');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('.lp .lp-png')]); check(dl.suggestedFilename().endsWith('.png'), 'lattice-packings: PNG download');
+  await page.setViewportSize({ width: 375, height: 800 }); // leave the page as the runner found it, so its own phone-width check is read at 375 px
 };
