@@ -40,4 +40,24 @@ for (const [txt, mode, n, want] of [['1, 0, 0', 'ket', 4, '4 amplitudes'], ['0 0
 // hermitian eigensolver with degeneracy
 { const A = D.scale(D.identity(3), 2); const e = D.eigH(A); near(e.values[0], 2, 1e-12, 'degenerate eigenvalues'); const U = e.U; const g = D.mul(D.dagger(U), U); near(g.re[0] + g.re[4] + g.re[8], 3, 1e-12, 'eigenvectors orthonormal'); }
 const sw = D.channelSweep(build('bell').rho, [2, 2], [0], 1, 'ampdamp', B, 20); near(sw[20].concurrence, 0, 1e-6, 'sweep: Bell pair fully damped has no entanglement'); near(sw[0].purity, 1, 1e-12, 'sweep: p = 0 keeps the state');
+// 8 wishlist 2026-12-08: both negativity conventions, three-tangle, quantum discord
+// References: tests/research2/density-matrices-wish.ref.json, computed independently in python (scipy Nelder-Mead over the Bloch sphere for discord; Cayley hyperdeterminant 4|Det| for the three-tangle, Coffman-Kundu-Wootters 2000); closed forms: Luo (2008) PRA 77, 042303 for Bell-diagonal states; Werner state has c1 = c2 = c3 = -p.
+const wish = JSON.parse(readFileSync(new URL('./density-matrices-wish.ref.json', import.meta.url)));
+{ const { rho, dims } = build('werner'), a = D.analyse(rho, dims, [0], B, null);
+  near(a.negFull, 0.25, 1e-10, 'Werner 0.5: ||rho^T||_1 - 1 = 2 x negativity = 1/4'); near(a.logNeg2, Math.log2(1.25), 1e-10, 'Werner 0.5: log2 ||rho^T||_1');
+  near(D.traceNormPT(rho, dims, [0]), 1.25, 1e-10, 'Werner 0.5: trace norm of the partial transpose 1.25'); const bell = build('bell'); const b = D.analyse(bell.rho, bell.dims, [0], B, null);
+  near(b.negFull, 1, 1e-12, 'Bell: full-excess negativity 1'); near(b.logNeg2, 1, 1e-12, 'Bell: log negativity 1 bit'); }
+{ const g = build('ghz'), w = build('w'), tg = D.threeTangle(g.rho, g.dims), tw = D.threeTangle(w.rho, w.dims);
+  near(tg.tau, wish.tau.ghz, 1e-10, 'GHZ: three-tangle 1'); near(tg.tau, 1, 1e-10, 'GHZ: three-tangle equals 1 exactly'); near(tw.tau, 0, 1e-9, 'W: three-tangle 0');
+  near(tw.c2[0], 8 / 9, 1e-10, 'W: C^2_A(BC) = 8/9'); near(tw.pair[0], 2 / 3, 1e-9, 'W: pair concurrence 2/3 (so 4/9 + 4/9 = 8/9)');
+  wish.tau.states.forEach((st, i) => { const rho = D.outer(st.re.map((x, k) => [x, st.im[k]])); near(D.threeTangle(rho, [2, 2, 2]).tau, st.tau, 5e-8, `random pure state ${i + 1}: three-tangle vs hyperdeterminant`); });
+  const m = D.scale(D.identity(8), 1 / 8); let msg = ''; try { D.threeTangle(m, [2, 2, 2]); } catch (e) { msg = e.message; } ok(msg.includes('pure'), 'three-tangle of a mixed state gives a friendly message'); }
+for (const p of ['0.3', '0.5', '0.9', '1']) { const pp = Number(p), rho = D.buildState(`${(1 - pp) / 4} 0 0 0\n0 ${(1 + pp) / 4} ${-pp / 2} 0\n0 ${-pp / 2} ${(1 + pp) / 4} 0\n0 0 0 ${(1 - pp) / 4}`, 'rho', 4);
+  near(D.discord(rho, 2, B).discord, wish.werner[p === '1' ? '1.0' : p], 1e-7, `Werner p = ${p}: discord vs scipy`); near(D.discordBellDiagonal(-pp, -pp, -pp), wish.werner[p === '1' ? '1.0' : p], 1e-9, `Werner p = ${p}: Luo closed form vs scipy`); near(D.discord(rho, 2, B).discord, D.discordBellDiagonal(-pp, -pp, -pp), 1e-7, `Werner p = ${p}: discord vs closed form`); }
+for (const t of wish.bd) { const [c1, c2, c3] = t.c, q = (x) => x / 4, rho = D.zeros(4), set = (i, j, v) => { rho.re[i * 4 + j] = v; };
+  // (I + c1 XX + c2 YY + c3 ZZ)/4 in the basis 00 01 10 11
+  set(0, 0, q(1 + c3)); set(1, 1, q(1 - c3)); set(2, 2, q(1 - c3)); set(3, 3, q(1 + c3)); set(0, 3, q(c1 - c2)); set(3, 0, q(c1 - c2)); set(1, 2, q(c1 + c2)); set(2, 1, q(c1 + c2));
+  near(D.discord(rho, 2, B).discord, t.d, 1e-7, `Bell-diagonal ${t.c}: discord vs scipy`); near(D.discord(rho, 2, B).discord, D.discordBellDiagonal(c1, c2, c3), 1e-7, `Bell-diagonal ${t.c}: discord vs Luo closed form`); near(D.discord(rho, 1, B).discord, t.d, 1e-7, `Bell-diagonal ${t.c}: symmetric, measuring A gives the same`); }
+wish.rand.forEach((r, i) => { const rho = D.fromRows(r.re.map((row, a) => row.map((x, b) => [x, r.im[a][b]]))); near(D.discord(rho, 2, B).discord, r.dB, 2e-7, `random state ${i + 1}: discord, measuring B`); near(D.discord(rho, 1, B).discord, r.dA, 2e-7, `random state ${i + 1}: discord, measuring A`); });
+{ const bell = build('bell'); near(D.discord(bell.rho, 2, B).discord, 1, 1e-8, 'Bell pair: discord 1 bit'); const cl = build('classical'); near(D.discord(cl.rho, 2, B).discord, 0, 1e-8, 'classically correlated state: discord 0'); const pr = build('product'); near(D.discord(pr.rho, 2, B).discord, 0, 1e-8, 'product state: discord 0'); }
 if (fails) { console.log(`${fails} FAILED`); process.exit(1); } console.log('all passed');
