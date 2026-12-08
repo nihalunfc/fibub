@@ -134,7 +134,7 @@ import Downloads from '../../components/Downloads.astro';
   function collect(): any {
     const id = ++jobId;
     if (task === 'reduce') {
-      const B = parseMatrix(area('.lr-b').value); if (B.length > 80) throw new Error('Up to 80 vectors, please.');
+      const B = parseMatrix(area('.lr-b').value); if (B.length > 80) throw new Error('Up to 80 vectors, please (above about 60 the exact arithmetic takes minutes; use Stop if needed).');
       const [p, qq] = q<HTMLSelectElement>('.lr-delta').value.split('/').map(BigInt);
       const beta = Math.round(Number(inp('.lr-beta').value)); if (q<HTMLSelectElement>('.lr-m').value === 'bkz' && !(beta >= 2 && beta <= 60)) throw new Error('The BKZ block size must be a whole number from 2 to 60.');
       return { id, task, B, method: q<HTMLSelectElement>('.lr-m').value, beta, delta: [p, qq] };
