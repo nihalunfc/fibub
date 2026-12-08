@@ -12,7 +12,7 @@ order: 564
 icon: percent
 works: offline
 updated: 2026-11-09
-related: [hypothesis-tests, bootstrap-permutation, sample-size, effect-size-converter, distribution-explorer, experiment-design, randomisation-list]
+related: [hypothesis-tests, bootstrap-permutation, sample-size, effect-size-converter, distribution-explorer, experiment-design, randomisation-list, bayesian-t-test]
 sources:
   - "Methods: Evan Miller (2015), Formulas for Bayesian A/B testing; Gelman et al., Bayesian Data Analysis (conjugate priors). Example numbers made up."
 flow:
