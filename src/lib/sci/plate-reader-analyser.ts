@@ -336,3 +336,45 @@ export function examples(): Example[] {
     { id: 'rate', label: 'Enzyme rates (A405, 10 min)', text: e4, layout: l4.join('\n') + '\n', mode: 'rate', note: 'Eight substrate concentrations in triplicate, a read every 30 seconds. Rates from the steepest straight stretch, then Michaelis-Menten. Made up.' },
   ];
 }
+
+// ---------- potency: IC50 / EC50 and pIC50 from a fitted curve ----------
+export const CONC_UNITS: { id: string; label: string; molar: number }[] = [{ id: 'M', label: 'M', molar: 1 }, { id: 'mM', label: 'mM', molar: 1e-3 }, { id: 'uM', label: 'µM', molar: 1e-6 }, { id: 'nM', label: 'nM', molar: 1e-9 }, { id: 'pM', label: 'pM', molar: 1e-12 }];
+export type Potency = { ic50: number; ic50Se: number; pic50: number; pic50Se: number; halfPoint: boolean; molar: number };
+/** Concentration at the half-way response (a + d) / 2 (for the 4PL this is the fitted c), as IC50/EC50, with pIC50 = −log10(IC50 in mol/L). The standard error comes from the SE of c by the delta method and is given for the 4PL only (the 5PL half-way point also depends on b and g, whose covariance is not kept). */
+export function potency(cur: Curve, unit: string): Potency {
+  const u = CONC_UNITS.find((x) => x.id === unit) ?? CONC_UNITS[0], ic50 = cur.model === '4PL' ? cur.c : cur.c * Math.pow(Math.pow(2, 1 / cur.g) - 1, 1 / cur.b);
+  const pic50 = -Math.log10(ic50 * u.molar), isFour = cur.model === '4PL';
+  return { ic50, ic50Se: isFour ? cur.se.c : NaN, pic50, pic50Se: isFour ? cur.se.c / (cur.c * Math.LN10) : NaN, halfPoint: !isFour, molar: u.molar };
+}
+
+// ---------- many plates: Z' per plate ----------
+export type PlateZ = { plate: string; z: ZStats; window: number; cvPos: number; cvNeg: number; cv: number };
+export type PlateSet = { names: string[]; values: Map<string, Map<number, number>> };
+/** Reads several plates from one paste: a long table with Plate, Well and Value columns, or several grids each started by a line "Plate: name". */
+export function parsePlateSet(text: string, rows: number, cols: number): PlateSet {
+  const set: PlateSet = { names: [], values: new Map() }, add = (pl: string, w: number, v: number) => { if (!set.values.has(pl)) { set.values.set(pl, new Map()); set.names.push(pl); } if (Number.isFinite(v)) set.values.get(pl)!.set(w, v); };
+  const lines = text.replace(/\r\n?/g, '\n').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+  if (!lines.length) throw new Error('Paste the plates: a table with Plate, Well and Value columns, or grids each started by a line such as "Plate: P1".');
+  const head = splitLine(lines[0]).map((h) => h.toLowerCase()), pc = head.findIndex((h) => /^(plate|barcode|batch|run)/.test(h)), wc = head.findIndex((h) => /^well/.test(h));
+  if (pc >= 0 && wc >= 0) {
+    const vc = head.findIndex((h, i) => i !== pc && i !== wc && /value|signal|read|od|rfu|rlu|fluor|lumin|abs|raw|intensity/.test(h)), v = vc >= 0 ? vc : head.findIndex((_, i) => i !== pc && i !== wc);
+    for (const l of lines.slice(1)) { const c = splitLine(l), w = parseWell(c[wc] ?? ''); if (!w || w.r >= rows || w.c >= cols) continue; add(c[pc], w.r * cols + w.c, num(c[v] ?? '')); }
+  } else {
+    let cur = '', buf: string[] = []; const flush = () => { if (cur && buf.length) { const p = parsePlates(buf.join('\n')); if (p.rows !== rows || p.cols !== cols) throw new Error(`Plate ${cur} is ${p.rows} by ${p.cols} but the layout above is ${rows} by ${cols}.`); for (let w = 0; w < rows * cols; w++) add(cur, w, valueAt(p, w, p.reads - 1)); } buf = []; };
+    for (const l of lines) { const m = l.match(/^plate\s*[:=#]?\s*(.+)$/i); if (m && !/^\d+(\.\d+)?$/.test(l)) { flush(); cur = m[1].trim(); } else buf.push(l); }
+    flush();
+  }
+  if (!set.names.length) throw new Error('No plates found. Use a table with Plate and Well columns, or grids each started by "Plate: name".');
+  return set;
+}
+/** Z′ factor, signal window and CV of the controls for each plate, with the same control wells (from the layout) on every plate. */
+export function zPerPlate(set: PlateSet, lay: Layout, o: { subtractBlank: boolean; exclude: Set<number> }): PlateZ[] {
+  const out: PlateZ[] = [];
+  for (const name of set.names) {
+    const m = set.values.get(name)!, get = (k: Kind) => lay.map((d, w) => (d?.kind === k && !o.exclude.has(w) && m.has(w) ? m.get(w)! : NaN)).filter(Number.isFinite);
+    const bl = get('blank'), b = o.subtractBlank && bl.length ? mean(bl) : 0, pos = get('pos').map((v) => v - b), neg = get('neg').map((v) => v - b);
+    if (pos.length < 2 || neg.length < 2) throw new Error(`Plate ${name} has fewer than two positive-control or two negative-control wells in the layout.`);
+    const z = zFactor(pos, neg); out.push({ plate: name, z, window: Math.abs(z.mp - z.mn), cvPos: z.cvp, cvNeg: z.cvn, cv: Math.max(z.cvp, z.cvn) });
+  }
+  return out;
+}

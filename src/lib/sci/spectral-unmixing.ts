@@ -205,3 +205,64 @@ export function writeStackTiff(w: number, h: number, planes: Float32Array[]): Ui
   }
   return out;
 }
+
+// ---------- spectra library: reading wavelength tables, resampling to detection channels, similarity ----------
+export type LibSpectrum = { name: string; x: number[]; y: number[] };
+/** Reads reference spectra from a CSV or pasted table: (1) wide, a wavelength column then one column per spectrum, as FPbase exports (blank cells where a spectrum has no data); (2) long, three columns name, wavelength, value; (3) two columns wavelength and value (one spectrum). */
+export function parseLibrary(text: string, fallbackName = 'Spectrum'): LibSpectrum[] {
+  const lines = text.replace(/^﻿/, '').split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+  if (!lines.length) throw new UnmixError('Paste or open a table of wavelength and value columns, one column per fluorophore.');
+  const split = (l: string) => (l.includes('\t') ? l.split('\t') : l.includes(';') ? l.split(';') : l.includes(',') ? l.split(',') : l.trim().split(/\s+/)).map((s) => s.trim().replace(/^"(.*)"$/, '$1'));
+  const rows = lines.map(split), isNum = (s: string) => s !== '' && Number.isFinite(Number(s));
+  const hasHead = rows[0].some((c) => !isNum(c)), head = hasHead ? rows[0] : null, body = hasHead ? rows.slice(1) : rows;
+  if (!body.length) throw new UnmixError('The table has a header but no numbers.');
+  const nc = Math.max(...body.map((r) => r.length));
+  const out: LibSpectrum[] = [];
+  if (nc === 3 && body.some((r) => r[0] !== '' && !isNum(r[0]))) {
+    const m = new Map<string, LibSpectrum>();
+    for (const r of body) { if (r.length < 3 || !isNum(r[1]) || !isNum(r[2])) continue; const s = m.get(r[0]) ?? { name: r[0], x: [], y: [] }; s.x.push(Number(r[1])); s.y.push(Number(r[2])); m.set(r[0], s); }
+    out.push(...m.values());
+  } else {
+    if (nc < 2) throw new UnmixError('I need at least two columns: wavelength, then the value of each spectrum.');
+    for (let j = 1; j < nc; j++) {
+      const s: LibSpectrum = { name: (head?.[j] || (nc === 2 ? fallbackName : `${fallbackName} ${j}`)).trim(), x: [], y: [] };
+      for (const r of body) { if (!isNum(r[0] ?? '') || !isNum(r[j] ?? '')) continue; s.x.push(Number(r[0])); s.y.push(Number(r[j])); }
+      out.push(s);
+    }
+  }
+  const good = out.filter((s) => s.x.length >= 2).map((s) => { const o = s.x.map((_, i) => i).sort((a, b) => s.x[a] - s.x[b]); return { name: s.name, x: o.map((i) => s.x[i]), y: o.map((i) => s.y[i]) }; });
+  if (!good.length) throw new UnmixError('No spectrum had two or more numeric points. Check the columns: wavelength first, then values.');
+  return good;
+}
+/** Linear interpolation of a spectrum at wavelength w (NaN outside its range). */
+export function interp(s: LibSpectrum, w: number): number {
+  const x = s.x, n = x.length; if (w < x[0] || w > x[n - 1]) return NaN;
+  let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (x[m] <= w) lo = m; else hi = m; }
+  const d = x[hi] - x[lo]; return d > 0 ? s.y[lo] + ((s.y[hi] - s.y[lo]) * (w - x[lo])) / d : s.y[lo];
+}
+/** Mean of the spectrum over each detection band [centre - width/2, centre + width/2] (1 nm steps, or 5 points at least). A band outside the spectrum's range counts as 0 where the spectrum has no data and is reported in `gaps`. */
+export function toChannels(s: LibSpectrum, centres: number[], width: number): { values: number[]; gaps: number } {
+  let gaps = 0;
+  const values = centres.map((c) => {
+    const n = Math.max(5, Math.round(width) + 1); let sum = 0, cnt = 0;
+    for (let i = 0; i < n; i++) { const w = width > 0 ? c - width / 2 + (width * i) / (n - 1) : c, v = interp(s, w); if (Number.isFinite(v)) { sum += v; cnt++; } if (width <= 0) break; }
+    if (cnt === 0) { gaps++; return 0; }
+    return sum / cnt;
+  });
+  return { values, gaps };
+}
+/** Evenly spaced channel centres. */
+export const channelCentres = (first: number, step: number, n: number) => Array.from({ length: n }, (_, i) => first + i * step);
+/** Cosine similarity between every pair of library spectra over the wavelengths they all cover (1 nm grid), negative values clipped to 0. */
+export function librarySimilarity(specs: LibSpectrum[]): { cos: number[][]; from: number; to: number } {
+  if (specs.length < 2) throw new UnmixError('Select at least two spectra to compare.');
+  const from = Math.ceil(Math.max(...specs.map((s) => s.x[0]))), to = Math.floor(Math.min(...specs.map((s) => s.x[s.x.length - 1])));
+  if (!(to - from >= 2)) throw new UnmixError('The selected spectra share no wavelength range, so they cannot be compared.');
+  const v = specs.map((s) => Array.from({ length: to - from + 1 }, (_, i) => Math.max(0, interp(s, from + i))));
+  const dot = (a: number[], b: number[]) => a.reduce((t, x, i) => t + x * b[i], 0), nr = v.map((a) => Math.sqrt(dot(a, a)));
+  return { cos: v.map((a, i) => v.map((b, j) => (nr[i] > 0 && nr[j] > 0 ? dot(a, b) / (nr[i] * nr[j]) : NaN))), from, to };
+}
+/** A reference table in the format the page reads: header row of names, then channel number (or centre wavelength) and one column per fluorophore. */
+export function referenceTable(names: string[], centres: number[], cols: number[][]): string {
+  return ['wavelength\t' + names.join('\t'), ...centres.map((c, t) => `${+c.toFixed(3)}\t${cols.map((k) => +k[t].toPrecision(6)).join('\t')}`)].join('\n');
+}
