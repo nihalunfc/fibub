@@ -16,4 +16,11 @@ export default async ({ page, check, BASE, OUT, readFileSync }) => {
   await page.waitForFunction(() => /Done|Stopped/.test(document.querySelector('.ulm .ul-sstat')?.textContent || ''), null, { timeout: 60000 });
   check((await page.$$('.ulm .ul-stab tbody tr')).length === 10 && await page.isVisible('.ulm .ul-fig3'), 'upper-limits: scan table and Brazil plot');
   { const [d] = await Promise.all([page.waitForEvent('download'), page.click('.ulm .ul-scsv')]); const f = OUT + 'scan.csv'; await d.saveAs(f); check(readFileSync(f, 'utf8').startsWith('x,expected'), 'upper-limits: scan CSV download'); }
+  await page.selectOption('.ulm .ul-pre', 'zero'); await page.waitForTimeout(1500);
+  await page.fill('.ulm .ul-bsys', '9'); await page.waitForTimeout(400);
+  check((await t('.ul-bout')).includes('3.265 × 10⁻⁹'), 'upper-limits: limit of 2.996 events x SES 1e-9 x 1.09 gives B < 3.265e-9');
+  await page.selectOption('.ulm .ul-bmode', 'xsec'); await page.fill('.ulm .ul-eff', '0.8'); await page.fill('.ulm .ul-lum', '139'); await page.waitForTimeout(900);
+  check((await t('.ul-bout')).includes('σ < 0.02936'), 'upper-limits: cross-section limit from efficiency and luminosity');
+  await page.selectOption('.ulm .ul-bmode', 'parent'); await page.fill('.ulm .ul-eff', '2'); await page.waitForTimeout(600);
+  check((await t('.ul-berr')).includes('fraction from 0 to 1'), 'upper-limits: efficiency above 1 gives a plain message');
 };

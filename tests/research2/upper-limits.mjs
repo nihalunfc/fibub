@@ -60,4 +60,14 @@ close(U.globalP(1e-3, 10), 1 - 0.999 ** 10, 1e-12, 'look-elsewhere global p');
 // expected limit by exact enumeration: for n=0 b=0 every outcome gives the same limit
 { const e = U.expectedLimits('cls', none(0), 0.95); close(e.med, 2.9957, 1e-3, 'expected CLs limit with b=0 is 3.00'); }
 { const e = U.expectedLimits('cls', none(3), 0.95); yes(e.m2 <= e.m1 && e.m1 <= e.med && e.med <= e.p1 && e.p1 <= e.p2 && e.med > 3, `expected band ordered (median ${e.med.toFixed(2)})`); }
+// events to branching ratio / cross-section (reference: scipy poisson cdf root for the event limit, then plain arithmetic in numpy)
+{
+  const n90 = U.classicalUpper(0, none(0), 0.9); close(n90, 2.3025850929940757, 1e-9, 'classical 90 % limit for n = 0 is ln 10 events (scipy root)');
+  close(U.limitInUnits(n90, { mode: 'parent', nParent: 1e10, eff: 0.05 }), 4.605170185988092e-9, 1e-17, 'branching ratio from N = 1e10 parents and efficiency 5 % (ln 10 / 5e8)');
+  close(U.limitInUnits(2.18, { mode: 'ses', ses: 9.33e-10, sys: 0.09 }), 2.18 * 9.33e-10 * 1.09, 1e-17, 'branching ratio from a single-event sensitivity with a 9 % systematic');
+  close(U.limitInUnits(2.99573227355399, { mode: 'xsec', eff: 0.8, lumi: 139 }), 0.026940, 1e-6, 'cross-section limit 3.00 / (0.8 x 139 fb^-1) = 0.02694 fb');
+  close(U.normPerEvent({ mode: 'parent', nParent: 2e6, eff: 0.25 }).perEvent, 2e-6, 1e-18, 'single-event sensitivity from N and efficiency is 1 / (N eps)');
+  const bad = (i, w) => { let m = ''; try { U.limitInUnits(1, i); } catch (e) { m = e.message; } yes(m.includes(w), `friendly message for ${JSON.stringify(i)}`); };
+  bad({ mode: 'ses', ses: 0 }, 'single-event sensitivity above 0'); bad({ mode: 'parent', nParent: 1e6, eff: 1.5 }, 'fraction from 0 to 1'); bad({ mode: 'xsec', eff: 0.5, lumi: -1 }, 'luminosity above 0'); bad({ mode: 'ses', ses: 1e-9, sys: -1 }, 'fraction from 0 up');
+}
 console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);
