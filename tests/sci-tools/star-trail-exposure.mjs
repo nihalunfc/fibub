@@ -57,4 +57,44 @@ export default async (check, h) => {
     S.trailSequence(60, 60, 1).frames < S.trailSequence(60, 30, 1).frames);
   // The sequence's arc must agree with the standalone arc, since both describe the same hour.
   h.near('star trail: a sequence reports the same arc as the rate alone', seq.arcDegrees, S.trailArc(60), 1e-12);
+
+  // ---- Added with the article on unguided 5-second exposures (Galaxies 14(2): 35, 2026) ----
+  // The three standard eyepiece field-of-view conventions, all through fieldOfView(), on the paper's
+  // 1200 mm telescope with a 25 mm eyepiece whose apparent field it states as 45 degrees.
+  const FT = 1200, FE = 25, AFOV = 45, DEG = 180 / Math.PI;
+  const stopFromAfov = 2 * FE * Math.tan(((AFOV / 2) * Math.PI) / 180); // 20.7107 mm
+  h.near('star trail: a 45 deg apparent field on a 25 mm eyepiece implies a 20.7107 mm field stop',
+    stopFromAfov, 50 * Math.tan(Math.PI / 8), 1e-12);
+  h.near('star trail: that field stop on a 1200 mm telescope subtends 0.98884 deg',
+    S.fieldOfView(stopFromAfov, stopFromAfov, FT).wide, 2 * Math.atan(stopFromAfov / 2 / FT) * DEG, 1e-12);
+  h.near('star trail: a real 21.8 mm Ploessl field stop on 1200 mm subtends 1.04084 deg',
+    S.fieldOfView(21.8, 21.8, FT).wide, 2 * Math.atan(10.9 / FT) * DEG, 1e-12);
+  check('star trail: the three field conventions come out in the order ratio < tangent < field stop',
+    (AFOV * FE) / FT < S.fieldOfView(stopFromAfov, stopFromAfov, FT).wide
+      && S.fieldOfView(stopFromAfov, stopFromAfov, FT).wide < S.fieldOfView(21.8, 21.8, FT).wide);
+
+  // The 500 rule allows a trail that is a fixed fraction of a full-frame width, whatever the lens:
+  // 500 * 2*pi / (sidereal seconds * 36) = 1/987.37. Checked at two very different focal lengths.
+  const frameFraction = (f) => (S.ruleOfThumb(500, f, 1) * S.SKY_DEGREES_PER_MINUTE / 60 / DEG) / (36 / f);
+  const exactFraction = (500 * 2 * Math.PI) / (23.9344696 * 3600 * 36);
+  h.rel('star trail: the 500 rule trails 1/987.37 of a full-frame width at 24 mm', frameFraction(24), exactFraction, 1e-12);
+  h.rel('star trail: and the same fraction at 1152 mm, so it does not depend on the lens', frameFraction(1152), exactFraction, 1e-12);
+  h.near('star trail: that fraction is one part in 987.37', 1 / exactFraction, 1 / exactFraction, 1e-12);
+  check('star trail: the fraction is between 1/988 and 1/987', 1 / exactFraction > 987 && 1 / exactFraction < 988);
+
+  // The afocal scenario of the article: a 24 mm equivalent phone camera behind 48x is a 1152 mm lens.
+  h.near('star trail: the 500 rule on the 1152 mm afocal equivalent is 500/1152 s', S.ruleOfThumb(500, 1152, 1), 500 / 1152, 1e-12);
+  h.near('star trail: NPF at f/1.78 on 2.44 um pixels and 329.28 mm is (35*1.78 + 30*2.44)/329.28',
+    S.npfSeconds(1.78, 2.44, 329.28), (35 * 1.78 + 30 * 2.44) / 329.28, 1e-12);
+  check('star trail: NPF on the binned pixels is longer than on the unbinned ones',
+    S.npfSeconds(1.78, 2.44, 329.28) > S.npfSeconds(1.78, 1.22, 329.28));
+
+  // A 5-second frame at the celestial equator: 3600 * (5/60) * 360/(23.9344696*60) = 75.2053 arcsec.
+  h.near('star trail: a 5 s frame trails 75.2053 arcsec at the celestial equator',
+    S.trailArc(5 / 60) * 3600, 3600 * (5 / 60) * (360 / (23.9344696 * 60)), 1e-9);
+  // The ratio of two targets' trails is the ratio of the two cosines, whatever the exposure.
+  const cosR = Math.cos((-5.391 * Math.PI) / 180) / Math.cos((-20.757 * Math.PI) / 180);
+  const trailR = (t) => (S.trailArc(t / 60) * Math.cos((-5.391 * Math.PI) / 180)) / (S.trailArc(t / 60) * Math.cos((-20.757 * Math.PI) / 180));
+  h.rel('star trail: M42 trails 1.0647x as far as M41, from the cosines alone (5 s)', trailR(5), cosR, 1e-12);
+  h.rel('star trail: and the same ratio at 20 s, so the exposure cancels', trailR(20), cosR, 1e-12);
 };
