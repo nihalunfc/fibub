@@ -12,7 +12,7 @@ order: 3423
 icon: sliders
 works: offline
 updated: 2026-12-07
-related: [band-structure, hall-effect, wave-packet, schrodinger-2d, topological-bands, topological-bands]
+related: [band-structure, hall-effect, wave-packet, schrodinger-2d, topological-bands, topological-bands, anderson-localisation]
 sources:
   - "Method: Datta (1995), Electronic Transport in Mesoscopic Systems (Green function and Landauer-Buttiker transmission, Fisher-Lee relation); Lopez Sancho, Lopez Sancho and Rubio (1985), J. Phys. F 15, 851 (surface Green function by decimation); Groth, Wimmer, Akhmerov and Waintal (2014), New J. Phys. 16, 063065 (Kwant, for the type of calculation). Checked against a dense numpy Green function with analytic lead self-energies, exact 1D formulas and a transfer matrix."
 flow:

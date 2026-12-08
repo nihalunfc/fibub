@@ -12,7 +12,7 @@ order: 4
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [gamma-shielding, relativistic-kinematics, decay-chain, uncertainty-calculator, counting-statistics, spectrum-peak-fitter, physical-constants, plot-maker]
+related: [gamma-shielding, relativistic-kinematics, decay-chain, uncertainty-calculator, counting-statistics, spectrum-peak-fitter, physical-constants, plot-maker, particle-detectors]
 sources:
   - "Bethe-Bloch formula and the maximum energy transfer Tmax: Particle Data Group, Review of Particle Physics, Passage of particles through matter (formula only); Bethe, H. (1930), Annalen der Physik 397, 325."
   - "Mean excitation energies, Z/A and densities: rounded, commonly quoted values (for example in ICRU Report 37 and the PDG atomic and nuclear properties pages), filled in as editable defaults. Particle masses: rounded general constants."

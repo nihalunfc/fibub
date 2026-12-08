@@ -1,0 +1,298 @@
+---
+// #T1742 Particle detectors
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax pdt">
+  <div class="ax-card">
+    <h2>Particle and material</h2>
+    <div class="ax-grid">
+      <label>Particle <select class="pd-part"></select></label>
+      <label>Momentum p (GeV/c) <input class="pd-p" inputmode="decimal" value="5" /></label>
+      <label class="pd-cust" hidden>Mass (MeV/c2) <input class="pd-m" inputmode="decimal" value="139.57" /></label>
+      <label class="pd-cust" hidden>Charge z <input class="pd-z" inputmode="decimal" value="1" /></label>
+      <label>Material <select class="pd-mat"></select></label>
+      <label>Formula <input class="pd-form" value="PbWO4" title="Element symbols with counts, e.g. PbWO4 or Bi4Ge3O12" /></label>
+      <label>Density (g/cm3) <input class="pd-rho" inputmode="decimal" value="8.28" /></label>
+    </div>
+    <p class="ax-help">Pick a material from the list or type a formula and its density. Everything below updates as you type. For the mean energy loss dE/dx and the range of a particle in this material use the <a href="/science/stopping-power/">Stopping power</a> tool, which is not repeated here.</p>
+    <p class="ax-err pd-err" hidden></p>
+    <div class="ax-seg pd-tabs" role="group" aria-label="Detector topic" style="margin-top:10px">
+      <button type="button" data-t="mat" aria-pressed="true">Material</button><button type="button" data-t="chk" aria-pressed="false">Cherenkov</button><button type="button" data-t="tr" aria-pressed="false">Transition radiation</button><button type="button" data-t="cal" aria-pressed="false">Calorimeter</button><button type="button" data-t="trk" aria-pressed="false">Tracker</button><button type="button" data-t="tof" aria-pressed="false">Timing</button>
+    </div>
+  </div>
+
+  <div class="ax-card pd-panel" data-p="mat">
+    <h2>Radiation length and multiple scattering</h2>
+    <p class="ax-big pd-bigmat"></p>
+    <dl class="ax-facts pd-factsmat"></dl>
+    <div class="ax-grid" style="margin-top:12px"><label>Thickness x (cm) <input class="ms-x" inputmode="decimal" value="1" /></label></div>
+    <dl class="ax-facts ms-facts" style="margin-top:10px"></dl>
+    <canvas class="ax-fig pd-f1" style="margin-top:12px"></canvas><p class="ax-help">Projected scattering angle against momentum for this thickness (Highland formula, PDG). It is valid for 10^-3 to 100 radiation lengths, to about 11%.</p>
+  </div>
+
+  <div class="ax-card pd-panel" data-p="chk" hidden>
+    <h2>Cherenkov radiation</h2>
+    <div class="ax-grid">
+      <label>Radiator <select class="ck-rad"></select></label>
+      <label>Refractive index n <input class="ck-n" inputmode="decimal" value="1.333" /></label>
+      <label>Radiator length L (cm) <input class="ck-L" inputmode="decimal" value="100" /></label>
+      <label title="Width of the photon-energy range the detector sees">Photon window (eV) <input class="ck-dE" inputmode="decimal" value="2.5" /></label>
+      <label title="Photon detection efficiency over the window (quantum efficiency times collection)">Efficiency <input class="ck-eff" inputmode="decimal" value="0.2" /></label>
+      <label title="Angular resolution per photon, used for the separation power">Single-photon sigma (mrad) <input class="ck-sig" inputmode="decimal" value="10" /></label>
+    </div>
+    <p class="ax-big ck-big" style="margin-top:12px"></p>
+    <dl class="ax-facts ck-facts"></dl>
+    <div class="ax-scroll"><table class="pd-tab ck-tab"></table></div>
+    <canvas class="ax-fig pd-f2" style="margin-top:12px"></canvas><p class="ax-help">Cherenkov angle against momentum for each species: light only appears above the threshold momentum m / sqrt(n^2 - 1).</p>
+  </div>
+
+  <div class="ax-card pd-panel" data-p="tr" hidden>
+    <h2>Transition radiation</h2>
+    <div class="ax-grid">
+      <label>Foil formula <input class="tr-form" value="C1H2" title="Polyethylene is CH2" /></label>
+      <label>Foil density (g/cm3) <input class="tr-rho" inputmode="decimal" value="0.94" /></label>
+      <label title="Only X-ray photons above this energy are counted">Photon threshold (eV) <input class="tr-w0" inputmode="decimal" value="2000" /></label>
+      <label title="Interfaces crossed, vacuum to foil and foil to vacuum each count one (incoherent sum, see the guide)">Interfaces <input class="tr-n" inputmode="numeric" value="200" /></label>
+    </div>
+    <p class="ax-big tr-big" style="margin-top:12px"></p>
+    <dl class="ax-facts tr-facts"></dl>
+    <div class="ax-scroll"><table class="pd-tab tr-tab"></table></div>
+    <canvas class="ax-fig pd-f3" style="margin-top:12px"></canvas><p class="ax-help">X-ray photons above the threshold per interface against the Lorentz factor. Real radiators stack many thin foils; the yield saturates and interferes, so treat the number of interfaces as an upper limit.</p>
+  </div>
+
+  <div class="ax-card pd-panel" data-p="cal" hidden>
+    <h2>Calorimeter</h2>
+    <div class="ax-grid">
+      <label>Example <select class="cl-pre"></select></label>
+      <label>Shower of <select class="cl-kind"><option value="e">electron</option><option value="gamma">photon</option></select></label>
+      <label>Energy E (GeV) <input class="cl-E" inputmode="decimal" value="50" /></label>
+      <label title="Stochastic term a in sigma/E = a/sqrt(E) + b + c/E, in per cent times sqrt(GeV)">a (% sqrt GeV) <input class="cl-a" inputmode="decimal" value="2.8" /></label>
+      <label title="Constant term b in per cent">b (%) <input class="cl-b" inputmode="decimal" value="0.3" /></label>
+      <label title="Noise term c in GeV">c (GeV, noise) <input class="cl-c" inputmode="decimal" value="0.12" /></label>
+      <label title="Photoelectrons per GeV: sets a = 100% / sqrt(Y) when you press the button">Photoelectrons / GeV <input class="cl-Y" inputmode="decimal" value="4000" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small cl-fromY">Set a from photoelectrons</button></div>
+    <p class="ax-big cl-big" style="margin-top:12px"></p>
+    <dl class="ax-facts cl-facts"></dl>
+    <canvas class="ax-fig pd-f4" style="margin-top:12px"></canvas><p class="ax-help">Relative energy resolution against energy: the three terms (dashed) and their quadrature sum. Shower depth uses the material chosen above.</p>
+  </div>
+
+  <div class="ax-card pd-panel" data-p="trk" hidden>
+    <h2>Tracker momentum resolution</h2>
+    <div class="ax-grid">
+      <label>Measurement planes N <input class="tk-N" inputmode="numeric" value="10" /></label>
+      <label>Track length L (m) <input class="tk-L" inputmode="decimal" value="1" /></label>
+      <label>Hit resolution (micrometres) <input class="tk-s" inputmode="decimal" value="100" /></label>
+      <label>Field B (T) <input class="tk-B" inputmode="decimal" value="2" /></label>
+      <label>Transverse momentum pT (GeV/c) <input class="tk-pT" inputmode="decimal" value="10" /></label>
+      <label title="Total material in the tracker as a fraction of a radiation length, shared equally by the planes">Material (% of X0) <input class="tk-x" inputmode="decimal" value="2" /></label>
+    </div>
+    <p class="ax-big tk-big" style="margin-top:12px"></p>
+    <dl class="ax-facts tk-facts"></dl>
+    <canvas class="ax-fig pd-f5" style="margin-top:12px"></canvas><p class="ax-help">Relative pT resolution against pT: the measurement term grows with pT, the multiple-scattering term is flat (dashed). The particle is the one chosen above.</p>
+  </div>
+
+  <div class="ax-card pd-panel" data-p="tof" hidden>
+    <h2>Time of flight</h2>
+    <div class="ax-grid">
+      <label>Species pair <select class="tf-pair"><option value="pi,K">pion / kaon</option><option value="K,p">kaon / proton</option><option value="pi,p">pion / proton</option><option value="e,pi">electron / pion</option></select></label>
+      <label>Flight path (m) <input class="tf-L" inputmode="decimal" value="4" /></label>
+      <label>Time resolution (ps) <input class="tf-s" inputmode="decimal" value="50" /></label>
+      <label>Separation wanted (sigma) <input class="tf-n" inputmode="decimal" value="3" /></label>
+    </div>
+    <p class="ax-big tf-big" style="margin-top:12px"></p>
+    <dl class="ax-facts tf-facts"></dl>
+    <canvas class="ax-fig pd-f6" style="margin-top:12px"></canvas><p class="ax-help">Separation in standard deviations of the timing resolution against momentum; the dashed line is the separation wanted.</p>
+  </div>
+
+  <div class="ax-card"><div class="ax-row"><button type="button" class="btn secondary small pd-csv">Download the data (CSV)</button><button type="button" class="btn secondary small pd-copy">Copy the results</button><label style="display:inline-flex;gap:6px;align-items:center;font-size:14px">Plot <select class="pd-svgsel"></select></label><button type="button" class="btn secondary small pd-svg">Download plot (SVG)</button></div><Downloads /></div>
+</div>
+
+<style is:inline>
+  .pdt h3 { margin: 16px 0 8px; font-size: 15px; }
+  .pdt canvas.ax-fig { width: 100%; max-width: 760px; }
+  .pdt .pd-tab { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; min-width: 100%; margin-top: 10px; }
+  .pdt .pd-tab th, .pdt .pd-tab td { text-align: left; padding: 5px 10px 5px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .pdt .pd-tab th { color: var(--muted); font-weight: 600; }
+  .pdt .ax-card + .ax-card { margin-top: 14px; }
+  .pdt .ax-big { font-size: clamp(18px, 4.6vw, 24px); }
+</style>
+
+<script>
+  import * as D from '../../lib/sci/particle-detectors';
+  import { sig, csv } from '../../lib/sci/num';
+  import { chartFigure, drawChart, svgPainter, type Series, type Chart } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.pdt')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const sel = (c: string) => q<HTMLSelectElement>(c), inp = (c: string) => q<HTMLInputElement>(c);
+  const fmt = (v: number | null | undefined, n = 4) => (v === null || v === undefined || !Number.isFinite(v) ? '–' : sig(v, n));
+  const num = (s: string) => Number(s.trim().replace(',', '.'));
+  const setFacts = (el: HTMLElement, list: [string, string, string?][]) => el.replaceChildren(...list.map(([k, v, s]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (s) { const e = document.createElement('small'); e.textContent = s; dd.append(e); } return d; }));
+  const must = (v: number, what: string) => { if (!Number.isFinite(v)) throw new Error(`Type a number for ${what}.`); return v; };
+  const row = (cells: (string | number)[], head = false) => `<tr>${cells.map((c) => `<${head ? 'th' : 'td'}>${c}</${head ? 'th' : 'td'}>`).join('')}</tr>`;
+
+  sel('.pd-part').replaceChildren(...D.PARTICLES.map((p) => new Option(`${p.name} (${p.mass < 1 ? p.mass.toFixed(3) : p.mass.toFixed(1)} MeV)`, p.id)), new Option('My own particle', 'own'));
+  sel('.pd-part').value = 'pi';
+  sel('.pd-mat').replaceChildren(...D.MATERIALS.map((m) => new Option(m.name, m.id)), new Option('My own formula', 'own'));
+  sel('.ck-rad').replaceChildren(...D.RADIATORS.map((r) => new Option(r.name, r.id)), new Option('My own index', 'own'));
+  const CAL: { name: string; a: number; b: number; c: number }[] = [
+    { name: 'Crystal ECAL (a 2.8%, b 0.3%, c 0.12 GeV)', a: 2.8, b: 0.3, c: 0.12 }, { name: 'Sampling ECAL (a 10%, b 0.7%, c 0.25 GeV)', a: 10, b: 0.7, c: 0.25 }, { name: 'Hadron calorimeter (a 50%, b 3%, c 0)', a: 50, b: 3, c: 0 },
+  ];
+  sel('.cl-pre').replaceChildren(...CAL.map((c, i) => new Option(c.name, String(i))), new Option('My own', 'own'));
+  const matFromSel = (id: string) => D.MATERIALS.find((m) => m.id === id);
+
+  const figs: Record<string, Figure> = {}, specs: Record<string, { chart: Omit<Chart, 'w' | 'h'>; title: string }> = {}, canv: Record<string, string> = { f1: '.pd-f1', f2: '.pd-f2', f3: '.pd-f3', f4: '.pd-f4', f5: '.pd-f5', f6: '.pd-f6' };
+  const line = (name: string, x: number[], y: number[], mode: Series['mode'] = 'line', extra: Partial<Series> = {}): Series => ({ name, x, y, mode, ...extra });
+  const logSpace = (a: number, b: number, n: number) => Array.from({ length: n }, (_, i) => a * (b / a) ** (i / (n - 1)));
+  function draw(id: string, chart: Omit<Chart, 'w' | 'h'>, alt: string, title: string) { figs[id] = chartFigure(chart, alt); specs[id] = { chart, title }; const c = q<HTMLCanvasElement>(canv[id]); if (c.offsetParent !== null) paint(c, figs[id]); }
+  const redraw = () => { for (const [id, s] of Object.entries(canv)) { const c = q<HTMLCanvasElement>(s); if (figs[id] && c.offsetParent !== null) paint(c, figs[id]); } };
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', redraw);
+
+  let summary = '', report: Section[] = [], csvRows: (string | number)[][] = [];
+  const sections: Record<string, Section> = {}, texts: Record<string, string> = {};
+  const errs: Record<string, string> = {};
+  const guard = (key: string, f: () => void) => { try { f(); errs[key] = ''; } catch (e) { errs[key] = (e as Error).message; } };
+
+  function species() {
+    const id = sel('.pd-part').value;
+    if (id === 'own') { const m = must(num(inp('.pd-m').value), 'the mass'), z = must(num(inp('.pd-z').value), 'the charge'); if (!(m > 0)) throw new Error('The mass must be above 0.'); return { id, name: 'your particle', mass: m, z }; }
+    return D.PARTICLES.find((p) => p.id === id)!;
+  }
+  function compute() {
+    for (const k of Object.keys(errs)) errs[k] = '';
+    csvRows = [['quantity', 'x', 'y']];
+    let part: ReturnType<typeof species>, p = NaN, mat: D.MatInfo | null = null;
+    try { part = species(); p = must(num(inp('.pd-p').value), 'the momentum'); if (!(p > 0)) throw new Error('The momentum must be above 0.'); }
+    catch (e) { showErr((e as Error).message); return; }
+    try { mat = D.material({ formula: inp('.pd-form').value, density: must(num(inp('.pd-rho').value), 'the density') }); } catch (e) { errs.mat = (e as Error).message; }
+    const pMeV = p * 1000, bg = D.betaGamma(pMeV, part.mass);
+    // ---- material and scattering
+    guard('mat', () => {
+      if (!mat) throw new Error(errs.mat);
+      const x = must(num(inp('.ms-x').value), 'the thickness'); if (x < 0) throw new Error('Use a thickness of 0 or more.');
+      setFacts(q('.pd-factsmat'), [['Radiation length X0', `${fmt(mat.X0g, 4)} g/cm2 = ${fmt(mat.X0cm, 4)} cm`, 'Tsai formula with Coulomb correction, mixture rule'], ['Critical energy Ec', `${fmt(mat.Ec, 4)} MeV`, 'Rossi definition, approximate for compounds'], ['Moliere radius R_M', `${fmt(mat.RMcm, 4)} cm`, '21.2 MeV X0 / Ec; 90% of a shower lies within one R_M'], ['Nuclear interaction length', `${fmt(mat.lambdaI, 3)} cm`, 'rough: 35 A^(1/3) g/cm2 (hadronic showers)'], ['Z/A', fmt(mat.zOverA, 4), `mean Z ${fmt(mat.Zeff, 4)}`]]);
+      q('.pd-bigmat').textContent = `${inp('.pd-form').value}: X0 = ${fmt(mat.X0cm, 4)} cm (${fmt(mat.X0g, 4)} g/cm2), Ec = ${fmt(mat.Ec, 3)} MeV, R_M = ${fmt(mat.RMcm, 3)} cm`;
+      const ms = D.multipleScattering(pMeV, part.mass, part.z, x, mat.X0cm), r = x / mat.X0cm;
+      setFacts(q('.ms-facts'), [['Thickness', `${fmt(r, 4)} X0`, ms.valid ? undefined : 'outside 10^-3 to 100 X0: the formula is less accurate'], ['Projected angle theta0 (rms)', `${fmt(ms.theta0 * 1000, 4)} mrad`, `beta = ${fmt(bg.beta, 5)}, p = ${fmt(p, 4)} GeV/c`], ['Space angle', `${fmt(ms.theta0Space * 1000, 4)} mrad`, 'sqrt 2 times the projected angle'], ['Lateral displacement y_rms', `${fmt(ms.yRms * 10, 4)} mm`, 'x theta0 / sqrt 3 at the exit']]);
+      const ps = logSpace(0.01, 1000, 60), ser: Series[] = ['e', 'mu', 'pi', 'p'].map((id) => { const s = D.PARTICLES.find((t) => t.id === id)!; return line(s.name, ps, ps.map((pp) => D.highland(pp * 1000, D.betaGamma(pp * 1000, s.mass).beta, s.z, r) * 1000)); });
+      draw('f1', { series: ser, xLabel: 'momentum p (GeV/c)', yLabel: 'theta0 (mrad)', xLog: true, yLog: true, w: 640, h: 320, legend: 'below' }, 'Multiple-scattering angle against momentum', 'multiple-scattering');
+      ps.forEach((pp, i) => csvRows.push(['theta0_mrad_pion_vs_p', pp, ser[2].y[i]]));
+      sections.mat = { title: 'Material and multiple scattering', facts: [['Material', inp('.pd-form').value], ['X0', `${fmt(mat.X0cm, 4)} cm`], ['Ec', `${fmt(mat.Ec, 4)} MeV`], ['R_M', `${fmt(mat.RMcm, 4)} cm`], ['theta0', `${fmt(ms.theta0 * 1000, 4)} mrad`], ['y_rms', `${fmt(ms.yRms * 10, 4)} mm`]], figure: figs.f1 };
+      texts.mat = `${q('.pd-bigmat').textContent}; ${part.name} ${fmt(p, 4)} GeV/c through ${fmt(x, 3)} cm: theta0 = ${fmt(ms.theta0 * 1000, 4)} mrad, y_rms = ${fmt(ms.yRms * 10, 4)} mm`;
+    });
+    // ---- Cherenkov
+    guard('chk', () => {
+      const n = must(num(inp('.ck-n').value), 'the refractive index'), L = must(num(inp('.ck-L').value), 'the length'), dE = must(num(inp('.ck-dE').value), 'the photon window'), eff = must(num(inp('.ck-eff').value), 'the efficiency'), sg = must(num(inp('.ck-sig').value), 'the angular resolution');
+      if (!(L > 0) || !(dE > 0) || !(eff > 0 && eff <= 1)) throw new Error('Use a length and window above 0 and an efficiency between 0 and 1.');
+      const c = D.cherenkov(pMeV, part.mass, part.z, n, L, dE, eff);
+      q('.ck-big').textContent = c.above ? `${part.name}: Cherenkov angle ${fmt(c.thetaC! * 1000, 5)} mrad, about ${fmt(c.N, 4)} detected photons` : `${part.name} at ${fmt(p, 4)} GeV/c is below threshold (needs p above ${fmt(c.pThreshold / 1000, 4)} GeV/c): no light`;
+      setFacts(q('.ck-facts'), [['Threshold momentum', `${fmt(c.pThreshold / 1000, 5)} GeV/c`, `for this ${part.name}; threshold gamma ${fmt(c.gammaThreshold, 4)}`], ['Maximum angle', `${fmt(c.thetaMax * 180 / Math.PI, 4)} degrees`, 'as beta approaches 1: acos(1/n)'], ['Photons per cm', c.above ? fmt(c.dNdx, 4) : '0', 'detected, in the window: 370 z^2 sin^2(theta) dE efficiency']]);
+      const heads = row(['Species', 'beta', 'angle (mrad)', 'photons', 'p threshold (GeV/c)'], true); const rows: string[] = [];
+      for (const s of D.PARTICLES.slice(0, 5)) { const cc = D.cherenkov(pMeV, s.mass, s.z, n, L, dE, eff); rows.push(row([s.name, fmt(cc.beta, 6), cc.above ? fmt(cc.thetaC! * 1000, 5) : 'below threshold', cc.above ? fmt(cc.N, 4) : '0', fmt(cc.pThreshold / 1000, 4)])); }
+      q('.ck-tab').innerHTML = heads + rows.join('');
+      const pi = D.PARTICLES.find((s) => s.id === 'pi')!, K = D.PARTICLES.find((s) => s.id === 'K')!, a = D.cherenkov(pMeV, pi.mass, 1, n, L, dE, eff), b = D.cherenkov(pMeV, K.mass, 1, n, L, dE, eff);
+      let sepText = '';
+      if (a.above && b.above) { const dth = (a.thetaC! - b.thetaC!) * 1000, sN = sg / Math.sqrt(Math.max(a.N, 1e-9)); sepText = `Pion minus kaon angle ${fmt(dth, 4)} mrad; with ${fmt(a.N, 3)} photons the ring angle is known to ${fmt(sN, 3)} mrad, so the pi/K separation is ${fmt(dth / sN, 3)} sigma.`; } else if (a.above) sepText = 'Only the pion radiates at this momentum: a threshold counter separates them (pion light, kaon dark).';
+      q('.ck-tab').insertAdjacentHTML('afterend', '');
+      q('.ck-big').textContent += sepText ? '. ' + sepText : '';
+      const ps = logSpace(Math.max(0.05, c.pThreshold / 1000 * 0.2), 200, 80), ser: Series[] = D.PARTICLES.slice(0, 5).map((s) => { const xs: number[] = [], ys: number[] = []; for (const pp of ps) { const cc = D.cherenkov(pp * 1000, s.mass, 1, n, 1, 1, 1); if (cc.above) { xs.push(pp); ys.push(cc.thetaC! * 1000); } } return line(s.name, xs, ys); });
+      draw('f2', { series: ser.filter((s) => s.x.length > 1), xLabel: 'momentum p (GeV/c)', yLabel: 'Cherenkov angle (mrad)', xLog: true, w: 640, h: 320, legend: 'below' }, 'Cherenkov angle against momentum', 'cherenkov-angle');
+      ser.forEach((s) => s.x.forEach((x, i) => csvRows.push([`cherenkov_angle_mrad_${s.name}`, x, s.y[i]])));
+      sections.chk = { title: 'Cherenkov', facts: [['Index n', fmt(n, 6)], ['Threshold p', `${fmt(c.pThreshold / 1000, 5)} GeV/c`], ['Angle', c.above ? `${fmt(c.thetaC! * 1000, 5)} mrad` : 'below threshold'], ['Detected photons', fmt(c.N, 4)]], text: sepText ? [sepText] : undefined, figure: figs.f2 };
+      texts.chk = q('.ck-big').textContent ?? '';
+    });
+    // ---- transition radiation
+    guard('tr', () => {
+      const foil = D.material({ formula: inp('.tr-form').value, density: must(num(inp('.tr-rho').value), 'the foil density') }), w0 = must(num(inp('.tr-w0').value), 'the photon threshold'), N = must(Math.round(num(inp('.tr-n').value)), 'the number of interfaces');
+      if (!(N >= 1)) throw new Error('Use at least 1 interface.');
+      const hwp = D.plasmaEnergy(foil.density, foil.zOverA), t = D.transitionRadiation(bg.gamma, part.z, hwp, w0);
+      q('.tr-big').textContent = `${part.name}, gamma = ${fmt(bg.gamma, 4)}: ${fmt(t.photons, 3)} X-ray photons above ${fmt(w0, 4)} eV per interface` + (bg.gamma < 500 ? '. This gamma is low for transition radiation (practical detectors need gamma of about 500 or more), so the yield is tiny.' : '');
+      setFacts(q('.tr-facts'), [['Plasma energy', `${fmt(hwp, 4)} eV`, '28.816 eV sqrt(rho Z/A)'], ['Energy per interface', `${fmt(t.energyPerInterface / 1000, 4)} keV`, 'alpha z^2 gamma hwp / 3'], ['Photons per interface', fmt(t.photons, 4), `above ${fmt(w0, 4)} eV`], [`Photons, ${N} interfaces`, fmt(t.photons * N, 4), 'incoherent sum, an upper limit'], ['Characteristic photon energy', `${fmt(bg.gamma * hwp / 4 / 1000, 4)} keV`, 'about gamma hwp / 4']]);
+      const rows: string[] = [row(['Species', 'gamma', 'photons / interface'], true)];
+      for (const s of D.PARTICLES.slice(0, 5)) { const gg = D.betaGamma(pMeV, s.mass).gamma, tt = D.transitionRadiation(gg, s.z, hwp, w0); rows.push(row([s.name, fmt(gg, 4), tt.photons > 0 && gg > 1.5 ? fmt(tt.photons, 3) : '0'])); }
+      q('.tr-tab').innerHTML = rows.join('');
+      const gs = logSpace(10, 1e5, 70), ys = gs.map((g) => D.transitionRadiation(g, 1, hwp, w0).photons);
+      draw('f3', { series: [line('photons per interface', gs, ys)], xLabel: 'Lorentz factor gamma', yLabel: 'photons above threshold', xLog: true, w: 640, h: 300, legend: 'none', marks: [{ kind: 'vline', at: bg.gamma, dash: [4, 3], label: part.name }] }, 'Transition radiation yield against gamma', 'transition-radiation');
+      gs.forEach((g, i) => csvRows.push(['TR_photons_per_interface_vs_gamma', g, ys[i]]));
+      sections.tr = { title: 'Transition radiation', facts: [['Plasma energy', `${fmt(hwp, 4)} eV`], ['Gamma', fmt(bg.gamma, 4)], ['Photons per interface', fmt(t.photons, 4)], ['Energy per interface', `${fmt(t.energyPerInterface / 1000, 4)} keV`]], figure: figs.f3 };
+      texts.tr = q('.tr-big').textContent ?? '';
+    });
+    // ---- calorimeter
+    guard('cal', () => {
+      const E = must(num(inp('.cl-E').value), 'the energy'), a = must(num(inp('.cl-a').value), 'a') / 100, b = must(num(inp('.cl-b').value), 'b') / 100, c = must(num(inp('.cl-c').value), 'c');
+      if (!(E > 0) || a < 0 || b < 0 || c < 0) throw new Error('Use an energy above 0 and terms of 0 or more.');
+      const res = D.calResolution(E, a, b, c);
+      q('.cl-big').textContent = `sigma/E = ${fmt(res * 100, 3)} % at ${fmt(E, 4)} GeV (sigma = ${fmt(res * E, 3)} GeV)`;
+      const f: [string, string, string?][] = [['Stochastic part', `${fmt(a / Math.sqrt(E) * 100, 3)} %`, 'a / sqrt(E)'], ['Constant part', `${fmt(b * 100, 3)} %`], ['Noise part', `${fmt(c / E * 100, 3)} %`, 'c / E'], ['Energy where constant = stochastic', b > 0 ? `${fmt((a / b) ** 2, 4)} GeV` : '–', 'above it the constant term dominates']];
+      if (mat) { try { const s = D.shower(E, mat, sel('.cl-kind').value as 'e' | 'gamma'); f.push(['Shower maximum', `${fmt(s.tmax, 3)} X0`, `${fmt(s.tmax * mat.X0cm, 3)} cm in ${inp('.pd-form').value}`], ['98% longitudinal containment', `${fmt(s.L98, 3)} X0 = ${fmt(s.L98cm, 3)} cm`, 'tmax + 0.08 Z + 9.6'], ['95% transverse containment', `radius ${fmt(s.transverse95cm, 3)} cm`, '2 Moliere radii']); csvRows.push(['shower_max_X0', E, s.tmax]); } catch (e) { f.push(['Shower depth', (e as Error).message]); } }
+      setFacts(q('.cl-facts'), f);
+      const Es = logSpace(0.1, 1000, 70);
+      draw('f4', { series: [line('total', Es, Es.map((x) => D.calResolution(x, a, b, c) * 100), 'line', { width: 2.5 }), line('stochastic a/sqrt(E)', Es, Es.map((x) => a / Math.sqrt(x) * 100), 'line', { dash: [5, 4] }), line('constant b', Es, Es.map(() => b * 100), 'line', { dash: [5, 4] }), line('noise c/E', Es, Es.map((x) => c / x * 100), 'line', { dash: [2, 3] })], xLabel: 'energy E (GeV)', yLabel: 'sigma / E (%)', xLog: true, yLog: true, w: 640, h: 320, legend: 'below' }, 'Calorimeter resolution against energy', 'calorimeter-resolution');
+      Es.forEach((x) => csvRows.push(['calorimeter_sigma_over_E_percent', x, D.calResolution(x, a, b, c) * 100]));
+      sections.cal = { title: 'Calorimeter', facts: f.map(([k, v]) => [k, v] as [string, string]), text: [q('.cl-big').textContent ?? ''], figure: figs.f4 };
+      texts.cal = q('.cl-big').textContent ?? '';
+    });
+    // ---- tracker
+    guard('trk', () => {
+      const t = { N: Math.round(must(num(inp('.tk-N').value), 'the number of planes')), L: must(num(inp('.tk-L').value), 'the length'), sigma: must(num(inp('.tk-s').value), 'the hit resolution') * 1e-6, B: must(num(inp('.tk-B').value), 'the field'), pT: must(num(inp('.tk-pT').value), 'pT'), mass: part.mass, xOverX0: must(num(inp('.tk-x').value), 'the material') / 100 };
+      if (!(t.N <= 200)) throw new Error('Use at most 200 planes.');
+      if (t.xOverX0 < 0) throw new Error('The material fraction must be 0 or more.');
+      const r = D.trackerResolution(t), g = D.glucksternMeasurement(t);
+      q('.tk-big').textContent = `sigma(pT)/pT = ${fmt(r.total * 100, 3)} % at ${fmt(t.pT, 4)} GeV/c`;
+      setFacts(q('.tk-facts'), [['Measurement term', `${fmt(r.measurement * 100, 3)} %`, 'least-squares parabola fit through the hits'], ['Multiple-scattering term', `${fmt(r.scattering * 100, 3)} %`, `${fmt(t.xOverX0 * 100, 3)} % of X0 spread over the planes`], ['Gluckstern closed form (measurement)', `${fmt(g * 100, 3)} %`, 'sigma pT / (0.3 B L^2) sqrt(720/(N+4))'], ['Sagitta', `${fmt(0.299792458 * t.B * t.L * t.L / (8 * t.pT) * 1000, 4)} mm`, '0.3 B L^2 / (8 pT)']]);
+      const ps = logSpace(0.3, 1000, 40), vals = ps.map((pp) => D.trackerResolution({ ...t, pT: pp }));
+      draw('f5', { series: [line('total', ps, vals.map((v) => v.total * 100), 'line', { width: 2.5 }), line('measurement', ps, vals.map((v) => v.measurement * 100), 'line', { dash: [5, 4] }), line('multiple scattering', ps, vals.map((v) => v.scattering * 100), 'line', { dash: [2, 3] })], xLabel: 'pT (GeV/c)', yLabel: 'sigma(pT) / pT (%)', xLog: true, yLog: true, w: 640, h: 320, legend: 'below' }, 'Tracker momentum resolution against pT', 'tracker-resolution');
+      ps.forEach((pp, i) => csvRows.push(['tracker_sigma_pT_over_pT_percent', pp, vals[i].total * 100]));
+      sections.trk = { title: 'Tracker', text: [q('.tk-big').textContent ?? ''], facts: [['N planes', String(t.N)], ['L', `${fmt(t.L, 4)} m`], ['B', `${fmt(t.B, 4)} T`], ['Measurement term', `${fmt(r.measurement * 100, 3)} %`], ['Scattering term', `${fmt(r.scattering * 100, 3)} %`]], figure: figs.f5 };
+      texts.trk = q('.tk-big').textContent ?? '';
+    });
+    // ---- time of flight
+    guard('tof', () => {
+      const [a, b] = sel('.tf-pair').value.split(',').map((id) => D.PARTICLES.find((s) => s.id === id)!), L = must(num(inp('.tf-L').value), 'the flight path'), st = must(num(inp('.tf-s').value), 'the time resolution') / 1000, ns = must(num(inp('.tf-n').value), 'the separation');
+      if (!(L > 0) || !(st > 0) || !(ns > 0)) throw new Error('Use a path, a resolution and a separation above 0.');
+      const dt = D.tofDifference(p, a.mass, b.mass, L), reach = D.tofReach(a.mass, b.mass, L, st, ns);
+      q('.tf-big').textContent = `${a.name}/${b.name} at ${fmt(p, 4)} GeV/c: time difference ${fmt(Math.abs(dt) * 1000, 4)} ps = ${fmt(Math.abs(dt) / st, 3)} sigma`;
+      setFacts(q('.tf-facts'), [['Time difference', `${fmt(Math.abs(dt) * 1000, 4)} ps`, `over ${fmt(L, 3)} m`], ['Separation', `${fmt(Math.abs(dt) / st, 3)} sigma`], [`Reach for ${fmt(ns, 3)} sigma`, reach === null ? 'never' : reach >= 500 ? 'above 500 GeV/c' : `${fmt(reach, 3)} GeV/c`, 'momentum up to which the pair is separated that well']]);
+      const ps = logSpace(0.2, 50, 60), ser = ps.map((pp) => Math.abs(D.tofDifference(pp, a.mass, b.mass, L)) / st);
+      draw('f6', { series: [line('separation', ps, ser), line('wanted', [ps[0], ps[ps.length - 1]], [ns, ns], 'line', { dash: [5, 4] })], xLabel: 'momentum p (GeV/c)', yLabel: 'separation (sigma)', xLog: true, yLog: true, w: 640, h: 300, legend: 'below' }, 'Time-of-flight separation against momentum', 'time-of-flight');
+      ps.forEach((pp, i) => csvRows.push([`tof_separation_sigma_${a.id}_${b.id}`, pp, ser[i]]));
+      sections.tof = { title: 'Time of flight', text: [q('.tf-big').textContent ?? ''], figure: figs.f6 };
+      texts.tof = q('.tf-big').textContent ?? '';
+    });
+    const bad = Object.entries(errs).filter(([, m]) => m);
+    q('.pd-err').textContent = bad.map(([k, m]) => `${{ mat: 'Material', chk: 'Cherenkov', tr: 'Transition radiation', cal: 'Calorimeter', trk: 'Tracker', tof: 'Timing' }[k]}: ${m}`).join(' ');
+    q('.pd-err').hidden = bad.length === 0;
+    const ids = ['mat', 'chk', 'tr', 'cal', 'trk', 'tof'].filter((k) => !errs[k] && sections[k]);
+    report = ids.map((k) => sections[k]);
+    summary = ids.map((k) => texts[k]).join('\n');
+    const keys = Object.keys(specs), cur = sel('.pd-svgsel').value; sel('.pd-svgsel').replaceChildren(...keys.map((k) => new Option(specs[k].title, k))); if (keys.includes(cur)) sel('.pd-svgsel').value = cur;
+    for (const k of ['mat', 'chk', 'tr', 'cal', 'trk', 'tof']) { const pn = q(`.pd-panel[data-p=${k}]`); pn.querySelectorAll('.ax-err.pd-pe').forEach((e) => e.remove()); if (errs[k] && k !== 'mat') { const e = document.createElement('p'); e.className = 'ax-err pd-pe'; e.textContent = errs[k]; pn.querySelector('h2')!.after(e); } }
+  }
+  function showErr(m: string) { q('.pd-err').textContent = m; q('.pd-err').hidden = !m; }
+
+  // wiring
+  function setMatFields(id: string) { const m = matFromSel(id); if (m) { inp('.pd-form').value = m.formula; inp('.pd-rho').value = String(m.density); } }
+  sel('.pd-mat').addEventListener('change', () => { if (sel('.pd-mat').value !== 'own') setMatFields(sel('.pd-mat').value); compute(); });
+  for (const c of ['.pd-form', '.pd-rho']) inp(c).addEventListener('input', () => { sel('.pd-mat').value = 'own'; });
+  sel('.ck-rad').addEventListener('change', () => { const r = D.RADIATORS.find((x) => x.id === sel('.ck-rad').value); if (r) inp('.ck-n').value = String(r.n); compute(); });
+  inp('.ck-n').addEventListener('input', () => { sel('.ck-rad').value = 'own'; });
+  sel('.cl-pre').addEventListener('change', () => { const c = CAL[Number(sel('.cl-pre').value)]; if (c) { inp('.cl-a').value = String(c.a); inp('.cl-b').value = String(c.b); inp('.cl-c').value = String(c.c); } compute(); });
+  for (const c of ['.cl-a', '.cl-b', '.cl-c']) inp(c).addEventListener('input', () => { sel('.cl-pre').value = 'own'; });
+  q('.cl-fromY').addEventListener('click', () => { const Y = num(inp('.cl-Y').value); if (Y > 0) { inp('.cl-a').value = String(+(100 / Math.sqrt(Y)).toPrecision(4)); sel('.cl-pre').value = 'own'; compute(); } });
+  sel('.pd-part').addEventListener('change', () => { const own = sel('.pd-part').value === 'own'; root.querySelectorAll<HTMLElement>('.pd-cust').forEach((e) => { e.hidden = !own; }); compute(); });
+  for (const el of root.querySelectorAll<HTMLElement>('input, select')) el.addEventListener('input', () => compute());
+  for (const b of root.querySelectorAll<HTMLButtonElement>('.pd-tabs button')) b.addEventListener('click', () => {
+    for (const o of root.querySelectorAll<HTMLButtonElement>('.pd-tabs button')) o.setAttribute('aria-pressed', String(o === b));
+    for (const pn of root.querySelectorAll<HTMLElement>('.pd-panel')) pn.hidden = pn.dataset.p !== b.dataset.t;
+    redraw();
+  });
+  q('.pd-csv').addEventListener('click', () => { if (csvRows.length > 1) save(new Blob([csv(csvRows)], { type: 'text/csv' }), 'particle-detectors.csv', 'text/csv'); });
+  q('.pd-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); const b = q('.pd-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* ignore */ } });
+  q('.pd-svg').addEventListener('click', () => { const s = specs[sel('.pd-svgsel').value]; if (!s) return; const P = svgPainter(720, 420); drawChart(P, { ...s.chart, w: 720, h: 420 }); save(new Blob([P.toString()], { type: 'image/svg+xml' }), `detectors-${s.title}.svg`, 'image/svg+xml'); });
+  wireDownloads(q('.dl'), () => ({ title: 'Particle detectors', subtitle: `${sel('.pd-part').selectedOptions[0].textContent}, ${inp('.pd-p').value} GeV/c, ${inp('.pd-form').value}`, file: 'particle-detectors', sections: report }));
+  setMatFields('pbwo4'); sel('.pd-mat').value = 'pbwo4'; sel('.ck-rad').value = 'water'; compute();
+</script>
