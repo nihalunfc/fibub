@@ -1,0 +1,147 @@
+---
+// #T1537 Elo calculator
+---
+<div class="tool-ui el">
+  <section class="panel">
+    <h3>Your rating and K-factor</h3>
+    <div class="el-row">
+      <label>Your rating <input data-k="r" inputmode="numeric" value="1500" /></label>
+      <label>K-factor (how far one game can move you)
+        <select data-k="ksel">
+          <option value="40">FIDE chess: 40 (new player or under 18 and below 2300)</option>
+          <option value="20" selected>FIDE chess: 20 (rated below 2400)</option>
+          <option value="10">FIDE chess: 10 (reached 2400)</option>
+          <option value="32">32 (common for casual and club use)</option>
+          <option value="24">24</option>
+          <option value="16">16</option>
+          <option value="custom">My own number</option>
+        </select>
+      </label>
+      <label class="el-kc" hidden>Your K-factor <input data-k="kc" inputmode="decimal" value="30" /></label>
+      <label>How to count several games
+        <select data-k="mode">
+          <option value="fixed">All against my starting rating (FIDE tournament way)</option>
+          <option value="seq">One after another (rating updates each game)</option>
+        </select>
+      </label>
+    </div>
+    <label class="el-ck"><input type="checkbox" data-k="cap" /> Treat rating gaps over 400 as 400 (FIDE rule)</label>
+    <p class="el-small">K is the most points one game can move you: it is split by how surprising the result was. Higher K moves ratings faster.</p>
+  </section>
+  <section class="panel">
+    <h3>Games</h3>
+    <div class="el-games"></div>
+    <div class="el-btns"><button type="button" class="el-add">Add a game</button><button type="button" class="el-reset">Reset</button></div>
+  </section>
+  <section class="panel el-out" aria-live="polite">
+    <p class="el-say"></p>
+    <ul class="el-res"></ul>
+    <table class="el-tbl"><thead><tr><th>Opponent</th><th>Result</th><th>Expected</th><th>Change</th></tr></thead><tbody></tbody></table>
+    <p class="el-work"></p>
+    <div class="el-btns"><button type="button" class="el-copy">Copy result</button><button type="button" class="el-csv">Download games (CSV)</button></div>
+  </section>
+  <p class="el-fine">Expected score = 1 ÷ (1 + 10^((opponent − you) ÷ 400)); new rating = old + K × (score − expected), with a win scoring 1, a draw 0.5 and a loss 0. FIDE's K values come from the FIDE Handbook, Rating Regulations (handbook.fide.com, B02). Check the official source for the current rules. Chess.com, Lichess and many games use other systems (Glicko), so their numbers will differ.</p>
+</div>
+
+<style is:inline>
+  .el { display: grid; gap: 14px; margin-bottom: 32px; }
+  .el .panel { padding: 16px; }
+  .el h3 { font-size: 16px; margin: 0 0 10px; }
+  .el-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .el label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .el label.el-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); min-height: 44px; margin-top: 8px; }
+  .el input[type="checkbox"] { width: 22px; height: 22px; }
+  .el input:not([type="checkbox"]), .el select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .el input:focus, .el select:focus { border-color: var(--accent); outline: none; }
+  .el-games { display: grid; gap: 8px; }
+  .el-g { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; }
+  .el-small, .el-work, .el-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; overflow-wrap: anywhere; }
+  .el-fine { margin: 0; }
+  .el-say { margin: 0; color: var(--muted); font-size: 14px; }
+  .el-res { list-style: none; margin: 10px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: 8px; }
+  .el-res li { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 13px; color: var(--muted); }
+  .el-res li b { display: block; font-size: 22px; color: var(--ink); }
+  .el-res li.big { border-color: var(--accent); background: var(--accent-soft); }
+  .el-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .el-tbl th, .el-tbl td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  .el-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .el button { font: inherit; font-size: 14px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .el button.el-add, .el button.el-copy { background: var(--accent); border-color: var(--accent); color: #fff; }
+</style>
+
+<script>
+  import { play, type Game, type Result } from '../../lib/sports/elo-calculator';
+  const root = document.querySelector('.el') as HTMLElement;
+  const q = (s: string) => root.querySelector(s) as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const sgn = (v: number, d = 1) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+  const START = (): { opp: string; res: Result }[] => [{ opp: '1700', res: 'W' }, { opp: '1500', res: 'D' }, { opp: '1400', res: 'L' }];
+  let games = START();
+  let last = '', table: string[][] = [];
+  const NAME = { W: 'Win', D: 'Draw', L: 'Loss' } as const;
+
+  const draw = () => {
+    const box = q('.el-games'); box.innerHTML = '';
+    games.forEach((g, i) => {
+      const d = document.createElement('div'); d.className = 'el-g';
+      d.innerHTML = `<label>Game ${i + 1}: opponent rating <input inputmode="numeric" /></label><label>Result <select><option value="W">Win</option><option value="D">Draw</option><option value="L">Loss</option></select></label><button type="button" aria-label="Remove game ${i + 1}">Remove</button>`;
+      const inp = d.querySelector('input') as HTMLInputElement, sel = d.querySelector('select') as HTMLSelectElement;
+      inp.value = g.opp; sel.value = g.res;
+      inp.addEventListener('input', () => { g.opp = inp.value; calc(); });
+      sel.addEventListener('change', () => { g.res = sel.value as Result; calc(); });
+      d.querySelector('button')!.addEventListener('click', () => { games.splice(i, 1); draw(); calc(); });
+      box.append(d);
+    });
+  };
+  const clear = (m: string) => { q('.el-say').textContent = m; q('.el-res').innerHTML = ''; q('.el-tbl tbody').innerHTML = ''; q('.el-work').textContent = ''; last = ''; table = []; };
+  const calc = () => {
+    el('kc').closest('label')!.hidden = el('ksel').value !== 'custom';
+    const r = Number(el('r').value), k = el('ksel').value === 'custom' ? Number(el('kc').value) : Number(el('ksel').value);
+    if (el('r').value.trim() === '' || !Number.isFinite(r) || r < 0 || r > 4000) return clear('Type your rating as a number from 0 to 4000.');
+    if (el('kc').value.trim() === '' && el('ksel').value === 'custom' || !Number.isFinite(k) || k <= 0 || k > 200) return clear('Type a K-factor more than 0 and up to 200.');
+    if (!games.length) return clear('Add at least one game.');
+    const gs: Game[] = [];
+    for (let i = 0; i < games.length; i++) {
+      const o = Number(games[i].opp);
+      if (games[i].opp.trim() === '' || !Number.isFinite(o) || o < 0 || o > 4000) return clear(`Game ${i + 1}: type the opponent's rating as a number from 0 to 4000.`);
+      gs.push({ opp: o, res: games[i].res });
+    }
+    const mode = el('mode').value as 'fixed' | 'seq', cap = el('cap').checked;
+    const p = play(r, gs, k, mode, cap);
+    const n = gs.length;
+    q('.el-say').textContent = `${n} game${n > 1 ? 's' : ''}, K = ${k}. Scored ${p.sumS} of ${n}; expected ${p.sumE.toFixed(2)}.`;
+    const tiles: [string, string, boolean?][] = [['new rating', p.rating.toFixed(1), true], ['change', sgn(p.change, 1)], ['score', `${p.sumS} of ${n}`], ['expected score', p.sumE.toFixed(2)]];
+    const ul = q('.el-res'); ul.innerHTML = '';
+    for (const [l, v, big] of tiles) { const li = document.createElement('li'); if (big) li.className = 'big'; const b = document.createElement('b'); b.textContent = v; li.append(b, l); ul.append(li); }
+    const tb = q('.el-tbl tbody'); tb.innerHTML = ''; table = [];
+    p.rows.forEach((x) => {
+      const row = [String(x.opp), NAME[x.res], (x.e * 100).toFixed(1) + '%', sgn(x.change, 2)];
+      table.push(row);
+      const tr = document.createElement('tr');
+      for (const c of row) { const td = document.createElement('td'); td.textContent = c; tr.append(td); }
+      tb.append(tr);
+    });
+    const x0 = p.rows[0];
+    const work = mode === 'fixed'
+      ? `New rating = ${r} + ${k} × (${p.sumS} − ${p.sumE.toFixed(3)}) = ${p.rating.toFixed(1)}. Every game uses your starting rating of ${r}.`
+      : `Each game uses your rating at that moment, then adds K × (score − expected). First game: ${k} × (${x0.s} − ${x0.e.toFixed(3)}) = ${sgn(x0.change, 2)}.`;
+    q('.el-work').textContent = work + (cap ? ' Gaps over 400 counted as 400.' : '');
+    last = `Elo: ${r} -> ${p.rating.toFixed(1)} (${sgn(p.change, 1)}) after ${n} game${n > 1 ? 's' : ''} at K=${k}. ${work}`;
+  };
+  const csv = () => {
+    const rows = ['opponent rating,result,expected score,change', ...table.map((r) => r.join(','))];
+    const url = URL.createObjectURL(new Blob([rows.join('\n') + '\n'], { type: 'text/csv' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'elo-games.csv'; a.click(); URL.revokeObjectURL(url);
+  };
+  q('.el-add').addEventListener('click', () => { games.push({ opp: '1500', res: 'W' }); draw(); calc(); });
+  q('.el-reset').addEventListener('click', () => { games = START(); el('r').value = '1500'; el('ksel').value = '20'; el('mode').value = 'fixed'; el('cap').checked = false; draw(); calc(); });
+  q('.el-csv').addEventListener('click', csv);
+  q('.el-copy').addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLElement;
+    try { await navigator.clipboard.writeText(last || q('.el-say').textContent || ''); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; }
+    setTimeout(() => (b.textContent = 'Copy result'), 1500);
+  });
+  root.addEventListener('input', (e) => { if ((e.target as HTMLElement).dataset.k) calc(); });
+  root.addEventListener('change', (e) => { if ((e.target as HTMLElement).dataset.k) calc(); });
+  draw(); calc();
+</script>
