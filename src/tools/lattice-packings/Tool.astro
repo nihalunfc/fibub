@@ -43,6 +43,8 @@ import '../../styles/astro.css';
   .lp-in { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); gap: 8px 10px; margin-top: 12px; }
   .lp-in:empty { display: none; }
   .lp-in .lp-vec { grid-column: 1 / -1; display: grid; grid-template-columns: 4.5em repeat(var(--n, 2), minmax(0, 1fr)); gap: 8px; align-items: center; font-size: 14px; color: var(--muted); }
+  .lp-in .lp-vec.lp-wide { grid-template-columns: 2.4em repeat(var(--n, 4), minmax(0, 1fr)); gap: 4px; font-size: 13px; }
+  .lp-in .lp-vec.lp-wide input { min-width: 0; width: 100%; padding-left: 4px; padding-right: 4px; font-size: 14px; box-sizing: border-box; }
   .lp-ctl { display: grid; gap: 8px; margin-top: 12px; }
   .lp-ctl:empty { display: none; }
   .lp-par { display: grid; grid-template-columns: 9em minmax(0, 1fr) 4.4em; gap: 10px; align-items: center; font-size: 15px; color: var(--ink); }
@@ -74,9 +76,9 @@ import '../../styles/astro.css';
   const fmt = (x: number, n = 4) => (Number.isFinite(x) ? sig(x, n) : '—');
   const S3 = Math.sqrt(3);
 
-  type Mode = 'plane' | 'random' | 'cell3d' | 'typed3' | 'layers' | 'high';
+  type Mode = 'plane' | 'random' | 'cell3d' | 'typed3' | 'typedn' | 'layers' | 'high';
   type Par = { k: string; label: string; min: number; max: number; step: number; def: number };
-  type Ex = { id: string; group: string; label: string; mode: Mode; why: string; broken?: string; params: Par[]; vec?: number[]; kind?: L.CubicKind; seq?: string };
+  type Ex = { id: string; group: string; label: string; mode: Mode; why: string; broken?: string; params: Par[]; vec?: number[]; kind?: L.CubicKind; seq?: string; n?: number };
   const R = (k: string, label: string, min: number, max: number, step: number, def: number): Par => ({ k, label, min, max, step, def });
   const EX: Ex[] = [
     { id: 'square', group: 'Circles in the plane', label: 'Square packing of circles', mode: 'plane', vec: [1, 0, 0, 1], params: [], why: 'Circles in rows and columns. Each circle touches 4 others and the circles fill π/4 = 78.5% of the plane.' },
@@ -90,6 +92,8 @@ import '../../styles/astro.css';
     { id: 'fccl', group: 'Stacking layers', label: 'Layers: FCC (ABCABC…)', mode: 'layers', seq: 'ABCABC', params: [], why: 'The third layer uses the other set of hollows (C), so the pattern repeats only every three layers. This is the same as face-centred cubic, seen along a body diagonal. It has exactly the same density as HCP.' },
     { id: 'dhcp', group: 'Stacking layers', label: 'Layers: DHCP (ABAC…)', mode: 'layers', seq: 'ABACABAC', params: [], why: 'A mixture: every second layer is "hexagonal" and every other one "cubic". Many metals (lanthanum, neodymium) do this. Every such stacking has density 0.7405: there are infinitely many equally dense packings.' },
     { id: 'three', group: 'Spheres in 3D', label: 'A lattice from three vectors', mode: 'typed3', vec: [0.5, 0.5, 0, 0.5, 0, 0.5, 0, 0.5, 0.5], params: [], why: 'Type three basis vectors. The default is the standard basis of the FCC lattice; the numbers should come out as in the FCC cell above, even though the vectors look different.' },
+    { id: 'four', group: 'Higher dimensions', label: 'A lattice from four vectors (D4)', mode: 'typedn', n: 4, vec: [1, -1, 0, 0, 0, 1, -1, 0, 0, 0, 1, -1, 0, 0, 1, 1], params: [], why: 'Type four basis vectors, one row each. The default is a basis of D4, the best known packing in four dimensions: 24 touching neighbours. Nothing is drawn (four dimensions do not fit on a screen); the numbers are worked out exactly.' },
+    { id: 'five', group: 'Higher dimensions', label: 'A lattice from five vectors (D4 and a unit line)', mode: 'typedn', n: 5, vec: [1, -1, 0, 0, 0, 0, 1, -1, 0, 0, 0, 0, 1, -1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1], params: [], why: 'Type five basis vectors, one row each. The default is D4 plus a perpendicular line of length 1: the shortest vectors are only the 2 along the line, but 24 more sit just above them, so look at the next shell below.' },
     { id: 'high', group: 'Higher dimensions', label: 'Packings in higher dimensions (E8, Leech)', mode: 'high', params: [], why: 'Balls in 8 and 24 dimensions fit together in extraordinarily neat ways: E8 (240 touching neighbours) and the Leech lattice (196,560). These are the only dimensions above 3 where the best packing is proved.' },
     { id: 'b-unreduced', group: 'Broken', label: 'Broken: a basis that is not reduced', mode: 'plane', vec: [1, 0, 37, 1], params: [], why: 'The basis a1 = (1, 0) and a2 = (37, 1).', broken: 'The cell looks like a very long thin sliver, nothing like a square, yet the lattice is the same square lattice as (1, 0), (0, 1) with the same density. A lattice has many bases; only a reduced one (short, nearly square) shows the packing. The orange arrows are the reduced basis the tool found.' },
     { id: 'b-line', group: 'Broken', label: 'Broken: two vectors that point the same way', mode: 'plane', vec: [1, 2, 2, 4], params: [], why: 'a1 = (1, 2) and a2 = (2, 4).', broken: 'a2 = 2 × a1, so every point lies on one line: the cell has no area and there is no plane lattice. A basis needs vectors that are not multiples of each other (the determinant must not be 0).' },
@@ -108,9 +112,9 @@ import '../../styles/astro.css';
   function readVec(n: number): number[] | null { const v = [...root.querySelectorAll<HTMLInputElement>('.lp-vi')].slice(0, n * n).map((i) => num(i.value)); return v.length === n * n && v.every(Number.isFinite) ? v : null; }
   function build() {
     facts = []; verdict = { cls: '', text: '' }; note = ''; legend = []; csv = []; PL = null; RND = null; SP = []; BONDS = [];
-    q('.lp-tcard').hidden = ex.mode !== 'high'; q('.lp-fig').hidden = ex.mode === 'high' ? false : false; q('.lp-layers').hidden = ex.mode !== 'layers';
+    q('.lp-tcard').hidden = ex.mode !== 'high'; q('.lp-fig').hidden = ex.mode === 'typedn'; q('.lp-layers').hidden = ex.mode !== 'layers';
     q('.lp-csv').toggleAttribute('hidden', ex.mode === 'high' || ex.mode === 'layers');
-    if (ex.mode === 'plane') buildPlane(); else if (ex.mode === 'random') buildRandom(); else if (ex.mode === 'cell3d') buildCell(); else if (ex.mode === 'typed3') buildTyped3(); else if (ex.mode === 'layers') buildLayers(); else buildHigh();
+    if (ex.mode === 'plane') buildPlane(); else if (ex.mode === 'random') buildRandom(); else if (ex.mode === 'cell3d') buildCell(); else if (ex.mode === 'typed3') buildTyped3(); else if (ex.mode === 'typedn') buildTypedN(); else if (ex.mode === 'layers') buildLayers(); else buildHigh();
     showWhy(); renderFacts(); draw();
   }
 
@@ -125,7 +129,7 @@ import '../../styles/astro.css';
     const lam = info.minNorm, sh = lam * lam / Math.abs(det);
     void sh;
     const ang = (Math.acos(Math.max(-1, Math.min(1, (u[0] * w[0] + u[1] * w[1]) / (Math.hypot(...u) * Math.hypot(...w))))) * 180) / Math.PI;
-    facts = [{ k: 'Packing density', v: fmt(info.density, 5), s: fmt(info.density * 100, 4) + '% of the plane is covered' }, { k: 'Touching neighbours (kissing number)', v: String(info.kissing) }, { k: 'Cell area', v: fmt(info.volume, 5), s: '|a1 × a2| = |determinant|' }, { k: 'Shortest vector', v: fmt(info.minNorm, 5), s: 'circle radius ' + fmt(info.minNorm / 2, 5) }, { k: 'Voronoi cell', v: cell.length + ' sides', s: 'area ' + fmt(L.polyArea(cell), 5) + ' (the same as the cell area)' }, { k: 'Reduced basis', v: `(${fmt(u[0], 4)}, ${fmt(u[1], 4)}) and (${fmt(w[0], 4)}, ${fmt(w[1], 4)})`, s: `angle between them ${fmt(ang, 4)}°` }];
+    facts = [{ k: 'Packing density', v: fmt(info.density, 5), s: fmt(info.density * 100, 4) + '% of the plane is covered' }, { k: 'Touching neighbours (kissing number)', v: String(info.kissing) }, ...shellFacts(info), { k: 'Cell area', v: fmt(info.volume, 5), s: '|a1 × a2| = |determinant|' }, { k: 'Shortest vector', v: fmt(info.minNorm, 5), s: 'circle radius ' + fmt(info.minNorm / 2, 5) }, { k: 'Voronoi cell', v: cell.length + ' sides', s: 'area ' + fmt(L.polyArea(cell), 5) + ' (the same as the cell area)' }, { k: 'Reduced basis', v: `(${fmt(u[0], 4)}, ${fmt(u[1], 4)}) and (${fmt(w[0], 4)}, ${fmt(w[1], 4)})`, s: `angle between them ${fmt(ang, 4)}°` }];
     const close = (x: number, y: number) => Math.abs(x - y) < 1e-6;
     const name = close(info.density, L.HEX_DENSITY) ? 'This is the hexagonal lattice, the densest packing of equal circles.' : close(info.density, L.SQUARE_DENSITY) ? 'This is the square lattice.' : '';
     if (!same) verdict = { cls: 'warn', text: `This basis is not reduced: the cell is long and thin, but it is the same lattice as the reduced basis shown in orange. ${name}` };
@@ -159,6 +163,21 @@ import '../../styles/astro.css';
     legend = [{ col: 'a', t: 'Corner spheres' }, ...(kind === 'sc' ? [] : [{ col: 'b', t: kind === 'bcc' ? 'Middle sphere' : 'Face spheres' }])];
     csv = [['x', 'y', 'z'], ...out.map((s) => [fmtN(s.x + 0.5), fmtN(s.y + 0.5), fmtN(s.z + 0.5)])];
   }
+  const shellFacts = (info: L.LatticeInfo) => {
+    const out: { k: string; v: string; s?: string }[] = [];
+    if (info.next) out.push({ k: 'Next shell up', v: `${info.next.count} vectors at length ${fmt(info.next.norm, 5)}`, s: `${fmt((info.next.ratio - 1) * 100, 3)}% longer than the shortest. ${info.next.ratio < 1.1 ? 'Very close: spheres this near are almost touching, so the kissing number alone understates the contact.' : 'Not touching: the kissing number counts only the shortest vectors.'}` });
+    if (info.shells.length > 2) out.push({ k: 'Counts by squared length', v: info.shells.map((x) => `${fmt(x.normSq, 4)}: ${x.count}`).join('  '), s: 'the start of the theta series (squared length: how many vectors), shortest first' });
+    return out;
+  };
+  function buildTypedN() {
+    const n = ex.n ?? 4, v = readVec(n);
+    if (!v) { verdict = { cls: 'bad', text: `Type ${n * n} numbers: ${n} numbers for each of the ${n} vectors.` }; return; }
+    const B = Array.from({ length: n }, (_, r) => v.slice(r * n, r * n + n)), info = L.analyseLattice(B);
+    if (!info) { verdict = { cls: 'bad', text: `These ${n} vectors are dependent (determinant 0), so they do not make a ${n}D lattice. Change one of them.` }; facts = [{ k: 'Determinant', v: fmt(L.det(B), 3), s: 'cell volume; must not be 0' }]; return; }
+    facts = [{ k: 'Packing density', v: fmt(info.density, 5), s: fmt(info.density * 100, 4) + '% of space' + (n === 4 && Math.abs(info.density - Math.PI ** 2 / 16) < 1e-6 ? ' (this is D4, the best known in 4D)' : '') }, { k: 'Touching neighbours (kissing number)', v: String(info.kissing) }, ...shellFacts(info), { k: 'Cell volume', v: fmt(info.volume, 5), s: '|determinant|' }, { k: 'Shortest vector', v: fmt(info.minNorm, 5), s: 'ball radius ' + fmt(info.minNorm / 2, 5) }, { k: 'Reduced basis (LLL)', v: info.reduced.map((r) => '(' + r.map((x) => fmt(x, 3)).join(', ') + ')').join(' '), s: info.reducedAlready ? 'your basis was already reduced' : 'shorter vectors for the same lattice' }];
+    verdict = { cls: 'good', text: `Each ball touches ${info.kissing} others and the balls fill ${fmt(info.density * 100, 4)}% of ${n}D space.` };
+    note = 'Rows are the basis vectors. The lattice is every whole-number mix of them; the balls are as big as they can be without overlapping.'; legend = []; csv = [];
+  }
   function buildTyped3() {
     const v = readVec(3);
     if (!v) { verdict = { cls: 'bad', text: 'Type nine numbers: x, y and z of each of the three vectors.' }; return; }
@@ -169,7 +188,7 @@ import '../../styles/astro.css';
     SP = out; BONDS = [];
     for (let i = 0; i < out.length && out.length < 400; i++) for (let j = i + 1; j < out.length; j++) if (Math.abs(Math.hypot(out[i].x - out[j].x, out[i].y - out[j].y, out[i].z - out[j].z) - lam) < 1e-7 * lam) BONDS.push([i, j]);
     const cls = (x: number) => (Math.abs(x - L.FCC_DENSITY) < 1e-6 ? ' (this is face-centred cubic)' : Math.abs(x - L.BCC_DENSITY) < 1e-6 ? ' (this is body-centred cubic)' : Math.abs(x - L.SC_DENSITY) < 1e-6 ? ' (this is simple cubic)' : '');
-    facts = [{ k: 'Packing density', v: fmt(info.density, 5), s: fmt(info.density * 100, 4) + '%' + cls(info.density) }, { k: 'Touching neighbours', v: String(info.kissing) }, { k: 'Cell volume', v: fmt(info.volume, 5), s: '|determinant|' }, { k: 'Shortest vector', v: fmt(info.minNorm, 5), s: 'sphere radius ' + fmt(lam / 2, 5) }, { k: 'Reduced basis (LLL)', v: R3.map((r) => '(' + r.map((x) => fmt(x, 3)).join(', ') + ')').join(' '), s: info.reducedAlready ? 'your basis was already reduced' : 'shorter vectors for the same lattice' }];
+    facts = [{ k: 'Packing density', v: fmt(info.density, 5), s: fmt(info.density * 100, 4) + '%' + cls(info.density) }, { k: 'Touching neighbours', v: String(info.kissing) }, ...shellFacts(info), { k: 'Cell volume', v: fmt(info.volume, 5), s: '|determinant|' }, { k: 'Shortest vector', v: fmt(info.minNorm, 5), s: 'sphere radius ' + fmt(lam / 2, 5) }, { k: 'Reduced basis (LLL)', v: R3.map((r) => '(' + r.map((x) => fmt(x, 3)).join(', ') + ')').join(' '), s: info.reducedAlready ? 'your basis was already reduced' : 'shorter vectors for the same lattice' }];
     verdict = { cls: 'good', text: `Each sphere touches ${info.kissing} others and the spheres fill ${fmt(info.density * 100, 4)}% of space${cls(info.density)}.` };
     note = 'Spheres are drawn smaller than touching so you can see inside; lines join touching spheres. The orange sphere is the origin. Drag to turn.';
     legend = [{ col: 'a', t: 'Lattice points' }, { col: 'b', t: 'Origin' }];
@@ -272,8 +291,8 @@ import '../../styles/astro.css';
   // ---------- controls ----------
   function buildInputs() {
     const box = q('.lp-in'); box.replaceChildren();
-    const n = ex.mode === 'plane' ? 2 : ex.mode === 'typed3' ? 3 : 0; if (!n) return;
-    for (let r = 0; r < n; r++) { const row = document.createElement('div'); row.className = 'lp-vec'; row.style.setProperty('--n', String(n)); const lab = document.createElement('span'); lab.textContent = `a${r + 1} =`; row.append(lab); for (let c = 0; c < n; c++) { const inp = document.createElement('input'); inp.className = 'lp-vi'; inp.inputMode = 'decimal'; inp.value = String(Math.round(ex.vec![r * n + c] * 1e12) / 1e12); inp.setAttribute('aria-label', `a${r + 1}, ${'xyz'[c]}`); inp.addEventListener('input', () => schedule()); row.append(inp); } box.append(row); }
+    const n = ex.mode === 'plane' ? 2 : ex.mode === 'typed3' ? 3 : ex.mode === 'typedn' ? (ex.n ?? 4) : 0; if (!n) return;
+    for (let r = 0; r < n; r++) { const row = document.createElement('div'); row.className = 'lp-vec' + (n > 3 ? ' lp-wide' : ''); row.style.setProperty('--n', String(n)); const lab = document.createElement('span'); lab.textContent = `a${r + 1} =`; row.append(lab); for (let c = 0; c < n; c++) { const inp = document.createElement('input'); inp.className = 'lp-vi'; inp.inputMode = 'decimal'; inp.value = String(Math.round(ex.vec![r * n + c] * 1e12) / 1e12); inp.setAttribute('aria-label', `a${r + 1}, ${n > 3 ? 'coordinate ' + (c + 1) : 'xyz'[c]}`); inp.addEventListener('input', () => schedule()); row.append(inp); } box.append(row); }
   }
   function buildControls() {
     const box = q('.lp-ctl'); box.replaceChildren(); P = {};
