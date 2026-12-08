@@ -1,0 +1,380 @@
+---
+// #T2057 Iterated dilemma: repeated prisoner's dilemma, tournaments, noise, evolution, shadow of the future, last-round unravelling and the spatial game.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax id">
+  <div class="ax-card">
+    <label>Ready-made example <select class="id-ex" aria-label="Ready-made example"></select></label>
+    <p class="ax-help id-exnote"></p>
+    <div class="ax-seg id-modes" style="margin-top:10px">
+      <button type="button" data-m="match" aria-pressed="true">Match</button><button type="button" data-m="tour" aria-pressed="false">Tournament</button><button type="button" data-m="evo" aria-pressed="false">Evolve</button><button type="button" data-m="future" aria-pressed="false">Future</button><button type="button" data-m="last" aria-pressed="false">Last round</button><button type="button" data-m="grid" aria-pressed="false">Grid</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h3 style="margin:0 0 6px;font-size:1rem">The game</h3>
+    <div class="ax-grid id-pay">
+      <label>Temptation T (defect, they cooperate) <input class="id-T" type="number" step="any" value="5" inputmode="decimal" /></label>
+      <label>Reward R (both cooperate) <input class="id-R" type="number" step="any" value="3" inputmode="decimal" /></label>
+      <label>Punishment P (both defect) <input class="id-P" type="number" step="any" value="1" inputmode="decimal" /></label>
+      <label>Sucker S (cooperate, they defect) <input class="id-S" type="number" step="any" value="0" inputmode="decimal" /></label>
+      <label>Rounds per match (1 to 1000) <input class="id-rounds" type="number" min="1" max="1000" step="1" value="200" inputmode="numeric" /></label>
+      <label>Mistakes: chance a move is flipped (0 to 50 %) <input class="id-noise" type="number" min="0" max="50" step="any" value="0" inputmode="decimal" /></label>
+      <label>Chance the game goes on after a round (0 = fixed rounds) <input class="id-w" type="number" min="0" max="0.99" step="any" value="0" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-err id-err" hidden></p>
+    <p class="ax-help">A dilemma needs T &gt; R &gt; P &gt; S and 2R &gt; T + S. Each round both players choose cooperate or defect at the same time; the payoffs are shown above. Mistakes flip a move after it was chosen. If the chance of going on is above 0, the number of rounds is random and the rounds box is ignored.</p>
+  </div>
+
+  <div class="id-p" data-p="match">
+    <div class="ax-card">
+      <div class="ax-grid"><label>Player A <select class="id-a"></select></label><label>Player B <select class="id-b"></select></label></div>
+      <details style="margin-top:8px"><summary>Your own memory-one strategy</summary>
+        <p class="ax-help">A memory-one strategy looks only at the last round and cooperates with a chance depending on it. Type the chance of cooperating after: both cooperated (CC), I cooperated and they defected (CD), I defected and they cooperated (DC), both defected (DD).</p>
+        <div class="ax-grid">
+          <label>First move: chance of C <input class="id-m0" type="number" min="0" max="1" step="any" value="1" inputmode="decimal" /></label>
+          <label>After CC <input class="id-m1" type="number" min="0" max="1" step="any" value="1" inputmode="decimal" /></label>
+          <label>After CD <input class="id-m2" type="number" min="0" max="1" step="any" value="0" inputmode="decimal" /></label>
+          <label>After DC <input class="id-m3" type="number" min="0" max="1" step="any" value="1" inputmode="decimal" /></label>
+          <label>After DD <input class="id-m4" type="number" min="0" max="1" step="any" value="0" inputmode="decimal" /></label>
+        </div>
+        <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small id-zd">Fill in an extortion strategy (chi = 3)</button></div>
+        <p class="ax-help id-zdnote">Press and Dyson (2012) found memory-one strategies that fix the ratio of the two players' scores, whatever the other does. The extortion strategy takes 3 times the other player's gain above P. Against a player who adapts it can fail, so try it in the tournament.</p>
+      </details>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small id-go">Play again</button></div>
+    </div>
+    <div class="ax-card">
+      <canvas class="id-c1" width="720" height="200" role="img" aria-label="Moves of both players round by round"></canvas>
+      <p class="ax-help">Blue C = cooperate, orange D = defect. Top row player A, bottom row player B. First 200 rounds shown.</p>
+      <dl class="ax-facts id-facts" style="margin-top:12px"></dl>
+      <p class="id-msg" aria-live="polite"></p>
+      <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary id-png1">PNG</button><button type="button" class="btn secondary id-csv1">CSV of moves</button></div>
+    </div>
+  </div>
+
+  <div class="id-p" data-p="tour" hidden>
+    <div class="ax-card">
+      <p class="ax-help" style="margin-top:0">Pick who enters. Everyone plays everyone, and their own twin, as in Axelrod's 1980 tournament.</p>
+      <div class="id-pick"></div>
+      <label style="margin-top:8px">Matches per pairing (1 to 100) <input class="id-rep" type="number" min="1" max="100" step="1" value="10" inputmode="numeric" /></label>
+      <p class="ax-err id-terr" hidden></p>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small id-tgo">Run tournament</button></div>
+    </div>
+    <div class="ax-card">
+      <table class="id-tab"><thead><tr><th>#</th><th>Strategy</th><th>Per round</th><th>Total</th></tr></thead><tbody class="id-rank"></tbody></table>
+      <canvas class="id-c2" width="720" height="560" role="img" aria-label="Heatmap of what each strategy scores against each other" style="margin-top:14px"></canvas>
+      <p class="ax-help">Each square is the average score per round of the row strategy against the column strategy.</p>
+      <p class="id-tmsg" aria-live="polite"></p>
+      <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary id-png2">PNG</button><button type="button" class="btn secondary id-csv2">CSV of the match table</button></div>
+    </div>
+  </div>
+
+  <div class="id-p" data-p="evo" hidden>
+    <div class="ax-card">
+      <p class="ax-help" style="margin-top:0">Each generation a strategy's share grows in proportion to its average score against the current mix (replicator dynamics). It uses the strategies ticked on the Tournament tab and the game settings above.</p>
+      <div class="ax-grid"><label>Generations (1 to 500) <input class="id-gens" type="number" min="1" max="500" step="1" value="100" inputmode="numeric" /></label></div>
+      <p class="ax-err id-eerr" hidden></p>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small id-ego">Run again</button></div>
+    </div>
+    <div class="ax-card">
+      <canvas class="id-c3" width="720" height="420" role="img" aria-label="Share of each strategy over generations"></canvas>
+      <dl class="ax-facts id-efacts" style="margin-top:12px"></dl>
+      <p class="id-emsg" aria-live="polite"></p>
+      <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary id-png3">PNG</button><button type="button" class="btn secondary id-csv3">CSV of shares</button></div>
+    </div>
+  </div>
+
+  <div class="id-p" data-p="future" hidden>
+    <div class="ax-card">
+      <div class="ax-grid"><label>Chance the game goes on, w (0 to 0.99) <input class="id-fw" type="number" min="0" max="0.99" step="0.01" value="0.7" inputmode="decimal" /></label></div>
+      <input class="id-fws" type="range" min="0" max="0.99" step="0.01" value="0.7" aria-label="Chance the game goes on" style="width:100%;margin-top:8px" />
+      <p class="ax-err id-ferr" hidden></p>
+      <p class="ax-help">With chance w of another round, a game lasts 1 / (1 - w) rounds on average. Cooperating with tit for tat is worth it if the future matters enough.</p>
+    </div>
+    <div class="ax-card">
+      <canvas class="id-c4" width="720" height="420" role="img" aria-label="Gain from cooperating rather than defecting against tit for tat, against w"></canvas>
+      <dl class="ax-facts id-ffacts" style="margin-top:12px"></dl>
+      <p class="id-fmsg" aria-live="polite"></p>
+      <div class="ax-row"><button type="button" class="btn small id-fplay">Check by playing 4000 games</button></div>
+      <p class="id-fsim" aria-live="polite"></p>
+      <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary id-png4">PNG</button></div>
+    </div>
+  </div>
+
+  <div class="id-p" data-p="last" hidden>
+    <div class="ax-card">
+      <div class="ax-grid"><label>Rounds, known in advance (2 to 30) <input class="id-ln" type="number" min="2" max="30" step="1" value="5" inputmode="numeric" /></label></div>
+      <p class="ax-err id-lerr" hidden></p>
+      <p class="ax-help">Strategy j cooperates until round j - 1 and defects from round j on. j = 1 is always defect; the last one never defects. The heatmap shows the total score of the row strategy against the column strategy.</p>
+    </div>
+    <div class="ax-card">
+      <canvas class="id-c5" width="720" height="640" role="img" aria-label="Total scores of defect-from-round-j strategies against each other"></canvas>
+      <dl class="ax-facts id-lfacts" style="margin-top:12px"></dl>
+      <p class="id-lmsg" aria-live="polite"></p>
+      <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary id-png5">PNG</button></div>
+    </div>
+  </div>
+
+  <div class="id-p" data-p="grid" hidden>
+    <div class="ax-card">
+      <div class="ax-grid">
+        <label>Grid size (11 to 101) <input class="id-gl" type="number" min="11" max="101" step="1" value="61" inputmode="numeric" /></label>
+        <label>Start <select class="id-gs"><option value="centre">One defector in the middle</option><option value="random">10 % defectors at random</option></select></label>
+      </div>
+      <p class="ax-err id-gerr" hidden></p>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small id-gplay">Play</button><button type="button" class="btn secondary small id-gstep">One step</button><button type="button" class="btn secondary small id-greset">Reset</button></div>
+      <p class="ax-help">Each cell is always-cooperate or always-defect. It plays its eight neighbours and itself with the payoffs above (Nowak and May used T = b, R = 1, P = S = 0, so set those), then copies the best scorer nearby. Edges wrap around.</p>
+    </div>
+    <div class="ax-card">
+      <canvas class="id-c6" width="640" height="640" role="img" aria-label="Grid of cooperators and defectors"></canvas>
+      <p class="ax-help">Blue: still cooperating. Orange: still defecting. Yellow: just turned to defect. Green: just turned to cooperate.</p>
+      <canvas class="id-c7" width="720" height="320" role="img" aria-label="Share of cooperators over generations" style="margin-top:12px"></canvas>
+      <dl class="ax-facts id-gfacts" style="margin-top:12px"></dl>
+      <p class="id-gmsg" aria-live="polite"></p>
+      <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary id-png6">PNG of the grid</button></div>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .id canvas { display: block; width: 100%; max-width: 640px; height: auto; margin: 0 auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .id-msg, .id-tmsg, .id-emsg, .id-fmsg, .id-fsim, .id-lmsg, .id-gmsg { margin: 10px 0 0; overflow-wrap: anywhere; }
+  .id .ax-seg button { min-height: 40px; }
+  .id-modes { flex-wrap: wrap; }
+  .id-facts dd, .id-efacts dd, .id-ffacts dd, .id-lfacts dd, .id-gfacts dd { overflow-wrap: anywhere; }
+  .id-tab { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; width: 100%; }
+  .id-tab th, .id-tab td { padding: 4px 8px 4px 0; text-align: left; border-bottom: 1px solid var(--line); }
+  .id-pick { display: grid; grid-template-columns: 1fr; gap: 4px; }
+  .id-pick label { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+  .id-pick input { width: 20px; height: 20px; flex: none; }
+  .id-p[hidden] { display: none; }
+</style>
+
+<script>
+  import * as D from '../../lib/sci/iterated-dilemma';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+
+  const root = document.querySelector('.id') as HTMLElement;
+  const q = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as E;
+  const inp = (s: string) => q<HTMLInputElement>(s);
+  const fmt = (n: number) => n.toLocaleString('en');
+  const sig = (x: number, d = 4) => (Number.isFinite(x) ? Number(x.toPrecision(d)).toString() : 'n/a');
+  const RED = '#d55e00', BLUE = '#0072b2', GREEN = '#009e73', YEL = '#e8c500', OKABE = ['#0072b2', '#d55e00', '#009e73', '#cc79a7', '#e69f00', '#56b4e9', '#f0e442', '#555555', '#882255'];
+  const facts = (el: HTMLElement, rows: string[][]) => { el.innerHTML = rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); };
+  const show = (el: HTMLElement, msg: string | null) => { if (msg) { el.textContent = msg; el.hidden = false; } else el.hidden = true; };
+  const vir = (t: number) => { const s = [[68, 1, 84], [59, 82, 139], [33, 145, 140], [94, 201, 98], [253, 231, 37]], x = Math.max(0, Math.min(1, t)) * 4, i = Math.min(3, Math.floor(x)), f = x - i; return s[i].map((v, k) => Math.round(v + (s[i + 1][k] - v) * f)); };
+
+  type Ser = { x?: ArrayLike<number>; y: ArrayLike<number>; col: string; w?: number; dash?: boolean };
+  function chart(c: HTMLCanvasElement, ser: Ser[], o: { xl: string; yl: string; x1: number; y0: number; y1: number; title?: string; legend?: [string, string][]; vlines?: [number, string][] }, pal: Palette) {
+    const W = c.width, H = c.height, g = c.getContext('2d')!; g.fillStyle = pal.bg; g.fillRect(0, 0, W, H);
+    const L = 74, R = 16, T = o.title ? 40 : 16, B = 62, pw = W - L - R, ph = H - T - B, X = (v: number) => L + (v / o.x1) * pw, Y = (v: number) => T + ph - ((v - o.y0) / (o.y1 - o.y0)) * ph;
+    g.font = '22px system-ui, sans-serif'; g.textBaseline = 'middle';
+    const tk = (a: number, b: number) => { const raw = (b - a) / 5, p = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 5, 10].map((m) => m * p).find((v) => v >= raw)!, out: number[] = []; for (let v = Math.ceil(a / st) * st; v <= b + 1e-9; v += st) out.push(Number(v.toPrecision(10))); return out; };
+    g.strokeStyle = pal.grid; g.fillStyle = pal.muted; g.lineWidth = 1; g.textAlign = 'right';
+    for (const v of tk(o.y0, o.y1)) { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(L + pw, Y(v)); g.stroke(); g.fillText(sig(v, 3), L - 8, Y(v)); }
+    g.textAlign = 'center'; for (const v of tk(0, o.x1)) { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), T + ph); g.stroke(); g.fillText(sig(v, 3), X(v), T + ph + 20); }
+    g.strokeStyle = pal.ink; g.lineWidth = 1.5; g.strokeRect(L, T, pw, ph);
+    g.fillStyle = pal.ink; g.fillText(o.xl, L + pw / 2, H - 26); g.save(); g.translate(18, T + ph / 2); g.rotate(-Math.PI / 2); g.fillText(o.yl, 0, 0); g.restore();
+    if (o.title) { g.textAlign = 'left'; g.font = 'bold 22px system-ui, sans-serif'; g.fillText(o.title, L, 18); g.font = '22px system-ui, sans-serif'; }
+    g.save(); g.beginPath(); g.rect(L - 4, T - 4, pw + 8, ph + 8); g.clip();
+    for (const [v, col] of o.vlines ?? []) { g.strokeStyle = col; g.lineWidth = 2; g.setLineDash([8, 8]); g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), T + ph); g.stroke(); }
+    for (const s of ser) { g.strokeStyle = s.col; g.lineWidth = s.w ?? 2.5; g.setLineDash(s.dash ? [10, 8] : []); g.beginPath(); const m = s.y.length; for (let i = 0; i < m; i++) { const xv = s.x ? s.x[i] : i, yv = s.y[i]; if (i) g.lineTo(X(xv), Y(yv)); else g.moveTo(X(xv), Y(yv)); } g.stroke(); }
+    g.setLineDash([]); g.restore();
+    if (o.legend) { g.font = '20px system-ui, sans-serif'; g.textAlign = 'left'; let ly = T + 18; for (const [col, t] of o.legend) { g.fillStyle = col; g.fillRect(L + 12, ly - 5, 22, 10); g.fillStyle = pal.ink; g.fillText(t, L + 42, ly); ly += 26; } }
+  }
+  function pngOut(draw: (c: HTMLCanvasElement) => void, w: number, h: number, title: string, file: string) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h + 60; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, w, h + 60);
+    const t = document.createElement('canvas'); t.width = w; t.height = h; draw(t); x.drawImage(t, 0, 60);
+    x.fillStyle = '#0a0a0a'; x.font = 'bold 24px system-ui, sans-serif'; x.fillText(title, 16, 38); x.fillStyle = '#5c5c5c'; x.font = '16px system-ui, sans-serif'; x.fillText('fibub.com', w - 100, 40);
+    c.toBlob((b) => { if (b) save(b, file, 'image/png'); });
+  }
+  const csv = (rows: (string | number)[][], file: string) => save(new Blob([rows.map((r) => r.join(',')).join('\n')], { type: 'text/csv' }), file, 'text/csv');
+  let seed = 1; const rand = () => D.rng(seed++ * 7919 + 17);
+
+  // ---------- settings and strategies ----------
+  type Cfg = { pay: D.Pay; rounds: number; noise: number; w: number };
+  function readCfg(weak = false): Cfg | string {
+    const pay = { T: Number(inp('.id-T').value), R: Number(inp('.id-R').value), P: Number(inp('.id-P').value), S: Number(inp('.id-S').value) }, rounds = Number(inp('.id-rounds').value), noise = Number(inp('.id-noise').value) / 100, w = Number(inp('.id-w').value);
+    const bad = D.checkPay(pay, weak); if (bad) return bad;
+    if (!Number.isInteger(rounds) || rounds < 1 || rounds > 1000) return 'Rounds: a whole number from 1 to 1000.';
+    if (!(noise >= 0 && noise <= 0.5)) return 'Mistakes: a number from 0 to 50 percent.';
+    if (!(w >= 0 && w <= 0.99)) return 'Chance the game goes on: a number from 0 to 0.99.';
+    return { pay, rounds, noise, w };
+  }
+  const errBox = q('.id-err');
+  const cfgOrErr = (weak = false): Cfg | null => { const c = readCfg(weak); if (typeof c === 'string') { show(errBox, c); return null; } show(errBox, null); return c; };
+  function custom() {
+    const v = ['.id-m0', '.id-m1', '.id-m2', '.id-m3', '.id-m4'].map((s) => Number(inp(s).value));
+    if (!v.every((x) => Number.isFinite(x) && x >= 0 && x <= 1)) return null; return D.customStrat(v[0], [v[1], v[2], v[3], v[4]]);
+  }
+  const all = (pay: D.Pay) => { const c = custom(); return [...D.strategies(pay), c ?? D.customStrat(1, [1, 0, 1, 0])]; };
+  const nameOf = (s: D.Strat) => s.name;
+  function fillSelects() {
+    const ss = all(D.AXELROD); for (const s of ['.id-a', '.id-b']) { const el = q<HTMLSelectElement>(s); const keep = el.value; el.innerHTML = ''; ss.forEach((x, i) => el.add(new Option(nameOf(x), String(i)))); el.value = keep || (s === '.id-a' ? '2' : '1'); }
+  }
+  q('.id-pick').innerHTML = D.strategies().concat([D.customStrat(1, [1, 0, 1, 0])]).map((s, i) => `<label><input type="checkbox" class="id-ck" value="${i}" ${i < 8 ? 'checked' : ''}> ${s.name}${s.id === 'custom' ? ' (set it on the Match tab)' : ''}</label>`).join('');
+  const picked = (pay: D.Pay) => { const ss = all(pay); return [...root.querySelectorAll<HTMLInputElement>('.id-ck')].filter((c) => c.checked).map((c) => ss[+c.value]); };
+  const setPicked = (ids: string[]) => root.querySelectorAll<HTMLInputElement>('.id-ck').forEach((c) => { c.checked = ids.includes(D.strategies()[+c.value]?.id ?? 'custom'); });
+
+  // ---------- match ----------
+  let last: { m: D.Match; a: string; b: string; cfg: Cfg } | null = null;
+  function drawStrip(c: HTMLCanvasElement, pal: Palette) {
+    if (!last) return; const { m } = last, shown = Math.min(200, m.rounds), per = 50, blocks = Math.ceil(shown / per), cw = 14, ch = 16, bh = 2 * ch + 12; c.height = Math.max(40, blocks * bh + 8); const g = c.getContext('2d')!; g.fillStyle = pal.bg; g.fillRect(0, 0, c.width, c.height); g.font = '12px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let t = 0; t < shown; t++) { const bx = (t % per) * cw + 10, by = Math.floor(t / per) * bh + 4; for (const [row, mv] of [[0, m.ma[t]], [1, m.mb[t]]] as const) { g.fillStyle = mv ? BLUE : RED; g.fillRect(bx, by + row * ch, cw - 1, ch - 1); g.fillStyle = '#fff'; g.fillText(mv ? 'C' : 'D', bx + cw / 2, by + row * ch + ch / 2); } }
+  }
+  function runMatch() {
+    const cfg = cfgOrErr(); if (!cfg) return; const ss = all(cfg.pay), A = ss[+q<HTMLSelectElement>('.id-a').value], B = ss[+q<HTMLSelectElement>('.id-b').value];
+    if (!custom()) { show(errBox, 'Your memory-one strategy: every chance must be a number from 0 to 1.'); return; }
+    const m = D.play(A, B, { ...cfg }, rand()); last = { m, a: A.name, b: B.name, cfg }; drawStrip(q('.id-c1'), pagePalette());
+    let cc = 0, dd = 0, run = 0, maxRun = 0; for (let t = 0; t < m.rounds; t++) { if (m.ma[t] && m.mb[t]) cc++; if (!m.ma[t] && !m.mb[t]) { dd++; run++; maxRun = Math.max(maxRun, run); } else run = 0; }
+    facts(q('.id-facts'), [[`A (${A.name}) total`, sig(m.a, 5)], [`B (${B.name}) total`, sig(m.b, 5)], ['Average per round, A and B', `${sig(m.a / m.rounds, 3)} and ${sig(m.b / m.rounds, 3)}`], ['Rounds played', fmt(m.rounds)], ['Rounds both cooperated', `${cc} (${(100 * cc / m.rounds).toFixed(0)} %)`], ['Longest run of both defecting', `${maxRun}`]]);
+    const echo = cfg.noise > 0 && A.id === 'tft' && B.id === 'tft';
+    q('.id-msg').textContent = echo ? 'Both players copy what the other did last round, so one mistake sends a defection back and forth for ever: an echo feud. Cooperation breaks down into long runs of defect-cooperate swaps and mutual defection, and the pair earns about 2.25 per round instead of 3.' : A.id === 'alld' || B.id === 'alld' ? 'Always-defect wins every match it plays, but never by much more than one round of temptation against retaliators; it earns the least when it meets a retaliator that cooperates with others.' : cfg.noise > 0 ? 'Mistakes make a difference: forgiving players (generous tit for tat, Pavlov) recover; strict copiers and grim trigger do not.' : 'Without mistakes, nice retaliating strategies cooperate for the whole match and score 3 per round each.';
+  }
+  q('.id-go').addEventListener('click', () => { seed++; runMatch(); });
+  ['.id-a', '.id-b', '.id-m0', '.id-m1', '.id-m2', '.id-m3', '.id-m4'].forEach((s) => q(s).addEventListener('change', () => { fillSelects(); runMatch(); }));
+  q('.id-zd').addEventListener('click', () => { const z = D.zdExtort(readCfgPay() ?? D.AXELROD, 3); if (!z) { q('.id-zdnote').textContent = 'No extortion strategy with chi = 3 exists for these payoffs.'; return; } ['.id-m1', '.id-m2', '.id-m3', '.id-m4'].forEach((s, i) => { inp(s).value = String(Number(z.p[i].toFixed(4))); }); inp('.id-m0').value = '1'; fillSelects(); q<HTMLSelectElement>('.id-a').value = '8'; runMatch(); });
+  function readCfgPay(): D.Pay | null { const c = readCfg(); return typeof c === 'string' ? null : c.pay; }
+  q('.id-png1').addEventListener('click', () => { if (last) pngOut((c) => drawStrip(c, LIGHT), 720, q<HTMLCanvasElement>('.id-c1').height, `${last.a} against ${last.b}`, 'iterated-dilemma-match.png'); });
+  q('.id-csv1').addEventListener('click', () => { if (last) csv([['round', 'A_move', 'B_move'], ...last.m.ma.map((v, i) => [i + 1, v ? 'C' : 'D', last!.m.mb[i] ? 'C' : 'D'])], 'iterated-dilemma-moves.csv'); });
+
+  // ---------- tournament ----------
+  let tour: { t: D.Tour; names: string[]; cfg: Cfg } | null = null;
+  function heat(c: HTMLCanvasElement, M: number[][], rows: string[], pal: Palette, o: { lo: number; hi: number; cols?: string[]; mark?: [number, number][]; digits?: number }) {
+    const g = c.getContext('2d')!, n = M.length, m = M[0].length, W = c.width, H = c.height, LB = 118, TB = 14, s = Math.min((W - LB - 10) / m, (H - TB - 70) / n);
+    g.fillStyle = pal.bg; g.fillRect(0, 0, W, H); g.font = `${Math.max(13, Math.min(22, s * 0.36))}px system-ui, sans-serif`; g.textBaseline = 'middle';
+    for (let a = 0; a < n; a++) for (let b = 0; b < m; b++) { const t = (M[a][b] - o.lo) / (o.hi - o.lo || 1), [R, G, B] = vir(t); g.fillStyle = `rgb(${R},${G},${B})`; g.fillRect(LB + b * s, TB + a * s, s + 0.5, s + 0.5); if (s > 34) { g.fillStyle = t > 0.62 ? '#000' : '#fff'; g.textAlign = 'center'; g.fillText(M[a][b].toFixed(o.digits ?? 2), LB + (b + 0.5) * s, TB + (a + 0.5) * s); } }
+    g.strokeStyle = pal.ink; g.lineWidth = 1.5; g.strokeRect(LB, TB, m * s, n * s); for (const [a, b] of o.mark ?? []) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(LB + b * s + 2, TB + a * s + 2, s - 4, s - 4); g.strokeStyle = '#000'; g.lineWidth = 1.5; g.strokeRect(LB + b * s + 4, TB + a * s + 4, s - 8, s - 8); }
+    g.fillStyle = pal.muted; g.textAlign = 'right'; rows.forEach((r, a) => g.fillText(r, LB - 6, TB + (a + 0.5) * s)); const cols = o.cols ?? rows; g.textAlign = 'center'; if (cols.length <= 12 && s > 30) cols.forEach((r, b) => { g.save(); g.translate(LB + (b + 0.5) * s, TB + n * s + 8); g.rotate(-Math.PI / 4); g.textAlign = 'right'; g.fillText(r, 0, 10); g.restore(); });
+  }
+  function drawTour(c: HTMLCanvasElement, pal: Palette) {
+    if (!tour) return; const { t } = tour, ord = t.order, short = ord.map((i) => tour!.names[i].replace(/ \(.*\)/, '').slice(0, 14));
+    const M = ord.map((i) => ord.map((j) => t.M[i][j])); heat(c, M, short, pal, { lo: Math.min(...M.flat()), hi: Math.max(...M.flat()) });
+  }
+  function runTour() {
+    const cfg = cfgOrErr(); if (!cfg) return; const rep = Number(inp('.id-rep').value), err = q('.id-terr');
+    if (!Number.isInteger(rep) || rep < 1 || rep > 100) { show(err, 'Matches per pairing: a whole number from 1 to 100.'); return; }
+    if (!custom()) { show(err, 'Your memory-one strategy: every chance must be a number from 0 to 1.'); return; }
+    const ss = picked(cfg.pay); if (ss.length < 2) { show(err, 'Tick at least two strategies.'); return; } show(err, null);
+    const t = D.tournament(ss, cfg, rep, rand()); tour = { t, names: ss.map((s) => s.name), cfg }; drawTour(q('.id-c2'), pagePalette());
+    q('.id-rank').innerHTML = t.order.map((i, r) => `<tr><td>${r + 1}</td><td>${ss[i].name}</td><td>${t.mean[i].toFixed(3)}</td><td>${fmt(Math.round(t.total[i]))}</td></tr>`).join('');
+    const top = ss[t.order[0]].name, bottom = ss[t.order[ss.length - 1]].name, hasD = ss.some((s) => s.id === 'alld'), tftTop = ss[t.order[0]].id === 'tft';
+    q('.id-tmsg').textContent = `${top} scores best (${t.mean[t.order[0]].toFixed(2)} per round) and ${bottom} worst (${t.mean[t.order[ss.length - 1]].toFixed(2)}). ` + (cfg.noise > 0 ? 'With mistakes the strict copiers lose ground and forgiving strategies (generous tit for tat, Pavlov, tit for two tats) do better.' : hasD && !tftTop ? 'In Axelrod\'s tournaments the winners were nice (never defect first), retaliatory, forgiving and clear. A field of many exploitable players can favour the nasty ones, so the result depends on who enters.' : 'Strategies that start by cooperating, answer defection and forgive are hard to beat. No single strategy is best against every field.');
+  }
+  q('.id-tgo').addEventListener('click', () => { seed++; runTour(); }); inp('.id-rep').addEventListener('change', runTour); root.querySelectorAll('.id-ck').forEach((c) => c.addEventListener('change', runTour));
+  q('.id-png2').addEventListener('click', () => pngOut((c) => drawTour(c, LIGHT), 720, 560, 'Tournament: score per round, row against column', 'iterated-dilemma-tournament.png'));
+  q('.id-csv2').addEventListener('click', () => { if (!tour) return; const o = tour.t.order; csv([['strategy', ...o.map((i) => tour!.names[i])], ...o.map((i) => [tour!.names[i], ...o.map((j) => tour!.t.M[i][j].toFixed(4))])], 'iterated-dilemma-tournament.csv'); });
+
+  // ---------- evolution ----------
+  let evo: { sh: number[][]; names: string[] } | null = null;
+  function drawEvo(c: HTMLCanvasElement, pal: Palette) {
+    if (!evo) return; const { sh, names } = evo, g = c.getContext('2d')!, W = c.width, H = c.height, L = 74, R = 16, T = 16, B = 62, pw = W - L - R, ph = H - T - B, G = sh.length - 1, k = names.length;
+    g.fillStyle = pal.bg; g.fillRect(0, 0, W, H); const cum = new Array(G + 1).fill(0);
+    for (let s = 0; s < k; s++) { g.fillStyle = OKABE[s % OKABE.length]; g.beginPath(); for (let t = 0; t <= G; t++) g.lineTo(L + (t / G) * pw, T + ph - cum[t] * ph); for (let t = G; t >= 0; t--) g.lineTo(L + (t / G) * pw, T + ph - (cum[t] + sh[t][s]) * ph); g.closePath(); g.fill(); for (let t = 0; t <= G; t++) cum[t] += sh[t][s]; }
+    g.strokeStyle = pal.ink; g.lineWidth = 1.5; g.strokeRect(L, T, pw, ph); g.font = '22px system-ui, sans-serif'; g.fillStyle = pal.muted; g.textBaseline = 'middle'; g.textAlign = 'right'; for (const v of [0, 0.25, 0.5, 0.75, 1]) g.fillText(String(v), L - 8, T + ph - v * ph); g.textAlign = 'center'; for (let i = 0; i <= 4; i++) g.fillText(String(Math.round((G * i) / 4)), L + (i / 4) * pw, T + ph + 20);
+    g.fillStyle = pal.ink; g.fillText('generation', L + pw / 2, H - 22); g.save(); g.translate(18, T + ph / 2); g.rotate(-Math.PI / 2); g.fillText('share of the population', 0, 0); g.restore();
+  }
+  function runEvo() {
+    const cfg = cfgOrErr(); if (!cfg) return; const gens = Number(inp('.id-gens').value), err = q('.id-eerr');
+    if (!Number.isInteger(gens) || gens < 1 || gens > 500) { show(err, 'Generations: a whole number from 1 to 500.'); return; }
+    const ss = picked(cfg.pay); if (ss.length < 2) { show(err, 'Tick at least two strategies on the Tournament tab.'); return; } show(err, null);
+    const t = D.tournament(ss, cfg, 10, rand()), sh = D.replicator(t.M, ss.map(() => 1 / ss.length), gens); evo = { sh, names: ss.map((s) => s.name) }; drawEvo(q('.id-c3'), pagePalette());
+    const fin = sh[gens], ix = fin.map((_, i) => i).sort((a, b) => fin[b] - fin[a]);
+    facts(q('.id-efacts'), [...ix.slice(0, 5).map((i) => [`${ss[i].name}, final share`, `${(100 * fin[i]).toFixed(1)} %`]), ['Legend', ss.map((s, i) => `<span style="display:inline-block;width:12px;height:12px;background:${OKABE[i % OKABE.length]};margin:0 4px 0 8px"></span>${s.short}`).join('')]]);
+    q('.id-emsg').textContent = ss.some((s) => s.id === 'alld') && fin[ss.findIndex((s) => s.id === 'alld')] > 0.5 ? 'Always-defect takes over: with these payoffs and this mix it keeps feeding on the soft strategies. Try removing the exploitable ones or adding more rounds.' : 'Exploiters thrive while there are soft targets, then fade as those targets disappear; retaliating cooperators then hold the population together. The result depends on the starting mix.';
+  }
+  q('.id-ego').addEventListener('click', () => { seed++; runEvo(); }); inp('.id-gens').addEventListener('change', runEvo);
+  q('.id-png3').addEventListener('click', () => pngOut((c) => drawEvo(c, LIGHT), 720, 420, 'Strategies over generations', 'iterated-dilemma-evolution.png'));
+  q('.id-csv3').addEventListener('click', () => { if (evo) csv([['generation', ...evo.names], ...evo.sh.map((r, t) => [t, ...r.map((v) => v.toFixed(6))])], 'iterated-dilemma-evolution.csv'); });
+
+  // ---------- shadow of the future ----------
+  function drawFuture(c: HTMLCanvasElement, pal: Palette, pay: D.Pay, w: number) {
+    const xs: number[] = [], ys: number[] = []; for (let i = 0; i <= 99; i++) { const x = i / 100, f = D.futureTotals(pay, x); xs.push(x); ys.push(f.tftTft - f.alldVsTft); }
+    const hi = Math.max(5, ...ys.map((v) => Math.min(v, 30))), lo = Math.min(-2, ...ys);
+    chart(c, [{ x: xs, y: ys, col: BLUE, w: 3 }, { x: [0, 1], y: [0, 0], col: pal.muted, dash: true, w: 2 }], { xl: 'chance the game goes on, w', yl: 'cooperating minus defecting', x1: 1, y0: lo, y1: hi, title: 'Is it worth cooperating with tit for tat?', vlines: [[D.criticalW(pay), RED], [w, GREEN]], legend: [[BLUE, 'TFT pair minus ALLD against TFT'], [RED, 'w* = (T - R) / (T - P)'], [GREEN, 'your w']] }, pal);
+  }
+  function runFuture() {
+    const cfg = cfgOrErr(); if (!cfg) return; const w = Number(inp('.id-fw').value), err = q('.id-ferr');
+    if (!(w >= 0 && w <= 0.99)) { show(err, 'w: a number from 0 to 0.99.'); return; } show(err, null); inp('.id-fws').value = String(w);
+    drawFuture(q('.id-c4'), pagePalette(), cfg.pay, w); const f = D.futureTotals(cfg.pay, w), ws = D.criticalW(cfg.pay);
+    facts(q('.id-ffacts'), [['Critical w* = (T - R) / (T - P)', sig(ws, 4)], ['Average game length 1 / (1 - w)', sig(f.meanRounds, 4) + ' rounds'], ['Two TFT players: total each', sig(f.tftTft, 5)], ['ALLD against TFT: total', sig(f.alldVsTft, 5)], ['TFT against ALLD: total', sig(f.tftVsAlld, 5)], ['Always-defect pair: total each', sig(f.alldAlld, 5)]]);
+    q('.id-fmsg').textContent = w >= ws ? `w = ${sig(w, 3)} is at least w* = ${sig(ws, 3)}: against tit for tat, defecting gains ${sig(cfg.pay.T - cfg.pay.R, 3)} once and then loses ${sig(cfg.pay.R - cfg.pay.P, 3)} a round, so cooperation is stable (the shadow of the future is long enough).` : `w = ${sig(w, 3)} is below w* = ${sig(ws, 3)}: the game is likely to end too soon, so one tempting defection pays more than the future cooperation it loses. Cooperation cannot be sustained by tit for tat alone.`;
+    q('.id-fsim').textContent = '';
+  }
+  q('.id-fw').addEventListener('change', runFuture); q('.id-fws').addEventListener('input', () => { inp('.id-fw').value = inp('.id-fws').value; runFuture(); });
+  q('.id-fplay').addEventListener('click', () => {
+    const cfg = cfgOrErr(); if (!cfg) return; const w = Number(inp('.id-fw').value); if (!(w > 0 && w <= 0.99)) { show(q('.id-ferr'), 'Use w above 0 to play random-length games.'); return; }
+    const ss = D.strategies(cfg.pay), tft = ss.find((s) => s.id === 'tft')!, alld = ss.find((s) => s.id === 'alld')!, r = rand(), N = 4000; let a = 0, b = 0, rr = 0;
+    for (let i = 0; i < N; i++) { a += D.play(tft, tft, { ...cfg, noise: 0, w }, r).a; const m = D.play(alld, tft, { ...cfg, noise: 0, w }, r); b += m.a; rr += m.rounds; }
+    const f = D.futureTotals(cfg.pay, w); q('.id-fsim').textContent = `${fmt(N)} games at w = ${w}: two TFT players averaged ${sig(a / N, 4)} each (formula ${sig(f.tftTft, 4)}); ALLD against TFT averaged ${sig(b / N, 4)} (formula ${sig(f.alldVsTft, 4)}). Mean length ${sig(rr / N, 3)} rounds.`;
+  });
+  q('.id-png4').addEventListener('click', () => { const cfg = readCfg(); if (typeof cfg !== 'string') pngOut((c) => drawFuture(c, LIGHT, cfg.pay, Number(inp('.id-fw').value)), 720, 420, 'The shadow of the future', 'iterated-dilemma-future.png'); });
+
+  // ---------- last round ----------
+  let lad: { L: number[][]; N: number; eq: [number, number][] } | null = null;
+  function drawLast(c: HTMLCanvasElement, pal: Palette) {
+    if (!lad) return; const n = lad.N + 1; heat(c, lad.L, Array.from({ length: n }, (_, j) => (j === lad!.N ? 'never' : 'from ' + (j + 1))).map((s, j) => s), pal, { lo: Math.min(...lad.L.flat()), hi: Math.max(...lad.L.flat()), cols: Array.from({ length: n }, (_, j) => (j === lad!.N ? 'never' : 'from ' + (j + 1))), mark: lad.eq.map(([a, b]) => [a - 1, b - 1] as [number, number]), digits: 0 });
+  }
+  function runLast() {
+    const cfg = cfgOrErr(); if (!cfg) return; const N = Number(inp('.id-ln').value), err = q('.id-lerr'); if (!Number.isInteger(N) || N < 2 || N > 30) { show(err, 'Rounds: a whole number from 2 to 30.'); return; } show(err, null);
+    const L = D.ladder(N, cfg.pay), eq = D.ladderEquilibria(L); lad = { L, N, eq }; drawLast(q('.id-c5'), pagePalette());
+    facts(q('.id-lfacts'), [['Mutual best responses (white boxes)', eq.length ? eq.map(([a, b]) => `defect from round ${a} against defect from round ${b}`).join('; ') : 'none'], ['Score of that pair', eq.length ? sig(L[eq[0][0] - 1][eq[0][1] - 1], 5) + ' each' : 'n/a'], ['Score if both cooperate to the end', sig(L[N][N], 5) + ' each']]);
+    q('.id-lmsg').textContent = `The only stable pair is to defect from round 1. Why: in the last round defecting is better whatever happens (T > R and P > S). So both defect in round ${N}; then round ${N - 1} is effectively the last, and so on back to the start. A rational pair that knows when the game ends cannot sustain cooperation. People and animals do not reason this way, and a random or unknown end (try the Future tab) removes the argument.`;
+  }
+  inp('.id-ln').addEventListener('change', runLast);
+  q('.id-png5').addEventListener('click', () => pngOut((c) => drawLast(c, LIGHT), 720, 640, 'Defect-from-round-j strategies', 'iterated-dilemma-last-round.png'));
+
+  // ---------- grid ----------
+  let grid: D.Grid | null = null, gen = 0, hist: number[] = [], timer = 0, gcfg: Cfg | null = null;
+  function drawGrid(c: HTMLCanvasElement) {
+    if (!grid) return; const g = c.getContext('2d')!, { L, cur, prev } = grid, s = c.width / L; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) { const a = cur[y * L + x], b = prev[y * L + x]; g.fillStyle = gen === 0 ? (a ? BLUE : RED) : a ? (b ? BLUE : GREEN) : b ? YEL : RED; g.fillRect(Math.floor(x * s), Math.floor(y * s), Math.ceil(s), Math.ceil(s)); }
+  }
+  function drawShare(c: HTMLCanvasElement, pal: Palette) { chart(c, [{ y: hist, col: BLUE, w: 3 }], { xl: 'generation', yl: 'share cooperating', x1: Math.max(10, hist.length - 1), y0: 0, y1: 1 }, pal); }
+  function gridInfo() {
+    const share = hist[hist.length - 1] ?? 1; facts(q('.id-gfacts'), [['Generation', String(gen)], ['Cooperators', `${(100 * share).toFixed(1)} %`], ['Cells', fmt(grid!.L ** 2)]]);
+    const b = gcfg ? gcfg.pay.T / gcfg.pay.R : 0; q('.id-gmsg').textContent = share === 1 ? 'Everybody cooperates: nothing changes. Press Play to see what one defector (or a few) do to it.' : share === 0 ? 'Defectors have taken everything: nobody left to exploit.' : b > 1.8 && b < 2 && gcfg!.pay.P === 0 && gcfg!.pay.S === 0 ? 'With b between 1.8 and 2, cooperators and defectors live side by side for ever, changing in kaleidoscope patterns (Nowak and May, 1992). Cooperation survives because clusters of cooperators protect each other.' : 'Clusters of cooperators protect each other from defectors at their edges, but if the temptation is large enough the clusters are eaten away.';
+  }
+  function setupGrid(reset = true) {
+    const cfg = cfgOrErr(true); if (!cfg) return false; const L = Number(inp('.id-gl').value), err = q('.id-gerr'); if (!Number.isInteger(L) || L < 11 || L > 101) { show(err, 'Grid size: a whole number from 11 to 101.'); return false; } show(err, null); gcfg = cfg;
+    if (reset) { grid = D.newGrid(L, q<HTMLSelectElement>('.id-gs').value as 'centre' | 'random', rand()); gen = 0; hist = [D.coopShare(grid)]; stopGrid(); } drawGrid(q('.id-c6')); drawShare(q('.id-c7'), pagePalette()); gridInfo(); return true;
+  }
+  const stepGrid = () => { if (!grid || !gcfg) return; grid = D.spatialStep(grid, gcfg.pay); gen++; hist.push(D.coopShare(grid)); drawGrid(q('.id-c6')); drawShare(q('.id-c7'), pagePalette()); gridInfo(); };
+  function stopGrid() { if (timer) { clearInterval(timer); timer = 0; } q('.id-gplay').textContent = 'Play'; }
+  q('.id-gplay').addEventListener('click', () => { if (timer) { stopGrid(); return; } if (!grid && !setupGrid()) return; q('.id-gplay').textContent = 'Pause'; timer = window.setInterval(() => { stepGrid(); if (gen >= 400) stopGrid(); }, 120); });
+  q('.id-gstep').addEventListener('click', () => { if (!grid && !setupGrid()) return; stopGrid(); setupGrid(false); stepGrid(); });
+  q('.id-greset').addEventListener('click', () => { seed++; setupGrid(); }); ['.id-gl', '.id-gs'].forEach((s) => q(s).addEventListener('change', () => setupGrid()));
+  q('.id-png6').addEventListener('click', () => { if (grid) pngOut((c) => drawGrid(c), 640, 640, `Prisoner's dilemma on a grid, generation ${gen}`, 'iterated-dilemma-grid.png'); });
+
+  // ---------- modes and examples ----------
+  let mode = 'match';
+  function setMode(m: string) {
+    mode = m; if (m !== 'grid') stopGrid(); root.querySelectorAll<HTMLElement>('.id-p').forEach((p) => { p.hidden = p.dataset.p !== m; }); root.querySelectorAll('.id-modes button').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.m === m)));
+    ({ match: runMatch, tour: runTour, evo: runEvo, future: runFuture, last: runLast, grid: () => setupGrid() } as Record<string, () => void>)[m]();
+  }
+  root.querySelectorAll<HTMLElement>('.id-modes button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m!)));
+  ['.id-T', '.id-R', '.id-P', '.id-S', '.id-rounds', '.id-noise', '.id-w'].forEach((s) => inp(s).addEventListener('change', () => { fillSelects(); setMode(mode); }));
+  const sv = (s: string, v: string | number) => { inp(s).value = String(v); };
+  const cfgSet = (T = 5, R = 3, P = 1, S = 0, rounds = 200, noise = 0, w = 0) => { sv('.id-T', T); sv('.id-R', R); sv('.id-P', P); sv('.id-S', S); sv('.id-rounds', rounds); sv('.id-noise', noise); sv('.id-w', w); };
+  const sel = (a: string, b: string) => { fillSelects(); const ids = all(D.AXELROD).map((s) => s.id); q<HTMLSelectElement>('.id-a').value = String(ids.indexOf(a)); q<HTMLSelectElement>('.id-b').value = String(ids.indexOf(b)); };
+  const EX: { name: string; note: string; go: () => void }[] = [
+    { name: 'Axelrod-style tournament', note: 'Eight classic strategies, 200 rounds, no mistakes: nice strategies that retaliate and forgive do well; Axelrod\'s 1980 winner was tit for tat.', go: () => { cfgSet(); setPicked(['allc', 'alld', 'tft', 'tf2t', 'grim', 'pavlov', 'gtft', 'random']); setMode('tour'); } },
+    { name: 'Tit for tat against always-defect', note: 'Tit for tat cooperates once, is exploited once, then defects for ever: it loses the match by 5 points but never more.', go: () => { cfgSet(5, 3, 1, 0, 50); sel('tft', 'alld'); setMode('match'); } },
+    { name: 'Pavlov against always-defect', note: 'Win-stay, lose-shift keeps trying: it cooperates, is punished, switches to defect, gets a middling payoff, switches back, and so alternates for ever.', go: () => { cfgSet(5, 3, 1, 0, 50); sel('pavlov', 'alld'); setMode('match'); } },
+    { name: 'Broken: two tit-for-tat players with mistakes', note: 'A single mistake starts an echo: they alternate punishing each other, and cooperation never fully returns.', go: () => { cfgSet(5, 3, 1, 0, 200, 5); sel('tft', 'tft'); setMode('match'); } },
+    { name: 'Mistakes: forgiving strategies win', note: 'With 5 % mistakes, strict copiers and grim trigger suffer; generous tit for tat and Pavlov recover.', go: () => { cfgSet(5, 3, 1, 0, 200, 5); setPicked(['allc', 'tft', 'tf2t', 'grim', 'pavlov', 'gtft']); setMode('tour'); } },
+    { name: 'Evolution from an even mix', note: 'Shares grow with success: exploiters rise first, then fall as their victims vanish.', go: () => { cfgSet(); setPicked(['allc', 'alld', 'tft', 'tf2t', 'grim', 'pavlov', 'gtft', 'random']); setMode('evo'); } },
+    { name: 'Evolution of tit for tat against defectors', note: 'A small group of tit-for-tat players can resist always-defect when they meet each other often enough.', go: () => { cfgSet(5, 3, 1, 0, 100); setPicked(['allc', 'alld', 'tft']); setMode('evo'); } },
+    { name: 'Shadow of the future (w = 0.7)', note: 'For payoffs 5, 3, 1, 0 cooperation with tit for tat is stable when w is at least (T - R) / (T - P) = 1/2.', go: () => { cfgSet(); sv('.id-fw', 0.7); setMode('future'); } },
+    { name: 'Broken: a short future (w = 0.3)', note: 'When the game will probably end soon, one betrayal pays more than the cooperation it ends.', go: () => { cfgSet(); sv('.id-fw', 0.3); setMode('future'); } },
+    { name: 'Broken: a known last round (5 rounds)', note: 'Backward induction: defecting in the last round is best whatever happens, so the round before it is the last that matters, and so on: defect from round 1.', go: () => { cfgSet(); sv('.id-ln', 5); setMode('last'); } },
+    { name: 'Spatial game at b = 1.9 (Nowak and May)', note: 'T = 1.9, R = 1, P = S = 0: a lone defector in a sea of cooperators grows a symmetric pattern that never settles.', go: () => { cfgSet(1.9, 1, 0, 0); sv('.id-gs', 'centre'); setMode('grid'); } },
+    { name: 'Spatial game at b = 2.4, random start', note: 'Higher temptation: defectors win more often and cooperation retreats into small clusters or dies out.', go: () => { cfgSet(2.4, 1, 0, 0); sv('.id-gs', 'random'); setMode('grid'); } },
+    { name: 'Extortion strategy against the field', note: 'The Press-Dyson extortioner never scores less than its opponent in a match but does not win tournaments of forgiving players.', go: () => { cfgSet(); q('.id-zd').click(); const ids = ['allc', 'alld', 'tft', 'pavlov', 'gtft', 'random', 'custom']; setPicked(ids); setMode('tour'); } },
+    { name: 'Broken: payoffs that are not a dilemma', note: 'With T = 9 the pair would do better taking turns to exploit each other (2R < T + S), so it is not the usual dilemma and the page asks you to fix it.', go: () => { cfgSet(9, 3, 1, 0); setMode(mode); } },
+  ];
+  const selx = q<HTMLSelectElement>('.id-ex'); EX.forEach((e, i) => selx.add(new Option(e.name, String(i))));
+  selx.addEventListener('change', () => { const e = EX[+selx.value]; q('.id-exnote').textContent = e.note; e.go(); });
+  new MutationObserver(() => { const pal = pagePalette(); if (mode === 'match') drawStrip(q('.id-c1'), pal); else if (mode === 'tour') drawTour(q('.id-c2'), pal); else if (mode === 'evo') drawEvo(q('.id-c3'), pal); else if (mode === 'future') { const c = readCfg(); if (typeof c !== 'string') drawFuture(q('.id-c4'), pal, c.pay, Number(inp('.id-fw').value)); } else if (mode === 'last') drawLast(q('.id-c5'), pal); else drawShare(q('.id-c7'), pal); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  fillSelects(); q<HTMLSelectElement>('.id-a').value = '2'; q<HTMLSelectElement>('.id-b').value = '1'; q('.id-exnote').textContent = EX[0].note; EX[0].go();
+</script>
