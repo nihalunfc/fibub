@@ -11,6 +11,7 @@ import { normSf, chi2Sf } from './hyptest.ts';
 import { normPpf } from './distributions.ts';
 import { rng } from '../ml/core.ts';
 import { readData, readCov, covOf, inv, logdet, ncChi2Cdf, type Data } from './path-analysis.ts';
+import { robustFor, gammaOf, weightNT, vechPairs, scaledIndices } from './cfa-robust.ts';
 
 export { readData, readCov, covOf };
 export type Mat = number[][];
@@ -20,7 +21,8 @@ const tr = (A: Mat): Mat => A[0].map((_, j) => A.map((r) => r[j]));
 const trace2 = (A: Mat, B: Mat) => { let s = 0; for (let i = 0; i < A.length; i++) for (let j = 0; j < A.length; j++) s += A[i][j] * B[j][i]; return s; };
 
 // ---------- model text ----------
-export type Options = { scaling: 'marker' | 'std'; correlated: boolean };
+export type Estimator = 'ml' | 'sb' | 'yb' | 'wlsmv';
+export type Options = { scaling: 'marker' | 'std'; correlated: boolean; estimator?: Estimator };
 export type Param = { t: 'l' | 'p' | 't'; i: number; j: number; free: boolean; value: number };
 export type Model = {
   factors: string[]; items: string[]; p: number; m: number;
@@ -151,7 +153,10 @@ export type Fit = {
   chi2: number; df: number; p: number; chi2Base: number; dfBase: number; pBase: number;
   cfi: number; tli: number; rmsea: number; rmseaLo: number; rmseaHi: number; pClose: number; srmr: number; logl: number; aic: number; bic: number; npar: number; nstat: number;
   mis: MI[]; rel: Rel[]; factorCor: Mat; iterations: number; converged: boolean; warnings: string[];
+  estimator: Estimator; robust: RobustFit | null;
 };
+/** Satorra-Bentler or Yuan-Bentler scaled test and the indices built from it (the plain ML values stay in the main fields). */
+export type RobustFit = { kind: 'sb' | 'yb'; c: number; cBase: number; chi2: number; p: number; chi2Base: number; cfi: number; tli: number; rmsea: number; rmseaLo: number; rmseaHi: number; pClose: number; traceUG: number };
 function ncpFor(x: number, df: number, prob: number): number {
   if (ncChi2Cdf(x, df, 0) < prob) return 0;
   let lo = 0, hi = Math.max(10, x);
@@ -171,7 +176,7 @@ function stdVector(M: Model, th: number[]): number[] {
   return out;
 }
 
-export function fitCfa(M: Model, names: string[], Sunbiased: Mat, N: number, level = 0.95): Fit {
+export function fitCfa(M: Model, names: string[], Sunbiased: Mat, N: number, level = 0.95, rob?: { kind: 'sb' | 'yb'; cols: number[][] }): Fit {
   const idx = M.items.map((v) => names.indexOf(v));
   if (idx.some((i) => i < 0)) throw new Error('An indicator in the model is not in the data.');
   const p = M.p, S: Mat = idx.map((i) => idx.map((j) => (Sunbiased[i][j] * (N - 1)) / N));
@@ -228,6 +233,25 @@ export function fitCfa(M: Model, names: string[], Sunbiased: Mat, N: number, lev
   // standard errors
   let acov: Mat | null = null;
   try { acov = inv(fin.K.map((r) => r.map((v) => v * N))); } catch { warnings.push('The information matrix is nearly singular, so standard errors could not be worked out. The model may be only weakly identified.'); }
+  let robust: RobustFit | null = null;
+  if (rob && acov && df > 0) {
+    const cols = idx.map((i) => rob.cols[i]), pr = vechPairs(p), dS = M.free.map((k) => dSigma(M, Lam, Phi, M.params[k])), Delta = pr.map(([i, j]) => dS.map((d) => d[i][j]));
+    const { s: sHat, Gam } = gammaOf(cols);
+    let E: Mat | undefined;
+    if (rob.kind === 'yb') { // observed information: numerical derivative of the analytic gradient of F/2
+      const q = th.length, H: Mat = zeros(q, q);
+      for (let b = 0; b < q; b++) { const h = 1e-5 * Math.max(Math.abs(th[b]), 1), up = th.slice(), dn = th.slice(); up[b] += h; dn[b] -= h; const gu = infoAt(M, up, S).grad, gd = infoAt(M, dn, S).grad; for (let a = 0; a < q; a++) H[a][b] = (gu[a] - gd[a]) / (4 * h); }
+      E = H.map((r, a) => r.map((v, b) => 0.5 * (v + H[b][a])));
+    }
+    const R = robustFor(rob.kind, { Delta, Sig: Sigma, sHat, Gam, S, N, df, E });
+    // independence model: every variance free, all covariances zero
+    const Sb = S.map((r, i) => r.map((v, j) => (i === j ? v : 0))), DeltaB = pr.map(([i, j]) => M.items.map((_, k) => (i === j && i === k ? 1 : 0))), VB = weightNT(Sb), EB = DeltaB[0].map((_, a) => DeltaB[0].map((__, b) => pr.reduce((t, _r, x) => t + DeltaB[x][a] * VB[x][x] * DeltaB[x][b], 0)));
+    const RB = robustFor(rob.kind, { Delta: DeltaB, Sig: Sb, sHat, Gam, S, N, df: dfBase, E: EB });
+    const si = scaledIndices(chi2, R.c, df, chi2Base, RB.c, dfBase, N, ncpFor, ncChi2Cdf);
+    robust = { kind: rob.kind, c: R.c, cBase: RB.c, chi2: si.chi2, p: chi2Sf(si.chi2, df), chi2Base: si.chi2Base, cfi: si.cfi, tli: si.tli, rmsea: si.rmsea, rmseaLo: si.rmseaLo, rmseaHi: si.rmseaHi, pClose: si.pClose, traceUG: R.traceUG };
+    acov = R.acov;
+    if (R.c < 0.3 || R.c > 3) warnings.push(`The scaling factor is ${R.c.toFixed(2)}, far from 1: the data are strongly non-normal, so trust the scaled values over the plain ones.`);
+  }
   const zc = normPpf(1 - (1 - level) / 2);
   const std0 = stdVector(M, th), grads: number[][] = std0.map(() => []);
   th.forEach((t, j) => { const h = 1e-6 * Math.max(Math.abs(t), 1e-3), up = th.slice(), dn = th.slice(); up[j] += h; dn[j] -= h; const a = stdVector(M, up), b = stdVector(M, dn); a.forEach((v, i) => { grads[i][j] = (v - b[i]) / (2 * h); }); });
@@ -275,15 +299,16 @@ export function fitCfa(M: Model, names: string[], Sunbiased: Mat, N: number, lev
     const k = mine.length, sum = mine.reduce((s, i) => s + S[i][i], 0); let tot = 0; for (const i of mine) for (const j of mine) tot += S[i][j];
     return { factor: fn, items: k, omega: shared / (shared + err), ave, alpha: (k / (k - 1)) * (1 - sum / tot), sqrtAve: Math.sqrt(Math.max(ave, 0)) };
   });
-  return { model: M, N, items: M.items, factors: M.factors, rows, theta: th, Lam, Phi, Th, Sigma, S, stdResidual, r2, chi2, df, p: pv, chi2Base, dfBase, pBase: chi2Sf(chi2Base, dfBase), cfi, tli, rmsea, rmseaLo, rmseaHi, pClose, srmr, logl, aic, bic, npar, nstat, mis, rel, factorCor, iterations: it, converged, warnings };
+  return { model: M, N, items: M.items, factors: M.factors, rows, theta: th, Lam, Phi, Th, Sigma, S, stdResidual, r2, chi2, df, p: pv, chi2Base, dfBase, pBase: chi2Sf(chi2Base, dfBase), cfi, tli, rmsea, rmseaLo, rmseaHi, pClose, srmr, logl, aic, bic, npar, nstat, mis, rel, factorCor, iterations: it, converged, warnings, estimator: robust ? robust.kind : 'ml', robust };
 }
 
 /** Parse, fit, return. `input` is raw data or a covariance matrix with N. */
 export function analyse(modelText: string, input: { data?: Data; cov?: { names: string[]; S: Mat; N: number } }, opt: Options & { level?: number }) {
-  const names = input.data ? input.data.names : input.cov!.names;
+  const names = input.data ? input.data.names : input.cov!.names, est = opt.estimator ?? 'ml';
+  if ((est === 'sb' || est === 'yb') && !input.data) throw new Error('Robust (scaled) statistics need the raw data: they use the shape of the data (skewness and kurtosis), which a covariance matrix does not hold. Paste the raw rows, or choose maximum likelihood.');
   const M = parseModel(modelText, names, opt);
   const S = input.data ? covOf(input.data.cols, 'n-1') : input.cov!.S, N = input.data ? input.data.n : input.cov!.N;
-  return fitCfa(M, names, S, N, opt.level ?? 0.95);
+  return fitCfa(M, names, S, N, opt.level ?? 0.95, est === 'sb' || est === 'yb' ? { kind: est, cols: input.data!.cols } : undefined);
 }
 
 // ---------- example data (made up, seeded so it is the same on every visit and in the tests) ----------
