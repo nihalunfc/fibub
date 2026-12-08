@@ -1,15 +1,15 @@
 ---
 name: Pi estimators
-num: 3944
+num: 3985
 shelf: science
-code: T1645
+code: T1685
 section: applied-mathematics
 title: "Pi estimators: find pi with darts, Buffon's needle and series, and race the methods (free)"
 summary: "Throw random darts or Buffon's needle at pi and watch the error shrink like 1 over the square root of N, then race the series of Leibniz, Wallis, Machin, Ramanujan and Archimedes and find single hex digits of pi with BBP."
 seoTitle: "Pi estimator: darts, Buffon needle and series (free)"
 status: live
 ads: false
-order: 3944
+order: 3985
 icon: curve
 works: offline
 updated: 2026-12-08

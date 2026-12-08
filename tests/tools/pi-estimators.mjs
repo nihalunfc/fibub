@@ -1,4 +1,4 @@
-// #T1645 Pi estimators
+// #T1685 Pi estimators
 export const path = '/science/pi-estimators/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/pi-estimators/`); await page.waitForTimeout(1500);

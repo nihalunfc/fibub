@@ -1,4 +1,4 @@
-// #T1647 Rotating frames
+// #T1687 Rotating frames
 export const path = '/science/rotating-frames/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/rotating-frames/`); await page.waitForTimeout(1500);

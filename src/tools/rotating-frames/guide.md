@@ -1,15 +1,15 @@
 ---
 name: Rotating frames
-num: 3946
+num: 3987
 shelf: science
-code: T1647
+code: T1687
 section: applied-mathematics
 title: "Rotating frames: Coriolis, centrifugal force, Foucault pendulum and cyclones (free)"
 summary: "See the same motion from the room and from a turning frame: a ball on a turntable, a Foucault pendulum at any latitude, inertial circles in the ocean, and why storms turn opposite ways in the two hemispheres, with the numbers shown."
 seoTitle: "Rotating frames: Coriolis effect and Foucault pendulum"
 status: live
 ads: false
-order: 3946
+order: 3987
 icon: compass
 works: offline
 updated: 2026-12-08

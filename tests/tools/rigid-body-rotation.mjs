@@ -1,4 +1,4 @@
-// #T1646 Spinning bodies
+// #T1686 Spinning bodies
 export const path = '/science/rigid-body-rotation/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/rigid-body-rotation/`); await page.waitForTimeout(1500);
