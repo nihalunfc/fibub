@@ -5,7 +5,7 @@ shelf: science
 code: T1390
 section: stellar-astrophysics
 title: "Radiative transfer: grey atmosphere, limb darkening, line profile and curve of growth online"
-seoTitle: "Radiative transfer calculator: limb darkening, curve of growth"
+seoTitle: "Radiative transfer calculator: limb darkening, line growth"
 seoDescription: "Free radiative transfer tool: grey atmosphere T(tau) with the Hopf function, limb darkening, scattering source function, Voigt line profile and curve of growth."
 summary: "Solve the transfer equation in a plane-parallel atmosphere: grey Eddington and exact Hopf temperature structure, limb darkening, the source function with scattering and thermalisation, escape probability, Voigt and Milne-Eddington line profiles, equivalent width and the curve of growth."
 status: live

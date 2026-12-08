@@ -12,7 +12,7 @@ order: 1
 icon: target
 works: offline
 updated: 2026-11-09
-related: [telescope-calculator, uncertainty-calculator, plot-maker, lens-ray-tracer, diffraction-patterns, fibre-optic-calculator, polarisation-calculator, thin-film-coating, unit-converter, beam-propagation]
+related: [telescope-calculator, uncertainty-calculator, plot-maker, lens-ray-tracer, diffraction-patterns, fibre-optic-calculator, polarisation-calculator, thin-film-coating, unit-converter, beam-propagation, laser-dynamics]
 sources:
   - "Gaussian beam optics, the complex beam parameter q and ABCD ray-transfer matrices: standard results, for example Siegman, A. E. (1986), Lasers, chapters 17 and 20, and Saleh, B. E. A. and Teich, M. C., Fundamentals of Photonics, chapter 3."
   - "Thin-lens imaging of a Gaussian waist: Self, S. A. (1983), Applied Optics 22, 658 to 661. Embedded-Gaussian treatment of M²: Siegman (1990)."
