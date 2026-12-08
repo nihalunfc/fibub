@@ -38,4 +38,26 @@ ok(sc / nc < 3.5, 'mean 13C error on simple compounds is below 3.5 ppm'); ok(sh 
 { const s = N.simulate([{ delta: 5, n: 2, J: [] }], { mhz: 400, lw: 1, lo: 0, hi: 10, points: 4001 }); const mx = Math.max(...s.y), i = s.y.indexOf(mx); near(s.x[i], 5, 0.003, 'a singlet peaks at its shift'); near(mx, 2, 1e-6, 'peak height is the number of protons'); }
 try { N.parseStructure('C(C'); ok(false, 'bad SMILES'); } catch (e) { ok(e instanceof N.NmrError, 'a bad SMILES gives a friendly error'); }
 try { N.parseStructure('  '); ok(false, 'empty'); } catch (e) { ok(e instanceof N.NmrError, 'an empty input gives a friendly error'); }
+// ---- upgrade 2026-12-08: silicon, internal alkynes, ortho-substituted aryl ketones, known-compound list
+// RDKit (2025 release): carbon signal classes and hydrogen counts for the silicon, alkyne and ortho-ketone compounds
+for (const [smi, nC, nH] of [['C[Si](C)(C)C', 1, 12], ['CC(C)(C)[Si](C)(C)OCc1ccccc1', 8, 22], ['C[Si](C)(C)C#Cc1ccccc1', 7, 14], ['CC(=O)c1c(C)cc(C)cc1C', 8, 14], ['c1ccccc1C#Cc1ccccc1', 5, 10]]) {
+  const p = N.predict(N.parseStructure(smi)); ok(p.c.length === nC && p.h.reduce((s, x) => s + x.n, 0) === nH, `${smi}: ${nC} carbon signals and ${nH} hydrogens like RDKit`); }
+// additive alkyne rule from acetylene 71.9 (python arithmetic): diphenylacetylene 88.8; PhC#C-SiMe3 C-Si 93.7 and C-Ph 105.0; PhC#C-CH3 C-Ph 78.5 and C-CH3 84.4
+{ const alk = (smi) => N.predict(N.parseStructure(smi)).c.filter((x) => x.kind === 'alkyne').map((x) => x.delta).sort((a, b) => a - b);
+  near(alk('c1ccccc1C#Cc1ccccc1')[0], 88.8, 1e-9, 'diphenylacetylene alkyne carbon (89.4 measured)'); const a2 = alk('C[Si](C)(C)C#Cc1ccccc1'); near(a2[0], 93.7, 1e-9, 'PhC#C-SiMe3 carbon on silicon (94.2 measured)'); near(a2[1], 105.0, 1e-9, 'PhC#C-SiMe3 carbon on phenyl (105.2 measured)');
+  const a3 = alk('CC#Cc1ccccc1'); near(a3[0], 78.5, 1e-9, '1-phenylpropyne carbon on phenyl'); near(a3[1], 84.4, 1e-9, '1-phenylpropyne carbon on methyl'); }
+// silicon groups against typical literature values
+{ const C = (s) => N.predict(N.parseStructure(s)).c.map((x) => x.delta), H = (s) => N.predict(N.parseStructure(s)).h.map((x) => x.delta);
+  near(C('C[Si](C)(C)C')[0], 0, 1e-9, 'TMS 13C is 0'); near(C('CC(C)(C)[Si](C)(C)OCc1ccccc1').slice(-3).sort((a, b) => a - b)[0], -5.3, 1e-9, 'TBS ether Si-CH3 at -5.3');
+  const ph = C('C[Si](C)(C)c1ccccc1'); near(ph[0], 139.4, 0.5, 'PhSiMe3 ipso 139.4'); near(ph[1], 133.4, 0.5, 'PhSiMe3 ortho 133.4'); near(ph[4], -1.1, 0.1, 'PhSiMe3 SiCH3 -1.1');
+  near(H('C=CC[Si](C)(C)C').find((v) => v > 1 && v < 2), 1.5, 0.15, 'allyl-SiMe3 CH2 1H near 1.5'); near(C('C=CC[Si](C)(C)C').find((v) => v > 15 && v < 30), 23.2, 1.5, 'allyl-SiMe3 CH2 13C near 23.2');
+  const si = N.predict(N.parseStructure('C[Si](C)(C)c1ccccc1')).si; ok(si.length === 1 && si[0].delta === -4.5, 'PhSiMe3 29Si -4.5'); ok(N.predict(N.parseStructure('CCO')).si.length === 0, 'no silicon, no 29Si rows'); }
+// ortho-substituted aryl ketones: twist raises C=O and the alpha carbon
+{ const o = N.orthoKetone([]), m = N.orthoKetone(['Me']), x = N.orthoKetone(['OR']), d = N.orthoKetone(['Me', 'Me']); ok(o.co === 0 && m.co === 3.4 && x.alpha === 4.8 && d.co === 8, 'orthoKetone steps: none, alkyl, heteroatom, two groups');
+  const pm = N.predict(N.parseStructure('CC(=O)c1ccccc1OC')), co = pm.c.find((x) => x.kind === 'carbonyl').delta, me = pm.c.find((x) => x.delta > 25 && x.delta < 40).delta; near(co, 199.8, 1, "2'-methoxyacetophenone C=O (199.8 measured)"); near(me, 31.7, 1.5, "2'-methoxyacetophenone CH3 (31.7 measured)");
+  const ms = N.predict(N.parseStructure('CC(=O)c1c(C)cc(C)cc1C')).c.find((x) => x.kind === 'carbonyl').delta; ok(ms > 204 && ms < 210, 'mesityl methyl ketone C=O above 204 (about 207 measured)'); }
+// the known-compound list
+{ const k = N.knownCheck(); ok(k.rows.length === N.KNOWN.length && k.rows.length === 16, 'known list has 16 compounds'); ok(k.cMae < 1.0 && k.hMae < 0.1, `known list: mean 13C error ${k.cMae.toFixed(2)} below 1.0 ppm and 1H ${k.hMae.toFixed(3)} below 0.1`);
+  ok(k.heldC < 1.5 && k.heldH < 0.1, `compounds not used to adjust rules: ${k.heldC.toFixed(2)} ppm 13C, ${k.heldH.toFixed(3)} ppm 1H`); ok(k.rows.every((r) => r.cMax < 5 && r.hMax < 0.25), 'no single known-compound signal is off by more than 5 ppm (13C) or 0.25 ppm (1H)');
+  ok(k.rows.filter((r) => !r.fitted).length >= 4, 'at least 4 compounds are marked as not used to adjust the rules'); }
 process.exit(fails ? 1 : 0);
