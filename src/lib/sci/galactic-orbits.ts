@@ -14,9 +14,10 @@ export const G_KPC = 4.300917270e-6; // kpc (km/s)^2 / Msun
 export const GYR_PER_UNIT = 0.9777922216807891; // 1 kpc/(km/s) in Gyr
 export const KMS_PER_MASYR_KPC = 4.740470463533348; // km/s for 1 mas/yr at 1 kpc
 
-export type PotentialId = 'mw14' | 'mn' | 'nfw' | 'plummer' | 'isochrone' | 'kepler' | 'log';
+export type PotentialId = 'mw14' | 'gala' | 'mn' | 'nfw' | 'plummer' | 'isochrone' | 'kepler' | 'log';
 export interface PotentialInfo { id: PotentialId; name: string; p1: string; p1def: number; p2?: string; p2def?: number; note: string }
 export const POTENTIALS: PotentialInfo[] = [
+  { id: 'gala', name: 'Milky Way, gala MilkyWayPotential (fixed masses)', p1: 'Not used (masses are fixed)', p1def: 1, note: 'The Milky Way model of the gala package (Price-Whelan 2017, JOSS 2, 388): Miyamoto-Nagai disc 6.8e10 Msun, Hernquist bulge 5e9 Msun (1 kpc) and nucleus 1.71e9 Msun (0.07 kpc), NFW halo 5.4e11 Msun (15.62 kpc). The circular speed at R0 comes out of the masses (about 232 km/s at 8 kpc), so v0 below is replaced by it.' },
   { id: 'mw14', name: 'Milky Way (bulge + disc + halo)', p1: 'Disc scale length a (kpc)', p1def: 3, p2: 'Disc thickness b (kpc)', p2def: 0.28, note: 'Power-law bulge with cutoff, Miyamoto-Nagai disc and NFW halo (halo scale 16 kpc), 5 %, 60 % and 35 % of v0² at R0.' },
   { id: 'mn', name: 'Miyamoto-Nagai disc', p1: 'Scale length a (kpc)', p1def: 3, p2: 'Thickness b (kpc)', p2def: 0.28, note: 'A flattened disc with a rising then falling rotation curve.' },
   { id: 'nfw', name: 'NFW halo', p1: 'Scale radius a (kpc)', p1def: 16, note: 'The dark-matter halo shape seen in simulations.' },
@@ -68,11 +69,16 @@ const plummerPart = (b: number, GM = 1): Part => sph((r) => -GM / Math.sqrt(r * 
 const isoPart = (b: number, GM = 1): Part => sph((r) => -GM / (b + Math.sqrt(b * b + r * r)), (r) => { const s = Math.sqrt(b * b + r * r); return GM * r / (s * (b + s) ** 2); });
 const keplerPart = (GM = 1): Part => sph((r) => -GM / (r || 1e-300), (r) => GM / (r * r || 1e-300));
 
-/** Build a potential scaled so its circular speed at R0 is v0 (log: v0 at large R scaled to v0 at R0). */
+const hernquistPart = (c: number, GM = 1): Part => sph((r) => -GM / (r + c), (r) => GM / ((r + c) * (r + c)));
+/** Gala's MilkyWayPotential (version 1; gala 1.x, Price-Whelan 2017): masses in Msun, scale lengths in kpc. */
+export const GALA_MW = { disk: { m: 6.8e10, a: 3.0, b: 0.28 }, bulge: { m: 5e9, c: 1.0 }, nucleus: { m: 1.71e9, c: 0.07 }, halo: { m: 5.4e11, rs: 15.62 } };
+
+/** Build a potential scaled so its circular speed at R0 is v0 (log: v0 at large R scaled to v0 at R0).
+ *  The 'gala' preset has fixed masses instead: v0 is ignored and the returned potential's v0 is its own circular speed at R0. */
 export function makePotential(id: PotentialId, v0: number, R0: number, p1: number, p2?: number): Potential {
-  const mk = (parts: { name: string; part: Part; frac?: number }[]): Potential => {
-    // scale each part so its vc^2 at R0 is frac * v0^2 (single part: 1).
-    const sc = parts.map((p) => ((p.frac ?? 1) * v0 * v0) / circ2(p.part, R0));
+  const mk = (parts: { name: string; part: Part; frac?: number; scale?: number }[]): Potential => {
+    // scale each part so its vc^2 at R0 is frac * v0^2 (single part: 1), or by its own scale (G m) when given.
+    const sc = parts.map((p) => p.scale ?? ((p.frac ?? 1) * v0 * v0) / circ2(p.part, R0));
     const f = (R: number, z: number): [number, number] => { let a = 0, b = 0; parts.forEach((p, i) => { const q = p.part.force(R, z); a += sc[i] * q[0]; b += sc[i] * q[1]; }); return [a, b]; };
     const phi = (R: number, z: number) => parts.reduce((s, p, i) => s + sc[i] * p.part.phi(R, z), 0);
     return {
@@ -83,6 +89,10 @@ export function makePotential(id: PotentialId, v0: number, R0: number, p1: numbe
     };
   };
   switch (id) {
+    case 'gala': {
+      const g = GALA_MW, P = mk([{ name: 'Disc', part: mnPart(g.disk.a, g.disk.b), scale: G_KPC * g.disk.m }, { name: 'Bulge', part: hernquistPart(g.bulge.c), scale: G_KPC * g.bulge.m }, { name: 'Nucleus', part: hernquistPart(g.nucleus.c), scale: G_KPC * g.nucleus.m }, { name: 'Halo', part: nfwPart(g.halo.rs), scale: G_KPC * g.halo.m }]);
+      P.v0 = P.vc(R0); return P;
+    }
     case 'mw14': return mk([{ name: 'Bulge', part: bulgePart(), frac: 0.05 }, { name: 'Disc', part: mnPart(p1, p2 ?? 0.28), frac: 0.6 }, { name: 'Halo', part: nfwPart(16), frac: 0.35 }]);
     case 'mn': return mk([{ name: 'Disc', part: mnPart(p1, p2 ?? 0.28) }]);
     case 'nfw': return mk([{ name: 'Halo', part: nfwPart(p1) }]);
@@ -98,6 +108,64 @@ export function makePotential(id: PotentialId, v0: number, R0: number, p1: numbe
       return { id, v0, R0, phi, force, vc: (R) => Math.sqrt(A * R * R / (rc2 + R * R)), vesc: () => Infinity };
     }
   }
+}
+
+// ------------------------------------------------------------------ moving LMC (a second mass on its own orbit)
+
+export interface Lmc {
+  /** mass in Msun and scale radius in kpc of a Plummer or Hernquist sphere */
+  mass: number; a: number; profile: 'plummer' | 'hernquist';
+  /** position (kpc) and velocity (km/s) NOW, in the same frame as the star (Sun on +x, disc turning towards +y at the Sun) */
+  pos: [number, number, number]; vel: [number, number, number];
+  /** also let the Milky Way centre be pulled by the LMC (the galaxy frame is then accelerating) */
+  reflex: boolean;
+}
+export const LMC_DEFAULT: Lmc = { mass: 1.5e11, a: 17, profile: 'hernquist', pos: [1, -41, -28], vel: [57, -226, 221], reflex: false };
+/** Acceleration (km/s)^2/kpc on a test point at displacement d (kpc) from the centre of the LMC. */
+function lmcAccel(m: Lmc, dx: number, dy: number, dz: number): [number, number, number] {
+  const d2 = dx * dx + dy * dy + dz * dz, d = Math.sqrt(d2) || 1e-300, GM = G_KPC * m.mass;
+  const g = m.profile === 'plummer' ? GM / (d2 + m.a * m.a) ** 1.5 : GM / (d * (d + m.a) * (d + m.a)); // magnitude / d
+  return [-g * dx, -g * dy, -g * dz];
+}
+const dpStep = (f: (y: number[]) => number[], y: number[], k1: number[], h: number): { y5: number[]; k7: number[]; ks: number[][]; d: number[] } => {
+  const ks: number[][] = [k1], n = y.length;
+  for (let i = 1; i < 7; i++) { const z = y.slice(); for (let j = 0; j < i; j++) { const aj = DP.a[i][j]; if (aj) for (let m = 0; m < n; m++) z[m] += h * aj * ks[j][m]; } ks.push(f(z)); }
+  const y5 = y.slice(), d = new Array(n).fill(0);
+  for (let m = 0; m < n; m++) { let d5 = 0, d4 = 0; for (let i = 0; i < 7; i++) { d5 += DP.b5[i] * ks[i][m]; d4 += DP.b4[i] * ks[i][m]; } y5[m] = y[m] + h * d5; d[m] = h * (d5 - d4); }
+  return { y5, k7: ks[6], ks, d };
+};
+export interface LmcOrbit extends OrbitResult { lx: number[]; ly: number[]; lz: number[]; /** distance star to LMC centre, kpc */ sep: number[] }
+/** Integrate the star and the LMC together (the LMC moves in the Milky Way potential; the star feels both).
+ *  With lmc.reflex the Milky Way centre is also pulled towards the LMC, which both bodies feel as a uniform extra acceleration. */
+export function integrateLmc(P: Potential, s0: State, tEnd: number, lmc: Lmc, opts: { rtol?: number; minPoints?: number; maxSteps?: number } = {}): LmcOrbit {
+  const rtol = opts.rtol ?? 1e-10, maxSteps = opts.maxSteps ?? 400000, minPts = opts.minPoints ?? 3000;
+  const dir = tEnd < 0 ? -1 : 1, T = Math.abs(tEnd), hmax = T / minPts;
+  const f = (y: number[]): number[] => {
+    const R1 = Math.hypot(y[0], y[1]) || 1e-300, f1 = P.force(R1, y[2]), R2 = Math.hypot(y[6], y[7]) || 1e-300, f2 = P.force(R2, y[8]);
+    const a0 = lmc.reflex ? lmcAccel(lmc, -y[6], -y[7], -y[8]) : [0, 0, 0]; // acceleration of the Milky Way centre towards the LMC, subtracted from everything below
+    const al = lmcAccel(lmc, y[0] - y[6], y[1] - y[7], y[2] - y[8]);
+    return [y[3], y[4], y[5], f1[0] * y[0] / R1 + al[0] - a0[0], f1[0] * y[1] / R1 + al[1] - a0[1], f1[1] + al[2] - a0[2],
+      y[9], y[10], y[11], f2[0] * y[6] / R2 - a0[0], f2[0] * y[7] / R2 - a0[1], f2[1] - a0[2]];
+  };
+  const energy = (y: number[]) => 0.5 * (y[3] * y[3] + y[4] * y[4] + y[5] * y[5]) + P.phi(Math.hypot(y[0], y[1]), y[2]);
+  const out: LmcOrbit = { t: [0], x: [s0[0]], y: [s0[1]], z: [s0[2]], vx: [s0[3]], vy: [s0[4]], vz: [s0[5]], E: [energy(s0 as unknown as number[])], Lz: [s0[0] * s0[4] - s0[1] * s0[3]], steps: 0, truncated: false, lx: [lmc.pos[0]], ly: [lmc.pos[1]], lz: [lmc.pos[2]], sep: [Math.hypot(s0[0] - lmc.pos[0], s0[1] - lmc.pos[1], s0[2] - lmc.pos[2])] };
+  let y = [...s0, ...lmc.pos, ...lmc.vel], t = 0, h = Math.min(hmax, 1e-3 * Math.hypot(s0[0], s0[1], s0[2]) / (Math.hypot(s0[3], s0[4], s0[5]) || 1));
+  let k1 = f(y);
+  while (t < T - 1e-14 * T) {
+    if (out.steps >= maxSteps) { out.truncated = true; break; }
+    if (t + h > T) h = T - t;
+    const hh = dir * h, st = dpStep(f, y, k1, hh);
+    let errN = 0;
+    for (let m = 0; m < 12; m++) { const sc = 1e-13 + rtol * Math.max(Math.abs(y[m]), Math.abs(st.y5[m]), m % 6 < 3 ? 0.01 : 1); errN = Math.max(errN, Math.abs(st.d[m]) / sc); }
+    if (errN <= 1 || h < 1e-12) {
+      t += h; y = st.y5; k1 = st.k7; out.steps++;
+      out.t.push(dir * t); out.x.push(y[0]); out.y.push(y[1]); out.z.push(y[2]); out.vx.push(y[3]); out.vy.push(y[4]); out.vz.push(y[5]);
+      out.E.push(energy(y)); out.Lz.push(y[0] * y[4] - y[1] * y[3]); out.lx.push(y[6]); out.ly.push(y[7]); out.lz.push(y[8]);
+      out.sep.push(Math.hypot(y[0] - y[6], y[1] - y[7], y[2] - y[8]));
+    }
+    h = Math.min(hmax, h * Math.min(5, Math.max(0.2, 0.9 * Math.pow(Math.max(errN, 1e-10), -0.2))));
+  }
+  return out;
 }
 
 // ------------------------------------------------------------------ epicycle frequencies
@@ -266,3 +334,44 @@ export const cyl = (s: State) => {
   return { R, z: s[2], vR: (s[0] * s[3] + s[1] * s[4]) / R, vT: (s[0] * s[4] - s[1] * s[3]) / R, vz: s[5] };
 };
 export const fromCyl = (R: number, z: number, vR: number, vT: number, vz: number): State => [R, 0, z, vR, vT, vz];
+
+// ------------------------------------------------------------------ orbit Monte Carlo over the observables' errors
+
+export interface SkyErrors { d: number; vlos: number; pml: number; pmb: number } // 1-sigma: kpc, km/s, mas/yr, mas/yr
+/** Small seeded generator (mulberry32) so a run can be repeated. */
+export function makeRng(seed: number): () => number {
+  let a = (seed >>> 0) || 1;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+/** Standard normal from two uniforms (Box-Muller). */
+export function gauss(rng: () => number): number { let u = 0; while (u <= 1e-300) u = rng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rng()); }
+/** Draw one set of observables: independent normal errors; a distance that would be 0 or less is drawn again. */
+export function drawStar(st: SkyStar, err: SkyErrors, rng: () => number): SkyStar {
+  let d = st.d + err.d * gauss(rng), tries = 0;
+  while (!(d > 0) && tries++ < 100) d = st.d + err.d * gauss(rng);
+  if (!(d > 0)) d = st.d;
+  return { l: st.l, b: st.b, d, vlos: st.vlos + err.vlos * gauss(rng), pml: st.pml + err.pml * gauss(rng), pmb: st.pmb + err.pmb * gauss(rng) };
+}
+export interface OrbitStats { rperi: number; rapo: number; e: number; zmax: number }
+/** Pericentre, apocentre, eccentricity and zmax of one orbit (with the LMC when given). Looser tolerance than the single orbit. */
+export function orbitStats(P: Potential, s: State, Tgyr: number, lmc?: Lmc | null): OrbitStats {
+  const T = Tgyr / GYR_PER_UNIT, o = lmc ? integrateLmc(P, s, T, lmc, { rtol: 1e-8, minPoints: 1500 }) : integrate(P, s, T, { rtol: 1e-8, minPoints: 1500 });
+  const m = summarise(o); return { rperi: m.rperi, rapo: m.rapo, e: m.e, zmax: m.zmax };
+}
+/** Percentile with linear interpolation between order statistics (same rule as numpy.percentile), p in 0..100. */
+export function percentile(sorted: number[], p: number): number {
+  const n = sorted.length; if (!n) return NaN; const x = (p / 100) * (n - 1), i = Math.floor(x), f = x - i;
+  return i + 1 < n ? sorted[i] * (1 - f) + sorted[i + 1] * f : sorted[n - 1];
+}
+export interface McSummary { n: number; median: number; lo: number; hi: number; mean: number; sd: number }
+export function summariseSamples(v: number[]): McSummary {
+  const a = v.filter(Number.isFinite).sort((x, y) => x - y), n = a.length, mean = a.reduce((x, y) => x + y, 0) / (n || 1);
+  const sd = n > 1 ? Math.sqrt(a.reduce((x, y) => x + (y - mean) ** 2, 0) / (n - 1)) : 0;
+  return { n, median: percentile(a, 50), lo: percentile(a, 16), hi: percentile(a, 84), mean, sd };
+}
+/** Run the whole Monte Carlo at once (the page runs the same loop in chunks so it stays responsive). */
+export function orbitMonteCarlo(P: Potential, st: SkyStar, sun: SunFrame, err: SkyErrors, n: number, Tgyr: number, seed = 1, lmc?: Lmc | null): { rperi: number[]; rapo: number[]; e: number[]; zmax: number[] } {
+  const rng = makeRng(seed), out = { rperi: [] as number[], rapo: [] as number[], e: [] as number[], zmax: [] as number[] };
+  for (let i = 0; i < n; i++) { const r = orbitStats(P, skyToGalactocentric(drawStar(st, err, rng), sun), Tgyr, lmc); out.rperi.push(r.rperi); out.rapo.push(r.rapo); out.e.push(r.e); out.zmax.push(r.zmax); }
+  return out;
+}

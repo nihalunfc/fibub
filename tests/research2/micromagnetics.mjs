@@ -48,4 +48,21 @@ for (const key of ['llg', 'llg2']) { const r = ref[key], c = { Ms: r.Ms, K1: r.K
   rel(M.wallProfile(0, w.delta), Math.PI / 2, 1e-12, 'wall profile passes through pi/2 at the centre'); ok(w.rc > 0 && w.Q > 0, 'single-domain radius and Q factor are positive'); }
 // 13 edge: no easy axis gives an unstable/zero result without NaN
 { const r = M.resonance({ Ms: 1e6, K1: 0, N: [0, 0, 0], alpha: 0 }, [0, 0, 0]); ok(Number.isFinite(r.f) && r.f === 0, 'no field, no anisotropy: zero frequency, no NaN'); }
+// 14 editable g factor (wishlist 2026-12-08): gamma = g mu_B / hbar from scipy.constants (python), and the Kittel / linewidth formulas follow it
+const dmi = JSON.parse(readFileSync(new URL('./micromagnetics.dmi.ref.json', import.meta.url), 'utf8'));
+for (const [g, gam] of Object.entries(dmi.gamma)) { ok(M.setGFactor(Number(g)), `g = ${g} accepted`); rel(M.GAMMA, gam, 1e-7, `g = ${g}: gamma = g mu_B / hbar equals scipy.constants`); }
+{ M.setGFactor(2.05); const B = 0.1, mu0Ms = 0.5; rel(M.kittel.filmInPlane(B, mu0Ms), (2.05 * 9.2740100783e-24 / 1.054571817e-34 / (2 * Math.PI)) * Math.sqrt(B * (B + mu0Ms)), 1e-7, 'Kittel in-plane frequency follows g = 2.05');
+  const c = { Ms: 8e5, K1: 0, N: [0, 1, 0], alpha: 0 }; rel(M.resonance(c, [B / M.MU0, 0, 0]).f, M.kittel.filmInPlane(B, M.MU0 * 8e5), 1e-9, 'general solver follows the same g');
+  rel(M.linewidthFWHM(10e9, 0.01), (2 * 0.01 * 2 * Math.PI * 10e9) / M.GAMMA, 1e-12, 'linewidth uses the same gamma'); ok(!M.setGFactor(0) && !M.setGFactor(NaN), 'g = 0 and NaN are refused'); rel(M.gFactor(), 2.05, 1e-12, 'g stays at the last good value');
+  M.setGFactor(2.0023193); rel(M.GAMMA, 1.760859630e11, 1e-7, 'g = 2.0023193 restores the free-electron gamma'); }
+// 15 Neel wall with interfacial DMI: analytic values against a python 3D spin chain (free theta and phi, L-BFGS), tests/research2/micromagnetics.dmi.ref.json
+{ const { A, K, D } = dmi, w = M.wallDMI(A, K, D);
+  rel(w.Dc, dmi.Dc, 1e-12, 'critical D_c = 4 sqrt(A K) / pi'); rel(w.sigmaBloch, dmi.sigma0, 1e-12, 'Bloch wall energy 4 sqrt(A K)'); rel(w.sigmaNeel, dmi.sigmaNeel, 1e-12, 'Neel wall energy 4 sqrt(A K) - pi D');
+  rel(w.sigmaNeel, dmi.neel_free.energy, 2e-4, 'analytic Neel wall energy equals the python spin chain with free phi'); rel(w.sigmaBloch, dmi.bloch.energy, 4e-4, 'analytic Bloch wall energy equals the python spin chain');
+  ok(Math.abs(dmi.neel_free.phi_mid) < 1e-4, 'python chain: with D > 0 the wall turns into a Neel wall (phi -> 0)');
+  rel(w.width, Math.PI * Math.sqrt(A / K), 1e-12, 'wall width pi sqrt(A/K)'); rel(w.width, dmi.neel_free.width, 5e-3, 'width equals the python chain slope width');
+  const n = M.relaxWall(A, K, dmi.L, dmi.n, D), n0 = M.relaxWall(A, K, dmi.L, dmi.n, 0);
+  rel(n.energy, dmi.neel_free.energy, 1e-3, 'relaxWall with D: energy equals the python Neel chain'); rel(n0.energy, dmi.bloch.energy, 1e-3, 'relaxWall with D = 0 equals the python Bloch chain');
+  rel(n.energy, w.sigmaNeel, 1e-3, 'relaxWall with D: energy equals 4 sqrt(A K) - pi D'); rel(M.profileWidth(n.x, n.theta), w.width, 5e-3, 'relaxWall with D: width equals pi sqrt(A/K)');
+  ok(!w.spiral && M.wallDMI(A, K, 1.01 * w.Dc).spiral && M.wallDMI(A, K, -1.01 * w.Dc).spiral, 'spiral warning above |D_c|'); ok(Math.abs(M.wallDMI(A, K, w.Dc).sigmaNeel) < 1e-15, 'wall energy vanishes at D_c'); ok(M.wallDMI(A, K, -D).chirality === 'negative D' && M.wallDMI(A, K, 0).favoured === 'Bloch', 'chirality follows the sign of D; D = 0 gives a Bloch wall'); }
 process.exit(fails ? 1 : 0);

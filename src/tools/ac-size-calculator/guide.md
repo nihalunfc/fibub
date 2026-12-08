@@ -12,7 +12,7 @@ order: 2028
 icon: sliders
 works: offline
 updated: 2026-11-10
-related: [electricity-cost, gravel-calculator, hvac-room-load, heating-btu-calculator]
+related: [electricity-cost, gravel-calculator, hvac-room-load, heating-btu-calculator, dehumidifier-size, air-purifier-size, ceiling-fan-size]
 sources:
   - "ENERGY STAR, Properly Sized Room Air Conditioners (energystar.gov, checked 2026-11-10): area bands from 100 to 2,500 sq ft, 10% less for a heavily shaded room, 10% more for a very sunny one, 600 BTU/h for each person over two and 4,000 BTU/h for a kitchen. Check the official source."
   - "Running cost is fibub's own arithmetic: input kW = BTU/h ÷ EER ÷ 1000, times hours, times your price. EER is a label figure that varies by unit; the 10 shown is an example, not a standard."

@@ -27,22 +27,41 @@ function stepQcd(a: number, t0: number, t1: number, nf: number, loops: number): 
   for (let i = 0; i < n; i++) { const k1 = f(a), k2 = f(a + (h * k1) / 2), k3 = f(a + (h * k2) / 2), k4 = f(a + h * k3); a += (h * (k1 + 2 * k2 + 2 * k3 + k4)) / 6; if (!Number.isFinite(a) || a > 5) return NaN; }
   return a;
 }
-/** alpha_s(mu) from alpha_s(mu0), by loops (1 to 4) with the number of flavours changing at the quark masses (alpha_s continuous there). */
-export function runAlphaS(alpha0: number, mu0: number, mu: number, loops: number, th: Thresholds = DEFAULT_TH): number {
-  const marks = [th.mc, th.mb, th.mt].filter((m) => (mu > mu0 ? m > mu0 && m < mu : m < mu0 && m > mu)).sort((x, y) => (mu > mu0 ? x - y : y - x));
+/** Decoupling of one heavy quark h (MS-bar mass m_h) when going from nl+1 to nl flavours at the scale mu, Chetyrkin, Kniehl and Steinhauser (1997), Nucl. Phys. B 510, 61:
+ *  alpha^(nl) = zeta2 * alpha^(nl+1), zeta2 = 1 - (a/6) L + a^2 (11/72 - (11/24) L + L^2/36), a = alpha^(nl+1)/pi, L = ln(mu^2 / m_h^2).
+ *  loops = 1 keeps the logarithm only (so nothing happens at mu = m_h), loops = 2 adds the a^2 terms (11/72 at mu = m_h), loops = 0 is no matching (continuous). */
+export function decouplingRatio(aHeavy: number, L: number, loops: number): number {
+  const a = aHeavy / Math.PI; let z = 1;
+  if (loops >= 1) z += -(a / 6) * L;
+  if (loops >= 2) z += a * a * (11 / 72 - (11 / 24) * L + (L * L) / 36);
+  return z;
+}
+/** alpha_s(mu) from alpha_s(mu0), by loops (1 to 4) with the number of flavours changing at the quark masses.
+ *  opts.nf fixes the number of active flavours for the whole run (no thresholds, so the beta coefficients are those of that nf);
+ *  opts.match is the decoupling order at each threshold (0 = alpha_s continuous, 1 or 2 = see decouplingRatio) and opts.k puts the matching scale at k * m_h (default 1). */
+export type RunOpts = { nf?: number; match?: number; k?: number };
+export function runAlphaS(alpha0: number, mu0: number, mu: number, loops: number, th: Thresholds = DEFAULT_TH, opts: RunOpts = {}): number {
+  if (opts.nf !== undefined) return 4 * Math.PI * stepQcd(alpha0 / (4 * Math.PI), Math.log(mu0 * mu0), Math.log(mu * mu), opts.nf, loops);
+  const match = opts.match ?? 0, k = match > 0 ? opts.k ?? 1 : 1, heavy = [{ m: th.mc, s: th.mc * k }, { m: th.mb, s: th.mb * k }, { m: th.mt, s: th.mt * k }];
+  const up = mu > mu0, marks = heavy.filter((h) => (up ? h.s > mu0 && h.s < mu : h.s < mu0 && h.s > mu)).sort((x, y) => (up ? x.s - y.s : y.s - x.s));
+  const nfIn = (r: number) => 3 + heavy.filter((h) => r >= h.s).length;
   let a = alpha0 / (4 * Math.PI), mcur = mu0;
-  for (const m of [...marks, mu]) {
-    // flavours in the segment between mcur and m: use the one at its middle
-    const nf = nfAt(Math.sqrt(mcur * m), th);
-    a = stepQcd(a, Math.log(mcur * mcur), Math.log(m * m), nf, loops);
+  for (const h of [...marks, { m: 0, s: mu }]) {
+    const nf = nfIn(Math.sqrt(mcur * h.s));
+    a = stepQcd(a, Math.log(mcur * mcur), Math.log(h.s * h.s), nf, loops);
     if (!Number.isFinite(a)) return NaN;
-    mcur = m;
+    mcur = h.s;
+    if (h.m > 0 && match > 0) { // convert between nf and nf - 1 flavours at the threshold
+      const L = Math.log((h.s * h.s) / (h.m * h.m)), al = 4 * Math.PI * a;
+      if (!up) a = (al * decouplingRatio(al, L, match)) / (4 * Math.PI);
+      else { let x = al; for (let it = 0; it < 60; it++) x = al / decouplingRatio(x, L, match); a = x / (4 * Math.PI); }
+    }
   }
   return 4 * Math.PI * a;
 }
 /** The scale (GeV) below which alpha_s exceeds 1, searched between 0.2 GeV and the start, or NaN. */
-export function scaleAlphaOne(alpha0: number, mu0: number, loops: number, th: Thresholds = DEFAULT_TH): number {
-  let lo = 0.2, hi = mu0; const f = (m: number) => runAlphaS(alpha0, mu0, m, loops, th);
+export function scaleAlphaOne(alpha0: number, mu0: number, loops: number, th: Thresholds = DEFAULT_TH, opts: RunOpts = {}): number {
+  let lo = 0.2, hi = mu0; const f = (m: number) => runAlphaS(alpha0, mu0, m, loops, th, opts);
   const fl = f(lo); if (Number.isFinite(fl) && fl < 1) return NaN;
   for (let i = 0; i < 60; i++) { const m = Math.sqrt(lo * hi), v = f(m); if (!Number.isFinite(v) || v > 1) lo = m; else hi = m; }
   return Math.sqrt(lo * hi);

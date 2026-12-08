@@ -55,4 +55,17 @@ ok(!P.fit(P.parsePar('PSRJ x\nRAJ 1:00:00\nDECJ 1:00:00\nF0 5\nPEPOCH 58000\n').
 { const f = P.fit(ref.data.ell1 && P.parsePar(ref.data.ell1.par).par, ['F0', 'F1', 'RAJ', 'DECJ', 'PMRA', 'PMDEC', 'PX'], 58500, P.prepare(P.parseTim(ref.data.ell1.tim, '@').toas.slice(0, 20), 58500)); ok(!f.ok && /degenerate|diverged|Need/.test(f.why), `unfittable choice on barycentric TOAs refused: "${(f.why ?? '').slice(0, 50)}..."`); }
 ok(P.parsePar('PSRJ x\nRAJ bad\nDECJ 1:00:00\nF0 5\nPEPOCH 58000\n').errors.length > 0 && P.parseTim('hello world\n58000.5 1 1400 gbt\n', 'gbt').errors.length === 1, 'bad par and tim lines produce messages, good lines still read');
 { const pf = P.parsePar(ref.data.bt.par), t = P.formatPar(pf.par, new Set(['F0', 'PB']), { F0: 1e-12 }), pf2 = P.parsePar(t); ok(Math.abs(pf2.par.f0 - pf.par.f0) < 1e-12 && pf2.par.binary === 'BT' && pf2.fit.has('PB') && Math.abs(pf2.par.om - 112.5) < 1e-9, 'par file round trip keeps the values, fit flags and binary model'); }
+// Shklovskii and Galactic acceleration corrections (wishlist 2026-12-08). Reference: tests/research2/pulsar-shk.ref.json, computed independently in python
+// with astropy (galactic coordinates, units) from Pdot_Shk = P mu^2 d / c and Eq. 16-17 of Lazaridis et al. (2009), MNRAS 400, 805 (Holmberg and Flynn 2004 K_z; R0 = 8 kpc, Omega0 = 27.2 km/s/kpc).
+{ const sh = JSON.parse(readFileSync(new URL('./pulsar-shk.ref.json', import.meta.url), 'utf8'));
+  for (const c of sh) { const ra = P.parseSexa(c.ra.replace(/[hm]/g, ':').replace('s', ''), true), dec = P.parseSexa(c.dec.replace(/d|m/g, ':').replace('s', ''), false), lb = P.galacticLB(ra, dec), mu = Math.hypot(c.pmra, c.pmdec);
+    near(lb.l, c.l, 1e-4, `${c.name}: galactic longitude vs astropy`); near(lb.b, c.b, 1e-4, `${c.name}: galactic latitude vs astropy`);
+    const r = P.intrinsicSpin(c.P, c.Pd, mu, c.d, lb);
+    near(r.shk / c.shk, 1, 1e-9, `${c.name}: Shklovskii term`); near(r.galTerm / c.gal, 1, 2e-3, `${c.name}: Galactic acceleration term`); near(r.Pdot / c.Pint, 1, 1e-4, `${c.name}: intrinsic Pdot`);
+    near(r.age / c.age, 1, 1e-4, `${c.name}: intrinsic age`); near(r.B / c.B, 1, 1e-4, `${c.name}: intrinsic B`); near(r.Edot / c.Edot, 1, 1e-4, `${c.name}: intrinsic Edot`); }
+  // hand check, J0437-like: mu = 140.9 mas/yr = 2.1647e-14 rad/s, d = 0.1569 kpc = 4.841e18 m, P = 5.7575 ms: P mu^2 d / c = 4.356e-20
+  near(P.shklovskii(5.757451831e-3, 140.9, 0.1569) / 4.356e-20, 1, 5e-4, 'hand calculation: Shklovskii term of a nearby fast-moving millisecond pulsar is 4.36e-20');
+  // known position check: PSR J1012+5307 sits at l = 160.3, b = +50.9 degrees (Lazaridis et al. 2009)
+  const g = P.galacticLB(P.parseSexa('10:12:33.4', true), P.parseSexa('53:07:02', false)); near(g.l * 180 / Math.PI, 160.35, 0.05, 'J1012+5307 galactic longitude 160.3'); near(g.b * 180 / Math.PI, 50.86, 0.05, 'J1012+5307 galactic latitude 50.9');
+  near(P.intrinsicSpin(5e-3, 1e-20, 0, 1, null).Pdot, 1e-20, 1e-30, 'no motion and no Galaxy: nothing is removed'); ok(Number.isNaN(P.intrinsicSpin(5e-3, 1e-21, 100, 1, null).age), 'a correction larger than the observed Pdot gives no age (not a negative number)'); }
 console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);

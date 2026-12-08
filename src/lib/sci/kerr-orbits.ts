@@ -225,3 +225,51 @@ export function spinSweep(n = 101): { a: number[]; isco: number[]; iscoRet: numb
   }
   return o;
 }
+
+// ------------------------------------------------------------------ QPO triplet: relativistic precession model
+
+// Stella and Vietri (1998, ApJ 492, L59; 1999, PRL 82, 17); inversion from three observed frequencies as in Motta et al. (2014, MNRAS 439, L65):
+// a quasi-periodic oscillation triplet is read as the orbital frequency nu_phi, the periastron precession nu_per = nu_phi - nu_r and the
+// nodal (Lense-Thirring) precession nu_nod = nu_phi - nu_theta of a test mass on a circular equatorial prograde orbit of radius r (in M).
+const M_SUN_S = 4.925490947e-6; // GM_sun/c^3 in seconds (IAU nominal)
+export interface Rpm { M: number; a: number; r: number; nuPhi: number; nuPer: number; nuNod: number; nuR: number; nuTheta: number; stable: boolean; isco: number }
+/** Forward model: mass M (solar masses), spin a (0 to 0.998, prograde) and radius r (units of GM/c^2) to the three frequencies in Hz. null if no circular orbit exists there. */
+export function rpmForward(M: number, a: number, r: number): Rpm | null {
+  const c = circular(r, a, 1); if (!c) return null;
+  const f = 1 / (2 * Math.PI * M * M_SUN_S), nuPhi = c.Omega * f, nuR = c.kappa * f, nuTheta = c.nu * f;
+  return { M, a, r, nuPhi, nuPer: nuPhi - nuR, nuNod: nuPhi - nuTheta, nuR, nuTheta, stable: c.stable, isco: isco(a, 1) };
+}
+const rpmRatios = (a: number, r: number): [number, number] | null => { // (nu_per, nu_nod) / nu_phi, dimensionless
+  const c = circular(r, a, 1); if (!c) return null;
+  return [1 - c.kappa / c.Omega, 1 - c.nu / c.Omega];
+};
+export interface RpmFit { M: number; a: number; r: number; isco: number; nuPhi: number; nuPer: number; nuNod: number }
+/** Inverse model: find every (M, a, r) with 0 <= a <= 0.998 and r at or outside the ISCO that gives the observed triplet (Hz).
+ *  Two dimensionless ratios fix a and r; the orbital frequency then fixes M. Solved by scanning r, solving a from the nodal ratio
+ *  at each r, and bisecting on the periastron residual. Returns solutions sorted by r; empty if the triplet is not consistent. */
+export function rpmInverse(nuPhi: number, nuPer: number, nuNod: number): RpmFit[] {
+  if (!(nuPhi > 0 && nuPer > 0 && nuNod > 0 && nuPer < nuPhi && nuNod < nuPhi)) return [];
+  const tPer = nuPer / nuPhi, tNod = nuNod / nuPhi, AMAX = 0.998;
+  const aOf = (r: number): number | null => { // nodal ratio rises with a at fixed r
+    const g = (a: number) => { const q = rpmRatios(a, r); return q ? q[1] - tNod : -1; }; // no circular orbit (r inside the photon orbit) counts as too little spin
+    const g0 = g(0), g1 = g(AMAX); if (g0 * g1 > 0) return null;
+    let lo = 0, hi = AMAX; for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2, gm = g(m); if (g0 * gm <= 0) hi = m; else lo = m; if (hi - lo < 1e-16) break; }
+    return (lo + hi) / 2;
+  };
+  const h = (r: number): number => { const a = aOf(r); if (a === null) return NaN; const q = rpmRatios(a, r); return q ? q[0] - tPer : NaN; };
+  const out: RpmFit[] = [], N = 4000, r0 = 1.2, r1 = 2000;
+  let rPrev = r0, hPrev = h(r0);
+  for (let i = 1; i <= N; i++) {
+    const r = r0 * Math.pow(r1 / r0, i / N), hv = h(r);
+    if (Number.isFinite(hPrev) && Number.isFinite(hv) && hPrev * hv <= 0) {
+      let lo = rPrev, hi = r, hl = hPrev; for (let k = 0; k < 200; k++) { const m = (lo + hi) / 2, hm = h(m); if (!Number.isFinite(hm)) break; if (hl * hm <= 0) hi = m; else { lo = m; hl = hm; } if (hi - lo < 1e-15 * hi) break; }
+      const rr = (lo + hi) / 2, a = aOf(rr);
+      if (a !== null && rr >= isco(a, 1) - 1e-9) {
+        const c = circular(rr, a, 1);
+        if (c && Math.abs(h(rr)) < 1e-9) out.push({ M: c.Omega / (2 * Math.PI * nuPhi * M_SUN_S), a, r: rr, isco: isco(a, 1), nuPhi, nuPer, nuNod });
+      }
+    }
+    rPrev = r; hPrev = hv;
+  }
+  return out;
+}

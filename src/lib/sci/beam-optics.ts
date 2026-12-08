@@ -210,3 +210,52 @@ export const PRESETS: Preset[] = [
 ];
 
 export const BEND_FIELD = (angle: number, L: number, brho: number) => (angle !== 0 && L > 0 ? (brho * angle) / L : 0);
+
+// ---------------------------------------------------------------- ring builder: N identical cells closed into a ring
+export type RingInfo = {
+  N: number; circumference: number; bendTotal: number; closed: boolean;
+  /** Tunes Qx, Qy of the whole ring (N times the cell phase advance over 2 pi); NaN if a plane is unstable. */
+  Qx: number; Qy: number;
+  /** Natural chromaticity of the whole ring (N times the cell value). */
+  xiX: number; xiY: number;
+  /** Momentum compaction of the ring (the same as the cell's) and transition gamma. */
+  alphaC: number; gammaT: number;
+  /** Trace of the one-turn matrix per plane (M^N), the stability test |trace| < 2. */
+  traceX: number; traceY: number; cellTraceX: number; cellTraceY: number;
+  stableX: boolean; stableY: boolean;
+  /** Periodic functions of the one-turn matrix (equal to the cell's at its start). */
+  ringX: Periodic; ringY: Periodic;
+  warnings: string[];
+};
+export function matPow(M: Mat3, N: number): Mat3 { let r: Mat3 = I3, b = M, n = N; while (n > 0) { if (n & 1) r = mul(b, r); b = mul(b, b); n = Math.floor(n / 2); } return r; }
+/** Ring made of N copies of the cell `el` (a cell analysed with `analyse`): one-turn matrices, tunes, chromaticity, momentum compaction, stability and closure warnings. */
+export function ringOf(el: Elem[], a: Analysis, N: number): RingInfo {
+  const ps = pieces(el, Math.min(Math.max(a.L / 300, 1e-4), Math.max(a.L / 40, 1e-3)));
+  const Mx = matPow(cellMatrix(ps, 0), N), My = matPow(cellMatrix(ps, 1), N);
+  const cx = a.px.trace, cy = a.py.trace, rx = periodic(Mx), ry = periodic(My), tx = Mx[0] + Mx[4], ty = My[0] + My[4];
+  const stableX = Math.abs(cx) < 2 - 1e-12, stableY = Math.abs(cy) < 2 - 1e-12;
+  const warnings: string[] = [];
+  const flag = (plane: string, tr: number, cellTr: number) => {
+    if (!(Math.abs(cellTr) < 2 - 1e-12)) warnings.push(`Unstable ${plane}: the cell trace is ${cellTr.toPrecision(5)}, and |trace| must be below 2 for the motion to stay bounded; the beam is lost within a few turns. Change the quadrupole strengths or the drift lengths.`);
+    else if (Math.abs(cellTr) > 1.98) warnings.push(`Nearly unstable ${plane}: the cell trace is ${cellTr.toPrecision(5)}, close to the limit 2 (phase advance close to 0 or 180 degrees per cell). The beta functions become very large.`);
+  };
+  flag('horizontally', tx, cx); flag('vertically', ty, cy);
+  const bendTotal = a.bendAngle * N, closed = a.bendAngle !== 0 && Math.abs(bendTotal - 2 * Math.PI) < 1e-2 * 2 * Math.PI;
+  if (a.bendAngle !== 0 && !closed) warnings.push(`The bends add up to ${((bendTotal * 180) / Math.PI).toPrecision(5)} degrees, not 360, so the cells do not close into a ring. Change the number of cells or the dipole angles.`);
+  const Qx = stableX ? tuneOf(a.px.mu, N).Q : NaN, Qy = stableY ? tuneOf(a.py.mu, N).Q : NaN;
+  for (const [nm, Q] of [['horizontal', Qx], ['vertical', Qy]] as [string, number][]) {
+    if (!Number.isFinite(Q)) continue; const f = Q - Math.floor(Q);
+    if (f < 0.02 || f > 0.98 || Math.abs(f - 0.5) < 0.02) warnings.push(`The ${nm} tune ${Q.toPrecision(6)} is within 0.02 of an integer or half-integer resonance: field errors would be amplified.`);
+  }
+  const alphaC = a.alphaC;
+  return { N, circumference: a.L * N, bendTotal, closed, Qx, Qy, xiX: a.xiX * N, xiY: a.xiY * N, alphaC, gammaT: transitionGamma(alphaC), traceX: tx, traceY: ty, cellTraceX: cx, cellTraceY: cy, stableX, stableY, ringX: rx, ringY: ry, warnings };
+}
+/** The N-cell element list of a ring (cell repeated), for tracing the whole ring in one go. */
+export const tileCell = (el: Elem[], N: number): Elem[] => Array.from({ length: N }, () => el).flat();
+/** Samples of the cell repeated N times: s and phase advance accumulate, the other columns repeat. */
+export function tileSamples(a: Analysis, N: number): Sample[] {
+  const out: Sample[] = [], n1 = a.samples.length; if (!n1) return out;
+  const last = a.samples[n1 - 1];
+  for (let k = 0; k < N; k++) for (let i = k ? 1 : 0; i < n1; i++) { const z = a.samples[i]; out.push({ ...z, s: z.s + k * a.L, mx: z.mx + k * last.mx, my: z.my + k * last.my, el: z.el + k * a.elems.length }); }
+  return out;
+}

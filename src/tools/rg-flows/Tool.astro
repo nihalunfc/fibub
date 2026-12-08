@@ -29,9 +29,12 @@ import Downloads from '../../components/Downloads.astro';
       <label>Charm threshold (GeV) <input class="rg-mc" inputmode="decimal" /></label>
       <label>Bottom threshold (GeV) <input class="rg-mb" inputmode="decimal" /></label>
       <label>Top threshold (GeV) <input class="rg-mt" inputmode="decimal" /></label>
+      <label>Active quark flavours n<sub>f</sub> <select class="rg-nf"><option value="auto" selected>Automatic: changes at the thresholds</option><option value="3">Fixed n_f = 3 (u, d, s)</option><option value="4">Fixed n_f = 4 (adds charm)</option><option value="5">Fixed n_f = 5 (adds bottom)</option><option value="6">Fixed n_f = 6 (adds top)</option></select></label>
+      <label>Matching at a threshold (automatic n_f) <select class="rg-match"><option value="0" selected>None: α_s continuous</option><option value="1">One loop (logarithm only)</option><option value="2">Two loops (adds 11/72 (α_s/π)²)</option></select></label>
+      <label>Matching scale ÷ quark mass <input class="rg-k" inputmode="decimal" value="1" /></label>
       <label>Fermions in the QED running <select class="rg-qed"><option value="lep">Leptons only (e, μ, τ)</option><option value="all">Leptons and quarks (effective masses)</option></select></label>
     </div>
-    <p class="ax-help">The number of active quark flavours n<sub>f</sub> changes at the thresholds (α_s is continuous there). Run in either direction from M_Z.</p>
+    <p class="ax-help">The number of active quark flavours n<sub>f</sub> sets the QCD β-function coefficients (listed in the results) and changes at the thresholds. With matching, α_s jumps slightly at each threshold (decoupling of the heavy quark, MS-bar masses); None keeps it continuous. A fixed n_f runs the whole range with that one set of coefficients and no thresholds. Run in either direction from M_Z.</p>
     <p class="ax-err rg-err" hidden></p>
     <dl class="ax-facts rg-facts"></dl>
     <canvas class="ax-fig rg-f1"></canvas>
@@ -143,11 +146,15 @@ import Downloads from '../../components/Downloads.astro';
     const t: R.Thresholds = { mc: num(inp('.rg-mc').value), mb: num(inp('.rg-mb').value), mt: num(inp('.rg-mt').value) };
     const bad = !(a0 > 0.02 && a0 < 0.5) ? 'α_s at M_Z: a number between 0.02 and 0.5 (the world average is about 0.118).' : !(MZ > 1 && MZ < 1e4) ? 'Z mass: a number of GeV, for example 91.1876.' : !(mu >= 0.3 && mu <= 1e19) ? 'Evaluate at μ: between 0.3 GeV and 10¹⁹ GeV (below that perturbation theory fails).' : !(lo >= 0.3 && hi > lo * 1.01 && hi <= 1e19) ? 'Plot range: from 0.3 GeV up to 10¹⁹ GeV, with the upper value above the lower.' : !(t.mc > 0.3 && t.mc < t.mb && t.mb < t.mt) ? 'Thresholds: charm < bottom < top, all above 0.3 GeV.' : '';
     if (shown('.rg-err', bad)) return;
-    const a = (m: number, L = loops) => R.runAlphaS(a0, MZ, m, L, t);
-    const v = a(mu), nf = R.nfAt(mu, t), lam1 = R.scaleAlphaOne(a0, MZ, loops, t);
+    const nfSel = selc('.rg-nf').value, match = Number(selc('.rg-match').value), kk = num(inp('.rg-k').value);
+    if (shown('.rg-err', match > 0 && nfSel === 'auto' && !(kk >= 0.3 && kk <= 5) ? 'Matching scale ÷ quark mass: between 0.3 and 5 (1 puts the matching at the quark mass).' : '')) return;
+    const fixedNf = nfSel === 'auto' ? undefined : Number(nfSel), opts: R.RunOpts = fixedNf ? { nf: fixedNf } : { match, k: kk };
+    const a = (m: number, L = loops) => R.runAlphaS(a0, MZ, m, L, t, opts);
+    const v = a(mu), nf = fixedNf ?? R.nfAt(mu, match > 0 ? { mc: t.mc * kk, mb: t.mb * kk, mt: t.mt * kk } : t), lam1 = R.scaleAlphaOne(a0, MZ, loops, t, opts), bc = R.qcdBeta(nf);
     const ferm = selc('.rg-qed').value === 'lep' ? R.LEPTONS : [...R.LEPTONS, ...R.QUARKS];
     const facts: [string, string, string][] = [
-      [`α_s at ${sig(mu, 5)} GeV`, Number.isFinite(v) ? g4(v) : 'perturbation theory fails here', `${loops} loop${loops > 1 ? 's' : ''}, n_f = ${nf} active flavours; coupling at M_Z = ${sig(a0, 4)}`],
+      [`α_s at ${sig(mu, 5)} GeV`, Number.isFinite(v) ? g4(v) : 'perturbation theory fails here', `${loops} loop${loops > 1 ? 's' : ''}, n_f = ${nf} active flavours${fixedNf ? ' (fixed)' : match ? `, ${match}-loop matching at ${sig(kk, 3)} × m_h` : ', continuous at thresholds'}; coupling at M_Z = ${sig(a0, 4)}`],
+      [`β-function coefficients for n_f = ${nf}`, `b0 = ${sig(bc[0], 5)}, b1 = ${sig(bc[1], 5)}, b2 = ${sig(bc[2], 5)}, b3 = ${sig(bc[3], 6)}`, 'd(α_s/4π)/d ln μ² = −(b0 a² + b1 a³ + b2 a⁴ + b3 a⁵), a = α_s/4π; the loop order picks how many are kept'],
       ['Coupling at low energy', Number.isFinite(lam1) ? `α_s reaches 1 near ${sig(lam1, 3)} GeV` : 'stays below 1 down to 0.2 GeV', 'where perturbation theory stops being trustworthy (not the same as Λ_QCD)'],
       [`1/α_QED at ${sig(mu, 5)} GeV`, sig(R.invAlphaQED(mu, ferm), 6), `1/α(0) = ${sig(1 / R.ALPHA0, 9)}; 1/α(M_Z) = ${sig(R.invAlphaQED(MZ, ferm), 6)} with these fermions (measured about 127.95)`],
       ['One-loop QED Landau pole', `${sig(R.landauPoleQED(MZ, ferm), 3)} GeV`, 'where 1/α would reach zero if nothing else changed (far above any known physics)'],
@@ -294,8 +301,8 @@ import Downloads from '../../components/Downloads.astro';
   const sync = () => (['run', 'unify', 'beta', 'rs'] as const).forEach((k) => { q('.rg-m-' + k).hidden = mode() !== k; });
   let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 300); };
   selc('.rg-mode').addEventListener('change', () => { sync(); run(); });
-  ['.rg-a0', '.rg-mz', '.rg-mu', '.rg-mulo', '.rg-muhi', '.rg-mc', '.rg-mb', '.rg-mt', '.rg-ia', '.rg-s2', '.rg-as', '.rg-ms', '.rg-uhi', '.rg-glo', '.rg-ghi', '.rg-g0', '.rg-l1', '.rg-x0', '.rg-steps', '.rg-d', '.rg-b'].forEach((c) => inp(c).addEventListener('input', later));
-  ['.rg-loops', '.rg-qed', '.rg-sch'].forEach((c) => selc(c).addEventListener('change', () => { if (c === '.rg-sch') { const s = curScheme(); if (s) { const crit = R.rsFixed(s).find((f) => f.lambda > 1 && f.x > 1e-6); inp('.rg-x0').value = String(crit ? +(crit.x * 0.9).toPrecision(3) : 1); } } run(); }));
+  ['.rg-a0', '.rg-mz', '.rg-mu', '.rg-mulo', '.rg-muhi', '.rg-mc', '.rg-mb', '.rg-mt', '.rg-k', '.rg-ia', '.rg-s2', '.rg-as', '.rg-ms', '.rg-uhi', '.rg-glo', '.rg-ghi', '.rg-g0', '.rg-l1', '.rg-x0', '.rg-steps', '.rg-d', '.rg-b'].forEach((c) => inp(c).addEventListener('input', later));
+  ['.rg-loops', '.rg-qed', '.rg-sch', '.rg-nf', '.rg-match'].forEach((c) => selc(c).addEventListener('change', () => { if (c === '.rg-sch') { const s = curScheme(); if (s) { const crit = R.rsFixed(s).find((f) => f.lambda > 1 && f.x > 1e-6); inp('.rg-x0').value = String(crit ? +(crit.x * 0.9).toPrecision(3) : 1); } } run(); }));
   selc('.rg-bpre').addEventListener('change', () => { const p = BPRE.find((x) => x.id === selc('.rg-bpre').value); if (p) { setBeta(p); run(); } });
   ['.rg-bf', '.rg-bp'].forEach((c) => inp(c).addEventListener('input', () => { if (c === '.rg-bf') { selc('.rg-bpre').value = ''; epsOK = false; q('.rg-bnote').textContent = ''; } later(); }));
   q('.rg-csv').addEventListener('click', () => save(new Blob([out[mode()].csv], { type: 'text/csv' }), `rg-flows-${mode()}.csv`, 'text/csv'));

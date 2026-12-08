@@ -12,7 +12,7 @@ order: 5
 icon: pencil
 works: offline
 updated: 2026-11-09
-related: [relativistic-kinematics, plot-maker, decay-chain, spacetime-diagram, physical-constants, equation-converter]
+related: [relativistic-kinematics, plot-maker, decay-chain, spacetime-diagram, physical-constants, equation-converter, qed-scattering]
 sources:
   - "Line styles and LaTeX output follow the tikz-feynman package conventions: Ellis, J. P. (2017), TikZ-Feynman: Feynman diagrams with TikZ, Computer Physics Communications 210, 103 to 123 (style names only; no code copied)."
   - "Example diagrams are standard textbook processes (QED scattering, Compton scattering, beta and muon decay, gluon fusion), drawn with our own coordinates."
