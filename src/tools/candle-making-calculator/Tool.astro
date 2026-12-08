@@ -1,0 +1,126 @@
+---
+// #T1794 Candle making calculator
+---
+<div class="tool-ui cmc">
+  <section class="panel">
+    <h3>Your container</h3>
+    <div class="cmc-row">
+      <label>Container size is
+        <select data-k="mode"><option value="ml">A volume I know</option><option value="dim">Round: width and height</option></select>
+      </label>
+      <label class="cmc-v">Volume
+        <span class="cmc-pair"><input data-k="vol" inputmode="decimal" value="250" aria-label="Volume" /><select data-k="vunit" aria-label="Volume unit"><option value="ml">ml</option><option value="floz">US fl oz</option></select></span>
+      </label>
+      <label class="cmc-w hide">Inside width (diameter)
+        <span class="cmc-pair"><input data-k="dia" inputmode="decimal" value="8" aria-label="Diameter" /><select data-k="dunit" aria-label="Length unit"><option value="cm">cm</option><option value="in">in</option></select></span>
+      </label>
+      <label class="cmc-w hide">Fill height <input data-k="ht" inputmode="decimal" value="8" /></label>
+      <label>How full to pour (%) <input data-k="fill" inputmode="decimal" value="90" /></label>
+      <label>Number of candles <input data-k="count" inputmode="numeric" value="6" /></label>
+    </div>
+  </section>
+  <section class="panel">
+    <h3>Wax and fragrance</h3>
+    <div class="cmc-row">
+      <label>Wax <select data-k="wax"></select></label>
+      <label>Density (g per ml) <input data-k="dens" inputmode="decimal" value="0.86" /></label>
+      <label>Fragrance load (% of wax weight) <input data-k="fo" inputmode="decimal" value="8" /></label>
+      <label>Extra for the pouring pot (%) <input data-k="waste" inputmode="decimal" value="10" /></label>
+    </div>
+    <details class="cmc-more">
+      <summary>Optional: cost</summary>
+      <div class="cmc-row">
+        <label>Wax price per kg <input data-k="pw" inputmode="decimal" placeholder="Optional" /></label>
+        <label>Fragrance price per 100 g <input data-k="pf" inputmode="decimal" placeholder="Optional" /></label>
+      </div>
+    </details>
+  </section>
+  <section class="panel cmc-res" aria-live="polite">
+    <p class="cmc-big cmc-wax"></p>
+    <p class="cmc-fo"></p>
+    <p class="cmc-one"></p>
+    <p class="cmc-cost"></p>
+    <p class="cmc-wick"></p>
+    <p class="cmc-say"></p>
+  </section>
+  <div class="cmc-btns"><button type="button" class="cmc-copy">Copy result</button><button type="button" class="cmc-reset">Reset</button><span class="cmc-ok" aria-live="polite"></span></div>
+  <p class="cmc-fine">Densities and fragrance limits are typical figures; your wax and fragrance suppliers publish the exact ones (many waxes hold 6 to 10% fragrance, and each fragrance has its own safe maximum). Test one candle before a batch, and never leave a burning candle alone. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .cmc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cmc .panel { padding: 16px; }
+  .cmc h3 { font-size: 16px; margin: 0 0 10px; }
+  .cmc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .cmc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cmc-pair { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+  .cmc input, .cmc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .cmc input:focus, .cmc select:focus { border-color: var(--accent); outline: none; }
+  .cmc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .cmc-big { font-size: 24px; font-weight: 700; }
+  .cmc-say, .cmc-fine, .cmc-wick { color: var(--muted); font-size: 13px; }
+  .cmc-fine { margin: 0; }
+  .cmc-more { margin-top: 12px; } .cmc-more summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+  .cmc-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .cmc button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .cmc .cmc-copy { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .cmc-ok { font-size: 13px; color: var(--muted); }
+  .cmc .hide { display: none; }
+</style>
+
+<script>
+  import { WAXES, FLOZ_ML, OZ_G, IN_CM, cylinderMl, candle } from '../../lib/everyday/candle-making-calculator';
+  const root = document.querySelector('.cmc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let copyText = '';
+  const waxSel = el('wax') as unknown as HTMLSelectElement;
+  for (const w of WAXES) { const o = document.createElement('option'); o.value = w.id; o.textContent = w.name; waxSel.append(o); }
+
+  const mode = () => {
+    const dim = el('mode').value === 'dim';
+    root.querySelector('.cmc-v')!.classList.toggle('hide', dim);
+    root.querySelectorAll('.cmc-w').forEach((e) => e.classList.toggle('hide', !dim));
+  };
+  const calc = () => {
+    const say = (m: string) => { for (const c of ['cmc-wax', 'cmc-fo', 'cmc-one', 'cmc-cost', 'cmc-wick']) out(c).textContent = ''; out('cmc-say').textContent = m; copyText = ''; };
+    let ml: number, dia = NaN;
+    if (el('mode').value === 'dim') {
+      const k = el('dunit').value === 'in' ? IN_CM : 1;
+      dia = num(el('dia').value) * k; ml = cylinderMl(dia, num(el('ht').value) * k);
+    } else ml = num(el('vol').value) * (el('vunit').value === 'floz' ? FLOZ_ML : 1);
+    if (!(ml > 0)) return say('Type the container size as a number more than 0.');
+    const count = Math.round(num(el('count').value));
+    if (!(count >= 1) || count > 10000) return say('Number of candles: type a whole number of 1 or more.');
+    const r = candle({ ml, fillPct: num(el('fill').value), dens: num(el('dens').value), foPct: num(el('fo').value), count, wastePct: num(el('waste').value) });
+    if (!r) return say('Check the fill (1 to 100%), the density (more than 0) and the fragrance and extra percentages (0 or more).');
+    const fo = num(el('fo').value);
+    out('cmc-wax').textContent = `Melt ${n(r.totalWaxG, 0)} g (${n(r.totalWaxG / OZ_G, 1)} oz) of wax`;
+    out('cmc-fo').textContent = `Add ${n(r.totalFoG, 1)} g (${n(r.totalFoG / OZ_G, 2)} oz) of fragrance oil at ${n(fo, 1)}%`;
+    out('cmc-one').textContent = `Per candle: ${n(r.perCandleWaxG, 1)} g wax + ${n(r.perCandleFoG, 1)} g fragrance, filling ${n(r.fillMl, 0)} ml. Whole batch about ${n(r.meltG, 0)} g.`;
+    const pw = num(el('pw').value), pf = num(el('pf').value);
+    let cost = '';
+    if (pw > 0 || pf > 0) { const c = (pw > 0 ? r.totalWaxG / 1000 * pw : 0) + (pf > 0 ? r.totalFoG / 100 * pf : 0); cost = `Materials cost about ${n(c, 2)} for the batch, ${n(c / count, 2)} each (only the prices you typed).`; }
+    out('cmc-cost').textContent = cost;
+    out('cmc-wick').textContent = (Number.isFinite(dia) ? `Wick: your container is ${n(dia, 1)} cm (${n(dia / IN_CM, 2)} in) wide. ` : 'Wick: choose by the width of the container. ') + 'Use the wick maker\'s chart for your wax and that width, then burn-test one candle; too small drowns, too large sooty.';
+    out('cmc-say').textContent = `${n(count, 0)} x ${n(ml, 0)} ml at ${n(num(el('fill').value), 0)}% full, blend density ${n(num(el('dens').value), 2)} g/ml, plus ${n(num(el('waste').value), 0)}% extra.`;
+    copyText = `Candles: ${n(r.totalWaxG, 0)} g wax + ${n(r.totalFoG, 1)} g fragrance (${n(fo, 1)}%) for ${count} x ${n(ml, 0)} ml.`;
+  };
+  waxSel.addEventListener('change', () => { const w = WAXES.find((x) => x.id === waxSel.value); if (w) el('dens').value = String(w.dens); calc(); });
+  el('mode').addEventListener('change', () => { mode(); calc(); });
+  for (const k of ['vol', 'dia', 'ht', 'fill', 'count', 'dens', 'fo', 'waste', 'pw', 'pf']) el(k).addEventListener('input', calc);
+  for (const k of ['vunit', 'dunit']) el(k).addEventListener('change', calc);
+  (root.querySelector('.cmc-copy') as HTMLElement).addEventListener('click', async () => {
+    const ok = out('cmc-ok');
+    if (!copyText) { ok.textContent = 'Nothing to copy yet.'; return; }
+    try { await navigator.clipboard.writeText(copyText); ok.textContent = 'Copied.'; } catch { ok.textContent = 'Could not copy; select the text instead.'; }
+  });
+  (root.querySelector('.cmc-reset') as HTMLElement).addEventListener('click', () => {
+    const d: Record<string, string> = { mode: 'ml', vol: '250', vunit: 'ml', dia: '8', dunit: 'cm', ht: '8', fill: '90', count: '6', wax: 'soy', dens: '0.86', fo: '8', waste: '10', pw: '', pf: '' };
+    for (const k in d) el(k).value = d[k];
+    mode(); calc();
+  });
+  mode(); calc();
+</script>

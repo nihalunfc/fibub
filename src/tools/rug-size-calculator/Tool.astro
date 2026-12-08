@@ -1,0 +1,211 @@
+---
+// #T1790 Rug size calculator
+import { BEDS } from '../../lib/everyday/rug-size-calculator';
+---
+<div class="tool-ui rg">
+  <section class="panel">
+    <h3>What is the rug for?</h3>
+    <div class="rg-row">
+      <label>Units
+        <select data-k="units"><option value="ft">Feet and inches</option><option value="m">Metres and cm</option></select>
+      </label>
+      <label>Room or layout
+        <select data-k="mode">
+          <option value="living">Living room (rug under the seats)</option>
+          <option value="dining">Dining table</option>
+          <option value="bed">Bedroom (rug under a bed)</option>
+          <option value="runner">Hallway runner</option>
+        </select>
+      </label>
+    </div>
+    <div class="rg-row rg-grp" data-g="living">
+      <label><span class="rg-u-big">Room width (ft)</span> <input data-k="rw" inputmode="decimal" value="12" /></label>
+      <label><span class="rg-u-big">Room length (ft)</span> <input data-k="rl" inputmode="decimal" value="15" /></label>
+      <label><span class="rg-u-small">Bare floor to leave at each wall (in)</span> <input data-k="bd" inputmode="decimal" value="18" /></label>
+    </div>
+    <div class="rg-row rg-grp" data-g="dining" hidden>
+      <label><span class="rg-u-small">Table width (in)</span> <input data-k="tw" inputmode="decimal" value="42" /></label>
+      <label><span class="rg-u-small">Table length (in)</span> <input data-k="tl" inputmode="decimal" value="72" /></label>
+      <label><span class="rg-u-small">Chair pull-out space beyond the table (in)</span> <input data-k="pull" inputmode="decimal" value="24" /></label>
+    </div>
+    <div class="rg-row rg-grp" data-g="bed" hidden>
+      <label>Bed size
+        <select data-k="bed">
+          {Object.entries(BEDS).map(([k, b]) => <option value={k} selected={k === 'queen'}>{b.name} ({b.w} × {b.l} in)</option>)}
+        </select>
+      </label>
+      <label>Rug position
+        <select data-k="pos"><option value="third">Under the lower two thirds of the bed</option><option value="whole">Under the whole bed</option></select>
+      </label>
+      <label><span class="rg-u-small">Rug showing at each side (in)</span> <input data-k="side" inputmode="decimal" value="24" /></label>
+      <label><span class="rg-u-small">Rug showing past the foot (in)</span> <input data-k="foot" inputmode="decimal" value="24" /></label>
+    </div>
+    <div class="rg-row rg-grp" data-g="runner" hidden>
+      <label><span class="rg-u-big">Hall width (ft)</span> <input data-k="hw" inputmode="decimal" value="3.5" /></label>
+      <label><span class="rg-u-big">Hall length (ft)</span> <input data-k="hl" inputmode="decimal" value="12" /></label>
+      <label><span class="rg-u-small">Bare floor each side (in)</span> <input data-k="sg" inputmode="decimal" value="6" /></label>
+      <label><span class="rg-u-small">Bare floor each end (in)</span> <input data-k="eg" inputmode="decimal" value="12" /></label>
+    </div>
+  </section>
+  <section class="panel rg-res" aria-live="polite">
+    <p class="rg-big rg-need"></p>
+    <p class="rg-pick"></p>
+    <ul class="rg-sizes" aria-label="Standard rug sizes"></ul>
+    <p class="rg-say"></p>
+  </section>
+  <figure class="panel rg-fig"><svg class="rg-svg" viewBox="0 0 300 180" role="img" aria-label="Plan of the room with the rug" data-no-mark></svg></figure>
+  <div class="rg-btns"><button type="button" class="rg-copy">Copy result</button> <button type="button" class="rg-reset">Reset</button></div>
+  <p class="rg-fine">The 18 in border, 24 in chair pull-out and rug sizes are common design rules of thumb and usual shop sizes, not re-opened on 2026-12-08; every number is editable. Shops differ, so check the exact size on the label. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .rg { display: grid; gap: 14px; margin-bottom: 32px; }
+  .rg .panel { padding: 16px; }
+  .rg h3 { font-size: 16px; margin: 0 0 10px; }
+  .rg-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-top: 12px; }
+  .rg-row[hidden] { display: none; }
+  .rg label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .rg input, .rg select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .rg input:focus, .rg select:focus { border-color: var(--accent); outline: none; }
+  .rg-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .rg-big { font-size: 22px; font-weight: 700; }
+  .rg-say, .rg-fine { color: var(--muted); font-size: 13px; }
+  .rg-fine { margin: 0; }
+  .rg-sizes { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; padding: 0; list-style: none; }
+  .rg-sizes li { font-size: 13px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); }
+  .rg-sizes li.pick { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); font-weight: 700; }
+  .rg-fig { margin: 0; }
+  .rg-svg { width: 100%; max-width: 420px; height: auto; display: block; margin: 0 auto; }
+  .rg button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { BEDS, SIZES_FT, SIZES_CM, RUNNERS_FT, RUNNERS_CM, fits, covers, largestFit, smallestCover, livingSpace, diningNeed, bedNeed, runnerSpace } from '../../lib/everyday/rug-size-calculator';
+  import type { Size } from '../../lib/everyday/rug-size-calculator';
+  const root = document.querySelector('.rg') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let last = '';
+  const NS = 'http://www.w3.org/2000/svg';
+
+  // Inches <-> the unit shown. Big = feet or metres (rooms), small = inches or cm (gaps).
+  const metric = () => el('units').value === 'm';
+  const bigIn = (v: number) => (metric() ? v / 0.0254 : v * 12);
+  const smallIn = (v: number) => (metric() ? v / 2.54 : v);
+  const dim = (inches: number) => {
+    if (metric()) return `${n(Math.round(inches * 2.54 / 5) * 5 / 100, 2)} m`; // 5 cm steps
+    const ft = Math.floor(inches / 12 + 1e-9), rest = Math.round((inches - ft * 12) * 2) / 2;
+    return rest ? `${ft} ft ${n(rest, 1)} in` : `${ft} ft`;
+  };
+  const sz = (s: Size) => (metric() ? `${n(Math.round(s[0] * 2.54 / 5) * 5, 0)} × ${n(Math.round(s[1] * 2.54 / 5) * 5, 0)} cm` : `${n(s[0] / 12, 1)} × ${n(s[1] / 12, 1)} ft`);
+  const exact = (w: number, l: number) => `${dim(w)} × ${dim(l)}`;
+
+  const draw = (roomW: number | null, roomL: number | null, rug: Size | null, extra: { w: number; l: number; fill: string } | null) => {
+    const svg = root.querySelector('.rg-svg') as SVGElement;
+    svg.innerHTML = '';
+    const add = (tag: string, a: Record<string, string | number>) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, String(a[k])); svg.append(e); return e; };
+    const W = roomW ?? (extra ? extra.w * 1.4 : 100), L = roomL ?? (extra ? extra.l * 1.4 : 100);
+    const s = Math.min(280 / W, 160 / L), ox = (300 - W * s) / 2, oy = (180 - L * s) / 2;
+    const room = add('rect', { x: ox, y: oy, width: W * s, height: L * s, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 });
+    room.setAttribute('style', 'color:var(--ink)');
+    if (extra) { const e = add('rect', { x: ox + (W - extra.w) * s / 2, y: oy + (L - extra.l) * s / 2, width: extra.w * s, height: extra.l * s, rx: 3 }); e.setAttribute('style', 'fill:var(--line)'); }
+    if (rug) {
+      // Orient the rug the same way round as the space.
+      const [a, b] = rug; const wide = W >= L; const rw = wide ? b : a, rl = wide ? a : b;
+      const r = add('rect', { x: ox + (W - rw) * s / 2, y: oy + (L - rl) * s / 2, width: rw * s, height: rl * s });
+      r.setAttribute('style', 'fill:var(--accent-soft);stroke:var(--accent);stroke-width:2');
+    }
+  };
+
+  const tag = (list: Size[], pickIdx: number, kind: 'fit' | 'cover', w: number, l: number) => {
+    const ul = out('rg-sizes'); ul.innerHTML = '';
+    list.forEach((s, i) => { const li = document.createElement('li'); li.textContent = sz(s); const ok = kind === 'fit' ? fits(s, w, l) : covers(s, w, l); if (i === pickIdx) li.className = 'pick'; else if (!ok) li.style.opacity = '0.5'; ul.append(li); });
+  };
+
+  const calc = () => {
+    const mode = el('mode').value;
+    root.querySelectorAll('.rg-grp').forEach((g) => ((g as HTMLElement).hidden = (g as HTMLElement).dataset.g !== mode));
+    const sizes = metric() ? SIZES_CM : SIZES_FT, runners = metric() ? RUNNERS_CM : RUNNERS_FT;
+    const clear = (m: string) => { out('rg-need').textContent = ''; out('rg-pick').textContent = ''; out('rg-sizes').innerHTML = ''; out('rg-say').textContent = m; draw(null, null, null, null); last = ''; };
+    const bad = (...v: number[]) => v.some((x) => !Number.isFinite(x) || x <= 0);
+    if (mode === 'living') {
+      const w = bigIn(num(el('rw').value)), l = bigIn(num(el('rl').value)), b = smallIn(num(el('bd').value));
+      if (bad(w, l)) return clear('Type the room width and length (numbers more than 0).');
+      if (!(b >= 0)) return clear('Type the bare floor at each wall (0 or more).');
+      const [sw, sl] = livingSpace(w, l, b);
+      if (sw <= 0 || sl <= 0) return clear('The border is bigger than the room. Use a smaller border.');
+      const best = largestFit(sizes, sw, sl);
+      out('rg-need').textContent = `Biggest rug that fits: up to ${exact(Math.min(sw, sl), Math.max(sw, sl))}`;
+      out('rg-pick').textContent = best ? `Largest standard size that fits: ${sz(best)}` : 'No standard size is that small: look for a custom or small accent rug.';
+      tag(sizes, best ? sizes.indexOf(best) : -1, 'fit', sw, sl);
+      out('rg-say').textContent = `Room ${exact(w, l)} minus ${dim(b)} of bare floor at each wall. Under a sofa group, at least the front legs of every seat should sit on the rug; if you want only the front legs on it, a rug one size smaller is fine.`;
+      draw(w, l, best, null);
+      last = `Rug for a ${exact(w, l)} living room: up to ${exact(Math.min(sw, sl), Math.max(sw, sl))}${best ? `; largest standard size ${sz(best)}` : ''}.`;
+    } else if (mode === 'dining') {
+      const tw = smallIn(num(el('tw').value)), tl = smallIn(num(el('tl').value)), p = smallIn(num(el('pull').value));
+      if (bad(tw, tl)) return clear('Type the table width and length (numbers more than 0).');
+      if (!(p >= 0)) return clear('Type the chair pull-out space (0 or more).');
+      const [nw, nl] = diningNeed(tw, tl, p);
+      const best = smallestCover(sizes, nw, nl);
+      out('rg-need').textContent = `Rug at least ${exact(Math.min(nw, nl), Math.max(nw, nl))}`;
+      out('rg-pick').textContent = best ? `Smallest standard size that covers it: ${sz(best)}` : 'Bigger than the standard sizes: you will need a custom rug.';
+      tag(sizes, best ? sizes.indexOf(best) : -1, 'cover', nw, nl);
+      out('rg-say').textContent = `Table ${exact(tw, tl)} plus ${dim(p)} of chair pull-out on every side, so the chair legs stay on the rug when someone sits back. Allow 24 to 30 in.`;
+      draw(null, null, best, { w: Math.min(tw, tl), l: Math.max(tw, tl), fill: '' });
+      last = `Rug for a ${exact(tw, tl)} table: at least ${exact(Math.min(nw, nl), Math.max(nw, nl))}${best ? `; smallest standard size ${sz(best)}` : ''}.`;
+    } else if (mode === 'bed') {
+      const bd = BEDS[el('bed').value], side = smallIn(num(el('side').value)), foot = smallIn(num(el('foot').value));
+      if (!(side >= 0) || !(foot >= 0)) return clear('Type the rug showing at the sides and foot (0 or more).');
+      const [nw, nl] = bedNeed(bd.w, bd.l, side, foot, el('pos').value === 'whole');
+      const best = smallestCover(sizes, nw, nl);
+      out('rg-need').textContent = `Rug at least ${exact(Math.min(nw, nl), Math.max(nw, nl))}`;
+      out('rg-pick').textContent = best ? `Smallest standard size that covers it: ${sz(best)}` : 'Bigger than the standard sizes: you will need a custom rug.';
+      tag(sizes, best ? sizes.indexOf(best) : -1, 'cover', nw, nl);
+      out('rg-say').textContent = `${bd.name} bed ${exact(bd.w, bd.l)} plus ${dim(side)} each side and ${dim(foot)} past the foot. Nightstands can sit on or off the rug; leaving them off is simplest.`;
+      draw(null, null, best, { w: bd.w, l: bd.l, fill: '' });
+      last = `Rug for a ${bd.name.toLowerCase()} bed: at least ${exact(Math.min(nw, nl), Math.max(nw, nl))}${best ? `; smallest standard size ${sz(best)}` : ''}.`;
+    } else {
+      const w = bigIn(num(el('hw').value)), l = bigIn(num(el('hl').value)), sg = smallIn(num(el('sg').value)), eg = smallIn(num(el('eg').value));
+      if (bad(w, l)) return clear('Type the hall width and length (numbers more than 0).');
+      if (!(sg >= 0) || !(eg >= 0)) return clear('Type the bare floor each side and end (0 or more).');
+      const [rw, rl] = runnerSpace(w, l, sg, eg);
+      if (rw <= 0 || rl <= 0) return clear('The gaps are bigger than the hall. Use smaller gaps.');
+      const best = largestFit(runners, rw, rl);
+      out('rg-need').textContent = `Runner up to ${exact(rw, rl)}`;
+      out('rg-pick').textContent = best ? `Largest standard runner that fits: ${sz(best)}` : 'No standard runner is that small: look for a custom runner.';
+      tag(runners, best ? runners.indexOf(best) : -1, 'fit', rw, rl);
+      out('rg-say').textContent = `Hall ${exact(w, l)} minus ${dim(sg)} bare floor at each side and ${dim(eg)} at each end. Use a non-slip pad under any runner.`;
+      draw(w, l, best, null);
+      last = `Runner for a ${exact(w, l)} hall: up to ${exact(rw, rl)}${best ? `; largest standard ${sz(best)}` : ''}.`;
+    }
+  };
+
+  const labels = () => {
+    const m = metric();
+    root.querySelectorAll('.rg-u-big').forEach((e) => { e.textContent = (e.textContent || '').replace(/\((ft|m)\)/, m ? '(m)' : '(ft)'); });
+    root.querySelectorAll('.rg-u-small').forEach((e) => { e.textContent = (e.textContent || '').replace(/\((in|cm)\)/, m ? '(cm)' : '(in)'); });
+  };
+  el('units').addEventListener('change', () => {
+    const m = metric();
+    for (const k of ['rw', 'rl', 'hw', 'hl']) { const v = num(el(k).value); if (Number.isFinite(v)) el(k).value = String(+(m ? v * 0.3048 : v / 0.3048).toFixed(2)); }
+    for (const k of ['bd', 'tw', 'tl', 'pull', 'side', 'foot', 'sg', 'eg']) { const v = num(el(k).value); if (Number.isFinite(v)) el(k).value = String(+(m ? v * 2.54 : v / 2.54).toFixed(0)); }
+    labels(); calc();
+  });
+  root.addEventListener('input', calc);
+  root.addEventListener('change', calc);
+  const DEF: Record<string, string> = { rw: '12', rl: '15', bd: '18', tw: '42', tl: '72', pull: '24', side: '24', foot: '24', hw: '3.5', hl: '12', sg: '6', eg: '12' };
+  (root.querySelector('.rg-reset') as HTMLElement).addEventListener('click', () => {
+    el('units').value = 'ft'; el('mode').value = 'living'; el('bed').value = 'queen'; el('pos').value = 'third';
+    for (const k in DEF) el(k).value = DEF[k];
+    labels(); calc();
+  });
+  const copyBtn = root.querySelector('.rg-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  labels(); calc();
+</script>

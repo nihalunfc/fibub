@@ -1,0 +1,123 @@
+---
+// #T1788 Air purifier size
+import { GOALS } from '../../lib/everyday/air-purifier-size';
+---
+<div class="tool-ui ap">
+  <section class="panel">
+    <h3>Your room</h3>
+    <div class="ap-row">
+      <label>Units
+        <select data-k="units"><option value="ft">Feet (sq ft, cfm)</option><option value="m">Metres (m², m³/h)</option></select>
+      </label>
+      <label><span class="ap-al">Floor area (sq ft)</span> <input data-k="area" inputmode="decimal" value="300" /></label>
+      <label><span class="ap-hl">Ceiling height (ft)</span> <input data-k="h" inputmode="decimal" value="8" /></label>
+      <label>What is it for?
+        <select data-k="goal">
+          {GOALS.map((g) => <option value={g.id} selected={g.id === 'allergy'}>{g.name} ({g.ach} air changes an hour)</option>)}
+          <option value="custom">My own number</option>
+        </select>
+      </label>
+      <label class="ap-custom" hidden>Air changes per hour you want <input data-k="ach" inputmode="decimal" value="4" /></label>
+    </div>
+  </section>
+  <section class="panel ap-res" aria-live="polite">
+    <p class="ap-big ap-need"></p>
+    <p class="ap-conv"></p>
+    <p class="ap-say"></p>
+  </section>
+  <section class="panel">
+    <h3>Already have a purifier?</h3>
+    <div class="ap-row">
+      <label><span class="ap-cl">Its CADR (cfm)</span> <input data-k="cadr" inputmode="decimal" placeholder="From the label" /></label>
+    </div>
+    <p class="ap-have" aria-live="polite"></p>
+  </section>
+  <div class="ap-btns"><button type="button" class="ap-copy">Copy result</button> <button type="button" class="ap-reset">Reset</button></div>
+  <p class="ap-fine">Air changes per hour = CADR × 60 ÷ room volume. The 4 to 5 changes an hour for allergies and the AHAM "two thirds rule" are common guidance, not re-opened on 2026-12-08: check the official source (AHAM, the maker's label). CADR is measured in a test room; a real room with open doors, furniture and a filter that is getting full does a little worse. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ap { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ap .panel { padding: 16px; }
+  .ap h3 { font-size: 16px; margin: 0 0 10px; }
+  .ap-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .ap label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ap input, .ap select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ap input:focus, .ap select:focus { border-color: var(--accent); outline: none; }
+  .ap-res p, .ap-have { margin: 4px 0; overflow-wrap: anywhere; }
+  .ap-big { font-size: 24px; font-weight: 700; }
+  .ap-say, .ap-fine { color: var(--muted); font-size: 13px; }
+  .ap-fine { margin: 0; }
+  .ap button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { GOALS, CFM_M3H, SQFT, FT, cadrNeeded, achFrom, areaCovered, twoThirds, achWord } from '../../lib/everyday/air-purifier-size';
+  const root = document.querySelector('.ap') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let last = '';
+
+  const calc = () => {
+    const metric = el('units').value === 'm';
+    (root.querySelector('.ap-custom') as HTMLElement).hidden = el('goal').value !== 'custom';
+    const a = num(el('area').value), h = num(el('h').value);
+    const sqft = metric ? a / SQFT : a, hFt = metric ? h / FT : h;
+    const clear = (m: string) => { out('ap-need').textContent = ''; out('ap-conv').textContent = ''; out('ap-have').textContent = ''; out('ap-say').textContent = m; last = ''; };
+    if (!Number.isFinite(sqft) || sqft <= 0) return clear('Type the floor area (a number more than 0).');
+    if (!Number.isFinite(hFt) || hFt <= 0 || hFt > 30) return clear('Type the ceiling height (a number between 0 and 30 ft, or 9 m).');
+    const goal = el('goal').value;
+    const ach = goal === 'custom' ? num(el('ach').value) : GOALS.find((g) => g.id === goal)!.ach;
+    if (!Number.isFinite(ach) || ach <= 0 || ach > 20) return clear('Type the air changes per hour you want (more than 0, up to 20).');
+    const vol = sqft * hFt;
+    const cfm = cadrNeeded(vol, ach);
+    const volM3 = vol * FT ** 3;
+    out('ap-need').textContent = metric ? `CADR of at least ${n(cfm * CFM_M3H, 0)} m³/h` : `CADR of at least ${n(cfm, 0)} cfm`;
+    out('ap-conv').textContent = metric ? `= ${n(cfm, 0)} cfm. Room volume ${n(volM3, 1)} m³.` : `= ${n(cfm * CFM_M3H, 0)} m³/h. Room volume ${n(vol, 0)} cu ft (${n(volM3, 1)} m³).`;
+    const parts = [`${n(vol, 0)} cu ft × ${n(ach, 1)} air changes an hour ÷ 60 minutes = ${n(cfm, 0)} cfm`];
+    if (hFt <= 8.5) parts.push(`The AHAM "two thirds rule" (smoke CADR of 2/3 of the floor area) gives ${n(twoThirds(sqft), 0)} cfm for this room, about 5 changes an hour`);
+    out('ap-say').textContent = parts.join('. ') + '. Pick a purifier with a CADR at or above this; a little more is fine and lets you run it on a quieter setting.';
+    // Reverse
+    const c = num(el('cadr').value);
+    const cu = metric ? 'm³/h' : 'cfm';
+    (root.querySelector('.ap-cl') as HTMLElement).textContent = `Its CADR (${cu})`;
+    let have = '';
+    if (el('cadr').value.trim() !== '') {
+      if (!(c > 0)) have = 'Type the CADR from the label (a number more than 0).';
+      else {
+        const cadrCfm = metric ? c / CFM_M3H : c;
+        const got = achFrom(cadrCfm, vol);
+        const cover = areaCovered(cadrCfm, ach, hFt);
+        have = `This room gets about ${n(got, 1)} air changes an hour (${achWord(got)}). At ${n(ach, 1)} changes an hour it covers up to ${metric ? n(cover * SQFT, 0) + ' m²' : n(cover, 0) + ' sq ft'} with this ceiling.`;
+      }
+    }
+    out('ap-have').textContent = have;
+    last = `Air purifier: CADR of at least ${n(cfm, 0)} cfm (${n(cfm * CFM_M3H, 0)} m³/h) for ${n(sqft, 0)} sq ft at ${n(hFt, 1)} ft, ${n(ach, 1)} air changes an hour.`;
+  };
+
+  el('units').addEventListener('change', () => {
+    const metric = el('units').value === 'm', a = num(el('area').value), h = num(el('h').value), c = num(el('cadr').value);
+    if (Number.isFinite(a)) el('area').value = String(+(metric ? a * SQFT : a / SQFT).toFixed(1));
+    if (Number.isFinite(h)) el('h').value = String(+(metric ? h * FT : h / FT).toFixed(2));
+    if (Number.isFinite(c)) el('cadr').value = String(+(metric ? c * CFM_M3H : c / CFM_M3H).toFixed(0));
+    (root.querySelector('.ap-al') as HTMLElement).textContent = metric ? 'Floor area (m²)' : 'Floor area (sq ft)';
+    (root.querySelector('.ap-hl') as HTMLElement).textContent = metric ? 'Ceiling height (m)' : 'Ceiling height (ft)';
+    calc();
+  });
+  root.addEventListener('input', calc);
+  root.addEventListener('change', calc);
+  (root.querySelector('.ap-reset') as HTMLElement).addEventListener('click', () => {
+    el('units').value = 'ft'; el('area').value = '300'; el('h').value = '8'; el('goal').value = 'allergy'; el('ach').value = '4'; el('cadr').value = '';
+    (root.querySelector('.ap-al') as HTMLElement).textContent = 'Floor area (sq ft)'; (root.querySelector('.ap-hl') as HTMLElement).textContent = 'Ceiling height (ft)';
+    calc();
+  });
+  const copyBtn = root.querySelector('.ap-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  calc();
+</script>
