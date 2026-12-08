@@ -1,0 +1,247 @@
+---
+// #T2060 Computing functions: range reduction, Taylor / Chebyshev / minimax, CORDIC, Newton and the fast inverse square root, measured in ULPs.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax cf">
+  <div class="ax-card">
+    <label>Ready-made example <select class="cf-ex" aria-label="Ready-made example"></select></label>
+    <p class="ax-help cf-exnote"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>1. Range reduction</h2>
+    <p class="ax-help">A calculator never sums a series for a big number. It first shifts the input into a small window and fixes the answer afterwards.</p>
+    <div class="ax-grid">
+      <label>Function <select class="cf-rf" aria-label="Function"><option value="sin">sin x</option><option value="exp">eˣ</option></select></label>
+      <label>x <input class="cf-x" type="text" inputmode="decimal" value="100" /></label>
+      <label>Plain series: <b class="cf-ntv">60</b> terms <input class="cf-nt" type="range" min="4" max="120" value="60" aria-label="Terms of the plain series" /></label>
+    </div>
+    <p class="ax-err cf-xerr" hidden></p>
+    <dl class="ax-facts" style="margin-top:10px">
+      <div><dt>Reduction</dt><dd class="cf-red">-</dd></div><div><dt>Smaller input r</dt><dd class="cf-r">-</dd></div>
+      <div><dt>Result with reduction</dt><dd class="cf-v1">-</dd></div><div><dt>Correct digits</dt><dd class="cf-d1">-</dd></div>
+      <div><dt>Result, plain series</dt><dd class="cf-v2">-</dd></div><div><dt>Correct digits</dt><dd class="cf-d2">-</dd></div>
+      <div><dt>Biggest term in the plain series</dt><dd class="cf-big">-</dd></div><div><dt>Built-in value</dt><dd class="cf-ref">-</dd></div>
+    </dl>
+    <p class="cf-rmsg" aria-live="polite"></p>
+    <canvas class="cf-c1" width="360" height="200" role="img" aria-label="Size of each term of the plain series on a log scale"></canvas>
+    <p class="ax-help">The picture shows how big each term of the plain series is (log scale). Rounding errors are as big as the biggest term times 10⁻¹⁶.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Polynomial approximations</h2>
+    <div class="ax-grid">
+      <label>Function <select class="cf-pf" aria-label="Function to approximate"></select></label>
+      <label>Degree <b class="cf-dv">5</b> <input class="cf-deg" type="range" min="1" max="15" value="5" aria-label="Degree" /></label>
+      <div><span class="ax-help">Method</span><div class="ax-seg cf-meth" role="group" aria-label="Method"><button type="button" data-v="taylor" aria-pressed="false">Taylor</button><button type="button" data-v="cheb" aria-pressed="false">Chebyshev</button><button type="button" data-v="remez" aria-pressed="true">Minimax</button></div></div>
+    </div>
+    <p class="ax-help cf-pnote"></p>
+    <canvas class="cf-c2" width="360" height="220" role="img" aria-label="Error of the chosen polynomial across the interval"></canvas>
+    <p class="cf-pout" aria-live="polite"></p>
+    <canvas class="cf-c3" width="360" height="220" role="img" aria-label="Largest error against degree for Taylor, Chebyshev and minimax polynomials"></canvas>
+    <p class="ax-help">Largest error against degree, log scale. The dashed line is double precision (2<sup>−53</sup>): nothing below it can be seen.</p>
+    <div class="ax-scroll"><table class="cf-tbl"></table></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>3. CORDIC: sines from shifts and adds</h2>
+    <div class="ax-grid">
+      <label>Angle (radians) <input class="cf-th" type="text" inputmode="decimal" value="1" /></label>
+      <label>Steps: <b class="cf-itv">16</b> <input class="cf-it" type="range" min="1" max="32" value="16" aria-label="Number of CORDIC steps" /></label>
+      <label class="ax-check"><input type="checkbox" class="cf-full" /> Reduce to a half turn first</label>
+    </div>
+    <p class="ax-err cf-therr" hidden></p>
+    <canvas class="cf-c4" width="360" height="300" role="img" aria-label="CORDIC: the vector turns by smaller and smaller angles"></canvas>
+    <dl class="ax-facts" style="margin-top:10px">
+      <div><dt>cos</dt><dd class="cf-cc">-</dd></div><div><dt>sin</dt><dd class="cf-cs">-</dd></div>
+      <div><dt>Error in sin</dt><dd class="cf-ce">-</dd></div><div><dt>Angle left over</dt><dd class="cf-cr">-</dd></div>
+      <div><dt>Gain K</dt><dd class="cf-ck">-</dd></div><div><dt>Works for |angle| up to</dt><dd class="cf-cl">-</dd></div>
+    </dl>
+    <p class="cf-cmsg" aria-live="polite"></p>
+    <div class="ax-scroll"><table class="cf-stbl"></table></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>4. Square roots: Newton and the famous bit trick</h2>
+    <div class="ax-grid"><label>Number a <input class="cf-a" type="text" inputmode="decimal" value="2" /></label>
+      <label>Start Newton from <select class="cf-g" aria-label="Starting guess"><option value="exp">half the binary exponent</option><option value="one">1 (a poor guess)</option><option value="far">a hundred times too big</option></select></label>
+      <div><span class="ax-help">Fast 1/√a: Newton steps after the bit trick</span><div class="ax-seg cf-qs" role="group" aria-label="Newton steps"><button type="button" data-v="0" aria-pressed="false">0</button><button type="button" data-v="1" aria-pressed="true">1</button><button type="button" data-v="2" aria-pressed="false">2</button></div></div></div>
+    <p class="ax-err cf-aerr" hidden></p>
+    <div class="ax-scroll"><table class="cf-ntbl"></table></div>
+    <p class="cf-qout" aria-live="polite"></p>
+    <canvas class="cf-c5" width="360" height="220" role="img" aria-label="Relative error of the fast inverse square root between 1 and 4"></canvas>
+    <p class="ax-help">Relative error of 1/√x from the 0x5f3759df trick, for x from 1 to 4 (single precision). Every power of four repeats the same shape.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>5. How wrong is it? Error in ULPs</h2>
+    <p class="ax-help">One ULP is the gap between a number and the next one the computer can store. A good library function is within 1 ULP of the true value. Here your own series is measured against the browser's built-in function.</p>
+    <div class="ax-grid">
+      <label>Implementation <select class="cf-uf" aria-label="Implementation"><option value="sin-r">sin with range reduction</option><option value="sin-n">sin, plain series</option><option value="exp-r">eˣ with range reduction</option><option value="exp-n">eˣ, plain series</option></select></label>
+      <label>Terms: <b class="cf-utv">9</b> <input class="cf-ut" type="range" min="3" max="40" value="9" aria-label="Terms" /></label>
+      <label>From x <input class="cf-ulo" type="text" inputmode="decimal" value="-10" /></label>
+      <label>To x <input class="cf-uhi" type="text" inputmode="decimal" value="10" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small cf-meas">Measure 4,000 points</button></div>
+    <p class="ax-err cf-uerr" hidden></p>
+    <dl class="ax-facts" style="margin-top:10px"><div><dt>Worst error</dt><dd class="cf-uw">-</dd></div><div><dt>Average error</dt><dd class="cf-ua">-</dd></div><div><dt>Worst at x</dt><dd class="cf-ux">-</dd></div></dl>
+    <p class="cf-umsg" aria-live="polite"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary cf-png">PNG</button><button type="button" class="btn secondary cf-copy">Copy result</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .cf canvas { display: block; width: 100%; max-width: 520px; height: auto; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: manipulation; }
+  .cf .cf-rmsg, .cf .cf-pout, .cf .cf-cmsg, .cf .cf-qout, .cf .cf-umsg { margin: 8px 0 0; overflow-wrap: anywhere; }
+  .cf .cf-rmsg:empty, .cf .cf-pout:empty, .cf .cf-cmsg:empty, .cf .cf-qout:empty, .cf .cf-umsg:empty { display: none; }
+  .cf-tbl td, .cf-tbl th, .cf-stbl td, .cf-stbl th, .cf-ntbl td, .cf-ntbl th { text-align: right; padding: 4px 8px; white-space: nowrap; }
+  .cf .ax-seg button { min-height: 44px; }
+  .cf dd { font-size: 16px; }
+</style>
+
+<script>
+  import * as C from '../../lib/sci/computing-functions';
+  import { pagePalette, save } from '../../lib/report';
+
+  const root = document.querySelector('.cf') as HTMLElement;
+  const q = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as E;
+  const inp = (s: string) => q<HTMLInputElement>(s), sel = (s: string) => q<HTMLSelectElement>(s);
+  const sci = (v: number, d = 3) => (Number.isFinite(v) ? (v === 0 ? '0' : Math.abs(v) >= 1e5 || Math.abs(v) < 1e-3 ? v.toExponential(d) : String(+v.toPrecision(d + 3))) : '-');
+  const full = (v: number) => (Number.isFinite(v) ? (Math.abs(v) >= 1e15 || (v !== 0 && Math.abs(v) < 1e-4) ? v.toExponential(15) : String(+v.toPrecision(17))) : '-');
+  const digs = (d: number) => (d >= 15.5 ? 'all 16' : d.toFixed(1));
+  function num(el: HTMLInputElement, err: HTMLElement, name: string): number | null { const v = Number(el.value.trim().replace(',', '.')); if (el.value.trim() === '' || !Number.isFinite(v)) { err.textContent = `Enter a number for ${name}.`; err.hidden = false; return null; } err.hidden = true; return v; }
+
+  type S = { x: number[]; y: number[]; color: string; dash?: number[]; dots?: boolean; label?: string };
+  function plot(cv: HTMLCanvasElement, series: S[], o: { xlo: number; xhi: number; ylo: number; yhi: number; xl: string; yl: string; yfmt?: (v: number) => string; hlines?: { y: number; color: string; dash?: number[] }[]; vlines?: { x: number; color: string }[] }) {
+    const pal = pagePalette(), ctx = cv.getContext('2d')!, W = cv.width, H = cv.height, L = 52, R = 10, T = 10, B = 34;
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+    const X = (x: number) => L + ((x - o.xlo) / (o.xhi - o.xlo)) * (W - L - R), Y = (y: number) => T + (1 - (y - o.ylo) / (o.yhi - o.ylo)) * (H - T - B);
+    ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = pal.muted; ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (let i = 0; i <= 4; i++) { const v = o.ylo + ((o.yhi - o.ylo) * i) / 4, y = Y(v); ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(W - R, y); ctx.stroke(); ctx.fillText((o.yfmt || ((t) => sci(t, 2)))(v), L - 4, y); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (let i = 0; i <= 4; i++) { const v = o.xlo + ((o.xhi - o.xlo) * i) / 4; ctx.fillText(sci(v, 2), X(v), H - B + 4); }
+    ctx.fillText(o.xl, L + (W - L - R) / 2, H - 14); ctx.save(); ctx.translate(11, T + (H - T - B) / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(o.yl, 0, 0); ctx.restore();
+    ctx.strokeStyle = pal.line; ctx.strokeRect(L, T, W - L - R, H - T - B);
+    ctx.save(); ctx.beginPath(); ctx.rect(L, T, W - L - R, H - T - B); ctx.clip();
+    (o.hlines || []).forEach((h) => { ctx.strokeStyle = h.color; ctx.setLineDash(h.dash || []); ctx.beginPath(); ctx.moveTo(L, Y(h.y)); ctx.lineTo(W - R, Y(h.y)); ctx.stroke(); ctx.setLineDash([]); });
+    (o.vlines || []).forEach((v) => { ctx.strokeStyle = v.color; ctx.beginPath(); ctx.moveTo(X(v.x), T); ctx.lineTo(X(v.x), H - B); ctx.stroke(); });
+    series.forEach((s) => { ctx.strokeStyle = s.color; ctx.fillStyle = s.color; ctx.lineWidth = 2; ctx.setLineDash(s.dash || []); if (!s.dots) { ctx.beginPath(); s.x.forEach((x, i) => (i ? ctx.lineTo(X(x), Y(s.y[i])) : ctx.moveTo(X(x), Y(s.y[i])))); ctx.stroke(); } else s.x.forEach((x, i) => { ctx.beginPath(); ctx.arc(X(x), Y(s.y[i]), 4, 0, 7); ctx.fill(); }); ctx.setLineDash([]); });
+    ctx.restore();
+  }
+
+  // ---------- 1. range reduction ----------
+  const ntIn = inp('.cf-nt');
+  function part1() {
+    const err = q('.cf-xerr'), x = num(inp('.cf-x'), err, 'x'); if (x === null) return; const f = sel('.cf-rf').value, nt = +ntIn.value; q('.cf-ntv').textContent = String(nt);
+    const pal = pagePalette(); let ref: number, red: string, r: number, v1: number, nv: { value: number; biggest: number }, msg = '';
+    if (f === 'sin') {
+      if (Math.abs(x) > 1e5) { err.textContent = 'Use |x| up to 100,000: the split of π used here has about 33 bits per piece, so far beyond that a longer split is needed.'; err.hidden = false; return; }
+      const R = C.reduceSin(x); ref = Math.sin(x); v1 = C.sinReduced(x, 9); r = R.r; red = `x = ${R.k} × π/2 + r, quadrant ${R.quadrant}`; nv = C.naiveSinTaylor(x, nt);
+    } else {
+      if (x > 709) { err.textContent = 'e^x overflows above x = 709.78 (the largest double is about 1.8e308).'; err.hidden = false; return; } if (x < -745) { err.textContent = 'e^x is below the smallest double (about 5e-324) for x under -745: the answer is 0.'; err.hidden = false; return; }
+      const R = C.reduceExp(x); ref = Math.exp(x); v1 = C.expReduced(x, 13); r = R.r; red = `x = ${R.k} × ln 2 + r, so e^x = 2^${R.k} × e^r`; nv = C.naiveExpTaylor(x, nt);
+    }
+    const d1 = C.goodDigits(v1, ref), d2 = C.goodDigits(nv.value, ref);
+    q('.cf-red').textContent = red; q('.cf-r').textContent = sci(r, 6); q('.cf-v1').textContent = full(v1); q('.cf-d1').textContent = digs(d1); q('.cf-v2').textContent = full(nv.value); q('.cf-d2').textContent = digs(d2); q('.cf-big').textContent = sci(nv.biggest, 3); q('.cf-ref').textContent = full(ref);
+    msg = d2 < 2 ? `The plain series loses everything: its biggest term is ${sci(nv.biggest, 2)}, so rounding noise of about ${sci(nv.biggest * 1.1e-16, 1)} swamps an answer of size ${sci(Math.abs(ref), 2)}. The reduced version works with |r| ≤ ${f === 'sin' ? 'π/4' : 'ln2 / 2'} and keeps ${digs(d1)} digits.` : d2 < 15 ? `The plain series keeps only ${digs(d2)} digits here; the reduced version keeps ${digs(d1)}.` : `For this small input the plain series is fine; reduction matters when |x| grows.`;
+    q('.cf-rmsg').textContent = msg;
+    const sizes = f === 'sin' ? C.termSizes(x, nt) : (() => { const o: number[] = []; let t = 1; for (let j = 0; j < nt; j++) { o.push(Math.log10(Math.abs(t) || 1e-320)); t *= x / (j + 1); } return o; })();
+    const yl = Math.min(-2, Math.floor(Math.min(...sizes.filter(Number.isFinite)))), yh = Math.max(2, Math.ceil(Math.max(...sizes)));
+    plot(q('.cf-c1'), [{ x: sizes.map((_, i) => i), y: sizes, color: pal.accent }], { xlo: 0, xhi: Math.max(1, nt - 1), ylo: Math.max(-40, yl), yhi: yh, xl: 'term number', yl: 'log10 |term|', yfmt: (v) => v.toFixed(0), hlines: [{ y: Math.log10(Math.abs(ref) || 1e-300), color: pal.good, dash: [4, 3] }] });
+  }
+  // ---------- 2. polynomials ----------
+  C.FUNCTIONS.forEach((f) => sel('.cf-pf').add(new Option(f.name, f.id)));
+  const cmpCache = new Map<string, ReturnType<typeof C.compare>>();
+  let meth: 'taylor' | 'cheb' | 'remez' = 'remez';
+  function part2() {
+    const fn = C.FUNCTIONS.find((f) => f.id === sel('.cf-pf').value)!, deg = +inp('.cf-deg').value, pal = pagePalette(); q('.cf-dv').textContent = String(deg);
+    const ap = meth === 'taylor' ? C.taylorApprox(fn, deg) : meth === 'cheb' ? C.chebInterp(fn, deg) : C.remez(fn, deg), N = 400;
+    const xs = Array.from({ length: N + 1 }, (_, i) => fn.a + ((fn.b - fn.a) * i) / N), es = xs.map(ap.err), m = Math.max(1e-300, ...es.map(Math.abs)) * 1.15;
+    plot(q('.cf-c2'), [{ x: xs, y: es, color: pal.accent }, ...(meth === 'remez' ? [{ x: ap.extrema, y: ap.extrema.map(ap.err), color: pal.bad, dots: true }] : [])], { xlo: fn.a, xhi: fn.b, ylo: -m, yhi: m, xl: 'x', yl: 'polynomial minus function', hlines: [{ y: 0, color: pal.muted }, ...(meth === 'remez' && ap.level && ap.level > 5e-16 ? [{ y: ap.level, color: pal.bad, dash: [4, 3] }, { y: -ap.level, color: pal.bad, dash: [4, 3] }] : [])] });
+    q('.cf-pnote').textContent = fn.note;
+    const bits = ap.maxErr > 0 ? Math.max(0, -Math.log2(ap.maxErr)) : 53, floor = ap.maxErr < 1e-15;
+    const name = meth === 'taylor' ? 'Taylor polynomial around the middle' : meth === 'cheb' ? 'Chebyshev interpolation polynomial (interpolates at the Chebyshev points)' : 'minimax polynomial (Remez exchange)';
+    q('.cf-pout').textContent = `${name}, degree ${deg}: largest error ${sci(ap.maxErr, 3)}, about ${bits.toFixed(1)} correct bits.` + (meth === 'remez' ? ` The exchange took ${ap.iterations} round${ap.iterations === 1 ? '' : 's'}; the error touches its maximum with alternating sign at ${C.alternations(ap)} points${floor ? '' : ' (a degree-n minimax polynomial needs at least n + 2)'}.` : meth === 'taylor' ? ' Taylor is exact at the centre and gets worse towards the ends: the error is a one-sided bulge.' : ' The error wiggles, but its peaks are not all equal, so a little accuracy is left on the table.') + (floor ? ' This is the double-precision floor: the printed error is rounding noise, so a higher degree gains nothing.' : '');
+    const degs = Array.from({ length: 15 }, (_, i) => i + 1), rows = (cmpCache.get(fn.id) ?? (cmpCache.set(fn.id, C.compare(fn, degs)), cmpCache.get(fn.id)!)), lg = (v: number) => Math.log10(Math.max(v, 1e-18));
+    plot(q('.cf-c3'), [{ x: degs, y: rows.map((r) => lg(r.taylor)), color: pal.accent2 }, { x: degs, y: rows.map((r) => lg(r.cheb)), color: pal.good }, { x: degs, y: rows.map((r) => lg(r.remez)), color: pal.accent }], { xlo: 1, xhi: 15, ylo: -18, yhi: 0, xl: 'degree (orange Taylor, green Chebyshev, blue minimax)', yl: 'log10 largest error', yfmt: (v) => v.toFixed(0), hlines: [{ y: Math.log10(2 ** -53), color: pal.bad, dash: [5, 4] }], vlines: [{ x: deg, color: pal.muted }] });
+    const cur = rows[deg - 1]; q('.cf-tbl').innerHTML = `<tr><th>Degree ${deg}</th><th>Largest error</th><th>Correct bits</th></tr>` + [['Taylor', cur.taylor], ['Chebyshev', cur.cheb], ['Minimax', cur.remez]].map(([n, v]) => `<tr><td>${n}</td><td>${sci(v as number, 3)}</td><td>${Math.max(0, -Math.log2(v as number)).toFixed(1)}</td></tr>`).join('');
+  }
+  // ---------- 3. CORDIC ----------
+  function part3() {
+    const err = q('.cf-therr'), th = num(inp('.cf-th'), err, 'the angle'); if (th === null) return; const it = +inp('.cf-it').value; q('.cf-itv').textContent = String(it); const pal = pagePalette(), useFull = inp('.cf-full').checked;
+    if (Math.abs(th) > 1e4) { err.textContent = 'Use an angle up to 10,000 radians.'; err.hidden = false; return; }
+    const ang = useFull ? th - Math.round(th / Math.PI) * Math.PI : th, o = C.cordic(ang, it), res = useFull ? C.cordicFull(th, it) : { cos: o.cos, sin: o.sin };
+    const pts = [[C.CORDIC_K, 0], ...o.steps.map((s) => [s.x, s.y])], sx = pts.map((p) => p[0]), sy = pts.map((p) => p[1]), arc = Array.from({ length: 181 }, (_, i) => (-Math.PI * 0.75 + (Math.PI * 1.5 * i) / 180));
+    plot(q('.cf-c4'), [{ x: arc.map(Math.cos), y: arc.map(Math.sin), color: pal.line }, { x: sx, y: sy, color: pal.accent }, { x: sx, y: sy, color: pal.accent, dots: true }, { x: [Math.cos(ang)], y: [Math.sin(ang)], color: pal.bad, dots: true }], { xlo: -1.2, xhi: 1.2, ylo: -1.2, yhi: 1.2, xl: 'x (cos)', yl: 'y (sin)', yfmt: (v) => v.toFixed(1) });
+    const e = Math.abs(res.sin - Math.sin(th)); q('.cf-cc').textContent = full(res.cos); q('.cf-cs').textContent = full(res.sin); q('.cf-ce').textContent = sci(e, 2); q('.cf-cr').textContent = sci(o.residual, 2); q('.cf-ck').textContent = C.CORDIC_K.toFixed(10); q('.cf-cl').textContent = C.CORDIC_LIMIT.toFixed(4) + ' rad';
+    const out = Math.abs(ang) > C.CORDIC_LIMIT;
+    q('.cf-cmsg').textContent = out ? `Outside the convergence range: even all the angles atan(2^-i) added up only reach ${C.CORDIC_LIMIT.toFixed(4)} rad (about 99.9°), so the turning stops short and ${sci(Math.abs(o.residual), 2)} rad is left over. Tick "Reduce to a half turn first" to fix it.` : `Each step turns by atan(2^-i) one way or the other, using only a shift and an add. After ${it} steps the leftover angle is ${sci(Math.abs(o.residual), 2)} rad: roughly one more correct bit per step. The red dot is the true answer.`;
+    const rows = o.steps.slice(0, 10).map((s) => `<tr><td>${s.i}</td><td>${s.d > 0 ? '+' : '−'}</td><td>${s.angle.toFixed(6)}</td><td>${s.x.toFixed(6)}</td><td>${s.y.toFixed(6)}</td><td>${sci(s.z, 2)}</td></tr>`);
+    q('.cf-stbl').innerHTML = `<tr><th>i</th><th>Turn</th><th>atan(2⁻ⁱ)</th><th>cos so far</th><th>sin so far</th><th>Left</th></tr>${rows.join('')}${o.steps.length > 10 ? `<tr><td colspan="6" style="text-align:left">… ${o.steps.length - 10} more steps</td></tr>` : ''}`;
+  }
+  // ---------- 4. square roots ----------
+  function part4() {
+    const err = q('.cf-aerr'), a = num(inp('.cf-a'), err, 'a'); if (a === null) return;
+    if (a <= 0) { err.textContent = 'Square roots of zero and negative numbers are not computed here: use a number above 0.'; err.hidden = false; return; } if (a > 1e30 || a < 1e-30) { err.textContent = 'Use a between 1e-30 and 1e30.'; err.hidden = false; return; }
+    const g = sel('.cf-g').value, x0 = g === 'exp' ? C.sqrtGuess(a) : g === 'one' ? 1 : 100 * Math.sqrt(a), steps = +(root.querySelector('.cf-qs [aria-pressed=true]') as HTMLElement).dataset.v!;
+    const it = C.newtonSqrt(a, x0, 6); q('.cf-ntbl').innerHTML = `<tr><th>Step</th><th>Guess</th><th>Correct digits</th></tr>` + it.map((s) => `<tr><td>${s.k}</td><td>${full(s.x)}</td><td>${digs(s.digits)}</td></tr>`).join('');
+    const af = Math.fround(a), y = C.fastInvSqrt(af, steps), tr = 1 / Math.sqrt(af), e = C.invSqrtError(steps), e0 = C.invSqrtError(0), e1 = C.invSqrtError(1);
+    q('.cf-qout').textContent = `Newton's step x → (x + a/x) / 2 roughly doubles the correct digits each time once it is close. Fast 1/√a for a = ${sci(af, 6)}: the bit trick 0x5f3759df − (bits >> 1) followed by ${steps} Newton step${steps === 1 ? '' : 's'} gives ${y.toPrecision(8)} (true ${tr.toPrecision(8)}), relative error ${sci(Math.abs(y * Math.sqrt(af) - 1), 2)}. Worst over [1, 4): ${(100 * e.worst).toFixed(steps === 2 ? 5 : 3)}% (the trick alone: ${(100 * e0.worst).toFixed(2)}%; one step: ${(100 * e1.worst).toFixed(3)}%).`;
+    const N = 500, xs = Array.from({ length: N + 1 }, (_, i) => 1 + (3 * i) / N), ys = xs.map((x) => 100 * (C.fastInvSqrt(Math.fround(x), steps) * Math.sqrt(Math.fround(x)) - 1)), m = Math.max(1e-6, ...ys.map(Math.abs)) * 1.15;
+    plot(q('.cf-c5'), [{ x: xs, y: ys, color: pagePalette().accent }], { xlo: 1, xhi: 4, ylo: -m, yhi: m, xl: 'x', yl: 'error of 1/sqrt(x), percent', hlines: [{ y: 0, color: pagePalette().muted }] });
+  }
+  // ---------- 5. ULPs ----------
+  let lastU = '';
+  function part5() { q('.cf-utv').textContent = inp('.cf-ut').value; }
+  q('.cf-meas').addEventListener('click', () => {
+    const err = q('.cf-uerr'), lo = num(inp('.cf-ulo'), err, 'the start'), hi = lo === null ? null : num(inp('.cf-uhi'), err, 'the end'); if (lo === null || hi === null) return;
+    if (hi <= lo) { err.textContent = 'The end must be larger than the start.'; err.hidden = false; return; } const k = sel('.cf-uf').value, t = +inp('.cf-ut').value;
+    if (k.startsWith('exp') && (hi > 700 || lo < -700)) { err.textContent = 'For e^x use x between -700 and 700.'; err.hidden = false; return; }
+    if (k.startsWith('sin') && (Math.abs(lo) > 1e5 || Math.abs(hi) > 1e5)) { err.textContent = 'For sin use x between -100,000 and 100,000.'; err.hidden = false; return; }
+    const impl = k === 'sin-r' ? (x: number) => C.sinReduced(x, t) : k === 'sin-n' ? (x: number) => C.naiveSinTaylor(x, t * 3).value : k === 'exp-r' ? (x: number) => C.expReduced(x, t) : (x: number) => C.naiveExpTaylor(x, t * 3).value;
+    const r = C.ulpSurvey(impl, k.startsWith('sin') ? Math.sin : Math.exp, lo, hi);
+    q('.cf-uw').textContent = r.max > 1e6 ? sci(r.max, 2) + ' ULP' : r.max.toFixed(r.max < 10 ? 2 : 0) + ' ULP'; q('.cf-ua').textContent = r.mean > 1e6 ? sci(r.mean, 2) : r.mean.toFixed(2) + ' ULP'; q('.cf-ux').textContent = sci(r.at, 5);
+    q('.cf-umsg').textContent = r.max <= 1.5 ? 'Within about 1 ULP everywhere: as good as a library function (the built-in is itself not exactly rounded, so tiny disagreements are possible).' : r.max < 1000 ? 'A few ULPs of error: some low bits are wrong.' : 'Hundreds or millions of ULPs: most of the digits are wrong. Either too few terms for this range, or cancellation (see part 1).';
+    lastU = `${sel('.cf-uf').selectedOptions[0].textContent}, ${t} terms, x from ${lo} to ${hi}: worst ${q('.cf-uw').textContent}, average ${q('.cf-ua').textContent}`;
+  });
+  // ---------- wiring ----------
+  ['.cf-rf', '.cf-nt', '.cf-x'].forEach((s) => q(s).addEventListener(s === '.cf-x' ? 'change' : 'input', part1)); sel('.cf-rf').addEventListener('change', part1);
+  ['.cf-pf', '.cf-deg'].forEach((s) => q(s).addEventListener('input', part2)); sel('.cf-pf').addEventListener('change', part2);
+  root.querySelectorAll('.cf-meth button').forEach((b) => b.addEventListener('click', () => { meth = (b as HTMLElement).dataset.v as typeof meth; root.querySelectorAll('.cf-meth button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); part2(); }));
+  ['.cf-th', '.cf-it', '.cf-full'].forEach((s) => q(s).addEventListener(s === '.cf-th' ? 'change' : 'input', part3)); inp('.cf-full').addEventListener('change', part3);
+  ['.cf-a', '.cf-g'].forEach((s) => q(s).addEventListener('change', part4));
+  root.querySelectorAll('.cf-qs button').forEach((b) => b.addEventListener('click', () => { root.querySelectorAll('.cf-qs button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); part4(); }));
+  inp('.cf-ut').addEventListener('input', part5);
+  const all = () => { part1(); part2(); part3(); part4(); part5(); };
+  q('.cf-png').addEventListener('click', () => {
+    const c = document.createElement('canvas'), W = 720, H = 1010, x = c.getContext('2d')!; c.width = W; c.height = H; x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#0a0a0a'; x.font = 'bold 24px system-ui, sans-serif'; x.fillText('Computing functions', 12, 34); x.fillStyle = '#5c5c5c'; x.font = '15px system-ui, sans-serif'; x.fillText('fibub.com', W - 90, 34);
+    x.drawImage(q<HTMLCanvasElement>('.cf-c2'), 12, 50, 346, 212); x.drawImage(q<HTMLCanvasElement>('.cf-c3'), 362, 50, 346, 212); x.drawImage(q<HTMLCanvasElement>('.cf-c1'), 12, 275, 346, 192); x.drawImage(q<HTMLCanvasElement>('.cf-c4'), 362, 275, 346, 288); x.drawImage(q<HTMLCanvasElement>('.cf-c5'), 12, 580, 346, 212);
+    x.fillStyle = '#0a0a0a'; x.font = '14px system-ui, sans-serif'; const lines = [q('.cf-rmsg').textContent || '', q('.cf-pout').textContent || ''].join(' ').match(/.{1,95}(\s|$)/g) || []; lines.slice(0, 8).forEach((l, i) => x.fillText(l.trim(), 12, 820 + i * 20));
+    c.toBlob((b) => { if (b) save(b, 'computing-functions.png', 'image/png'); });
+  });
+  q('.cf-copy').addEventListener('click', () => { const t = [q('.cf-rmsg').textContent, q('.cf-pout').textContent, q('.cf-cmsg').textContent, lastU].filter(Boolean).join('\n'); navigator.clipboard?.writeText(t).catch(() => {}); q('.cf-copy').textContent = 'Copied'; setTimeout(() => (q('.cf-copy').textContent = 'Copy result'), 1200); });
+  // ---------- examples ----------
+  const setR = (f: string, x: string, nt = 60) => { sel('.cf-rf').value = f; inp('.cf-x').value = x; ntIn.value = String(nt); };
+  const setP = (f: string, d: number, m: 'taylor' | 'cheb' | 'remez') => { sel('.cf-pf').value = f; inp('.cf-deg').value = String(d); meth = m; root.querySelectorAll('.cf-meth button').forEach((x) => x.setAttribute('aria-pressed', String((x as HTMLElement).dataset.v === m))); };
+  const setC = (t: string, it: number, fullR = false) => { inp('.cf-th').value = t; inp('.cf-it').value = String(it); inp('.cf-full').checked = fullR; };
+  const setU = (k: string, t: number, lo: string, hi: string) => { sel('.cf-uf').value = k; inp('.cf-ut').value = String(t); inp('.cf-ulo').value = lo; inp('.cf-uhi').value = hi; part5(); q<HTMLButtonElement>('.cf-meas').click(); };
+  const EX: { name: string; note: string; go: () => void }[] = [
+    { name: 'Reduce sin(100) to a small angle', note: '100 = 64 × π/2 + r with |r| ≤ π/4, so sin(100) = sin(r). The reduced answer has all 16 digits.', go: () => setR('sin', '100', 40) },
+    { name: 'Reduce e^10 to 2^14 × e^r', note: 'The exponent of a double is a power of two, so e^x = 2^k × e^r with |r| ≤ 0.35: a short series and an exponent shift.', go: () => setR('exp', '10', 40) },
+    { name: 'Sine: Taylor, Chebyshev and minimax at degree 5', note: 'Same degree, very different errors. The minimax polynomial spreads the error evenly: 8 equal peaks.', go: () => setP('sin', 5, 'remez') },
+    { name: 'Natural logarithm, degree 6, minimax', note: 'On [1/√2, √2] a degree-6 minimax polynomial for ln(1+x) is good to about 20 bits.', go: () => setP('log', 6, 'remez') },
+    { name: 'Square root: why Taylor is a poor choice', note: 'The binomial series for √x around 1 converges slowly and unevenly across [0.5, 2]; minimax does far better.', go: () => setP('sqrt', 6, 'taylor') },
+    { name: 'CORDIC for 1 radian in 16 steps', note: 'Sixteen shift-and-add rotations give about 17 correct bits (an error near 6 × 10⁻⁶) of sin and cos, with no multiplication.', go: () => setC('1', 16) },
+    { name: 'Newton square root of 2', note: '1.5 → 1.41666… → 1.41421568… → 1.41421356237469… The number of correct digits doubles each step.', go: () => { inp('.cf-a').value = '2'; sel('.cf-g').value = 'exp'; } },
+    { name: 'The fast inverse square root', note: 'The bit trick alone is within 3.4%; one Newton step brings it to 0.175%; two steps to about 5 × 10⁻⁶.', go: () => { inp('.cf-a').value = '2'; root.querySelectorAll('.cf-qs button').forEach((x) => x.setAttribute('aria-pressed', String((x as HTMLElement).dataset.v === '1'))); } },
+    { name: 'Error in ULPs: reduced sin on −10 to 10', note: 'Nine terms after range reduction stay within about 1 ULP of the built-in sine over the whole range.', go: () => setU('sin-r', 9, '-10', '10') },
+    { name: 'Broken: Taylor series for sin(100) with no range reduction', note: 'The terms grow to about 10^42 before shrinking, so rounding errors of about 10^26 swamp the answer −0.5064: not one correct digit.', go: () => setR('sin', '100', 100) },
+    { name: 'Broken: degree 15 minimax for sin gains nothing', note: 'Beyond degree ~11 the true minimax error is below 10⁻¹⁷, but doubles cannot show it: the error stays at the rounding floor (dashed line).', go: () => setP('sin', 15, 'remez') },
+    { name: 'Broken: CORDIC at 2 radians', note: 'All the angles atan(2^-i) add up to only 1.7433 rad, so 2 rad is out of reach and the answer is wrong. Tick "Reduce to a half turn first" to fix it.', go: () => setC('2', 32) },
+    { name: 'Broken: e^−20 from the plain series', note: 'Alternating terms as big as 4 × 10⁷ must cancel down to 2 × 10⁻⁹. Rounding noise of about 10⁻⁸ remains, so the series gives 6 × 10⁻⁹: no correct digit at all. Range reduction avoids it.', go: () => setR('exp', '-20', 100) },
+  ];
+  const exSel = sel('.cf-ex'); EX.forEach((e, i) => exSel.add(new Option(e.name, String(i))));
+  exSel.addEventListener('change', () => { const e = EX[+exSel.value]; q('.cf-exnote').textContent = e.note; e.go(); all(); });
+  new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  q('.cf-exnote').textContent = EX[0].note; EX[0].go(); all();
+  (window as any).__cf = { all };
+</script>
