@@ -12,7 +12,7 @@ order: 3137
 icon: sliders
 works: offline
 updated: 2026-12-05
-related: [ac-size-calculator, hvac-room-load, electricity-cost, insulation-calculator, water-heater-size-calculator, firewood-calculator, heat-pump-cost, ceiling-fan-size]
+related: [ac-size-calculator, hvac-room-load, electricity-cost, insulation-calculator, water-heater-size-calculator, firewood-calculator, heat-pump-cost, ceiling-fan-size, propane-tank-calculator]
 sources:
   - "BTU per square foot by climate zone (30 for zone 1 up to 55 for zone 6) are rounded mid-points of the ranges published in common US and Canadian heating-sizing guides; there is no single official table, so treat them as a starting point. Check the official source: US Department of Energy, Furnaces and Boilers (energy.gov, checked 2026-12-05), which says to have a contractor do a proper load calculation (ACCA Manual J) rather than size by rule of thumb."
   - "The design-temperature method (volume x temperature difference x 0.05, 0.07 or 0.10 BTU/h per cubic foot per degree F for good, average and poor insulation) is fibub's own simplified heat-loss rule, chosen to land in the same range as the zone bands. Insulation factors 0.85 and 1.25 and the height scaling above 8 ft are also fibub's."
