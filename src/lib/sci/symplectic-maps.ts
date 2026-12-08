@@ -77,6 +77,29 @@ export function symplecticDefect(id: MapId, P: MapPars, s: number[]): number {
   let mx = 0; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) mx = Math.max(mx, Math.abs(R[i][j] - Om[i][j])); return mx;
 }
 
+/** Rotation number of a Henon-map orbit around the elliptic fixed point at the origin: the mean angle advanced per step divided by 2 pi. NaN if the orbit escapes. */
+export function henonRotation(alpha: number, x0: number, y0: number, n: number): number {
+  const P = { K: 0, alpha, beta: 0 }, s = [x0, y0]; let ang = Math.atan2(y0, x0), tot = 0;
+  for (let i = 0; i < n; i++) {
+    step('henon', P, s); if (!(Math.abs(s[0]) < 1e4 && Math.abs(s[1]) < 1e4)) return NaN;
+    const a = Math.atan2(s[1], s[0]); let d = a - ang; while (d < 0) d += TWO_PI; while (d >= TWO_PI) d -= TWO_PI; tot += d; ang = a;
+  }
+  return tot / n / TWO_PI;
+}
+/** Newton search for a period-n point of an unwrapped planar map (Henon) from a guess; returns the point, the trace of the n-step tangent matrix and Greene's residue, or null. */
+export function henonPeriodic(alpha: number, n: number, guess: [number, number]): { x: number; y: number; trace: number; residue: number; stable: boolean } | null {
+  const P = { K: 0, alpha, beta: 0 }; let x = guess[0], y = guess[1];
+  const run = (a: number, b: number) => { const s = [a, b]; let M = [[1, 0], [0, 1]]; for (let i = 0; i < n; i++) { const J = jac('henon', P, s); M = matmul(J, M); step('henon', P, s); } return { s, M }; };
+  for (let it = 0; it < 80; it++) {
+    const { s, M } = run(x, y), fx = s[0] - x, fy = s[1] - y, a = M[0][0] - 1, b = M[0][1], c = M[1][0], d = M[1][1] - 1, det = a * d - b * c;
+    if (!Number.isFinite(det) || Math.abs(det) < 1e-14) return null;
+    const dx = (d * fx - b * fy) / det, dy = (-c * fx + a * fy) / det; x -= dx; y -= dy;
+    if (Math.abs(x) > 1e3 || Math.abs(y) > 1e3) return null;
+    if (Math.hypot(dx, dy) < 1e-13) { const { M: M2 } = run(x, y), tr = M2[0][0] + M2[1][1]; return { x, y, trace: tr, residue: (2 - tr) / 4, stable: Math.abs(tr) < 2 }; }
+  }
+  return null;
+}
+
 // ------------------------------------------------------------------ periodic orbits and Greene's residue (standard map)
 export interface PeriodicOrbit { q0: number; p0: number; trace: number; residue: number; kind: 'stable' | 'unstable' | 'reflection' }
 /** Run q steps of the standard map on the plane (no wrapping), returning the end point and the tangent matrix. */

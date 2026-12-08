@@ -157,9 +157,9 @@ import '../../styles/astro.css';
     if (o.res.escaped) { lastInfo = `The last orbit escaped to infinity after ${o.res.count} steps (start ${o.s0.map((v) => f(v, 3)).join(', ')}).`; lastInfo2 = 'Outside the stable region of the Hénon map every orbit runs away; this is allowed because the map is only area-preserving, not bounded.'; }
     else {
       const lam = S.lyapunov(id, P, o.s0, 4000, 200), dd = S.symplecticDefect(id, P, o.s0), chaotic = lam > 0.02;
-      const rot = id === 'standard' ? S.rotationNumber(P.K, o.s0[0], o.s0[1], 6000) : NaN;
-      lastInfo = `Last orbit from ${o.s0.map((v) => f(v, 3)).join(', ')}: ${Number.isFinite(lam) ? (chaotic ? 'chaotic' : 'regular (on a torus or in an island)') : 'no result'}, Lyapunov exponent λ = ${f(lam, 3)} per step${id === 'standard' && Number.isFinite(rot) ? `, rotation number ≈ ${f(rot, 5)}` : ''}.`;
-      lastInfo2 = `λ above about 0.02 means nearby orbits separate exponentially (chaos); near 0 means they drift apart only slowly. Area-preserving check: ${id === 'froeschle' ? 'max |JᵀΩJ − Ω|' : '|det J − 1|'} = ${dd.toExponential(1)} (zero means symplectic).${id === 'standard' ? ' The rotation number is the mean of p / 2π: a torus winding at an irrational rate gives an irrational number.' : ''}`;
+      const rot = id === 'standard' ? S.rotationNumber(P.K, o.s0[0], o.s0[1], 6000) : id === 'henon' ? S.henonRotation(P.alpha, o.s0[0], o.s0[1], 6000) : NaN;
+      lastInfo = `Last orbit from ${o.s0.map((v) => f(v, 3)).join(', ')}: ${Number.isFinite(lam) ? (chaotic ? 'chaotic' : 'regular (on a torus or in an island)') : 'no result'}, Lyapunov exponent λ = ${f(lam, 3)} per step${(id === 'standard' || id === 'henon') && Number.isFinite(rot) ? `, rotation number ≈ ${f(rot, 5)}` : ''}.`;
+      lastInfo2 = `λ above about 0.02 means nearby orbits separate exponentially (chaos); near 0 means they drift apart only slowly. Area-preserving check: ${id === 'froeschle' ? 'max |JᵀΩJ − Ω|' : '|det J − 1|'} = ${dd.toExponential(1)} (zero means symplectic).${id === 'standard' ? ' The rotation number is the mean of p / 2π: a torus winding at an irrational rate gives an irrational number.' : id === 'henon' ? ' The rotation number is the turn per step around the origin; it equals arccos(cos α)/2π for tiny orbits and stays exactly at p/q inside an island chain.' : ''}`;
     }
     $('.sm-read').textContent = lastInfo; $('.sm-read2').textContent = lastInfo2;
   }

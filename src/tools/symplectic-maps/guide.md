@@ -21,6 +21,7 @@ sources:
   - "Greene, J. M. (1979), A method for determining a stochastic transition, Journal of Mathematical Physics 20, 1183."
   - "MacKay, R. S. (1983), A renormalization approach to invariant circles in area-preserving maps, Physica D 7, 283."
   - "Rechester, A. B. and White, R. B. (1980), Calculation of turbulent diffusion for the Chirikov-Taylor model, Physical Review Letters 44, 1586."
+  - "Zolkin, T. et al. (2025), Geometry of almost-conserved quantities in symplectic maps, arXiv:2505.07224 (Hénon map islands and rotation numbers); Zolkin, T. et al. (2024), Isochronous and period-doubling diagrams for symplectic maps of the plane, arXiv:2412.05541."
   - "Hairer, E., Lubich, C. and Wanner, G. (2006), Geometric Numerical Integration, Springer. Yoshida, H. (1990), Construction of higher order symplectic integrators, Physics Letters A 150, 262."
 flow:
   - { icon: sliders, label: "Pick a map" }
@@ -55,7 +56,7 @@ Below the portrait are the standard research tools of this field: **periodic orb
 
 ## The method
 
-The standard map is p′ = p + K sin q, q′ = q + p′ (both modulo 2π). The Hénon map is x′ = x cos α − (y − x²) sin α, y′ = x sin α + (y − x²) cos α. The Froeschlé map kicks both momenta with y′ = y + ∇V(x), then x′ = x + y′ on the unit torus, with V = −(K cos 2πx₁ + K cos 2πx₂ + β cos 2π(x₁ + x₂)) / 4π². Because the kick is the gradient of a potential, every one of these maps is symplectic; the page checks it numerically (det J = 1, or JᵀΩJ = Ω). Lyapunov exponents come from the exact tangent map with one vector renormalised every step. Periodic orbits are symmetric ones starting on q = 0 or q = π: the momentum is scanned and bisected until q returns after q steps having advanced 2πp. The integrators are explicit Euler, symplectic Euler, Störmer-Verlet, classic Runge-Kutta 4 and Yoshida's fourth-order composition of Verlet steps; the area factor is det J of the whole map from central differences.
+The standard map is p′ = p + K sin q, q′ = q + p′ (both modulo 2π). The Hénon map is x′ = x cos α − (y − x²) sin α, y′ = x sin α + (y − x²) cos α. The Froeschlé map kicks both momenta with y′ = y + ∇V(x), then x′ = x + y′ on the unit torus, with V = −(K cos 2πx₁ + K cos 2πx₂ + β cos 2π(x₁ + x₂)) / 4π². Because the kick is the gradient of a potential, every one of these maps is symplectic; the page checks it numerically (det J = 1, or JᵀΩJ = Ω). The Hénon rotation number is the mean turn per step around the origin; at cos α = 0.25 orbits starting at x = 0.5 and 0.6 lock at exactly 1/5 (the five-island chain), as in Zolkin et al. (2025). Lyapunov exponents come from the exact tangent map with one vector renormalised every step. Periodic orbits are symmetric ones starting on q = 0 or q = π: the momentum is scanned and bisected until q returns after q steps having advanced 2πp. The integrators are explicit Euler, symplectic Euler, Störmer-Verlet, classic Runge-Kutta 4 and Yoshida's fourth-order composition of Verlet steps; the area factor is det J of the whole map from central differences.
 
 ## Worked example
 
@@ -63,7 +64,7 @@ At K = 0.5 an orbit started at (q, p) = (1, 2) is regular, with λ = 0.0005 (zer
 
 ## Limits
 
-Python packages and Mathematica notebooks for dynamics go further: arbitrary user-written maps, higher-dimensional Lyapunov spectra, SALI and GALI indicators, Birkhoff averages, and automatic search for all periodic orbits and invariant manifolds. Here the three maps are fixed, only the largest Lyapunov exponent is found, and periodic orbits are the symmetric ones. Diffusion by the Rechester-White formula is a guide: near accelerator modes (K close to 2π, 4π …) the measured D can be several times larger. Arnold diffusion in the 4D map is too slow to see in a browser run.
+Python packages and Mathematica notebooks for dynamics go further: arbitrary user-written maps, higher-dimensional Lyapunov spectra, SALI and GALI indicators, Birkhoff averages, and automatic search for all periodic orbits and invariant manifolds. Here the three maps are fixed, only the largest Lyapunov exponent is found, periodic orbits of the standard map are the symmetric ones, and the Hénon map is limited to |cos α| < 1 (an elliptic origin), so its hyperbolic-origin cycles (a below −2) are out of reach. Diffusion by the Rechester-White formula is a guide: near accelerator modes (K close to 2π, 4π …) the measured D can be several times larger. Arnold diffusion in the 4D map is too slow to see in a browser run.
 
 ## FAQs
 

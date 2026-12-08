@@ -18,6 +18,7 @@ sources:
   - "Casey, C. M. (2012), Far-infrared spectral energy distribution fitting for galaxies near and far, MNRAS 425, 3094 (greybody plus mid-IR power law; dust mass; L_IR over 8-1000 micron; kappa850 = 0.15 m2/kg)."
   - "Kennicutt, R. C. and Evans, N. J. (2012), Star formation in the Milky Way and nearby galaxies, ARA&A 50, 531 (table 1: log C = 43.41 for L_TIR 3-1100 micron in erg/s; 28.20 for 1.4 GHz in erg/s/Hz)."
   - "Bell, E. F. (2003), Estimating star formation rates from infrared and radio luminosities, ApJ 586, 794; Helou, G. et al. (1985), ApJ 298, L7; q_IR as defined in Delhaize, J. et al. (2017), A&A 602, A4."
+  - "Bakx, T. J. L. C. et al. (2024), arXiv:2406.19439; Mitsuhashi, I. et al. (2024), arXiv:2311.16857 (published cases used to check the fit)."
   - "da Cunha, E. et al. (2013), On the effect of the cosmic microwave background in high-redshift (sub-)millimeter observations, ApJ 766, 13."
 flow:
   - { icon: table, label: "Paste data" }
@@ -54,6 +55,10 @@ For optically thin dust the observed flux density is S_ν = (1 + z) M κ(ν_rest
 ## Worked example
 
 Seven made-up points at 100 to 1100 µm for a galaxy at z = 0.02 (luminosity distance 86.97 Mpc), generated from log M = 7.9, T = 25 K and β = 1.8 with 6 % scatter, are fitted to log M = 7.914 ± 0.023, T = 23.9 ± 0.9 K and β = 1.90 ± 0.07 with χ² = 4.9 for 4 degrees of freedom; the same numbers come from SciPy's curve_fit. The exact model (log M = 7.9, T = 25 K, β = 1.8) has 8.97 Jy at 250 µm and 0.240 Jy at 850 µm, L_IR = 1.49 × 10¹¹ L☉ and an SFR of 22.2 M☉/yr. Adding a radio flux of 15.8 mJy at 1.4 GHz with S ∝ ν^-0.8 gives q_IR = 3.03, higher than the typical 2.64 of local star-forming galaxies (Bell 2003) because the example's radio is weak by design. At z = 2 (D_L = 15.54 Gpc for H₀ = 70, Ωm = 0.3) the CMB temperature is 8.2 K, so its contrast matters for cold dust.
+
+## Checked against papers
+
+Two published high-redshift cases were reproduced from their quoted flux densities. For the z = 6.065 galaxy J0842+1218C1 (Bakx et al. 2024; 0.42 and 1.16 mJy at 158 and 88 µm rest frame) with β = 2 and the CMB on, the tool gives T = 37.9 K and log L_IR = 11.95 against the paper's 39 K and 11.96; for UVISTA-Z-001 at z = 7.06 (Mitsuhashi et al. 2024) it gives 45 K and 11.45 inside the paper's 31 (+35/−9) K and 11.3 (+0.7/−0.3). The papers quote posterior medians; the tool gives the best fit. The first one is the example called "Published case" in the list. With two points and β fixed there is one exact solution and no error bars.
 
 ## Limits
 

@@ -165,7 +165,7 @@ import '../../styles/astro.css';
   const modData = () => {
     const sp = C.SPECIES[Number(spSel.value)], phi = num('.cr-phi'), g = num('.cr-g');
     const Jis = C.powerLawJis(g, sp.Z, sp.A), J0 = Jis(10);
-    return { sp, phi, g, T: Tgrid, is: Tgrid.map((T) => Jis(T) / J0), toa: Tgrid.map((T) => C.forceField(Jis, T, phi, sp.Z, sp.A) / J0) };
+    return { sp, phi, g, T: Tgrid, is: Tgrid.map((T) => Jis(T) / J0), toa: Tgrid.map((T) => C.forceField(Jis, T, phi, sp.Z, sp.A, C.massGeV(sp.A) / sp.A) / J0) };
   };
   const modChart = () => { const d = modData(); return { xLabel: 'kinetic energy per nucleon (GeV/n)', yLabel: 'flux × energy^2.7 scale (arbitrary)', xLog: true, yLog: true, legend: 'below', series: [{ name: 'interstellar', x: d.T, y: d.is.map((v, i) => v * d.T[i] ** 2.7), mode: 'line', width: 2 }, { name: `at Earth, Φ = ${f(d.phi, 4)} MV`, x: d.T, y: d.toa.map((v, i) => v * d.T[i] ** 2.7), mode: 'line', width: 2 }] }; };
   function updateMod() {

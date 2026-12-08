@@ -2,6 +2,7 @@
 // synchrotron + free-free radio, L_IR, dust mass, SFR (Kennicutt and Evans 2012), q_IR (Bell 2003). Pure maths, no DOM.
 import { cosmology } from './cosmo.ts';
 import { levenbergMarquardt } from './fit.ts';
+import { nelderMead } from './optimisation-solver.ts';
 
 export const H = 6.62607015e-34, CC = 2.99792458e8, KB = 1.380649e-23;
 export const L_SUN = 3.828e26, M_SUN = 1.98841e30, MPC_M = 3.0856775814913673e22, JY = 1e-26, T_CMB0 = 2.7255;
@@ -93,7 +94,7 @@ type Free = 'logM' | 'lnT' | 'beta' | 'logS14' | 'alphaR';
 export function fitSed(data: Photo[], start: SedPars, opts: FitOpts): SedFit {
   const free: Free[] = ['logM', 'lnT']; if (opts.fitBeta) free.push('beta'); if (opts.fitRadio) { free.push('logS14'); if (opts.fitAlphaR) free.push('alphaR'); }
   const pts = data.filter((d) => d.lam > 0 && d.flux > 0 && d.err > 0 && Number.isFinite(d.flux));
-  if (pts.length <= free.length) throw new Error(`Need more than ${free.length} usable points to fit ${free.length} parameters (you gave ${pts.length}).`);
+  if (pts.length < free.length) throw new Error(`Need at least ${free.length} usable points to fit ${free.length} parameters (you gave ${pts.length}).`);
   const base: SedPars = { ...start, radio: opts.fitRadio || start.radio };
   const build = (q: number[]): SedPars => { const p = { ...base }; free.forEach((k, i) => { if (k === 'lnT') p.T = Math.exp(q[i]); else (p as any)[k] = q[i]; }); return p; };
   const f = (i: number, q: number[]) => { const p = build(q); if (!(p.T > 2 && p.T < 500) || p.beta < -1 || p.beta > 5 || p.alphaR < -1 || p.alphaR > 3) return 1e30; const v = modelJy(pts[i].lam, p); return Number.isFinite(v) ? v : 1e30; };
@@ -111,6 +112,12 @@ export function fitSed(data: Photo[], start: SedPars, opts: FitOpts): SedFit {
   }
   if (!Number.isFinite(best.c)) throw new Error('The model could not be matched to these points: check the units and the redshift.');
   const idx = pts.map((_, i) => i), w = pts.map((d) => 1 / (d.err * d.err));
+  if (pts.length === free.length) { // exactly as many points as parameters: an exact solution, no errors
+    const chi = (q: number[]) => pts.reduce((a, d, i) => a + ((d.flux - f(i, q)) / d.err) ** 2, 0);
+    let q = best.q; for (let r = 0; r < 4; r++) q = nelderMead(chi, q, { xatol: 1e-13, fatol: 1e-20, maxIter: 4000 }).x;
+    const nan = free.map(() => free.map(() => NaN));
+    return { p: build(q), se: { logM: NaN, T: NaN, beta: NaN, logS14: NaN, alphaR: NaN }, chi2: chi(q), dof: 0, redchi2: NaN, converged: true, free, cov: nan };
+  }
   const fit = levenbergMarquardt((i, q) => f(Math.round(i), q), idx, pts.map((d) => d.flux), best.q, { w, maxIter: 300 });
   const p = build(fit.p), chi2 = fit.sse, dof = fit.df;
   const sel = (k: Free) => { const i = free.indexOf(k); return i < 0 ? 0 : fit.se[i]; };

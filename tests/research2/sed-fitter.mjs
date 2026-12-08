@@ -29,6 +29,6 @@ for (const [a, b, w] of REF.q) rel(S.qIR(a, b), w, 1e-12, 'q_IR definition');
 { const p = P({ z: 0.02, logM: 7.9, T: 25, beta: 1.8, radio: true, logS14: 1.5, alphaR: 0.8 }), d = S.derived(p); rel(d.q, Math.log10(d.Lir / 3.75e12) - Math.log10(d.L14), 1e-12, 'derived q_IR is consistent');
   rel(d.L14, 4 * Math.PI * (d.Dl * 3.0856775814913673e22) ** 2 * 10 ** 1.5 * 1e-3 * 1e-26 / 1.02 ** (1 - 0.8), 1e-6, 'rest 1.4 GHz luminosity K-correction S 4 pi D^2 / (1+z)^(1 - alpha)') || 0; }
 // edge cases
-{ let msg = ''; try { S.fitSed([{ lam: 100, flux: 1, err: 0.1 }, { lam: 200, flux: 1, err: 0.1 }], P({}), { fitBeta: true, fitAlphaR: false, fitRadio: false }); } catch (e) { msg = e.message; } ok(msg.includes('Need more than'), `too few points gives a plain message (${msg})`); }
+{ let msg = ''; try { S.fitSed([{ lam: 100, flux: 1, err: 0.1 }, { lam: 200, flux: 1, err: 0.1 }], P({}), { fitBeta: true, fitAlphaR: false, fitRadio: false }); } catch (e) { msg = e.message; } ok(msg.includes('Need at least'), `too few points gives a plain message (${msg})`); }
 ok(S.derived(P({ cmb: true, z: 4, T: 20 })).Lir > 0, 'high redshift with CMB heating still gives a finite luminosity');
 console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);
