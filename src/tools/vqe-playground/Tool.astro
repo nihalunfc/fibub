@@ -1,0 +1,217 @@
+---
+// #T1385 VQE playground: variational eigensolver and QAOA on small Hamiltonians, in the browser.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax vqc">
+  <div class="ax-card">
+    <h2>Problem</h2>
+    <div class="ax-grid">
+      <label>Example <select class="vq-pre"></select></label>
+      <label>Hamiltonian <select class="vq-model">
+        <option value="tfim">Transverse-field Ising chain</option><option value="heis">Heisenberg chain</option><option value="maxcut">MaxCut on a graph (cost to minimise)</option><option value="custom">My own Pauli sum</option>
+      </select></label>
+      <label class="vq-w-n">Qubits <input class="vq-n" inputmode="numeric" value="4" /></label>
+      <label class="vq-w-J">Coupling J <input class="vq-J" inputmode="decimal" value="1" /></label>
+      <label class="vq-w-h">Transverse field h <input class="vq-h" inputmode="decimal" value="0.7" /></label>
+      <label class="vq-w-ring">Ends <select class="vq-ring"><option value="ring">joined in a ring</option><option value="open">open chain</option></select></label>
+      <label class="vq-w-graph">Graph <select class="vq-graph"><option value="ring">Ring</option><option value="path">Path</option><option value="complete">Complete graph</option><option value="own">My own edges</option></select></label>
+    </div>
+    <label class="vq-w-edges" hidden>Edges (like 0-1, 1-2, 2-0:2.5 with an optional weight)<input class="vq-edges" value="0-1, 1-2, 2-3, 3-0, 0-2" /></label>
+    <label class="vq-w-text" hidden>Hamiltonian as a Pauli sum (leftmost letter is qubit 0)<textarea class="vq-text" rows="3" spellcheck="false">-1 ZZ - 0.5 XI - 0.5 IX</textarea></label>
+    <p class="ax-help vq-hhelp"></p>
+  </div>
+  <div class="ax-card">
+    <h2>Circuit and optimiser</h2>
+    <div class="ax-grid">
+      <label>Ansatz <select class="vq-ans"><option value="hea">Hardware-efficient layers</option><option value="ucc">UCC-like (2 to 4 qubits)</option><option value="qaoa">QAOA (Z-only cost)</option></select></label>
+      <label class="vq-w-layers">Layers (p for QAOA) <input class="vq-layers" inputmode="numeric" value="3" /></label>
+      <label>Optimiser <select class="vq-opt"><option value="adam">Adam with parameter-shift gradients</option><option value="spsa">SPSA</option><option value="nm">Nelder-Mead (derivative-free)</option></select></label>
+      <label>Iterations <input class="vq-iters" inputmode="numeric" value="200" /></label>
+      <label>Step size (learning rate) <input class="vq-lr" inputmode="decimal" value="0.1" /></label>
+      <label>Shots per Pauli term (0 = exact) <input class="vq-shots" inputmode="numeric" value="0" /></label>
+      <label>Start from <select class="vq-init"><option value="random">random angles</option><option value="zero">all angles zero</option></select></label>
+      <label>Seed <input class="vq-seed" inputmode="numeric" value="1" /></label>
+    </div>
+    <p class="ax-help vq-ahelp"></p>
+    <p class="ax-err vq-err" hidden></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small vq-run">Run again</button><button type="button" class="btn secondary small vq-stop" hidden>Stop</button><span class="ax-help vq-prog" style="margin:0"></span></div>
+  </div>
+  <div class="ax-card vq-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big vq-big"></p>
+    <canvas class="ax-fig vq-f1"></canvas>
+    <p class="ax-help vq-f1h"></p>
+    <dl class="ax-facts vq-facts"></dl>
+    <div class="vq-landw" hidden>
+      <h3>QAOA landscape for p = 1</h3>
+      <canvas class="ax-fig vq-f2"></canvas>
+      <p class="ax-help vq-f2h"></p>
+    </div>
+    <h3>Probabilities of the final state</h3>
+    <canvas class="ax-fig vq-f3"></canvas>
+    <h3>Fitted angles</h3>
+    <p class="ax-help vq-theta"></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small vq-csv">Download the energy history (CSV)</button><button type="button" class="btn secondary small vq-svg">Plot as SVG</button><button type="button" class="btn secondary small vq-png">Plot as PNG</button><button type="button" class="btn secondary small vq-copy">Copy the numbers</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .vqc h3 { margin: 18px 0 8px; font-size: 15px; }
+  .vqc textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: 13px; }
+</style>
+
+<script>
+  import * as V from '../../lib/sci/vqe-playground';
+  import { sig, csv } from '../../lib/sci/num';
+  import { drawChart, canvasPainter, svgPainter, niceTicks, OKABE_ITO, type Chart, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.vqc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const fmt = (v: number, n = 5) => (Number.isFinite(v) ? sig(v, n) : '–');
+  const showErr = (m: string) => { const e = q('.vq-err'); e.textContent = m; e.hidden = !m; };
+  const setFacts = (el: HTMLElement, list: [string, string, string?][]) => el.replaceChildren(...list.map(([k, v, s]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (s) { const e = document.createElement('small'); e.textContent = ' ' + s; dd.append(e); } return d; }));
+  const num = (c: string, name: string) => { const v = Number(inp(c).value.trim().replace(',', '.')); if (inp(c).value.trim() === '' || !Number.isFinite(v)) throw new Error(`Type a number for "${name}".`); return v; };
+
+  type Preset = { name: string; model: string; n: number; J?: number; h?: number; ring?: string; graph?: string; edges?: string; text?: string; ans: string; layers: number; opt: string; iters: number; lr: number; shots: number; init?: string };
+  const PRESETS: Preset[] = [
+    { name: 'Transverse-field Ising ring, 4 qubits (Adam)', model: 'tfim', n: 4, J: 1, h: 0.7, ring: 'ring', ans: 'hea', layers: 4, opt: 'adam', iters: 250, lr: 0.1, shots: 0 },
+    { name: 'Heisenberg pair with a UCC-like circuit', model: 'heis', n: 2, J: 1, ring: 'open', ans: 'ucc', layers: 1, opt: 'nm', iters: 120, lr: 0.3, shots: 0, init: 'zero' },
+    { name: 'Heisenberg ring, 4 qubits (hardware-efficient)', model: 'heis', n: 4, J: 1, ring: 'ring', ans: 'hea', layers: 4, opt: 'adam', iters: 300, lr: 0.1, shots: 0 },
+    { name: 'MaxCut on a 6-ring with QAOA p = 1', model: 'maxcut', n: 6, graph: 'ring', ans: 'qaoa', layers: 1, opt: 'nm', iters: 120, lr: 0.1, shots: 0 },
+    { name: 'MaxCut on a 5-ring (odd) with QAOA p = 2', model: 'maxcut', n: 5, graph: 'ring', ans: 'qaoa', layers: 2, opt: 'adam', iters: 200, lr: 0.05, shots: 0 },
+    { name: 'MaxCut on a small graph with QAOA p = 2', model: 'maxcut', n: 5, graph: 'own', edges: '0-1, 1-2, 2-3, 3-4, 4-0, 0-2, 1-3', ans: 'qaoa', layers: 2, opt: 'adam', iters: 200, lr: 0.05, shots: 0 },
+    { name: 'Ising chain with shot noise (SPSA, 1000 shots)', model: 'tfim', n: 4, J: 1, h: 1, ring: 'open', ans: 'hea', layers: 2, opt: 'spsa', iters: 300, lr: 0.5, shots: 1000 },
+    { name: 'My own Pauli sum', model: 'custom', n: 2, text: '-1 ZZ - 0.5 XI - 0.5 IX', ans: 'hea', layers: 2, opt: 'adam', iters: 150, lr: 0.1, shots: 0 },
+  ];
+  const pre = sel('.vq-pre'); pre.replaceChildren(...PRESETS.map((p, i) => new Option(p.name, String(i))), new Option('My own setup', 'own'));
+  const own = () => { pre.value = 'own'; };
+
+  let worker: Worker | null = null, lwork: Worker | null = null, figs: Record<string, Figure & { svg?: () => string }> = {}, last: any = null, ham: V.Ham | null = null, edges: V.Edge[] | null = null, land: { g: number[]; b: number[]; E: number[][] } | null = null, report: Section[] = [], summary = '', token = 0;
+
+  function mkFig(build: (pal: Palette) => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Figure & { svg: () => string } {
+    const cols = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+    return { w, h, alt, draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(pal), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: cols(pal) }); }, svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(LIGHT), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: OKABE_ITO }); return P.toString(); } };
+  }
+
+  function syncUi() {
+    const m = sel('.vq-model').value, a = sel('.vq-ans').value;
+    q('.vq-w-n').hidden = m === 'custom'; q('.vq-w-J').hidden = !(m === 'tfim' || m === 'heis'); q('.vq-w-h').hidden = m !== 'tfim'; q('.vq-w-ring').hidden = !(m === 'tfim' || m === 'heis');
+    q('.vq-w-graph').hidden = m !== 'maxcut'; q('.vq-w-edges').hidden = !(m === 'maxcut' && sel('.vq-graph').value === 'own'); q('.vq-w-text').hidden = m !== 'custom';
+    q('.vq-w-layers').hidden = a === 'ucc'; q('.vq-w-layers').firstChild!.textContent = a === 'qaoa' ? 'QAOA layers p ' : 'Layers ';
+    q('.vq-hhelp').textContent = { tfim: 'H = -J Σ Zi Zi+1 - h Σ Xi. Ferromagnetic Ising coupling with a field that disorders it; the ground state is entangled.', heis: 'H = J Σ (Xi Xi+1 + Yi Yi+1 + Zi Zi+1): antiferromagnetic Heisenberg chain for J > 0 (the ground state is a singlet for 2 qubits).', maxcut: 'H = Σ w/2 Zi Zj over the edges: lowest energy means largest cut, cut = (Σ w)/2 - energy.', custom: 'Any real combination of Pauli strings with the same length, like -1 ZZ + 0.5 XI.' }[m] ?? '';
+    q('.vq-ahelp').textContent = { hea: 'Layers of single-qubit rotations and CNOT gates: works for any Hamiltonian, but can get stuck.', ucc: 'Pauli rotations built from fermionic excitations, starting from the first n/2 qubits set to 1: the chemistry-style ansatz.', qaoa: 'Alternates the problem Hamiltonian and an X mixer, p times: made for MaxCut-like Z-only Hamiltonians.' }[a] ?? '';
+  }
+  function loadPreset(i: number) {
+    const p = PRESETS[i]; sel('.vq-model').value = p.model; inp('.vq-n').value = String(p.n); inp('.vq-J').value = String(p.J ?? 1); inp('.vq-h').value = String(p.h ?? 0.7); sel('.vq-ring').value = p.ring ?? 'ring'; sel('.vq-graph').value = p.graph ?? 'ring'; inp('.vq-edges').value = p.edges ?? '0-1, 1-2, 2-3, 3-0, 0-2'; if (p.text) q<HTMLTextAreaElement>('.vq-text').value = p.text;
+    sel('.vq-ans').value = p.ans; inp('.vq-layers').value = String(p.layers); sel('.vq-opt').value = p.opt; inp('.vq-iters').value = String(p.iters); inp('.vq-lr').value = String(p.lr); inp('.vq-shots').value = String(p.shots); sel('.vq-init').value = p.init ?? 'random'; syncUi();
+  }
+  function buildHam(): V.Ham {
+    const m = sel('.vq-model').value; edges = null;
+    if (m === 'custom') return V.parseHam(q<HTMLTextAreaElement>('.vq-text').value);
+    const n = Math.round(num('.vq-n', 'Qubits')); if (!(n >= 2 && n <= V.MAXQ)) throw new Error(`Use 2 to ${V.MAXQ} qubits.`);
+    if (m === 'tfim') return V.tfim(n, num('.vq-J', 'J'), num('.vq-h', 'h'), sel('.vq-ring').value === 'ring');
+    if (m === 'heis') return V.heisenberg(n, num('.vq-J', 'J'), sel('.vq-ring').value === 'ring');
+    const g = sel('.vq-graph').value; edges = g === 'own' ? V.parseEdges(inp('.vq-edges').value, n) : V.graphEdges(g, n); return V.maxcutHam(n, edges);
+  }
+
+  function run() {
+    try {
+      showErr(''); ham = buildHam();
+      const kind = sel('.vq-ans').value as 'hea' | 'ucc' | 'qaoa', layers = Math.round(num('.vq-layers', 'Layers')), iters = Math.round(num('.vq-iters', 'Iterations')), lr = num('.vq-lr', 'Step size'), shots = Math.round(num('.vq-shots', 'Shots'));
+      if (kind !== 'ucc' && !(layers >= 1 && layers <= 8)) throw new Error('Use 1 to 8 layers.'); if (!(iters >= 1 && iters <= 3000)) throw new Error('Use 1 to 3000 iterations.'); if (!(lr > 0)) throw new Error('The step size must be above 0.'); if (!(shots >= 0 && shots <= 1e6)) throw new Error('Shots must be 0 (exact) up to 1 000 000.');
+      if (kind === 'ucc' && (ham.n < 2 || ham.n > 4)) throw new Error('The UCC-like ansatz is for 2 to 4 qubits.');
+      if (kind === 'qaoa' && !V.isDiagonal(ham)) throw new Error('QAOA needs a Hamiltonian made only of Z and I (like MaxCut). Pick the MaxCut model or another ansatz.');
+      const spec = { kind: 'run', ham, ans: { kind, layers }, opt: { opt: sel('.vq-opt').value, iters, lr, shots, seed: Math.round(num('.vq-seed', 'Seed')), x0: [] }, initKind: sel('.vq-init').value };
+      const my = ++token; worker?.terminate(); lwork?.terminate(); worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+      q('.vq-run').setAttribute('disabled', ''); q('.vq-stop').hidden = false; q('.vq-prog').textContent = 'Starting…';
+      worker.onmessage = (ev) => { if (my !== token) return; const d = ev.data; if (d.kind === 'progress') q('.vq-prog').textContent = `Optimising… step ${d.it} of ${d.total}, energy ${fmt(d.last.exact, 5)}`; else if (d.kind === 'error') { showErr(d.message); endRun(); } else { last = d.result; endRun(); show(kind, layers, edges); } };
+      worker.onerror = (e) => { showErr(e.message || 'The calculation failed.'); endRun(); };
+      worker.postMessage(spec);
+    } catch (e) { showErr((e as Error).message); }
+  }
+  function endRun() { q('.vq-run').removeAttribute('disabled'); q('.vq-stop').hidden = true; q('.vq-prog').textContent = ''; }
+
+  function show(kind: string, layers: number, edgeList: V.Edge[] | null) {
+    const r = last, h = ham!, hist = r.hist as { it: number; est: number; exact: number }[], shots = Math.round(Number(inp('.vq-shots').value));
+    const series: Series[] = [{ name: 'energy of the current parameters (exact)', x: hist.map((x) => x.it), y: hist.map((x) => x.exact), mode: 'line', width: 2.2 }];
+    if (shots > 0) series.push({ name: `optimiser's noisy estimate (${shots} shots)`, x: hist.map((x) => x.it), y: hist.map((x) => x.est), mode: 'line', width: 1, dash: [3, 3] });
+    const fig = mkFig(() => ({ title: `${r.ansName}, ${r.nParams} parameters`, xLabel: 'Iteration', yLabel: 'Energy', series, marks: [{ kind: 'hline', at: r.e0, color: '#009E73', dash: [5, 4], label: `exact ${fmt(r.e0, 5)}` }], legend: 'below', grid: true }), 720, 400, 'Energy against iteration');
+    figs.f1 = fig; paint(q<HTMLCanvasElement>('.vq-f1'), fig);
+    const err = r.best - r.e0, facts: [string, string, string?][] = [
+      ['Best energy found', fmt(r.best, 6)], ['Exact ground energy', fmt(r.e0, 6), r.method], ['Error', err.toExponential(2), err < -1e-9 ? 'below the exact value: not possible; check the inputs' : 'always at or above the exact value (variational principle)'],
+      ['Fidelity with the ground state', fmt(r.fid, 5), r.ground > 1 ? `summed over ${r.ground} degenerate ground states` : '|⟨ground|ψ⟩|²'], ['Energy evaluations', String(r.evals), 'circuit runs used by the optimiser'],
+      ['Gradient norm at the end', r.gnorm.toExponential(2), 'close to 0 at a minimum'], ['Parameter-shift against finite differences', `${r.gdiff.toExponential(1)}`, 'largest difference between the two gradient methods at the final point'], ['Lowest levels', r.low.map((v: number) => fmt(v, 5)).join(', ')],
+    ];
+    let big = `Found ${fmt(r.best, 5)}; exact ${fmt(r.e0, 5)}; error ${err.toExponential(1)}; fidelity ${r.fid.toFixed(4)}.`;
+    if (edgeList) {
+      const off = V.cutOffset(edgeList), mc = V.maxCutBrute(h.n, edgeList), cut = off - r.best, ratio = cut / mc.best;
+      const probs: number[] = r.probs; let pOpt = 0; for (let b = 0; b < probs.length; b++) { let v = 0; for (const [i, j, w] of edgeList) if (((b >> (h.n - 1 - i)) & 1) !== ((b >> (h.n - 1 - j)) & 1)) v += w; if (Math.abs(v - mc.best) < 1e-9) pOpt += probs[b]; }
+      facts.unshift(['Expected cut value', fmt(cut, 5), `of the best possible ${fmt(mc.best, 5)} (${mc.count} optimal bit strings, counting both labellings)`], ['Approximation ratio', fmt(ratio, 5), 'expected cut divided by the best cut'], ['Probability of measuring an optimal cut', fmt(pOpt, 4)]);
+      big = `Expected cut ${fmt(cut, 4)} of ${fmt(mc.best, 4)}: approximation ratio ${fmt(ratio, 4)}. ${big}`;
+    }
+    q('.vq-big').textContent = big; setFacts(q('.vq-facts'), facts);
+    q('.vq-f1h').textContent = 'The solid line is the true energy of the circuit at each step; it can only stay above the dashed exact ground energy. ' + (shots > 0 ? 'With shots, the optimiser sees noisy numbers (dotted), so it wanders. ' : '') + r.ansHelp;
+    q('.vq-theta').textContent = r.names.map((nm: string, i: number) => `${nm} = ${fmt(r.theta[i], 4)}`).join(',  ');
+    // probabilities
+    const nbit = h.n, probs: number[] = r.probs, labels: string[] = [], ys: number[] = [];
+    const idx = probs.map((p, i) => i).sort((a, b) => probs[b] - probs[a]).slice(0, 16).sort((a, b) => a - b); for (const b of idx) { labels.push(b.toString(2).padStart(nbit, '0')); ys.push(probs[b]); }
+    figs.f3 = barFigure(labels, ys); paint(q<HTMLCanvasElement>('.vq-f3'), figs.f3);
+    // QAOA landscape
+    const lw = q('.vq-landw'); lw.hidden = !(kind === 'qaoa' && layers === 1);
+    if (kind === 'qaoa' && layers === 1) {
+      q('.vq-f2h').textContent = 'Energy (dark is low) for every γ and β. The white cross is where the optimiser ended.';
+      lwork = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }); lwork.onmessage = (ev) => { if (ev.data.kind === 'landscape') { land = ev.data.result; drawLand(); } };
+      lwork.postMessage({ kind: 'landscape', ham: h, ng: 48, nb: 36 });
+    }
+    summary = [big, ...facts.map(([k, v]) => `${k}: ${v}`), q('.vq-theta').textContent].join('\n');
+    report = [{ title: 'Problem', text: [`${sel('.vq-model').selectedOptions[0].textContent}, ${h.n} qubits, ${h.terms.length} Pauli terms`, `${r.ansName}; optimiser: ${sel('.vq-opt').selectedOptions[0].textContent}; ${inp('.vq-iters').value} iterations`] }, { title: 'Energy against iteration', figure: figs.f1, facts: facts.map(([a, b]) => [a, b] as [string, string]) }, { title: 'Final state', figure: figs.f3 }];
+    q('.vq-out').hidden = false;
+  }
+  function barFigure(labels: string[], ys: number[]): Figure {
+    return { w: 720, h: 260, alt: 'Probabilities of measuring each bit string', draw: (ctx, W, H, pal) => {
+      const P = canvasPainter(ctx), x0 = 46, y0 = 12, bw = W - x0 - 12, bh = H - y0 - 62, ymax = Math.max(0.05, ...ys) * 1.1, step = bw / Math.max(1, labels.length);
+      P.line([[x0, y0], [x0, y0 + bh], [x0 + bw, y0 + bh]], pal.ink, 1);
+      for (const v of niceTicks(0, ymax, 4)) { const py = y0 + bh - (v / ymax) * bh; P.line([[x0 - 3, py], [x0, py]], pal.ink, 1); P.text(x0 - 6, py, String(+v.toFixed(3)), 11, pal.ink, 'end', 'middle'); }
+      labels.forEach((l, i) => { const h = (ys[i] / ymax) * bh; P.poly([[x0 + i * step + step * 0.12, y0 + bh], [x0 + i * step + step * 0.12, y0 + bh - h], [x0 + (i + 1) * step - step * 0.12, y0 + bh - h], [x0 + (i + 1) * step - step * 0.12, y0 + bh]], pal.red ? '#a30000' : pal.bg === '#ffffff' ? '#0072B2' : '#56B4E9', null); P.text(x0 + (i + 0.5) * step, y0 + bh + 6, l, 10, pal.ink, 'end', 'top', -60); });
+      P.text(14, y0 + bh / 2, 'probability', 11, pal.ink, 'middle', 'middle', -90);
+    } };
+  }
+  function drawLand() {
+    if (!land || !last) return;
+    const L = land, r = last, tp = r.theta as number[], f: Figure = { w: 640, h: 420, alt: 'QAOA energy landscape', draw: (ctx, W, H, pal) => {
+      const P = canvasPainter(ctx), x0 = 56, y0 = 14, w = W - x0 - 70, h = H - y0 - 52; let lo = Infinity, hi = -Infinity; for (const row of L.E) for (const v of row) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+      const bg = pal.bg === '#ffffff' ? [255, 255, 255] : pal.red ? [0, 0, 0] : [10, 10, 10], dk = pal.red ? [200, 0, 0] : pal.bg === '#ffffff' ? [0, 60, 130] : [86, 180, 233];
+      const col = (v: number) => { const a = hi > lo ? (hi - v) / (hi - lo) : 0; return `rgb(${Math.round(bg[0] + (dk[0] - bg[0]) * a)},${Math.round(bg[1] + (dk[1] - bg[1]) * a)},${Math.round(bg[2] + (dk[2] - bg[2]) * a)})`; };
+      const nx = L.g.length, ny = L.b.length, cw = w / nx, ch = h / ny;
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { ctx.fillStyle = col(L.E[j][i]); ctx.fillRect(x0 + i * cw, y0 + h - (j + 1) * ch, cw + 0.6, ch + 0.6); }
+      P.line([[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h], [x0, y0]], pal.ink, 1);
+      for (const v of niceTicks(0, Math.PI, 5)) { const px = x0 + (v / Math.PI) * w; P.line([[px, y0 + h], [px, y0 + h + 4]], pal.ink, 1); P.text(px, y0 + h + 6, String(+v.toFixed(2)), 11, pal.ink, 'middle', 'top'); }
+      for (const v of niceTicks(0, Math.PI / 2, 4)) { const py = y0 + h - (v / (Math.PI / 2)) * h; P.line([[x0 - 4, py], [x0, py]], pal.ink, 1); P.text(x0 - 7, py, String(+v.toFixed(2)), 11, pal.ink, 'end', 'middle'); }
+      P.text(x0 + w / 2, y0 + h + 28, 'γ (cost angle)', 12, pal.ink, 'middle', 'top'); P.text(14, y0 + h / 2, 'β (mixer angle)', 12, pal.ink, 'middle', 'middle', -90);
+      let g = tp[0] % (2 * Math.PI), b = tp[1] % Math.PI; if (g < 0) g += 2 * Math.PI; if (b < 0) b += Math.PI; if (g > Math.PI) { g = 2 * Math.PI - g; b = Math.PI - b; } if (b > Math.PI / 2) b = Math.PI - b;
+      const px = x0 + (g / Math.PI) * w, py = y0 + h - (b / (Math.PI / 2)) * h; P.line([[px - 7, py], [px + 7, py]], '#ffffff', 3); P.line([[px, py - 7], [px, py + 7]], '#ffffff', 3); P.line([[px - 7, py], [px + 7, py]], '#000000', 1.2); P.line([[px, py - 7], [px, py + 7]], '#000000', 1.2);
+      P.text(x0 + w + 8, y0, fmt(lo, 3), 11, pal.ink, 'start', 'middle'); P.text(x0 + w + 8, y0 + h, fmt(hi, 3), 11, pal.ink, 'start', 'middle'); for (let k = 0; k < 40; k++) { ctx.fillStyle = col(lo + ((hi - lo) * k) / 39); ctx.fillRect(x0 + w + 8, y0 + 8 + ((39 - k) * (h - 16)) / 40, 12, (h - 16) / 40 + 0.6); }
+    } };
+    figs.f2 = f; paint(q<HTMLCanvasElement>('.vq-f2'), f);
+    report = [...report.filter((s) => s.title !== 'QAOA landscape'), { title: 'QAOA landscape', figure: f }];
+  }
+
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 400); };
+  pre.addEventListener('change', () => { if (pre.value !== 'own') { loadPreset(Number(pre.value)); later(); } });
+  for (const c of ['.vq-model', '.vq-ans', '.vq-opt', '.vq-ring', '.vq-graph', '.vq-init']) sel(c).addEventListener('change', () => { own(); syncUi(); later(); });
+  for (const c of ['.vq-n', '.vq-J', '.vq-h', '.vq-edges', '.vq-layers', '.vq-iters', '.vq-lr', '.vq-shots', '.vq-seed']) inp(c).addEventListener('input', () => { own(); later(); });
+  q('.vq-text').addEventListener('input', () => { own(); later(); }); q('.vq-run').addEventListener('click', run);
+  q('.vq-stop').addEventListener('click', () => { token++; worker?.terminate(); worker = null; endRun(); q('.vq-prog').textContent = 'Stopped.'; });
+  q('.vq-csv').addEventListener('click', () => { if (last) save(new Blob([csv([['iteration', 'estimate_used_by_optimiser', 'exact_energy', 'evaluations'], ...last.hist.map((x: any) => [x.it, x.est, x.exact, x.evals])])], { type: 'text/csv' }), 'vqe-playground.csv', 'text/csv'); });
+  q('.vq-svg').addEventListener('click', () => { const f = figs.f1; if (f?.svg) save(new Blob([f.svg()], { type: 'image/svg+xml' }), 'vqe-playground.svg', 'image/svg+xml'); });
+  q('.vq-png').addEventListener('click', () => { q<HTMLCanvasElement>('.vq-f1').toBlob((b) => b && save(b, 'vqe-playground.png', 'image/png')); });
+  q('.vq-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); const b = q('.vq-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* blocked */ } });
+  wireDownloads(q('.dl'), () => ({ title: 'VQE playground', subtitle: q('.vq-big').textContent ?? '', file: 'vqe-playground', sections: report }));
+  const redraw = () => { for (const [k, c] of [['f1', '.vq-f1'], ['f3', '.vq-f3']] as const) if (figs[k]) paint(q<HTMLCanvasElement>(c), figs[k]); if (!q('.vq-landw').hidden) drawLand(); };
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] }); new ResizeObserver(redraw).observe(root);
+  loadPreset(0); run();
+</script>

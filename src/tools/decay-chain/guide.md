@@ -12,7 +12,7 @@ order: 1
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [decay-calculator, radiometric-age-calculator, reaction-kinetics-fitter, uncertainty-calculator, gamma-shielding, counting-statistics, spectrum-peak-fitter, decay-heat, plot-maker]
+related: [decay-calculator, radiometric-age-calculator, reaction-kinetics-fitter, uncertainty-calculator, gamma-shielding, counting-statistics, spectrum-peak-fitter, decay-heat, plot-maker, neutrino-oscillations]
 sources:
   - "Bateman, H. (1910), Solution of a system of differential equations occurring in the theory of radioactive transformations, Proceedings of the Cambridge Philosophical Society 15, 423 to 427 (the equations; public domain by age)."
   - "Divided differences of the exponential for close decay constants: the Taylor-series approach of McCurdy, A. C., Ng, K. C. and Parlett, B. N. (1984), Mathematics of Computation 43, 501 to 528 (method only)."
