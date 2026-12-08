@@ -1,0 +1,130 @@
+---
+// #T2044 Bathroom fan CFM
+---
+<div class="tool-ui bfc">
+  <section class="panel">
+    <h3>Bathroom fan</h3>
+    <div class="bfc-row">
+      <label>Units
+        <select data-k="units"><option value="ft">Feet (sq ft)</option><option value="m">Metres (m²)</option></select>
+      </label>
+      <label><span class="bfc-al">Floor area (sq ft)</span> <input data-k="area" inputmode="decimal" value="60" /></label>
+      <label><span class="bfc-hl">Ceiling height (ft)</span> <input data-k="h" inputmode="decimal" value="8" /></label>
+      <label>Toilets <input data-k="toilet" inputmode="numeric" value="1" /></label>
+      <label>Showers <input data-k="shower" inputmode="numeric" value="1" /></label>
+      <label>Bathtubs <input data-k="tub" inputmode="numeric" value="0" /></label>
+      <label>Jetted tubs <input data-k="jet" inputmode="numeric" value="0" /></label>
+      <label>Duct air speed you want (fpm) <input data-k="fpm" inputmode="decimal" value="700" /></label>
+    </div>
+  </section>
+  <section class="panel bfc-res" aria-live="polite" data-result>
+    <p class="bfc-big bfc-need"></p>
+    <p class="bfc-conv"></p>
+    <ul class="bfc-chips" aria-label="Common fan sizes in CFM"></ul>
+    <p class="bfc-how"></p>
+    <p class="bfc-duct"></p>
+    <p class="bfc-say"></p>
+  </section>
+  <section class="panel">
+    <h3>Kitchen range hood</h3>
+    <div class="bfc-row">
+      <label>Range type
+        <select data-k="kind"><option value="gas">Gas</option><option value="electric">Electric or induction</option></select>
+      </label>
+      <label><span class="bfc-wl">Range width (in)</span> <input data-k="wid" inputmode="decimal" value="30" /></label>
+      <label class="bfc-gas">Total burner output (BTU/h) <input data-k="btu" inputmode="decimal" value="60000" /></label>
+    </div>
+    <p class="bfc-hood" aria-live="polite" data-result2></p>
+    <p class="bfc-hsay bfc-small"></p>
+  </section>
+  <div class="bfc-btns"><button type="button" class="main" data-copy>Copy result</button><button type="button" class="bfc-reset">Reset</button></div>
+  <p class="bfc-fine">Rules: HVI's 1 CFM per square foot for bathrooms up to 100 sq ft (at least 50 CFM), fixture totals for bigger ones, and 8 air changes an hour for tall rooms; kitchen hood sizes use 100 CFM per foot of range width (electric) or burner BTU/h ÷ 100 (gas). These are widely published rules of thumb, not a code calculation: check local code and ask a pro, and follow your fan's installation sheet. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .bfc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bfc .panel { padding: 16px; }
+  .bfc h3 { font-size: 16px; margin: 0 0 10px; }
+  .bfc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .bfc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bfc input, .bfc select { font: inherit; color: var(--ink); padding: 10px 11px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .bfc input[type="checkbox"] { width: auto; min-height: 0; }
+  .bfc input:focus, .bfc select:focus { border-color: var(--accent); outline: none; }
+  .bfc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .bfc-big { font-size: 24px; font-weight: 700; }
+  .bfc-say, .bfc-fine { color: var(--muted); font-size: 14px; }
+  .bfc-fine { font-size: 13px; margin: 0; }
+  .bfc button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .bfc button.main { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .bfc-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bfc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; padding: 0; list-style: none; }
+  .bfc-chips li { font-size: 13px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); }
+  .bfc-chips li.pick { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); font-weight: 700; }
+  .bfc-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .bfc-tbl th, .bfc-tbl td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  .bfc-tbl tr.now td { font-weight: 700; background: var(--accent-soft); }
+  .bfc-wrap { overflow-x: auto; }
+  .bfc [hidden] { display: none; }
+  .bfc-small { font-size: 14px; color: var(--muted); }
+</style>
+
+<script>
+  import { SQFT, FT, CFM_LS, FAN_SIZES, HOOD_SIZES, ACH, bathroom, hood, ductFor, velocity } from '../../lib/everyday/bathroom-fan-cfm';
+  const root = document.querySelector('.bfc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k='${k}']`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const copyBtn = root.querySelector('[data-copy]') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => { const t = (root.querySelector('[data-result]') as HTMLElement).innerText.trim(); try { await navigator.clipboard.writeText(t); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Press Ctrl+C to copy'; } setTimeout(() => (copyBtn.textContent = 'Copy result'), 1500); });
+  const chips = (ul: HTMLElement, list: number[], pick: number | null) => { ul.innerHTML = ''; for (const s of list) { const li = document.createElement('li'); li.textContent = n(s, 0); if (s === pick) li.className = 'pick'; ul.append(li); } };
+  const calc = () => {
+    const ft = el('units').value === 'ft';
+    const a = num(el('area').value), h = num(el('h').value);
+    const sqft = ft ? a : a / SQFT, hFt = ft ? h : h / FT;
+    const cnt = (k: string) => Math.max(0, Math.floor(num(el(k).value) || 0));
+    const clear = (m: string) => { for (const c of ['bfc-need', 'bfc-conv', 'bfc-how', 'bfc-duct']) out(c).textContent = ''; out('bfc-chips').innerHTML = ''; out('bfc-say').textContent = m; };
+    if (!(sqft > 0) || !(hFt > 0)) clear('Type the floor area and ceiling height (numbers above 0).');
+    else if (sqft > 400) clear('That is bigger than a bathroom. A room that size needs a ventilation design: ask a pro.');
+    else {
+      const b = bathroom({ sqft, ceilFt: hFt, counts: { toilet: cnt('toilet'), shower: cnt('shower'), tub: cnt('tub'), jet: cnt('jet') } });
+      out('bfc-need').textContent = `Fan: at least ${n(b.need, 0)} CFM` + (b.pick ? `, so buy ${n(b.pick, 0)} CFM` : '');
+      out('bfc-conv').textContent = `= ${n(b.need * CFM_LS, 0)} L/s = ${n(b.need * 1.699, 0)} m³/h`;
+      chips(out('bfc-chips'), FAN_SIZES, b.pick);
+      out('bfc-how').textContent = b.big
+        ? `Over 100 sq ft the fixtures set the size: ${n(b.fix, 0)} CFM (toilet 50, shower 50, tub 50, jetted tub 100 each), minimum 50.`
+        : `Up to 100 sq ft: 1 CFM per sq ft = ${n(b.area, 0)} CFM (minimum 50).`;
+      if (hFt > 8) out('bfc-how').textContent += ` The ceiling is above 8 ft, so ${ACH} air changes an hour is used too: ${n(sqft, 0)} sq ft × ${n(hFt, 1)} ft × ${ACH} ÷ 60 = ${n(b.vol, 0)} CFM.`;
+      const fpm = num(el('fpm').value) > 0 ? num(el('fpm').value) : 700, dd = ductFor(b.pick || b.need, fpm);
+      out('bfc-duct').textContent = `Duct: use ${dd} in. round or larger for ${n(b.pick || b.need, 0)} CFM (about ${n(velocity(b.pick || b.need, dd), 0)} fpm). A short, straight run to the outside is best; each bend or long run cuts airflow, so go up a size for long runs.`;
+      out('bfc-say').textContent = `Working: area ${n(sqft, 1)} sq ft, ceiling ${n(hFt, 1)} ft; air changes at 8 an hour would need ${n(b.vol, 0)} CFM. Vent to the outside, never into the attic.`;
+    }
+    // Hood
+    const kind = el('kind').value as 'gas' | 'electric', w = num(el('wid').value), btu = num(el('btu').value);
+    (root.querySelector('.bfc-gas') as HTMLElement).hidden = kind !== 'gas';
+    if (!(w > 0) || (kind === 'gas' && !(btu > 0))) { out('bfc-hood').textContent = 'Type the range width' + (kind === 'gas' ? ' and burner BTU/h.' : '.'); out('bfc-hsay').textContent = ''; return; }
+    const r = hood(kind, ft ? w : w / 2.54, btu);
+    out('bfc-hood').textContent = `Range hood: at least ${n(r.need, 0)} CFM` + (r.pick ? `, so buy ${n(r.pick, 0)} CFM or more.` : '. Bigger than usual hoods: ask a pro.');
+    out('bfc-hsay').textContent = `${n(r.byWidth, 0)} CFM from width (100 per foot)` + (kind === 'gas' ? `, ${n(r.byBtu, 0)} CFM from burners (${n(btu, 0)} ÷ 100); the larger is used.` : '.') + (r.need > 400 ? ' Hoods over 400 CFM often need make-up air under local code: check with your building department.' : '');
+  };
+  const labels = () => {
+    const ft = el('units').value === 'ft';
+    (root.querySelector('.bfc-al') as HTMLElement).textContent = ft ? 'Floor area (sq ft)' : 'Floor area (m²)';
+    (root.querySelector('.bfc-hl') as HTMLElement).textContent = ft ? 'Ceiling height (ft)' : 'Ceiling height (m)';
+    (root.querySelector('.bfc-wl') as HTMLElement).textContent = ft ? 'Range width (in)' : 'Range width (cm)';
+  };
+  el('units').addEventListener('change', () => {
+    const ft = el('units').value === 'ft', a = num(el('area').value), h = num(el('h').value), w = num(el('wid').value);
+    if (Number.isFinite(a)) el('area').value = String(+(ft ? a / SQFT : a * SQFT).toFixed(1));
+    if (Number.isFinite(h)) el('h').value = String(+(ft ? h / FT : h * FT).toFixed(2));
+    if (Number.isFinite(w)) el('wid').value = String(+(ft ? w / 2.54 : w * 2.54).toFixed(0));
+    labels(); calc();
+  });
+  for (const k of ['area', 'h', 'toilet', 'shower', 'tub', 'jet', 'fpm', 'wid', 'btu']) el(k).addEventListener('input', calc);
+  el('kind').addEventListener('change', calc);
+  (root.querySelector('.bfc-reset') as HTMLElement).addEventListener('click', () => {
+    el('units').value = 'ft'; el('area').value = '60'; el('h').value = '8'; el('toilet').value = '1'; el('shower').value = '1'; el('tub').value = '0'; el('jet').value = '0'; el('fpm').value = '700';
+    el('kind').value = 'gas'; el('wid').value = '30'; el('btu').value = '60000'; labels(); calc();
+  });
+  labels(); calc();
+</script>

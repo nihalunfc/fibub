@@ -14,7 +14,7 @@ order: 4088
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [ac-size-calculator, hvac-room-load, square-footage-calculator, heating-btu-calculator]
+related: [ac-size-calculator, hvac-room-load, square-footage-calculator, heating-btu-calculator, bathroom-fan-cfm]
 sources:
   - "Air changes per hour (ACH) = CADR x 60 / room volume, standard arithmetic. The 2 to 6 changes an hour for general, allergy and smoke use and the AHAM two-thirds rule (smoke CADR of 2/3 of the floor area for an 8 ft ceiling) are common guidance NOT re-opened on 2026-12-08: check the official source (AHAM) and the maker's label."
   - "1 cfm = 1.699 cubic metres an hour; 1 ft = 0.3048 m."
