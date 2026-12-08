@@ -11,6 +11,21 @@ export default async ({ page, check, BASE, OUT, readFileSync, writeFileSync }) =
   check(JSON.parse(await page.evaluate(() => localStorage.getItem('fibub-reagents-v1'))).reagents.length === 8, 'reagents: ticking the box saves the list now');
   const facts = async () => (await page.textContent(R + '.ri-facts')).replace(/\s+/g, '');
   check((await facts()) === 'Reagents8Expired1Expiringwithin30days3Lowstockorempty2', `reagents: example summary (${await facts()})`);
+  // --- chemical inventory upgrade: formula, hazard pictograms, CAS check digit, storage notes, labels ---
+  check((await page.locator(R + '.ri-tab tbody tr:has-text("Ethanol, absolute") .ri-gl svg').count()) === 2 && (await page.textContent(R + '.ri-tab')).includes('C2H6O'), 'reagents: ethanol row shows formula and 2 hazard pictograms');
+  check((await page.locator(R + '.ri-hintlist li').count()) >= 4 && (await page.textContent(R + '.ri-hints')).includes('Keep oxidisers away from flammables') === false && (await page.textContent(R + '.ri-hsrc')).includes('Prudent Practices'), 'reagents: storage notes listed per pictogram with a source, no clash in the example');
+  await page.selectOption(R + '.ri-filter', 'hazard'); await page.waitForTimeout(100);
+  check((await page.$$eval(R + '.ri-tab tbody tr', (rs) => rs.length)) === 2, 'reagents: hazard filter gives the 2 reagents with pictograms');
+  await page.selectOption(R + '.ri-filter', 'all');
+  await page.click(R + '.ri-tab tbody tr:has-text("Ethanol, absolute") .ri-edit'); await page.waitForTimeout(100);
+  check((await page.locator(R + '.ri-g:checked').count()) === 2 && (await page.inputValue(R + '.ri-f[data-k="container"]')) === 'Glass bottle, 2.5 L', 'reagents: form shows ticked pictograms and container');
+  check((await page.textContent(R + '.ri-casmsg')).includes('check digit is correct'), 'reagents: CAS 64-17-5 check digit correct');
+  await page.fill(R + '.ri-f[data-k="cas"]', '64-17-6');
+  check((await page.textContent(R + '.ri-casmsg')).includes('should end in 5'), 'reagents: wrong CAS check digit explained');
+  await page.fill(R + '.ri-f[data-k="cas"]', 'CAT-123');
+  check((await page.textContent(R + '.ri-casmsg')) === '', 'reagents: a catalogue number is not flagged');
+  await page.click(R + '.ri-cancel');
+  { const [d] = await Promise.all([page.waitForEvent('download'), page.click(R + '.ri-labels')]); const f = OUT + 'reagent-labels.pdf'; await d.saveAs(f); check(readFileSync(f).slice(0, 5).toString() === '%PDF-' && (await page.textContent(R + '.ri-lmsg')).includes('Made 8 labels'), 'reagents: label PDF for the 8 shown reagents'); }
   const names = async () => page.$$eval(R + '.ri-tab tbody tr', (rs) => rs.map((r) => r.cells[0].firstChild?.textContent));
   check((await names())[0] === 'Bradford reagent' && (await page.textContent(R + '.ri-tab tbody tr:first-child .ri-st')) === 'ExpiredEmpty', 'reagents: expired and empty one sorts first with both flags');
   { const t = await page.textContent(R + '.ri-tab'); check(t.includes('(opened + rule)') && t.includes('18 days left') && t.includes('reorder at 250'), 'reagents: opened + use-within rule and reorder level shown'); }

@@ -5,17 +5,18 @@ shelf: science
 code: T547
 section: lab-management
 title: "Reagent inventory for the lab: expiry dates, low stock, lots and locations (CSV import and printable list)"
-summary: "Keep a list of your lab's reagents with location, amount, lot, opened date and expiry. See what has expired, what expires soon and what is running low, search and filter, import or export a spreadsheet, and print the list. The list stays in your browser."
+summary: "Keep a list of your lab's chemicals and reagents with location, amount, lot, CAS number (check digit tested), formula, hazard pictograms, opened date and expiry. See what has expired or is running low, get general storage notes, print bottle labels, import or export a spreadsheet. The list stays in your browser."
 status: live
 ads: false
 order: 811
 icon: flask
 works: offline
-updated: 2026-11-09
-related: [plate-layout, solution-calculator, buffer-recipe-calculator, equipment-booking, protocol-timer, sample-label-maker, cryovial-inventory]
+updated: 2026-12-08
+related: [plate-layout, solution-calculator, buffer-recipe-calculator, equipment-booking, protocol-timer, sample-label-maker, cryovial-inventory, lab-notebook, instrument-logbook]
 sources:
   - "Date handling, the expiry and low-stock rules, searching and the spreadsheet import are written by fibub and checked in the tests against Python's datetime on random dates and date formats."
   - "The example list is made up: no real supplier, lot or price. Its dates are set around today's date."
+  - "CAS check digits follow the CAS Registry Number rule (the digits before the check digit, counted from the right and multiplied by 1, 2, 3 ..., add up to a total whose last digit is the check digit); the tests check water, ethanol and formaldehyde. The nine hazard pictograms are fibub's own simple drawings of the standard GHS pictograms (UN GHS, the Purple Book); you tick them yourself, there is no hazard database. Storage notes are general guidance in the spirit of Prudent Practices in the Laboratory (National Research Council, 2011), checked 2026-12-08: always follow the safety data sheet and your institution."
   - "Your list is saved only in this browser (localStorage), and only if you tick the box. It is never uploaded."
 flow:
   - { icon: pencil, label: "Add" }
@@ -55,6 +56,17 @@ Tap *Load the example list*. Its eight made-up reagents have dates set around to
 
 Set *Expiring soon* to 7 days and only the expired one is left needing attention for its date.
 
+## Chemicals: formula, hazards and labels
+
+This page doubles as a chemical inventory:
+
+- **CAS check digit.** Type a CAS number such as 7732-18-5 and the page checks its last digit. A wrong digit (7732-18-6) is flagged with the digit it should be, which catches most typing slips. Catalogue numbers are left alone.
+- **Formula and container.** Free text, searchable, printed on labels.
+- **Hazard pictograms.** Tick the GHS pictograms you see on the bottle (flame, oxidiser, corrosion, skull and crossbones, and the other five). They show as small red diamonds in the table and on labels. You choose them; the page has no hazard database and does not decide for you.
+- **Storage notes.** For the pictograms in use, a short general reminder (for example, keep oxidisers away from flammables), with its source. If an oxidiser and a flammable are listed in the same location, the page warns you in red. These are general hints, not a compatibility chart: the safety data sheet (sections 7 and 10) comes first.
+- **Bottle labels.** *Download labels (PDF)* lays one label per reagent in the table onto a label sheet (A4, US Letter or a label-printer roll), with name, CAS, formula, location, lot, dates and pictograms. Print at actual size. Use the [[sample-label-maker]] to measure an unusual sheet.
+- **Spreadsheet columns.** Import and export now include Formula, Container and Hazard pictograms (for example "GHS02; GHS07").
+
 ## Your data
 
 Nothing is saved until you tick *Remember my list in this browser*. Ticked, the list stays in this browser on this device, so it is there the next time you open the page; untick it to remove the saved copy. Nothing is sent to fibub or anyone else, and the page works offline. Clearing your browser data removes the list, and another device will not see it, so use *Download backup (JSON)* now and then and *Open a backup* to restore it or move it. *Clear all* removes everything from this browser.
@@ -69,6 +81,6 @@ Nothing is saved until you tick *Remember my list in this browser*. Ticked, the 
 
 **Can the whole lab share one list?** Not live: the list lives in one browser. Keep one person's copy as the master and share the CSV or JSON backup, or print the list for the fridge door.
 
-**Does it know the hazards or storage rules of a chemical?** No. It keeps only what you type. Check the safety data sheet from your supplier.
+**Does it know the hazards or storage rules of a chemical?** No. It keeps only what you type and tick, and gives general storage reminders from the pictograms you chose. Check the safety data sheet from your supplier.
 
 **Is "expires today" counted as expired?** No. Most labels mean "use by the end of this day", so a reagent is expired from the day after.
