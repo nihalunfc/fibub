@@ -12,7 +12,7 @@ order: 3
 icon: flask
 works: offline
 updated: 2026-11-08
-related: [isotope-delta-converter, radiometric-age-calculator, solution-calculator, uncertainty-calculator]
+related: [isotope-delta-converter, radiometric-age-calculator, solution-calculator, uncertainty-calculator, isotope-mixing-model]
 sources:
   - "End-member mixing analysis and isotope mass balance: standard hydrology and geochemistry methods, written from the mass-balance equations."
   - "Example data are made up by fibub for illustration."

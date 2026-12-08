@@ -12,7 +12,7 @@ order: 2
 icon: sliders
 works: offline
 updated: 2026-11-09
-related: [fastq-inspector, sequence-tools, primer-checker, plasmid-map, restriction-digest, multiple-alignment]
+related: [fastq-inspector, sequence-tools, primer-checker, plasmid-map, restriction-digest, multiple-alignment, guide-rna-finder]
 sources:
   - "Global (Needleman-Wunsch), local (Smith-Waterman) and semi-global alignment with affine gaps (Gotoh's method) written by fibub. Optimal scores checked in the tests against Biopython 1.88 PairwiseAligner with the same scores."
   - "Protein scoring uses eight simple side-chain groups (ILMV, FWY, KRH, DE, STNQ, AG, C, P) written by fibub. It is not BLOSUM, PAM or any other published substitution matrix."

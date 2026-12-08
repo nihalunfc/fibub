@@ -60,7 +60,7 @@ import '../../styles/astro.css';
       <button type="button" class="btn secondary small fg-ecsv">Gated events (CSV)</button>
       <button type="button" class="btn secondary small fg-copy">Copy statistics</button>
     </div>
-    <p class="ax-help fg-ecsvnote">The events file holds the population shown above, for the selected file, with every channel (compensated if the box is ticked). CV is 100 x SD / mean on the linear values. Privacy: files and gates stay in this browser; nothing is uploaded.</p>
+    <p class="ax-help fg-ecsvnote">The events file holds the population shown above, for the selected file, with every channel (compensated if the box is ticked). CV is 100 x SD / mean on the linear values; rSD is the robust SD, 0.7413 x (Q3 - Q1). Privacy: files and gates stay in this browser; nothing is uploaded.</p>
   </div>
 </div>
 
@@ -357,24 +357,24 @@ import '../../styles/astro.css';
   let csvStats: (string | number)[][] = [];
   function statRows(f: FileEntry, chName: string) {
     const ci = f.fcs.chans.findIndex((c) => c.name === chName), out: { pop: string; count: number; pp: number; pt: number; st: ReturnType<typeof channelStats> }[] = [];
-    const total = f.fcs.n; out.push({ pop: 'All events', count: total, pp: 100, pt: 100, st: ci >= 0 ? channelStats(f.data[ci], null) : { count: total, median: NaN, mean: NaN, cv: NaN } });
+    const total = f.fcs.n; out.push({ pop: 'All events', count: total, pp: 100, pt: 100, st: ci >= 0 ? channelStats(f.data[ci], null) : { count: total, median: NaN, mean: NaN, cv: NaN, rsd: NaN, rcv: NaN } });
     for (const g of order()) { const m = f.masks.get(g.id); if (!m) continue; const cnt = countMask(m), par = g.parent ? countMask(f.masks.get(g.parent)!) : total; out.push({ pop: pathName(g), count: cnt, pp: par ? (100 * cnt) / par : 0, pt: (100 * cnt) / total, st: ci >= 0 && cnt ? channelStats(f.data[ci], m) : { count: cnt, median: NaN, mean: NaN, cv: NaN } }); }
     return out;
   }
   function stats() {
     const t = q<HTMLTableElement>('.fg-stats'); t.replaceChildren(); if (!files.length) return;
     const ch = v('.fg-sch'), all = q<HTMLInputElement>('.fg-all').checked, list = all ? files : [files[cur]];
-    const h = t.insertRow(); const heads = [...(all && files.length > 1 ? ['File'] : []), 'Population', 'Count', '% of parent', '% of total', `Median ${ch}`, 'Mean', 'CV %'];
+    const h = t.insertRow(); const heads = [...(all && files.length > 1 ? ['File'] : []), 'Population', 'Count', '% of parent', '% of total', `Median ${ch}`, 'Mean', 'CV %', 'rSD'];
     heads.forEach((x, i) => { const th = document.createElement('th'); th.textContent = x; if (i > (all && files.length > 1 ? 1 : 0)) th.className = 'r'; h.append(th); });
     const fm = (x: number) => (Number.isFinite(x) ? sig(x, 4) : '');
     for (const f of list) for (const r of statRows(f, ch)) {
-      const row = t.insertRow(); const cells = [...(all && files.length > 1 ? [f.name] : []), r.pop, r.count.toLocaleString('en'), sig(r.pp, 3), sig(r.pt, 3), fm(r.st.median), fm(r.st.mean), fm(r.st.cv)];
+      const row = t.insertRow(); const cells = [...(all && files.length > 1 ? [f.name] : []), r.pop, r.count.toLocaleString('en'), sig(r.pp, 3), sig(r.pt, 3), fm(r.st.median), fm(r.st.mean), fm(r.st.cv), fm(r.st.rsd)];
       cells.forEach((c, i) => { const td = row.insertCell(); td.textContent = c; if (i > (all && files.length > 1 ? 1 : 0)) td.className = 'r'; });
     }
   }
   function allStatsCsv(): (string | number)[][] {
-    const rows: (string | number)[][] = [['file', 'population', 'count', 'percent_of_parent', 'percent_of_total', 'channel', 'median', 'mean', 'cv_percent']];
-    for (const f of files) for (const c of f.fcs.chans.filter((k) => !k.time)) for (const r of statRows(f, c.name)) rows.push([f.name, r.pop, r.count, r.pp, r.pt, c.label ? `${c.name} (${c.label})` : c.name, r.st.median, r.st.mean, r.st.cv]);
+    const rows: (string | number)[][] = [['file', 'population', 'count', 'percent_of_parent', 'percent_of_total', 'channel', 'median', 'mean', 'cv_percent', 'robust_sd']];
+    for (const f of files) for (const c of f.fcs.chans.filter((k) => !k.time)) for (const r of statRows(f, c.name)) rows.push([f.name, r.pop, r.count, r.pp, r.pt, c.label ? `${c.name} (${c.label})` : c.name, r.st.median, r.st.mean, r.st.cv, r.st.rsd]);
     return rows;
   }
   q('.fg-scsv').addEventListener('click', () => { csvStats = allStatsCsv(); save(new TextEncoder().encode(toCsv(csvStats)), 'flow-gating-statistics.csv', 'text/csv'); });

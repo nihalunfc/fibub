@@ -1,0 +1,285 @@
+---
+// #T1771 Rheology analyser: flow curves, oscillation, time-temperature superposition and creep. Data never leaves the browser.
+import '../../styles/astro.css';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax tool-ui rh">
+  <div class="ax-card">
+    <h2>What do you want to analyse?</h2>
+    <div class="ax-seg rh-mode" role="group" aria-label="Kind of measurement">
+      <button type="button" data-m="flow" aria-pressed="true">Flow curve</button><button type="button" data-m="osc" aria-pressed="false">Oscillation</button><button type="button" data-m="tts" aria-pressed="false">Time-temperature</button><button type="button" data-m="creep" aria-pressed="false">Creep</button>
+    </div>
+  </div>
+
+  <section class="rh-pane" data-m="flow">
+    <div class="ax-card">
+      <h2>1. Flow curve data</h2>
+      <label>Paste shear rate (1/s) then viscosity (Pa·s) or shear stress (Pa), one pair per line.
+        <textarea class="rh-fin" rows="6" spellcheck="false" wrap="off" placeholder="shear rate&#9;viscosity&#10;0.1&#9;11.5"></textarea></label>
+      <DataFile target=".rh-fin" maxMB={10} maxCols={6} maxRows={50000} />
+      <div class="ax-grid" style="margin-top:8px">
+        <label>Second column is <select class="rh-ft"><option value="eta">viscosity (Pa·s)</option><option value="tau">shear stress (Pa)</option></select></label>
+        <label>Show fits <select class="rh-fs"><option value="1">best model only</option><option value="3" selected>best three</option><option value="9">all models</option></select></label>
+        <label>Plot <select class="rh-fp"><option value="eta">viscosity vs shear rate</option><option value="tau">stress vs shear rate</option></select></label>
+        <label class="ax-check"><input type="checkbox" class="rh-inf" /> Cross and Carreau-Yasuda with a high-rate viscosity η∞</label>
+      </div>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small rh-fex">Use the example</button><span class="ax-help rh-fparse" style="margin:0" aria-live="polite"></span></div>
+      <p class="ax-err rh-ferr" hidden></p>
+    </div>
+    <div class="ax-card rh-fres" hidden>
+      <h2>2. Which model fits best?</h2>
+      <p class="rh-fverdict" style="font-weight:700;margin:0 0 6px"></p>
+      <div class="ax-scroll"><table class="rh-ftab"></table></div>
+      <p class="ax-help rh-fnote"></p>
+      <canvas class="rh-fcv ax-fig" aria-label="Flow curve with fitted models"></canvas>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small rh-fcsv">Fit results CSV</button><button type="button" class="btn secondary small rh-fcurves">Model curves CSV</button><button type="button" class="btn secondary small rh-fcopy">Copy table</button><button type="button" class="btn secondary small rh-fpng">Plot PNG</button></div>
+    </div>
+  </section>
+
+  <section class="rh-pane" data-m="osc" hidden>
+    <div class="ax-card">
+      <h2>1. Oscillation data</h2>
+      <label>Paste frequency, G' (storage modulus) and G'' (loss modulus), one row per frequency.
+        <textarea class="rh-oin" rows="6" spellcheck="false" wrap="off" placeholder="omega&#9;G'&#9;G''&#10;0.05&#9;10&#9;25"></textarea></label>
+      <DataFile target=".rh-oin" maxMB={10} maxCols={8} maxRows={50000} />
+      <div class="ax-grid" style="margin-top:8px"><label>Frequency is in <select class="rh-ou"><option value="rad">rad/s (angular)</option><option value="hz">Hz</option></select></label></div>
+      <label style="margin-top:8px">Optional: a flow curve (shear rate, viscosity) for the Cox-Merz check
+        <textarea class="rh-cm" rows="3" spellcheck="false" wrap="off" placeholder="shear rate&#9;viscosity"></textarea></label>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small rh-oex">Use the example</button><span class="ax-help rh-oparse" style="margin:0" aria-live="polite"></span></div>
+      <p class="ax-err rh-oerr" hidden></p>
+    </div>
+    <div class="ax-card rh-ores" hidden>
+      <h2>2. Moduli, crossover and Cox-Merz</h2>
+      <dl class="ax-facts rh-ofacts"></dl>
+      <canvas class="rh-ocv ax-fig" aria-label="Storage and loss modulus against frequency"></canvas>
+      <canvas class="rh-ocv2 ax-fig" aria-label="Loss tangent and complex viscosity" style="margin-top:10px"></canvas>
+      <p class="ax-help rh-onote"></p>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small rh-ocsv">Derived data CSV</button><button type="button" class="btn secondary small rh-ocopy">Copy result</button><button type="button" class="btn secondary small rh-opng">Plot PNG</button></div>
+    </div>
+  </section>
+
+  <section class="rh-pane" data-m="tts" hidden>
+    <div class="ax-card">
+      <h2>1. Frequency sweeps at several temperatures</h2>
+      <label>Paste temperature, frequency (rad/s), G', G''. All temperatures can follow each other in one table.
+        <textarea class="rh-tin" rows="6" spellcheck="false" wrap="off" placeholder="T&#9;omega&#9;G'&#9;G''&#10;130&#9;0.1&#9;5&#9;300"></textarea></label>
+      <DataFile target=".rh-tin" maxMB={10} maxCols={8} maxRows={50000} />
+      <div class="ax-grid" style="margin-top:8px">
+        <label>Temperature is in <select class="rh-tu"><option value="C">°C</option><option value="K">K</option></select></label>
+        <label>Reference temperature <select class="rh-tref"></select></label>
+        <label class="ax-check"><input type="checkbox" class="rh-tv" /> Also shift moduli vertically (density and temperature)</label>
+      </div>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small rh-tex">Use the example</button><span class="ax-help rh-tparse" style="margin:0" aria-live="polite"></span></div>
+      <p class="ax-err rh-terr" hidden></p>
+    </div>
+    <div class="ax-card rh-tres" hidden>
+      <h2>2. Master curve and shift factors</h2>
+      <canvas class="rh-tcv ax-fig" aria-label="Master curve of the moduli"></canvas>
+      <div class="ax-scroll" style="margin-top:8px"><table class="rh-ttab"></table></div>
+      <dl class="ax-facts rh-tfacts" style="margin-top:8px"></dl>
+      <canvas class="rh-tcv2 ax-fig" aria-label="Shift factors against temperature with WLF and Arrhenius fits" style="margin-top:10px"></canvas>
+      <p class="ax-help rh-tnote"></p>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small rh-tcsv">Master curve CSV</button><button type="button" class="btn secondary small rh-tscsv">Shift factors CSV</button><button type="button" class="btn secondary small rh-tcopy">Copy result</button><button type="button" class="btn secondary small rh-tpng">Master curve PNG</button></div>
+    </div>
+  </section>
+
+  <section class="rh-pane" data-m="creep" hidden>
+    <div class="ax-card">
+      <h2>1. Creep data</h2>
+      <label>Paste time (s) then strain, or time then compliance J (1/Pa).
+        <textarea class="rh-cin" rows="6" spellcheck="false" wrap="off" placeholder="time&#9;strain&#10;1&#9;0.0057"></textarea></label>
+      <DataFile target=".rh-cin" maxMB={10} maxCols={6} maxRows={50000} />
+      <div class="ax-grid" style="margin-top:8px">
+        <label>Second column is <select class="rh-ct"><option value="strain">strain (dimensionless)</option><option value="J">compliance J (1/Pa)</option></select></label>
+        <label class="rh-cs">Applied stress (Pa) <input class="rh-cstress" type="number" min="0" step="any" value="10" inputmode="decimal" /></label>
+      </div>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small rh-cex">Use the example</button><span class="ax-help rh-cparse" style="margin:0" aria-live="polite"></span></div>
+      <p class="ax-err rh-cerr" hidden></p>
+    </div>
+    <div class="ax-card rh-cres" hidden>
+      <h2>2. Creep compliance and models</h2>
+      <p class="rh-cverdict" style="font-weight:700;margin:0 0 6px"></p>
+      <div class="ax-scroll"><table class="rh-ctab"></table></div>
+      <dl class="ax-facts rh-cfacts" style="margin-top:8px"></dl>
+      <canvas class="rh-ccv ax-fig" aria-label="Creep compliance with fitted models"></canvas>
+      <p class="ax-help rh-cnote"></p>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small rh-ccsv">Fit results CSV</button><button type="button" class="btn secondary small rh-ccopy">Copy table</button><button type="button" class="btn secondary small rh-cpng">Plot PNG</button></div>
+    </div>
+  </section>
+</div>
+
+<style is:inline>
+  .rh textarea { min-height: 5em; }
+  .rh .rh-pane { display: grid; gap: 14px; min-width: 0; }
+  .rh .rh-pane[hidden] { display: none; }
+  .rh canvas.ax-fig { display: block; width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; margin-top: 8px; }
+  .rh table td, .rh table th { text-align: right; white-space: nowrap; }
+  .rh table td:first-child, .rh table th:first-child { text-align: left; }
+  .rh table td.l, .rh table th.l { text-align: left; white-space: normal; min-width: 14em; }
+  .rh table tr.best td { font-weight: 700; }
+</style>
+
+<script>
+  import { readCols, fitAll, FLOW_MODELS, curve, toEta, toTau, crossovers, tanDelta, complexViscosity, coxMerz, maxwellFit, groupByTemperature, superpose, fitWLF, fitArrhenius, wlfAt, wlfRebase, fitCreep, creepCompliance, terminalViscosity, CREEP_MODELS, exampleFlow, exampleOsc, exampleTts, exampleCreep, type FitOut, type CreepFit, type TtsResult } from '../../lib/sci/rheology-analyser';
+  import { sig, csv } from '../../lib/sci/num';
+  import { chartFigure, OKABE_ITO, type Series } from '../../lib/sci/plot';
+  import { paint, save, LIGHT, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.rh')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  const fx = (v: number, d = 4) => (Number.isFinite(v) ? sig(v, d) : '–');
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const err = (c: string, m: string) => { const e = q(c); e.textContent = m; e.hidden = !m; };
+  const bom = (t: string) => new TextEncoder().encode('﻿' + t);
+  const figs = new Map<string, Figure>(); let timer = 0;
+  const later = (f: () => void) => { clearTimeout(timer); timer = window.setTimeout(f, 300); };
+  const put = (sc: string, c: Parameters<typeof chartFigure>[0], alt: string, ratio = 0.6) => { const cv = q<HTMLCanvasElement>(sc), w = Math.max(280, Math.round(cv.parentElement!.clientWidth - 34)), fig = chartFigure({ ...c, w, h: Math.round(Math.max(260, Math.min(440, w * ratio))) }, alt); figs.set(sc, { ...fig, w: fig.w, h: fig.h } as Figure); const cfg = c; (fig as any)._cfg = cfg; paint(cv, fig); cv.dataset.cfg = '1'; store.set(sc, { c, alt, ratio }); };
+  const store = new Map<string, { c: Parameters<typeof chartFigure>[0]; alt: string; ratio: number }>();
+  const redrawAll = () => { for (const [sc, v] of store) { if (!q(sc).offsetParent) continue; put(sc, v.c, v.alt, v.ratio); } };
+  window.addEventListener('resize', redrawAll);
+  const png = (sc: string, name: string) => { const v = store.get(sc); if (!v) return; const c = document.createElement('canvas'); paint(c, chartFigure({ ...v.c, w: 900, h: 540 }, v.alt), LIGHT); c.toBlob((b) => b && save(b, name, 'image/png')); };
+  const copy = async (btn: HTMLElement, txt: string, label: string) => { try { await navigator.clipboard.writeText(txt); btn.textContent = 'Copied'; setTimeout(() => (btn.textContent = label), 1500); } catch { /* no clipboard */ } };
+  const pts = (name: string, x: number[], y: number[], k: number): Series => ({ name, x, y, mode: 'points', marker: ['circle', 'square', 'triangle', 'diamond'][k % 4] as any, color: OKABE_ITO[k % 8], size: 3.5 });
+  const line = (name: string, x: number[], y: number[], k: number, dash?: number[]): Series => ({ name, x, y, mode: 'line', marker: 'none', color: OKABE_ITO[k % 8], width: 2, dash });
+
+  // ---------- modes ----------
+  q('.rh-mode').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; root.querySelectorAll('.rh-mode button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); root.querySelectorAll<HTMLElement>('.rh-pane').forEach((p) => (p.hidden = p.dataset.m !== b.dataset.m)); setTimeout(redrawAll, 30); });
+
+  // ================= FLOW =================
+  let ff: { fits: FitOut[]; g: number[]; eta: number[]; tau: number[] } | null = null;
+  const pstr = (f: FitOut) => f.params.map((n, i) => `${n} = ${fx(f.p[i], 4)} (${fx(f.lo[i], 3)} to ${fx(f.hi[i], 3)}) ${f.units[i]}`).join('; ');
+  function flow() {
+    err('.rh-ferr', ''); const c = readCols(inp('.rh-fin').value, 2), hide = () => { q('.rh-fres').hidden = true; ff = null; };
+    if (!c.cols.length) { hide(); q('.rh-fparse').textContent = ''; if (inp('.rh-fin').value.trim()) err('.rh-ferr', 'I could not find rows of numbers. Use two columns: shear rate, then viscosity (or stress).'); return; }
+    const bad = c.cols[0].findIndex((v, i) => !(v > 0) || !(c.cols[1][i] > 0)); if (bad >= 0) { hide(); err('.rh-ferr', `Row ${bad + 1}: shear rate and ${sel('.rh-ft').value === 'eta' ? 'viscosity' : 'stress'} must be above 0 (they are plotted on log axes).`); return; }
+    const g = c.cols[0], v = c.cols[1], eta = sel('.rh-ft').value === 'eta' ? v : toEta(g, v), tau = toTau(g, eta);
+    if (g.length < 4) { hide(); err('.rh-ferr', 'I need at least 4 points to fit a model.'); return; }
+    q('.rh-fparse').textContent = `${g.length} points from ${fx(Math.min(...g), 3)} to ${fx(Math.max(...g), 3)} 1/s. ${c.skipped ? c.skipped + ' rows skipped.' : ''}`;
+    const r = fitAll(g, eta, inp('.rh-inf').checked); if (!r.fits.length) { hide(); err('.rh-ferr', 'No model could be fitted: ' + r.failed.join('; ')); return; }
+    ff = { fits: r.fits, g, eta, tau }; q('.rh-fres').hidden = false; flowShow(r.failed);
+  }
+  function flowShow(failed: string[] = []) {
+    if (!ff) return; const fits = ff.fits, b = fits[0];
+    q('.rh-fverdict').textContent = `Best by AICc: ${b.name} (${b.eq}), Akaike weight ${fx(b.weight, 3)}, typical scatter ${fx((Math.pow(10, b.rmsLog) - 1) * 100, 3)}%.`;
+    q('.rh-ftab').innerHTML = '<thead><tr><th>Model</th><th>Params</th><th>Scatter (%)</th><th>AICc</th><th>ΔAICc</th><th>Weight</th><th class="l">Parameters (95% interval)</th></tr></thead><tbody>' + fits.map((f, i) => `<tr class="${i === 0 ? 'best' : ''}"><td>${esc(f.name)}<br><small>${esc(f.eq)}</small></td><td>${f.k}</td><td>${fx((Math.pow(10, f.rmsLog) - 1) * 100, 3)}</td><td>${fx(Number.isFinite(f.aicc) ? f.aicc : f.aic, 5)}</td><td>${fx((Number.isFinite(f.aicc) ? f.aicc : f.aic) - (Number.isFinite(b.aicc) ? b.aicc : b.aic), 3)}</td><td>${fx(f.weight, 3)}</td><td class="l">${esc(pstr(f))}${f.converged ? '' : ' (not fully converged)'}</td></tr>`).join('') + '</tbody>';
+    q('.rh-fnote').textContent = `Fits use least squares on log10 viscosity, so every decade of shear rate counts alike; parameters stay positive and the intervals are t-based (n - k degrees of freedom). AICc rewards a good fit and penalises extra parameters: models within about 2 of the best are about equally good. Scatter is the typical relative difference between data and model.${failed.length ? ' Not fitted: ' + failed.join('; ') + '.' : ''}`;
+    flowPlot();
+  }
+  function flowPlot() {
+    if (!ff) return; const n = Number(sel('.rh-fs').value), asTau = sel('.rh-fp').value === 'tau', shown = ff.fits.slice(0, n), g0 = Math.min(...ff.g) / 1.5, g1 = Math.max(...ff.g) * 1.5;
+    const series: Series[] = [pts('data', ff.g, asTau ? ff.tau : ff.eta, 6)]; shown.forEach((f, i) => { const m = curve(f, g0, g1); series.push(line(f.name, m.g, asTau ? m.eta.map((e, k) => e * m.g[k]) : m.eta, i, i ? [6, 4] : undefined)); });
+    put('.rh-fcv', { xLabel: 'Shear rate (1/s)', yLabel: asTau ? 'Shear stress (Pa)' : 'Viscosity (Pa·s)', xLog: true, yLog: true, legend: 'below', series }, 'Flow curve with fitted models');
+  }
+  ['.rh-ft', '.rh-inf'].forEach((c) => q(c).addEventListener('change', flow)); q('.rh-fs').addEventListener('change', flowPlot); q('.rh-fp').addEventListener('change', flowPlot);
+  inp('.rh-fin').addEventListener('input', () => later(flow)); inp('.rh-fin').addEventListener('change', flow);
+  q('.rh-fex').addEventListener('click', () => { inp('.rh-fin').value = exampleFlow(); sel('.rh-ft').value = 'eta'; inp('.rh-inf').checked = false; flow(); });
+  q('.rh-fcsv').addEventListener('click', () => { if (!ff) return; save(bom(csv([['model', 'equation', 'parameter', 'value', 'ci95_low', 'ci95_high', 'se', 'unit', 'aicc', 'akaike_weight', 'rms_log10'], ...ff.fits.flatMap((f) => f.params.map((n, i) => [f.name, f.eq, n, f.p[i], f.lo[i], f.hi[i], f.se[i], f.units[i], f.aicc, f.weight, f.rmsLog]))])), 'flow-fits.csv', 'text/csv'); });
+  q('.rh-fcurves').addEventListener('click', () => { if (!ff) return; const g0 = Math.min(...ff.g), g1 = Math.max(...ff.g), cs = ff.fits.map((f) => curve(f, g0, g1, 100)); save(bom(csv([['shear_rate', ...ff.fits.map((f) => `eta_${f.id}`)], ...cs[0].g.map((g, i) => [g, ...cs.map((c) => c.eta[i])])])), 'flow-model-curves.csv', 'text/csv'); });
+  q('.rh-fcopy').addEventListener('click', () => { if (ff) copy(q('.rh-fcopy'), ff.fits.map((f) => `${f.name}\t${f.eq}\t${pstr(f)}\tAICc ${fx(f.aicc, 5)}`).join('\n'), 'Copy table'); });
+  q('.rh-fpng').addEventListener('click', () => png('.rh-fcv', 'flow-curve.png'));
+
+  // ================= OSCILLATION =================
+  let os: { w: number[]; g1: number[]; g2: number[]; text: string } | null = null;
+  function osc() {
+    err('.rh-oerr', ''); const c = readCols(inp('.rh-oin').value, 3); q('.rh-ores').hidden = true; os = null;
+    if (!c.cols.length) { q('.rh-oparse').textContent = ''; if (inp('.rh-oin').value.trim()) err('.rh-oerr', "I could not find rows of numbers. Use three columns: frequency, G', G''."); return; }
+    const bad = c.cols[0].findIndex((v, i) => !(v > 0) || !(c.cols[1][i] > 0) || !(c.cols[2][i] > 0)); if (bad >= 0) { err('.rh-oerr', `Row ${bad + 1}: frequency, G' and G'' must all be above 0 (they are plotted on log axes).`); return; }
+    if (c.cols[0].length < 4) { err('.rh-oerr', 'I need at least 4 frequencies.'); return; }
+    const k = sel('.rh-ou').value === 'hz' ? 2 * Math.PI : 1, w = c.cols[0].map((v) => v * k); os = { w, g1: c.cols[1], g2: c.cols[2], text: '' };
+    q('.rh-oparse').textContent = `${w.length} frequencies from ${fx(Math.min(...w), 3)} to ${fx(Math.max(...w), 3)} rad/s.`; q('.rh-ores').hidden = false; oscShow();
+  }
+  let oscOut = '';
+  function oscShow() {
+    if (!os) return; const { w, g1, g2 } = os, x = crossovers(w, g1, g2), td = tanDelta(g1, g2), es = complexViscosity(w, g1, g2); let facts: [string, string, string][] = [];
+    if (x.length) facts.push(['Crossover G′ = G″', `${fx(x[0].omega, 4)} rad/s`, `G = ${fx(x[0].modulus, 4)} Pa; relaxation time 1/ω = ${fx(x[0].tau, 4)} s${x.length > 1 ? `; ${x.length} crossovers found` : ''}`]); else facts.push(['Crossover G′ = G″', 'none in this range', g1[0] > g2[0] ? "G′ is above G″ everywhere: elastic, gel-like" : "G″ is above G′ everywhere: viscous, liquid-like"]);
+    const lo = w.indexOf(Math.min(...w)), hi = w.indexOf(Math.max(...w)); facts.push(['tan δ = G″ / G′', `${fx(td[lo], 3)} to ${fx(td[hi], 3)}`, `from the lowest to the highest frequency (tan δ > 1 means more viscous than elastic)`]);
+    facts.push(['Complex viscosity at lowest ω', `${fx(es[lo], 4)} Pa·s`, '|η*| = √(G′² + G″²) / ω']);
+    let mx: ReturnType<typeof maxwellFit> | null = null; try { mx = maxwellFit(w, g1, g2); facts.push(['One Maxwell mode', `G = ${fx(mx.G, 4)} Pa, λ = ${fx(mx.lambda, 4)} s`, `η0 = Gλ = ${fx(mx.eta0, 4)} Pa·s; best for a single relaxation (terminal) region`]); } catch { /* skip */ }
+    let cmTxt = ''; const cmc = readCols(inp('.rh-cm').value, 2); let cm: ReturnType<typeof coxMerz> | null = null;
+    if (cmc.cols.length && cmc.cols[0].length >= 2 && cmc.cols[0].every((v, i) => v > 0 && cmc.cols[1][i] > 0)) { cm = coxMerz(w, es, cmc.cols[0], cmc.cols[1]); if (cm.g.length) { facts.push(['Cox-Merz: |η*| / η', `${fx(cm.mean, 3)} (geometric mean)`, `${cm.g.length} shear rates in the overlap; 1.0 means the rule holds, scatter ${fx(cm.sd, 2)} in ln ratio`]); cmTxt = ` Cox-Merz: the mean ratio of complex to steady viscosity at equal ω and shear rate is ${fx(cm.mean, 3)}.`; } else facts.push(['Cox-Merz', 'no overlap', 'the flow-curve shear rates are outside the frequency range']); }
+    q('.rh-ofacts').innerHTML = facts.map(([a, b, d]) => `<div><dt>${a}</dt><dd>${b}<small>${d}</small></dd></div>`).join('');
+    oscOut = facts.map((f) => `${f[0]}: ${f[1]} (${f[2]})`).join('\n');
+    const both = (n: string, X: number[], Y: number[], k: number): Series => ({ ...pts(n, X, Y, k), mode: 'both', width: 1.5 });
+    put('.rh-ocv', { xLabel: 'Angular frequency (rad/s)', yLabel: 'Modulus (Pa)', xLog: true, yLog: true, legend: 'below', series: [both("G′ storage", w, g1, 0), both("G″ loss", w, g2, 1)], marks: x.slice(0, 3).map((c) => ({ kind: 'vline' as const, at: c.omega, color: '#888888', dash: [4, 4], label: 'crossover' })) }, "G′ and G″ against frequency");
+    const s2: Series[] = [both('|η*| complex viscosity', w, es, 2)]; if (cm && cm.g.length) s2.push(pts('η steady shear (Cox-Merz)', cmc.cols[0], cmc.cols[1], 1));
+    put('.rh-ocv2', { xLabel: s2.length > 1 ? 'Angular frequency (rad/s) or shear rate (1/s)' : 'Angular frequency (rad/s)', yLabel: 'Viscosity (Pa·s)', xLog: true, yLog: true, legend: 'below', series: s2 }, 'Complex viscosity', 0.5);
+    q('.rh-onote').textContent = `Crossovers are found by straight-line interpolation of log G′ / G″ between neighbouring points. The Maxwell mode is fitted to both moduli on a log scale.${cmTxt}`;
+  }
+  ['.rh-ou'].forEach((c) => q(c).addEventListener('change', osc)); inp('.rh-oin').addEventListener('input', () => later(osc)); inp('.rh-oin').addEventListener('change', osc); inp('.rh-cm').addEventListener('input', () => later(() => os && oscShow()));
+  q('.rh-oex').addEventListener('click', () => { inp('.rh-oin').value = exampleOsc(); sel('.rh-ou').value = 'rad'; inp('.rh-cm').value = ''; osc(); });
+  q('.rh-ocsv').addEventListener('click', () => { if (!os) return; const td = tanDelta(os.g1, os.g2), es = complexViscosity(os.w, os.g1, os.g2); save(bom(csv([['omega_rad_s', 'Gprime_Pa', 'Gdoubleprime_Pa', 'tan_delta', 'complex_viscosity_Pa_s'], ...os.w.map((w, i) => [w, os!.g1[i], os!.g2[i], td[i], es[i]])])), 'oscillation-derived.csv', 'text/csv'); });
+  q('.rh-ocopy').addEventListener('click', () => copy(q('.rh-ocopy'), oscOut, 'Copy result')); q('.rh-opng').addEventListener('click', () => png('.rh-ocv', 'oscillation.png'));
+
+  // ================= TTS =================
+  let ts: { res: TtsResult; wlf: ReturnType<typeof fitWLF> | null; arr: ReturnType<typeof fitArrhenius> | null; wlfErr: string; arrErr: string; unit: string; sets: ReturnType<typeof groupByTemperature> } | null = null;
+  function tts() {
+    err('.rh-terr', ''); const c = readCols(inp('.rh-tin').value, 4); q('.rh-tres').hidden = true; ts = null;
+    if (!c.cols.length) { q('.rh-tparse').textContent = ''; if (inp('.rh-tin').value.trim()) err('.rh-terr', "I could not find rows of numbers. Use four columns: temperature, frequency, G', G''."); return; }
+    const sets = groupByTemperature(c.cols[0], c.cols[1], c.cols[2], c.cols[3]); if (sets.length < 2) { err('.rh-terr', 'I need at least two temperatures with 3 or more points each (frequency, G′ and G″ above 0).'); return; }
+    const keep = sel('.rh-tref').value, tOpts = sets.map((s) => s.T); sel('.rh-tref').innerHTML = tOpts.map((t) => `<option value="${t}">${t}</option>`).join(''); sel('.rh-tref').value = keep && tOpts.includes(Number(keep)) ? keep : String(tOpts[Math.floor(tOpts.length / 2)]);
+    const Tref = Number(sel('.rh-tref').value), unitC = sel('.rh-tu').value === 'C';
+    q('.rh-tparse').textContent = `${sets.length} temperatures (${tOpts.join(', ')}), ${sets.reduce((a, s) => a + s.w.length, 0)} points.`;
+    let res: TtsResult; try { res = superpose(sets, Tref, inp('.rh-tv').checked); } catch (e) { err('.rh-terr', e instanceof Error ? e.message : 'Could not superpose.'); return; }
+    const T = res.shifts.map((s) => s.T), la = res.shifts.map((s) => s.logA); let wlf = null, arr = null, wlfErr = '', arrErr = '';
+    try { wlf = fitWLF(T, la, Tref); } catch (e) { wlfErr = e instanceof Error ? e.message : ''; }
+    try { arr = fitArrhenius(T.map((t) => (unitC ? t + 273.15 : t)), la, unitC ? Tref + 273.15 : Tref); } catch (e) { arrErr = e instanceof Error ? e.message : ''; }
+    ts = { res, wlf, arr, wlfErr, arrErr, unit: unitC ? '°C' : 'K', sets }; q('.rh-tres').hidden = false; ttsShow();
+  }
+  function ttsShow() {
+    if (!ts) return; const { res, wlf, arr, unit, sets } = ts, bad = res.shifts.filter((s) => !Number.isFinite(s.logA));
+    q('.rh-ttab').innerHTML = `<thead><tr><th>T (${unit})</th><th>log10 a_T</th><th>a_T</th>${inp('.rh-tv').checked ? '<th>log10 b_T</th>' : ''}<th>Overlap points</th></tr></thead><tbody>` + res.shifts.map((s) => `<tr><td>${s.T}${s.T === res.Tref ? ' (reference)' : ''}</td><td>${fx(s.logA, 4)}</td><td>${fx(Math.pow(10, s.logA), 4)}</td>${inp('.rh-tv').checked ? `<td>${fx(s.logB, 3)}</td>` : ''}<td>${s.overlap}</td></tr>`).join('') + '</tbody>';
+    const f: [string, string, string][] = [['Superposition scatter', `${fx(res.rms, 3)} decades`, 'RMS difference of log G′ and log G″ from the master curve']];
+    if (wlf) { const rb = wlfRebase(wlf, wlf.Tref); void rb; f.push(['WLF C1, C2', `${fx(wlf.C1, 4)}, ${fx(wlf.C2, 4)} ${unit}`, `± ${fx(wlf.seC1, 2)}, ${fx(wlf.seC2, 2)} at ${wlf.Tref} ${unit}; log a_T = −C1 (T − Tref) / (C2 + T − Tref)`]); } else f.push(['WLF', 'not fitted', ts.wlfErr]);
+    if (arr) f.push(['Arrhenius Ea', `${fx(arr.Ea, 4)} kJ/mol`, `95% interval ${fx(arr.lo, 3)} to ${fx(arr.hi, 3)}; R² ${fx(arr.r2, 4)}`]); else f.push(['Arrhenius', 'not fitted', ts.arrErr]);
+    q('.rh-tfacts').innerHTML = f.map(([a, b, d]) => `<div><dt>${a}</dt><dd>${b}<small>${esc(d)}</small></dd></div>`).join(''); ttsOut = f.map((x) => `${x[0]}: ${x[1]} (${x[2]})`).join('\n');
+    const M = res.master, series: Series[] = [{ ...pts("G′", M.w, M.g1, 0), size: 3 }, { ...pts("G″", M.w, M.g2, 1), size: 3 }];
+    put('.rh-tcv', { xLabel: `Reduced frequency a_T ω (rad/s) at ${res.Tref} ${unit}`, yLabel: 'Modulus (Pa)', xLog: true, yLog: true, legend: 'below', series }, 'Master curve');
+    const Tf = res.shifts.filter((s) => Number.isFinite(s.logA)), t0 = Math.min(...Tf.map((s) => s.T)), t1 = Math.max(...Tf.map((s) => s.T)), grid = Array.from({ length: 60 }, (_, i) => t0 + ((t1 - t0) * i) / 59), ser2: Series[] = [pts('log a_T', Tf.map((s) => s.T), Tf.map((s) => s.logA), 6)];
+    if (wlf) ser2.push(line('WLF', grid.filter((t) => Math.abs(wlf.C2 + t - wlf.Tref) > 1), grid.filter((t) => Math.abs(wlf.C2 + t - wlf.Tref) > 1).map((t) => wlfAt(wlf, t)), 0));
+    if (arr) { const k = (arr.Ea * 1000) / 8.314462618 / Math.LN10, off = unit === '°C' ? 273.15 : 0, tr = res.Tref + off; ser2.push(line('Arrhenius', grid, grid.map((t) => k * (1 / (t + off) - 1 / tr)), 1, [6, 4])); }
+    put('.rh-tcv2', { xLabel: `Temperature (${unit})`, yLabel: 'log10 a_T', legend: 'below', series: ser2 }, 'Shift factors against temperature', 0.5);
+    q('.rh-tnote').textContent = `Each curve is slid along the frequency axis (and optionally the modulus axis) until it overlaps the master curve built from the reference and the curves nearest to it in temperature, with a golden-section search on the squared difference of log G′ and log G″. a_T < 1 above the reference: hot material relaxes faster. WLF suits polymers above the glass transition, Arrhenius suits a limited range or temperature-activated flow. ${bad.length ? bad.length + ' temperature(s) did not overlap the master curve and were left out.' : ''} ${sets.length < 4 ? 'With few temperatures the WLF constants are poorly determined.' : ''}`;
+  }
+  let ttsOut = '';
+  ['.rh-tu', '.rh-tref', '.rh-tv'].forEach((c) => q(c).addEventListener('change', tts)); inp('.rh-tin').addEventListener('input', () => later(tts)); inp('.rh-tin').addEventListener('change', tts);
+  q('.rh-tex').addEventListener('click', () => { inp('.rh-tin').value = exampleTts(); sel('.rh-tu').value = 'C'; sel('.rh-tref').innerHTML = ''; inp('.rh-tv').checked = false; tts(); sel('.rh-tref').value = '150'; tts(); });
+  q('.rh-tcsv').addEventListener('click', () => { if (!ts) return; const M = ts.res.master; save(bom(csv([['reduced_omega_rad_s', 'Gprime_Pa', 'Gdoubleprime_Pa', `T_${ts.unit}`], ...M.w.map((w, i) => [w, M.g1[i], M.g2[i], M.T[i]])])), 'master-curve.csv', 'text/csv'); });
+  q('.rh-tscsv').addEventListener('click', () => { if (!ts) return; save(bom(csv([[`T_${ts.unit}`, 'log10_aT', 'aT', 'log10_bT', 'overlap_points'], ...ts.res.shifts.map((s) => [s.T, s.logA, Math.pow(10, s.logA), s.logB, s.overlap])])), 'shift-factors.csv', 'text/csv'); });
+  q('.rh-tcopy').addEventListener('click', () => copy(q('.rh-tcopy'), ttsOut, 'Copy result')); q('.rh-tpng').addEventListener('click', () => png('.rh-tcv', 'master-curve.png'));
+
+  // ================= CREEP =================
+  let cf: { fits: CreepFit[]; t: number[]; J: number[] } | null = null;
+  function creep() {
+    err('.rh-cerr', ''); q('.rh-cres').hidden = true; cf = null; const c = readCols(inp('.rh-cin').value, 2); const asJ = sel('.rh-ct').value === 'J'; q('.rh-cs').hidden = asJ;
+    if (!c.cols.length) { q('.rh-cparse').textContent = ''; if (inp('.rh-cin').value.trim()) err('.rh-cerr', 'I could not find rows of numbers. Use two columns: time, then strain (or compliance).'); return; }
+    const stress = Number(inp('.rh-cstress').value); if (!asJ && !(stress > 0)) { err('.rh-cerr', 'Type the applied stress in Pa (above 0), or switch the second column to compliance J.'); return; }
+    const bad = c.cols[0].findIndex((v, i) => !(v > 0) || !(c.cols[1][i] > 0)); if (bad >= 0) { err('.rh-cerr', `Row ${bad + 1}: time and ${asJ ? 'compliance' : 'strain'} must be above 0 (they are plotted on log axes). Drop the t = 0 row.`); return; }
+    if (c.cols[0].length < 6) { err('.rh-cerr', 'I need at least 6 points.'); return; }
+    const t = c.cols[0], J = asJ ? c.cols[1] : creepCompliance(c.cols[1], stress); q('.rh-cparse').textContent = `${t.length} points from ${fx(Math.min(...t), 3)} to ${fx(Math.max(...t), 3)} s.`;
+    let r; try { r = fitCreep(t, J); } catch (e) { err('.rh-cerr', e instanceof Error ? e.message : 'Could not fit.'); return; } if (!r.fits.length) { err('.rh-cerr', 'No model could be fitted: ' + r.failed.join('; ')); return; }
+    cf = { fits: r.fits, t, J }; q('.rh-cres').hidden = false; creepShow(r.failed);
+  }
+  function creepShow(failed: string[]) {
+    if (!cf) return; const b = cf.fits[0], pstr2 = (f: CreepFit) => f.params.map((n, i) => `${n} = ${fx(f.p[i], 4)} (${fx(f.lo[i], 3)} to ${fx(f.hi[i], 3)}) ${f.units[i]}`).join('; ');
+    q('.rh-cverdict').textContent = `Best by AICc: ${b.name} (${b.eq}), Akaike weight ${fx(b.weight, 3)}.`;
+    q('.rh-ctab').innerHTML = '<thead><tr><th>Model</th><th>Params</th><th>R² (log J)</th><th>AICc</th><th>Weight</th><th class="l">Parameters (95% interval)</th></tr></thead><tbody>' + cf.fits.map((f, i) => `<tr class="${i === 0 ? 'best' : ''}"><td>${esc(f.name)}<br><small>${esc(f.eq)}</small></td><td>${f.k}</td><td>${fx(f.r2, 5)}</td><td>${fx(Number.isFinite(f.aicc) ? f.aicc : f.aic, 5)}</td><td>${fx(f.weight, 3)}</td><td class="l">${esc(pstr2(f))}</td></tr>`).join('') + '</tbody>';
+    const tv = terminalViscosity(cf.t, cf.J), bur = cf.fits.find((f) => f.id === 'burgers'), facts: [string, string, string][] = [['Zero-shear viscosity η0 (from the late slope)', Number.isFinite(tv.eta0) && tv.eta0 > 0 ? `${fx(tv.eta0, 4)} Pa·s` : 'not reached', 'η0 = 1 / (dJ/dt) over the last fifth of the time']];
+    if (bur) facts.push(['Instantaneous compliance J0', `${fx(bur.p[0], 4)} 1/Pa`, `modulus 1/J0 = ${fx(1 / bur.p[0], 4)} Pa`], ['Retardation time τk', `${fx(bur.p[2], 4)} s`, 'time scale of the delayed elastic response (Burgers)']);
+    q('.rh-cfacts').innerHTML = facts.map(([a, v, d]) => `<div><dt>${a}</dt><dd>${v}<small>${d}</small></dd></div>`).join('');
+    q('.rh-cnote').textContent = `Fits use least squares on log10 J. Maxwell is a spring and dashpot in series (flow with no recovery), Kelvin-Voigt a spring and dashpot in parallel (delayed elasticity, no flow), Burgers both. If the data are still curving at the end, η0 and the dashpot parameters are only lower bounds.${failed.length ? ' Not fitted: ' + failed.join('; ') + '.' : ''}`;
+    const g0 = Math.min(...cf.t), g1 = Math.max(...cf.t), grid = Array.from({ length: 100 }, (_, i) => g0 * Math.pow(g1 / g0, i / 99)), series: Series[] = [pts('data', cf.t, cf.J, 6)];
+    cf.fits.forEach((f, i) => { const m = CREEP_MODELS.find((x) => x.id === f.id)!; series.push(line(f.name, grid, grid.map((t) => m.J(t, f.p)), i, i ? [6, 4] : undefined)); });
+    put('.rh-ccv', { xLabel: 'Time (s)', yLabel: 'Compliance J (1/Pa)', xLog: true, yLog: true, legend: 'below', series }, 'Creep compliance with fitted models');
+  }
+  ['.rh-ct'].forEach((c) => q(c).addEventListener('change', creep)); inp('.rh-cstress').addEventListener('input', () => later(creep)); inp('.rh-cin').addEventListener('input', () => later(creep)); inp('.rh-cin').addEventListener('change', creep);
+  q('.rh-cex').addEventListener('click', () => { inp('.rh-cin').value = exampleCreep(); sel('.rh-ct').value = 'strain'; inp('.rh-cstress').value = '10'; creep(); });
+  q('.rh-ccsv').addEventListener('click', () => { if (!cf) return; save(bom(csv([['model', 'equation', 'parameter', 'value', 'ci95_low', 'ci95_high', 'unit', 'aicc', 'akaike_weight'], ...cf.fits.flatMap((f) => f.params.map((n, i) => [f.name, f.eq, n, f.p[i], f.lo[i], f.hi[i], f.units[i], f.aicc, f.weight]))])), 'creep-fits.csv', 'text/csv'); });
+  q('.rh-ccopy').addEventListener('click', () => { if (cf) copy(q('.rh-ccopy'), cf.fits.map((f) => `${f.name}\t${f.params.map((n, i) => `${n}=${fx(f.p[i], 4)}`).join(' ')}\tAICc ${fx(f.aicc, 5)}`).join('\n'), 'Copy table'); });
+  q('.rh-cpng').addEventListener('click', () => png('.rh-ccv', 'creep.png'));
+
+  void FLOW_MODELS;
+  // every pane starts with its example loaded, so results show at once and switching tabs costs nothing
+  q('.rh-fex').dispatchEvent(new Event('click')); q('.rh-oex').dispatchEvent(new Event('click')); q('.rh-tex').dispatchEvent(new Event('click')); q('.rh-cex').dispatchEvent(new Event('click'));
+</script>

@@ -46,7 +46,7 @@ A synthetic blood-like sample is built in the page, with debris, doublets, lymph
 - **Compensation**: fluorochromes leak into neighbouring detectors. The file's spillover matrix S says how much, and the tool multiplies the events by the inverse of S to remove it.
 - **Linear, log, arcsinh and logicle scales**: linear suits scatter. Log cannot show negative values. Arcsinh (cofactor 150 by default) and logicle (width W 0.5 and 4.5 decades) are linear near zero and logarithmic above, so compensated values that fall below zero stay visible. "Biexponential" in other programs is this same family.
 - **Gate types**: rectangle, polygon, ellipse (axis-aligned in the display scale) and interval (a range on one channel).
-- **Statistics**: median, mean and CV (100 x SD / mean, on the linear values) for the channel you choose.
+- **Statistics**: median, mean, CV (100 x SD / mean, on the linear values) and robust SD (0.7413 x the gap between the first and third quartiles, which ignores stray events; it is the spread used in spillover indices) for the channel you choose.
 
 ## Worked example
 
