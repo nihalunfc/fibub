@@ -1,6 +1,7 @@
 // Paper checks for src/lib/sci/gravitational-lensing.ts (tested 2026-12-08, paper-tests/gravitational-lensing.md).
 import * as L from '../../src/lib/sci/gravitational-lensing.ts';
-export default async (check) => {
+export default async (check, h) => {
+  const hh = (name, got, want, tol) => (h && h.near ? h.near(name, got, want, tol) : check(`${name} (got ${got})`, Math.abs(got - want) < tol));
   // Euclid Einstein ring in NGC 6505, arXiv 2502.06505: theta_E = 2.500", zl = 0.042, zs = 0.406, H0 = 67.8, Om = 0.308: M(<theta_E) = 1.53e11 Msun, 2.1 kpc.
   const d = L.distances(0.042, 0.406, { H0: 67.8, Om: 0.308 });
   check('gl: NGC 6505 ring mass 1.53e11 Msun (arXiv 2502.06505)', Math.abs(L.massInEinstein(2.5, d) / 1.53e11 - 1) < 0.01);
@@ -12,4 +13,17 @@ export default async (check) => {
   const dm = { Dl: 3.05e-3, Ds: 7.93e-3, Dls: 4.88e-3 }, th = L.einsteinPoint(0.219 * 9.5458e-4, dm) * 1e6;
   check('gl: FFP microlens theta_E 18.57 uas (arXiv 2601.00057)', Math.abs(th - 18.57) < 0.1);
   check('gl: FFP proper motion 8.05 mas/yr', Math.abs(th * 1e-3 / 0.8423 * 365.25 - 8.05) < 0.05);
+
+  // New with /blog/discoveries/binary-microlens-published-medians-audit/ (A&A 704, A236, doi:10.1051/0004-6361/202555605).
+  { // kappa = 4G/(c^2 au), the constant in theta_E^2 = kappa M pi_rel, read back out of einsteinPoint as a closed form (the paper rounds it to 8.14 mas/Msun).
+    const AU = L.MPC / (1e6 * 206264.80624709636); // metres per au, from the tool's own Mpc and the radian-to-arcsec factor
+    const kappaClosed = ((4 * L.GM_SUN) / (L.C_LIGHT ** 2 * AU)) / L.ARCSEC * 1e3; // mas per solar mass
+    const th = L.einsteinPoint(1, { Dl: 4e-3, Ds: 8e-3, Dls: 4e-3 }) * 1e3;        // mas, for 1 Msun at 4 kpc with the source at 8 kpc
+    hh('gl: kappa from einsteinPoint equals 4G/(c^2 au) in mas per solar mass', (th * th) / (1 / 4 - 1 / 8), kappaClosed, 1e-3);
+    check(`gl: that kappa is ${((th * th) / (1 / 4 - 1 / 8)).toFixed(3)} mas/Msun, the 8.14 of A&A 704, A236`, Math.abs((th * th) / (1 / 4 - 1 / 8) - 8.144) < 0.01); }
+  { // The six published binary brown dwarf lenses: total mass, lens distance and theta_E must imply a Galactic-bulge source distance.
+    const EV = [[0.225, 6.72, 0.192], [0.132, 7.44, 0.154], [0.075, 6.95, 0.130], [0.078, 7.29, 0.0901], [0.127, 7.60, 0.115], [0.111, 7.61, 0.1103]];
+    const ds = EV.map(([M, DL, thE]) => { let lo = DL * 1.0001, hi = 60; for (let k = 0; k < 80; k++) { const m = (lo + hi) / 2; (L.einsteinPoint(M, { Dl: DL / 1e3, Ds: m / 1e3, Dls: (m - DL) / 1e3 }) * 1e3 < thE) ? (lo = m) : (hi = m); } return (lo + hi) / 2; });
+    check(`gl: all six microlens source distances land in the bulge, ${Math.min(...ds).toFixed(2)} to ${Math.max(...ds).toFixed(2)} kpc`, ds.every((d) => d > 7 && d < 9));
+    hh('gl: KMT-2024-BLG-1518 implies a source at 8.04 kpc', ds[3], 8.04, 0.01); }
 };
