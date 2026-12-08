@@ -12,3 +12,4 @@ Always check the top `code:` on origin/main as well, and re-run `node scripts/ch
 | T1880-T1895 | 4180-4195 | Research tools batch 6 (survival, spectroscopy, crystallography, physiology) | 2026-12-08 07:50 | building |
 | T2040-T2042 | 4400-4402 | Research tools: AHP and statistics-audit upgrades | 2026-12-08 12:55 | building |
 | T2130-T2161 | 4430-4461 | Everyday tools lists N and O (thread "Build everyday fibub tools list M") | 2026-12-08 13:35 | building (PR #385) |
+| T2190-T2205 | 4490-4505 | Everyday tools list P (thread "Build everyday fibub tools list P") | 2026-12-08 14:05 | building |
