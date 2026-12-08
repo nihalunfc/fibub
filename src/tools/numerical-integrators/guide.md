@@ -12,7 +12,7 @@ order: 3442
 icon: curve
 works: offline
 updated: 2026-12-07
-related: [ode-solver, numerical-methods, pde-explorer, chaos-explorer, slope-field, sde-simulator, delay-equations, dynamical-billiards, soliton-explorer, orthogonal-polynomials]
+related: [ode-solver, numerical-methods, pde-explorer, chaos-explorer, slope-field, sde-simulator, delay-equations, dynamical-billiards, soliton-explorer, orthogonal-polynomials, monte-carlo-integration]
 sources:
   - "Hairer, Lubich and Wanner, Geometric Numerical Integration (Springer, 2nd ed. 2006): symplectic Euler, Störmer–Verlet (leapfrog), implicit midpoint, modified energy, long-time energy behaviour."
   - "Hairer and Wanner, Solving Ordinary Differential Equations II: stability functions, A-stability, the RK4 real-axis limit of about -2.7853 and imaginary limit 2 sqrt 2, the Prothero–Robinson stiff test problem."

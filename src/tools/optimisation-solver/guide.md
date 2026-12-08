@@ -11,7 +11,7 @@ ads: true
 order: 3329
 icon: target
 works: offline
-related: [numerical-methods, lp-solver, symbolic-algebra, function-grapher, curve-fitter, mcmc-fitter, lagrange-multipliers, optimiser-paths]
+related: [numerical-methods, lp-solver, symbolic-algebra, function-grapher, curve-fitter, mcmc-fitter, lagrange-multipliers, optimiser-paths, genetic-algorithms]
 updated: 2026-12-08
 sources:
   - "Nocedal, J. and Wright, S. J. (2006), Numerical Optimization, 2nd edition, Springer (BFGS, conjugate gradient, strong Wolfe line search, augmented Lagrangian, KKT conditions, second-order conditions)."

@@ -12,7 +12,7 @@ order: 4007
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [fluorescence-image-analyser, image-measure, particle-size-image, add-scale-bar]
+related: [fluorescence-image-analyser, image-measure, particle-size-image, add-scale-bar, image-fourier]
 sources:
   - "Richardson WH 1972, Journal of the Optical Society of America 62:55 and Lucy LB 1974, Astronomical Journal 79:745: the iteration u(k+1) = u(k) x [H^T (d / (H u(k)))]. Checked against an independent numpy implementation (same padding, same FFTs)."
   - "Total-variation regularisation of Richardson-Lucy: Dey N et al. 2006, Microscopy Research and Technique 69:260."
