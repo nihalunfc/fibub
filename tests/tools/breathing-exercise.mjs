@@ -1,6 +1,16 @@
 // #T1198 Breathing exercise
 export const path = '/everyday/breathing-exercise/';
 export default async ({ page, check, BASE }) => {
+  // The maths on its own: Kasap and Aydin (2025), PLOS ONE 20: e0336615 (blog: box-breathing-3-75-breaths-a-minute-against-six-after-hiit).
+  {
+    const { PATTERNS, breathsPerMin, phaseAt } = await import('../../src/lib/everyday/breathing.ts');
+    const six = { name: '5-5', in: 5, hold1: 0, out: 5, hold2: 0 };
+    check(breathsPerMin(PATTERNS.box) === 60 / 16 && breathsPerMin(six) === 6, 'breathing-exercise: box 4-4-4-4 is 60/16 = 3.75 breaths a minute, 5-5 is exactly 6');
+    const rest = (p) => { let held = 0, starts = 0, prev = null; for (let i = 0; i < 600; i++) { const s = phaseAt(i / 10, p); if (s.phase === 'Hold' || s.phase === 'Rest') held++; if (s.phase === 'Breathe in' && prev !== 'Breathe in') starts++; prev = s.phase; } return [starts, held / 10]; };
+    const [bs, bh] = rest(PATTERNS.box), [ss, sh] = rest(six);
+    check(bs === 4 && bh === 28 && ss === 6 && sh === 0, 'breathing-exercise: one 60 s rest: box begins 4 breaths and holds 28 s, 5-5 begins 6 and never holds');
+  }
+  if (!page) return;
   await page.goto(`${BASE}/everyday/breathing-exercise/`); await page.waitForTimeout(400);
   const t = async (c) => (await page.textContent(`.br .${c}`)).trim();
   check((await t('br-say')).includes('Box breathing: in 4, hold 4, out 4, rest 4 seconds. 3.8 breaths a minute.'), 'breathing-exercise: box = 16 s a breath, 3.8 breaths a minute');

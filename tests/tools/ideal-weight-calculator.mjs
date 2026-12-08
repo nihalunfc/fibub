@@ -1,6 +1,13 @@
 // #T1196 Ideal weight
 export const path = '/everyday/ideal-weight-calculator/';
+import { formulas } from '../../src/lib/health/ideal-weight.ts';
 export default async ({ page, check, BASE }) => {
+  // the maths on its own: Self et al. (2023), low tidal-volume ventilation in 1,029 ED patients (blog: low-tidal-volume-ventilation-women-and-short-patients-devine-ideal-weight-500-ml-check)
+  const near = (a, b, t) => Math.abs(a - b) <= t;
+  const dev = (cm, sex) => formulas(cm, sex).find((x) => x.id === 'devine').kg;
+  check(near(dev((60 + 17 / 2.3) * 2.54, 'f'), 62.5, 1e-9) && near(dev(152.4, 'm'), 50, 1e-9), 'ideal-weight-calculator: Devine woman at 60 + 17/2.3 in -> 62.5 kg (500 mL = 8 mL/kg); man at 152.4 cm -> 50 kg (400 mL = 8 mL/kg)');
+  check(near(dev(171, 'f') - dev(170, 'f'), 2.3 / 2.54, 1e-9) && near(dev(165, 'm') - dev(165, 'f'), 4.5, 1e-9), 'ideal-weight-calculator: Devine slope 2.3/2.54 kg per cm; men 4.5 kg above women at the same height');
+  if (!page) return;
   await page.goto(`${BASE}/everyday/ideal-weight-calculator/`); await page.waitForTimeout(300);
   const t = async (s) => (await page.textContent(`.iw ${s}`)).trim();
   check((await t('.iw-range')) === '56.7 kg to 76.3 kg', 'ideal-weight-calculator: 175 cm -> 56.7 to 76.3 kg');
