@@ -1,0 +1,124 @@
+---
+// #T2205 Grocery budget calculator
+import { GROUPS, PLANS } from '../../lib/everyday/grocery-budget-calculator';
+const start: Record<string, number> = { m19: 1, f19: 1, c6: 1, c9: 1 };
+---
+<div class="tool-ui gb">
+  <section class="panel">
+    <h3>Who eats at home?</h3>
+    <div class="gb-grid">
+      {GROUPS.map((g) => <label>{g.name} <input type="number" min="0" max="20" step="1" inputmode="numeric" data-g={g.id} value={start[g.id] ?? 0} /></label>)}
+    </div>
+  </section>
+  <section class="panel">
+    <h3>Plan and prices</h3>
+    <div class="gb-grid">
+      <label>How much do you want to spend?
+        <select data-k="plan">{PLANS.map((p) => <option value={p.id} selected={p.id === 'moderate'}>{p.name}</option>)}</select>
+      </label>
+      <label>Where do you shop?
+        <select data-k="where"><option value="us">United States (USDA figures in US dollars)</option><option value="own">My own prices (another country)</option></select>
+      </label>
+      <label class="gb-own" hidden>Weekly food cost of one average adult <input data-k="adult" inputmode="decimal" value="" placeholder="e.g. 80" /></label>
+      <label class="gb-own" hidden>Money sign <input data-k="cur" value="" maxlength="4" placeholder="CA$, £, ₹" /></label>
+      <label>What you spend now (a month, optional) <input data-k="now" inputmode="decimal" placeholder="Leave blank to skip" /></label>
+    </div>
+    <label class="gb-chk"><input type="checkbox" data-k="adj" checked /> Add USDA's household-size adjustment (one person pays about 20% more per head, five or six people about 5% less)</label>
+  </section>
+  <section class="panel gb-res" aria-live="polite">
+    <p class="gb-big"></p>
+    <p class="gb-sub"></p>
+    <p class="gb-say"></p>
+    <table class="gb-tbl"><caption>The same household on every plan</caption><thead><tr><th>Plan</th><th>A week</th><th>A month</th></tr></thead><tbody></tbody></table>
+    <details><summary>Show the working</summary><ol class="gb-work"></ol></details>
+  </section>
+  <div class="gb-btns"><button type="button" class="gb-copy">Copy result</button> <button type="button" class="gb-reset">Reset</button></div>
+  <p class="gb-fine">Figures: USDA Food Plans, cost of food at home for the whole United States. Thrifty is the June 2026 report; Low-cost, Moderate-cost and Liberal are the May 2026 report, both read on 2026-12-08. They are averages for food bought and cooked at home, not meals out. Prices in your town differ: check the official source (<a href="https://www.fns.usda.gov/research/cnpp/usda-food-plans/cost-food-monthly-reports">USDA cost of food reports</a>). For other countries, type what one average adult's groceries cost you in a week; children and teens are scaled with USDA's ratios. Nothing you type leaves this device.</p>
+</div>
+
+<style is:inline>
+  .gb { display: grid; gap: 14px; margin-bottom: 32px; }
+  .gb .panel { padding: 16px; }
+  .gb h3 { font-size: 16px; margin: 0 0 10px; }
+  .gb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .gb [hidden] { display: none !important; }
+  .gb label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .gb-chk { display: flex !important; gap: 8px; margin-top: 12px; align-items: flex-start; }
+  .gb input, .gb select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .gb .gb-chk input { width: auto; margin-top: 3px; }
+  .gb input:focus, .gb select:focus { border-color: var(--accent); outline: none; }
+  .gb-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .gb-big { font-size: 24px; font-weight: 700; }
+  .gb-sub { font-size: 16px; }
+  .gb-say, .gb-fine { color: var(--muted); font-size: 13px; }
+  .gb-fine { margin: 0; }
+  .gb-tbl { border-collapse: collapse; width: 100%; font-size: 14px; margin: 10px 0; }
+  .gb-tbl caption { text-align: left; color: var(--muted); font-size: 13px; padding-bottom: 4px; }
+  .gb-tbl th, .gb-tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .gb-tbl tr.now td { font-weight: 700; }
+  .gb-work { font-size: 14px; padding-left: 20px; }
+  .gb button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { GROUPS, PLANS, budget } from '../../lib/everyday/grocery-budget-calculator';
+  import type { PlanId } from '../../lib/everyday/grocery-budget-calculator';
+  const root = document.querySelector('.gb') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let last = '';
+  const calc = () => {
+    const own = el('where').value === 'own';
+    root.querySelectorAll('.gb-own').forEach((e) => ((e as HTMLElement).hidden = !own));
+    const cur = own ? (el('cur').value.trim() || '') : '$';
+    const m2 = (v: number) => cur + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const clear = (msg: string) => { q('gb-big').textContent = ''; q('gb-sub').textContent = ''; q('gb-say').textContent = msg; q('gb-tbl').querySelector('tbody')!.innerHTML = ''; q('gb-work').innerHTML = ''; last = ''; };
+    const members = GROUPS.map((g) => ({ group: g.id, count: num((root.querySelector(`[data-g="${g.id}"]`) as HTMLInputElement).value) }));
+    if (members.some((m) => m.count < 0 || m.count > 20 || (Number.isFinite(m.count) && m.count !== Math.floor(m.count)))) return clear('Each box needs a whole number from 0 to 20.');
+    const clean = members.map((m) => ({ group: m.group, count: Number.isFinite(m.count) ? m.count : 0 }));
+    if (!clean.some((m) => m.count > 0)) return clear('Put at least one person in a box above.');
+    let adult: number | undefined;
+    if (own) {
+      adult = num(el('adult').value);
+      if (!(adult > 0) || adult > 100000) return clear('Type what one average adult spends on groceries in a week (a number more than 0).');
+    }
+    const plan = el('plan').value as PlanId;
+    const adj = el('adj').checked;
+    const o = budget(clean, plan, adult, adj);
+    q('gb-big').textContent = `${m2(o.monthly)} a month`;
+    q('gb-sub').textContent = `${m2(o.weekly)} a week for ${o.people} ${o.people === 1 ? 'person' : 'people'} (${m2(o.perPerson)} each a week), about ${m2(o.yearly)} a year.`;
+    const now = num(el('now').value);
+    let say = `${PLANS.find((p) => p.id === plan)!.name} plan, food bought and cooked at home. `;
+    if (Number.isFinite(now) && now > 0) say += now > o.monthly ? `You spend ${m2(now - o.monthly)} a month more than this plan.` : `You spend ${m2(o.monthly - now)} a month less than this plan.`;
+    q('gb-say').textContent = say;
+    const tb = q('gb-tbl').querySelector('tbody')!;
+    tb.innerHTML = '';
+    for (const p of PLANS) {
+      const r = budget(clean, p.id, adult, adj);
+      const tr = document.createElement('tr'); if (p.id === plan) tr.className = 'now';
+      for (const t of [p.name, m2(r.weekly), m2(r.monthly)]) { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); }
+      tb.appendChild(tr);
+    }
+    const w = q('gb-work'); w.innerHTML = '';
+    const add = (t: string) => { const li = document.createElement('li'); li.textContent = t; w.appendChild(li); };
+    for (const l of o.lines) add(`${l.count} × ${l.name}: ${m2(l.each)} a week each = ${m2(l.each * l.count)}`);
+    add(`Added up: ${m2(o.raw)} a week.`);
+    add(adj ? `Household-size adjustment for ${o.people} ${o.people === 1 ? 'person' : 'people'}: × ${o.factor} = ${m2(o.weekly)} a week.` : 'No household-size adjustment.');
+    add(`A month is 52 weeks ÷ 12 = 4.333 weeks: ${m2(o.weekly)} × 4.333 = ${m2(o.monthly)}.`);
+    last = `Grocery budget (${PLANS.find((p) => p.id === plan)!.name}): ${m2(o.weekly)} a week, ${m2(o.monthly)} a month, ${m2(o.yearly)} a year for ${o.people} people.`;
+  };
+  root.addEventListener('input', calc);
+  root.addEventListener('change', calc);
+  q('gb-reset').addEventListener('click', () => {
+    GROUPS.forEach((g) => { (root.querySelector(`[data-g="${g.id}"]`) as HTMLInputElement).value = ['m19', 'f19', 'c6', 'c9'].includes(g.id) ? '1' : '0'; });
+    el('plan').value = 'moderate'; el('where').value = 'us'; el('adult').value = ''; el('cur').value = ''; el('now').value = ''; el('adj').checked = true; calc();
+  });
+  const copyBtn = q('gb-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  calc();
+</script>

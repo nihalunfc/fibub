@@ -12,7 +12,7 @@ order: 3249
 icon: calculator
 works: offline
 updated: 2026-12-05
-related: [recipe-scaler, meal-planner, grocery-list-maker, guest-list, recipe-card-maker]
+related: [recipe-scaler, meal-planner, grocery-list-maker, guest-list, recipe-card-maker, potluck-planner]
 sources:
   - "Amounts are rule-of-thumb figures used by caterers and party planners (about 150 to 170 g cooked main per adult, 6 appetizer pieces in the first hour and 4 each hour after, one drink on arrival then one an hour, about 0.45 kg of ice per guest). They are not from a standard or an official source, so treat them as a starting point."
 flow:

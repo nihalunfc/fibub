@@ -1,0 +1,109 @@
+---
+// #T2191 Egg incubation calendar
+import { SPECIES } from '../../lib/everyday/egg-incubation-calendar';
+const first = SPECIES[0];
+---
+<div class="tool-ui eic">
+  <section class="panel">
+    <h3>Your eggs</h3>
+    <div class="eic-row">
+      <label>Kind of egg
+        <select data-k="sp">{SPECIES.map((s) => <option value={s.id}>{s.name}, {s.days} days</option>)}</select>
+      </label>
+      <label>Day the eggs went in <input data-k="set" type="date" /></label>
+    </div>
+    <details class="eic-set">
+      <summary>Change the days (breed or incubator manual differs)</summary>
+      <div class="eic-row">
+        <label>Days to hatch <small>Day 0 is the day they go in.</small><input data-k="days" inputmode="numeric" value={first.days} /></label>
+        <label>Stop turning on day <small>The lockdown day: no more turning, more humidity.</small><input data-k="lock" inputmode="numeric" value={first.lockdown} /></label>
+        <label>Candle on days <small>Shine a light through the egg to check it. Separate with commas.</small><input data-k="candle" value={first.candle.join(', ')} /></label>
+      </div>
+    </details>
+  </section>
+  <section class="panel eic-res" aria-live="polite">
+    <p class="eic-big"></p>
+    <p class="eic-say"></p>
+    <ol class="eic-list"></ol>
+  </section>
+  <section class="panel eic-env">
+    <h3>Temperature and humidity</h3>
+    <ul class="eic-envl"></ul>
+    <p class="eic-note"></p>
+  </section>
+  <div class="eic-btns"><button type="button" class="eic-copy">Copy calendar</button> <button type="button" class="eic-reset">Reset</button></div>
+  <p class="eic-fine">The days, temperatures and humidity are common poultry-keeping guidance, not re-opened on 2026-12-08: your incubator manual and your local poultry extension service come first (check the official source). They can be changed above. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .eic { display: grid; gap: 14px; margin-bottom: 32px; }
+  .eic .panel { padding: 16px; }
+  .eic h3 { font-size: 16px; margin: 0 0 10px; }
+  .eic-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; margin-top: 8px; }
+  .eic label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .eic small { font-size: 12px; }
+  .eic input, .eic select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .eic input:focus, .eic select:focus { border-color: var(--accent); outline: none; }
+  .eic-set { font-size: 14px; margin-top: 10px; }
+  .eic-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .eic-big { font-size: 22px; font-weight: 700; }
+  .eic-say, .eic-note, .eic-fine { color: var(--muted); font-size: 13px; }
+  .eic-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+  .eic-list li { display: grid; grid-template-columns: 54px 1fr; gap: 4px 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+  .eic-list li.hatch { border-color: var(--accent); }
+  .eic-list b { grid-row: span 2; font-size: 13px; color: var(--muted); }
+  .eic-list span { overflow-wrap: anywhere; }
+  .eic-list em { font-style: normal; font-size: 13px; color: var(--muted); }
+  .eic-envl { margin: 0; padding-left: 18px; font-size: 14px; }
+  .eic-fine { margin: 0; }
+  .eic-btns button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { SPECIES, TEMP_C, TEMP_F, STILL_C, STILL_F, parseYmd, isoOf, niceDate, parseDays, schedule, checkInputs } from '../../lib/everyday/egg-incubation-calendar';
+  const root = document.querySelector('.eic') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
+  let last = '';
+  const today = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
+  const fill = () => {
+    const s = SPECIES.find((x) => x.id === el('sp').value)!;
+    el('days').value = String(s.days); el('lock').value = String(s.lockdown); el('candle').value = s.candle.join(', ');
+  };
+  const calc = () => {
+    const sp = SPECIES.find((x) => x.id === el('sp').value)!;
+    const days = Number(el('days').value), lock = Number(el('lock').value), cd = parseDays(el('candle').value);
+    const set = parseYmd(el('set').value);
+    const clear = (m: string) => { out('eic-big').textContent = ''; out('eic-list').innerHTML = ''; out('eic-say').textContent = m; last = ''; };
+    if (!set) return clear('Pick the day the eggs went in.');
+    const bad = checkInputs(days, lock);
+    if (bad) return clear(bad);
+    if (cd === null) return clear('Type the candling days as whole numbers, like 7, 14.');
+    const steps = schedule(set, days, lock, cd);
+    const hatch = steps[steps.length - 1];
+    out('eic-big').textContent = `Hatch day: ${niceDate(hatch.date)}`;
+    out('eic-say').textContent = `${sp.name}: ${days} days from ${niceDate(set)}. Stop turning on ${niceDate(steps.find((s) => s.kind === 'lockdown')!.date)} (day ${lock}). ${sp.note}`;
+    out('eic-list').innerHTML = steps.map((s) => `<li class="${s.kind}"><b>Day ${s.day}</b><span>${esc(niceDate(s.date))}</span><em>${esc(s.label)}</em></li>`).join('');
+    out('eic-envl').innerHTML = [
+      `Days 1 to ${lock - 1}: ${TEMP_C} °C (${TEMP_F} °F) in a fan-forced incubator, humidity about ${sp.humEarly}.`,
+      `Day ${lock} to hatch: same temperature, humidity about ${sp.humLock}. Keep the lid shut.`,
+      `Still-air incubator (no fan): about ${STILL_C} °C (${STILL_F} °F), measured at the top of the eggs.`,
+    ].map((t) => `<li>${esc(t)}</li>`).join('');
+    out('eic-note').textContent = 'Higher humidity at the end softens the shell so chicks can break out. Use your incubator manual if it differs.';
+    last = `Egg incubation calendar (${sp.name}, set ${niceDate(set)})\n` + steps.map((s) => `Day ${s.day}, ${niceDate(s.date)}: ${s.label}`).join('\n');
+  };
+  el('set').value = today();
+  el('sp').addEventListener('change', () => { fill(); calc(); });
+  root.addEventListener('input', calc);
+  root.addEventListener('change', calc);
+  (root.querySelector('.eic-reset') as HTMLElement).addEventListener('click', () => { el('sp').value = 'chicken'; el('set').value = today(); fill(); calc(); });
+  const copyBtn = root.querySelector('.eic-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy calendar'; }, 1500);
+  });
+  void isoOf;
+  calc();
+</script>

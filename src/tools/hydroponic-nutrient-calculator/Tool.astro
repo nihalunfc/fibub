@@ -1,0 +1,133 @@
+---
+// #T2195 Hydroponic nutrients
+import { CROPS } from '../../lib/everyday/hydroponic-nutrient-calculator';
+---
+<div class="tool-ui hy">
+  <section class="panel">
+    <h3>1. Convert EC and ppm</h3>
+    <div class="hy-row">
+      <label>EC (mS/cm) <input data-k="ec" inputmode="decimal" value="1.4" /></label>
+      <label>or ppm <input data-k="ppm" inputmode="decimal" placeholder="Type ppm" /></label>
+      <label>ppm scale
+        <select data-k="scale"><option value="500">500 (EC x 500)</option><option value="640">640 (EC x 640)</option><option value="700" selected>700 (EC x 700)</option></select>
+      </label>
+    </div>
+    <p class="hy-conv" aria-live="polite"></p>
+    <p class="hy-small">Your meter's label says which ppm scale it uses. ppm is just EC times a factor, so the same water reads three different ppm numbers.</p>
+  </section>
+  <section class="panel">
+    <h3>2. How much nutrient for a target EC</h3>
+    <div class="hy-row">
+      <label>Crop (fills the target)
+        <select data-k="crop"><option value="">Choose a crop</option>{CROPS.map((c) => <option value={c.id}>{c.name}</option>)}</select>
+      </label>
+      <label>Target EC (mS/cm) <input data-k="target" inputmode="decimal" value="1.4" /></label>
+      <label>EC of your plain water <input data-k="water" inputmode="decimal" value="0.2" /></label>
+      <label>EC rise per 1 mL per litre of nutrient <input data-k="rise" inputmode="decimal" value="0.5" /></label>
+      <label>Volume
+        <input data-k="vol" inputmode="decimal" value="20" />
+      </label>
+      <label>Volume unit
+        <select data-k="vu"><option value="l">Litres</option><option value="gal">US gallons</option></select>
+      </label>
+    </div>
+    <p class="hy-dose hy-big" aria-live="polite"></p>
+    <p class="hy-dose2"></p>
+    <p class="hy-crop"></p>
+    <p class="hy-small">The "EC rise" figure is an editable example, not a standard. To find yours, add 1 mL of your nutrient to 1 litre of plain water, stir, and read the EC; the rise is the new reading minus the water's. Always check the label of your nutrient.</p>
+  </section>
+  <section class="panel">
+    <h3>3. Top up or dilute a reservoir</h3>
+    <div class="hy-row">
+      <label>Reservoir volume now (same unit) <input data-k="rv" inputmode="decimal" value="20" /></label>
+      <label>EC now <input data-k="now" inputmode="decimal" value="2.0" /></label>
+      <label>Fresh mix EC (for raising) <input data-k="mix" inputmode="decimal" value="2.8" /></label>
+    </div>
+    <p class="hy-adj" aria-live="polite"></p>
+    <p class="hy-small">Plants drink water faster than nutrient, so EC often climbs. If EC is too high, add plain water; if it is too low, add a stronger fresh mix. Uses the target and water EC above.</p>
+  </section>
+  <div class="hy-btns"><button type="button" class="hy-copy">Copy result</button><button type="button" class="hy-reset">Reset</button></div>
+  <p class="hy-fine">Typical EC and pH ranges are rules of thumb for a starting point, not a standard: they differ by variety, stage and nutrient brand. Check your nutrient's label and watch your plants. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .hy { display: grid; gap: 14px; margin-bottom: 32px; }
+  .hy .panel { padding: 16px; }
+  .hy h3 { font-size: 16px; margin: 0 0 10px; }
+  .hy-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .hy label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .hy input, .hy select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .hy input:focus, .hy select:focus { border-color: var(--accent); outline: none; }
+  .hy p { margin: 8px 0 0; overflow-wrap: anywhere; }
+  .hy-big { font-size: 22px; font-weight: 700; }
+  .hy-small, .hy-fine { color: var(--muted); font-size: 13px; }
+  .hy-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .hy button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { SCALES, GAL, ecToPpm, ppmToEc, doseMl, waterToDilute, mixToRaise, CROPS } from '../../lib/everyday/hydroponic-nutrient-calculator';
+  const root = document.querySelector('.hy') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (k: string) => (el(k).value.trim() === '' ? NaN : Number(el(k).value));
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  let last = '';
+
+  let ppmTyped = false;
+  const convert = () => {
+    const f = Number(el('scale').value);
+    let ec = num('ec');
+    if (ppmTyped) { const p = num('ppm'); ec = ppmToEc(p, f); if (Number.isFinite(ec)) el('ec').value = String(+ec.toFixed(3)); }
+    if (!(ec >= 0)) { out('hy-conv').textContent = 'Type an EC (or ppm) of 0 or more.'; return; }
+    if (ec > 20) { out('hy-conv').textContent = 'That EC is far above anything plants tolerate. EC is in mS/cm (1.4 is typical); did you type ppm?'; return; }
+    if (!ppmTyped) el('ppm').value = String(Math.round(ecToPpm(ec, f)));
+    out('hy-conv').textContent = `${n(ec, 3)} mS/cm = ${n(ec * 1000, 0)} µS/cm = ${SCALES.map((s) => `${n(ecToPpm(ec, s.factor), 0)} ppm on the ${s.id} scale`).join(', ')}.`;
+  };
+
+  const unit = () => (el('vu').value === 'gal' ? 'US gal' : 'L');
+  const L = (v: number) => (el('vu').value === 'gal' ? v * GAL : v);
+  const calc = () => {
+    const target = num('target'), water = num('water'), rise = num('rise'), vol = num('vol');
+    const dose = out('hy-dose'), d2 = out('hy-dose2'), adj = out('hy-adj');
+    const c = CROPS.find((x) => x.id === el('crop').value);
+    out('hy-crop').textContent = c ? `${c.name}: a common starting range is EC ${c.ecLow} to ${c.ecHigh} mS/cm and pH ${c.phLow} to ${c.phHigh} (rule of thumb; the target box is yours to change).` : '';
+    last = '';
+    if (!(target > 0) || !(water >= 0) || !(rise > 0) || !(vol > 0)) { dose.textContent = ''; d2.textContent = 'Type a target EC, the EC of your water, the EC rise per mL per litre and a volume (all more than 0, water EC 0 or more).'; }
+    else {
+      const r = doseMl(target, water, rise, L(vol))!;
+      if (!r.needed) { dose.textContent = 'No nutrient needed'; d2.textContent = `Your water (EC ${n(water)}) is already at or above the target (EC ${n(target)}). Use water with a lower EC, such as filtered water, or raise the target.`; }
+      else {
+        const perUnit = el('vu').value === 'gal' ? r.mlPerL * GAL : r.mlPerL;
+        dose.textContent = `${n(r.mlPerL, 2)} mL per litre = ${n(r.totalMl, 1)} mL in all`;
+        d2.textContent = `That is ${n(perUnit, 2)} mL per ${el('vu').value === 'gal' ? 'US gallon' : 'litre'} for ${n(vol, 2)} ${unit()} (${n(L(vol), 2)} L). Working: (${n(target)} − ${n(water)}) ÷ ${n(rise)} = ${n(r.mlPerL, 2)} mL per litre. Mix it, wait a few minutes, then check with your EC meter.`;
+        last = `Target EC ${n(target)}: ${n(r.mlPerL, 2)} mL per litre, ${n(r.totalMl, 1)} mL for ${n(vol, 2)} ${unit()}.`;
+      }
+    }
+    const rv = num('rv'), now = num('now'), mix = num('mix');
+    if (!(rv > 0) || !(now >= 0) || !(target > 0) || !(water >= 0)) { adj.textContent = 'Type the reservoir volume and its EC now (and a target above).'; return; }
+    if (Math.abs(now - target) < 0.005) { adj.textContent = 'Your EC is already at the target. Nothing to add.'; return; }
+    if (now > target) {
+      const w = waterToDilute(rv, now, target, water);
+      adj.textContent = w === null ? 'The target must be higher than the water EC.' : `EC ${n(now)} is above ${n(target)}: add ${n(w, 2)} ${unit()} of plain water (EC ${n(water)}) to ${n(rv, 2)} ${unit()}. The reservoir then holds ${n(rv + w, 2)} ${unit()}.`;
+      if (w !== null) last += ` Dilute ${n(rv, 1)} ${unit()} from EC ${n(now)}: add ${n(w, 2)} ${unit()} water.`;
+    } else {
+      const a = mixToRaise(rv, now, target, mix);
+      adj.textContent = a === null ? 'Type a fresh mix EC above the target to raise EC with it.' : `EC ${n(now)} is below ${n(target)}: add ${n(a, 2)} ${unit()} of fresh mix at EC ${n(mix)} to ${n(rv, 2)} ${unit()}. The reservoir then holds ${n(rv + a, 2)} ${unit()}.`;
+      if (a !== null) last += ` Raise ${n(rv, 1)} ${unit()} from EC ${n(now)}: add ${n(a, 2)} ${unit()} of fresh mix.`;
+    }
+  };
+
+  el('ec').addEventListener('input', () => { ppmTyped = false; convert(); });
+  el('ppm').addEventListener('input', () => { ppmTyped = true; convert(); });
+  el('scale').addEventListener('change', () => { convert(); });
+  el('crop').addEventListener('change', () => { const c = CROPS.find((x) => x.id === el('crop').value); if (c) el('target').value = String(+((c.ecLow + c.ecHigh) / 2).toFixed(2)); calc(); });
+  for (const k of ['target', 'water', 'rise', 'vol', 'rv', 'now', 'mix']) el(k).addEventListener('input', calc);
+  el('vu').addEventListener('change', calc);
+  (root.querySelector('.hy-copy') as HTMLElement).addEventListener('click', async (e) => { if (last) { try { await navigator.clipboard.writeText(last); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* ignore */ } } });
+  (root.querySelector('.hy-reset') as HTMLElement).addEventListener('click', () => {
+    const d: Record<string, string> = { ec: '1.4', ppm: '', scale: '700', crop: '', target: '1.4', water: '0.2', rise: '0.5', vol: '20', vu: 'l', rv: '20', now: '2.0', mix: '2.8' };
+    for (const k in d) el(k).value = d[k]; ppmTyped = false; convert(); calc();
+  });
+  convert(); calc();
+</script>

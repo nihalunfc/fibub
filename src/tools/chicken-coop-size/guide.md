@@ -12,7 +12,7 @@ order: 4150
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [pet-food-calculator, square-footage-calculator, pet-health-record]
+related: [pet-food-calculator, square-footage-calculator, pet-health-record, egg-incubation-calendar]
 sources:
   - "Space and fittings: Oregon State University Extension, Living on the Land: Backyard Chicken, EC 1644 (extension.oregonstate.edu, PDF opened 2026-12-08): at least 3 sq ft per bird in the coop with run access, 8 to 10 sq ft per bird with no outdoor access; one 12 in nest box per about 4 birds; 5 to 10 inches of roost per bird, poles 2 ft off the floor; passive ventilation through wall, gable, eave or roof openings without drafts."
   - "Bantam (2 sq ft) and large-breed (4 sq ft) coop figures, run area per bird (5, 10, 12 sq ft) and 1 sq ft of vent per bird are common rules of thumb, not re-checked on 2026-12-08; edit them in the page. Check the official source and your local rules on keeping hens."
