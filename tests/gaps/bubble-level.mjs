@@ -1,0 +1,12 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/bubble-level.ts';
+const f0 = L.flatTilt(0, 0); near(f0.total, 0, 1e-9, 'flat level'); 
+const fy = L.flatTilt(10, 0); near(fy.y, 10, 1e-9, 'top edge up 10'); near(fy.total, 10, 1e-9, 'total 10');
+const fx = L.flatTilt(0, 10); near(fx.x, 10, 1e-9, 'gamma +10 = right edge lower'); near(fx.total, 10, 1e-9, 'total x');
+near(L.flatTilt(3, 4).total, 5, 0.05, 'small angles combine like 3-4-5');
+near(L.flatTilt(10, 0, { x: 0, y: 10 }).total, 0, 1e-9, 'calibration zero removes offset');
+near(L.edgeTilt(30, 0), 30, 1e-9, 'edge 30'); near(L.edgeTilt(30, 0, 30), 0, 1e-9, 'edge zero');
+near(L.percentSlope(45), 100, 1e-9, '45 deg = 100%'); near(L.percentSlope(5.7106), 10, 0.001, '5.71 deg = 10%');
+near(L.mmPerM(1), 17.455, 0.001, '1 deg = 17.455 mm/m');
+ok(L.isLevel(0.5) && L.isLevel(-0.3) && !L.isLevel(0.6), 'level within 0.5');
+const b = L.bubble(20, 0); near(Math.hypot(b.x, b.y), 1, 1e-9, 'bubble kept inside the circle');
