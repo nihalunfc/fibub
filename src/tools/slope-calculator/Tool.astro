@@ -1,0 +1,150 @@
+---
+// #T1927 Slope calculator
+---
+<div class="tool-ui sc">
+  <section class="panel">
+    <div class="sc-pts">
+      <fieldset><legend>Point 1</legend>
+        <label>x1 <input data-k="x1" inputmode="decimal" value="1" /></label>
+        <label>y1 <input data-k="y1" inputmode="decimal" value="2" /></label>
+      </fieldset>
+      <fieldset><legend>Point 2</legend>
+        <label>x2 <input data-k="x2" inputmode="decimal" value="5" /></label>
+        <label>y2 <input data-k="y2" inputmode="decimal" value="10" /></label>
+      </fieldset>
+    </div>
+    <div class="sc-btns"><button type="button" class="sc-swap">Swap points</button><button type="button" class="sc-reset">Reset example</button><button type="button" class="sc-clear">Clear</button></div>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="sc-big"></p>
+    <p class="sc-say"></p>
+    <dl class="sc-dl">
+      <dt>Rise ÷ run</dt><dd class="sc-frac"></dd>
+      <dt>Grade</dt><dd class="sc-grade"></dd>
+      <dt>Angle</dt><dd class="sc-ang"></dd>
+      <dt>Ratio</dt><dd class="sc-ratio"></dd>
+      <dt>Line equation</dt><dd class="sc-eq"></dd>
+      <dt>Distance</dt><dd class="sc-dist"></dd>
+      <dt>Midpoint</dt><dd class="sc-mid"></dd>
+    </dl>
+    <svg class="sc-svg" viewBox="0 0 240 150" role="img" aria-label="The two points and the line through them"><g class="sc-g"></g></svg>
+    <button type="button" class="sc-copy">Copy result</button>
+  </section>
+  <details class="panel" open>
+    <summary>Show the working</summary>
+    <ol class="sc-steps"></ol>
+  </details>
+  <details class="panel">
+    <summary>Convert a grade, angle or ratio</summary>
+    <p class="sc-note">Type any one box; the others follow. Roads and ramps use grade (%), roofs use angle or pitch, drains use "1 in N".</p>
+    <div class="sc-conv">
+      <label>Grade (%) <input data-c="g" inputmode="decimal" value="8.333" /></label>
+      <label>Angle (degrees) <input data-c="a" inputmode="decimal" /></label>
+      <label>1 in N (N =) <input data-c="n" inputmode="decimal" /></label>
+    </div>
+    <p class="sc-cmsg"></p>
+  </details>
+  <p class="sc-fine">Nothing you type leaves this page. Slope is rise ÷ run: a line going up to the right is positive, down to the right is negative.</p>
+</div>
+
+<style is:inline>
+  .sc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .sc .panel { padding: 16px; }
+  .sc-pts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .sc fieldset { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-width: 0; margin: 0; }
+  .sc legend { font-size: 14px; color: var(--muted); padding: 0 4px; }
+  .sc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .sc input { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .sc input:focus { border-color: var(--accent); outline: none; }
+  .sc button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .sc .sc-copy { background: var(--accent); color: #fff; border-color: var(--accent); margin-top: 10px; }
+  .sc-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .sc-big { font-size: 26px; font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
+  .sc-say { margin: 0 0 10px; color: var(--muted); }
+  .sc-dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0; font-size: 15px; }
+  .sc-dl dt { color: var(--muted); } .sc-dl dd { margin: 0; overflow-wrap: anywhere; }
+  .sc-svg { width: 100%; max-width: 420px; height: auto; display: block; margin-top: 12px; }
+  .sc-svg line.ax { stroke: var(--line); stroke-width: 1; }
+  .sc-svg line.ln { stroke: var(--accent); stroke-width: 2.5; }
+  .sc-svg circle { fill: var(--ink); } .sc-svg text { font-size: 9px; fill: var(--ink); }
+  .sc summary { cursor: pointer; font-size: 15px; }
+  .sc-steps { margin: 10px 0 0; padding-left: 22px; display: grid; gap: 4px; font-size: 15px; overflow-wrap: anywhere; }
+  .sc-conv { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; }
+  .sc-note, .sc-fine { color: var(--muted); font-size: 13px; margin: 8px 0; }
+  .sc-cmsg { font-size: 14px; margin: 8px 0 0; }
+</style>
+
+<script>
+  import { slope, fmt, fromGrade, fromAngle } from '../../lib/everyday/slope-calculator';
+  const root = document.querySelector('.sc') as HTMLElement;
+  const q = (s: string) => root.querySelector(s) as HTMLElement;
+  const k = (s: string) => root.querySelector(`[data-k="${s}"]`) as HTMLInputElement;
+  const c = (s: string) => root.querySelector(`[data-c="${s}"]`) as HTMLInputElement;
+  const val = (s: string) => { const t = k(s).value.trim().replace(',', '.'); return t === '' ? NaN : Number(t); };
+  let copyText = '';
+  const set = (cls: string, t: string) => { q('.sc-' + cls).textContent = t; };
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const draw = (x1: number, y1: number, x2: number, y2: number, vertical: boolean) => {
+    const g = q('.sc-g'); g.innerHTML = '';
+    const pad = 28, W = 240, H = 150;
+    const minX = Math.min(x1, x2), maxX = Math.max(x1, x2), minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
+    const sx = Math.max(maxX - minX, 1e-9), sy = Math.max(maxY - minY, 1e-9);
+    const scale = Math.min((W - 2 * pad) / sx, (H - 2 * pad) / sy);
+    const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+    const X = (x: number) => W / 2 + (x - cx) * scale, Y = (y: number) => H / 2 - (y - cy) * scale;
+    const mk = (t: string, a: Record<string, string>, text?: string) => { const e = document.createElementNS(SVGNS, t); for (const [n, v] of Object.entries(a)) e.setAttribute(n, v); if (text) e.textContent = text; g.append(e); };
+    if (minX <= 0 && maxX >= 0) mk('line', { class: 'ax', x1: String(X(0)), y1: '4', x2: String(X(0)), y2: String(H - 4) });
+    if (minY <= 0 && maxY >= 0) mk('line', { class: 'ax', x1: '4', y1: String(Y(0)), x2: String(W - 4), y2: String(Y(0)) });
+    const m = vertical ? 0 : (y2 - y1) / (x2 - x1);
+    if (vertical) mk('line', { class: 'ln', x1: String(X(x1)), y1: '6', x2: String(X(x1)), y2: String(H - 6) });
+    else { const xa = cx - (W / 2 - 4) / scale, xb = cx + (W / 2 - 4) / scale; mk('line', { class: 'ln', x1: String(X(xa)), y1: String(Y(y1 + m * (xa - x1))), x2: String(X(xb)), y2: String(Y(y1 + m * (xb - x1))) }); }
+    mk('circle', { cx: String(X(x1)), cy: String(Y(y1)), r: '3.5' }); mk('circle', { cx: String(X(x2)), cy: String(Y(y2)), r: '3.5' });
+    mk('text', { x: String(X(x1) + 6), y: String(Y(y1) - 6) }, `(${fmt(x1, 2)}, ${fmt(y1, 2)})`);
+    mk('text', { x: String(X(x2) + 6), y: String(Y(y2) - 6) }, `(${fmt(x2, 2)}, ${fmt(y2, 2)})`);
+  };
+  const empty = (msg: string) => {
+    set('big', ''); set('say', msg); for (const s of ['frac', 'grade', 'ang', 'ratio', 'eq', 'dist', 'mid']) set(s, '–');
+    q('.sc-steps').innerHTML = ''; q('.sc-g').innerHTML = ''; copyText = '';
+  };
+  const calc = () => {
+    const r = slope(val('x1'), val('y1'), val('x2'), val('y2'));
+    if (!r.ok) return empty(r.error || '');
+    const x1 = val('x1'), y1 = val('y1'), x2 = val('x2'), y2 = val('y2');
+    if (r.vertical) {
+      set('big', 'Slope is undefined'); set('say', 'The line is vertical: both points have the same x, so the run is 0.');
+      set('frac', `${fmt(r.dy)} ÷ 0`); set('grade', 'infinite'); set('ang', '90°'); set('ratio', r.ratio);
+    } else {
+      set('big', `Slope m = ${fmt(r.m)}`);
+      set('say', r.m > 0 ? 'The line rises as you go right.' : r.m < 0 ? 'The line falls as you go right.' : 'The line is flat.');
+      set('frac', `${fmt(r.dy)} ÷ ${fmt(r.dx)}${r.frac ? ' = ' + r.frac : ''}`);
+      set('grade', `${fmt(r.gradePct, 2)}%`); set('ang', `${fmt(r.angle, 2)}°`); set('ratio', r.ratio);
+    }
+    set('eq', r.equation); set('dist', fmt(r.dist)); set('mid', `(${fmt(r.mid[0])}, ${fmt(r.mid[1])})`);
+    const ol = q('.sc-steps'); ol.innerHTML = '';
+    for (const s of r.steps) { const li = document.createElement('li'); li.textContent = s; ol.append(li); }
+    draw(x1, y1, x2, y2, r.vertical);
+    copyText = `Points (${fmt(x1)}, ${fmt(y1)}) and (${fmt(x2)}, ${fmt(y2)}): ${r.vertical ? 'slope undefined (vertical)' : `slope ${fmt(r.m)}, grade ${fmt(r.gradePct, 2)}%, angle ${fmt(r.angle, 2)}°`}, ${r.equation}, distance ${fmt(r.dist)}, midpoint (${fmt(r.mid[0])}, ${fmt(r.mid[1])}).`;
+  };
+  root.querySelectorAll('[data-k]').forEach((i) => i.addEventListener('input', calc));
+  q('.sc-swap').addEventListener('click', () => { const a = [k('x1').value, k('y1').value]; k('x1').value = k('x2').value; k('y1').value = k('y2').value; k('x2').value = a[0]; k('y2').value = a[1]; calc(); });
+  q('.sc-reset').addEventListener('click', () => { [k('x1').value, k('y1').value, k('x2').value, k('y2').value] = ['1', '2', '5', '10']; calc(); });
+  q('.sc-clear').addEventListener('click', () => { for (const s of ['x1', 'y1', 'x2', 'y2']) k(s).value = ''; calc(); });
+  q('.sc-copy').addEventListener('click', async (e) => { if (!copyText) return; try { await navigator.clipboard.writeText(copyText); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* clipboard blocked */ } });
+  // Converter
+  const num = (s: string) => { const t = c(s).value.trim().replace(',', '.'); return t === '' ? NaN : Number(t); };
+  const conv = (from: string) => {
+    const msg = q('.sc-cmsg'); msg.textContent = '';
+    const v = num(from);
+    if (!Number.isFinite(v)) { msg.textContent = 'Type a number.'; return; }
+    let m: number;
+    if (from === 'g') m = v / 100;
+    else if (from === 'a') { if (v <= -90 || v >= 90) { msg.textContent = 'Use an angle between -90 and 90 degrees.'; return; } m = fromAngle(v).m; }
+    else { if (v === 0) { msg.textContent = 'N cannot be 0.'; return; } m = 1 / v; }
+    if (from !== 'g') c('g').value = fmt(m * 100, 3);
+    if (from !== 'a') c('a').value = fmt(fromGrade(m * 100).angle, 3);
+    if (from !== 'n') c('n').value = m === 0 ? '' : fmt(1 / m, 3);
+    msg.textContent = m === 0 ? 'Flat.' : `${fmt(m * 100, 2)}% = ${fmt(fromGrade(m * 100).angle, 2)}° = 1 in ${fmt(Math.abs(1 / m), 2)}.`;
+  };
+  for (const s of ['g', 'a', 'n']) c(s).addEventListener('input', () => conv(s));
+  conv('g'); calc();
+</script>

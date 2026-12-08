@@ -1,0 +1,117 @@
+---
+// #T1932 Picture frame mat
+---
+<div class="tool-ui pm">
+  <section class="panel">
+    <div class="pm-seg" role="group" aria-label="Units">
+      <button type="button" data-u="in" aria-pressed="true">Inches</button>
+      <button type="button" data-u="cm" aria-pressed="false">Centimetres</button>
+    </div>
+    <div class="pm-fields">
+      <label><span>Frame width</span><input data-k="fw" inputmode="decimal" /></label>
+      <label><span>Frame height</span><input data-k="fh" inputmode="decimal" /></label>
+      <label><span>Print width</span><input data-k="pw" inputmode="decimal" /></label>
+      <label><span>Print height</span><input data-k="ph" inputmode="decimal" /></label>
+      <label><span>Overlap on each edge</span><input data-k="ov" inputmode="decimal" /></label>
+      <label><span>Borders</span>
+        <select data-k="style"><option value="even">Even (same all round)</option><option value="weighted">Bottom-weighted (wider at the bottom)</option></select></label>
+      <label class="pm-extra" hidden><span>Bottom is this % wider than the top</span><input data-k="extra" inputmode="decimal" value="10" /></label>
+    </div>
+    <p class="pm-small">Overlap is how much of the print edge the mat hides so the print cannot slip out: 1/4 in (6 mm) is usual. Frame size means the size of the mat board, which is the frame's glass size. Quick frames:</p>
+    <div class="pm-chips"></div>
+    <div class="pm-btns"><button type="button" class="pm-swap">Turn to landscape/portrait</button><button type="button" class="pm-reset">Reset example</button></div>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="pm-big"></p>
+    <dl class="pm-dl">
+      <dt>Cut the window</dt><dd class="pm-win"></dd>
+      <dt>Left and right border</dt><dd class="pm-side"></dd>
+      <dt>Top border</dt><dd class="pm-top"></dd>
+      <dt>Bottom border</dt><dd class="pm-bot"></dd>
+      <dt>Mark from the mat edge</dt><dd class="pm-mark"></dd>
+    </dl>
+    <svg class="pm-svg" viewBox="0 0 160 160" role="img" aria-label="The mat, window and print"><rect class="f" /><rect class="p" /><rect class="w" /></svg>
+    <p class="pm-msg"></p>
+    <button type="button" class="pm-copy">Copy result</button>
+  </section>
+  <details class="panel"><summary>Show the working</summary><ol class="pm-steps"></ol></details>
+  <p class="pm-small">Nothing you type leaves this page. A bottom-weighted mat has a slightly wider bottom border so the picture looks centred; with an even mat it can look as if it is sinking.</p>
+</div>
+
+<style is:inline>
+  .pm { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pm .panel { padding: 16px; }
+  .pm button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .pm-seg { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .pm-seg button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  .pm .pm-copy { background: var(--accent); color: #fff; border-color: var(--accent); margin-top: 10px; }
+  .pm-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .pm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); align-content: end; min-width: 0; }
+  .pm input, .pm select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .pm input:focus, .pm select:focus { border-color: var(--accent); outline: none; }
+  .pm-small { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .pm-chips, .pm-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .pm-chips button { padding: 6px 10px; min-height: 36px; }
+  .pm-big { font-size: 24px; font-weight: 700; margin: 0 0 10px; overflow-wrap: anywhere; }
+  .pm-dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0; font-size: 15px; }
+  .pm-dl dt { color: var(--muted); } .pm-dl dd { margin: 0; overflow-wrap: anywhere; }
+  .pm-svg { width: 100%; max-width: 220px; height: auto; display: block; margin-top: 12px; }
+  .pm-svg .f { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+  .pm-svg .p { fill: var(--line); stroke: none; }
+  .pm-svg .w { fill: var(--bg); stroke: var(--accent); stroke-width: 1.5; }
+  .pm-msg { margin: 10px 0 0; font-size: 15px; }
+  .pm summary { cursor: pointer; font-size: 15px; }
+  .pm-steps { margin: 8px 0 0; padding-left: 22px; display: grid; gap: 4px; font-size: 15px; overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import { mat, FRAMES_IN } from '../../lib/everyday/picture-frame-mat';
+  const root = document.querySelector('.pm') as HTMLElement;
+  const q = (s: string) => root.querySelector(s) as HTMLElement;
+  const k = (s: string) => root.querySelector(`[data-k="${s}"]`) as HTMLInputElement;
+  const num = (s: string) => { const t = k(s).value.trim().replace(',', '.'); return t === '' ? NaN : Number(t); };
+  let unit: 'in' | 'cm' = 'in', copyText = '';
+  const EX = { fw: 11, fh: 14, pw: 8, ph: 10, ov: 0.25 };
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const f = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const frac = (v: number) => { // nearest 1/16 inch
+    let w = Math.floor(v), s = Math.round((v - w) * 16); if (s === 16) { w++; s = 0; }
+    if (!s) return `${w}`; let d = 16; while (s % 2 === 0) { s /= 2; d /= 2; } return `${w ? w + ' ' : ''}${s}/${d}`;
+  };
+  const L = (v: number) => (unit === 'in' ? `${f(v, 3)} in (about ${frac(v)}″)` : `${f(v, 2)} cm (${f(v * 10, 1)} mm)`);
+  const clearOut = (msg: string) => { q('.pm-big').textContent = ''; for (const c of ['win', 'side', 'top', 'bot', 'mark']) q('.pm-' + c).textContent = '–'; q('.pm-steps').innerHTML = ''; q('.pm-msg').textContent = msg; copyText = ''; for (const r of ['f', 'p', 'w']) q('.pm-svg .' + r).removeAttribute('width'); };
+  const calc = () => {
+    (q('.pm-extra') as HTMLElement).hidden = k('style').value !== 'weighted';
+    const o = { frameW: num('fw'), frameH: num('fh'), printW: num('pw'), printH: num('ph'), overlap: num('ov'), weighted: k('style').value === 'weighted', extraPct: num('extra') };
+    const r = mat(o);
+    if (!r.ok) return clearOut(r.error || '');
+    q('.pm-big').textContent = `Window ${L(r.openW).split(' (')[0]} × ${L(r.openH).split(' (')[0]}`;
+    q('.pm-win').textContent = `${L(r.openW)} wide by ${L(r.openH)} high`;
+    q('.pm-side').textContent = L(r.side); q('.pm-top').textContent = L(r.top); q('.pm-bot').textContent = L(r.bottom);
+    q('.pm-mark').textContent = `Left ${L(r.offsetLeft)}, top ${L(r.offsetTop)}`;
+    q('.pm-msg').textContent = `The mat hides ${L(o.overlap).split(' (')[0]} of the print on every edge, so tape the print behind the window with that much to spare. Bigger than the print is not needed.`;
+    const sc = 150 / Math.max(o.frameW, o.frameH), ox = (160 - o.frameW * sc) / 2, oy = (160 - o.frameH * sc) / 2;
+    const set = (cls: string, x: number, y: number, w: number, h: number) => { const e = q('.pm-svg .' + cls); e.setAttribute('x', String(ox + x * sc)); e.setAttribute('y', String(oy + y * sc)); e.setAttribute('width', String(w * sc)); e.setAttribute('height', String(h * sc)); };
+    set('f', 0, 0, o.frameW, o.frameH);
+    set('p', r.side - o.overlap, r.top - o.overlap, o.printW, o.printH);
+    set('w', r.side, r.top, r.openW, r.openH);
+    void SVGNS;
+    const ol = q('.pm-steps'); ol.innerHTML = '';
+    for (const s of r.steps) { const li = document.createElement('li'); li.textContent = s; ol.append(li); }
+    copyText = `Mat for a ${f(o.frameW)} x ${f(o.frameH)} ${unit} frame and a ${f(o.printW)} x ${f(o.printH)} print: window ${f(r.openW, 3)} x ${f(r.openH, 3)}, borders: sides ${f(r.side, 3)}, top ${f(r.top, 3)}, bottom ${f(r.bottom, 3)} ${unit}.`;
+  };
+  const fillEx = () => { const m = unit === 'in' ? 1 : 2.54; for (const [s, v] of Object.entries(EX)) k(s).value = String(+(v * m).toFixed(2)); calc(); };
+  const chips = q('.pm-chips');
+  for (const [w, h] of FRAMES_IN) { const b = document.createElement('button'); b.type = 'button'; b.textContent = `${w} × ${h}`; b.addEventListener('click', () => { const m = unit === 'in' ? 1 : 2.54; k('fw').value = String(+(w * m).toFixed(2)); k('fh').value = String(+(h * m).toFixed(2)); calc(); }); chips.append(b); }
+  root.querySelectorAll('.pm-seg button').forEach((b) => b.addEventListener('click', () => {
+    const u = (b as HTMLElement).dataset.u as 'in' | 'cm'; if (u === unit) return;
+    const m = u === 'cm' ? 2.54 : 1 / 2.54;
+    for (const s of ['fw', 'fh', 'pw', 'ph', 'ov']) { const v = num(s); if (Number.isFinite(v)) k(s).value = String(+(v * m).toFixed(2)); }
+    unit = u; root.querySelectorAll('.pm-seg button').forEach((o) => o.setAttribute('aria-pressed', String(o === b))); calc();
+  }));
+  q('.pm-swap').addEventListener('click', () => { [k('fw').value, k('fh').value] = [k('fh').value, k('fw').value]; [k('pw').value, k('ph').value] = [k('ph').value, k('pw').value]; calc(); });
+  q('.pm-reset').addEventListener('click', fillEx);
+  root.querySelectorAll('input, select').forEach((i) => i.addEventListener('input', calc));
+  q('.pm-copy').addEventListener('click', async (e) => { if (!copyText) return; try { await navigator.clipboard.writeText(copyText); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* blocked */ } });
+  fillEx();
+</script>
