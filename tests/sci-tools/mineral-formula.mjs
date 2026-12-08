@@ -3,8 +3,11 @@
 // Fe³⁺ against the NumPy script and against stoichiometric aegirine and magnetite, end-members against NumPy.
 import { formula, readAnalyses, oxideKey, molarMass, BY_KEY, EXAMPLES, PRESETS } from '../../src/lib/sci/mineral.ts';
 import { parseTable, num } from '../../src/lib/sci/num.ts';
+import { parseFormula, molarMass as molarMassFormula } from '../../src/lib/sci/chem.ts';
+import { betDiameter, specificSurface } from '../../src/lib/sci/nano.ts';
+const molarMassOf = (f) => molarMassFormula(parseFormula(f));
 
-export default async (check) => {
+export default async (check, h) => {
   const near = (a, b, tol) => Math.abs(a - b) <= tol;
   const ex = (id) => readAnalyses(parseTable(EXAMPLES[id]), num);
   const P = Object.fromEntries(PRESETS.map((p) => [p.id, p]));
@@ -69,4 +72,44 @@ export default async (check) => {
     check(`mineral: 1 wt% less SiO2 makes charge balance call 21.9 % of the iron ferric (${(100 * bad.fe3 / (bad.fe3 + bad.fe2)).toFixed(1)} %)`, near2((100 * bad.fe3) / (bad.fe3 + bad.fe2), 21.9, 0.1) && near2(badFe2.sumCat, 4.0121, 5e-4));
     check(`mineral: that raises Mg# to 86.91 while Fs stays at 9.11 (${bad.mgNum.toFixed(2)}, ${em(bad).Fs.toFixed(2)})`, near2(bad.mgNum, 86.91, 0.01) && near2(em(bad).Fs, 9.11, 0.02) && near2(badFe2.mgNum, 83.83, 0.01));
   }
+
+  // --- Blog article mussel-shell-powder-cao-above-the-carbonate-ceiling: carbonates, not silicates ---
+  // Pure calcite as an oxide analysis: one Ca per oxygen, and CaO + CO2 is exactly M(CaCO3).
+  const calciteCaO = (100 * molarMassOf('CaO')) / molarMassOf('CaCO3'), calciteCO2 = (100 * molarMassOf('CO2')) / molarMassOf('CaCO3');
+  h.rel('mineral: calcite is 56.029 wt % CaO', calciteCaO, 56.029, 1e-4);
+  h.rel('mineral: calcite is 43.971 wt % CO2', calciteCO2, 43.971, 1e-4);
+  h.near('mineral: and the two make the whole formula mass', calciteCaO + calciteCO2, 100, 1e-12);
+  const pure = formula({ CaO: calciteCaO }, 1, { fe: 'analysed' });
+  h.near('mineral: a pure CaO analysis gives exactly 1.000 Ca per oxygen', pure.apfu.Ca, 1, 1e-12);
+  h.rel('mineral: and an oxide total of 56.029 wt %', pure.total, 56.029, 1e-4);
+
+  // The paper's printed analysis.
+  const msp = { CaO: 58.57, SiO2: 0.36, Na2O: 0.37, MgO: 0.19, Fe2O3: 0.13 };
+  const m1 = formula(msp, 1, { fe: 'analysed' });
+  h.near('mineral: the mussel shell analysis totals 59.620 wt %', m1.total, 59.62, 1e-9);
+  h.near('mineral: 0.9992 cations and a charge of exactly 2 per oxygen', m1.sumCat, 0.9992, 5e-5);
+  h.near('mineral: the charge balances by construction on one oxygen', m1.charge, 2, 1e-12);
+  h.near('mineral: Ca is 0.97652 per oxygen', m1.apfu.Ca, 0.97652, 5e-6);
+  h.rel('mineral: Ca holds 97.73 % of the cation sites', (100 * m1.apfu.Ca) / m1.sumCat, 97.73, 1e-4);
+
+  // Carbonate stoichiometry on that analysis, all from molar masses.
+  const nCa = msp.CaO / molarMass(BY_KEY.get('CaO')), nMg = msp.MgO / molarMass(BY_KEY.get('MgO'));
+  const co2 = (nCa + nMg) * molarMassOf('CO2');
+  h.rel('mineral: all the Ca and Mg as carbonate need 46.17 wt % CO2', co2, 46.17, 1e-4);
+  h.rel('mineral: so the analysis closes at 105.79 g per 100 g', m1.total + co2, 105.79, 1e-4);
+  const room = 100 - m1.total;
+  h.near('mineral: the oxides leave 40.38 wt % for CO2', room, 40.38, 1e-9);
+  h.rel('mineral: which caps the carbonate at 91.83 wt %', (100 * room) / calciteCO2, 91.83, 1e-4);
+  const otherOx = msp.SiO2 + msp.Na2O + msp.Fe2O3;
+  const caoMax = (100 - otherOx - msp.MgO - nMg * molarMassOf('CO2')) / (1 + molarMassOf('CO2') / molarMass(BY_KEY.get('CaO')));
+  h.rel('mineral: and caps CaO at 55.32 wt %', caoMax, 55.32, 1e-4);
+  check('mineral: the printed CaO of 58.57 is above that ceiling', msp.CaO > caoMax);
+  h.rel('mineral: 7.12 wt % of free lime reconciles the two readings',
+    msp.CaO - (calciteCaO / 100) * ((100 * room) / calciteCO2), 7.12, 1e-3);
+  h.rel('mineral: 99.7 wt % carbonate would lose 43.84 wt % as CO2', 99.7 * (calciteCO2 / 100), 43.84, 1e-4);
+
+  // The surface area and particle size the same paper prints, from the nanoparticle calculator's maths.
+  h.rel('nano: 6.32 micrometre calcite spheres have 0.3503 m2/g', specificSurface(6320, 2.71), 0.3503, 1e-4);
+  h.rel('nano: 3.43 m2/g is an equivalent diameter of 645.5 nm', betDiameter(3.43, 2.71), 645.5, 1e-4);
+  h.near('nano: the two conversions invert each other', betDiameter(specificSurface(6320, 2.71), 2.71), 6320, 1e-9);
 };
