@@ -1,0 +1,338 @@
+---
+// #T1636 Branching processes: Galton-Watson trees, extinction probability as the smallest fixed point of G(s) = s.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax bp">
+  <div class="ax-card">
+    <div class="ax-row">
+      <label class="bp-fl">Example <select class="bp-ex" aria-label="Example"></select></label>
+      <label class="bp-fl">Offspring law
+        <select class="bp-fam" aria-label="Offspring law">
+          <option value="poisson">Poisson (mean m)</option>
+          <option value="geometric">Geometric (mean m)</option>
+          <option value="binomial">Binomial (n, p)</option>
+          <option value="custom">Custom probabilities</option>
+        </select>
+      </label>
+    </div>
+    <div class="bp-par bp-p-m"><span>mean m =</span><input class="bp-m" type="range" min="0" max="4" step="0.05" value="2" aria-label="Slider for the mean" /><input class="bp-mn" inputmode="decimal" value="2" aria-label="Mean" /></div>
+    <div class="bp-par bp-p-n" hidden><span>n =</span><input class="bp-n" type="range" min="1" max="12" step="1" value="3" aria-label="Slider for n" /><input class="bp-nn" inputmode="numeric" value="3" aria-label="n" /></div>
+    <div class="bp-par bp-p-p" hidden><span>p =</span><input class="bp-p" type="range" min="0" max="1" step="0.01" value="0.5" aria-label="Slider for p" /><input class="bp-pn" inputmode="decimal" value="0.5" aria-label="p" /></div>
+    <label class="bp-fl bp-custom" hidden>Probability of 0, 1, 2, ... children (separated by commas)
+      <input class="bp-cu" spellcheck="false" value="0.2, 0.3, 0.5" />
+    </label>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small bp-norm" hidden>Make them add to 1</button></div>
+    <p class="ax-err bp-err" hidden></p>
+    <p class="ax-help bp-what"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>The answer</h2>
+    <dl class="bp-facts"></dl>
+    <p class="bp-say" aria-live="polite"></p>
+    <p class="ax-help bp-warn"></p>
+    <div class="ax-row"><button type="button" class="btn secondary small bp-copy">Copy result</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>One family tree</h2>
+    <p class="ax-help">Each dot has a random number of children drawn from the law above. Hollow dots had no children: that line ended.</p>
+    <canvas class="bp-tree" role="img" aria-label="Family tree"></canvas>
+    <p class="bp-treenote ax-help"></p>
+    <div class="ax-row"><button type="button" class="btn secondary bp-new">New random tree</button>
+      <label class="bp-inl">Generations <input class="bp-gens" type="range" min="3" max="12" value="7" aria-label="Generations drawn" /></label></div>
+    <h3 style="margin:16px 0 4px;font-size:15px">Size of each generation</h3>
+    <canvas class="bp-size" role="img" aria-label="Generation sizes"></canvas>
+    <p class="bp-sizenote ax-help"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Extinction as a fixed point: s = G(s)</h2>
+    <p class="ax-help">G(s) is the generating function, G(s) = p₀ + p₁s + p₂s² + ... The chance of dying out by generation n is G applied n times to 0, so the staircase below climbs to the smallest solution of s = G(s).</p>
+    <canvas class="bp-cob" role="img" aria-label="Cobweb diagram"></canvas>
+    <div class="ax-row"><label class="bp-inl">Steps <input class="bp-steps" type="range" min="0" max="60" value="8" aria-label="Number of cobweb steps" /></label><button type="button" class="btn secondary small bp-play">Play</button></div>
+    <p class="bp-cobnote ax-help"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Survival: theory against simulation</h2>
+    <div class="ax-grid">
+      <label>Simulated trees <input class="bp-runs" inputmode="numeric" value="3000" /></label>
+      <label>Generations <input class="bp-sg" inputmode="numeric" value="40" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px">
+      <div class="ax-seg"><button type="button" class="bp-lin" aria-pressed="true">Plain scale</button><button type="button" class="bp-log" aria-pressed="false">Log scale</button></div>
+      <button type="button" class="btn secondary small bp-resim">Simulate again</button>
+    </div>
+    <canvas class="bp-surv" role="img" aria-label="Survival curve"></canvas>
+    <p class="bp-survnote ax-help"></p>
+    <p class="bp-yag ax-help"></p>
+  </div>
+
+  <div class="ax-card">
+    <Downloads label="Download the report" />
+    <div class="dl"><span class="dl-l">Data</span><button type="button" class="btn secondary bp-csv">CSV of the survival curve</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .bp-fl { display: flex; flex-direction: column; font-weight: 600; flex: 1 1 190px; min-width: 0; }
+  .bp-fl select, .bp-fl input { width: 100%; font-weight: 400; }
+  .bp-par { display: grid; grid-template-columns: 5.5em minmax(0, 1fr) 5em; gap: 10px; align-items: center; margin-top: 10px; font-size: 15px; }
+  .bp-par input[type=range], .bp-inl input[type=range] { width: 100%; accent-color: var(--accent); }
+  .bp-par[hidden], .bp-custom[hidden], .bp-norm[hidden] { display: none; }
+  .bp-custom { margin-top: 10px; }
+  .bp canvas { display: block; width: 100%; max-width: 760px; margin: 8px auto 0; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .bp-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px 12px; margin: 0 0 8px; }
+  .bp-facts div { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-width: 0; }
+  .bp-facts dt { font-size: 12.5px; color: var(--muted); }
+  .bp-facts dd { margin: 0; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .bp-say { margin: 4px 0 8px; font-size: 16px; }
+  .bp-warn:empty { display: none; }
+  .bp-inl { display: flex; align-items: center; gap: 8px; font-size: 14px; flex: 1 1 180px; }
+</style>
+
+<script>
+  import * as B from '../../lib/sci/branching-processes';
+  import { frame, seriesColours, boxWidth, copyText } from '../../lib/sci/eqviz-g1-frame';
+  import { pagePalette, paint, save, wireDownloads, fileSafe, type Figure, type Palette } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  type Ex = { id: string; name: string; fam: B.Family; a: number; b?: number; custom?: string; broken?: string };
+  const EX: Ex[] = [
+    { id: 'p2', name: 'Poisson, mean 2 (a healthy family)', fam: 'poisson', a: 2 },
+    { id: 'p12', name: 'Poisson, mean 1.2 (barely supercritical)', fam: 'poisson', a: 1.2 },
+    { id: 'p105', name: 'Poisson, mean 1.05 (almost critical)', fam: 'poisson', a: 1.05 },
+    { id: 'p08', name: 'Poisson, mean 0.8 (subcritical)', fam: 'poisson', a: 0.8 },
+    { id: 'g2', name: 'Geometric, mean 2 (extinction exactly 1/2)', fam: 'geometric', a: 2 },
+    { id: 'b3', name: 'Binomial(3, 1/2): extinction √5 − 2', fam: 'binomial', a: 3, b: 0.5 },
+    { id: 'c03', name: 'Coin flip: 0 or 3 children', fam: 'custom', a: 0, custom: '0.5, 0, 0, 0.5' },
+    { id: 'c1', name: 'Nobody is ever childless', fam: 'custom', a: 0, custom: '0, 0.3, 0.7' },
+    { id: 'p1', name: 'BROKEN: Poisson, mean 1 (critical, dies out slowly)', fam: 'poisson', a: 1, broken: 'Mean exactly 1 is the knife edge: the family dies out for certain, yet the chance it is still alive after n generations is only about 2/n. The time to die out has no finite average, so a few trees run for ages.' },
+    { id: 'c121', name: 'BROKEN: split in two or vanish (critical)', fam: 'custom', a: 0, custom: '0.25, 0.5, 0.25', broken: 'Critical again (mean 1). Survival after n generations is about 2/(σ²n) = 4/n here, so after 100 generations about 1 tree in 25 is still going, even though every tree ends in the end.' },
+    { id: 'g1', name: 'BROKEN: Geometric, mean 1 (survival exactly 1/(n+1))', fam: 'geometric', a: 1, broken: 'Critical with a heavy tail: P(alive at generation n) = 1/(n+1) exactly, so the expected number of generations before extinction is infinite.' },
+  ];
+  const root = document.querySelector<HTMLElement>('.bp')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const exSel = q<HTMLSelectElement>('.bp-ex'), fam = q<HTMLSelectElement>('.bp-fam');
+  exSel.innerHTML = EX.map((e) => `<option value="${e.id}">${e.name}</option>`).join('');
+  let law: B.Offspring | null = null, extinct = 1, seed = 20261208, treeSeed = 11, survLog = false, cobSteps = 8, simCache: { alive: number[]; escaped: number } | null = null, simKey = '';
+  const fmt = (v: number, n = 6) => (Number.isFinite(v) ? sig(v, n) : '—');
+  const pct = (v: number) => (v * 100 < 0.01 && v > 0 ? '<0.01 %' : (v * 100).toFixed(v >= 0.9995 ? 2 : 2) + ' %');
+  const numOf = (s: string) => Number(s.replace(',', '.').trim());
+  let timer: number | undefined;
+
+  function readLaw(): void {
+    const f = fam.value as B.Family;
+    q('.bp-p-m').hidden = !(f === 'poisson' || f === 'geometric'); q('.bp-p-n').hidden = f !== 'binomial'; q('.bp-p-p').hidden = f !== 'binomial';
+    q('.bp-custom').hidden = f !== 'custom'; q('.bp-norm').hidden = f !== 'custom';
+    const err = q('.bp-err'); err.hidden = true;
+    try {
+      const a = f === 'binomial' ? numOf(q<HTMLInputElement>('.bp-nn').value) : numOf(q<HTMLInputElement>('.bp-mn').value);
+      const b = numOf(q<HTMLInputElement>('.bp-pn').value);
+      const cu = q<HTMLInputElement>('.bp-cu').value.split(/[,;\s]+/).filter(Boolean).map(numOf);
+      if (f !== 'custom' && !Number.isFinite(a)) throw new Error('Type a number.');
+      if (f === 'binomial' && !Number.isFinite(b)) throw new Error('Type a number for p.');
+      if (f === 'custom' && cu.some((v) => !Number.isFinite(v))) throw new Error('Use plain numbers separated by commas, such as 0.2, 0.3, 0.5.');
+      law = B.offspring(f, a, b, cu);
+      extinct = B.extinction(law.pmf);
+    } catch (e) { law = null; err.textContent = (e as Error).message; err.hidden = false; }
+    update();
+  }
+
+  const regime = () => (!law ? '' : law.mean < 1 - 1e-9 ? 'subcritical' : law.mean > 1 + 1e-9 ? 'supercritical' : 'critical');
+
+  function update() {
+    const facts = q('.bp-facts'), say = q('.bp-say');
+    if (!law) { facts.replaceChildren(); say.textContent = 'Fix the numbers above to see the answer.'; q('.bp-warn').textContent = ''; drawAll(); return; }
+    const m = law.mean, reg = regime();
+    const cur = EX.find((e) => e.id === exSel.value);
+    const rows: [string, string][] = [['Mean children m', fmt(m, 6)], ['Variance σ²', fmt(law.variance, 6)], ['Kind', reg], ['Dies out (q)', fmt(extinct, 10)], ['Survives for ever', fmt(1 - extinct, 10)], ['P(no children)', fmt(law.pmf[0], 6)]];
+    facts.replaceChildren(...rows.map(([k, v]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; return d; }));
+    say.textContent = reg === 'critical' ? `Mean exactly 1: the family dies out with probability 1, but only slowly.` :
+      reg === 'subcritical' ? `Fewer than one child per parent on average: the family dies out for certain (q = 1). The size of generation n averages m^n = ${fmt(Math.pow(m, 10), 4)} after 10 generations.` :
+      law.pmf[0] <= 0 ? 'Nobody is ever childless, so the family can never die out (q = 0).' :
+      `More than one child per parent on average: with probability ${pct(1 - extinct)} the family grows without end, and with probability ${pct(extinct)} it dies out. Average size of generation n: m^n.`;
+    q('.bp-warn').textContent = cur?.broken ? 'Why this one is tricky: ' + cur.broken : '';
+    q('.bp-what').textContent = `${law.name}. P(0..${Math.min(6, law.pmf.length - 1)} children) = ${law.pmf.slice(0, 7).map((p) => fmt(p, 3)).join(', ')}${law.pmf.length > 7 ? ', ...' : ''}.`;
+    drawAll();
+  }
+
+  // ---------- figures ----------
+  function treeFig(w: number): Figure {
+    const gens = Number(q<HTMLInputElement>('.bp-gens').value);
+    const h = Math.round(w * 0.72);
+    let note = '';
+    const draw = (ctx: CanvasRenderingContext2D, W: number, H: number, pal: Palette) => {
+      if (!law) return;
+      const col = seriesColours(pal);
+      const t = B.growTree(law.pmf, B.rng(treeSeed), gens, 20000);
+      // depth to draw: stop before a generation has more than 150 individuals
+      let depth = 0; while (depth + 1 < t.sizes.length && t.sizes[depth + 1] <= 150 && depth < gens && depth < t.kids.length) depth++;
+      if (t.sizes[0] > 0 && depth === 0 && t.kids.length) depth = 0;
+      const rows = t.kids.slice(0, depth);
+      // widths bottom-up
+      const wd: number[][] = []; // wd[g][i]
+      const last = rows.length;
+      wd[last] = new Array(t.sizes[last]).fill(1);
+      for (let g = last - 1; g >= 0; g--) { wd[g] = []; let idx = 0; for (let i = 0; i < t.sizes[g]; i++) { let s = 0; for (let k = 0; k < rows[g][i]; k++) s += wd[g + 1][idx++]; wd[g][i] = Math.max(1, s); } }
+      const total = wd[0][0], padX = 14, padY = 22, usable = W - 2 * padX, rowH = last ? (H - 2 * padY) / last : 0;
+      const r = Math.max(2.2, Math.min(6, usable / total / 2.2));
+      ctx.lineWidth = 1; ctx.strokeStyle = pal.muted;
+      const pos: [number, number][][] = []; pos[0] = [[padX + usable / 2, padY]];
+      const spans: [number, number][][] = []; spans[0] = [[0, total]];
+      for (let g = 0; g < last; g++) {
+        pos[g + 1] = []; spans[g + 1] = []; let idx = 0;
+        for (let i = 0; i < t.sizes[g]; i++) {
+          const [lo] = spans[g][i]; let cur = lo;
+          for (let k = 0; k < rows[g][i]; k++) { const wc = wd[g + 1][idx]; spans[g + 1][idx] = [cur, cur + wc]; pos[g + 1][idx] = [padX + ((cur + wc / 2) / total) * usable, padY + (g + 1) * rowH]; ctx.beginPath(); ctx.moveTo(pos[g][i][0], pos[g][i][1]); ctx.lineTo(pos[g + 1][idx][0], pos[g + 1][idx][1]); ctx.stroke(); cur += wc; idx++; }
+        }
+      }
+      ctx.lineWidth = 1.4;
+      for (let g = 0; g <= last; g++) for (let i = 0; i < pos[g].length; i++) {
+        const childless = g < last ? rows[g][i] === 0 : false; const [x, y] = pos[g][i];
+        ctx.beginPath(); ctx.arc(x, y, r, 0, 7);
+        if (childless) { ctx.fillStyle = pal.bg; ctx.fill(); ctx.strokeStyle = col[1]; ctx.stroke(); } else { ctx.fillStyle = col[0]; ctx.fill(); }
+      }
+      ctx.fillStyle = pal.muted; ctx.font = '11.5px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText('generation 0', 4, 3);
+      const died = t.died > 0 ? `This tree died out at generation ${t.died}.` : t.exploded ? 'This tree grew past 20,000 individuals; it is not going to die out.' : 'This tree is still alive at the last generation.';
+      note = `Drawn to generation ${last}${last < gens ? ' (the next generation has more than 150 individuals, too many to draw)' : ''}. Sizes: ${t.sizes.slice(0, 16).join(', ')}${t.sizes.length > 16 ? ', ...' : ''}. ${died}`;
+      q('.bp-treenote').textContent = note;
+    };
+    return { w, h, alt: 'A random family tree drawn generation by generation, hollow dots mark individuals with no children', draw };
+  }
+
+  function sizeFig(w: number): Figure {
+    const h = Math.round(w * 0.5);
+    const draw = (ctx: CanvasRenderingContext2D, W: number, H: number, pal: Palette) => {
+      if (!law) return;
+      const col = seriesColours(pal), G = 30, m = law.mean;
+      const t = B.growTree(law.pmf, B.rng(treeSeed), G, 20000);
+      const top = Math.max(10, ...t.sizes, Math.pow(Math.max(m, 1), G) > 1e6 ? 1e6 : Math.pow(Math.max(m, 1), G));
+      const yb = 10 ** Math.ceil(Math.log10(Math.min(top, 1e6) * 1.2));
+      const f = frame(ctx, W, H, pal, { xa: 0, xb: G, ya: 0.5, yb, logy: true, xlabel: 'generation n', ylabel: 'size Z_n', left: 50 });
+      ctx.save(); ctx.beginPath(); ctx.rect(f.x0, f.y0, f.pw, f.ph); ctx.clip();
+      ctx.strokeStyle = col[1]; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.beginPath();
+      for (let n = 0; n <= G; n++) { const y = f.Y(Math.max(Math.pow(m, n), 1e-6)); if (n) ctx.lineTo(f.X(n), y); else ctx.moveTo(f.X(n), y); } ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = col[0]; ctx.fillStyle = col[0]; ctx.lineWidth = 2; ctx.beginPath();
+      t.sizes.forEach((z, n) => { const y = f.Y(Math.max(z, 0.5)); if (n) ctx.lineTo(f.X(n), y); else ctx.moveTo(f.X(n), y); }); ctx.stroke();
+      t.sizes.forEach((z, n) => { ctx.beginPath(); ctx.arc(f.X(n), f.Y(Math.max(z, 0.5)), 3, 0, 7); ctx.fill(); });
+      ctx.restore();
+      ctx.fillStyle = col[0]; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('this tree', f.x0 + 8, f.y0 + 4);
+      ctx.fillStyle = col[1]; ctx.fillText(`average m^n (m = ${fmt(m, 4)})`, f.x0 + 8, f.y0 + 20);
+      q('.bp-sizenote').textContent = t.died > 0 ? `This tree died out at generation ${t.died} (the line drops to the bottom). The dashed line is the average size over many trees, which for m > 1 keeps growing even though some trees die.` : 'The dashed line is the average size m^n over many trees; a single tree wanders around it, and trees that die out sit at the bottom.';
+    };
+    return { w, h, alt: 'Size of each generation of one random tree on a logarithmic scale, with the average m to the n', draw };
+  }
+
+  function cobFig(w: number): Figure {
+    const h = Math.round(w * 0.78);
+    const draw = (ctx: CanvasRenderingContext2D, W: number, H: number, pal: Palette) => {
+      if (!law) return;
+      const col = seriesColours(pal);
+      const f = frame(ctx, W, H, pal, { xa: 0, xb: 1, ya: 0, yb: 1, xlabel: 's', ylabel: 'G(s)', left: 40 });
+      ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(f.X(0), f.Y(0)); ctx.lineTo(f.X(1), f.Y(1)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = col[0]; ctx.lineWidth = 2.4; ctx.beginPath();
+      for (let i = 0; i <= 300; i++) { const s = i / 300, y = B.gf(law.pmf, s); if (i) ctx.lineTo(f.X(s), f.Y(y)); else ctx.moveTo(f.X(s), f.Y(y)); } ctx.stroke();
+      const pts = B.cobweb(law.pmf, 0, cobSteps);
+      ctx.strokeStyle = col[1]; ctx.lineWidth = 1.6; ctx.beginPath(); pts.forEach(([x, y], i) => { if (i) ctx.lineTo(f.X(x), f.Y(y)); else ctx.moveTo(f.X(x), f.Y(y)); }); ctx.stroke();
+      const lastPt = pts[pts.length - 1];
+      ctx.fillStyle = col[1]; ctx.beginPath(); ctx.arc(f.X(lastPt[0]), f.Y(lastPt[1]), 4, 0, 7); ctx.fill();
+      // the answer q
+      ctx.strokeStyle = col[2]; ctx.lineWidth = 1.4; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(f.X(extinct), f.Y(0)); ctx.lineTo(f.X(extinct), f.Y(extinct)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = pal.bg; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(f.X(extinct), f.Y(extinct), 5.5, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = pal.ink; ctx.font = '12px system-ui, sans-serif'; ctx.textBaseline = 'top'; ctx.textAlign = extinct > 0.7 ? 'right' : 'left';
+      ctx.fillText(`q = ${fmt(extinct, 5)}`, f.X(extinct) + (extinct > 0.7 ? -8 : 8), f.Y(extinct) + 8);
+      ctx.textAlign = 'left'; ctx.fillStyle = col[0]; ctx.fillText('G(s)', f.x0 + 8, f.y0 + 4); ctx.fillStyle = pal.muted; ctx.fillText('y = s', f.x0 + 8, f.y0 + 20);
+      const dn = B.dieOutBy(law.pmf, cobSteps);
+      q('.bp-cobnote').textContent = `After ${cobSteps} step${cobSteps === 1 ? '' : 's'} the staircase is at ${fmt(dn[cobSteps], 8)}: that is the chance the family is already extinct by generation ${cobSteps}. It climbs to q = ${fmt(extinct, 10)}${law.mean <= 1 ? ' (here the curve only touches the diagonal at s = 1, so the staircase creeps up on 1, slower and slower as m gets closer to 1)' : ''}.`;
+    };
+    return { w, h, alt: 'Cobweb diagram of s equals G of s, the staircase climbing to the extinction probability', draw };
+  }
+
+  function survData(): { runs: number; G: number; theory: number[]; sim: number[]; escaped: number } | null {
+    if (!law) return null;
+    const runs = Math.min(20000, Math.max(100, Math.round(numOf(q<HTMLInputElement>('.bp-runs').value) || 3000)));
+    const G = Math.min(200, Math.max(5, Math.round(numOf(q<HTMLInputElement>('.bp-sg').value) || 40)));
+    const key = `${law.name}|${law.pmf.length}|${law.mean}|${runs}|${G}|${seed}`;
+    if (key !== simKey) { simCache = B.simulateSurvival(law.pmf, runs, G, seed); simKey = key; }
+    const theory = B.dieOutBy(law.pmf, G).map((d) => 1 - d);
+    return { runs, G, theory, sim: simCache!.alive, escaped: simCache!.escaped };
+  }
+  function survFig(w: number): Figure {
+    const h = Math.round(w * 0.72);
+    const draw = (ctx: CanvasRenderingContext2D, W: number, H: number, pal: Palette) => {
+      const d = survData(); if (!d || !law) return;
+      const col = seriesColours(pal);
+      const ya = survLog ? Math.max(1e-4, Math.min(...d.theory.slice(1).filter((v) => v > 0)) / 2 || 1e-4) : 0;
+      const f = frame(ctx, W, H, pal, { xa: 0, xb: d.G, ya: survLog ? Math.max(ya, 1e-4) : 0, yb: 1, logy: survLog, xlabel: 'generation n', ylabel: 'P(still alive)', left: 52 });
+      ctx.save(); ctx.beginPath(); ctx.rect(f.x0, f.y0, f.pw, f.ph); ctx.clip();
+      if (extinct < 1) { ctx.strokeStyle = pal.muted; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(f.x0, f.Y(1 - extinct)); ctx.lineTo(f.x0 + f.pw, f.Y(1 - extinct)); ctx.stroke(); ctx.setLineDash([]); }
+      if (regime() === 'critical' && law.variance > 0) { ctx.strokeStyle = col[2]; ctx.lineWidth = 1.6; ctx.setLineDash([2, 4]); ctx.beginPath(); for (let n = Math.max(2, d.G / 40); n <= d.G; n += d.G / 100) { const y = Math.min(1, B.kolmogorov(law.variance, n)); if (n > Math.max(2, d.G / 40)) ctx.lineTo(f.X(n), f.Y(y)); else ctx.moveTo(f.X(n), f.Y(y)); } ctx.stroke(); ctx.setLineDash([]); }
+      ctx.strokeStyle = col[0]; ctx.lineWidth = 2.4; ctx.beginPath(); d.theory.forEach((v, n) => { const y = f.Y(Math.max(v, 1e-12)); if (n) ctx.lineTo(f.X(n), y); else ctx.moveTo(f.X(n), y); }); ctx.stroke();
+      ctx.fillStyle = col[1];
+      d.sim.forEach((v, n) => { if (v <= 0) return; ctx.beginPath(); ctx.arc(f.X(n), f.Y(v), d.G > 80 ? 1.6 : 2.6, 0, 7); ctx.fill(); });
+      ctx.restore();
+      ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillStyle = col[0]; ctx.fillText('theory: 1 − Gₙ(0)', f.x0 + 8, f.y0 + 4); ctx.fillStyle = col[1]; ctx.fillText(`simulation (${d.runs} trees)`, f.x0 + 8, f.y0 + 20);
+      if (regime() === 'critical') { ctx.fillStyle = col[2]; ctx.fillText('2/(σ²n)', f.x0 + 8, f.y0 + 36); }
+      const g = d.G, th = d.theory[g], sm = d.sim[g];
+      q('.bp-survnote').textContent = `At generation ${g}: theory says ${pct(th)} of trees are alive; the simulation found ${pct(sm)}.` + (regime() === 'critical' ? ` The dotted line is Kolmogorov's 2/(σ²n) = ${pct(Math.min(1, B.kolmogorov(law.variance, g)))}: the tail falls only like 1/n, so a few trees live a very long time.` : extinct < 1 ? ` The curve levels off at 1 − q = ${pct(1 - extinct)}.` : ' The curve falls towards 0: every tree ends.') + (d.escaped ? ` Trees that reach 300 individuals are counted as surviving for good (${d.escaped} did).` : '');
+    };
+    return { w, h, alt: 'Chance that a tree is still alive after n generations, theory line and simulation dots', draw };
+  }
+
+  const cvs = { tree: q<HTMLCanvasElement>('.bp-tree'), size: q<HTMLCanvasElement>('.bp-size'), cob: q<HTMLCanvasElement>('.bp-cob'), surv: q<HTMLCanvasElement>('.bp-surv') };
+  function drawAll() {
+    const pal = pagePalette();
+    const W = boxWidth(cvs.tree);
+    paint(cvs.tree, treeFig(W), pal); paint(cvs.size, sizeFig(W), pal); paint(cvs.cob, cobFig(W), pal); paint(cvs.surv, survFig(W), pal);
+    q('.bp-yag').textContent = '';
+    if (law && regime() === 'subcritical' && law.mean > 0) { try { const y = B.yaglom(law.pmf, 40); q('.bp-yag').textContent = `Yaglom limit: among trees still alive at generation 40 (${pct(y.pAlive)} of them), the average size is only ${fmt(y.mean, 5)}. The survivors are not big: they are a few individuals hanging on.`; } catch { /* leave empty */ } }
+  }
+  const redraw = () => requestAnimationFrame(drawAll);
+
+  // ---------- controls ----------
+  function setExample(id: string) {
+    const e = EX.find((x) => x.id === id) ?? EX[0]; exSel.value = e.id; fam.value = e.fam;
+    if (e.fam === 'binomial') { q<HTMLInputElement>('.bp-n').value = q<HTMLInputElement>('.bp-nn').value = String(e.a); q<HTMLInputElement>('.bp-p').value = q<HTMLInputElement>('.bp-pn').value = String(e.b); }
+    else if (e.fam === 'custom') q<HTMLInputElement>('.bp-cu').value = e.custom!;
+    else q<HTMLInputElement>('.bp-m').value = q<HTMLInputElement>('.bp-mn').value = String(e.a);
+    readLaw();
+  }
+  exSel.addEventListener('change', () => setExample(exSel.value));
+  fam.addEventListener('change', () => { readLaw(); });
+  const pair = (rg: string, nb: string) => {
+    q<HTMLInputElement>(rg).addEventListener('input', () => { q<HTMLInputElement>(nb).value = q<HTMLInputElement>(rg).value; exSel.selectedIndex = Math.max(0, exSel.selectedIndex); readLaw(); });
+    q<HTMLInputElement>(nb).addEventListener('input', () => { const v = numOf(q<HTMLInputElement>(nb).value); if (Number.isFinite(v)) q<HTMLInputElement>(rg).value = String(v); readLaw(); });
+  };
+  pair('.bp-m', '.bp-mn'); pair('.bp-n', '.bp-nn'); pair('.bp-p', '.bp-pn');
+  q('.bp-cu').addEventListener('input', readLaw);
+  q('.bp-norm').addEventListener('click', () => { const v = q<HTMLInputElement>('.bp-cu').value.split(/[,;\s]+/).filter(Boolean).map(numOf); const s = v.reduce((a, b) => a + b, 0); if (s > 0 && v.every(Number.isFinite)) { q<HTMLInputElement>('.bp-cu').value = v.map((x) => +(x / s).toPrecision(8)).join(', '); readLaw(); } });
+  q('.bp-new').addEventListener('click', () => { treeSeed = (treeSeed * 1103515245 + 12345) >>> 0; redraw(); });
+  q('.bp-gens').addEventListener('input', redraw);
+  q('.bp-steps').addEventListener('input', () => { cobSteps = Number(q<HTMLInputElement>('.bp-steps').value); redraw(); });
+  q('.bp-play').addEventListener('click', () => {
+    if (timer) { clearInterval(timer); timer = undefined; q('.bp-play').textContent = 'Play'; return; }
+    cobSteps = 0; q<HTMLInputElement>('.bp-steps').value = '0'; q('.bp-play').textContent = 'Stop';
+    timer = window.setInterval(() => { cobSteps++; q<HTMLInputElement>('.bp-steps').value = String(cobSteps); redraw(); if (cobSteps >= 60) { clearInterval(timer); timer = undefined; q('.bp-play').textContent = 'Play'; } }, 220);
+  });
+  q('.bp-runs').addEventListener('change', redraw); q('.bp-sg').addEventListener('change', redraw);
+  q('.bp-resim').addEventListener('click', () => { seed = (seed * 1664525 + 1013904223) >>> 0; redraw(); });
+  q('.bp-lin').addEventListener('click', () => { survLog = false; q('.bp-lin').setAttribute('aria-pressed', 'true'); q('.bp-log').setAttribute('aria-pressed', 'false'); redraw(); });
+  q('.bp-log').addEventListener('click', () => { survLog = true; q('.bp-log').setAttribute('aria-pressed', 'true'); q('.bp-lin').setAttribute('aria-pressed', 'false'); redraw(); });
+  q('.bp-copy').addEventListener('click', () => { if (!law) return; copyText(q<HTMLButtonElement>('.bp-copy'), `${law.name}: mean ${fmt(law.mean, 8)}, variance ${fmt(law.variance, 8)}, ${regime()}; extinction probability q = ${fmt(extinct, 12)}; survival ${fmt(1 - extinct, 12)}.`); });
+  q('.bp-csv').addEventListener('click', () => { const d = survData(); if (!d) return; const rows: (string | number)[][] = [['generation', 'theory P(Z_n>0)', 'simulated']]; d.theory.forEach((v, n) => rows.push([n, +v.toPrecision(10), +d.sim[n].toPrecision(6)])); save(new Blob([csv(rows)], { type: 'text/csv' }), 'branching-survival.csv', 'text/csv'); });
+  wireDownloads(root, () => {
+    const W = 640, d = survData();
+    return { title: 'Branching process: ' + (law?.name ?? ''), subtitle: 'fibub.com, free in-browser tool', file: 'branching-process-' + fileSafe(law?.name ?? 'run'), sections: law ? [
+      { title: 'Result', facts: [['Offspring law', law.name], ['Mean m', fmt(law.mean, 8)], ['Variance', fmt(law.variance, 8)], ['Kind', regime()], ['Extinction probability q', fmt(extinct, 12)], ['Survival probability', fmt(1 - extinct, 12)]] },
+      { title: 'One random tree', figure: treeFig(W) }, { title: 'Extinction as the fixed point s = G(s)', figure: cobFig(W) }, { title: 'Survival: theory and simulation', figure: survFig(W), note: d ? `${d.runs} simulated trees, ${d.G} generations.` : '' },
+    ] : [] };
+  });
+  new ResizeObserver(() => { if (Math.round(boxWidth(cvs.tree)) !== Math.round(cvs.tree.width / Math.min(3, window.devicePixelRatio || 1))) redraw(); }).observe(cvs.tree.parentElement!);
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  setExample('p2');
+</script>
