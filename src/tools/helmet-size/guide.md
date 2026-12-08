@@ -12,7 +12,7 @@ order: 1822
 icon: ruler
 works: offline
 updated: 2026-11-16
-related: [fuel-cost, unit-converter, bike-size-calculator, ski-size-calculator, snowboard-size-calculator]
+related: [fuel-cost, unit-converter, bike-size-calculator, ski-size-calculator, snowboard-size-calculator, hat-size]
 sources:
   - "Size bands (XS 52-54.9, S 55-56.9, M 57-58.9, L 59-60.9, XL 61-62.9, XXL 63-64.9 cm): a common table; makers differ, so these are estimates. Always check the maker's own chart."
   - "India: BIS standard IS 4151 (ISI mark), Bureau of Indian Standards, bis.gov.in. USA: FMVSS 218 (DOT mark), NHTSA, nhtsa.gov. Europe and many other countries: UN Regulation 22 (ECE 22.06 label). Canada: provinces generally accept DOT or ECE labels; check your province. Checked 2026-11-10; check the official source."
