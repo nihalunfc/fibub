@@ -11,6 +11,23 @@ import DataFile from '../../components/DataFile.astro';
     <label style="margin-top:10px">Paste the sweeps: a time column, then one column per sweep (Clampfit text, CSV or tab-separated), or a long table with sweep, time and value columns
       <textarea class="pc-data" rows="5" spellcheck="false" wrap="off"></textarea></label>
     <DataFile target=".pc-data" maxMB={12} maxCols={200} maxRows={120000} />
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn small pc-instbtn">Open a recording file</button>
+      <input type="file" class="pc-instin" accept=".abf,.atf,.asc,.txt,.csv,.tsv" hidden />
+      <span class="ax-help" style="margin:0">Reads Axon ABF (pCLAMP 9, 10 and 11), Axon text (.atf) and HEKA ASCII (.asc) files here in your browser; nothing is uploaded.</span>
+    </div>
+    <div class="pc-inst" hidden>
+      <p class="ax-help pc-inst-sum"></p>
+      <div class="ax-grid">
+        <label>Channel <select class="pc-ch"></select></label>
+        <label>Sweeps to use (like 1-8 or 1,3,5-9; empty means all) <input class="pc-sws" spellcheck="false" placeholder="all" /></label>
+        <label class="pc-gf" hidden>Part of the recording, from (ms) <input class="pc-gf0" inputmode="decimal" placeholder="start" /></label>
+        <label class="pc-gf" hidden>to (ms) <input class="pc-gf1" inputmode="decimal" placeholder="end" /></label>
+        <label style="flex-direction:row;display:flex;gap:8px;align-items:center"><input type="checkbox" class="pc-useproto" checked /> Fill the commands and time windows from the file's protocol</label>
+      </div>
+      <p class="ax-help" style="margin-top:4px">When this is ticked, the step voltages (or currents) and the step times come from the protocol stored in the file, and you can still change any of them below.</p>
+      <details><summary>The file's protocol, channels and notes</summary><div class="pc-inst-body"></div></details>
+    </div>
     <div class="ax-grid" style="margin-top:8px">
       <label>Time column is in <select class="pc-tu"><option value="auto" selected>Work it out</option><option value="ms">milliseconds</option><option value="s">seconds</option><option value="us">microseconds</option></select></label>
       <label>Sampling interval, ms (only for a single column) <input class="pc-dt" inputmode="decimal" value="0.05" /></label>
@@ -133,6 +150,7 @@ import DataFile from '../../components/DataFile.astro';
 
   function readRec(): boolean {
     q('.pc-err').hidden = true;
+    if (inst) return fromFile(false);
     try {
       rec = P.parseRecording(box.value, { dtMs: numv('.pc-dt', 0.05), timeUnit: val('.pc-tu') as 'auto' });
       q('.pc-sum').textContent = `${rec.sweeps.length} sweep${rec.sweeps.length === 1 ? '' : 's'}, ${rec.t.length} points each, ${f3(rec.t[rec.t.length - 1] - rec.t[0])} ms long, sampled every ${f3(rec.dt)} ms (${f3(1 / rec.dt)} kHz)${rec.unitHint ? ', signal in ' + rec.unitHint : ''}. Time was read as ${rec.tHint === 'us' ? 'microseconds' : rec.tHint === 's' ? 'seconds' : 'milliseconds'}.`;
@@ -260,13 +278,13 @@ import DataFile from '../../components/DataFile.astro';
 
   function loadExample(id: string) {
     const e = EXS.find((x) => x.id === id); if (!e) return;
-    box.value = e.text; q<HTMLSelectElement>('.pc-tu').value = 'auto'; if (!readRec()) return; setMode(e.mode); q<HTMLInputElement>('.pc-first').value = String(e.first); q<HTMLInputElement>('.pc-step').value = String(e.step); q<HTMLInputElement>('.pc-list').value = '';
+    dropFile(); box.value = e.text; q<HTMLSelectElement>('.pc-tu').value = 'auto'; if (!readRec()) return; setMode(e.mode); q<HTMLInputElement>('.pc-first').value = String(e.first); q<HTMLInputElement>('.pc-step').value = String(e.step); q<HTMLInputElement>('.pc-list').value = '';
     setWindows(e.w); q<HTMLInputElement>('.pc-avg').value = String(e.w.avg ?? 0.2); q<HTMLInputElement>('.pc-leak').checked = e.mode === 'vc'; q<HTMLInputElement>('.pc-erev').value = ''; q<HTMLInputElement>('.pc-rs').value = '';
     q('.pc-sum').textContent += ' ' + e.note; analyse();
   }
   q('.pc-ex').addEventListener('change', () => { const id = val('.pc-ex'); if (id) loadExample(id); });
   let tmr = 0; const later = (f: () => void, ms = 350) => { clearTimeout(tmr); tmr = window.setTimeout(f, ms); };
-  box.addEventListener('input', () => { q<HTMLSelectElement>('.pc-ex').value = ''; later(() => { if (readRec()) { setWindows(P.defaultWindows(rec!.t)); analyse(); } }, 500); });
+  box.addEventListener('input', () => { dropFile(); q<HTMLSelectElement>('.pc-ex').value = ''; later(() => { if (readRec()) { setWindows(P.defaultWindows(rec!.t)); analyse(); } }, 500); });
   for (const c of ['.pc-tu', '.pc-dt']) q(c).addEventListener('change', () => { if (readRec()) analyse(); });
   q('.pc-tabs').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { setMode((b as HTMLElement).dataset.m as Mode); analyse(); }));
   root.querySelectorAll('.ax-card:nth-of-type(2) input, .ax-card:nth-of-type(2) select').forEach((el) => el.addEventListener('input', () => later(analyse)));
@@ -276,5 +294,58 @@ import DataFile from '../../components/DataFile.astro';
   q('.pc-csv').addEventListener('click', () => { if (csvRows.length) save(new TextEncoder().encode(csv(csvRows as (string | number)[][])), 'patch-clamp-sweeps.csv', 'text/csv'); });
   q('.pc-svg').addEventListener('click', () => { if (plotDraw) { const w = 760, h = 380, S = svgPainter(w, h); S.poly([[0, 0], [w, 0], [w, h], [0, h]], '#ffffff', null); plotDraw(S, w, h, LIGHT); save(new Blob([S.toString()], { type: 'image/svg+xml' }), 'patch-clamp-plot.svg', 'image/svg+xml'); } });
   wireDownloads(q('.dl'), () => ({ title: 'Patch clamp analysis', subtitle: q('.pc-big').textContent ?? '', file: 'patch-clamp-analysis', sections: report }));
+
+  // ---- recording files (ABF 1, ABF 2, ATF, HEKA ASCII)
+  type Lib = typeof import('../../lib/sci/instrument-files');
+  let inst: import('../../lib/sci/instrument-files').InstrumentFile | null = null, IF: Lib | null = null, listFromFile = false;
+  function dropFile() { if (!inst) return; inst = null; q('.pc-inst').hidden = true; if (listFromFile) { q<HTMLInputElement>('.pc-list').value = ''; listFromFile = false; } }
+  function fromFile(refill: boolean): boolean {
+    if (!inst || !IF) return false; const err = q('.pc-err'); err.hidden = true;
+    try {
+      const sweeps = IF.parseSweepList(val('.pc-sws'), inst.sweeps), ch = Number(val('.pc-ch')) || 0;
+      const g0 = val('.pc-gf0').trim() === '' ? undefined : numv('.pc-gf0', 0), g1 = val('.pc-gf1').trim() === '' ? undefined : numv('.pc-gf1', 0);
+      const r = IF.toRecording(inst, ch, sweeps, inst.gapFree ? { fromMs: g0, toMs: g1 } : {}); rec = r.rec;
+      const c = inst.channels[ch], len = rec.t[rec.t.length - 1] + rec.dt - rec.t[0];
+      q('.pc-sum').textContent = `${inst.fileName || 'File'}: ${inst.label}, ${inst.mode}. Using ${sweeps.length} of ${inst.sweeps} sweep${inst.sweeps === 1 ? '' : 's'} of channel "${c.name}" (${c.units}), ${rec.t.length} points each, ${f3(len)} ms long, sampled every ${f3(rec.dt)} ms (${f3(1 / rec.dt)} kHz). ${r.note}`.trim();
+      const info = inst.channels.length > 1 ? ` The file has ${inst.channels.length} channels; pick the one to analyse in "Channel".` : '';
+      q('.pc-inst-sum').textContent = `Opened ${inst.fileName || 'the file'}: ${inst.label}, ${inst.sweeps} sweep${inst.sweeps === 1 ? '' : 's'}, ${inst.points} points per sweep, ${f3(inst.rateHz / 1000)} kHz.${info}`;
+      if (refill && (q<HTMLInputElement>('.pc-useproto')).checked) {
+        const dim = IF.analysisUnit(c.units).dim; if (dim === 'current' && mode === 'cc') setMode('vc'); else if (dim === 'voltage' && mode !== 'cc') setMode('cc');
+        const w = P.defaultWindows(rec.t), st = inst.gapFree ? null : IF.stepProtocol(inst, sweeps); let note = '';
+        if (st && st.teMs > st.tsMs) {
+          Object.assign(w, IF.windowsFromStep(st, w));
+          const lv = st.levels, es = IF.evenSteps(lv), df = es.step, even = es.even;
+          q<HTMLInputElement>('.pc-first').value = String(+lv[0].toPrecision(8)); q<HTMLInputElement>('.pc-step').value = String(+df.toPrecision(8));
+          q<HTMLInputElement>('.pc-list').value = even ? '' : lv.map((x) => +x.toPrecision(8)).join(', '); listFromFile = !even;
+          note = ` Protocol: epoch ${st.epoch} of DAC ${st.dac} is the step (${f3(st.tsMs)} to ${f3(st.teMs)} ms), command ${f3(lv[0])} to ${f3(lv[lv.length - 1])} ${st.unit}${st.varies ? '' : ' (the same in every sweep, so check the commands)'}.`;
+        } else if (!inst.gapFree) note = ' No step epoch was found in the protocol, so the windows are guesses: check them against the plot.';
+        setWindows(w); q('.pc-sum').textContent += note;
+      }
+      return true;
+    } catch (e) { rec = null; err.textContent = (e as Error).message; err.hidden = false; q('.pc-out').hidden = true; return false; }
+  }
+  function showFileInfo() {
+    if (!inst) return; const body = q('.pc-inst-body'), add = (t: string) => { const p = document.createElement('p'); p.textContent = t; body.append(p); }; body.replaceChildren();
+    const meta = [inst.creator && `Written by ${inst.creator}`, inst.started && `started ${inst.started}`, inst.comment && `comment: ${inst.comment}`, inst.protocolPath && `protocol file: ${inst.protocolPath}`].filter(Boolean).join('; '); if (meta) add(meta + '.');
+    inst.channels.forEach((c) => add(`Channel ${c.index + 1}: "${c.name}", ${c.units}. Scaling: ${c.scale}.`));
+    const pl = IF!.protocolLines(inst, 0); if (pl.length) pl.forEach(add); else add(inst.kind.startsWith('abf') ? 'The file has no waveform epochs (no command protocol is stored, or the recording is gap-free).' : 'Text files carry no protocol: enter the commands and windows below.');
+    inst.notes.forEach(add);
+  }
+  async function openFile(file: File) {
+    const err = q('.pc-err'); err.hidden = true;
+    try {
+      IF = IF ?? await import('../../lib/sci/instrument-files'); const buf = await file.arrayBuffer(), head = new Uint8Array(buf, 0, Math.min(buf.byteLength, 4096));
+      if (IF.sniff(head) === 'text' && !/\[[^\]]*\]/.test(new TextDecoder().decode(head))) { dropFile(); box.value = new TextDecoder().decode(buf); q<HTMLSelectElement>('.pc-ex').value = ''; box.dispatchEvent(new Event('input', { bubbles: true })); return; }
+      const f = IF.readInstrumentFile(buf, file.name); inst = f; q<HTMLTextAreaElement>('.pc-data').value = ''; q<HTMLSelectElement>('.pc-ex').value = '';
+      q<HTMLSelectElement>('.pc-ch').replaceChildren(...f.channels.map((c) => new Option(`${c.index + 1}: ${c.name} (${c.units})`, String(c.index)))); q<HTMLInputElement>('.pc-sws').value = ''; q<HTMLInputElement>('.pc-gf0').value = ''; q<HTMLInputElement>('.pc-gf1').value = '';
+      root.querySelectorAll<HTMLElement>('.pc-gf').forEach((e) => (e.hidden = !f.gapFree)); q('.pc-inst').hidden = false; q<HTMLSelectElement>('.pc-tu').value = 'auto';
+      showFileInfo(); if (fromFile(true)) analyse();
+    } catch (e) { err.textContent = (e as Error).message; err.hidden = false; }
+  }
+  q('.pc-instbtn').addEventListener('click', () => q<HTMLInputElement>('.pc-instin').click());
+  q<HTMLInputElement>('.pc-instin').addEventListener('change', (ev) => { const i = ev.target as HTMLInputElement, f = i.files?.[0]; i.value = ''; if (f) openFile(f); });
+  q('.ax-card').addEventListener('drop', (ev) => { const f = (ev as DragEvent).dataTransfer?.files?.[0]; if (f && /\.(abf|atf|asc)$/i.test(f.name)) { ev.preventDefault(); ev.stopPropagation(); openFile(f); } }, true);
+  for (const c of ['.pc-ch', '.pc-useproto']) q(c).addEventListener('change', () => { if (fromFile(true)) analyse(); });
+  for (const c of ['.pc-sws', '.pc-gf0', '.pc-gf1']) q(c).addEventListener('input', () => later(() => { if (fromFile(true)) analyse(); }, 500));
   q<HTMLSelectElement>('.pc-ex').value = 'vc'; loadExample('vc');
 </script>
