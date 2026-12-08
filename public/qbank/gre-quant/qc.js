@@ -1230,6 +1230,18 @@ const QC_ITEMS = [
     "The first triangle has base 8 along the x-axis and height 6 (the y-coordinate of the third vertex): area ½ × 8 × 6 = 24. The right triangle has area ½ × 6 × 8 = 24. The quantities are equal.", "Using 2 as the height because the third vertex has x-coordinate 2."),
   qi("qc-594", 3, "absolute value inequalities", "x is a real number and |2x − 9| ≤ 5.", "x", "4.5", 3,
     "|2x − 9| ≤ 5 means −5 ≤ 2x − 9 ≤ 5, so 4 ≤ 2x ≤ 14 and 2 ≤ x ≤ 7. Then x = 3 gives A less than B, but x = 6 gives A greater than B. The relationship cannot be determined.", "Solving only 2x − 9 = 5 and reading the answer as x = 7, or finding the midpoint 4.5 and treating x as equal to it."),
+  qi("qc-595", 3, "powers", "Compare the two quantities.", "9<sup>7</sup>", "7<sup>9</sup>", 1,
+    "9<sup>7</sup> = 4,782,969 and 7<sup>9</sup> = 40,353,607. The base is bigger in A but the exponent is bigger in B, and here the larger exponent wins: B is greater.", "Assuming the larger base always wins."),
+  qi("qc-596", 3, "greatest product", "x and y are positive integers and x + y = 14.", "The greatest possible value of xy", "48", 0,
+    "For a fixed sum, the product is greatest when the numbers are as close as possible. With x + y = 14 the closest integers are 7 and 7, so the greatest product is 49. 49 is greater than 48, so Quantity A is greater.", "Taking 6 and 8 (product 48) because the two numbers should be different, or stopping at the first pair that comes to mind."),
+  qi("qc-597", 2, "sums of integers", "Compare the two quantities.", "The sum of all the integers from −15 to 16, inclusive", "16", 2,
+    "The integers from −15 to 15 cancel in pairs (−15 with 15, −14 with 14, and so on), leaving 0. The only integer left over is 16, so the sum is 16. The quantities are equal.", "Counting 32 numbers and averaging them wrongly, or forgetting that 16 has no negative partner."),
+  qi("qc-598", 4, "probability", "A bag holds 5 red balls and 4 blue balls. Two balls are drawn at random, one after the other.", "The probability that both are red when the first ball is <b>not</b> put back", "The probability that both are red when the first ball <b>is</b> put back", 1,
+    "Without replacement: 5/9 × 4/8 = 5/18, about 0.278. With replacement: 5/9 × 5/9 = 25/81, about 0.309. Quantity B is greater, because removing a red ball lowers the chance of a second red.", "Using the same probability for the second draw in both cases."),
+  qi("qc-599", 4, "inequalities with unknowns", "x is a real number and x<sup>2</sup> &gt; 9x.", "x", "9", 3,
+    "x<sup>2</sup> &gt; 9x means x(x − 9) &gt; 0, so x &lt; 0 or x &gt; 9. If x = 10, A is greater than B. If x = −1, A is less than B. The relationship cannot be determined.", "Dividing both sides by x, which assumes x is positive and wrongly gives x &gt; 9 only."),
+  qi("qc-600", 3, "circle and square", "Compare the two quantities.", "The area of a square with perimeter 40", "The area of a circle with circumference 10π", 0,
+    "The square has side 10 and area 100. The circle has radius 5 (2πr = 10π) and area 25π, about 78.5. So Quantity A is greater.", "Comparing the perimeter 40 with the circumference 10π (about 31.4) instead of the areas."),
 ];
 export default tidyGens({
   topic: 'qc',

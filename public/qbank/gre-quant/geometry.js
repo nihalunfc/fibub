@@ -1197,6 +1197,18 @@ const GEO_ITEMS = [
     "The diagonal AC = √(12<sup>2</sup> + 5<sup>2</sup>) = 13. Triangle ABC has area ½ × 12 × 5 = 30, and also ½ × AC × BP = ½ × 13 × BP. So BP = 60 ÷ 13 ≈ <b>4.62</b>.", "Taking BP as half the diagonal, 6.5, which is the distance to the corner of a circle around the rectangle.", 0.01),
   nt("geo-594", 3, "similar figures", "Two similar triangles have areas of 20 and 45. The smaller triangle has a perimeter of 14. What is the perimeter of the larger triangle?", 21, () => 14 * Math.sqrt(45 / 20),
     "Areas of similar figures are in the square of the ratio of their lengths. 45 ÷ 20 = 9/4, so lengths are in the ratio 3 : 2. The larger perimeter is 14 × 3/2 = <b>21</b>.", "Scaling the perimeter by the area ratio, 9/4, which gives 31.5."),
+  nt("geo-595", 3, "regular polygons", "A regular hexagon has side length 4. To the nearest hundredth, what is its area?", 41.57, () => Math.round(6 * (Math.sqrt(3) / 4) * 16 * 100) / 100,
+    "A regular hexagon is made of 6 equilateral triangles with side 4. Each has area (√3 ⁄ 4) × 4<sup>2</sup> = 4√3. Six of them give 24√3 ≈ <b>41.57</b>.", "Using the perimeter times the side, or multiplying by 4 instead of 6 triangles.", 0.01),
+  mc("geo-596", 4, "distance from a point to a line", "What is the distance from the point (1, 2) to the line 3x + 4y = 24?", ["1.3","2.6","3.2","4.2","5.2"], 1,
+    "Write the line as 3x + 4y − 24 = 0. The distance is |3(1) + 4(2) − 24| ÷ √(3<sup>2</sup> + 4<sup>2</sup>) = |3 + 8 − 24| ÷ 5 = 13 ÷ 5 = <b>2.6</b>.", "Forgetting to divide by √(3² + 4²) = 5, which gives 13."),
+  nt("geo-597", 4, "cones", "A cone has base radius 5 and slant height 13. To the nearest hundredth, what is its volume?", 314.16, () => Math.round((Math.PI * 25 * 12 / 3) * 100) / 100,
+    "The height h satisfies 5<sup>2</sup> + h<sup>2</sup> = 13<sup>2</sup>, so h = 12. The volume is (1/3)πr<sup>2</sup>h = (1/3) × π × 25 × 12 = 100π ≈ <b>314.16</b>.", "Using the slant height 13 as the height, which gives about 340.34.", 0.01),
+  nt("geo-598", 3, "chords", "A circle has radius 13. A chord lies 5 units from the centre. What is the length of the chord?", 24, () => 2 * Math.sqrt(13 * 13 - 5 * 5),
+    "Draw the perpendicular from the centre to the chord: it bisects the chord. Half the chord is √(13<sup>2</sup> − 5<sup>2</sup>) = √144 = 12, so the whole chord is 2 × 12 = <b>24</b>.", "Answering 12, which is only half the chord."),
+  ms("geo-599", 3, "triangle inequality", "Three straight rods with the lengths in each list are joined end to end. Select all of the lists that can form a triangle (a flat shape with no area does not count).", ["3, 4, 8","6, 7, 12","5, 5, 10","9, 10, 18","2, 9, 10","4, 6, 11"], [1,3,4],
+    "Three lengths form a triangle exactly when the two shorter ones add up to more than the longest. 6 + 7 = 13 &gt; 12, 9 + 10 = 19 &gt; 18 and 2 + 9 = 11 &gt; 10 all pass. 3 + 4 = 7 is less than 8, 5 + 5 = 10 only equals 10 (a flat line, not a triangle), and 4 + 6 = 10 is less than 11.", "Accepting 5, 5, 10, where the two short sides only just reach the long one."),
+  mc("geo-600", 4, "coordinate geometry", "What is the area of the triangle with vertices (−2, 1), (5, −3) and (4, 6)?", ["21.5","25","29.5","33","59"], 2,
+    "Use the shoelace formula: area = ½ |x₁(y₂ − y₃) + x₂(y₃ − y₁) + x₃(y₁ − y₂)| = ½ |−2(−3 − 6) + 5(6 − 1) + 4(1 − (−3))| = ½ |18 + 25 + 16| = ½ × 59 = <b>29.5</b>.", "Forgetting the factor ½ and answering 59."),
 ];
 export default tidyGens({
   topic: 'geometry',

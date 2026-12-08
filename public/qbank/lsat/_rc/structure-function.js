@@ -3453,3 +3453,39 @@ return {
   ],
 };
 })();
+
+// ---- sf-heliograph ----
+export const sf_heliograph = (() => {
+// LSAT RC passage (technology history, structure and function): the heliograph and its limits. Original, written for fibub.
+const it = rc('p3905');
+return {
+  group: 'p3905',
+  passage: { title: 'Passage: messages carried by sunlight', passage: `<p>Before the telephone and the radio, an army in rough country had a problem of distance. A general on one hill could not speak to a column ten or fifty kilometres away, and a rider could take a day to carry a message that the moment required in an hour. One answer, used by several armies from the late nineteenth century, was the heliograph, an instrument that sends messages by flashes of sunlight.</p>
+<p>The device is simple: a mirror on a tripod that catches the sun and throws a beam towards a distant station, and a key or shutter that lets the operator break the beam into short and long flashes. These are read as the dots and dashes of the Morse code. The beam of a good mirror can be seen from a hundred kilometres or more in clear air, far beyond the range of a flag or a lamp, and a trained operator can send a message of some length in a few minutes. Two stations could answer each other, one flashing while the other watched through a small telescope.</p>
+<p>The heliograph had limits, and they shaped how it was used. It needed sunshine, so it was useless at night and in cloud. It needed a clear line of sight, which in broken country could be had only from a few high points. And the operator had to know where the other station was, since a beam that missed it would be seen by no one. For this reason, signal officers surveyed their lines beforehand and sent small parties to occupy the summits, a task that was dangerous in country held by an enemy. Weather could also defeat a careful plan, since a line that had worked for weeks might be lost to a single hazy day.</p>
+<p>The beam’s range raised a further problem. Anyone in the line of its path could see it, so a message sent in plain code might be read by an enemy, and a station that sent flashes could be located by the flashes themselves. Operators therefore used cipher for anything of importance and, when they could, signalled from the shade of a rock to hide the apparatus. Yet the cost of these precautions was small beside the benefit: for the first time, commanders had quick news from posts that had been out of reach. In many campaigns the heliograph was the fastest link between the front and the rear, until the radio replaced it.</p>` },
+  items: [
+    it('lsat-rcs-34043', 2, 'function', 'The first paragraph serves primarily to',
+      ['introduce a problem of distance and the device used to meet it', 'describe the parts of the heliograph in detail', 'argue that the radio was a poor invention', 'explain how Morse code works', 'compare armies of different countries'],
+      '<p>The first paragraph sets out the problem of distance in rough country and names the heliograph as “one answer”. {A}. The parts of the device are described in the second paragraph ({B}).</p>'),
+    it('lsat-rcs-34044', 2, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to explain how the heliograph worked and how its strengths and limits shaped its use', 'to argue that signalling by sunlight was better than the radio', 'to describe the history of the Morse code', 'to prove that mirrors cannot be used in cloud', 'to instruct readers in how to build a mirror'],
+      '<p>The passage names the problem, describes the device, explains its limits and their effects, and weighs the benefit. {A}. It does not argue that the heliograph beat the radio ({B}), and the Morse code is only mentioned.</p>'),
+    it('lsat-rcs-34045', 3, 'function', 'The author mentions the range of “a flag or a lamp” primarily in order to',
+      ['show how far beyond other means of signalling the beam of a mirror could reach', 'argue that flags are better than mirrors', 'explain why operators used cipher', 'describe how a lamp is lit', 'suggest that the heliograph could work at night'],
+      '<p>The sentence says that the beam can be seen from a hundred kilometres or more, “far beyond the range of a flag or a lamp”. {A}. The heliograph could not work at night ({E}).</p>'),
+    it('lsat-rcs-34046', 3, 'function', 'The third paragraph serves primarily to',
+      ['explain how the limits of the instrument determined the way it was used', 'argue that signal officers were careless', 'show that the heliograph could be used only by day and so was useless', 'describe the work of the enemy', 'introduce the problem of distance'],
+      '<p>The paragraph begins, “The heliograph had limits, and they shaped how it was used”, and goes on to say why officers surveyed lines and occupied summits. {A}. The author does not call the instrument useless ({C}); the next paragraph says the benefit outweighed the costs.</p>'),
+    it('lsat-rcs-34047', 4, 'function', 'The author mentions the use of cipher and of signalling from the shade of a rock primarily in order to',
+      ['give examples of precautions taken because the beam could be seen by others', 'show that the heliograph worked best in the shade', 'argue that messages were never read by the enemy', 'explain how the mirror caught the sun', 'describe the training of operators'],
+      '<p>The fourth paragraph says that anyone in the path could see the beam, and that operators “therefore” used cipher and shade. {A}. The shade was for hiding the apparatus, not for helping the mirror ({B}).</p>'),
+    it('lsat-rcs-34048', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A problem is introduced, the device that answered it is described, its limits and their effects are explained, and a further problem and its remedy are given.', 'A theory is stated and tested on several devices.', 'Two instruments are compared and the better one is chosen.', 'A history is given in order of date with no discussion.', 'A problem is posed and shown to have no remedy.'],
+      '<p>Paragraph 1 introduces the problem and the device; 2 describes it; 3 explains its limits; 4 gives the further problem of visibility and the precautions. {A}.</p>'),
+    it('lsat-rcs-34049', 5, 'function', 'The final sentence of the passage, which says that the heliograph was the fastest link “until the radio replaced it”, serves primarily to',
+      ['place the instrument in time and indicate that its usefulness ended with a better means of signalling', 'argue that the radio was less reliable', 'suggest that armies stopped using signals', 'restate the problem of distance', 'explain how the mirror was aimed'],
+      '<p>The sentence says that the heliograph was the fastest link in many campaigns, and that the radio later replaced it. This sets the device in its period and gives the reason its use ended. {A}. Nothing in the passage says the radio was less reliable ({B}).</p>'),
+  ],
+};
+})();
