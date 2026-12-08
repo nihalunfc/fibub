@@ -12,7 +12,7 @@ order: 3749
 icon: table
 works: offline
 updated: 2026-12-08
-related: [label-maker, business-card-maker, mail-merge, sign-up-sheet-maker]
+related: [label-maker, business-card-maker, mail-merge, sign-up-sheet-maker, place-card-maker, event-ticket-maker]
 sources:
   - "Badge sizes are generic (90 x 55 mm, 86 x 54 mm, about 99 x 68 mm, 4 x 3 in); real sticker sheets differ a little, so use Custom size to match yours. Page sizes A4 210 x 297 mm and US Letter 8.5 x 11 in. Layout is fibub's own."
 flow:
