@@ -12,7 +12,7 @@ order: 3140
 icon: scale
 works: offline
 updated: 2026-12-05
-related: [cups-to-grams, pan-size-converter, ingredient-swaps, recipe-scaler, pizza-dough-calculator, bakers-percentage-calculator, high-altitude-baking, sugar-substitute-converter]
+related: [cups-to-grams, pan-size-converter, ingredient-swaps, recipe-scaler, pizza-dough-calculator, bakers-percentage-calculator, high-altitude-baking, sugar-substitute-converter, can-size-chart]
 sources:
   - "Butter: a US stick is 4 oz (about 113 g) = 8 tablespoons = half a cup; this is the standard US butter package. Check the official source on your pack."
   - "Eggs: USDA egg size classes set a minimum weight per dozen in the shell (USDA AMS, Egg Grading Manual and Shell Egg Standards, ams.usda.gov, checked 2026-12-05): jumbo 30 oz, extra large 27 oz, large 24 oz, medium 21 oz, small 18 oz. fibub takes the part inside the shell as 88% of that, which gives about 50 g for a large egg; real eggs vary."

@@ -1,0 +1,85 @@
+---
+// #T1996 Printing cost calculator
+const fields = [
+  ['price', 'Printer price'], ['blackPrice', 'Black cartridge price'], ['blackYield', 'Black pages per cartridge (ISO yield)'],
+  ['colourPrice', 'Colour set price (all colour cartridges)'], ['colourYield', 'Colour pages per set (ISO yield)'],
+];
+const dA = { price: 90, blackPrice: 30, blackYield: 1500, colourPrice: 60, colourYield: 700 };
+const dB = { price: 250, blackPrice: 20, blackYield: 6000, colourPrice: 90, colourYield: 6000 };
+---
+<div class="tool-ui pcc">
+  <section class="panel">
+    <h3>How much you print</h3>
+    <div class="pcc-grid">
+      <label>Black pages a year <input data-k="bp" inputmode="numeric" value="1000" /></label>
+      <label>Colour pages a year <input data-k="cp" inputmode="numeric" value="200" /></label>
+      <label>Black ink coverage % <input data-k="bc" inputmode="decimal" value="5" /></label>
+      <label>Colour ink coverage % <input data-k="cc" inputmode="decimal" value="5" /></label>
+      <label>Paper cost per sheet <input data-k="paper" inputmode="decimal" value="0.01" /></label>
+      <label>Years to compare <input data-k="years" inputmode="numeric" value="3" /></label>
+    </div>
+    <p class="pcc-help">Coverage is how much of a page is inked. Makers quote yields at about 5% (a letter with a little text); a photo page is 20 to 40%. Higher coverage means fewer pages per cartridge.</p>
+  </section>
+  <div class="pcc-two">
+    {[['a', 'Printer A', dA], ['b', 'Printer B', dB]].map(([id, name, d]) => (
+      <section class="panel" data-p={id}>
+        <h3>{name}</h3>
+        {fields.map(([k, l]) => <label>{l} <input data-p={id} data-k={k} inputmode="decimal" value={String(d[k])} /></label>)}
+        <p class="pcc-res" data-r={id} aria-live="polite"></p>
+      </section>
+    ))}
+  </div>
+  <section class="panel">
+    <p class="pcc-verdict" aria-live="polite"></p>
+    <p class="pcc-work"></p>
+    <div class="pcc-btns"><button type="button" class="pcc-copy">Copy result</button></div>
+  </section>
+  <p class="pcc-fine">Prices above are examples: type your own. Yield is the number of pages the maker says a cartridge prints (ISO/IEC 19752 for black laser toner, 19798 for colour laser, 24711 and 24712 for inkjet, all at about 5% coverage); not re-opened on 2026-12-08, so check the official source and your cartridge box. The colour set price is for all the colour cartridges you buy together. Real life varies (cleaning cycles, drums, third-party cartridges).</p>
+</div>
+
+<style is:inline>
+  .pcc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pcc .panel { padding: 16px; }
+  .pcc h3 { margin: 0 0 10px; font-size: 16px; }
+  .pcc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 12px; }
+  .pcc-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
+  .pcc-two .panel { display: grid; gap: 10px; align-content: start; }
+  .pcc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .pcc input { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .pcc-help, .pcc-fine, .pcc-work { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .pcc-res { margin: 4px 0 0; font-weight: 600; white-space: pre-line; }
+  .pcc-verdict { font-size: 18px; font-weight: 700; margin: 0; }
+  .pcc-work { white-space: pre-line; }
+  .pcc-btns button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; margin-top: 10px; }
+</style>
+
+<script>
+  import { runningCost, breakEvenYears, money, type Printer } from '../../lib/everyday/printing-cost-calculator';
+  const root = document.querySelector('.pcc') as HTMLElement;
+  const el = (k: string, p?: string) => root.querySelector(p ? `[data-p="${p}"][data-k="${k}"]` : `[data-k="${k}"]:not([data-p])`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => parseFloat(s.replace(',', '.'));
+  const printer = (p: string): Printer => ({ price: num(el('price', p).value), blackPrice: num(el('blackPrice', p).value), blackYield: num(el('blackYield', p).value), colourPrice: num(el('colourPrice', p).value) || 0, colourYield: num(el('colourYield', p).value) });
+  const cents = (n: number) => (Number.isFinite(n) ? (n * 100).toFixed(2) + ' per 100 pages' : '?');
+  const draw = () => {
+    const u = { blackPages: num(el('bp').value) || 0, colourPages: num(el('cp').value) || 0, blackCoverage: num(el('bc').value), colourCoverage: num(el('cc').value), paperPerSheet: num(el('paper').value) || 0, years: num(el('years').value) };
+    const bad = [u.blackCoverage, u.colourCoverage, u.years].some((n) => !(n > 0)) || u.blackPages < 0 || u.colourPages < 0;
+    const A = printer('a'), B = printer('b');
+    const res = { a: runningCost(A, u), b: runningCost(B, u) } as const;
+    if (bad || !Number.isFinite(res.a.perYear) || !Number.isFinite(res.b.perYear)) {
+      q('pcc-verdict').textContent = 'Fill in every price and yield with numbers above 0 (coverage and years too).';
+      q('pcc-work').textContent = ''; root.querySelectorAll('.pcc-res').forEach((r) => (r.textContent = '')); return;
+    }
+    for (const id of ['a', 'b'] as const) {
+      const r = res[id];
+      (root.querySelector(`[data-r="${id}"]`) as HTMLElement).textContent = `Black ${money(r.black)} a page\nColour ${money(r.colour)} a page\n${money(r.perYear)} a year to run\n${money(r.total)} over ${u.years} years with the printer`;
+    }
+    const diff = res.a.total - res.b.total, cheaper = diff > 0 ? 'B' : 'A';
+    q('pcc-verdict').textContent = Math.abs(diff) < 0.005 ? `Both cost the same over ${u.years} years.` : `Printer ${cheaper} is cheaper over ${u.years} years, by ${money(Math.abs(diff))}.`;
+    const be = breakEvenYears(A, B, u);
+    q('pcc-work').textContent = `Cost per page = cartridge price / (pages per cartridge x 5 / coverage %). Per 100 pages A: black ${cents(res.a.black).replace(' per 100 pages', '')}, B: ${cents(res.b.black)}.\n` + (be === null ? 'Printer B never pays back its higher price at this use.' : be === 0 ? 'Printer B is cheaper from the start.' : `Printer B pays back its extra price in about ${be.toFixed(1)} years.`);
+  };
+  root.addEventListener('input', draw);
+  q('pcc-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(q('pcc-verdict').textContent + '\n' + q('pcc-work').textContent); q('pcc-copy').textContent = 'Copied'; setTimeout(() => (q('pcc-copy').textContent = 'Copy result'), 1500); } catch {} });
+  draw();
+</script>
