@@ -11,7 +11,7 @@ const X = D.x1.map((x, i) => [1, x, D.g[i] === 1 ? 1 : 0, D.g[i] === 2 ? 1 : 0])
 const names = ['Intercept', 'x1', 'g[1]', 'g[2]'];
 const near = (a, b, tol = 1e-5) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(b));
 const all = (a, b, tol) => a.every((v, i) => near(v, b[i], tol));
-export default async (check) => {
+export default async (check, h) => {
   const off = D.expo.map(Math.log);
   let f = fitGlm({ X, y: D.yp, names, family: 'poisson', link: 'log', offset: off });
   let R = REF.poisson;
@@ -51,4 +51,57 @@ export default async (check) => {
   check('glm: negative counts give a friendly error', msg.includes('whole numbers'));
   msg = ''; try { fitGlm({ X, y: D.yb.map((v, i) => (i ? 0 : 1)), names, family: 'gamma', link: 'log' }); } catch (e) { msg = e.message; }
   check('glm: gamma with zeros gives a friendly error', msg.includes('above 0'));
+  // --- New with the article "Recovering the unprinted interaction terms from a published BMI-by-residence odds-ratio
+  // table" (src/blog/discoveries/bmi-residence-joint-category-odds-ratios-submultiplicative.md). Table 2 of
+  // BIO Web of Conferences 193, 00069 (2025), expanded one row per person.
+  const T2 = {
+    BMI: [['Underweight', 816, 31], ['Normal', 3280, 187], ['Overweight', 1249, 208], ['Obese', 376, 84]],
+    Sex: [['Female', 3118, 294], ['Male', 2603, 216]],
+    Age: [['15-24', 1176, 23], ['25-39', 1932, 87], ['40-59', 1524, 217], ['60+', 1089, 183]],
+    Hunger: [['Never', 5217, 444], ['Ever', 504, 66]],
+    Activity: [['Sedentary', 3009, 295], ['Moderate', 1909, 172], ['Vigorous', 803, 43]],
+    Fried: [['under4', 2205, 152], ['from4', 3516, 358]],
+    Residence: [['Rural', 2431, 184], ['Urban', 3290, 326]],
+    Province: [['Sumatera', 1206, 95], ['Java-Bali', 3592, 317], ['KSW', 923, 98]],
+  };
+  const closes = Object.values(T2).every((rows) => rows.reduce((s, r) => s + r[1], 0) === 5721 && rows.reduce((s, r) => s + r[2], 0) === 510);
+  check('glm: all eight published cross-tabulations sum to 5721, 510 and 6231', closes);
+  const expand = (name, rows) => { const out = []; for (const [l, no, yes] of rows) { for (let i = 0; i < no; i++) out.push([l, '0']); for (let i = 0; i < yes; i++) out.push([l, '1']); } return { headers: [name, 'dm'], rows: out, numeric: [false, true] }; };
+  const fitOne = (name, ref) => runGlm(expand(name, T2[name]), { y: 'dm', xs: [name], categorical: [name], reference: { [name]: ref }, family: 'binomial', link: 'logit' }).fit;
+  // Logistic regression on a two-by-two table IS the cross-product ratio, which is the identity the article rests on.
+  const twoBy2 = [['Residence', 'Rural', 2431, 184, 'Urban', 3290, 326], ['Fried', 'under4', 2205, 152, 'from4', 3516, 358], ['Hunger', 'Never', 5217, 444, 'Ever', 504, 66]];
+  let worstOr = 0, worstCentre = 0;
+  for (const [name, ref, a, b, , c, d] of twoBy2) {
+    const co = fitOne(name, ref).coefs[1];
+    worstOr = Math.max(worstOr, Math.abs(co.ratio - (d * a) / (b * c)));
+    worstCentre = Math.max(worstCentre, Math.abs(Math.sqrt(co.rlo * co.rhi) - co.ratio));
+  }
+  h.near('glm: a logistic odds ratio on a 2x2 table equals the cross-product ratio', worstOr, 0, 1e-10);
+  h.near('glm: and its Wald interval is symmetric on the log-odds scale (geometric centre = the ratio)', worstCentre, 0, 1e-11);
+  const res = fitOne('Residence', 'Rural').coefs[1], resFit = fitOne('Residence', 'Rural');
+  h.near('glm: the crude urban odds ratio of the diabetes study is 1.30915', res.ratio, 1.30915, 1e-5);
+  h.near('glm: its 95 % interval is 1.08459 to 1.58020', Math.max(Math.abs(res.rlo - 1.0845923), Math.abs(res.rhi - 1.5801967)), 0, 1e-5);
+  h.near('glm: its Wald p is 0.005020', res.p, 0.005020, 1e-6);
+  h.near('glm: its likelihood-ratio statistic is 8.0234 on 1 df, p = 0.004618', resFit.lr.stat, 8.0234, 1e-3);
+  check('glm: that likelihood-ratio test has 1 degree of freedom and p = 0.0046', resFit.lr.df === 1 && Math.abs(resFit.lr.p - 0.004618) < 1e-5);
+  // adjustment reverses the direction of the sex association: crude below 1, the paper's adjusted 1.31 above it
+  const male = fitOne('Sex', 'Female').coefs[1];
+  h.near('glm: the crude male odds ratio is 0.8801, on the other side of 1 from the published 1.31', male.ratio, 0.8801, 1e-4);
+  // the three interaction ratios recovered from the eight published joint odds ratios
+  const J = { Underweight: [1.01, 0.67], Normal: [1.00, 1.48], Overweight: [3.05, 3.97], Obese: [6.60, 4.92] };
+  const ratio = (c) => J[c][1] / (J[c][0] * J.Normal[1]);
+  h.near('glm: the obese interaction ratio is OR(obese,urban)/(OR(obese,rural) x OR(normal,urban)) = 0.5037', ratio('Obese'), 0.5037, 1e-4);
+  h.near('glm: the underweight interaction ratio is 0.4482', ratio('Underweight'), 0.4482, 1e-4);
+  h.near('glm: the overweight interaction ratio is 0.8795', ratio('Overweight'), 0.8795, 1e-4);
+  h.near('glm: at obesity urban residence multiplies the odds by 0.7455, not 1.48', J.Obese[1] / J.Obese[0], 0.7455, 1e-4);
+  // joint categories plus a main effect of one of their components is rank-deficient, and the tool says so
+  const cells = [];
+  ['Under', 'Normal', 'Over', 'Obese'].forEach((b, bi) => ['Rural', 'Urban'].forEach((s, si) => {
+    const yes = 10 + 5 * bi + 2 * si;
+    for (let i = 0; i < 100 - yes; i++) cells.push([b + '-' + s, s, '0']);
+    for (let i = 0; i < yes; i++) cells.push([b + '-' + s, s, '1']);
+  }));
+  let collinear = '';
+  try { runGlm({ headers: ['cell', 'residence', 'dm'], rows: cells, numeric: [false, false, true] }, { y: 'dm', xs: ['cell', 'residence'], categorical: ['cell', 'residence'], reference: { cell: 'Normal-Rural', residence: 'Rural' }, family: 'binomial', link: 'logit' }); } catch (e) { collinear = e.message; }
+  check('glm: eight joint categories plus a residence main effect is refused as collinear', /copy or combination/.test(collinear) && /residence/.test(collinear));
 };

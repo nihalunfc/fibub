@@ -31,4 +31,39 @@ export default async (check) => {
   const svg = toSvg(l);
   check('gantt: SVG has a bar per task, diamonds for milestones, work package rows and arrows', l.h === 34 + 15 * 26 + 12 && (svg.match(/<rect [^>]*rx="3"/g) ?? []).length === 9 && (svg.match(/fill="#f00"/g) ?? []).length === 9 && (svg.match(/marker-end/g) ?? []).length === 11 && svg.includes('>WP3 Analysis<') && svg.startsWith('<svg xmlns'));
   check('gantt: text in the SVG is escaped', toSvg(layout(schedule(parseTasks('A, R&D <x>, , 1, 2', 'day').tasks), { unit: 'day', width: 600, colors: col })).includes('R&amp;D &lt;x&gt;'));
+
+  // ---- Soe and Htike (2018), MATEC Web of Conf. 192: 01027, CC BY 4.0: the ten-activity worked example.
+  // For src/blog/discoveries/critical-path-without-network-diagram-recomputed.md.
+  {
+    const TXT = `ID, Task, Work package, Start, Duration, Depends on
+A, Activity A, , , 23,
+B, Activity B, , , 8,
+C, Activity C, , , 20,
+D, Activity D, , , 16, A
+E, Activity E, , , 24, A
+F, Activity F, , , 18, B D
+G, Activity G, , , 19, C
+H, Activity H, , , 4, B G
+I, Activity I, , , 10, F G
+J, Activity J, , , 15,`;
+    const q = parseTasks(TXT, 'day');
+    check('gantt: the 2018 paper’s ten activities parse with no errors', q.errors.length === 0 && q.tasks.length === 10);
+    const t = schedule(q.tasks), T = Object.fromEntries(t.rows.map((r) => [r.id, r]));
+    check('gantt: paper’s project duration is 67 periods', t.end === 67);
+    check('gantt: paper’s critical path is A-D-F-I', t.path.join('-') === 'A-D-F-I' && ['A', 'D', 'F', 'I'].every((k) => T[k].critical && T[k].float === 0));
+    check('gantt: paper’s printed interior values, EF(F) = 57 and LF(A) = 23 = 67 - (16+18+10)', T.F.ef === 57 && T.A.lf === 23 && t.end - (16 + 18 + 10) === 23);
+    check('gantt: total floats B 31, C 18, E 20, G 18, H 24, J 52', T.B.float === 31 && T.C.float === 18 && T.E.float === 20 && T.G.float === 18 && T.H.float === 24 && T.J.float === 52);
+    check('gantt: C and G share their slack, so 18 days of total float and none free', T.C.free === 0 && T.G.free === 0 && T.B.free === 31 && T.J.free === 52);
+    // Every path from a start activity to a terminal one: seven of them, the paper's seven lengths.
+    const succ = new Map(q.tasks.map((x) => [x.id, []]));
+    for (const x of q.tasks) for (const d of x.deps) succ.get(d.id).push(x.id);
+    const lens = [];
+    const walk = (id, len) => { const ss = succ.get(id); if (!ss.length) { lens.push(len); return; } for (const n of ss) walk(n, len + T[n].dur); };
+    for (const x of q.tasks) if (!x.deps.length) walk(x.id, x.dur);
+    lens.sort((a, b) => b - a);
+    check('gantt: seven paths with the paper’s lengths 67, 49, 47, 43, 36, 15, 12', lens.join(',') === '67,49,47,43,36,15,12');
+    // The other reading of the ambiguous predecessor changes nothing but B's float.
+    const u = schedule(parseTasks(TXT.replace('18, B D', '18, D'), 'day').tasks);
+    check('gantt: dropping the disputed B -> F link keeps 67 days on A-D-F-I and lifts B’s float to 55', u.end === 67 && u.path.join('-') === 'A-D-F-I' && u.rows.find((r) => r.id === 'B').float === 55);
+  }
 };
