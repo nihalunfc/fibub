@@ -13,7 +13,7 @@ order: 1788
 icon: piggy
 works: offline
 updated: 2026-11-16
-related: [uk-income-tax, retirement-planner, salary-sacrifice-calculator]
+related: [uk-income-tax, retirement-planner, salary-sacrifice-calculator, uk-inheritance-tax]
 sources:
   - "Relief at source, net pay, higher and additional rate claims, Scottish rates (1% at 21%, 22% at 42%, 25% at 45%, 28% at 48%), relief on up to 100% of earnings and £2,880 net with no earnings: GOV.UK, https://www.gov.uk/tax-on-your-private-pension/pension-tax-relief (checked 2026-11-10)"
   - "Annual allowance £60,000 and carry forward from the previous 3 tax years: GOV.UK, https://www.gov.uk/tax-on-your-private-pension/annual-allowance ; taper over £200,000 threshold income and £260,000 adjusted income, £1 for every £2, minimum £10,000: HMRC PTM057100, https://www.gov.uk/hmrc-internal-manuals/pensions-tax-manual/ptm057100 (checked 2026-11-10)"

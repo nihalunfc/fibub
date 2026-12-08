@@ -12,7 +12,7 @@ order: 3711
 icon: calculator
 works: offline
 updated: 2026-12-08
-related: [calorie-calculator, step-counter, heart-rate-zones]
+related: [calorie-calculator, step-counter, heart-rate-zones, treadmill-pace]
 sources:
   - "MET values: Herrmann SD, Willis EA, Ainsworth BE, et al. 2024 Adult Compendium of Physical Activities (compendiumofphysicalactivities.com), checked 2026-12-07. Values here are rounded typical figures typed in by fibub, not a copy of the table: check the official source for exact codes."
   - "Formula: kcal per minute = MET x 3.5 x body weight in kg / 200. The 3.5 ml of oxygen per kg per minute for 1 MET is the standard resting reference, ACSM Guidelines for Exercise Testing and Prescription, checked 2026-12-07."

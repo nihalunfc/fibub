@@ -14,7 +14,7 @@ order: 4173
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [concrete-calculator, pool-calculator, unit-converter, aquarium-calculator]
+related: [concrete-calculator, pool-calculator, unit-converter, aquarium-calculator, pipe-volume-calculator]
 sources:
   - "Standard geometry formulas (box, cylinder, cone, sphere, pyramid, circle segment); no outside rates or tables. Unit sizes are exact definitions: 1 inch = 25.4 mm, 1 foot = 0.3048 m, 1 US gallon = 3.785411784 L, 1 imperial gallon = 4.54609 L."
 flow:

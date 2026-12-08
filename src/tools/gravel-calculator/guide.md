@@ -12,7 +12,7 @@ order: 2027
 icon: mountain
 works: offline
 updated: 2026-11-16
-related: [concrete-calculator, deck-calculator, roof-calculator, mulch-calculator, paver-calculator]
+related: [concrete-calculator, deck-calculator, roof-calculator, mulch-calculator, paver-calculator, asphalt-calculator]
 sources:
   - "Area and volume formulas and unit conversions (1 ft = 0.3048 m, 1 lb = 0.45359237 kg, 1 US ton = 2,000 lb): standard definitions, fibub's own working."
   - "Densities (gravel, crushed stone and sand about 1.6 t/m³, topsoil about 1.3, bark mulch about 0.4) are rounded typical figures chosen by fibub; real loads vary with moisture and grading, so ask your supplier."

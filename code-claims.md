@@ -11,3 +11,4 @@ Always check the top `code:` on origin/main as well, and re-run `node scripts/ch
 | T1760-T1775 | 4060-4075 | Research tools batch 5 (molecular cloning, stats, bio analysis, materials) | 2026-12-08 05:55 | merged (PR #351) |
 | T1880-T1895 | 4180-4195 | Research tools batch 6 (survival, spectroscopy, crystallography, physiology) | 2026-12-08 07:50 | building |
 | T2040-T2042 | 4400-4402 | Research tools: AHP and statistics-audit upgrades | 2026-12-08 12:55 | building |
+| T2130-T2161 | 4430-4461 | Everyday tools lists N and O (thread "Build everyday fibub tools list M") | 2026-12-08 13:35 | building (PR #385) |

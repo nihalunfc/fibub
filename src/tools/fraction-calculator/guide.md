@@ -13,7 +13,7 @@ order: 3260
 icon: calculator
 works: offline
 updated: 2026-12-05
-related: [percentage-calculator, scientific-calculator, matrix-calculator, flashcards, long-division-calculator, rounding-calculator, ratio-calculator]
+related: [percentage-calculator, scientific-calculator, matrix-calculator, flashcards, long-division-calculator, rounding-calculator, ratio-calculator, feet-inches-calculator]
 sources:
   - "Standard arithmetic of fractions (common denominators, multiply across, flip and multiply). No outside rules or rates."
 flow:
