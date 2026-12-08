@@ -1,0 +1,187 @@
+---
+// #T1382 Matter power spectrum: Eisenstein and Hu (1998) transfer function, growth, sigma8, xi(r) with the BAO peak, halo mass functions.
+// Everything is computed in the page; nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+const sides = [{ id: 'a', label: 'Cosmology A' }, { id: 'b', label: 'Cosmology B' }];
+const fields = [
+  { f: 'h', l: 'h (H0 / 100)' }, { f: 'Om', l: 'Ωm (all matter)' }, { f: 'Ob', l: 'Ωb (baryons)' }, { f: 'ns', l: 'Spectral index n_s' },
+  { f: 'w0', l: 'w0 (dark energy)' }, { f: 'wa', l: 'wa' }, { f: 'z', l: 'Redshift z' }, { f: 'Tcmb', l: 'CMB temperature (K)' },
+];
+---
+<div class="ax mps">
+  <div class="ax-card">
+    <h2>Cosmology</h2>
+    <div class="ax-grid">
+      <label>Preset <select class="mp-pre">
+        <option value="planck">Planck-like flat ΛCDM</option>
+        <option value="wmap">WMAP-9-like flat ΛCDM</option>
+        <option value="w0wa">Evolving dark energy (w0 = −0.7, wa = −1)</option>
+        <option value="lowb">Few baryons (weak wiggles)</option>
+        <option value="eds">Matter only: Ωm = 1 (Einstein-de Sitter)</option>
+      </select></label>
+      <label class="ax-check" style="align-self:end"><input type="checkbox" class="mp-cmp" /> Compare with a second cosmology</label>
+    </div>
+    <div class="mp-sides">
+      {sides.map((s) => (
+        <div class={`mp-side mp-side-${s.id}`} data-side={s.id} hidden={s.id === 'b'}>
+          <h3>{s.label}</h3>
+          <div class="ax-grid">
+            {fields.map((x) => <label>{x.l} <input class={`mp-${x.f}`} data-f={x.f} inputmode="decimal" /></label>)}
+            <label>Amplitude set by <select class="mp-norm" data-f="norm"><option value="sigma8">σ8 (today)</option><option value="As">primordial A_s</option></select></label>
+            <label><span class="mp-amplab">σ8</span> <input class="mp-amp" data-f="amp" inputmode="decimal" /></label>
+            <label class="mp-pivl" hidden>Pivot scale (1/Mpc) <input class="mp-kp" data-f="kpivot" inputmode="decimal" value="0.05" /></label>
+          </div>
+        </div>
+      ))}
+    </div>
+    <p class="ax-help">The flat universe has dark energy Ω_DE = 1 − Ωm with w(a) = w0 + wa (1 − a). The transfer function is the Eisenstein and Hu (1998) fit (no massive neutrinos). The amplitude is either σ8, the rms matter fluctuation in 8 Mpc/h spheres today, or the primordial amplitude A_s at the pivot scale.</p>
+    <p class="ax-err mp-err" hidden></p>
+  </div>
+
+  <div class="ax-card mp-out">
+    <h2>Result</h2>
+    <div class="ax-scroll"><table class="mp-facts"></table></div>
+    <p class="ax-help mp-factnote"></p>
+    <h3>Linear power spectrum P(k)</h3>
+    <canvas class="ax-fig mp-f1"></canvas>
+    <p class="ax-help">Solid: with baryon wiggles. Dashed: the smooth "no wiggle" fit. Larger P means more clustering on that scale. The turnover near k ≈ 0.02 h/Mpc marks the horizon size at matter-radiation equality.</p>
+    <h3>Baryon acoustic oscillations in k space</h3>
+    <canvas class="ax-fig mp-f2"></canvas>
+    <p class="ax-help">The ratio of the wiggly to the smooth spectrum. The ripples are sound waves frozen in at decoupling; their spacing in k is 2π divided by the sound horizon.</p>
+    <h3>Correlation function and the BAO peak</h3>
+    <canvas class="ax-fig mp-f3"></canvas>
+    <p class="ax-help">r² ξ(r) against separation r. The bump near 100 Mpc/h is the BAO peak, the "standard ruler". Computed by direct Hankel quadrature of P(k) with a small Gaussian smoothing of the spectrum (0.5 Mpc/h), which hardly changes ξ above 20 Mpc/h.</p>
+    <h3>Halo mass function</h3>
+    <canvas class="ax-fig mp-f4"></canvas>
+    <p class="ax-help">Number of haloes per comoving volume per unit ln M at the chosen redshift. Solid: Sheth-Tormen (1999). Dashed: Press-Schechter (1974), which finds too few haloes at the cluster scale and too many small ones. Masses are in M☉/h, density in (h/Mpc)³.</p>
+    <h3>Look up σ and halo abundance</h3>
+    <div class="ax-grid">
+      <label>Radius R (Mpc/h) <input class="mp-R" inputmode="decimal" value="8" /></label>
+      <label>Halo mass M (M☉/h) <input class="mp-M" inputmode="decimal" value="1e14" /></label>
+    </div>
+    <div class="ax-scroll"><table class="mp-look"></table></div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small mp-copy">Copy result</button><button type="button" class="btn secondary small mp-csvp">P(k) (CSV)</button><button type="button" class="btn secondary small mp-csvx">ξ(r) (CSV)</button><button type="button" class="btn secondary small mp-csvm">Mass function (CSV)</button></div>
+    <p class="ax-help">Next steps: turn a power spectrum into a forecast with the <a href="/science/fisher-forecast/">Fisher forecast</a>, convert distances and ages with the <a href="/science/cosmology-calculator/">cosmology calculator</a>, or see how mass bends light in <a href="/science/gravitational-lensing/">gravitational lensing</a>.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { buildSpectrum, cosmoProblem, correlationFunction, baoPeak, soundHorizon, nonlinearScale, massFunction, DELTA_C, PLANCK_LIKE, radiusOfMass, type Cosmo, type Spectrum } from '../../lib/sci/matter-power-spectrum';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.mps')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const sideEl = (s: string) => q(`.mp-side-${s}`);
+  const PRE: Record<string, Partial<Cosmo>> = {
+    planck: {},
+    wmap: { h: 0.693, Om: 0.286, Ob: 0.0463, ns: 0.972, sigma8: 0.82 },
+    w0wa: { h: 0.667, Om: 0.313, Ob: 0.0493, ns: 0.965, sigma8: 0.81, w0: -0.7, wa: -1 },
+    lowb: { Ob: 0.012 },
+    eds: { h: 0.7, Om: 0.999, Ob: 0.05, ns: 1, sigma8: 0.6, w0: -1, wa: 0 },
+  };
+  let figs: [string, Figure][] = [], report: Section[] = [], copyText = '', tables: { p: string; x: string; m: string } = { p: '', x: '', m: '' };
+
+  function setSide(s: string, c: Cosmo) {
+    const e = sideEl(s), set = (f: string, v: string) => { (e.querySelector(`[data-f="${f}"]`) as HTMLInputElement).value = v; };
+    (['h', 'Om', 'Ob', 'ns', 'w0', 'wa', 'z', 'Tcmb'] as const).forEach((f) => set(f, String(c[f])));
+    set('norm', c.norm); set('amp', String(c.norm === 'sigma8' ? c.sigma8 : c.As)); set('kpivot', String(c.kpivot)); normLabels(s);
+  }
+  function normLabels(s: string) {
+    const e = sideEl(s), asN = (e.querySelector('[data-f="norm"]') as HTMLSelectElement).value === 'As';
+    e.querySelector('.mp-amplab')!.textContent = asN ? 'A_s (typically 2.1e-9)' : 'σ8'; (e.querySelector('.mp-pivl') as HTMLElement).hidden = !asN;
+  }
+  function readSide(s: string): Cosmo | string {
+    const e = sideEl(s), get = (f: string) => (e.querySelector(`[data-f="${f}"]`) as HTMLInputElement).value;
+    const norm = get('norm') as 'sigma8' | 'As', amp = num(get('amp'));
+    const c: Cosmo = { h: num(get('h')), Om: num(get('Om')), Ob: num(get('Ob')), ns: num(get('ns')), Tcmb: num(get('Tcmb')), norm, sigma8: norm === 'sigma8' ? amp : 0.8, As: norm === 'As' ? amp : 2.1e-9, kpivot: num(get('kpivot')), w0: num(get('w0')), wa: num(get('wa')), z: num(get('z')) };
+    const bad = cosmoProblem(c); return bad ? `${s === 'a' ? 'Cosmology A' : 'Cosmology B'}: ${bad}` : c;
+  }
+  function setPreset(id: string) {
+    const c: Cosmo = { ...PLANCK_LIKE, ...PRE[id] }; setSide('a', c);
+    setSide('b', { ...c, Om: Math.max(0.05, c.Om - 0.05), sigma8: c.sigma8 });
+  }
+
+  const logGrid = (a: number, b: number, n: number) => Array.from({ length: n }, (_, i) => a * Math.pow(b / a, i / (n - 1)));
+  const lineS = (name: string, x: number[], y: number[], dash?: number[], color?: string) => ({ name, x, y, mode: 'line' as const, width: 1.8, dash, color });
+
+  function update() {
+    const err = q('.mp-err'); err.hidden = true;
+    const cs: Cosmo[] = [], names: string[] = [];
+    const sides = q<HTMLInputElement>('.mp-cmp').checked ? ['a', 'b'] : ['a'];
+    for (const s of sides) { const c = readSide(s); if (typeof c === 'string') { err.textContent = c; err.hidden = false; return; } cs.push(c); names.push(s === 'a' ? 'A' : 'B'); }
+    const two = cs.length > 1, S = cs.map(buildSpectrum);
+    const ks = logGrid(1e-4, 10, 300), rs = Array.from({ length: 121 }, (_, i) => 20 + (180 - 20) * i / 120);
+    const col = ['#0072B2', '#D55E00'];
+    const leg = (n: string) => (two ? ` ${n}` : '');
+    // facts
+    const rowsF: [string, (c: Cosmo, s: Spectrum, i: number) => string, string][] = [
+      ['σ8 at z = 0', (c, s) => sig(s.sigma8, 4), 'rms fluctuation in 8 Mpc/h spheres'],
+      ['σ8 at the chosen z', (c, s) => sig(s.sigmaR(8), 4), 'scaled by the growth factor'],
+      ['Primordial A_s', (c, s) => `${s.As.toExponential(3)} (pivot ${sig(c.kpivot, 3)} per Mpc)`, 'amplitude of the primordial fluctuations'],
+      ['Growth factor D(z)/D(0)', (c, s) => sig(s.Dz / s.D0, 5), 'linear growth since today'],
+      ['Growth rate f(z)', (c, s) => sig(s.fz, 4), 'dlnD / dlna'],
+      ['Sound horizon r_s', (c, s) => `${sig(soundHorizon(c) / c.h, 4)} Mpc = ${sig(soundHorizon(c), 4)} Mpc/h`, 'at the drag epoch (EH98)'],
+      ['BAO peak of ξ', (c, s) => `${sig(baoPeak((k) => s.P(k)), 4)} Mpc/h`, 'maximum of r² ξ(r), 70 to 130 Mpc/h'],
+      ['Nonlinear scale k_nl', (c, s) => { const k = nonlinearScale(s); return Number.isFinite(k) ? `${sig(k, 3)} h/Mpc (R = ${sig(1 / k, 3)} Mpc/h)` : 'not reached'; }, 'where k³P / 2π² = 1'],
+      ['Matter-radiation equality', (c, s) => `z = ${sig(s.pars.zeq, 4)}, k_eq = ${sig(s.pars.keq / c.h, 3)} h/Mpc`, ''],
+      ['Drag epoch', (c, s) => `z = ${sig(s.pars.zd, 4)}`, 'when baryons decouple from photons'],
+      ['Ωm h², Ωb h²', (c, s) => `${sig(s.pars.omhh, 4)}, ${sig(s.pars.obhh, 4)}`, ''],
+    ];
+    const tb = q<HTMLTableElement>('.mp-facts'); tb.innerHTML = '<thead><tr><th>Quantity</th></tr></thead><tbody></tbody>';
+    names.forEach((n) => { const th = document.createElement('th'); th.textContent = two ? `Cosmology ${n}` : 'Value'; tb.tHead!.rows[0].append(th); });
+    const th2 = document.createElement('th'); th2.textContent = 'Meaning'; tb.tHead!.rows[0].append(th2);
+    const frows: string[][] = [];
+    for (const [lab, fn, note] of rowsF) { const r = [lab, ...cs.map((c, i) => fn(c, S[i], i)), note]; frows.push(r); const tr = tb.tBodies[0].insertRow(); r.forEach((v) => { const td = tr.insertCell(); td.textContent = v; }); }
+    q('.mp-factnote').textContent = cs[0].norm === 'As' ? 'With A_s fixed, σ8 is a result. The Eisenstein and Hu fit and the growth without radiation make σ8 uncertain by a few percent compared with a Boltzmann code.' : 'With σ8 fixed, A_s is worked out from it.';
+    // P(k)
+    const f1s = S.flatMap((s, i) => [lineS(`P${leg(names[i])} (wiggles)`, ks, ks.map((k) => s.P(k)), undefined, col[i]), lineS(`P${leg(names[i])} (no wiggle)`, ks, ks.map((k) => s.P(k, false)), [5, 4], col[i])]);
+    const f1 = chartFigure({ xLog: true, yLog: true, xLabel: 'k (h/Mpc)', yLabel: 'P(k) ((Mpc/h)³)', legend: 'below', series: f1s, w: 560, h: 340, xMin: 1e-4, xMax: 10 }, 'Linear matter power spectrum with and without baryon wiggles');
+    const kr = Array.from({ length: 500 }, (_, i) => 0.005 + (0.4 - 0.005) * i / 499);
+    const f2 = chartFigure({ xLabel: 'k (h/Mpc)', yLabel: 'P / P no-wiggle', legend: two ? 'below' : 'none', series: S.map((s, i) => lineS(`Cosmology ${names[i]}`, kr, kr.map((k) => s.P(k, true) / s.P(k, false)), undefined, col[i])), w: 560, h: 280 }, 'Ratio of the wiggly to the smooth power spectrum');
+    const xis = S.map((s) => correlationFunction((k) => s.P(k), rs, 0.5));
+    const f3 = chartFigure({ xLabel: 'r (Mpc/h)', yLabel: 'r² ξ(r) ((Mpc/h)²)', legend: two ? 'below' : 'none', series: S.map((s, i) => lineS(`Cosmology ${names[i]}`, rs, rs.map((r, j) => r * r * xis[i][j]), undefined, col[i])), w: 560, h: 300 }, 'r squared times the correlation function, showing the BAO peak');
+    const Ms = logGrid(1e10, 1e16, 60), mf = S.map((s) => Ms.map((m) => massFunction(s, m, 'st').dndlnM)), mp = S.map((s) => Ms.map((m) => massFunction(s, m, 'ps').dndlnM));
+    const f4 = chartFigure({ xLog: true, yLog: true, xLabel: 'halo mass M (M☉/h)', yLabel: 'dn/dlnM ((h/Mpc)³)', legend: 'below', series: S.flatMap((s, i) => [lineS(`Sheth-Tormen${leg(names[i])}`, Ms, mf[i], undefined, col[i]), lineS(`Press-Schechter${leg(names[i])}`, Ms, mp[i], [5, 4], col[i])]).map((s) => ({ ...s, y: s.y.map((v) => (v > 1e-30 ? v : NaN)) })), w: 560, h: 340, yMin: 1e-12 }, 'Halo mass function, Sheth-Tormen and Press-Schechter');
+    figs = [['.mp-f1', f1], ['.mp-f2', f2], ['.mp-f3', f3], ['.mp-f4', f4]]; figs.forEach(([c, f]) => paint(q<HTMLCanvasElement>(c), f));
+    // look-up
+    const R = num(q<HTMLInputElement>('.mp-R').value), Mv = num(q<HTMLInputElement>('.mp-M').value), lk = q<HTMLTableElement>('.mp-look'); lk.innerHTML = '<thead><tr><th>Quantity</th></tr></thead><tbody></tbody>';
+    names.forEach((n) => { const th = document.createElement('th'); th.textContent = two ? `Cosmology ${n}` : 'Value'; lk.tHead!.rows[0].append(th); });
+    const addL = (lab: string, fn: (s: Spectrum) => string) => { const tr = lk.tBodies[0].insertRow(); [lab, ...S.map(fn)].forEach((v) => { const td = tr.insertCell(); td.textContent = v; }); };
+    if (R > 0 && R < 500) addL(`σ(R = ${sig(R, 3)} Mpc/h)`, (s) => sig(s.sigmaR(R), 5)); else addL('σ(R)', () => 'give R between 0 and 500');
+    if (Mv >= 1e6 && Mv <= 1e18) {
+      addL(`Radius of M = ${Mv.toExponential(2)}`, (s) => `${sig(radiusOfMass(Mv, s.c.Om), 4)} Mpc/h`);
+      addL('σ(M), peak height ν = δc/σ', (s) => { const m = massFunction(s, Mv, 'st'); return `${sig(m.sigma, 4)}, ν = ${sig(m.nu, 3)} (δc = ${DELTA_C})`; });
+      addL('dn/dlnM, Sheth-Tormen', (s) => `${massFunction(s, Mv, 'st').dndlnM.toExponential(3)} (h/Mpc)³`); addL('dn/dlnM, Press-Schechter', (s) => `${massFunction(s, Mv, 'ps').dndlnM.toExponential(3)} (h/Mpc)³`);
+    } else addL('Halo mass', () => 'give M between 1e6 and 1e18 (M☉/h)');
+    // tables, copy, report
+    tables.p = csv([['k_h_per_Mpc', ...S.flatMap((_, i) => [`P_wiggle_${names[i]}`, `P_nowiggle_${names[i]}`, `Delta2_${names[i]}`, `T_${names[i]}`])], ...ks.map((k) => [k, ...S.flatMap((s) => [s.P(k), s.P(k, false), k * k * k * s.P(k) / (2 * Math.PI ** 2), s.T(k)])])]);
+    tables.x = csv([['r_Mpc_per_h', ...names.map((n) => `xi_${n}`)], ...rs.map((r, j) => [r, ...xis.map((x) => x[j])])]);
+    tables.m = csv([['M_Msun_per_h', ...names.flatMap((n) => [`dndlnM_ST_${n}`, `dndlnM_PS_${n}`])], ...Ms.map((m, j) => [m, ...S.flatMap((_, i) => [mf[i][j], mp[i][j]])])]);
+    copyText = ['Linear matter power spectrum (Eisenstein and Hu 1998)', ...cs.map((c, i) => `Cosmology ${names[i]}: h=${c.h}, Om=${c.Om}, Ob=${c.Ob}, ns=${c.ns}, w0=${c.w0}, wa=${c.wa}, z=${c.z}; sigma8=${sig(S[i].sigma8, 4)}, As=${S[i].As.toExponential(3)}, D(z)/D(0)=${sig(S[i].Dz / S[i].D0, 5)}, r_s=${sig(soundHorizon(c) / c.h, 4)} Mpc`)].join('\n');
+    report = [{ title: 'Cosmology and derived numbers', table: { head: ['Quantity', ...names.map((n) => (two ? `Cosmology ${n}` : 'Value')), 'Meaning'], rows: frows, align: ['l', ...names.map(() => 'r' as const), 'l'] }, figure: f1 }, { title: 'Baryon acoustic oscillations', figure: f2 }, { title: 'Correlation function', figure: f3 }, { title: 'Halo mass function', figure: f4 }];
+  }
+
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(update, 200); };
+  q('.mp-pre').addEventListener('change', () => { setPreset((q('.mp-pre') as HTMLSelectElement).value); update(); });
+  q('.mp-cmp').addEventListener('change', () => { sideEl('b').hidden = !q<HTMLInputElement>('.mp-cmp').checked; update(); });
+  root.addEventListener('input', later); root.addEventListener('change', (e) => { const t = e.target as HTMLElement; if (t.classList.contains('mp-norm')) { const s = t.closest('.mp-side')!.getAttribute('data-side')!; const cur = readSide(s); normLabels(s); const e2 = sideEl(s); const a = e2.querySelector('[data-f="amp"]') as HTMLInputElement; const nrm = (t as HTMLSelectElement).value; if (typeof cur !== 'string') { const S0 = buildSpectrum(cur); a.value = nrm === 'As' ? S0.As.toExponential(4) : String(+S0.sigma8.toFixed(4)); } } update(); });
+  q('.mp-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.mp-copy').textContent = 'Copied'; } catch { q('.mp-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.mp-copy').textContent = 'Copy result'; }, 1500); });
+  q('.mp-csvp').addEventListener('click', () => save(new Blob([tables.p], { type: 'text/csv' }), 'matter-power-spectrum.csv', 'text/csv'));
+  q('.mp-csvx').addEventListener('click', () => save(new Blob([tables.x], { type: 'text/csv' }), 'correlation-function.csv', 'text/csv'));
+  q('.mp-csvm').addEventListener('click', () => save(new Blob([tables.m], { type: 'text/csv' }), 'halo-mass-function.csv', 'text/csv'));
+  document.addEventListener('fibub:theme', () => figs.forEach(([c, f]) => paint(q<HTMLCanvasElement>(c), f)));
+  setPreset('planck'); update();
+  wireDownloads(q('.dl'), () => ({ title: 'Matter power spectrum', subtitle: copyText.split('\n')[1] ?? '', file: 'matter-power-spectrum', sections: report }));
+</script>
+
+<style is:inline>
+  .mps h3 { margin: 18px 0 8px; font-size: 15px; }
+  .mps .mp-out a { color: var(--accent); }
+  .mps .mp-facts td, .mps .mp-facts th, .mps .mp-look td, .mps .mp-look th { text-align: left; padding: 5px 10px 5px 0; vertical-align: top; }
+  .mps .mp-facts td:last-child { color: var(--muted); font-size: 13px; }
+  .mps .mp-side { margin-top: 12px; }
+</style>

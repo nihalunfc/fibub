@@ -1,0 +1,210 @@
+---
+// #T1381 Gaussian process: regression with kernels, hyperparameters by maximum marginal likelihood, bands and samples, in a Web Worker.
+// Nothing is uploaded; the example data are made up with a seeded generator.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+const chips = ['rbf', 'm12', 'm32', 'm52', 'rq', 'per', 'qp', 'lin', 'white', 'const'];
+---
+<div class="ax gpx">
+  <div class="ax-card">
+    <h2>Data and kernel</h2>
+    <div class="ax-grid">
+      <label>Example <select class="gp-pre">
+        <option value="sine">Noisy sine wave</option>
+        <option value="stellar">Stellar activity (quasi-periodic)</option>
+        <option value="co2">CO2-like trend and seasons</option>
+      </select></label>
+      <label>Subtract <select class="gp-mean"><option value="mean">The mean of y</option><option value="none">Nothing (mean 0)</option></select></label>
+    </div>
+    <label style="margin-top:10px">Columns: x, y and (optional) the uncertainty σ of y <textarea class="gp-in" rows="6" spellcheck="false"></textarea></label>
+    <DataFile target=".gp-in" maxMB={10} maxCols={20} maxRows={20000} />
+    <p class="ax-help gp-parse"></p>
+    <label style="margin-top:10px">Kernel <input class="gp-k" type="text" spellcheck="false" autocomplete="off" /></label>
+    <div class="ax-row gp-chips" style="margin-top:8px">{chips.map((c) => <button type="button" class="btn secondary small" data-k={c}>{c}</button>)}</div>
+    <p class="ax-help">Join kernels with <code>+</code> (either pattern is present) and <code>*</code> (both at once), with brackets. Names: <code>rbf</code> smooth, <code>m12</code> <code>m32</code> <code>m52</code> Matern (rough to smooth), <code>rq</code> mix of scales, <code>per</code> exactly repeating, <code>qp</code> repeating but slowly changing, <code>lin</code> straight trend, <code>white</code> extra noise, <code>const</code> offset. Example: <code>qp + white</code>.</p>
+    <h3>Hyperparameters</h3>
+    <div class="ax-scroll"><table class="gp-ht"><thead><tr><th>Name</th><th class="r">Value</th><th class="r gp-ci">Uncertainty</th></tr></thead><tbody></tbody></table></div>
+    <label class="ax-check" style="margin-top:10px"><input type="checkbox" class="gp-fit" checked /> Find the best values by maximising the marginal likelihood (L-BFGS, several restarts)</label>
+    <p class="ax-help">Unticked, the values above are used as typed. Values are the variance, length scale, period and so on, in the units of your data.</p>
+    <p class="ax-err gp-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Options</h2>
+    <div class="ax-grid">
+      <label>Restarts <input class="gp-rs" inputmode="numeric" value="3" /></label>
+      <label>Predict beyond the data (%) <input class="gp-ext" inputmode="numeric" value="20" /></label>
+      <label>Sample functions drawn <input class="gp-dr" inputmode="numeric" value="5" /></label>
+      <label>Seed <input class="gp-seed" inputmode="numeric" value="42" /></label>
+    </div>
+    <label class="ax-check" style="margin-top:10px"><input type="checkbox" class="gp-mc" /> Also sample the hyperparameters with MCMC (small data sets: up to 400 points)</label>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small gp-run">Run</button><button type="button" class="btn secondary small gp-stop" hidden>Stop</button><span class="ax-help gp-status" style="margin:0" aria-live="polite"></span></div>
+    <p class="ax-help">The cost grows with the cube of the number of points: a few hundred are instant, 1,000 take a few seconds per optimiser step, and above 1,000 points you may prefer to untick the fit. Runs in the background and updates when you change a setting.</p>
+  </div>
+
+  <div class="ax-card gp-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big gp-big"></p>
+    <div class="gp-warn"></div>
+    <dl class="ax-facts gp-facts" style="margin-top:12px"></dl>
+    <h3>Fit and prediction</h3>
+    <canvas class="ax-fig gp-f1"></canvas>
+    <p class="ax-help">Line: posterior mean. Dark band: 1σ, light band: 2σ of the underlying function. Thin lines: functions drawn from the posterior; they all agree with the data and spread out where there is none. Points: data with their σ.</p>
+    <h3>Functions drawn from the prior</h3>
+    <canvas class="ax-fig gp-f2"></canvas>
+    <p class="ax-help">What the kernel believes before seeing any data. If these do not look like your kind of signal, change the kernel.</p>
+    <h3>Residuals</h3>
+    <canvas class="ax-fig gp-f3"></canvas>
+    <p class="ax-help">Data minus the posterior mean. They should look like random noise of the size of the error bars. Structure left here means the kernel misses something.</p>
+    <h3>Periodogram of the residuals</h3>
+    <canvas class="ax-fig gp-f4"></canvas>
+    <p class="ax-help">Lomb-Scargle power of the residuals against frequency. A clear peak means a repeating signal is left that the kernel does not describe.</p>
+    <div class="gp-mcbox" hidden><h3>Hyperparameter posterior</h3><canvas class="ax-fig gp-f5"></canvas><p class="ax-help">MCMC samples of the hyperparameters (natural units). Slanted blobs show trade-offs, for example between variance and length scale.</p></div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small gp-copy">Copy result</button><button type="button" class="btn secondary small gp-csv">Download predictions (CSV)</button></div>
+    <p class="ax-help">Next steps: look for a period in raw data with the <a href="/science/period-finder/">period finder</a>, analyse a series with the <a href="/science/time-series-analyser/">time series analyser</a>, or compare with an ordinary fit in the <a href="/science/curve-fitter/">curve fitter</a>.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { parseKernel, makeGPData } from '../../lib/sci/gaussian-process';
+  import { gpFigure } from '../../lib/sci/gaussian-process-draw';
+  import { cornerFigure } from '../../lib/sci/mcmc-fitter-draw';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { numericColumns, num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.gpx')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  type Pre = { kernel: string; xlab: string; ylab: string };
+  let worker: Worker | null = null, timer = 0, runId = 0, lastKernel = '', names: string[] = [], thetaTxt: string[] = [];
+  let figs: [string, Figure][] = [], report: Section[] = [], copyText = '', csvText = '', labels = { x: 'x', y: 'y' }, cipending = false;
+  let data: { x: number[]; y: number[]; sigma: number[] | null } | null = null;
+
+  function setPreset(id: string) {
+    const d = makeGPData(id as 'sine' | 'stellar' | 'co2', id === 'sine' ? 3 : 2), p: Pre = d;
+    inp('.gp-in').value = ['x\ty\tsigma', ...d.x.map((x, i) => `${x}\t${d.y[i]}\t${d.sigma[i]}`)].join('\n');
+    inp('.gp-k').value = p.kernel; labels = { x: p.xlab, y: p.ylab }; sel('.gp-mean').value = 'mean'; thetaTxt = []; buildTable();
+    inp('.gp-fit').checked = true; readData();
+  }
+  function readData(): string | null {
+    const c = numericColumns(inp('.gp-in').value);
+    q('.gp-parse').textContent = c.rows ? `${c.rows.toLocaleString('en')} rows, ${c.headers.length} column${c.headers.length === 1 ? '' : 's'}.` : '';
+    if (c.headers.length < 2) return 'Paste at least two columns: x and y (and σ if you have it).';
+    const x: number[] = [], y: number[] = [], s: number[] = [];
+    for (let r = 0; r < c.rows; r++) {
+      const a = c.cols[0][r], b = c.cols[1][r], e = c.headers.length > 2 ? c.cols[2][r] : NaN;
+      if (Number.isNaN(a) && Number.isNaN(b)) continue;
+      if (!Number.isFinite(a) || !Number.isFinite(b)) return `Row ${r + 1}: x and y must both be numbers.`;
+      x.push(a); y.push(b); if (c.headers.length > 2) { if (!(e > 0)) return `Row ${r + 1}: the uncertainty σ must be a number above 0 (or remove the third column).`; s.push(e); }
+    }
+    if (x.length < 5) return 'Need at least 5 data points.';
+    const o = x.map((_, i) => i).sort((a, b) => x[a] - x[b]);
+    data = { x: o.map((i) => x[i]), y: o.map((i) => y[i]), sigma: s.length === x.length ? o.map((i) => s[i]) : null };
+    return null;
+  }
+  function buildTable() {
+    const tb = q<HTMLTableElement>('.gp-ht').tBodies[0]; tb.replaceChildren(); names = [];
+    try { names = parseKernel(inp('.gp-k').value).names; } catch { return; }
+    names.forEach((n, i) => { const tr = tb.insertRow(); tr.insertCell().textContent = n; const c = tr.insertCell(); c.className = 'r'; const e = document.createElement('input'); e.inputMode = 'decimal'; e.value = thetaTxt[i] ?? ''; e.placeholder = 'auto'; e.setAttribute('aria-label', `Value of ${n}`); c.append(e); const u = tr.insertCell(); u.className = 'r gp-ci'; });
+  }
+  const fail = (m: string) => { q('.gp-err').textContent = m; q('.gp-err').hidden = false; q('.gp-status').textContent = ''; q('.gp-run').hidden = false; q('.gp-stop').hidden = true; };
+
+  function run() {
+    clearTimeout(timer); worker?.terminate(); worker = null; const id = ++runId;
+    const bad = readData(); if (bad) return fail(bad); const d = data!;
+    const kt = inp('.gp-k').value.trim(); if (!kt) return fail('Type a kernel, for example rbf or qp + white.');
+    let pk; try { pk = parseKernel(kt); } catch (e) { return fail((e as Error).message); }
+    if (kt !== lastKernel) { lastKernel = kt; thetaTxt = []; buildTable(); }
+    const fit = inp('.gp-fit').checked, restarts = Math.round(num(inp('.gp-rs').value)), ext = num(inp('.gp-ext').value), draws = Math.round(num(inp('.gp-dr').value)), seed = Math.round(num(inp('.gp-seed').value));
+    if (!Number.isFinite(restarts) || restarts < 0 || restarts > 20) return fail('Restarts must be a whole number from 0 to 20.');
+    if (!(ext >= 0 && ext <= 500)) return fail('"Predict beyond the data" must be between 0 and 500 percent.');
+    if (!Number.isFinite(draws) || draws < 0 || draws > 20) return fail('Sample functions: 0 to 20.');
+    if (!Number.isFinite(seed)) return fail('The seed must be a whole number.');
+    if (d.x.length > 4000) return fail('Up to 4,000 points, please (the cost grows with the cube of the number).');
+    let theta: number[] | null = null;
+    if (!fit) {
+      const vals = Array.from(q<HTMLTableElement>('.gp-ht').tBodies[0].rows).map((r) => num(r.querySelector('input')!.value));
+      if (vals.some((v) => !(v > 0))) return fail('Without fitting, type a number above 0 for every hyperparameter.');
+      theta = vals.map(Math.log);
+    }
+    const mc = inp('.gp-mc').checked; if (mc && d.x.length > 400) return fail('Hyperparameter MCMC is limited to 400 points. Untick it, or use fewer points.');
+    const lo = d.x[0], hi = d.x[d.x.length - 1], span = hi - lo || 1, a = lo - span * ext / 100, b = hi + span * ext / 100, m = 200;
+    const grid = Array.from({ length: m }, (_, i) => a + ((b - a) * i) / (m - 1));
+    q('.gp-err').hidden = true; q('.gp-run').hidden = true; q('.gp-stop').hidden = false; q('.gp-status').textContent = d.x.length > 1000 ? 'Working (large data set, this may take a while)…' : 'Working…';
+    worker = new Worker(new URL('../../lib/sci/gaussian-process.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (e) => {
+      if (id !== runId) return; const m2 = e.data;
+      if (m2.type === 'status') q('.gp-status').textContent = m2.text;
+      else if (m2.type === 'done') { q('.gp-run').hidden = false; q('.gp-stop').hidden = true; q('.gp-status').textContent = m2.stopped ? 'Stopped early.' : 'Done.'; worker?.terminate(); worker = null; show(m2, pk.names, d, grid, seed); }
+      else if (m2.type === 'error') { worker?.terminate(); worker = null; fail(m2.message); }
+    };
+    worker.onerror = () => fail('The calculation could not start in this browser.');
+    worker.postMessage({ type: 'run', x: d.x, y: d.y, sigma: d.sigma, kernel: kt, meanMode: sel('.gp-mean').value, fit, theta, restarts, mcmc: mc, mcmcSteps: 400, seed, grid, draws });
+  }
+
+  const el = (tag: string, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const fact = (k: string, v: string, sm = '') => { const dv = el('div'), dd = el('dd', '', v); if (sm) dd.append(el('small', '', sm)); dv.append(el('dt', '', k), dd); return dv; };
+
+  function show(r: any, pnames: string[], d: { x: number[]; y: number[]; sigma: number[] | null }, grid: number[], seed: number) {
+    const vals = Array.from(r.theta as number[], Math.exp);
+    q('.gp-out').hidden = false; q('.gp-ci').hidden = !r.mc;
+    thetaTxt = vals.map((v) => sig(v, 6)); const rows = q<HTMLTableElement>('.gp-ht').tBodies[0].rows;
+    Array.from(rows).forEach((tr, i) => { if (inp('.gp-fit').checked) tr.querySelector('input')!.value = thetaTxt[i]; const u = tr.cells[2]; u.textContent = r.mc ? `+${sig(r.mc.summary[i].hi - r.mc.summary[i].median, 2)} −${sig(r.mc.summary[i].median - r.mc.summary[i].lo, 2)}` : ''; });
+    const n = d.x.length, k = vals.length;
+    q('.gp-big').textContent = `ln L = ${sig(r.lnl, 6)}`;
+    const warn: string[] = [];
+    if (r.jitter > 0) warn.push(`The kernel matrix was nearly singular, so a small jitter of ${sig(r.jitter, 2)} was added to the diagonal (a sign that the kernel is more flexible than the data allow, or that points are almost repeated).`);
+    if (n > 1000) warn.push('With more than 1,000 points the calculation is slow; untick the fit and type hyperparameters if you only need predictions.');
+    if (r.restartsLnl.length > 1) { const best = Math.max(...r.restartsLnl), near = r.restartsLnl.filter((v: number) => v > best - 0.5).length; if (near < r.restartsLnl.length) warn.push(`${r.restartsLnl.length - near} of ${r.restartsLnl.length} starting points ended in a worse local optimum; the best was kept. Increase the restarts if the result looks odd.`); }
+    q('.gp-warn').replaceChildren(...warn.map((w) => el('p', 'ax-err', w)));
+    const bic = -2 * r.lnl + k * Math.log(n);
+    const facts = [fact('Log marginal likelihood', sig(r.lnl, 6), 'higher is a better kernel for these data'), fact('BIC', sig(bic, 5), `−2 ln L + ${k} ln ${n}; lower is better, use it to compare kernels`), fact('Points', String(n), sig(d.x[n - 1] - d.x[0], 4) + ' wide in x')];
+    if (r.loo) { let s2 = 0; for (const z of r.loo.z) s2 += z * z; facts.push(fact('Leave-one-out misfit', sig(Math.sqrt(s2 / n), 3), 'rms of standardised residuals; near 1 means the errors are about right')); }
+    q('.gp-facts').replaceChildren(...facts);
+    const f1 = gpFigure({ xs: grid, mean: r.mean, sd: r.sd, samples: r.post, data: { x: d.x, y: d.y, s: d.sigma }, xLabel: labels.x, yLabel: labels.y, alt: 'Gaussian process fit: data, posterior mean, bands and sample functions' });
+    const f2 = gpFigure({ xs: grid, mean: new Float64Array(grid.length), sd: null, samples: r.prior, data: null, xLabel: labels.x, yLabel: 'function value', alt: 'Functions drawn from the prior of the kernel' });
+    const f3 = chartFigure({ xLabel: labels.x, yLabel: 'residual', legend: 'none', series: [{ name: '', x: d.x, y: Array.from(r.resid as number[]), yErr: d.sigma ?? undefined, mode: 'points', marker: 'circle', size: 3 }], marks: [{ kind: 'hline', at: 0, dash: [4, 3] }], w: 560, h: 260 }, 'Residuals of the Gaussian process fit');
+    figs = [['.gp-f1', f1], ['.gp-f2', f2], ['.gp-f3', f3]];
+    if (r.pg) { const f4 = chartFigure({ xLabel: 'frequency (1 / x unit)', yLabel: 'power', legend: 'none', series: [{ name: '', x: Array.from(r.pg.freq as Float64Array), y: Array.from(r.pg.power as Float64Array), mode: 'line', width: 1.6 }], w: 560, h: 240 }, 'Lomb-Scargle periodogram of the residuals'); figs.push(['.gp-f4', f4]); }
+    q('.gp-f4').hidden = !r.pg;
+    q('.gp-mcbox').hidden = !r.mc;
+    if (r.mc && r.mc.samples.length > 20 && pnames.length <= 6) figs.push(['.gp-f5', cornerFigure(r.mc.samples, pnames)]); else q('.gp-mcbox').hidden = true;
+    paintAll();
+    const lines = pnames.map((n2, i) => `${n2} = ${sig(vals[i], 5)}${r.mc ? ` (+${sig(r.mc.summary[i].hi - r.mc.summary[i].median, 2)} −${sig(r.mc.summary[i].median - r.mc.summary[i].lo, 2)})` : ''}`);
+    copyText = `Gaussian process, kernel ${inp('.gp-k').value.trim()}, ${n} points\nln L = ${sig(r.lnl, 6)}, BIC = ${sig(bic, 5)}\n${lines.join('\n')}`;
+    csvText = csv([['x', 'mean', 'sd', ...(r.post as Float64Array[]).map((_: unknown, i: number) => `sample${i + 1}`)], ...grid.map((x, i) => [x, r.mean[i], r.sd[i], ...(r.post as Float64Array[]).map((s) => s[i])])]);
+    const hrows = pnames.map((n2, i) => [n2, sig(vals[i], 6), r.mc ? `+${sig(r.mc.summary[i].hi - r.mc.summary[i].median, 2)} −${sig(r.mc.summary[i].median - r.mc.summary[i].lo, 2)}` : '–']);
+    report = [{ title: 'Gaussian process', text: [`Kernel ${inp('.gp-k').value.trim()}; ${n} points; log marginal likelihood ${sig(r.lnl, 6)}; seed ${seed}.`], table: { head: ['Hyperparameter', 'Value', 'Uncertainty'], rows: hrows, align: ['l', 'r', 'r'] }, facts: facts.map((f) => [f.querySelector('dt')!.textContent!, f.querySelector('dd')!.childNodes[0].textContent!] as [string, string]), note: warn.join(' ') || undefined, figure: f1 }, { title: 'Prior samples', figure: f2 }, { title: 'Residuals', figure: f3 }];
+  }
+  const paintAll = () => figs.forEach(([c, f]) => paint(q<HTMLCanvasElement>(c), f));
+
+  const schedule = () => { clearTimeout(timer); timer = window.setTimeout(run, 900); q('.gp-status').textContent = 'Updating…'; };
+  sel('.gp-pre').addEventListener('change', () => { setPreset(sel('.gp-pre').value); run(); });
+  inp('.gp-in').addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(() => { run(); }, 900); });
+  inp('.gp-k').addEventListener('input', () => { thetaTxt = []; lastKernel = ''; buildTable(); schedule(); });
+  root.querySelectorAll<HTMLButtonElement>('.gp-chips button').forEach((b) => b.addEventListener('click', () => { const t = inp('.gp-k'); t.value = t.value.trim() ? `${t.value.trim()} + ${b.dataset.k}` : b.dataset.k!; t.dispatchEvent(new Event('input')); }));
+  q('.gp-ht').addEventListener('input', () => { if (!inp('.gp-fit').checked) schedule(); });
+  inp('.gp-fit').addEventListener('change', schedule); sel('.gp-mean').addEventListener('change', schedule); inp('.gp-mc').addEventListener('change', schedule);
+  ['.gp-rs', '.gp-ext', '.gp-dr', '.gp-seed'].forEach((c) => inp(c).addEventListener('input', schedule));
+  q('.gp-run').addEventListener('click', run);
+  q('.gp-stop').addEventListener('click', () => { worker?.postMessage({ type: 'stop' }); q('.gp-status').textContent = 'Stopping…'; });
+  q('.gp-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'gaussian-process-predictions.csv', 'text/csv'));
+  q('.gp-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.gp-copy').textContent = 'Copied'; } catch { q('.gp-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.gp-copy').textContent = 'Copy result'; }, 1500); });
+  document.addEventListener('fibub:theme', () => { if (figs.length && !q('.gp-out').hidden) paintAll(); });
+  void cipending;
+  setPreset('sine'); run();
+  wireDownloads(q('.dl'), () => ({ title: 'Gaussian process', subtitle: q('.gp-big').textContent ?? '', file: 'gaussian-process', sections: report }));
+</script>
+
+<style is:inline>
+  .gpx h3 { margin: 18px 0 8px; font-size: 15px; }
+  .gpx .gp-out a { color: var(--accent); }
+  .gpx .gp-ht input { min-width: 110px; padding: 5px 7px; text-align: right; }
+  .gpx .gp-ht td, .gpx .gp-ht th { white-space: nowrap; }
+  .gpx .gp-big { font-size: clamp(16px, 4vw, 22px); overflow-wrap: anywhere; }
+  .gpx .gp-warn p { margin: 6px 0; }
+  .gpx .gp-chips .btn { text-transform: none; }
+</style>
