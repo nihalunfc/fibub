@@ -1,0 +1,182 @@
+---
+// #T1830 CT reconstruction: Radon transform, sinograms, filtered back projection and ART/SART, with noise and limited-angle artefacts. In the browser.
+import '../../styles/astro.css';
+---
+<div class="ax tool-ui tmg">
+  <div class="ax-card">
+    <h2>1. The object</h2>
+    <div class="ax-row">
+      <button type="button" class="btn secondary small" data-ph="shepp">Head phantom</button>
+      <button type="button" class="btn secondary small" data-ph="dots">Dots</button>
+      <button type="button" class="btn secondary small" data-ph="bars">Bars</button>
+      <button type="button" class="btn small tmg-open">Open an image</button>
+      <input type="file" class="tmg-file" accept="image/png,image/jpeg,image/webp,.tif,.tiff,image/tiff" hidden />
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Image size <select class="tmg-n"><option value="64">64 × 64</option><option value="128" selected>128 × 128</option><option value="192">192 × 192</option><option value="256">256 × 256</option></select></label>
+    </div>
+    <p class="ax-help">Your picture is turned to grey, fitted into a square and read on this page only: never uploaded. It plays the part of the slice through the body. The head phantom is the standard modified Shepp-Logan test picture.</p>
+    <p class="ax-err tmg-err" role="alert" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. The scan</h2>
+    <div class="ax-grid">
+      <label>Number of angles <input class="tmg-na" type="number" min="1" max="720" step="1" value="90" inputmode="numeric" /></label>
+      <label>Angles cover <select class="tmg-range"><option value="180" selected>180° (a full scan)</option><option value="360">360°</option><option value="150">150° (limited)</option><option value="120">120° (limited)</option><option value="90">90° (limited)</option><option value="60">60° (limited)</option></select></label>
+      <label>Photons per ray <select class="tmg-noise"><option value="0" selected>No noise</option><option value="100000">100 000 (low noise)</option><option value="10000">10 000</option><option value="1000">1 000</option><option value="100">100 (very noisy)</option></select></label>
+    </div>
+    <p class="ax-help">Fewer angles give streaks; a range under 180° gives a smeared, distorted edge in the missing directions; fewer photons give grain. Noise is Poisson counting noise, the same pattern each time.</p>
+    <h2 style="margin-top:14px">3. The method</h2>
+    <div class="ax-grid">
+      <label>Method <select class="tmg-method"><option value="fbp">Filtered back projection (FBP)</option><option value="sart">SART (iterative)</option><option value="art">ART (iterative, ray by ray)</option></select></label>
+      <label class="tmg-fl">Filter <select class="tmg-filter"><option value="ramp">Ram-Lak (sharpest)</option><option value="shepp-logan">Shepp-Logan</option><option value="cosine">Cosine</option><option value="hamming">Hamming</option><option value="hann">Hann (smoothest)</option><option value="none">None (plain back projection)</option></select></label>
+      <label class="tmg-it" hidden>Sweeps <input class="tmg-iter" type="number" min="1" max="50" value="5" inputmode="numeric" /></label>
+      <label class="tmg-it" hidden>Relaxation <input class="tmg-relax" type="number" min="0.05" max="1.5" step="0.05" value="1" inputmode="decimal" /></label>
+    </div>
+    <label class="ax-check tmg-it" style="margin-top:6px" hidden><input type="checkbox" class="tmg-nn" checked /> Keep every pixel at 0 or more</label>
+    <p class="ax-help tmg-mh"></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small tmg-run">Reconstruct again</button><button type="button" class="btn secondary small tmg-stop" hidden>Stop</button><span class="ax-help tmg-prog" style="margin:0" aria-live="polite"></span></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>4. Result</h2>
+    <p class="ax-big tmg-big" aria-live="polite"></p>
+    <dl class="ax-facts tmg-facts"></dl>
+    <div class="tmg-imgs">
+      <figure><canvas class="tmg-c0" aria-label="The original image"></canvas><figcaption>Original</figcaption></figure>
+      <figure><canvas class="tmg-c1" aria-label="The sinogram: one row per angle, one column per detector position"></canvas><figcaption>Sinogram (angle down, detector across)</figcaption></figure>
+      <figure><canvas class="tmg-c2" aria-label="The reconstruction"></canvas><figcaption class="tmg-cap2">Reconstruction</figcaption></figure>
+    </div>
+    <label class="ax-check" style="margin:6px 0"><input type="checkbox" class="tmg-err-show" /> Show the error instead (reconstruction minus original: orange too high, blue too low)</label>
+    <h3>Line profile</h3>
+    <label>Row <b class="tmg-rowv"></b> <input class="tmg-row" type="range" min="0" max="1" value="0" style="width:100%" /></label>
+    <canvas class="tmg-prof ax-fig" aria-label="Brightness along the chosen row, original and reconstruction"></canvas>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small tmg-png">Reconstruction (PNG)</button><button type="button" class="btn secondary small tmg-spng">Sinogram (PNG)</button><button type="button" class="btn secondary small tmg-csv">Profile (CSV)</button><button type="button" class="btn secondary small tmg-copy">Copy numbers</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>5. The method</h2>
+    <div class="tmg-how"></div>
+  </div>
+</div>
+
+<style is:inline>
+  .tmg .tmg-imgs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px; margin-top: 10px; }
+  .tmg figure { margin: 0; min-width: 0; }
+  .tmg figure canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #000; image-rendering: pixelated; }
+  .tmg figcaption { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+  .tmg .tmg-how p { margin: 0 0 8px; font-size: 14px; }
+  .tmg canvas { max-width: 100%; }
+</style>
+
+<script>
+  import { PHANTOMS, rasterise, makeAngles, detectorSize, forward, fbp, sweep, addNoise, rmse, psnr, ssim, fitSquare, type FilterName } from '../../lib/sci/tomography';
+  import { loadGrey, pngBlob } from '../../lib/sci/microscopy-load';
+  import { drawChart, canvasPainter, OKABE_ITO, type Chart } from '../../lib/sci/plot';
+  import { save, pagePalette } from '../../lib/report';
+  import { sig } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.tmg')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  const fx = (v: number, d = 3) => (Number.isFinite(v) ? sig(v, d) : '-');
+  const showErr = (m: string) => { const e = q('.tmg-err'); e.textContent = m; e.hidden = !m; };
+
+  let truth: Float32Array | null = null, n = 128, name = 'phantom', sino: Float32Array | null = null, recon: Float32Array | null = null, token = 0, rawImg: { data: ArrayLike<number>; w: number; h: number } | null = null, phName: string | null = 'shepp', info = '';
+  let sg = { na: 0, nd: 0, step: 0 };
+
+  function setTruth() {
+    n = Number(sel('.tmg-n').value);
+    if (rawImg) truth = fitSquare(rawImg.data, rawImg.w, rawImg.h, n); else truth = rasterise(PHANTOMS[phName || 'shepp'], n);
+    const r = inp('.tmg-row'); r.max = String(n - 1); r.value = String(Math.floor(n / 2));
+  }
+  function layout() {
+    const m = sel('.tmg-method').value; root.querySelectorAll<HTMLElement>('.tmg-it').forEach((e) => (e.hidden = m === 'fbp')); q('.tmg-fl').hidden = m !== 'fbp';
+    q('.tmg-mh').textContent = { fbp: 'Filters each projection with a ramp (to undo the blurring of simply smearing the data back) and then smears it back across the image. Ram-Lak is sharpest and noisiest; Hann is smoother and softer. It is fast and the standard in scanners.', sart: 'Starts from a blank image and, one angle at a time, corrects the picture so its projection matches the measured one. Copes better than FBP with few angles and noise; relaxation below 1 is gentler. Each pass over all angles is one sweep.', art: 'The Kaczmarz method: corrects the picture after every single ray. Converges quickly on clean data but grows noisy if you run many sweeps on noisy data; relaxation below 1 helps.' }[m] || '';
+  }
+  const stopRun = () => { token++; q('.tmg-stop').hidden = true; q('.tmg-run').hidden = false; };
+  const tick = () => new Promise<void>((r) => setTimeout(r, 0));
+
+  async function run() {
+    if (!truth) return; const my = ++token; showErr('');
+    const na = Math.round(Number(inp('.tmg-na').value)), range = Number(sel('.tmg-range').value);
+    if (!(na >= 1 && na <= 720)) { showErr('Use between 1 and 720 angles.'); return; }
+    const nd = detectorSize(n), ang = makeAngles(na, range), I0 = Number(sel('.tmg-noise').value), method = sel('.tmg-method').value;
+    const iters = Math.round(Number(inp('.tmg-iter').value)), relax = Number(inp('.tmg-relax').value);
+    if (method !== 'fbp' && !(iters >= 1 && iters <= 50)) { showErr('Use between 1 and 50 sweeps.'); return; }
+    if (method !== 'fbp' && !(relax > 0 && relax <= 1.5)) { showErr('Relaxation must be above 0 and at most 1.5.'); return; }
+    q('.tmg-stop').hidden = false; q('.tmg-run').hidden = true; q('.tmg-prog').textContent = 'Projecting ...'; await tick(); if (my !== token) return;
+    const t0 = performance.now(); let s = forward(truth, n, ang, nd); if (I0 > 0) s = addNoise(s, I0, 1);
+    sino = s; sg = { na, nd, step: range / na }; recon = null; draw();
+    if (method === 'fbp') { recon = fbp(s, n, ang, nd, sel('.tmg-filter').value as FilterName); }
+    else {
+      const x = new Float32Array(n * n), nn = inp('.tmg-nn').checked;
+      for (let it = 0; it < iters; it++) { q('.tmg-prog').textContent = `Sweep ${it + 1} of ${iters}`; await tick(); if (my !== token) return; sweep(x, s, n, ang, nd, method as 'art' | 'sart', relax, nn); recon = x.slice(); draw(); await tick(); if (my !== token) return; }
+    }
+    if (my !== token) return; q('.tmg-prog').textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.`; q('.tmg-stop').hidden = true; q('.tmg-run').hidden = false; draw();
+    const nzTo = range < 180 ? ` Missing ${180 - range}° of directions: edges that lie along them are smeared.` : '';
+    info = nzTo;
+  }
+
+  function grey(c: HTMLCanvasElement, a: Float32Array, w: number, h: number, lo: number, hi: number) {
+    c.width = w; c.height = h; const d = new ImageData(w, h), k = hi > lo ? 255 / (hi - lo) : 0;
+    for (let i = 0; i < w * h; i++) { const v = Math.max(0, Math.min(255, (a[i] - lo) * k)); d.data[4 * i] = d.data[4 * i + 1] = d.data[4 * i + 2] = v; d.data[4 * i + 3] = 255; }
+    c.getContext('2d')!.putImageData(d, 0, 0);
+  }
+  function errImg(c: HTMLCanvasElement, a: Float32Array, b: Float32Array, scale: number) {
+    c.width = n; c.height = n; const d = new ImageData(n, n);
+    for (let i = 0; i < n * n; i++) { const e = Math.max(-1, Math.min(1, (a[i] - b[i]) / scale)), t = Math.abs(e), col = e >= 0 ? [213, 94, 0] : [0, 114, 178]; for (let k = 0; k < 3; k++) d.data[4 * i + k] = Math.round(255 * (1 - t) + col[k] * t); d.data[4 * i + 3] = 255; }
+    c.getContext('2d')!.putImageData(d, 0, 0);
+  }
+  function range(a: Float32Array) { let lo = Infinity, hi = -Infinity; for (const v of a) { if (v < lo) lo = v; if (v > hi) hi = v; } return [lo, hi]; }
+  function draw() {
+    if (!truth) return; const [lo, hi] = range(truth); grey(q('.tmg-c0'), truth, n, n, lo, hi);
+    if (sino) { const [a, b] = range(sino); grey(q('.tmg-c1'), sino, sg.nd, sg.na, a, b); q<HTMLCanvasElement>('.tmg-c1').style.aspectRatio = '1'; q<HTMLCanvasElement>('.tmg-c1').style.imageRendering = 'auto'; }
+    const c2 = q<HTMLCanvasElement>('.tmg-c2'), showE = inp('.tmg-err-show').checked;
+    if (recon) { if (showE) { errImg(c2, recon, truth, (hi - lo) * 0.25); q('.tmg-cap2').textContent = 'Error (full colour = 25 % of the brightness range)'; } else { grey(c2, recon, n, n, lo, hi); q('.tmg-cap2').textContent = 'Reconstruction'; } }
+    else { c2.width = n; c2.height = n; c2.getContext('2d')!.clearRect(0, 0, n, n); }
+    if (recon) {
+      const e = rmse(truth, recon), ps = psnr(truth, recon), ss = ssim(truth, recon, n);
+      q('.tmg-big').textContent = Number.isFinite(ps) ? `PSNR ${fx(ps, 3)} dB, SSIM ${fx(ss, 3)}` : 'Perfect match';
+      q('.tmg-facts').innerHTML = [['RMSE', fx(e, 3), `on a picture whose range is ${fx(hi - lo, 3)}`], ['PSNR', Number.isFinite(ps) ? fx(ps, 3) + ' dB' : 'infinite', 'higher is better; 30 dB or more looks good'], ['SSIM', fx(ss, 3), '1 means identical structure'], ['Sinogram', `${sg.na} × ${sg.nd}`, `angles × detector pixels; step ${fx(sg.step, 3)}°`]].map((f) => `<div><dt>${f[0]}</dt><dd>${f[1]}<small>${f[2]}</small></dd></div>`).join('');
+    } else { q('.tmg-big').textContent = ''; q('.tmg-facts').innerHTML = ''; }
+    profile(); method();
+  }
+  function profChart(w: number, h: number): Chart {
+    const y = Number(inp('.tmg-row').value), x = Array.from({ length: n }, (_, i) => i), a = Array.from(truth!.slice(y * n, y * n + n)), series: Chart['series'] = [{ name: 'Original', x, y: a, mode: 'line', marker: 'none', color: OKABE_ITO[6], width: 1.4 }];
+    if (recon) series.push({ name: 'Reconstruction', x, y: Array.from(recon.slice(y * n, y * n + n)), mode: 'line', marker: 'none', color: OKABE_ITO[1], width: 1.4 });
+    return { w, h, xLabel: 'x (pixels)', yLabel: 'Value', series, legend: 'below', font: 12 };
+  }
+  function paintProf(c: HTMLCanvasElement, w: number, h: number, s: number) { const pal = pagePalette(); c.width = w * s; c.height = h * s; const ctx = c.getContext('2d')!; ctx.setTransform(s, 0, 0, s, 0, 0); drawChart(canvasPainter(ctx), { ...profChart(w, h), ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: pal.bg }); }
+  function profile() { if (!truth) return; q('.tmg-rowv').textContent = `${Number(inp('.tmg-row').value) + 1} of ${n}`; paintProf(q('.tmg-prof'), 560, 280, 2); }
+  function method() {
+    const m = sel('.tmg-method').value;
+    q(".tmg-how").innerHTML = `<p>Each projection is a line integral of the object: p(θ, t) = ∫ f(x, y) over the line x cos θ + y sin θ = t. The sinogram is p for every angle. The tool builds it with a pixel-driven projector that gives each pixel to the two nearest detector bins.</p>` + (m === 'fbp' ? `<p>Filtered back projection: f(x, y) ≈ Δθ Σ q(θ, x cos θ + y sin θ), where q is p convolved with the band-limited ramp filter of Kak and Slaney (the Fourier-slice theorem tells us the ramp |ω| is needed). Windows (Shepp-Logan, cosine, Hamming, Hann) trade sharpness for noise.</p>` : m === 'sart' ? `<p>SART (Andersen and Kak, 1984): for each angle in turn, x ← x + λ Aᵀ[(p − A x) / row sums] / column sums, where A is the projector for that angle. One sweep visits every angle once, in a spread-out order.</p>` : `<p>ART (Kaczmarz; Gordon, Bender and Herman, 1970): for each ray i, x ← x + λ (p_i − a_i·x) a_i / (a_i·a_i). One sweep visits every ray once, angle by angle in a spread-out order.</p>`) + `<p class="ax-help">The data are made from the same projector the iterative methods use, which flatters ART and SART a little (the "inverse crime"). Real scanners are less kind.${info}</p>`;
+  }
+  function text() { return recon && truth ? `CT reconstruction (${sel('.tmg-method').value.toUpperCase()}), ${n} x ${n} image, ${sg.na} angles over ${sel('.tmg-range').value} deg, photons per ray ${sel('.tmg-noise').value === '0' ? 'infinite' : sel('.tmg-noise').value}: RMSE ${fx(rmse(truth, recon), 4)}, PSNR ${fx(psnr(truth, recon), 4)} dB, SSIM ${fx(ssim(truth, recon, n), 4)}` : ''; }
+
+  const load = (ph: string | null) => { stopRun(); phName = ph; rawImg = null; name = ph || 'image'; setTruth(); layout(); run(); };
+  root.querySelectorAll<HTMLElement>('[data-ph]').forEach((b) => b.addEventListener('click', () => load(b.dataset.ph!)));
+  q('.tmg-open').addEventListener('click', () => inp('.tmg-file').click());
+  inp('.tmg-file').addEventListener('change', async (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0]; (e.target as HTMLInputElement).value = ''; if (!f) return;
+    try { const g = await loadGrey(f); if (g.w * g.h > 36e6) throw new Error('That picture is very large: crop or shrink it first.'); stopRun(); rawImg = { data: g.data, w: g.w, h: g.h }; phName = null; name = g.name; setTruth(); layout(); run(); }
+    catch (er) { showErr(er instanceof Error ? er.message : 'Could not read that file.'); }
+  });
+  sel('.tmg-n').addEventListener('change', () => { stopRun(); setTruth(); run(); });
+  ['.tmg-method'].forEach((c) => sel(c).addEventListener('change', () => { layout(); run(); }));
+  ['.tmg-range', '.tmg-noise', '.tmg-filter'].forEach((c) => sel(c).addEventListener('change', () => { run(); }));
+  let deb = 0; ['.tmg-na', '.tmg-iter', '.tmg-relax'].forEach((c) => inp(c).addEventListener('input', () => { clearTimeout(deb); deb = window.setTimeout(run, 350); }));
+  inp('.tmg-nn').addEventListener('change', run); inp('.tmg-err-show').addEventListener('change', draw); inp('.tmg-row').addEventListener('input', profile);
+  q('.tmg-run').addEventListener('click', run); q('.tmg-stop').addEventListener('click', () => { stopRun(); q('.tmg-prog').textContent = 'Stopped: showing the last sweep.'; });
+  const fname = (s: string) => `${name.replace(/[^\w-]+/g, '-')}-${s}`;
+  const cvPng = async (c: HTMLCanvasElement, nm: string, up: number) => { const t = document.createElement('canvas'); t.width = c.width * up; t.height = c.height * up; const x = t.getContext('2d')!; x.imageSmoothingEnabled = false; x.drawImage(c, 0, 0, t.width, t.height); save(await pngBlob(t), fname(nm), 'image/png'); };
+  q('.tmg-png').addEventListener('click', () => { if (recon) cvPng(q('.tmg-c2'), 'reconstruction.png', Math.max(1, Math.floor(512 / n))); });
+  q('.tmg-spng').addEventListener('click', () => { if (sino) cvPng(q('.tmg-c1'), 'sinogram.png', 1); });
+  q('.tmg-csv').addEventListener('click', () => { if (!truth) return; const y = Number(inp('.tmg-row').value), rows = ['x_pixel,original,reconstruction']; for (let x = 0; x < n; x++) rows.push(`${x},${truth[y * n + x]},${recon ? recon[y * n + x] : ''}`); save(new TextEncoder().encode('﻿' + rows.join('\n')), fname(`profile-row-${y + 1}.csv`), 'text/csv'); });
+  q('.tmg-copy').addEventListener('click', async () => { const t = text(); if (!t) return; try { await navigator.clipboard.writeText(t); q('.tmg-copy').textContent = 'Copied'; setTimeout(() => (q('.tmg-copy').textContent = 'Copy numbers'), 1500); } catch { showErr('Copy was blocked by the browser: select the numbers by hand.'); } });
+  window.addEventListener('resize', profile); new MutationObserver(profile).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  setTruth(); layout(); run();
+</script>
