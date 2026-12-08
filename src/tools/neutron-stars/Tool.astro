@@ -15,6 +15,10 @@ import Downloads from '../../components/Downloads.astro';
       <label class="ns-rd">Γ₁ <input class="ns-g1" inputmode="decimal" value="3.005" /></label>
       <label class="ns-rd">Γ₂ <input class="ns-g2" inputmode="decimal" value="2.988" /></label>
       <label class="ns-rd">Γ₃ <input class="ns-g3" inputmode="decimal" value="2.851" /></label>
+      <label class="ns-pr">a₁ <input class="ns-a1" inputmode="decimal" value="0.00532781" /></label>
+      <label class="ns-pr">Γ₁ <input class="ns-h1" inputmode="decimal" value="0.191371" /></label>
+      <label class="ns-pr">a₂ <input class="ns-a2" inputmode="decimal" value="84.4709" /></label>
+      <label class="ns-pr">Γ₂ <input class="ns-h2" inputmode="decimal" value="1.61011" /></label>
       <label>Central density from (g/cm³) <input class="ns-lo" inputmode="decimal" value="2.5e14" /></label>
       <label>to (g/cm³) <input class="ns-hi" inputmode="decimal" value="4e15" /></label>
       <label>Points <input class="ns-n" inputmode="numeric" value="30" /></label>
@@ -63,22 +67,24 @@ import Downloads from '../../components/Downloads.astro';
     { id: 'ms1', name: 'MS1 (piecewise fit)', spec: readPre(READ_FITS[2]), lo: 2.5e14, hi: 4e15, n: 30, note: 'A very stiff EOS: large radii (about 15 km) and a maximum mass near 2.75 M☉.' },
     { id: 'fermi', name: 'Ideal neutron gas (Oppenheimer-Volkoff)', spec: { kind: 'fermi' }, lo: 1e14, hi: 3e16, n: 30, note: 'Free, non-interacting neutrons: the 1939 calculation, maximum mass about 0.71 M☉ at R about 9.2 km. Real nuclear forces raise the maximum mass above 2 M☉.' },
     { id: 'poly', name: 'Polytrope P = K ρ^Γ', spec: { kind: 'poly', Gamma: 2, logP: 34.4 }, lo: 3e14, hi: 2e16, n: 30, note: 'A single power law. For Γ = 2 the radius hardly changes with mass; the Newtonian value is R = √(πK/2G). Set Γ and the pressure at 5×10¹⁴ g/cm³ to choose K.' },
+    { id: 'pair', name: 'Two power laws ε = a₁P^Γ₁ + a₂P^Γ₂ (2026 fit)', spec: { kind: 'pair', a1: 0.00532781, G1: 0.191371, a2: 84.4709, G2: 1.61011 }, lo: 1e14, hi: 6e15, n: 40, note: 'Energy density as a sum of two power laws of the pressure, both in solar units (ε and P in units of c² M☉/r☉³ with r☉ = GM☉/c²), the form of Chen, Zhou and Zhang (2026, arXiv:2607.00070); the numbers shown are their best-fit (MAP) model, which gives a maximum mass of 2.44 M☉ and R(1.4) = 11.33 km. There is no separate crust.' },
     { id: 'custom', name: 'Piecewise polytrope (my own parameters)', spec: null, lo: 2.5e14, hi: 4e15, n: 30, note: 'Three core pieces joined at 10^14.7 and 10^15 g/cm³ on the SLy crust (the Read et al. parameterisation): set log p₁ and the three Γ values.' },
   ];
   PRESETS.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel('.ns-pre').append(o); });
   const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '–');
   let worker: Worker | null = null, runId = 0, cur: Curve | null = null, spec: EosSpec | null = null, starsOut: ({ star: Star; profile: Profile | null } | null)[] = [], figs: (Figure & { svg: () => string })[] = [], report: Section[] = [], csvText = '', copyText = '', massesAsked: number[] = [], lastPre = 'sly', eosName = '';
   const toPcgs = (P: number) => P / CGS_TO_KM2;
-  const showRows = () => { const id = sel('.ns-pre').value; q('.ns-gam').hidden = id !== 'poly'; q('.ns-lp').hidden = id !== 'poly'; root.querySelectorAll<HTMLElement>('.ns-rd').forEach((e) => { e.hidden = id !== 'custom'; }); };
+  const showRows = () => { const id = sel('.ns-pre').value; q('.ns-gam').hidden = id !== 'poly'; q('.ns-lp').hidden = id !== 'poly'; q('.ns-pr').hidden = id !== 'pair'; root.querySelectorAll<HTMLElement>('.ns-pr').forEach((e) => { e.hidden = id !== 'pair'; }); root.querySelectorAll<HTMLElement>('.ns-rd').forEach((e) => { e.hidden = id !== 'custom'; }); };
   function setPreset(id: string) {
     const p = PRESETS.find((x) => x.id === id)!; inp('.ns-lo').value = String(p.lo); inp('.ns-hi').value = String(p.hi); inp('.ns-n').value = String(p.n); q('.ns-note').textContent = p.note;
     if (p.spec?.kind === 'read') { inp('.ns-p1').value = String(p.spec.logp1); inp('.ns-g1').value = String(p.spec.G1); inp('.ns-g2').value = String(p.spec.G2); inp('.ns-g3').value = String(p.spec.G3); }
     if (p.spec?.kind === 'poly') { inp('.ns-G').value = String(p.spec.Gamma); inp('.ns-P').value = String(p.spec.logP); }
+    if (p.spec?.kind === 'pair') { inp('.ns-a1').value = String(p.spec.a1); inp('.ns-h1').value = String(p.spec.G1); inp('.ns-a2').value = String(p.spec.a2); inp('.ns-h2').value = String(p.spec.G2); }
     lastPre = id; showRows();
   }
   function readSpec(): EosSpec | string {
     const id = sel('.ns-pre').value, p = PRESETS.find((x) => x.id === id)!; let s: EosSpec;
-    if (id === 'fermi') s = { kind: 'fermi' }; else if (id === 'poly') s = { kind: 'poly', Gamma: num(inp('.ns-G').value), logP: num(inp('.ns-P').value) };
+    if (id === 'fermi') s = { kind: 'fermi' }; else if (id === 'pair') s = { kind: 'pair', a1: num(inp('.ns-a1').value), G1: num(inp('.ns-h1').value), a2: num(inp('.ns-a2').value), G2: num(inp('.ns-h2').value) }; else if (id === 'poly') s = { kind: 'poly', Gamma: num(inp('.ns-G').value), logP: num(inp('.ns-P').value) };
     else s = { kind: 'read', name: id === 'custom' ? 'custom piecewise polytrope' : p.name, logp1: num(inp('.ns-p1').value), G1: num(inp('.ns-g1').value), G2: num(inp('.ns-g2').value), G3: num(inp('.ns-g3').value) };
     return checkSpec(s) ?? s;
   }
@@ -90,7 +96,7 @@ import Downloads from '../../components/Downloads.astro';
     if (!(lo >= 5e13) || !(hi > lo * 1.5) || hi > 1e17) return fail('Central densities must satisfy 5×10¹³ ≤ from < to ≤ 10¹⁷ g/cm³, with the top at least 1.5 times the bottom.');
     if (!(n >= 8 && n <= 120)) return fail('Use 8 to 120 points.');
     if (!(M > 0.05 && M < 5)) return fail('The star mass should be between 0.05 and 5 solar masses.');
-    spec = s; eosName = s.kind === 'read' ? s.name : s.kind === 'poly' ? `polytrope, Γ = ${s.Gamma}` : 'ideal neutron gas'; q('.ns-status').textContent = 'Solving the structure equations…'; q('.ns-run').setAttribute('disabled', '');
+    spec = s; eosName = s.kind === 'read' ? s.name : s.kind === 'poly' ? `polytrope, Γ = ${s.Gamma}` : s.kind === 'pair' ? 'two power laws' : 'ideal neutron gas'; q('.ns-status').textContent = 'Solving the structure equations…'; q('.ns-run').setAttribute('disabled', '');
     massesAsked = [M, ...(m1 > 0 ? [m1] : []), ...(m2 > 0 ? [m2] : []), 1.4]; cur = null;
     worker = new Worker(new URL('../../lib/sci/neutron-stars.worker.ts', import.meta.url), { type: 'module' });
     worker.onmessage = (e) => {

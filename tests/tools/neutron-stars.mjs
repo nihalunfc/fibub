@@ -9,6 +9,8 @@ export default async ({ page, check, OUT, BASE, readFileSync }) => {
   check((await t('.ns-bin')).includes('Λ̃ = 29'), 'neutron-stars: equal-mass binary gives Lambda~ = Lambda = 296');
   await page.selectOption('.nsd .ns-pre', 'fermi'); await page.waitForFunction(() => document.querySelector('.nsd .ns-status')?.textContent === 'Done.' && document.querySelector('.nsd .ns-big')?.textContent.includes('0.71'), null, { timeout: 90000 });
   check((await t('.ns-big')).startsWith('Maximum mass 0.71') && (await t('.ns-big2')).includes('no 1.4'), 'neutron-stars: ideal neutron gas maximum mass 0.71, no 1.4 Msun star');
+  await page.selectOption('.nsd .ns-pre', 'pair'); await page.waitForFunction(() => document.querySelector('.nsd .ns-status')?.textContent === 'Done.' && document.querySelector('.nsd .ns-big')?.textContent.includes('2.44'), null, { timeout: 60000 });
+  check((await t('.ns-big')).startsWith('Maximum mass 2.44') && (await t('.ns-big2')).includes('R = 11.33') && (await t('.ns-big2')).includes('Λ = 51'), 'neutron-stars: two-power-law MAP model of arXiv:2607.00070 (2.444 Msun, R1.4 = 11.33 km, Lambda 514)');
   await page.selectOption('.nsd .ns-pre', 'poly'); await page.fill('.nsd .ns-G', '0.9'); await page.click('.nsd .ns-run'); await page.waitForTimeout(300);
   check((await t('.ns-err')).includes('Γ should be between'), 'neutron-stars: Gamma below 1.05 gives a friendly message');
   await page.fill('.nsd .ns-G', '2'); await page.fill('.nsd .ns-hi', '1e14'); await page.click('.nsd .ns-run'); await page.waitForTimeout(300);

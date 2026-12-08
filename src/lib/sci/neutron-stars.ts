@@ -17,7 +17,7 @@ export interface EOS {
   dedP(P: number): number;
   /** Largest pressure the table is meant for (km^-2). */
   Pmax: number;
-  /** Pressure (km^-2) at which the outward integration stops (the surface); default is 1e-10 of the central pressure. */
+  /** Pressure (km^-2) at which the outward integration stops (the surface); default is 1e-14 of the central pressure. */
   Pstop?: number;
 }
 
@@ -63,6 +63,18 @@ export const READ_FITS: { id: string; name: string; logp1: number; G1: number; G
   { id: 'ms1', name: 'MS1 (Read et al. fit)', logp1: 34.858, G1: 3.224, G2: 3.033, G3: 1.325 },
 ];
 
+// ------------------------------------------------------------ two power laws: eps = a1 p^G1 + a2 p^G2, in solar units
+/** Energy density as a sum of two power laws of the pressure, both in units of eps_sun = rho_sun c^2 = 1 / r_sun^2, r_sun = G Msun / c^2
+ *  (the form used by Chen, Zhou and Zhang 2026, arXiv:2607.00070). */
+export function powerPair(a1: number, G1: number, a2: number, G2: number): EOS {
+  const e0 = 1 / (MSUN_KM * MSUN_KM);
+  return {
+    name: 'two power laws', Pmax: Infinity,
+    eps(P) { if (!(P > 0)) return 0; const x = P / e0; return e0 * (a1 * Math.pow(x, G1) + a2 * Math.pow(x, G2)); },
+    dedP(P) { if (!(P > 0)) return 1e12; const x = P / e0; return a1 * G1 * Math.pow(x, G1 - 1) + a2 * G2 * Math.pow(x, G2 - 1); },
+  };
+}
+
 // ------------------------------------------------------------ ideal neutron Fermi gas (Oppenheimer and Volkoff 1939)
 const K0_CGS = (MN ** 4 * C ** 5) / (Math.PI ** 2 * HBAR ** 3); // erg/cm3
 function series(x: number) { // Pbar, Ebar and series for x < 0.5 (termwise integrals of x^4/3 (1+x^2)^(-1/2) and x^2 (1+x^2)^(1/2))
@@ -102,7 +114,7 @@ const B5 = [35 / 384, 0, 500 / 1113, 125 / 192, -2187 / 6784, 11 / 84, 0], B4 = 
 
 /** Solve the structure for central energy density epsC (km^-2). Integrates outward until the pressure falls to Pc * surfaceRatio. */
 export function solve(eos: EOS, epsC: number, opts: { rtol?: number; surface?: number; profile?: boolean } = {}): { star: Star; profile: Profile | null } {
-  const rtol = opts.rtol ?? 1e-9, floor = opts.surface ?? 1e-10;
+  const rtol = opts.rtol ?? 1e-9, floor = opts.surface ?? 1e-14;
   // central pressure from epsC: bisection on the monotone eos.eps
   let lo = 1e-30, hi = epsC * 3; for (let i = 0; i < 300; i++) { const mid = Math.sqrt(lo * hi); if (eos.eps(mid) < epsC) lo = mid; else hi = mid; if (hi / lo < 1 + 1e-13) break; }
   const Pc = Math.sqrt(lo * hi);
@@ -175,15 +187,18 @@ export function starOfMass(eos: EOS, M: number, cur: Curve, opts: { rtol?: numbe
 }
 
 // ------------------------------------------------------------ equation-of-state specs (so a worker can rebuild them)
-export type EosSpec = { kind: 'read'; name: string; logp1: number; G1: number; G2: number; G3: number } | { kind: 'poly'; Gamma: number; logP: number } | { kind: 'fermi' };
+export type EosSpec = { kind: 'read'; name: string; logp1: number; G1: number; G2: number; G3: number } | { kind: 'poly'; Gamma: number; logP: number } | { kind: 'pair'; a1: number; G1: number; a2: number; G2: number } | { kind: 'fermi' };
 export function makeEos(s: EosSpec): EOS {
   if (s.kind === 'read') return readPiecewise(s.name, s.logp1, s.G1, s.G2, s.G3);
   if (s.kind === 'poly') return polytrope(kFromPressure(Math.pow(10, s.logP), Math.pow(10, 14.7), s.Gamma), s.Gamma);
+  if (s.kind === 'pair') return powerPair(s.a1, s.G1, s.a2, s.G2);
+  if (s.kind === 'pair') return powerPair(s.a1, s.G1, s.a2, s.G2);
   return fermiGas();
 }
 /** Validate an EOS spec; returns a message or null. */
 export function checkSpec(s: EosSpec): string | null {
   if (s.kind === 'read') { if (![s.logp1, s.G1, s.G2, s.G3].every(Number.isFinite)) return 'Every EOS parameter needs a number.'; if (s.logp1 < 33 || s.logp1 > 36) return 'log10 p1 should be between 33 and 36 (dyn/cm²); realistic values are 34.2 to 34.9.'; if ([s.G1, s.G2, s.G3].some((g) => g < 0.5 || g > 8)) return 'Each adiabatic index Γ should be between 0.5 and 8.'; if (s.G1 <= READ_CRUST.Gamma[3]) return 'Γ₁ must be above the crust value 1.357 for the crust to join the core.'; }
   if (s.kind === 'poly') { if (!Number.isFinite(s.Gamma) || !Number.isFinite(s.logP)) return 'The polytrope needs Γ and the pressure as numbers.'; if (s.Gamma <= 1.05 || s.Gamma > 6) return 'Γ should be between 1.05 and 6.'; if (s.logP < 30 || s.logP > 37) return 'The log10 pressure at 5×10¹⁴ g/cm³ should be between 30 and 37 (dyn/cm²).'; }
+  if (s.kind === 'pair') { if (![s.a1, s.G1, s.a2, s.G2].every(Number.isFinite)) return 'Every EOS parameter needs a number.'; if (s.a1 <= 0 || s.a2 <= 0) return 'The coefficients a₁ and a₂ must be above 0.'; if (s.G1 <= 0 || s.G2 <= 0 || s.G1 > 5 || s.G2 > 5) return 'The exponents must be between 0 and 5.'; }
   return null;
 }
