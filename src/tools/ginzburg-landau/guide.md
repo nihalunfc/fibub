@@ -54,6 +54,10 @@ In these units the equations are ∂ψ/∂t = (∇ − iA)²ψ + (1 − |ψ|²)�
 
 For κ = 2 the linearised equation first has a solution at Hc2 = 2.828 Hc, and the lattice version of that calculation gives 1.0079 times the exact onset at grid spacing 0.25, converging to it as the grid shrinks (checked against scipy). The 1D wall energy, in units of Hc²/8π times ξ, is 0.3381 at κ = 0.5, −0.4317 at κ = 1 and −1.7362 at κ = 2, all equal to scipy's boundary-value solver, and it is zero at κ = 0.70711. A field-cooled 28 ξ sample at 1.3 Hc settles to 47 vortices, a little under its 54 flux quanta because the rest is in the Meissner edge layer.
 
+## Superheating field
+
+The last-but-one card finds the superheating field H_sh of the Meissner state: the highest field at which the static one-dimensional Ginzburg-Landau equations still have a solution with the field screened at a flat surface (a fold, where the stable and unstable solutions merge). It is computed for any kappa from 0.1 to 20 and compared with the textbook limits: for small kappa H_sh/Hc ≈ 2^(-1/4) / √kappa, and for large kappa the published full result is √5/3 ≈ 0.745 Hc. Be aware that this tool's value is the fold for changes that are the same along the whole surface; for kappa above about 1.1 wavy changes along the surface destabilise the state earlier, so the number is an upper bound there, and the uniform fold tends to Hc rather than 0.745 Hc. It is checked against scipy's boundary-value solver (kappa 0.5 gives 1.527 Hc, kappa 1 gives 1.276 Hc).
+
 ## Limits
 
 This is a clean, pin-free sample with a staircase edge on discs, uniform temperature and no thermal noise, in two dimensions (a thin film or a long cylinder, not a 3D sample). Real vortex-lattice studies add pinning, anisotropy, multiple bands, or three dimensions; commercial and research codes (for example finite-element TDGL solvers) handle those. Hc1 from a sweep is only an upper bound because the edge barrier delays vortex entry. The Hc2 estimate extrapolates the bulk |ψ|² to zero, and small samples give a few per cent error.

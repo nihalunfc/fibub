@@ -18,6 +18,13 @@ export default async ({ page, check, BASE }) => {
   check(/[-\u2212]1\.736/.test(await page.textContent('.gl .gl-wfacts')), 'ginzburg-landau: wall energy at kappa 2 is -1.736');
   await page.fill('.gl .gl-wk', '0.5'); await page.click('.gl .gl-wrun'); await page.waitForFunction(() => /0\.338/.test(document.querySelector('.gl .gl-wfacts').textContent), null, { timeout: 30000 });
   check(true, 'ginzburg-landau: wall energy at kappa 0.5 is 0.338');
+  // superheating field of the Meissner state: kappa 1 gives 1.276 Hc, kappa 0.5 gives 1.527 Hc
+  await page.fill('.gl .gl-shk', '1'); await page.click('.gl .gl-shrun'); await page.waitForSelector('.gl .gl-shout:not([hidden])', { timeout: 60000 });
+  check(/1\.276/.test(await page.textContent('.gl .gl-shfacts')) && await page.isVisible('.gl .gl-c7'), 'ginzburg-landau: superheating field at kappa 1 is 1.276 Hc');
+  await page.fill('.gl .gl-shk', '0.5'); await page.click('.gl .gl-shrun'); await page.waitForFunction(() => /1\.527/.test(document.querySelector('.gl .gl-shfacts').textContent), null, { timeout: 60000 });
+  check(true, 'ginzburg-landau: superheating field at kappa 0.5 is 1.527 Hc');
+  await page.fill('.gl .gl-shk', '50'); await page.click('.gl .gl-shrun'); await page.waitForTimeout(500);
+  check(/between 0.1 and 20/.test(await page.textContent('.gl .gl-sherr')), 'ginzburg-landau: out-of-range kappa gives a friendly message');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('.gl .gl-csv')]);
   check(/ginzburg-landau.*\.csv$/.test(dl.suggestedFilename()), 'ginzburg-landau: CSV download works');
 };
