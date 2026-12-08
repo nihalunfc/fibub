@@ -12,7 +12,7 @@ order: 2164
 icon: sliders
 works: offline
 updated: 2026-11-16
-related: [hypothesis-tests, probability-tree, random-variable, normal-distribution-lab]
+related: [hypothesis-tests, probability-tree, random-variable, normal-distribution-lab, optimal-stopping]
 sources:
   - "Binomial probabilities P(X = k) = nCk × p^k × (1 − p)^(n − k): standard A-level statistics, the same values as printed binomial tables. Drawings are fibub's own."
 flow:
