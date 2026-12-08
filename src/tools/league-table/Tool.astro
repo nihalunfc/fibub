@@ -1,0 +1,97 @@
+---
+// #T1538 League table. Maths in src/lib/gaps/league-table.ts.
+const EX = 'Arrows 5-0 Dragons\nBears 1-0 Arrows\nComets 1-0 Bears';
+---
+<div class="tool-ui lt">
+  <section class="panel">
+    <label>Results, one per line, like <b>Team A 2-1 Team B</b>
+      <textarea class="lt-in" rows="8" spellcheck="false" aria-label="Results">{EX}</textarea>
+    </label>
+    <p class="lt-small">The first team is the home side. Use a dash or a colon between the scores. Lines starting with # are ignored. Pasting a whole round from a spreadsheet works if each line looks like the example.</p>
+    <div class="lt-row">
+      <label>Points for a win <input data-k="win" inputmode="numeric" value="3" /></label>
+      <label>Points for a draw <input data-k="draw" inputmode="numeric" value="1" /></label>
+      <label>Points for a loss <input data-k="loss" inputmode="numeric" value="0" /></label>
+    </div>
+    <label class="lt-order">If teams are level on points, sort by
+      <select data-k="order"></select>
+    </label>
+    <p class="lt-small">Level on everything after that: same position, listed A to Z.</p>
+  </section>
+  <section class="panel lt-res" aria-live="polite">
+    <p class="lt-say"></p>
+    <div class="lt-print">
+      <div class="lt-scroll"><table class="lt-out"><thead><tr><th>#</th><th>Team</th><th title="Played">P</th><th title="Won">W</th><th title="Drawn">D</th><th title="Lost">L</th><th title="Goals for">GF</th><th title="Goals against">GA</th><th title="Goal difference">GD</th><th title="Points">Pts</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <p class="lt-bad"></p>
+    <div class="lt-btns">
+      <button type="button" class="btn lt-csv">Download CSV</button>
+      <button type="button" class="btn secondary lt-copy">Copy table</button>
+      <button type="button" class="btn secondary lt-prt">Print</button>
+      <button type="button" class="btn secondary lt-reset">Reset example</button>
+    </div>
+  </section>
+  <p class="lt-fine">Played is counted from the results you type. The table is built in your browser; nothing is sent anywhere.</p>
+</div>
+
+<style is:inline>
+  .lt { display: grid; gap: 14px; margin-bottom: 32px; }
+  .lt .panel { padding: 16px; }
+  .lt label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .lt textarea, .lt input, .lt select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .lt textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; resize: vertical; }
+  .lt textarea:focus, .lt input:focus, .lt select:focus { border-color: var(--accent); outline: none; }
+  .lt-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: 12px; margin-top: 12px; }
+  .lt-order { margin-top: 12px; }
+  .lt-small, .lt-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .lt-fine { margin: 0; }
+  .lt-say { font-size: 17px; font-weight: 700; margin: 0 0 8px; overflow-wrap: anywhere; }
+  .lt-bad { color: var(--warn, #b45309); font-size: 14px; margin: 8px 0 0; overflow-wrap: anywhere; }
+  .lt-scroll { overflow-x: auto; }
+  .lt-out { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .lt-out th, .lt-out td { padding: 6px 7px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .lt-out th:nth-child(2), .lt-out td:nth-child(2) { text-align: left; white-space: normal; overflow-wrap: anywhere; min-width: 90px; }
+  .lt-out td:last-child { font-weight: 700; }
+  .lt-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .lt button { font: inherit; font-size: 15px; min-height: 44px; padding: 9px 14px; }
+  @media print {
+    body * { visibility: hidden; }
+    .lt-print, .lt-print * { visibility: visible; }
+    .lt-print { position: absolute; left: 0; top: 0; width: 100%; }
+  }
+</style>
+
+<script>
+  import { parseResults, standings, toCsv, TIE_ORDERS, type TieOrder } from '../../lib/gaps/league-table';
+  import { save } from '../../lib/report';
+  const root = document.querySelector('.lt') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const ta = q<HTMLTextAreaElement>('.lt-in'), order = q<HTMLSelectElement>('[data-k="order"]');
+  const EX = ta.value;
+  order.innerHTML = Object.entries(TIE_ORDERS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+  const pts = (k: string, d: number) => { const t = (q<HTMLInputElement>(`[data-k="${k}"]`).value || '').replace(',', '.'); const n = Number(t); return t.trim() !== '' && Number.isFinite(n) && n >= -100 && n <= 100 ? n : d; };
+  let csvText = '', plain = '';
+  const calc = () => {
+    const { matches, bad } = parseResults(ta.value);
+    const sc = { win: pts('win', 3), draw: pts('draw', 1), loss: pts('loss', 0) };
+    const rows = standings(matches, sc, order.value as TieOrder);
+    const tb = q('.lt-out tbody');
+    if (!rows.length) {
+      q('.lt-say').textContent = ta.value.trim() ? 'No results found yet. Write each one like: Reds 2-1 Blues.' : 'Type or paste some results above.';
+      tb.innerHTML = ''; csvText = ''; plain = '';
+    } else {
+      q('.lt-say').textContent = `${rows[0].team} lead with ${rows[0].pts} point${rows[0].pts === 1 ? '' : 's'} after ${matches.length} match${matches.length === 1 ? '' : 'es'}.`;
+      tb.innerHTML = rows.map((r) => `<tr><td>${r.rank}</td><td>${esc(r.team)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.ga}</td><td>${r.gd > 0 ? '+' : ''}${r.gd}</td><td>${r.pts}</td></tr>`).join('');
+      csvText = toCsv(rows);
+      plain = rows.map((r) => `${r.rank}. ${r.team}  P${r.p} W${r.w} D${r.d} L${r.l}  GD ${r.gd > 0 ? '+' : ''}${r.gd}  ${r.pts} pts`).join('\n');
+    }
+    q('.lt-bad').textContent = bad.length ? `Skipped ${bad.length} line${bad.length === 1 ? '' : 's'} that did not look like a result: ${bad.slice(0, 3).join(' | ')}${bad.length > 3 ? ' ...' : ''}` : '';
+  };
+  ['input', 'change'].forEach((e) => root.addEventListener(e, calc));
+  q('.lt-csv').addEventListener('click', () => { if (csvText) save(new TextEncoder().encode(csvText), 'league-table.csv', 'text/csv'); });
+  q('.lt-prt').addEventListener('click', () => window.print());
+  q('.lt-reset').addEventListener('click', () => { ta.value = EX; calc(); });
+  q('.lt-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(plain); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy table'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  calc();
+</script>

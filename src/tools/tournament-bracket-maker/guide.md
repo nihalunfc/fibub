@@ -12,7 +12,7 @@ order: 3181
 icon: sliders
 works: offline
 updated: 2026-12-05
-related: [group-maker, classroom-timer, printable-paper]
+related: [group-maker, classroom-timer, printable-paper, league-table, team-generator]
 sources:
   - "Seeding follows the standard bracket order (1 vs lowest, 1 and 2 meet only in the final). The round robin uses the circle method (Berger tables). Layout is fibub own."
 flow:

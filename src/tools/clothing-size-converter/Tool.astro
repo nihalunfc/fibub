@@ -1,0 +1,126 @@
+---
+// #T1542 Clothing sizes. Chart and lookups in src/lib/gaps/clothing-size-converter.ts.
+---
+<div class="tool-ui csc">
+  <section class="panel">
+    <div class="csc-row">
+      <label>What are you buying
+        <select data-k="grp"></select>
+      </label>
+      <label>Show body measurements in
+        <select data-k="unit"><option value="cm">Centimetres</option><option value="in">Inches</option></select>
+      </label>
+    </div>
+    <h3>Change a size</h3>
+    <div class="csc-row">
+      <label>My size is in
+        <select data-k="sys"></select>
+      </label>
+      <label>Size
+        <select data-k="val"></select>
+      </label>
+    </div>
+  </section>
+  <section class="panel csc-res" aria-live="polite">
+    <p class="csc-big"></p>
+    <div class="csc-scroll"><table class="csc-tbl csc-conv"><thead></thead><tbody></tbody></table></div>
+    <div class="csc-btns"><button type="button" class="btn secondary csc-copy">Copy result</button></div>
+  </section>
+  <section class="panel">
+    <h3>Or start from your measurements</h3>
+    <p class="csc-small csc-mhint">Measure over thin clothes, with the tape snug but not tight. Type one or more.</p>
+    <div class="csc-row csc-meas"></div>
+    <p class="csc-big csc-mres" aria-live="polite"></p>
+    <p class="csc-warn"></p>
+  </section>
+  <section class="panel">
+    <h3>Full chart</h3>
+    <p class="csc-small csc-note"></p>
+    <div class="csc-scroll"><table class="csc-tbl csc-all"><thead></thead><tbody></tbody></table></div>
+  </section>
+  <p class="csc-fine">Sizes are not standard across brands. Every brand cuts its own sizes, so treat this as a good starting point and check the brand's own size chart before you buy. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .csc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .csc .panel { padding: 16px; }
+  .csc h3 { font-size: 16px; margin: 14px 0 8px; } .csc .panel > h3:first-child { margin-top: 0; }
+  .csc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .csc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .csc input, .csc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; }
+  .csc input:focus, .csc select:focus { border-color: var(--accent); outline: none; }
+  .csc-small, .csc-fine, .csc-warn { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .csc-warn { color: var(--warn, #b45309); } .csc-fine { margin: 0; }
+  .csc-big { font-size: 20px; font-weight: 700; margin: 0 0 8px; overflow-wrap: anywhere; }
+  .csc-mres { margin: 12px 0 0; }
+  .csc-scroll { overflow-x: auto; }
+  .csc-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .csc-tbl th, .csc-tbl td { text-align: left; padding: 6px 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .csc-tbl tr.hit td { background: var(--accent-soft); font-weight: 600; }
+  .csc-btns { margin-top: 10px; }
+  .csc button { font: inherit; font-size: 15px; min-height: 44px; padding: 9px 14px; }
+</style>
+
+<script>
+  import { GROUPS, group, values, bySize, byMeasure, cmFromIn, MEASURE_LABEL, type Row, type Group, type Sys } from '../../lib/gaps/clothing-size-converter';
+  const root = document.querySelector('.csc') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const el = (k: string) => q<HTMLSelectElement>(`[data-k="${k}"]`);
+  el('grp').innerHTML = GROUPS.map((g) => `<option value="${g.id}">${g.label}</option>`).join('');
+  const DEFAULT: Record<string, [Sys, string]> = { 'w-tops': ['uk', '12'], 'w-trousers': ['uk', '12'], 'm-tops': ['us', '40'], 'm-trousers': ['us', '32'] };
+  const MEAS: Record<string, [number, number, number]> = { 'w-tops': [92, 72, 99], 'w-trousers': [0, 72, 99], 'm-tops': [100, 85, 0], 'm-trousers': [0, 81, 97] };
+  const inch = (cm: number) => String(+(cm / 2.54).toFixed(1));
+  const rng = (r?: [number, number]) => (r ? (el('unit').value === 'in' ? `${inch(r[0])} to ${inch(r[1])} in` : `${r[0]} to ${r[1]} cm`) : '');
+  let g: Group = GROUPS[0], text = '', sysLabel = '';
+  const heads = (grp: Group) => `<tr>${grp.sys.map((s) => `<th>${s.label}</th>`).join('')}${grp.measures.map((m) => `<th>${MEASURE_LABEL(grp, m)}</th>`).join('')}</tr>`;
+  const cells = (row: Row) => `${g.sys.map((s) => `<td>${row[s.k]}</td>`).join('')}${g.measures.map((m) => `<td>${rng(row[m])}</td>`).join('')}`;
+  const fillSystems = () => {
+    el('sys').innerHTML = g.sys.map((s) => `<option value="${s.k}">${s.label}</option>`).join('');
+    el('sys').value = DEFAULT[g.id][0]; fillValues(DEFAULT[g.id][1]);
+  };
+  const fillValues = (want?: string) => {
+    const s = el('sys').value as Sys, vs = values(g, s);
+    el('val').innerHTML = vs.map((v) => `<option>${v}</option>`).join('');
+    if (want && vs.includes(want)) el('val').value = want;
+  };
+  const buildMeas = () => {
+    const [b, w, h] = MEAS[g.id], u = el('unit')?.value === 'in';
+    q('.csc-meas').innerHTML = g.measures.map((m) => { const d = m === 'bust' ? b : m === 'waist' ? w : h; return `<label>${MEASURE_LABEL(g, m)} (${u ? 'in' : 'cm'})<input data-m="${m}" inputmode="decimal" value="${d ? (u ? inch(d) : d) : ''}" /></label>`; }).join('');
+  };
+  const calc = () => {
+    const s = el('sys').value as Sys, v = el('val').value;
+    const rows = bySize(g, s, v), lbl = g.sys.find((x) => x.k === s)!.label;
+    q('.csc-conv thead').innerHTML = heads(g);
+    q('.csc-conv tbody').innerHTML = rows.map((r) => `<tr>${cells(r)}</tr>`).join('');
+    if (!rows.length) { q('.csc-big').textContent = 'Choose a size.'; text = ''; }
+    else {
+      const f = rows[0], l = rows[rows.length - 1];
+      const part = (k: Sys, name: string) => `${name} ${f[k] === l[k] ? f[k] : f[k] + ' to ' + l[k]}`;
+      q('.csc-big').textContent = `${lbl} ${v}: ${g.sys.filter((x) => x.k !== s).map((x) => part(x.k, x.label.split(' (')[0])).join(' · ')}`;
+      text = `${g.label}, ${lbl} ${v}: ${g.sys.filter((x) => x.k !== s).map((x) => part(x.k, x.label.split(' (')[0])).join(', ')}. ${g.measures.map((m) => `${MEASURE_LABEL(g, m)} ${rng(f[m])}${f === l ? '' : ' and up'}`).join(', ')}. Check the brand's own chart.`;
+    }
+    q('.csc-all thead').innerHTML = heads(g);
+    q('.csc-all tbody').innerHTML = g.rows.map((r) => `<tr${rows.includes(r) ? ' class="hit"' : ''}>${cells(r)}</tr>`).join('');
+    q('.csc-note').textContent = g.note;
+    meas();
+  };
+  const meas = () => {
+    const u = el('unit').value === 'in', m: Record<string, number> = {};
+    root.querySelectorAll<HTMLInputElement>('[data-m]').forEach((i) => { const raw = i.value.trim().replace(',', '.'); if (raw !== '') { const n = Number(raw); m[i.dataset.m!] = Number.isFinite(n) ? (u ? cmFromIn(n) : n) : NaN; } });
+    const out = q('.csc-mres'), warn = q('.csc-warn'); warn.textContent = '';
+    if (Object.values(m).some((x) => Number.isNaN(x))) { out.textContent = 'Type measurements as numbers, such as 92.'; return; }
+    const r = byMeasure(g, m);
+    if ('error' in r) { out.textContent = r.error; return; }
+    const row = r.rows[0], one = g.sys.filter((x) => x.k !== 'letter').map((x) => `${x.label} ${row[x.k]}`).join(' · ');
+    out.textContent = `Your size: ${one} (${row.letter}). Set by your ${r.driver}.`;
+    warn.textContent = r.notes.join(' ');
+  };
+  const setGroup = () => { g = group(el('grp').value); fillSystems(); buildMeas(); calc(); };
+  el('grp').addEventListener('change', setGroup);
+  el('sys').addEventListener('change', () => { fillValues(); calc(); });
+  el('val').addEventListener('change', calc);
+  el('unit').addEventListener('change', () => { buildMeas(); calc(); });
+  q('.csc-meas').addEventListener('input', meas);
+  q('.csc-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  setGroup();
+</script>
