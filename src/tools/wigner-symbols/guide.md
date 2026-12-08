@@ -13,7 +13,7 @@ order: 3323
 icon: sigma
 works: offline
 updated: 2026-12-07
-related: [operator-algebra, hydrogen-orbitals, perturbation-theory, matrix-calculator, lie-algebras]
+related: [operator-algebra, hydrogen-orbitals, perturbation-theory, matrix-calculator, lie-algebras, spherical-harmonics]
 sources:
   - "Racah, G. (1942), Theory of complex spectra II, Physical Review 62, 438: the closed formulas for the 3j sum, the 6j sum and the Racah coefficient. Edmonds, A. R. (1957), Angular Momentum in Quantum Mechanics, Princeton University Press, chapters 3 and 6 for the phase conventions used here (Condon-Shortley)."
   - "Checked against sympy.physics.wigner (clebsch_gordan, wigner_3j, wigner_6j, wigner_9j, racah) for 51 cases written for the tests, including j up to 20 and half-integer values: the squares of the values agree exactly as fractions and the decimals to 12 digits."

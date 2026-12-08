@@ -40,6 +40,7 @@ It is a linear, analytic-fit tool: accurate to a few percent for typical flat mo
 ## What each number means
 
 - **Sound horizon r_s**: the distance sound waves travelled in the early universe before the baryons decoupled (about 150 Mpc). It sets the BAO peak.
+- **Sound horizon, CAMB-calibrated**: the same distance from the fit DESI uses (arXiv 2404.03002, eq. 2.5), with 0.06 eV of neutrinos. It gives 147.05 Mpc for Planck-like numbers, where the Eisenstein-Hu formula gives about 2.6% more. Use it when you need r_d for BAO distances.
 - **BAO peak**: where r² ξ(r) is largest between 70 and 130 Mpc/h; a few percent below r_s h because of the shape of the spectrum.
 - **Growth factor D(z)/D(0)**: how much linear structure has grown since redshift z. f = dln D / dln a is the growth rate.
 - **k_nl**: the scale where the dimensionless power k³P/2π² reaches 1; shorter scales are nonlinear and this tool is not valid there.
