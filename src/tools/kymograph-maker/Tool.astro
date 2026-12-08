@@ -7,7 +7,7 @@ import '../../styles/astro.css';
     <h2>1. Open a time series</h2>
     <div class="ax-row">
       <button type="button" class="btn small ky-open">Open TIFF stack, video or frames</button>
-      <input type="file" class="ky-file" multiple accept=".tif,.tiff,image/tiff,image/png,image/jpeg,image/webp,video/*,.nd2,.lif" hidden />
+      <input type="file" class="ky-file" multiple accept=".tif,.tiff,.btf,.tf8,image/tiff,.czi,.nd2,.lif,image/png,image/jpeg,image/webp,video/*" hidden />
       <button type="button" class="btn secondary small ky-ex">Use an example</button>
     </div>
     <div class="ax-grid" style="margin-top:8px">
@@ -99,7 +99,7 @@ import '../../styles/astro.css';
       }
       const all: Float32Array[] = []; let w = 0, h = 0, cal = {} as { pixelSize?: number; unit?: string; frameInterval?: number }, bits = 8;
       for (const f of files) {
-        if (/\.(tiff?|nd2|lif)$/i.test(f.name)) { const l = await loadFile(f); if (!w) { w = l.w; h = l.h; cal = l.cal; bits = l.bits; } else if (l.w !== w || l.h !== h) throw new Error(`${f.name} is ${l.w} × ${l.h}, not ${w} × ${h}.`); l.planes.forEach((p) => all.push(p.data)); }
+        if (/\.(tiff?|btf|tf[28]|czi|nd2|lif)$/i.test(f.name)) { const l = await loadFile(f); if (!w) { w = l.w; h = l.h; cal = l.cal; bits = l.bits; } else if (l.w !== w || l.h !== h) throw new Error(`${f.name} is ${l.w} × ${l.h}, not ${w} × ${h}.`); l.planes.forEach((p) => all.push(p.data)); }
         else { const g = await loadGrey(f); if (!w) { w = g.w; h = g.h; } else if (g.w !== w || g.h !== h) throw new Error(`${f.name} is ${g.w} × ${g.h}, not ${w} × ${h}.`); all.push(g.data); }
       }
       if (all.length < 2) throw new Error('Only one frame found. A kymograph needs a time series: a multi-page TIFF, a video, or several pictures.');

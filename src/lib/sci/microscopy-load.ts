@@ -90,3 +90,8 @@ export async function listSeries(f: File): Promise<string[]> { return /\.(nd2|li
 export async function loadStack(f: File, maxSamples = 150e6, opts: { series?: number } = {}) {
   return /\.(nd2|lif)$/i.test(f.name) ? (await import('./microscopy-vendor.ts')).readVendorStack(f, maxSamples, opts) : readStack(await f.arrayBuffer(), maxSamples);
 }
+
+/** The file kinds every microscopy tool can open, for an `accept=` attribute. */
+export const MICROSCOPY_ACCEPT = '.tif,.tiff,.btf,.tf8,.ome.tif,.ome.tiff,image/tiff,.czi,.nd2,.lif,image/png,image/jpeg,image/webp';
+/** True for a file that holds a stack or a microscope's own format (so not a plain picture or a video). */
+export const isStackFile = (name: string) => /\.(tiff?|btf|tf[28]|czi|nd2|lif)$/i.test(name);

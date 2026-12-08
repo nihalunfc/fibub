@@ -7,7 +7,7 @@ import '../../styles/astro.css';
     <h2>1. Your image</h2>
     <div class="ax-row">
       <button type="button" class="btn small idc-open">Open an image</button>
-      <input type="file" class="idc-file" accept=".tif,.tiff,image/tiff,image/png,image/jpeg,image/webp,.nd2,.lif" hidden />
+      <input type="file" class="idc-file" accept=".tif,.tiff,.btf,.tf8,image/tiff,.czi,.nd2,.lif,image/png,image/jpeg,image/webp" hidden />
       <button type="button" class="btn secondary small idc-ex">Use the example</button>
     </div>
     <p class="ax-help">One grey image (PNG, JPEG or TIFF, 8 or 16 bit; colour is turned to grey). Read on this page only, never uploaded. A single 2-D plane (for a z-stack use the 3-D section below). The example is blurred beads with noise, made in your browser.</p>
@@ -23,7 +23,7 @@ import '../../styles/astro.css';
       <label class="idc-n" hidden>Numerical aperture (NA) <input class="idc-na" type="number" min="0.1" max="1.7" step="any" value="1.2" inputmode="decimal" /></label>
       <label class="idc-n" hidden>Emission wavelength (nm) <input class="idc-wl" type="number" min="200" step="any" value="520" inputmode="decimal" /></label>
       <label class="idc-n" hidden>Pixel size in the sample (nm) <input class="idc-pxn" type="number" min="1" step="any" value="65" inputmode="decimal" /></label>
-      <label class="idc-m" hidden><button type="button" class="btn secondary small idc-bead">Open a bead image</button><input type="file" class="idc-bfile" accept=".tif,.tiff,image/tiff,image/png,image/jpeg,image/webp,.nd2,.lif" hidden /></label>
+      <label class="idc-m" hidden><button type="button" class="btn secondary small idc-bead">Open a bead image</button><input type="file" class="idc-bfile" accept=".tif,.tiff,.btf,.tf8,image/tiff,.czi,.nd2,.lif,image/png,image/jpeg,image/webp" hidden /></label>
     </div>
     <div class="ax-row" style="margin-top:8px"><canvas class="idc-psf" width="96" height="96" aria-label="The PSF"></canvas><p class="ax-help idc-pinfo" style="margin:0;flex:1;min-width:160px"></p></div>
     <p class="ax-help">The PSF is the blur one point of light makes. A Gaussian is a good stand-in for a widefield or confocal microscope: from the NA and wavelength its sigma is 0.21 λ / NA (a fit to the Airy pattern, Zhang 2007). The Airy disk is the exact pattern of a perfect round lens. A measured PSF (an image of a sub-resolution bead, one bead in the picture) is best because it contains your real optics.</p>
@@ -62,9 +62,9 @@ import '../../styles/astro.css';
     <h2>Or a 3-D stack (z-stack)</h2>
     <div class="ax-row">
       <button type="button" class="btn small idz-open">Open a z-stack (TIFF)</button>
-      <input type="file" class="idz-file" accept=".tif,.tiff,image/tiff,.nd2,.lif" hidden />
+      <input type="file" class="idz-file" accept=".tif,.tiff,.btf,.tf8,image/tiff,.czi,.nd2,.lif" hidden />
       <button type="button" class="btn secondary small idz-many">Open several images as slices</button>
-      <input type="file" class="idz-files" accept=".tif,.tiff,image/tiff,image/png,image/jpeg,image/webp" multiple hidden />
+      <input type="file" class="idz-files" accept=".tif,.tiff,.btf,.tf8,image/tiff,.czi,.nd2,.lif,image/png,image/jpeg,image/webp" multiple hidden />
       <button type="button" class="btn secondary small idz-ex">Use the 3-D example</button>
     </div>
     <p class="ax-help">A multi-page TIFF (8, 16 or 32 bit; ImageJ and plain), or several same-sized images, one per slice, taken in name order. Everything is read on this page and deconvolved in 3-D with a 3-D Fourier transform. A stack needs a lot of memory: it is padded to a power of two in each direction, and a run that would not fit is refused with the size to aim for.</p>
@@ -88,7 +88,7 @@ import '../../styles/astro.css';
       <label class="idz-n">Numerical aperture (NA) <input class="idz-na" type="number" min="0.1" max="1.7" step="any" value="1.2" inputmode="decimal" /></label>
       <label class="idz-n">Emission wavelength (nm) <input class="idz-wl" type="number" min="200" step="any" value="520" inputmode="decimal" /></label>
       <label class="idz-n">Refractive index of the medium <input class="idz-ri" type="number" min="1" step="any" value="1.33" inputmode="decimal" /></label>
-      <label class="idz-m" hidden><button type="button" class="btn secondary small idz-bead">Open a bead stack</button><input type="file" class="idz-bfile" accept=".tif,.tiff,image/tiff,.nd2,.lif" hidden /></label>
+      <label class="idz-m" hidden><button type="button" class="btn secondary small idz-bead">Open a bead stack</button><input type="file" class="idz-bfile" accept=".tif,.tiff,.btf,.tf8,image/tiff,.czi,.nd2,.lif" hidden /></label>
     </div>
     <div class="ax-row" style="margin-top:8px"><canvas class="idz-psfxy" width="96" height="96" aria-label="The PSF, xy plane through the centre"></canvas><canvas class="idz-psfxz" width="96" height="96" aria-label="The PSF, xz plane through the centre"></canvas><p class="ax-help idz-pinfo" style="margin:0;flex:1;min-width:160px"></p></div>
     <p class="ax-help idz-ph"></p>

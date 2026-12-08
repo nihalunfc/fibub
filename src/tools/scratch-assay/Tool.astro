@@ -7,7 +7,7 @@ import '../../styles/astro.css';
     <h2>1. Open the images</h2>
     <div class="ax-row">
       <button type="button" class="btn small sa-open">Open images</button>
-      <input type="file" class="sa-file" multiple accept=".tif,.tiff,image/tiff,image/png,image/jpeg,image/webp,.nd2,.lif" hidden />
+      <input type="file" class="sa-file" multiple accept=".tif,.tiff,.btf,.tf8,image/tiff,.czi,.nd2,.lif,image/png,image/jpeg,image/webp" hidden />
       <button type="button" class="btn secondary small sa-ex">Use an example</button>
     </div>
     <p class="ax-help">One picture per time point, in name order (or one multi-page TIFF). Phase-contrast or brightfield. Read on this page only, never uploaded.</p>
@@ -92,7 +92,7 @@ import '../../styles/astro.css';
     try {
       files.sort(byName); const list: { name: string; g: Float32Array }[] = []; let w = 0, h = 0, cal = {} as { pixelSize?: number; unit?: string };
       for (const f of files) {
-        if (/\.(tiff?|nd2|lif)$/i.test(f.name)) { const l = await loadFile(f); if (!w) { w = l.w; h = l.h; cal = l.cal; } else if (l.w !== w || l.h !== h) throw new Error(`${f.name} is ${l.w} × ${l.h}, not ${w} × ${h}.`); l.planes.forEach((p, i) => list.push({ name: l.planes.length > 1 ? `${l.name} #${i + 1}` : l.name, g: p.data })); }
+        if (/\.(tiff?|btf|tf[28]|czi|nd2|lif)$/i.test(f.name)) { const l = await loadFile(f); if (!w) { w = l.w; h = l.h; cal = l.cal; } else if (l.w !== w || l.h !== h) throw new Error(`${f.name} is ${l.w} × ${l.h}, not ${w} × ${h}.`); l.planes.forEach((p, i) => list.push({ name: l.planes.length > 1 ? `${l.name} #${i + 1}` : l.name, g: p.data })); }
         else { const g = await loadGrey(f); if (!w) { w = g.w; h = g.h; } else if (g.w !== w || g.h !== h) throw new Error(`${f.name} is ${g.w} × ${g.h}, not ${w} × ${h}. All images must be the same size.`); list.push({ name: g.name, g: g.data }); }
       }
       if (!list.length) throw new Error('No image found.');
