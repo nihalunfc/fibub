@@ -12,7 +12,7 @@ order: 6
 icon: curve
 works: offline
 updated: 2026-11-09
-related: [thin-film-coating, lens-ray-tracer, fibre-optic-calculator, plot-maker, spectrometer-calibration, polarisation-calculator, gaussian-beam, curve-fitter, uncertainty-calculator]
+related: [thin-film-coating, lens-ray-tracer, fibre-optic-calculator, plot-maker, spectrometer-calibration, polarisation-calculator, gaussian-beam, curve-fitter, uncertainty-calculator, dielectric-function]
 sources:
   - "Sellmeier and Cauchy dispersion equations, Abbe number with the d, F and C Fraunhofer lines (587.5618, 486.1327 and 656.2725 nm, general spectroscopic constants), group index and group-velocity dispersion: standard textbook results, for example Born and Wolf, Principles of Optics, and Agrawal, Nonlinear Fiber Optics, chapter 1."
   - "Fitting: separable (variable projection) linear least squares for the B coefficients, Nelder-Mead for the resonances, then Levenberg-Marquardt on the index residuals."

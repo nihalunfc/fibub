@@ -12,7 +12,7 @@ order: 1070
 icon: chart
 works: offline
 updated: 2026-11-16
-related: [rutherford-scattering, decay-calculator, decay-chain]
+related: [rutherford-scattering, decay-calculator, decay-chain, nuclear-levels]
 sources:
   - "Mass defect and binding energy B = (Z m_H + N m_n − M) c², the semi-empirical (liquid drop) mass formula with a common textbook set of coefficients (a_V 15.75, a_S 17.8, a_C 0.711, a_A 23.7, a_P 11.18 MeV), and Q values of fission and fusion from mass differences: standard physics."
   - "Atomic masses of the eleven nuclei shown: AME2020 (Atomic Mass Evaluation 2020), rounded to six decimals. Neutron mass and 1 u = 931.49410242 MeV: CODATA 2018."
