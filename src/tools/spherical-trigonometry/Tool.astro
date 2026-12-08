@@ -1,0 +1,299 @@
+---
+// #T1679 Spherical triangles: drag three points on a globe and read the sides, angles, excess, laws and navigation numbers.
+import '../../styles/astro.css';
+---
+<div class="ax sph">
+  <div class="ax-card">
+    <div class="ax-row sp-top">
+      <label class="sp-exl">Example <select class="sp-ex"></select></label>
+      <label class="sp-rl">Sphere radius R (km) <input class="sp-R" type="number" value="6371.0088" min="0" step="any" inputmode="decimal" /></label>
+    </div>
+    <p class="sp-why" aria-live="polite"></p>
+    <div class="ax-grid sp-pts"></div>
+    <p class="ax-err sp-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <canvas class="sp-globe" role="img" aria-label="A globe with the triangle drawn on it"></canvas>
+    <div class="ax-row sp-bar">
+      <label class="ax-check"><input type="checkbox" class="sp-polar" /> Show the polar triangle</label>
+      <button type="button" class="btn secondary small sp-centre">Centre on triangle</button>
+    </div>
+    <p class="ax-help">Drag a lettered point to move it. Drag empty globe to turn it. The map below shows the same sides flattened out: only straight on the globe are they great circles.</p>
+    <canvas class="sp-map" role="img" aria-label="Flat map with the great-circle sides and the rhumb line"></canvas>
+    <p class="sp-read" aria-live="polite">Tap or drag on the map to move the nearest point.</p>
+    <div class="dl"><span class="dl-l">Download</span>
+      <button type="button" class="btn secondary sp-png">PNG (globe)</button>
+      <button type="button" class="btn secondary sp-csv">CSV</button>
+      <button type="button" class="btn secondary sp-copy">Copy result</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>The triangle</h2>
+    <p class="sp-status" aria-live="polite"></p>
+    <div class="ax-scroll"><table class="sp-tab"><thead><tr><th>Part</th><th class="r">Degrees</th><th class="r">Arc length</th><th class="r">sin ÷ sin</th></tr></thead><tbody></tbody></table></div>
+    <dl class="ax-facts sp-facts"></dl>
+    <ul class="sp-laws"></ul>
+  </div>
+
+  <div class="ax-card">
+    <h2>Navigation: great circle and rhumb line</h2>
+    <div class="ax-row"><label class="sp-nl">From <select class="sp-from"><option value="0">A</option><option value="1">B</option><option value="2">C</option></select></label>
+      <label class="sp-nl">To <select class="sp-to"><option value="0">A</option><option value="1" selected>B</option><option value="2">C</option></select></label></div>
+    <label class="sp-wl">Waypoint at <b class="sp-wv">50</b>% of the way <input class="sp-w" type="range" min="0" max="100" step="1" value="50" /></label>
+    <dl class="ax-facts sp-nav"></dl>
+    <p class="sp-navnote"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Solve a triangle from three numbers</h2>
+    <div class="ax-row"><div class="ax-seg" role="group" aria-label="What you know"><button type="button" class="sp-sm" data-m="sss" aria-pressed="true">Three sides</button><button type="button" class="sp-sm" data-m="aaa" aria-pressed="false">Three angles</button></div></div>
+    <div class="ax-grid sp-sol" style="margin-top:10px">
+      <label><span class="sp-s1">Side a (degrees)</span><input class="sp-i1" type="number" value="90" step="any" inputmode="decimal" /></label>
+      <label><span class="sp-s2">Side b (degrees)</span><input class="sp-i2" type="number" value="90" step="any" inputmode="decimal" /></label>
+      <label><span class="sp-s3">Side c (degrees)</span><input class="sp-i3" type="number" value="90" step="any" inputmode="decimal" /></label>
+    </div>
+    <p class="sp-solout" aria-live="polite"></p>
+    <button type="button" class="btn secondary small sp-place">Draw it on the globe</button>
+    <p class="ax-help">Sides are measured as angles at the centre of the sphere (so 90 degrees is a quarter of a great circle). Angles are measured where the sides meet at a corner.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .sph .sp-top { align-items: end; }
+  .sph .sp-exl { flex: 1 1 240px; max-width: 420px; }
+  .sph .sp-rl { flex: 0 1 190px; }
+  .sph .sp-why { margin: 10px 0 0; font-size: 15px; }
+  .sph .sp-why:empty { display: none; }
+  .sph .sp-pts { margin-top: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); }
+  .sph .sp-pt { display: grid; grid-template-columns: 26px minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-items: end; }
+  .sph .sp-pt b { font-size: 18px; padding-bottom: 8px; }
+  .sph canvas { display: block; width: 100%; margin: 0 auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .sph .sp-globe { max-width: 460px; touch-action: none; cursor: grab; }
+  .sph .sp-map { max-width: 700px; margin-top: 12px; touch-action: none; cursor: crosshair; }
+  .sph .sp-bar { margin-top: 10px; }
+  .sph .sp-read { margin: 8px 0 0; font-size: 15px; min-height: 1.4em; overflow-wrap: anywhere; }
+  .sph .sp-status { margin: 0 0 10px; }
+  .sph .sp-facts, .sph .sp-nav { margin-top: 14px; }
+  .sph .sp-laws { margin: 14px 0 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14.5px; }
+  .sph .sp-nl { display: inline-grid; min-width: 80px; }
+  .sph .sp-wl { display: grid; margin-top: 12px; }
+  .sph .sp-wl input { width: 100%; accent-color: var(--accent); }
+  .sph .sp-navnote, .sph .sp-solout { margin: 12px 0; font-size: 15px; }
+  .sph .sp-navnote:empty { display: none; }
+</style>
+
+<script>
+  import * as S from '../../lib/sci/spherical-trigonometry';
+  import { pagePalette, save, fileSafe } from '../../lib/report';
+  import { csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.sph') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const globe = $<HTMLCanvasElement>('.sp-globe'), map = $<HTMLCanvasElement>('.sp-map');
+  const ptsBox = $('.sp-pts'), errEl = $('.sp-err'), readEl = $('.sp-read');
+  const NAMES = ['A', 'B', 'C'];
+  const COL = ['#D55E00', '#0072B2', '#009E73'];
+  type LL = { lat: number; lon: number };
+  type Ex = { label: string; pts: [number, number][]; why?: string; nav?: [number, number]; view?: [number, number]; solve?: { m: 'sss' | 'aaa'; v: [number, number, number] }; polar?: boolean; broken?: boolean };
+  const EXS: Ex[] = [
+    { label: 'Three right angles (one eighth of the sphere)', pts: [[0, 0], [0, 90], [90, 0]], why: 'Equator at 0° and 90°E, and the North Pole: all three sides are 90° and all three angles are 90°, so the angle sum is 270° and the excess is 90° = one eighth of the sphere.', polar: false },
+    { label: 'North Pole and two points 60° apart on the equator', pts: [[90, 0], [0, 0], [0, 60]], why: 'Angles 60°, 90°, 90°: the excess is 60°, which is 1/6 of 360°, so the triangle covers 1/12 of the sphere.' },
+    { label: 'London, Paris, Berlin (small: nearly flat)', pts: [[51.5074, -0.1278], [48.8566, 2.3522], [52.52, 13.405]], view: [8, 50], nav: [0, 2], why: 'A triangle a few hundred km across has an excess of only about 0.2°. On a small patch the sphere looks flat, which is why school geometry works for small maps.' },
+    { label: 'Mumbai, Delhi, Chennai', pts: [[19.076, 72.8777], [28.6139, 77.209], [13.0827, 80.2707]], view: [78, 20], nav: [0, 1], why: 'A triangle of Indian cities: the angles add to a little over 180° and the excess times R² is the area on the ground.' },
+    { label: 'Toronto to London over Iceland (great circle)', pts: [[43.6532, -79.3832], [51.5074, -0.1278], [64.1466, -21.9426]], view: [-35, 52], nav: [0, 1], why: 'The shortest flight bends north, close to Reykjavik (point C), while the constant-bearing rhumb line stays further south and is longer.' },
+    { label: 'Oslo to Anchorage: rhumb line versus great circle', pts: [[59.9139, 10.7522], [61.2181, -149.9003], [90, 0]], view: [-70, 70], nav: [0, 1], why: 'At high latitude the great circle runs far north of the straight line on a flat map, and the saving over the constant-bearing route is large.' },
+    { label: 'Dubai, Vancouver, Sydney (a very big triangle)', pts: [[25.2048, 55.2708], [49.2827, -123.1207], [-33.8688, 151.2093]], view: [150, 20], nav: [0, 1], why: 'Large triangles have a large excess: the angles add up to well over 180°.' },
+    { label: 'Tiny triangle: sphere behaves like a flat page', pts: [[0, 0], [0.5, 0], [0, 0.5]], why: 'Sides of half a degree: the angles sum to 180° to within about 0.002°.' },
+    { label: 'Broken: points almost opposite each other', pts: [[0, 0], [0.04, 179.96], [40, 90]], view: [90, 20], nav: [0, 1], broken: true, why: 'When two points are nearly antipodal, infinitely many great circles pass through both, so the shortest route is not unique and the angles at A and B swing wildly for a tiny move. Try nudging B.' },
+    { label: 'Broken: three points on one great circle', pts: [[0, 0], [0, 50], [0, 130]], view: [60, 0], broken: true, why: 'All three lie on the equator, so the "triangle" is flat: angles 0°, 180°, 0° and zero area. A spherical triangle needs the three points off a common great circle.' },
+    { label: 'Broken: sides that cannot close (solver)', pts: [[0, 0], [0, 90], [90, 0]], solve: { m: 'sss', v: [100, 100, 170] }, broken: true, why: 'Sides 100°, 100° and 170° add up to 370°. The three sides of a spherical triangle must add to less than 360° (and the longest must be shorter than the other two together), so there is no triangle. See the solver below.' },
+    { label: 'Broken: angles that are too small (solver)', pts: [[0, 0], [0, 90], [90, 0]], solve: { m: 'aaa', v: [40, 50, 60] }, broken: true, why: 'Angles that add up to 150° fit a flat triangle, but on a sphere they must add up to MORE than 180°. The solver refuses them.' },
+  ];
+
+  // ---- state ----
+  let pts: LL[] = [{ lat: 0, lon: 0 }, { lat: 0, lon: 90 }, { lat: 90, lon: 0 }];
+  let viewLon = 40, viewLat = 25, R = S.R_EARTH, showPolar = false, solveMode: 'sss' | 'aaa' = 'sss', last: { text: string; rows: (string | number)[][] } = { text: '', rows: [] };
+  const vec = (p: LL) => S.fromLonLat(p.lon, p.lat);
+  const f = (x: number, d = 2) => (Number.isFinite(x) ? (Math.abs(x) < 0.5 * 10 ** -d ? 0 : x).toFixed(d) : '–');
+  const deg = (x: number) => x * S.R2D;
+  const wind = (b: number) => ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'][Math.round(b / 22.5) % 16];
+  const wrap = (lon: number) => ((((lon + 180) % 360) + 360) % 360) - 180;
+
+  // ---- inputs ----
+  const inputs: { lat: HTMLInputElement; lon: HTMLInputElement }[] = [];
+  NAMES.forEach((nm, i) => {
+    const d = document.createElement('div'); d.className = 'sp-pt';
+    d.innerHTML = `<b style="color:${COL[i]}">${nm}</b><label>Latitude<input class="sp-lat" type="number" step="any" min="-90" max="90" inputmode="decimal" /></label><label>Longitude<input class="sp-lon" type="number" step="any" min="-180" max="180" inputmode="decimal" /></label>`;
+    ptsBox.append(d); inputs.push({ lat: d.querySelector('.sp-lat')!, lon: d.querySelector('.sp-lon')! });
+    for (const el of [inputs[i].lat, inputs[i].lon]) el.addEventListener('input', readInputs);
+  });
+  function writeInputs() { pts.forEach((p, i) => { inputs[i].lat.value = String(+p.lat.toFixed(4)); inputs[i].lon.value = String(+wrap(p.lon).toFixed(4)); }); }
+  function readInputs() {
+    const next: LL[] = [];
+    for (let i = 0; i < 3; i++) {
+      const la = inputs[i].lat.value.trim(), lo = inputs[i].lon.value.trim(); const lat = Number(la), lon = Number(lo);
+      if (!la || !lo || !Number.isFinite(lat) || !Number.isFinite(lon)) { err(`Point ${NAMES[i]}: type a number for latitude and for longitude.`); return; }
+      if (lat < -90 || lat > 90) { err(`Point ${NAMES[i]}: latitude goes from −90 (South Pole) to 90 (North Pole).`); return; }
+      if (lon < -180 || lon > 360) { err(`Point ${NAMES[i]}: longitude goes from −180 to 180 (west is negative).`); return; }
+      next.push({ lat, lon: wrap(lon) });
+    }
+    errEl.hidden = true; pts = next; update(false);
+  }
+  const err = (t: string) => { errEl.textContent = t; errEl.hidden = false; };
+
+  // ---- projection ----
+  function frame() {
+    const fw = S.fromLonLat(viewLon, viewLat); let r = S.unit(S.cross([0, 0, 1], fw)); if (S.norm(r) < 1e-9) r = [1, 0, 0] as S.V3; const u = S.cross(fw, r) as S.V3; return { fw, r, u };
+  }
+  function drawGlobe(pal = pagePalette(), cvs = globe) {
+    const w = Math.max(240, Math.min(460, cvs.clientWidth || 340)), h = w, dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cvs.width !== Math.round(w * dpr)) { cvs.width = Math.round(w * dpr); cvs.height = Math.round(h * dpr); } cvs.style.aspectRatio = '1 / 1';
+    const ctx = cvs.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const { fw, r, u } = frame(), cx = w / 2, cy = h / 2, rad = w / 2 - 14;
+    const P = (v: S.V3) => ({ x: cx + S.dot(v, r) * rad, y: cy - S.dot(v, u) * rad, z: S.dot(v, fw) });
+    ctx.fillStyle = pal.grid; ctx.beginPath(); ctx.arc(cx, cy, rad, 0, 7); ctx.fill(); ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.5; ctx.stroke();
+    const line = (pts3: S.V3[], style: string, lw: number, dashBack = true) => {
+      ctx.strokeStyle = style; ctx.lineWidth = lw; let pen = false; let prevFront = true;
+      for (const v of pts3) { const q = P(v), front = q.z >= 0; if (front) { if (!pen || !prevFront) { ctx.beginPath(); ctx.moveTo(q.x, q.y); pen = true; } else ctx.lineTo(q.x, q.y); } else if (pen && prevFront) { ctx.lineTo(q.x, q.y); ctx.stroke(); pen = false; } prevFront = front; }
+      if (pen) ctx.stroke(); void dashBack;
+    };
+    for (let lat = -60; lat <= 60; lat += 30) line(Array.from({ length: 73 }, (_, i) => S.fromLonLat(i * 5 - 180, lat)), pal.line, lat === 0 ? 1.4 : 0.8);
+    for (let lon = -180; lon < 180; lon += 30) line(Array.from({ length: 73 }, (_, i) => S.fromLonLat(lon, i * 2.5 - 90)), pal.line, lon === 0 ? 1.4 : 0.8);
+    const V = pts.map(vec), t = S.triangle(V[0], V[1], V[2]);
+    const sides: [number, number][] = [[0, 1], [1, 2], [2, 0]];
+    const arcSamples = (a: S.V3, b: S.V3) => (S.arc(a, b) > Math.PI - 1e-4 ? [a, b] : S.gcPoints(a, b, 80));
+    // fill
+    if (!t.degenerate && !t.ambiguous) {
+      ctx.beginPath(); let first = true;
+      for (const [a, b] of sides) for (const v of arcSamples(V[a], V[b])) { const q = P(v); let x = q.x, y = q.y; if (q.z < 0) { const dx = x - cx, dy = y - cy, m = Math.hypot(dx, dy) || 1; x = cx + (dx / m) * rad; y = cy + (dy / m) * rad; } if (first) { ctx.moveTo(x, y); first = false; } else ctx.lineTo(x, y); }
+      ctx.closePath(); ctx.fillStyle = pal.accent + '33'; ctx.fill();
+    }
+    if (showPolar) { const Q = S.polarTriangle(V[0], V[1], V[2]); for (const [a, b] of sides) line(arcSamples(Q[a], Q[b]), pal.accent2, 1.8); Q.forEach((v, i) => { const q = P(v); if (q.z >= 0) { ctx.fillStyle = pal.accent2; ctx.beginPath(); ctx.arc(q.x, q.y, 4, 0, 7); ctx.fill(); ctx.font = '12px system-ui'; ctx.textAlign = 'left'; ctx.fillText(NAMES[i] + '′', q.x + 6, q.y - 6); } }); }
+    for (const [a, b] of sides) line(arcSamples(V[a], V[b]), pal.ink, 3);
+    // route
+    const from = +$<HTMLSelectElement>('.sp-from').value, to = +$<HTMLSelectElement>('.sp-to').value;
+    if (from !== to) { const rp = S.rhumbPoints(pts[from].lat, pts[from].lon, pts[to].lat, pts[to].lon, 80).map((p) => S.fromLonLat(p.lon, p.lat)); line(rp, pal.warn, 2); const wf = +$<HTMLInputElement>('.sp-w').value / 100, wp = S.slerp(V[from], V[to], wf), q = P(wp); if (q.z >= 0) { ctx.fillStyle = pal.warn; ctx.beginPath(); ctx.rect(q.x - 5, q.y - 5, 10, 10); ctx.fill(); } }
+    V.forEach((v, i) => { const q = P(v); ctx.globalAlpha = q.z >= 0 ? 1 : 0.35; ctx.fillStyle = COL[i]; ctx.beginPath(); ctx.arc(q.x, q.y, 11, 0, 7); ctx.fill(); ctx.strokeStyle = pal.bg; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = '700 13px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(NAMES[i], q.x, q.y + 0.5); ctx.globalAlpha = 1; });
+    // corner angles as text near the vertices
+    if (!t.degenerate && !t.ambiguous) { ctx.font = '12px system-ui'; ctx.fillStyle = pal.ink; ctx.textAlign = 'center'; [t.A, t.B, t.C].forEach((an, i) => { const q = P(V[i]); if (q.z > 0) ctx.fillText(f(deg(an), 1) + '°', q.x, q.y + (q.y < cy ? -20 : 22)); }); }
+  }
+
+  function drawMap(pal = pagePalette()) {
+    const w = Math.max(280, Math.min(700, map.clientWidth || 340)), h = Math.round(w / 2), dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (map.width !== Math.round(w * dpr)) { map.width = Math.round(w * dpr); map.height = Math.round(h * dpr); } map.style.aspectRatio = `${w} / ${h}`;
+    const ctx = map.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const X = (lon: number) => ((lon + 180) / 360) * w, Y = (lat: number) => ((90 - lat) / 180) * h;
+    ctx.strokeStyle = pal.line; ctx.lineWidth = 0.8; ctx.fillStyle = pal.muted; ctx.font = '10px system-ui'; ctx.textAlign = 'left';
+    for (let lon = -150; lon <= 150; lon += 30) { ctx.beginPath(); ctx.moveTo(X(lon), 0); ctx.lineTo(X(lon), h); ctx.stroke(); if (w > 400) ctx.fillText(lon + '°', X(lon) + 2, h - 3); }
+    for (let lat = -60; lat <= 60; lat += 30) { ctx.beginPath(); ctx.moveTo(0, Y(lat)); ctx.lineTo(w, Y(lat)); ctx.stroke(); if (w > 400) ctx.fillText(lat + '°', 2, Y(lat) - 2); }
+    const poly = (ll: LL[], style: string, lw: number, dash: number[] = []) => { ctx.strokeStyle = style; ctx.lineWidth = lw; ctx.setLineDash(dash); ctx.beginPath(); let prev: LL | null = null; for (const p of ll) { const lon = wrap(p.lon); if (!prev || Math.abs(lon - wrap(prev.lon)) > 180) ctx.moveTo(X(lon), Y(p.lat)); else ctx.lineTo(X(lon), Y(p.lat)); prev = p; } ctx.stroke(); ctx.setLineDash([]); };
+    const V = pts.map(vec);
+    for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) if (S.arc(V[a], V[b]) < Math.PI - 1e-4) poly(S.gcPoints(V[a], V[b], 120).map(S.toLonLat), pal.ink, 2.4);
+    const from = +$<HTMLSelectElement>('.sp-from').value, to = +$<HTMLSelectElement>('.sp-to').value;
+    if (from !== to) { poly(S.rhumbPoints(pts[from].lat, pts[from].lon, pts[to].lat, pts[to].lon, 120), pal.warn, 2, [6, 4]); const wp = S.waypoint(pts[from].lat, pts[from].lon, pts[to].lat, pts[to].lon, +$<HTMLInputElement>('.sp-w').value / 100); ctx.fillStyle = pal.warn; ctx.fillRect(X(wp.lon) - 4, Y(wp.lat) - 4, 8, 8); }
+    pts.forEach((p, i) => { ctx.fillStyle = COL[i]; ctx.beginPath(); ctx.arc(X(wrap(p.lon)), Y(p.lat), 9, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '700 11px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(NAMES[i], X(wrap(p.lon)), Y(p.lat) + 0.5); });
+    ctx.strokeStyle = pal.ink; ctx.lineWidth = 1; ctx.strokeRect(0.5, 0.5, w - 1, h - 1);
+    ctx.fillStyle = pal.ink; ctx.font = '11px system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('solid: great circles   dashed: rhumb line', 6, 4);
+  }
+
+  // ---- numbers ----
+  function update(redrawInputs = true) {
+    if (redrawInputs) writeInputs();
+    R = Number($<HTMLInputElement>('.sp-R').value); if (!Number.isFinite(R) || R <= 0) R = S.R_EARTH;
+    const V = pts.map(vec), t = S.triangle(V[0], V[1], V[2]), polar = S.triangle(...S.polarTriangle(V[0], V[1], V[2]));
+    const st = $('.sp-status');
+    st.innerHTML = t.ambiguous ? '<span class="ax-pill bad">Ambiguous</span> Two of the points are almost opposite (antipodal). Many great circles join them, so the sides and angles here depend on tiny rounding and you should not trust them.' : t.degenerate ? '<span class="ax-pill warn">Flat triangle</span> The three points lie on one great circle (or two coincide), so the triangle has no area.' : `<span class="ax-pill good">Spherical triangle</span> Angle sum ${f(deg(t.A + t.B + t.C))}° is ${f(deg(t.excess))}° more than a flat triangle's 180°.`;
+    const rat = S.sineRatios(t), parts: [string, number, number, number][] = [['Side a (B to C)', t.a, t.a * R, rat[0]], ['Side b (C to A)', t.b, t.b * R, rat[1]], ['Side c (A to B)', t.c, t.c * R, rat[2]]];
+    const ang: [string, number, number][] = [['Angle A', t.A, 0], ['Angle B', t.B, 1], ['Angle C', t.C, 2]];
+    $('.sp-tab tbody').innerHTML = parts.map(([n, a, len, rr]) => `<tr><td>${n}</td><td class="r">${f(deg(a), 3)}°</td><td class="r">${f(len, 1)}</td><td class="r"></td></tr>`).join('') + ang.map(([n, a], i) => `<tr><td>${n}</td><td class="r">${f(deg(a), 3)}°</td><td class="r"></td><td class="r">${t.degenerate || t.ambiguous ? '–' : f(rat[i], 5)}</td></tr>`).join('');
+    const area = t.excess * R * R, whole = 4 * Math.PI * R * R;
+    $('.sp-facts').innerHTML = `<div><dt>Spherical excess E</dt><dd>${f(deg(t.excess), 4)}°<small>${f(t.excess, 6)} rad = A + B + C − π</small></dd></div><div><dt>Area = E · R²</dt><dd>${f(area, area < 1000 ? 3 : 0)}<small>km² if R is in km; ${f((t.excess / (4 * Math.PI)) * 100, 4)}% of the sphere (${f(whole, 0)} in all)</small></dd></div><div><dt>L'Huilier check</dt><dd>${f(deg(t.lhuilier), 4)}°<small>excess from the three sides alone</small></dd></div><div><dt>Polar triangle sides</dt><dd>${f(deg(polar.a), 1)}°, ${f(deg(polar.b), 1)}°, ${f(deg(polar.c), 1)}°<small>= 180° minus the angles A, B, C</small></dd></div>`;
+    const lhs = Math.cos(t.a), rhs = Math.cos(t.b) * Math.cos(t.c) + Math.sin(t.b) * Math.sin(t.c) * Math.cos(t.A), lhs2 = Math.cos(t.A), rhs2 = -Math.cos(t.B) * Math.cos(t.C) + Math.sin(t.B) * Math.sin(t.C) * Math.cos(t.a);
+    $('.sp-laws').innerHTML = `<li><b>Law of sines:</b> sin A ÷ sin a = sin B ÷ sin b = sin C ÷ sin c (the right-hand column above should show one number three times).</li><li><b>Law of cosines for sides:</b> cos a = cos b cos c + sin b sin c cos A. Left ${f(lhs, 6)}, right ${f(rhs, 6)}.</li><li><b>Law of cosines for angles:</b> cos A = −cos B cos C + sin B sin C cos a. Left ${f(lhs2, 6)}, right ${f(rhs2, 6)}. (This one has no flat-page twin: three angles fix the size of a spherical triangle.)</li><li><b>Girard:</b> the excess is also the area on a sphere of radius 1, so a triangle covering one eighth of the sphere has E = 90°.</li>`;
+    // navigation
+    const from = +$<HTMLSelectElement>('.sp-from').value, to = +$<HTMLSelectElement>('.sp-to').value, nav = $('.sp-nav'), note = $('.sp-navnote'), wf = +$<HTMLInputElement>('.sp-w').value; $('.sp-wv').textContent = String(wf);
+    let navTxt = '';
+    if (from === to) { nav.innerHTML = ''; note.textContent = 'Pick two different points.'; }
+    else {
+      const p = pts[from], q = pts[to], d = S.gcDistance(p.lat, p.lon, q.lat, q.lon, R), ib = S.initialBearing(p.lat, p.lon, q.lat, q.lon), fb = S.finalBearing(p.lat, p.lon, q.lat, q.lon), rh = S.rhumb(p.lat, p.lon, q.lat, q.lon, R), wp = S.waypoint(p.lat, p.lon, q.lat, q.lon, wf / 100);
+      const near = S.arc(V[from], V[to]) > Math.PI - 2e-3, same = S.arc(V[from], V[to]) < 1e-9;
+      nav.innerHTML = `<div><dt>Great-circle distance</dt><dd>${f(d, 1)}<small>${R === S.R_EARTH ? f(d / S.KM_PER_NM, 1) + ' nautical miles; ' : ''}${f(deg(d / R), 3)}° of arc</small></dd></div><div><dt>Initial bearing</dt><dd>${f(ib, 2)}° ${wind(ib)}<small>leaving ${NAMES[from]}, clockwise from north</small></dd></div><div><dt>Final bearing</dt><dd>${f(fb, 2)}° ${wind(fb)}<small>arriving at ${NAMES[to]}</small></dd></div><div><dt>Waypoint (${wf}%)</dt><dd>${f(wp.lat, 3)}°, ${f(wp.lon, 3)}°<small>${f((d * wf) / 100, 1)} from ${NAMES[from]}</small></dd></div><div><dt>Rhumb line (constant bearing)</dt><dd>${f(rh.dist, 1)}<small>bearing ${f(rh.bearing, 2)}° ${wind(rh.bearing)}</small></dd></div><div><dt>Great circle saves</dt><dd>${f(rh.dist - d, 1)}<small>${f(rh.dist > 0 ? ((rh.dist - d) / rh.dist) * 100 : 0, 2)}% of the rhumb distance</small></dd></div>`;
+      note.textContent = same ? 'The two points are the same place.' : near ? 'These two points are (almost) exactly opposite each other. Every great circle through one passes through the other, so the route and its bearings are not unique: any direction is equally short.' : 'On the globe a great circle is a straight line, but its compass bearing keeps changing. The rhumb line holds one bearing, which is a straight line on a Mercator map, but it is longer (except along the equator and the meridians).';
+      navTxt = `${NAMES[from]} to ${NAMES[to]}: ${f(d, 1)} km, initial bearing ${f(ib, 1)} deg, final ${f(fb, 1)} deg; rhumb ${f(rh.dist, 1)} km at ${f(rh.bearing, 1)} deg.`;
+    }
+    solve();
+    drawGlobe(); drawMap();
+    last = { text: `Spherical triangle ABC: sides ${parts.map((x) => f(deg(x[1]), 3)).join(', ')} deg; angles ${ang.map((x) => f(deg(x[1]), 3)).join(', ')} deg; excess ${f(deg(t.excess), 4)} deg; area ${f(area, 2)} (R = ${R}). ${navTxt}`, rows: [['part', 'degrees', 'arc length (R units)'], ...parts.map((x) => [x[0], +deg(x[1]).toFixed(6), +(x[2]).toFixed(4)]), ...ang.map((x) => [x[0], +deg(x[1]).toFixed(6), '']), ['excess', +deg(t.excess).toFixed(6), +area.toFixed(4)], ...pts.map((p, i) => ['point ' + NAMES[i], p.lat, p.lon])] };
+  }
+
+  // ---- solver ----
+  let solved: S.Solved | null = null;
+  function solve() {
+    const v = ['.sp-i1', '.sp-i2', '.sp-i3'].map((s) => Number($<HTMLInputElement>(s).value)), box = $('.sp-solout'), btn = $<HTMLButtonElement>('.sp-place');
+    const r = solveMode === 'sss' ? S.solveSSS(v[0] * S.D2R, v[1] * S.D2R, v[2] * S.D2R) : S.solveAAA(v[0] * S.D2R, v[1] * S.D2R, v[2] * S.D2R);
+    solved = r; btn.disabled = !r.ok;
+    if (!r.ok) { box.innerHTML = `<span class="ax-pill bad">No triangle</span> ${r.why}`; return; }
+    box.innerHTML = solveMode === 'sss' ? `Angles: A = ${f(deg(r.A), 4)}°, B = ${f(deg(r.B), 4)}°, C = ${f(deg(r.C), 4)}°. Excess ${f(deg(r.excess), 4)}°.` : `Sides: a = ${f(deg(r.a), 4)}°, b = ${f(deg(r.b), 4)}°, c = ${f(deg(r.c), 4)}°. Excess ${f(deg(r.excess), 4)}°.`;
+  }
+  function place() {
+    if (!solved || !solved.ok) return; const s = solved;
+    pts = [{ lat: 90, lon: 0 }, { lat: 90 - deg(s.c), lon: 0 }, { lat: 90 - deg(s.b), lon: deg(s.A) }]; viewLon = deg(s.A) / 2; viewLat = 55; update(); readEl.textContent = 'Placed: A at the North Pole, B due south of it along 0°, C at the angle A east of that.';
+  }
+  function setSolveMode(m: 'sss' | 'aaa') {
+    solveMode = m; root.querySelectorAll('.sp-sm').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.m === m)));
+    const lab = m === 'sss' ? ['Side a (degrees)', 'Side b (degrees)', 'Side c (degrees)'] : ['Angle A (degrees)', 'Angle B (degrees)', 'Angle C (degrees)']; ['.sp-s1', '.sp-s2', '.sp-s3'].forEach((s, i) => ($(s).textContent = lab[i]));
+  }
+
+  // ---- interaction ----
+  function toLonLatFromGlobe(px: number, py: number): LL | null {
+    const { fw, r, u } = frame(), d2 = px * px + py * py; if (d2 > 1) return null;
+    const z = Math.sqrt(1 - d2), v: S.V3 = [r[0] * px + u[0] * py + fw[0] * z, r[1] * px + u[1] * py + fw[1] * z, r[2] * px + u[2] * py + fw[2] * z]; const ll = S.toLonLat(v); return { lat: ll.lat, lon: ll.lon };
+  }
+  let dragPt = -1, dragView = false, lastX = 0, lastY = 0;
+  globe.addEventListener('pointerdown', (ev) => {
+    const b = globe.getBoundingClientRect(), w = b.width, rad = w / 2 - 14, x = ev.clientX - b.left - w / 2, y = ev.clientY - b.top - w / 2;
+    const { fw, r, u } = frame(); let best = -1, bd = 28 * 28;
+    pts.forEach((p, i) => { const v = vec(p); if (S.dot(v, fw) < 0) return; const dx = S.dot(v, r) * rad - x, dy = -S.dot(v, u) * rad - y, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } });
+    globe.setPointerCapture(ev.pointerId); lastX = ev.clientX; lastY = ev.clientY;
+    if (best >= 0) { dragPt = best; globe.style.cursor = 'grabbing'; } else dragView = true;
+  });
+  globe.addEventListener('pointermove', (ev) => {
+    const b = globe.getBoundingClientRect(), w = b.width, rad = w / 2 - 14;
+    if (dragPt >= 0) { const ll = toLonLatFromGlobe((ev.clientX - b.left - w / 2) / rad, -(ev.clientY - b.top - w / 2) / rad); if (ll) { pts[dragPt] = ll; update(); } }
+    else if (dragView) { viewLon -= ((ev.clientX - lastX) / rad) * 60; viewLat = Math.max(-89, Math.min(89, viewLat + ((ev.clientY - lastY) / rad) * 60)); lastX = ev.clientX; lastY = ev.clientY; drawGlobe(); }
+  });
+  const endDrag = () => { dragPt = -1; dragView = false; globe.style.cursor = 'grab'; };
+  globe.addEventListener('pointerup', endDrag); globe.addEventListener('pointercancel', endDrag);
+  let mapDrag = -1;
+  const mapLL = (ev: PointerEvent): LL => { const b = map.getBoundingClientRect(); return { lon: Math.max(-180, Math.min(180, ((ev.clientX - b.left) / b.width) * 360 - 180)), lat: Math.max(-90, Math.min(90, 90 - ((ev.clientY - b.top) / b.height) * 180)) }; };
+  map.addEventListener('pointerdown', (ev) => { const m = mapLL(ev); let best = 0, bd = 1e9; pts.forEach((p, i) => { const d = (wrap(p.lon) - m.lon) ** 2 + (p.lat - m.lat) ** 2; if (d < bd) { bd = d; best = i; } }); mapDrag = best; map.setPointerCapture(ev.pointerId); pts[best] = m; update(); readEl.textContent = `Moved ${NAMES[best]} to latitude ${f(m.lat, 2)}°, longitude ${f(m.lon, 2)}°.`; });
+  map.addEventListener('pointermove', (ev) => { if (mapDrag >= 0) { const m = mapLL(ev); pts[mapDrag] = m; update(); readEl.textContent = `Moved ${NAMES[mapDrag]} to latitude ${f(m.lat, 2)}°, longitude ${f(m.lon, 2)}°.`; } });
+  map.addEventListener('pointerup', () => (mapDrag = -1)); map.addEventListener('pointercancel', () => (mapDrag = -1));
+
+  // ---- wiring ----
+  const exSel = $<HTMLSelectElement>('.sp-ex'); EXS.forEach((e, i) => exSel.append(new Option(e.label, String(i))));
+  function loadEx(i: number) {
+    const e = EXS[i]; pts = e.pts.map(([lat, lon]) => ({ lat, lon })); const c = centre(); viewLon = e.view ? e.view[0] : c.lon; viewLat = e.view ? e.view[1] : c.lat;
+    $<HTMLSelectElement>('.sp-from').value = String(e.nav?.[0] ?? 0); $<HTMLSelectElement>('.sp-to').value = String(e.nav?.[1] ?? 1);
+    showPolar = !!e.polar; $<HTMLInputElement>('.sp-polar').checked = showPolar;
+    if (e.solve) { setSolveMode(e.solve.m); ['.sp-i1', '.sp-i2', '.sp-i3'].forEach((s, k) => ($<HTMLInputElement>(s).value = String(e.solve!.v[k]))); }
+    $('.sp-why').textContent = e.why ?? ''; errEl.hidden = true; update();
+  }
+  function centre(): LL { const V = pts.map(vec), s = S.add(S.add(V[0], V[1]), V[2]); const ll = S.toLonLat(S.norm(s) < 1e-6 ? V[0] : S.unit(s)); return { lat: Math.max(-70, Math.min(70, ll.lat)), lon: ll.lon }; }
+  exSel.addEventListener('change', () => loadEx(+exSel.value));
+  $('.sp-centre').addEventListener('click', () => { const c = centre(); viewLon = c.lon; viewLat = c.lat; drawGlobe(); });
+  $<HTMLInputElement>('.sp-polar').addEventListener('change', (e) => { showPolar = (e.target as HTMLInputElement).checked; drawGlobe(); });
+  for (const s of ['.sp-from', '.sp-to', '.sp-w', '.sp-R']) $(s).addEventListener('input', () => update(false));
+  for (const s of ['.sp-i1', '.sp-i2', '.sp-i3']) $(s).addEventListener('input', solve);
+  root.querySelectorAll<HTMLElement>('.sp-sm').forEach((b) => b.addEventListener('click', () => { setSolveMode(b.dataset.m as 'sss' | 'aaa'); const d = b.dataset.m === 'sss' ? [90, 90, 90] : [90, 90, 90]; ['.sp-i1', '.sp-i2', '.sp-i3'].forEach((s, k) => ($<HTMLInputElement>(s).value = String(d[k]))); solve(); }));
+  $('.sp-place').addEventListener('click', place);
+  $('.sp-png').addEventListener('click', () => { drawGlobe(); globe.toBlob((b) => b && save(b, 'spherical-triangle.png', 'image/png')); });
+  $('.sp-csv').addEventListener('click', () => save(new Blob([csv(last.rows)], { type: 'text/csv' }), fileSafe('spherical-triangle') + '.csv', 'text/csv'));
+  $('.sp-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(last.text); readEl.textContent = 'Copied.'; } catch { readEl.textContent = 'Copying is blocked here. Select the numbers and copy by hand.'; } });
+  window.addEventListener('resize', () => { drawGlobe(); drawMap(); });
+  new MutationObserver(() => { drawGlobe(); drawMap(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  (window as any).__sp = { get pts() { return pts; }, set(i: number, lat: number, lon: number) { pts[i] = { lat, lon }; update(); } };
+  loadEx(0);
+</script>

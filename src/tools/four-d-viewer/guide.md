@@ -12,7 +12,7 @@ order: 3354
 icon: orbit
 works: offline
 updated: 2026-12-07
-related: [surface-plotter, vector-lab-3d, matrix-transform, poincare-disk, equation-atlas, quaternion-julia, curved-space-plotter, hopf-fibration]
+related: [surface-plotter, vector-lab-3d, matrix-transform, poincare-disk, equation-atlas, quaternion-julia, curved-space-plotter, hopf-fibration, rotations-3d, rigid-body-rotation]
 sources:
   - "Regular polytope data (vertex, edge, face and cell counts, Schläfli symbols): H. S. M. Coxeter, Regular Polytopes (Dover); the counts are re-derived by the tool from coordinates and checked: tesseract 16/32/24/8, 24-cell 24/96/96/24, 600-cell 120/720/1200/600."
   - "600-cell corners: the 120 unit quaternions of the binary icosahedral group (even permutations of (φ, 1, 1/φ, 0)/2, the 16 points (±1,±1,±1,±1)/2 and the 8 axis points). Klein bottle embedding in R4 and the Clifford torus: standard parametrisations (Wikipedia, Klein bottle; Clifford torus). Drawings are fibub's own."

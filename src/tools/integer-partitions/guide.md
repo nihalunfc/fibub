@@ -12,7 +12,7 @@ order: 3915
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [combinatorics-calculator, number-theory-toolkit, sequence-explorer, number-patterns, series-lab, recurrence-explorer]
+related: [combinatorics-calculator, number-theory-toolkit, sequence-explorer, number-patterns, series-lab, recurrence-explorer, burnside-counting]
 sources:
   - "Euler's pentagonal number theorem (1741) and the recurrence for p(n); the Hardy-Ramanujan asymptotic (1918) and the first term of the Rademacher series (1937); Glaisher's bijection (1883); Ramanujan's congruences (1919 and 1938). Standard results, see Andrews, The Theory of Partitions (Cambridge University Press, 1976)."
   - "Checked against OEIS A000041 (p(n)), A000009 (partitions into different parts) and the known values p(100) = 190569292, p(200) = 3972999029388 and p(1000) = 24061467864032622473692149727991. Drawings are fibub's own."

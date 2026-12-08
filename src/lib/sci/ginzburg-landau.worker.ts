@@ -1,5 +1,5 @@
 // Runs the TDGL simulation, the field sweep and the 1D wall solver off the page's main thread.
-import { GinzburgLandau, wall1D, wallSigma, SQRT2, superheatingField, meissnerState, type Shape } from './ginzburg-landau';
+import { GinzburgLandau, wall1D, wallSigma, SQRT2, superheatingField, superheatingStable, meissnerState, type Shape } from './ginzburg-landau';
 
 export type Cfg = { kappa: number; nx: number; ny: number; h: number; shape: Shape; H: number; J: number; start: 'meissner' | 'cooled' | 'normal'; seed: number };
 const post = (m: unknown, tr: Transferable[] = []) => (self as unknown as Worker).postMessage(m, tr);
@@ -54,11 +54,12 @@ self.onmessage = (e: MessageEvent) => {
     if (!Number.isFinite(r.Hsh)) { post({ type: 'error', message: 'The superheating field could not be found for this kappa. Try a value between 0.1 and 20.' }); return; }
     const sol = meissnerState(kappa, 0.995 * r.Hsh * Hc, { h }), st = Math.max(1, Math.round(sol.x.length / 400)), xs: number[] = [], fs: number[] = [], Bs: number[] = [], As: number[] = [];
     for (let i = 0; i + 1 < sol.x.length; i += st) { if (sol.x[i] > 8 + 5 * kappa) break; xs.push(sol.x[i]); fs.push(sol.f[i]); Bs.push((-kappa * (sol.A[i + 1] - sol.A[i])) / (sol.x[1] - sol.x[0]) / Hc * -1); As.push(sol.A[i]); }
-    post({ type: 'shOne', kappa, Hsh: r.Hsh, f0: r.f0, x: xs, f: fs, B: Bs, converged: sol.converged });
+    let stab: { Hs: number; kc: number; fit: number } | null = null; try { const z = superheatingStable(kappa); stab = { Hs: z.Hs, kc: z.kc, fit: z.fit }; } catch { stab = null; }
+    post({ type: 'shOne', kappa, Hsh: r.Hsh, f0: r.f0, x: xs, f: fs, B: Bs, converged: sol.converged, stable: stab });
   } else if (m.type === 'shScan') {
-    stopFlag = false; const ks: number[] = m.kappas, out: number[] = [];
-    for (let i = 0; i < ks.length; i++) { if (stopFlag) break; out.push(superheatingField(ks[i], { h: Math.min(0.05, ks[i] / 25), tol: 1e-4 }).Hsh); post({ type: 'shProgress', i, n: ks.length }); }
-    post({ type: 'shScan', kappas: ks.slice(0, out.length), Hsh: out });
+    stopFlag = false; const ks: number[] = m.kappas, out: number[] = [], stab: number[] = [];
+    for (let i = 0; i < ks.length; i++) { if (stopFlag) break; out.push(superheatingField(ks[i], { h: Math.min(0.05, ks[i] / 25), tol: 1e-4 }).Hsh); let v = NaN; try { v = superheatingStable(ks[i]).Hs; } catch { /* skip */ } stab.push(v); post({ type: 'shProgress', i, n: ks.length }); }
+    post({ type: 'shScan', kappas: ks.slice(0, out.length), Hsh: out, stable: stab });
   } else if (m.type === 'wallScan') {
     stopFlag = false; const ks: number[] = m.kappas, out: number[] = [];
     for (let i = 0; i < ks.length; i++) { if (stopFlag) break; out.push(wallSigma(ks[i], 0.05)); post({ type: 'scanProgress', i, n: ks.length }); }

@@ -12,7 +12,7 @@ order: 1223
 icon: compass
 works: offline
 updated: 2026-11-10
-related: [wind-from-pressure, standard-atmosphere, ocean-currents, kepler-orbits]
+related: [wind-from-pressure, standard-atmosphere, ocean-currents, kepler-orbits, rotating-frames]
 sources:
   - "Air flows toward low pressure; the Coriolis effect turns moving air to the right in the northern hemisphere and to the left in the southern, with Coriolis parameter f = 2Ω sin φ and Ω = 7.2921 × 10⁻⁵ rad/s (one turn per sidereal day): standard physics and geography."
   - "The rules of thumb that tropical cyclones need a sea of at least about 26.5 °C and form at least about 5° from the equator are commonly quoted in textbooks; real cyclones need more (a starting disturbance, moist air, steady winds aloft)."

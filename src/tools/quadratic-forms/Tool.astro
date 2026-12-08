@@ -1,0 +1,334 @@
+---
+// #T1677 Quadratic forms: ax^2 + bxy + cy^2, Gauss reduction on the upper half-plane, class number, which primes it represents.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax qf">
+  <div class="ax-card">
+    <label class="qf-fl">Example <select class="qf-ex" aria-label="Example"></select></label>
+    <div class="qf-abc">
+      <label>a <input class="qf-a" inputmode="numeric" value="1" aria-label="a" /></label>
+      <label>b <input class="qf-b" inputmode="numeric" value="0" aria-label="b" /></label>
+      <label>c <input class="qf-c" inputmode="numeric" value="5" aria-label="c" /></label>
+    </div>
+    <p class="qf-eqt"></p>
+    <p class="ax-err qf-err" hidden></p>
+    <p class="ax-help qf-why"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>What kind of form is it</h2>
+    <dl class="qf-facts"></dl>
+    <p class="qf-say" aria-live="polite"></p>
+    <div class="ax-row"><button type="button" class="btn secondary small qf-copy">Copy result</button></div>
+  </div>
+
+  <div class="ax-card qf-redcard">
+    <h2 class="qf-redh">Reduction</h2>
+    <p class="ax-help qf-redhelp"></p>
+    <canvas class="qf-hp" role="img" aria-label="Reduction picture"></canvas>
+    <div class="ax-row"><label class="qf-inl">Step <input class="qf-step" type="range" min="0" max="0" value="0" aria-label="Reduction step" /></label>
+      <div class="ax-seg qf-viewseg"><button type="button" class="qf-vclose" aria-pressed="false">Close up</button><button type="button" class="qf-vwhole" aria-pressed="true">Whole path</button></div></div>
+    <ol class="qf-steps"></ol>
+    <p class="qf-hpnote ax-help"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2 class="qf-clh">Class number</h2>
+    <p class="ax-help qf-clhelp"></p>
+    <div class="ax-scroll"><table class="qf-tbl"></table></div>
+    <div class="qf-comp" hidden>
+      <h3 style="margin:14px 0 4px;font-size:15px">Composition table</h3>
+      <p class="ax-help">Gauss composition multiplies classes. Row i times column j is the class shown; class 0 is the principal form, the identity.</p>
+      <div class="ax-scroll"><table class="qf-cayley"></table></div>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Which numbers does it represent?</h2>
+    <div class="ax-grid"><label>Number n <input class="qf-n" inputmode="numeric" value="29" /></label><label>Primes up to <input class="qf-N" inputmode="numeric" value="100" /></label></div>
+    <canvas class="qf-lat" role="img" aria-label="Lattice points on the curve"></canvas>
+    <p class="qf-reps" aria-live="polite"></p>
+    <h3 style="margin:14px 0 4px;font-size:15px">Primes it represents</h3>
+    <div class="qf-chips"></div>
+    <p class="qf-cong ax-help"></p>
+  </div>
+
+  <div class="ax-card">
+    <Downloads label="Download the report" />
+    <div class="dl"><span class="dl-l">Data</span><button type="button" class="btn secondary qf-csv">CSV of reduced forms</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .qf-fl { display: flex; flex-direction: column; font-weight: 600; }
+  .qf-fl select { width: 100%; font-weight: 400; }
+  .qf-abc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+  .qf-abc label, .qf .ax-grid label { display: flex; flex-direction: column; font-weight: 600; font-size: 14px; }
+  .qf-abc input, .qf .ax-grid input { width: 100%; font-weight: 400; }
+  .qf-eqt { font-family: ui-serif, Georgia, 'Times New Roman', serif; font-size: 20px; margin: 10px 0 0; overflow-wrap: anywhere; }
+  .qf canvas { display: block; width: 100%; max-width: 760px; margin: 8px auto 0; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; }
+  .qf-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px 12px; margin: 0 0 8px; }
+  .qf-facts div { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-width: 0; }
+  .qf-facts dt { font-size: 12.5px; color: var(--muted); }
+  .qf-facts dd { margin: 0; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .qf-say { margin: 4px 0 8px; }
+  .qf-inl { display: flex; align-items: center; gap: 8px; font-size: 14px; flex: 1 1 200px; }
+  .qf-inl input { width: 100%; accent-color: var(--accent); }
+  .qf-steps { margin: 10px 0 0; padding-left: 1.4em; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+  .qf-steps li[aria-current=true] { font-weight: 700; color: var(--accent); }
+  .qf-tbl, .qf-cayley { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .qf-tbl td, .qf-tbl th, .qf-cayley td, .qf-cayley th { border: 1px solid var(--line); padding: 4px 8px; white-space: nowrap; text-align: center; }
+  .qf-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .qf-chips span { padding: 2px 8px; border-radius: 999px; font-size: 13.5px; border: 1px solid var(--line); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .qf-chips span.y { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  .qf-reps { margin: 8px 0 0; overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import * as Q from '../../lib/sci/quadratic-forms';
+  import { frame, seriesColours, boxWidth, copyText } from '../../lib/sci/eqviz-g1-frame';
+  import { pagePalette, paint, save, wireDownloads, type Figure, type Palette } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  type Ex = { id: string; name: string; f: Q.Form; n: number; broken?: string; why?: string };
+  const EX: Ex[] = [
+    { id: 'sq2', name: 'x² + y²  (sums of two squares)', f: [1, 0, 1], n: 29, why: 'D = −4, class number 1: every reduced path ends at the same form, and it represents exactly the primes 2 and 1 mod 4 (Fermat).' },
+    { id: 'eis', name: 'x² + xy + y²  (hexagonal numbers)', f: [1, 1, 1], n: 7, why: 'D = −3, the Eisenstein form: it represents the prime 3 and primes that are 1 mod 3.' },
+    { id: 'x5', name: 'x² + 5y²  (Euler: when is p = x² + 5y²?)', f: [1, 0, 5], n: 29, why: 'D = −20 has class number 2, so this form and 2x² + 2xy + 3y² share the primes between them: p = x² + 5y² for p = 1, 9 mod 20, and p = 2x² + 2xy + 3y² for p = 3, 7 mod 20.' },
+    { id: 'x5b', name: '2x² + 2xy + 3y²  (the other form of D = −20)', f: [2, 2, 3], n: 23 },
+    { id: 'm23', name: 'x² + xy + 6y²  (D = −23, class number 3)', f: [1, 1, 6], n: 29 },
+    { id: 'euler', name: 'x² + xy + 41y²  (Euler\'s prime-making form, D = −163)', f: [1, 1, 41], n: 41, why: 'D = −163 is the largest Heegner discriminant (class number 1): x² + x + 41 is prime for x = 0 to 39.' },
+    { id: 'big', name: '33x² + 47xy + 17y²  (reduce a big one)', f: [33, 47, 17], n: 97 },
+    { id: 'x14', name: 'x² + 14y²  (class number 4)', f: [1, 0, 14], n: 15 },
+    { id: 'm2', name: 'x² − 2y²  (indefinite, D = 8)', f: [1, 0, -2], n: 7, why: 'Indefinite: infinitely many solutions to x² − 2y² = 1 (Pell). The reduced forms form a cycle, not a single point.' },
+    { id: 'c65', name: 'BROKEN: x² + 7xy − 4y² (D = 65: two cycles of 6)', f: [1, 7, -4], n: 11, broken: 'For indefinite forms there is no single reduced form: Gauss reduction walks round a cycle of reduced forms, and the cycle has several forms (here 6 of them). Two forms are equivalent exactly when they sit in the same cycle.' },
+    { id: 'c60', name: 'BROKEN: x² − 15y² (D = 60: four cycles, class number 2)', f: [1, 0, -15], n: 6, broken: 'The ordinary class number of D = 60 is 2, but there are 4 cycles (the narrow class number): the fundamental unit 4 + √15 has norm +1, so x² − 15y² = −1 has no solution and the form is not equivalent to its negative.' },
+    { id: 'sqd', name: 'BROKEN: x² − y² (D = 4 is a perfect square)', f: [1, 0, -1], n: 5, broken: 'When D is a perfect square the form factors over the integers, (x − y)(x + y), so there are no cycles and no class number in the usual sense; it represents every odd number and multiples of 4.' },
+    { id: 'np', name: 'BROKEN: 2x² + 2y² (not primitive)', f: [2, 0, 2], n: 10, broken: 'The coefficients share the factor 2, so this is just 2(x² + y²): it only represents even numbers, and class-number counts leave it out (only primitive forms are counted).' },
+  ];
+  const root = document.querySelector<HTMLElement>('.qf')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const exSel = q<HTMLSelectElement>('.qf-ex'), inA = q<HTMLInputElement>('.qf-a'), inB = q<HTMLInputElement>('.qf-b'), inC = q<HTMLInputElement>('.qf-c');
+  exSel.innerHTML = EX.map((e) => `<option value="${e.id}">${e.name}</option>`).join('');
+  const SUP2 = '²', minus = (v: number) => String(v).replace('-', '−');
+  const showForm = (f: Q.Form) => `(${f.map(minus).join(', ')})`;
+  const polyText = (f: Q.Form) => { const parts: string[] = []; const t = (v: number, s: string) => { if (!v) return; const a = Math.abs(v), co = a === 1 && s ? '' : String(a); parts.push(`${parts.length ? (v < 0 ? ' − ' : ' + ') : v < 0 ? '−' : ''}${co}${s}`); }; t(f[0], 'x' + SUP2); t(f[1], 'xy'); t(f[2], 'y' + SUP2); return parts.join('') || '0'; };
+
+  let form: Q.Form | null = null, D = 0, steps: Q.Step[] = [], reduced: Q.Form[] = [], cycles: Q.Form[][] = [], viewWhole = true, viewTouched = false;
+  const err = (m: string) => { const e = q('.qf-err'); e.textContent = m; e.hidden = !m; };
+
+  function read() {
+    const v = [inA, inB, inC].map((i) => Number(i.value.replace(/[\s+]/g, '').replace('−', '-')));
+    form = null; err('');
+    if (v.some((x) => !Number.isFinite(x) || !Number.isInteger(x))) { err('a, b and c must be whole numbers, such as 1, 0 and 5.'); return finish(); }
+    if (v.some((x) => Math.abs(x) > 100000)) { err('Keep a, b and c between −100000 and 100000.'); return finish(); }
+    if (v[0] === 0 && v[1] === 0 && v[2] === 0) { err('All three numbers are zero: there is no form to look at.'); return finish(); }
+    form = [v[0], v[1], v[2]]; D = Q.disc(form);
+    if (D === 0) { err('The discriminant b² − 4ac is 0, so the form is a perfect square (times a number): nothing to reduce.'); form = null; return finish(); }
+    steps = []; reduced = []; cycles = [];
+    if (D < 0) {
+      const f: Q.Form = form[0] < 0 ? [-form[0], -form[1], -form[2]] : form;
+      steps = Q.reducePD(f); reduced = Q.reducedForms(D, true).sort((x, y) => (x[0] === 1 ? -1 : 0) - (y[0] === 1 ? -1 : 0) || x[0] - y[0] || x[1] - y[1]);
+    } else if (!Q.isSquare(D)) {
+      steps = Q.reduceID(form, D); cycles = Q.indefiniteCycles(D);
+    }
+    finish();
+  }
+
+  function finish() {
+    const ex = EX.find((e) => e.id === exSel.value);
+    q('.qf-why').textContent = ex?.broken ? 'Why this one is tricky: ' + ex.broken : ex?.why ?? '';
+    const facts = q('.qf-facts'), say = q('.qf-say');
+    if (!form) { facts.replaceChildren(); say.textContent = 'Fix the numbers above.'; q('.qf-eqt').textContent = ''; q('.qf-tbl').innerHTML = ''; q('.qf-chips').replaceChildren(); q('.qf-reps').textContent = ''; q('.qf-steps').replaceChildren(); drawAll(); return; }
+    q('.qf-eqt').textContent = `f(x, y) = ${polyText(form)}`;
+    const g = Q.gcd3(form), prim = g === 1;
+    const kind = D < 0 ? (form[0] > 0 ? 'positive definite' : 'negative definite') : Q.isSquare(D) ? 'indefinite, D a square' : 'indefinite';
+    const rows: [string, string][] = [['Discriminant D = b² − 4ac', minus(D)], ['Kind', kind], ['Primitive?', prim ? 'yes' : `no, common factor ${g}`], ['D is a valid discriminant?', Q.validDisc(D) ? 'yes (D mod 4 = ' + (((D % 4) + 4) % 4) + ')' : 'no']];
+    if (D < 0) rows.push(['Class number h(D)', String(reduced.length)], ['Fundamental D?', Q.isFundamental(D) ? 'yes' : 'no']);
+    else if (!Q.isSquare(D)) rows.push(['Cycles (narrow classes)', String(cycles.length)], ['Forms in your cycle', String(myCycle().length)]);
+    facts.replaceChildren(...rows.map(([k, v]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt> <dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; return d; }));
+    say.textContent = D < 0 ? `Gauss reduction takes ${showForm(form)} to the reduced form ${showForm(steps[steps.length - 1].form)}, which is one of the ${reduced.length} reduced form${reduced.length === 1 ? '' : 's'} of discriminant ${minus(D)}.`
+      : Q.isSquare(D) ? 'D is a perfect square, so the form splits into two straight factors over the integers: it has no reduction cycle.'
+      : `Reduction walks ${steps.length - 1} step${steps.length === 2 ? '' : 's'} to a reduced form, then round a cycle of ${myCycle().length}. There are ${cycles.length} cycle${cycles.length === 1 ? '' : 's'} for D = ${D}.`;
+    // slider
+    const sl = q<HTMLInputElement>('.qf-step'); sl.max = String(Math.max(0, steps.length - 1)); sl.value = sl.max;
+    renderSteps(); renderTables(); renderPrimes(); drawAll();
+  }
+
+  const myCycle = (): Q.Form[] => { if (!form || D <= 0 || Q.isSquare(D) || !steps.length) return []; const last = steps[steps.length - 1].form; return cycles.find((c) => c.some((f) => f.join() === last.join())) ?? []; };
+
+  function renderSteps() {
+    const ol = q('.qf-steps'); const cur = Number(q<HTMLInputElement>('.qf-step').value);
+    ol.replaceChildren(...steps.slice(0, 40).map((s, i) => { const li = document.createElement('li'); li.textContent = `${showForm(s.form)}  ${i === 0 ? 'your form' : s.how}`; if (i === cur) li.setAttribute('aria-current', 'true'); return li; }));
+    if (steps.length > 40) { const li = document.createElement('li'); li.textContent = '... and more steps'; ol.append(li); }
+    q('.qf-redh').textContent = D < 0 ? 'Gauss reduction on the upper half-plane' : 'Reduction and its cycle';
+    q('.qf-redhelp').textContent = D < 0 ? 'Each form (a, b, c) with D < 0 is a point τ = (−b + i√|D|)/2a in the upper half-plane. Reduction moves τ by x ↦ x + 1 shifts and the flip τ ↦ −1/τ until it lands in the shaded fundamental domain (|Re τ| ≤ ½ and |τ| ≥ 1). Dots are all the reduced forms of this D: their number is the class number.'
+      : 'Indefinite forms have no point in the half-plane. Reduction (the map ρ) walks through forms until one is reduced, then goes round a cycle of reduced forms. Each ring below is one cycle; your form lands in the ring that is highlighted.';
+  }
+
+  function renderTables() {
+    const t = q<HTMLTableElement>('.qf-tbl'); const cg = q('.qf-comp');
+    cg.hidden = true;
+    if (!form) return;
+    if (D < 0) {
+      q('.qf-clh').textContent = `Class number h(${minus(D)}) = ${reduced.length}`;
+      q('.qf-clhelp').textContent = 'Reduced forms have |b| ≤ a ≤ c (and b ≥ 0 when |b| = a or a = c). Every positive definite form of this discriminant is equivalent to exactly one of them, so counting them gives the class number. Only primitive forms are counted.';
+      t.innerHTML = '<thead><tr><th>#</th><th>(a, b, c)</th><th>Form</th><th>Order</th></tr></thead>';
+      const tb = document.createElement('tbody');
+      const idx = (f: Q.Form) => reduced.findIndex((r) => r.join() === f.join());
+      reduced.forEach((r, i) => { const tr = document.createElement('tr'); let ord = 1, p: Q.Form = r; while (idx(p) !== 0 && ord < 60) { const c = Q.compose(p, r); if (!c) { ord = 0; break; } p = Q.reducePD(c).pop()!.form; ord++; } tr.innerHTML = `<td>${i}</td><td>${showForm(r)}</td><td>${polyText(r)}</td><td>${ord || '?'}</td>`; tb.append(tr); });
+      t.replaceChildren(t.tHead!, tb);
+      if (reduced.length > 1 && reduced.length <= 10) {
+        const ct = q<HTMLTableElement>('.qf-cayley'); const n = reduced.length; let html = '<thead><tr><th>×</th>' + reduced.map((_, j) => `<th>${j}</th>`).join('') + '</tr></thead><tbody>'; let okAll = true;
+        for (let i = 0; i < n; i++) { html += `<tr><th>${i}</th>`; for (let j = 0; j < n; j++) { const c = Q.compose(reduced[i], reduced[j]); const k = c ? idx(Q.reducePD(c).pop()!.form) : -1; if (k < 0) okAll = false; html += `<td>${k < 0 ? '?' : k}</td>`; } html += '</tr>'; }
+        ct.innerHTML = html + '</tbody>'; cg.hidden = !okAll;
+      }
+    } else if (!Q.isSquare(D) && Q.validDisc(D)) {
+      q('.qf-clh').textContent = `Reduced forms: ${cycles.length} cycle${cycles.length === 1 ? '' : 's'} (narrow class number ${cycles.length})`;
+      q('.qf-clhelp').textContent = 'A form with 0 < b < √D and √D − b < 2|a| < √D + b is reduced. Applying ρ repeatedly goes round a cycle; forms are equivalent exactly when they share a cycle. Cycle lengths are tied to the regulator, the size of the fundamental unit.';
+      t.innerHTML = '<thead><tr><th>Cycle</th><th>Length</th><th>Forms (a, b, c)</th></tr></thead>';
+      const tb = document.createElement('tbody'); const mine = myCycle();
+      cycles.forEach((c, i) => { const tr = document.createElement('tr'); if (c === mine) tr.style.fontWeight = '700'; tr.innerHTML = `<td>${i + 1}${c === mine ? ' (yours)' : ''}</td><td>${c.length}</td><td style="text-align:left;white-space:normal">${c.slice(0, 12).map(showForm).join(' → ')}${c.length > 12 ? ' → …' : ''}</td>`; tb.append(tr); });
+      t.replaceChildren(t.tHead!, tb);
+    } else { q('.qf-clh').textContent = 'Class number'; q('.qf-clhelp').textContent = Q.isSquare(D) ? 'Perfect-square discriminants are degenerate: the form splits into two integer linear factors.' : 'D must be 0 or 1 modulo 4 to be a discriminant.'; t.innerHTML = ''; }
+  }
+
+  // primes table and lattice
+  function reps(): { n: number; sols: [number, number][] } | null {
+    if (!form) return null; const n = Math.round(Number(q<HTMLInputElement>('.qf-n').value.replace('−', '-')));
+    if (!Number.isFinite(n)) return null; return { n, sols: n >= 0 || D >= 0 ? Q.represent(form, n, 80) : [] };
+  }
+  function renderPrimes() {
+    const box = q('.qf-chips'), note = q('.qf-cong'), rp = q('.qf-reps');
+    if (!form) return;
+    const N = Math.min(2000, Math.max(10, Math.round(Number(q<HTMLInputElement>('.qf-N').value) || 100)));
+    const list = Q.primesRepresented(form, N, 80);
+    box.replaceChildren(...list.map(({ p, yes }) => { const s = document.createElement('span'); s.textContent = String(p); if (yes) s.className = 'y'; s.title = yes ? 'represented' : 'not represented'; return s; }));
+    // congruence description (definite forms, prime list long enough)
+    note.textContent = '';
+    if (D < 0 && form[0] > 0) {
+      const M = 4 * -D, big = Q.primesRepresented(form, 3000, 0).filter((r) => D % r.p !== 0 && r.p > 2);
+      const yes = new Set<number>(), no = new Set<number>(); big.forEach((r) => (r.yes ? yes : no).add(r.p % M));
+      const overlap = [...yes].some((k) => no.has(k));
+      const yl = [...yes].sort((a, b) => a - b);
+      note.textContent = `Filled chips are represented (primes up to ${N}).` + (overlap ? ` No rule of the type "p is r mod ${M}" separates the primes this form represents from the ones it does not (they overlap): this is what class number above the number of genera means, and it needs class field theory.`
+        : ` Looking at primes up to 3000, the represented primes (apart from those dividing 2D) are exactly those with p mod ${M} in {${yl.length > 24 ? yl.slice(0, 24).join(', ') + ', …' : yl.join(', ')}}.`);
+    } else if (D > 0) note.textContent = 'For an indefinite form the search only looks at |x|, |y| ≤ 80, so a prime shown as not represented might still be represented by larger x and y.';
+    const r = reps();
+    rp.textContent = !r ? 'Type a whole number n.' : r.sols.length ? `f(x, y) = ${r.n} has ${D < 0 ? r.sols.length : 'at least ' + r.sols.length + ' (in the box)'} integer solutions: ${r.sols.slice(0, 14).map(([x, y]) => `(${minus(x)}, ${minus(y)})`).join(' ')}${r.sols.length > 14 ? ' …' : ''}.` : `f(x, y) = ${r.n} has no integer solutions${D > 0 ? ' with |x|, |y| ≤ 80' : ''}.`;
+  }
+
+  // ---------- figures ----------
+  function hpFig(w: number): Figure {
+    const sl = Number(q<HTMLInputElement>('.qf-step').value);
+    const h = Math.round(w * (D < 0 ? 0.62 : 0.8));
+    const draw = (ctx: CanvasRenderingContext2D, W: number, H: number, pal: Palette) => {
+      if (!form) return; const col = seriesColours(pal);
+      if (D < 0) {
+        const pts = steps.map((s) => Q.tau(s.form)); const all = pts.concat(reduced.map(Q.tau));
+        const ar = (H - 42) / (W - 52); let xm = 1.6, ym = 2.2;
+        if (viewWhole) { for (const p of all) { xm = Math.max(xm, Math.abs(p[0]) * 1.06); ym = Math.max(ym, p[1] * 1.12); } xm = Math.min(60, Math.max(xm, ym / (2 * ar))); }
+        const yb = 2 * xm * ar;
+        const f = frame(ctx, W, H, pal, { xa: -xm, xb: xm, ya: 0, yb, xlabel: 'Re τ', ylabel: 'Im τ', left: 40 });
+        ctx.save(); ctx.beginPath(); ctx.rect(f.x0, f.y0, f.pw, f.ph); ctx.clip();
+        // fundamental domain
+        ctx.fillStyle = pal.red ? '#1c0000' : pal.bg === '#ffffff' ? '#e6eef9' : '#1b2a3d'; ctx.beginPath(); ctx.moveTo(f.X(-0.5), f.Y(yb)); ctx.lineTo(f.X(-0.5), f.Y(Math.sqrt(0.75)));
+        for (let i = 0; i <= 40; i++) { const t = (2 * Math.PI) / 3 - (i / 40) * (Math.PI / 3); ctx.lineTo(f.X(Math.cos(t)), f.Y(Math.sin(t))); }
+        ctx.lineTo(f.X(0.5), f.Y(yb)); ctx.closePath(); ctx.fill();
+        // translates of the boundary
+        ctx.strokeStyle = pal.muted; ctx.lineWidth = 1; ctx.beginPath();
+        for (let k = Math.floor(-xm) - 1; k <= Math.ceil(xm) + 1; k++) {
+          ctx.moveTo(f.X(k + 0.5), f.Y(yb)); ctx.lineTo(f.X(k + 0.5), f.Y(Math.sqrt(0.75)));
+          for (let i = 0; i <= 30; i++) { const t = (2 * Math.PI) / 3 - (i / 30) * (Math.PI / 3); const x = f.X(k + Math.cos(t)), y = f.Y(Math.sin(t)); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+        }
+        ctx.stroke();
+        // reduced forms
+        ctx.fillStyle = col[2]; for (const r of reduced) { const [x, y] = Q.tau(r); ctx.beginPath(); ctx.arc(f.X(x), f.Y(y), 4.5, 0, 7); ctx.fill(); }
+        // path
+        ctx.strokeStyle = col[1]; ctx.lineWidth = 1.8; ctx.beginPath(); pts.slice(0, sl + 1).forEach(([x, y], i) => { if (i) ctx.lineTo(f.X(x), f.Y(y)); else ctx.moveTo(f.X(x), f.Y(y)); }); ctx.stroke();
+        pts.slice(0, sl + 1).forEach(([x, y], i) => { ctx.beginPath(); ctx.arc(f.X(x), f.Y(y), i === sl ? 6 : 3.2, 0, 7); ctx.fillStyle = i === sl ? col[0] : col[1]; ctx.fill(); });
+        ctx.restore();
+        ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = col[0]; ctx.fillText('current form', f.x0 + 8, f.y0 + 4); ctx.fillStyle = col[2]; ctx.fillText('reduced forms (class number)', f.x0 + 8, f.y0 + 20);
+        const out = pts.slice(0, sl + 1).filter(([x, y]) => Math.abs(x) > xm || y > yb).length;
+        q('.qf-hpnote').textContent = `Step ${sl}: ${showForm(steps[sl].form)}, τ = ${sig(pts[sl][0], 5)} + ${sig(pts[sl][1], 5)}i.${out ? ` ${out} point${out > 1 ? 's are' : ' is'} off the edge of this view: press "Whole path".` : ''}`;
+      } else {
+        const rings = Q.isSquare(D) ? [] : cycles; const mine = myCycle();
+        ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+        const nr = Math.max(1, rings.length), cols = Math.min(nr, W > 520 ? 3 : 2), rowsN = Math.ceil(nr / cols), cw = W / cols, ch = H / rowsN;
+        const last = steps.length ? steps[steps.length - 1].form : null;
+        rings.forEach((c, i) => {
+          const cx = (i % cols + 0.5) * cw, cy = (Math.floor(i / cols) + 0.5) * ch, R = Math.min(cw, ch) * 0.34, len = c.length;
+          ctx.strokeStyle = c === mine ? col[1] : pal.muted; ctx.lineWidth = c === mine ? 2.2 : 1.2;
+          ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
+          ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          c.forEach((fm, k) => { const t = -Math.PI / 2 + (k / len) * 2 * Math.PI, x = cx + R * Math.cos(t), y = cy + R * Math.sin(t); const here = last && fm.join() === last.join(); ctx.fillStyle = here ? col[0] : c === mine ? col[1] : col[2]; ctx.beginPath(); ctx.arc(x, y, here ? 6 : 4, 0, 7); ctx.fill();
+            if (len <= 8 && R > 40) { ctx.fillStyle = pal.ink; const lx = cx + (R + 16 + 14) * Math.cos(t) * 0.9, ly = cy + (R + 14) * Math.sin(t); ctx.fillText(`${fm.join(',')}`, Math.max(24, Math.min(W - 24, lx)), ly); } });
+          ctx.fillStyle = pal.ink; ctx.font = '600 12px system-ui, sans-serif'; ctx.fillText(`cycle ${i + 1}: ${len}`, cx, cy);
+        });
+        if (!rings.length) { ctx.fillStyle = pal.muted; ctx.font = '14px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('No cycles for this discriminant.', W / 2, H / 2); }
+        q('.qf-hpnote').textContent = rings.length ? `Big dot: where your form's reduction landed. Ring ${rings.indexOf(mine) + 1} of ${rings.length} is its cycle (${mine.length} forms).` : '';
+      }
+    };
+    return { w, h, alt: D < 0 ? 'Upper half-plane with the fundamental domain shaded, the reduction path of the form and the reduced forms as dots' : 'Rings showing the cycles of reduced indefinite forms', draw };
+  }
+
+  function latFig(w: number): Figure {
+    const h = Math.round(w * 0.75);
+    const draw = (ctx: CanvasRenderingContext2D, W: number, H: number, pal: Palette) => {
+      if (!form) return; const col = seriesColours(pal); const r = reps(); const n = r ? r.n : 1;
+      // window big enough for the solutions or the curve
+      let R = 6; if (D < 0 && form[0] > 0 && n > 0) R = Math.min(60, Math.max(3, Math.ceil(Math.sqrt((4 * Math.max(form[0], form[2]) * n) / -D)) + 1)); else R = Math.min(60, Math.max(6, ...(r?.sols ?? []).flatMap(([x, y]) => [Math.abs(x) + 1, Math.abs(y) + 1])));
+      const f = frame(ctx, W, H, pal, { xa: -R, xb: R, ya: -R * ((H - 42) / (W - 52)), yb: R * ((H - 42) / (W - 52)), xlabel: 'x', ylabel: 'y', left: 40 });
+      // lattice
+      ctx.fillStyle = pal.muted; if (R <= 30) for (let x = -R; x <= R; x++) for (let y = -Math.floor(R * (H / W)); y <= R * (H / W); y++) { ctx.fillRect(f.X(x) - 1, f.Y(y) - 1, 2, 2); }
+      ctx.save(); ctx.beginPath(); ctx.rect(f.x0, f.y0, f.pw, f.ph); ctx.clip();
+      // level curve f = n by sampling the grid
+      const gx = 220, gy = Math.round(220 * (f.ph / f.pw)), xa = -R, xb = R, yh = R * ((H - 42) / (W - 52));
+      ctx.fillStyle = col[0]; const val = (i: number, j: number) => Q.evalForm(form!, xa + ((xb - xa) * i) / gx, yh - ((2 * yh) * j) / gy) - n;
+      let prev: number[] = []; for (let j = 0; j <= gy; j++) { const cur: number[] = []; for (let i = 0; i <= gx; i++) { const v = val(i, j); cur.push(v); if (i && (v > 0) !== (cur[i - 1] > 0)) ctx.fillRect(f.x0 + (i / gx) * f.pw - 0.9, f.y0 + (j / gy) * f.ph - 0.9, 1.8, 1.8); if (j && (v > 0) !== (prev[i] > 0)) ctx.fillRect(f.x0 + (i / gx) * f.pw - 0.9, f.y0 + (j / gy) * f.ph - 0.9, 1.8, 1.8); } prev = cur; }
+      ctx.fillStyle = col[1]; for (const [x, y] of r?.sols ?? []) { ctx.beginPath(); ctx.arc(f.X(x), f.Y(y), 5, 0, 7); ctx.fill(); }
+      ctx.restore();
+    };
+    return { w, h, alt: 'The curve f(x, y) = n with the integer points on it marked', draw };
+  }
+
+  const cvs = { hp: q<HTMLCanvasElement>('.qf-hp'), lat: q<HTMLCanvasElement>('.qf-lat') };
+  function drawAll() {
+    const W = boxWidth(cvs.hp, 260, 720), pal = pagePalette();
+    q('.qf-viewseg').hidden = D >= 0;
+    q('.qf-step').closest('label')!.toggleAttribute('hidden', !form || D > 0);
+    q('.qf-steps').toggleAttribute('hidden', !form || D > 0 && Q.isSquare(D));
+    if (!form) { for (const c of [cvs.hp, cvs.lat]) c.getContext('2d')!.clearRect(0, 0, c.width, c.height); return; }
+    if (D < 0 && !viewTouched) { const all = steps.map((s) => Q.tau(s.form)); viewWhole = all.every(([x, y]) => Math.abs(x) <= 4 && y <= 5); syncView(); }
+    paint(cvs.hp, hpFig(W), pal); paint(cvs.lat, latFig(W), pal);
+    q('.qf-reps'); renderStepMark();
+  }
+  const renderStepMark = () => { const cur = Number(q<HTMLInputElement>('.qf-step').value); q('.qf-steps').querySelectorAll('li').forEach((li, i) => { if (i === cur) li.setAttribute('aria-current', 'true'); else li.removeAttribute('aria-current'); }); };
+  const syncView = () => { q('.qf-vwhole').setAttribute('aria-pressed', String(viewWhole)); q('.qf-vclose').setAttribute('aria-pressed', String(!viewWhole)); };
+
+  // ---------- controls ----------
+  function setExample(id: string) { const e = EX.find((x) => x.id === id) ?? EX[0]; exSel.value = e.id; [inA.value, inB.value, inC.value] = e.f.map(String); q<HTMLInputElement>('.qf-n').value = String(e.n); viewTouched = false; read(); }
+  exSel.addEventListener('change', () => setExample(exSel.value));
+  for (const i of [inA, inB, inC]) i.addEventListener('input', () => { viewTouched = false; read(); });
+  q('.qf-n').addEventListener('input', () => { renderPrimes(); drawAll(); });
+  q('.qf-N').addEventListener('input', renderPrimes);
+  q('.qf-step').addEventListener('input', () => { drawAll(); });
+  q('.qf-vclose').addEventListener('click', () => { viewWhole = false; viewTouched = true; syncView(); drawAll(); });
+  q('.qf-vwhole').addEventListener('click', () => { viewWhole = true; viewTouched = true; syncView(); drawAll(); });
+  q('.qf-copy').addEventListener('click', () => { if (!form) return; copyText(q<HTMLButtonElement>('.qf-copy'), `f = ${polyText(form)}, D = ${D}${D < 0 ? `, class number h(D) = ${reduced.length}, reduces to ${showForm(steps[steps.length - 1].form)}` : Q.isSquare(D) ? '' : `, ${cycles.length} cycles of reduced forms`}.`); });
+  q('.qf-csv').addEventListener('click', () => { if (!form) return; const rows: (string | number)[][] = [['cycle', 'a', 'b', 'c', 'D']]; if (D < 0) reduced.forEach((r, i) => rows.push([i, r[0], r[1], r[2], D])); else cycles.forEach((c, i) => c.forEach((r) => rows.push([i + 1, r[0], r[1], r[2], D]))); save(new Blob([csv(rows)], { type: 'text/csv' }), 'reduced-forms.csv', 'text/csv'); });
+  wireDownloads(root, () => {
+    const W = 640;
+    if (!form) return { title: '', file: 'quadratic-form', sections: [] };
+    return { title: `Quadratic form ${polyText(form)}`, subtitle: 'fibub.com, free in-browser tool', file: `quadratic-form-D${D}`, sections: [
+      { title: 'Result', facts: [['Form', polyText(form)], ['Discriminant D', minus(D)], ['Class number / cycles', D < 0 ? String(reduced.length) : Q.isSquare(D) ? 'n/a (square)' : String(cycles.length)], ['Reduced to', steps.length ? showForm(steps[steps.length - 1].form) : '—']] },
+      { title: D < 0 ? 'Reduction on the upper half-plane' : 'Cycles of reduced forms', figure: hpFig(W) },
+      ...(D < 0 ? [{ title: 'Reduced forms', table: { head: ['#', '(a, b, c)'], rows: reduced.map((r, i) => [String(i), showForm(r)]) } }] : []),
+      { title: 'Integer points on f(x, y) = n', figure: latFig(W), note: q('.qf-reps').textContent ?? '' },
+    ] };
+  });
+  new ResizeObserver(() => { if (Math.round(boxWidth(cvs.hp, 260, 720)) !== Math.round(cvs.hp.width / Math.min(3, window.devicePixelRatio || 1))) drawAll(); }).observe(cvs.hp.parentElement!);
+  new MutationObserver(() => drawAll()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  setExample('x5');
+</script>

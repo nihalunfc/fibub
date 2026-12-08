@@ -1,0 +1,360 @@
+---
+// #T1685 Pi estimators: throw darts and needles at pi, or add up series, and watch how fast each method closes in.
+import '../../styles/astro.css';
+---
+<div class="ax pie">
+  <div class="ax-card">
+    <div class="ax-grid">
+      <label>Example <select class="pie-ex"></select></label>
+      <label>Method <select class="pie-method"></select></label>
+    </div>
+    <p class="ax-help pie-about"></p>
+  </div>
+
+  <div class="ax-card pie-rand">
+    <div class="ax-row">
+      <button type="button" class="btn small pie-run">Run</button>
+      <button type="button" class="btn secondary small pie-add" data-n="1">+1</button>
+      <button type="button" class="btn secondary small pie-add" data-n="100">+100</button>
+      <button type="button" class="btn secondary small pie-add" data-n="10000">+10,000</button>
+      <button type="button" class="btn secondary small pie-reset">Start again</button>
+    </div>
+    <div class="ax-grid pie-opts">
+      <label>Speed (throws per frame) <select class="pie-speed"><option value="1">1</option><option value="10">10</option><option value="100" selected>100</option><option value="1000">1,000</option><option value="10000">10,000</option><option value="100000">100,000</option></select></label>
+      <label>Random seed <input class="pie-seed" type="number" value="42" step="1" /></label>
+      <label class="pie-lenl">Needle length: <b class="pie-lenv"></b> (gap between lines = 1) <input type="range" class="pie-len" min="0.1" max="3" step="0.05" value="1" /></label>
+      <label class="pie-model">Count <select class="pie-mode"><option value="cross">Lines crossed (always right on average)</option><option value="touch">Touched or not (only right for short needles)</option></select></label>
+    </div>
+    <canvas class="pie-cv pie-pic" role="img" aria-label="The darts or needles thrown so far"></canvas>
+    <p class="ax-help pie-piccap"></p>
+  </div>
+
+  <div class="ax-card pie-ser" hidden>
+    <div class="ax-grid">
+      <label><span class="pie-kname">Terms</span>: <b class="pie-kv"></b> <input type="range" class="pie-k" min="0" max="7" step="0.05" value="3" /></label>
+      <label>Or type it <input class="pie-kin" type="number" min="1" step="1" inputmode="numeric" /></label>
+    </div>
+    <p class="ax-err pie-err" hidden></p>
+  </div>
+
+  <div class="ax-card pie-bbp" hidden>
+    <div class="ax-row">
+      <label>Position of the first hex digit (1 to 1,000,000) <input class="pie-pos" type="number" min="1" max="1000000" step="1" value="1000000" inputmode="numeric" /></label>
+      <button type="button" class="btn small pie-find">Find the digits</button>
+    </div>
+    <p class="ax-err pie-berr" hidden></p>
+    <p class="pie-hex" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Result</h2>
+    <p class="pie-status" aria-live="polite"></p>
+    <p class="pie-est" aria-live="polite"></p>
+    <dl class="ax-facts pie-facts"></dl>
+    <p class="pie-why"></p>
+    <canvas class="pie-cv pie-chart" role="img" aria-label="Error or digits correct"></canvas>
+    <div class="ax-legend pie-leg"></div>
+    <p class="ax-help pie-chartcap"></p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary pie-png">PNG</button>
+      <button type="button" class="btn secondary pie-copy">Copy result</button>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .pie-opts { margin-top: 12px; }
+  .pie-cv { display: block; width: 100%; max-width: 640px; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .pie-est { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 16px; overflow-wrap: anywhere; margin: 6px 0 12px; line-height: 1.5; }
+  .pie-est b { color: var(--accent); }
+  .pie-hex { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 20px; letter-spacing: .05em; overflow-wrap: anywhere; margin: 12px 0 0; }
+  .pie-status { margin: 0; }
+  .pie-why { margin: 12px 0 0; font-size: 15px; }
+  .pie-why:empty { display: none; }
+  .pie input[type=range] { width: 100%; accent-color: var(--accent); }
+  .pie-run { min-width: 84px; }
+  .pie [hidden] { display: none !important; }
+</style>
+
+<script>
+  import * as P from '../../lib/sci/pi-estimators';
+  import { niceTicks } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+  import { sig } from '../../lib/sci/num';
+
+  const root = document.querySelector('.pie') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  type M = 'darts' | 'needle' | 'noodle' | 'leibniz' | 'wallis' | 'machin' | 'ramanujan' | 'archimedes' | 'naive' | 'bbp';
+  const METHODS: Record<M, { name: string; about: string; kind: 'rand' | 'ser' | 'bbp'; kname?: string; max?: number; log?: boolean; def?: number }> = {
+    darts: { name: 'Random darts in a square', kind: 'rand', about: 'Throw darts at random into a 1 by 1 square. The share that lands inside the quarter circle of radius 1 is pi / 4, so pi is about 4 times that share.' },
+    needle: { name: "Buffon's needle", kind: 'rand', about: 'Drop a needle on a floor of parallel lines 1 apart. For a needle of length l no longer than the gap, the chance it crosses a line is 2 l / pi. So pi is about 2 l times the throws, divided by the number of lines crossed. Longer needles can cross several lines; the tool counts them.' },
+    noodle: { name: "Buffon's noodle (a bent needle)", kind: 'rand', about: 'The same, with a curved noodle of the length you pick. Any shape of the same length crosses the same number of lines on average, so pi comes out just the same.' },
+    leibniz: { name: 'Leibniz series', kind: 'ser', kname: 'Terms', max: 7, log: true, def: 3, about: 'pi = 4 (1 - 1/3 + 1/5 - 1/7 + ...). Beautiful, and very slow: the error after n terms is about 1/n.' },
+    wallis: { name: 'Wallis product', kind: 'ser', kname: 'Factor pairs', max: 7, log: true, def: 3, about: 'pi = 2 x (2/1 x 2/3) x (4/3 x 4/5) x (6/5 x 6/7) x ... Also slow: the error after n pairs is about pi / 4n.' },
+    machin: { name: 'Machin (1706)', kind: 'ser', kname: 'Terms of each arctan', max: 80, def: 4, about: 'pi = 16 arctan(1/5) - 4 arctan(1/239). Each term adds about 1.4 digits. This is how pi was computed by hand for 250 years.' },
+    ramanujan: { name: 'Ramanujan (1914)', kind: 'ser', kname: 'Terms', max: 14, def: 3, about: '1/pi = (2 sqrt2 / 9801) times a sum of terms with factorials. Each term adds about 8 digits (the first term alone gives 3.14159273).' },
+    archimedes: { name: 'Archimedes polygons', kind: 'ser', kname: 'Doublings of the hexagon', max: 25, def: 4, about: 'Squeeze the circle between a polygon inside and one outside; double the sides each step (6, 12, 24, 48, 96, ...). Each doubling adds about 0.6 digits. After 4 doublings it is the famous 96-gon.' },
+    naive: { name: 'Archimedes with the obvious formula', kind: 'ser', kname: 'Doublings of the hexagon', max: 40, def: 10, about: 'The same polygons, but with the textbook side-length formula s = sqrt(2 - sqrt(4 - s^2)). It subtracts two nearly equal numbers, which throws digits away. Slide it to the right and watch.' },
+    bbp: { name: 'BBP digit extraction', kind: 'bbp', about: 'The Bailey-Borwein-Plouffe formula finds a single hexadecimal digit of pi far out, without computing the digits before it.' },
+  };
+  type Ex = { label: string; m: M; len?: number; mode?: 'cross' | 'touch'; k?: number; n?: number; pos?: number; broken?: boolean; why?: string; seed?: number };
+  const EXS: Ex[] = [
+    { label: 'Darts: 1,000 throws', m: 'darts', n: 1000 },
+    { label: 'Darts: one million throws (error about 0.0016)', m: 'darts', n: 1000000 },
+    { label: "Buffon's needle: length 1, 100,000 drops", m: 'needle', len: 1, n: 100000 },
+    { label: "Buffon's needle: a short needle (0.5)", m: 'needle', len: 0.5, n: 100000 },
+    { label: "Buffon's noodle: a bent noodle of length 2", m: 'noodle', len: 2, n: 100000 },
+    { label: 'Leibniz series: 1,000 terms', m: 'leibniz', k: 1000 },
+    { label: 'Wallis product: 10,000 factor pairs', m: 'wallis', k: 10000 },
+    { label: 'Machin: 8 terms (12 digits)', m: 'machin', k: 8 },
+    { label: 'Ramanujan: 3 terms (24 digits)', m: 'ramanujan', k: 3 },
+    { label: 'Archimedes: the 96-gon', m: 'archimedes', k: 4 },
+    { label: 'BBP: hex digits at position one million', m: 'bbp', pos: 1000000 },
+    { label: 'Broken: Leibniz needs 5 million terms for 7 digits', m: 'leibniz', k: 5000000, broken: true, why: 'The error of the Leibniz series after n terms is about 1/n, so each new digit costs ten times more terms. Seven digits take five million terms, while 3 Ramanujan terms give 24.' },
+    { label: 'Broken: a long needle counted as touch or not', m: 'needle', len: 2, mode: 'touch', n: 200000, broken: true, why: 'With a needle longer than the gap it can cross two lines, but yes or no counts that as 1. The chance formula 2 l / pi only holds for a needle no longer than the gap, so pi comes out wrong. Count the lines crossed instead.' },
+    { label: 'Broken: the obvious Archimedes formula collapses', m: 'naive', k: 30, broken: true, why: 'The formula subtracts nearly equal numbers (2 and the square root of 4 - s^2). Past about 15 doublings every digit is lost to rounding, and by 30 the answer is 0.' },
+    { label: 'Broken: only 20 darts (a wild guess)', m: 'darts', n: 20, broken: true, why: 'With 20 darts the typical error is 0.37, so 2.9 to 3.5 are all normal, and nothing on the page tells a single run which side it is on. Error shrinks only as 1 / the square root of the throws.' },
+  ];
+
+  let m: M = 'darts', running = false, raf = 0;
+  let rand = P.rng(42);
+  let darts = new P.Darts(), buf = new P.Buffon(1, 1);
+  let dots = { x: [] as number[], y: [] as number[], max: 4000 };
+  let keep = { s: [] as [number, number][][], c: [] as number[], max: 60 };
+  let trace: [number, number][] = [], nextN = 1;
+  let k = 1000, pos = 1000000, hex = '', curWhy = '';
+  let len = 1, mode: 'cross' | 'touch' = 'cross';
+  const cv = { pic: $<HTMLCanvasElement>('.pie-pic'), chart: $<HTMLCanvasElement>('.pie-chart') };
+
+  const isRand = () => METHODS[m].kind === 'rand';
+  function est(): number { return m === 'darts' ? darts.est : buf.est; }
+  function N(): number { return m === 'darts' ? darts.n : buf.n; }
+  function newSim() {
+    rand = P.rng(Math.round(Number($<HTMLInputElement>('.pie-seed').value) || 0));
+    darts = new P.Darts(); buf = new P.Buffon(1, len, m === 'noodle' ? 6 : 1, m === 'noodle' ? 0.45 : 0, m === 'noodle' ? 'cross' : mode);
+    dots = { x: [], y: [], max: 4000 }; keep = { s: [], c: [], max: 60 }; trace = []; nextN = 1;
+  }
+  function throwMany(n: number) {
+    const t0 = performance.now(); let left = n;
+    while (left > 0) {
+      const chunk = Math.min(left, 50000);
+      if (m === 'darts') darts.throw(chunk, rand, left <= 4000 ? dots : undefined); else buf.throw(chunk, rand, left <= 60 ? keep : undefined);
+      left -= chunk; record();
+      if (performance.now() - t0 > 30 && n > 1e5 && left > 0) { /* give the page a breath on very long jobs */ }
+    }
+    record();
+  }
+  function record() {
+    const n = N(); if (n >= nextN && Number.isFinite(est())) { trace.push([n, Math.abs(est() - Math.PI)]); while (nextN <= n) nextN = Math.max(nextN + 1, Math.ceil(nextN * 1.12)); }
+  }
+  function setMethod(mm: M) {
+    m = mm; const d = METHODS[m];
+    $<HTMLSelectElement>('.pie-method').value = m; $<HTMLElement>('.pie-about').textContent = d.about;
+    $<HTMLElement>('.pie-rand').hidden = d.kind !== 'rand'; $<HTMLElement>('.pie-ser').hidden = d.kind !== 'ser'; $<HTMLElement>('.pie-bbp').hidden = d.kind !== 'bbp';
+    $<HTMLElement>('.pie-lenl').hidden = m === 'darts'; $<HTMLElement>('.pie-model').hidden = m !== 'needle';
+    $<HTMLInputElement>('.pie-len').max = m === 'needle' ? '3' : '4';
+    if (d.kind === 'ser') {
+      const sl = $<HTMLInputElement>('.pie-k'); $<HTMLElement>('.pie-kname').textContent = d.kname!;
+      sl.min = d.log ? '0' : '1'; sl.max = String(d.max); sl.step = d.log ? '0.05' : '1';
+      if (m === 'archimedes' || m === 'naive') sl.min = '0';
+      k = Math.min(Math.max(k, d.log ? 1 : (m === 'archimedes' || m === 'naive' ? 0 : 1)), d.log ? 1e7 : d.max!); syncSeriesInputs();
+    }
+    stop(); newSim();
+    if (d.kind === 'rand') { if (m !== 'darts' && len > 3 && m === 'needle') len = 1; $<HTMLInputElement>('.pie-len').value = String(len); $<HTMLElement>('.pie-lenv').textContent = String(len); }
+    render();
+  }
+  function syncSeriesInputs() {
+    const d = METHODS[m], sl = $<HTMLInputElement>('.pie-k');
+    sl.value = String(d.log ? Math.log10(Math.max(1, k)) : k); $<HTMLInputElement>('.pie-kin').value = String(k); $<HTMLElement>('.pie-kv').textContent = k.toLocaleString('en');
+    $<HTMLInputElement>('.pie-kin').max = String(d.log ? 1e7 : d.max);
+  }
+  function stop() { running = false; cancelAnimationFrame(raf); raf = 0; $<HTMLElement>('.pie-run').textContent = 'Run'; }
+  function loop() {
+    raf = 0; if (!running) return;
+    const per = Number($<HTMLSelectElement>('.pie-speed').value); const t0 = performance.now(); let done = 0;
+    do { const c = Math.min(per, 20000); throwMany(c); done += c; } while (done < per && performance.now() - t0 < 12);
+    render(); raf = requestAnimationFrame(loop);
+  }
+
+  // ----- text helpers -----
+  const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!));
+  function digitsHtml(text: string): string {
+    const ref = P.piDigits(120); let i = 0; while (i < text.length && text[i] === ref[i]) i++;
+    const cut = text.length > 64 ? text.slice(0, 64) + '…' : text; const good = Math.min(i, cut.length);
+    return `<b>${esc(cut.slice(0, good))}</b>${esc(cut.slice(good))}`;
+  }
+  function seriesText(): string {
+    if (m === 'archimedes') { const a = P.archimedes(k); return ((a.lo + a.hi) / 2).toFixed(15); }
+    return P.estimateText(m as P.SeriesId, k);
+  }
+
+  // ----- render -----
+  function render() {
+    const pal = pagePalette(); const d = METHODS[m]; const facts = $<HTMLElement>('.pie-facts'); const row = (a: string, b: string, c = '') => `<div><dt>${a}</dt><dd>${b}${c ? `<small>${c}</small>` : ''}</dd></div>`;
+    let h = '', why = curWhy, status = '', estHtml = '', summary = '';
+    $<HTMLElement>('.pie-leg').innerHTML = '';
+    if (d.kind === 'rand') {
+      const n = N(), e = est();
+      if (!n || !Number.isFinite(e)) { status = '<span class="ax-pill">Waiting</span> Press Run or +100 to start throwing.'; estHtml = 'pi is about …'; h = row('Throws', String(n)); }
+      else {
+        const err = e - Math.PI, sd = m === 'darts' ? P.Darts.sd(n) : buf.sd;
+        const sdTxt = Number.isFinite(sd) ? sig(sd, 3) : 'not enough yet';
+        const sure = Number.isFinite(sd) && Math.abs(err) < 2 * sd;
+        status = `<span class="ax-pill ${sure ? 'good' : 'warn'}">${sure ? 'Within the usual spread' : 'Unusually far off'}</span> After ${n.toLocaleString('en')} throws.`;
+        estHtml = `pi is about <b>${e.toFixed(Math.min(8, Math.max(2, Math.floor(Math.log10(n) / 2) + 1)))}</b>`;
+        h = row('Throws', n.toLocaleString('en')) + row('Estimate', e.toFixed(6)) + row('Error', (err >= 0 ? '+' : '') + sig(err, 3), 'estimate minus pi') + row('Typical error', sdTxt, m === 'darts' ? '1.64 / square root of throws' : 'one standard deviation');
+        if (m !== 'darts') h += row(mode === 'touch' && m === 'needle' ? 'Needles touching' : 'Lines crossed', buf.count.toLocaleString('en'), `expected per throw ${sig(buf.expected, 4)}, seen ${sig(buf.count / n, 4)}`);
+        summary = `${d.name}: ${n} throws, pi is about ${e.toFixed(6)} (error ${sig(err, 3)}).`;
+      }
+      drawPic(pal); drawErr(pal);
+    } else if (d.kind === 'ser') {
+      let text = seriesText(), acc: number;
+      if (m === 'naive') { const v = P.archimedesNaive(k); text = v.toFixed(15); acc = v > 0 ? -Math.log10(Math.abs(v - Math.PI) || 1e-16) : 0; }
+      else acc = P.accuracy(text);
+      acc = Math.max(0, acc);
+      const steps = m === 'archimedes' || m === 'naive' ? `${(6 * 2 ** k).toLocaleString('en')} sides` : `${k.toLocaleString('en')} term${k === 1 ? '' : 's'}`;
+      status = `<span class="ax-pill ${acc >= 7 ? 'good' : acc >= 3 ? 'warn' : 'bad'}">${acc.toFixed(1)} digits right</span> ${esc(steps)}.`;
+      if (m === 'naive' && k >= 16) status = `<span class="ax-pill bad">${acc < 1 ? 'Lost all digits' : acc.toFixed(1) + ' digits right'}</span> ${esc(steps)}: rounding has eaten the answer.`;
+      estHtml = digitsHtml(text);
+      h = row(d.kname === 'Terms' ? 'Terms' : d.kname!.replace('Terms of each arctan', 'Terms'), k.toLocaleString('en')) + row('Digits right', acc.toFixed(1), 'minus log10 of the error') + row('Digits per step', k > 0 ? (acc / k).toFixed(2) : '–', 'on average so far');
+      if (m === 'archimedes') { const a = P.archimedes(k); h += row('Squeezed between', `${a.lo.toFixed(8)} and ${a.hi.toFixed(8)}`, `${a.sides} sides`); }
+      if (m === 'leibniz') h += row('Terms for the next digit', (k * 10).toLocaleString('en'), 'ten times more');
+      summary = `${d.name}: ${steps}, ${acc.toFixed(1)} digits right: ${text.slice(0, 40)}`;
+      drawDigits(pal);
+    } else {
+      status = hex ? '<span class="ax-pill good">Found</span> Computed straight at that position.' : '<span class="ax-pill">Waiting</span> Choose a position and press Find the digits.';
+      estHtml = 'Hexadecimal digits of pi: 3.243F6A8885A308D313198A2E03707344…';
+      h = row('Position', pos.toLocaleString('en')) + row('Digits', hex || '…', 'about 9 or 10 are right');
+      summary = hex ? `BBP: hex digits of pi from position ${pos}: ${hex}` : '';
+      drawDigits(pal);
+    }
+    $<HTMLElement>('.pie-status').innerHTML = status; $<HTMLElement>('.pie-est').innerHTML = estHtml; facts.innerHTML = h; $<HTMLElement>('.pie-why').textContent = why;
+    root.dataset.summary = summary;
+  }
+
+  // ----- drawing -----
+  const fit = (c: HTMLCanvasElement, ratio: number) => {
+    const w = Math.max(260, Math.min(640, Math.round(c.getBoundingClientRect().width || 320))), h = Math.round(w * ratio), dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    c.style.aspectRatio = `${w} / ${h}`; const ctx = c.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { ctx, w, h };
+  };
+  function drawPic(pal: ReturnType<typeof pagePalette>) {
+    const cap = $<HTMLElement>('.pie-piccap');
+    if (m === 'darts') {
+      const { ctx, w } = fit(cv.pic, 1), s = Math.min(w, 420), ox = (w - s) / 2; const h = w; ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = pal.line; ctx.lineWidth = 1; ctx.strokeRect(ox + 0.5, 0.5, s - 1, s - 1);
+      ctx.strokeStyle = pal.muted; ctx.beginPath(); ctx.arc(ox, s, s, -Math.PI / 2, 0); ctx.stroke();
+      const inC = pal.bg === '#ffffff' ? '#0072B2' : '#56B4E9', outC = pal.bg === '#ffffff' ? '#D55E00' : '#E69F00';
+      for (let i = 0; i < dots.x.length; i++) { const x = dots.x[i], y = dots.y[i]; ctx.fillStyle = x * x + y * y < 1 ? inC : outC; ctx.fillRect(ox + x * s - 1, s - y * s - 1, 2, 2); }
+      cap.textContent = `Blue: inside the quarter circle (${darts.hit.toLocaleString('en')}). Orange: outside (${(darts.n - darts.hit).toLocaleString('en')}). Showing the last ${dots.x.length.toLocaleString('en')} darts.`;
+    } else {
+      const L = buf.len, span = 1 + L + 0.2, ySpan = 1 + L + 0.2; const { ctx, w, h } = fit(cv.pic, Math.min(1.1, ySpan / span)); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+      const sc = w / span, X = (x: number) => (x + L / 2 + 0.1) * sc, Y = (y: number) => h - (y + L / 2 + 0.1) * sc;
+      ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.5; for (let i = -Math.ceil(L); i <= Math.ceil(L) + 1; i++) { const y = Y(i); if (y < 0 || y > h) continue; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+      const cr = pal.bg === '#ffffff' ? '#D55E00' : '#E69F00', no = pal.bg === '#ffffff' ? '#0072B2' : '#56B4E9'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      keep.s.forEach((pts, i) => { ctx.strokeStyle = keep.c[i] > 0 ? cr : no; ctx.globalAlpha = 0.35 + 0.65 * (i + 1) / keep.s.length; ctx.beginPath(); pts.forEach((p, j) => (j ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1])))); ctx.stroke(); }); ctx.globalAlpha = 1;
+      cap.textContent = `Grey: the lines (1 apart). Orange: needles that cross a line. Blue: needles that miss. The last ${keep.s.length} throws are shown.`;
+    }
+  }
+  const logAxes = (ctx: CanvasRenderingContext2D, pal: ReturnType<typeof pagePalette>, w: number, h: number, m0: { l: number; r: number; t: number; b: number }, x0: number, x1: number, y0: number, y1: number, ylab: (e: number) => string) => {
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.lineWidth = 1;
+    const pw = w - m0.l - m0.r, ph = h - m0.t - m0.b;
+    const X = (v: number) => m0.l + (Math.log10(v) - x0) / (x1 - x0) * pw, Y = (e: number) => m0.t + (1 - (e - y0) / (y1 - y0)) * ph;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; for (let e = Math.ceil(y0); e <= y1; e++) { const y = Y(e); ctx.beginPath(); ctx.moveTo(m0.l, y); ctx.lineTo(w - m0.r, y); ctx.stroke(); ctx.fillText(ylab(e), m0.l - 4, y); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (let e = Math.ceil(x0); e <= x1; e++) { const x = X(10 ** e); ctx.beginPath(); ctx.moveTo(x, m0.t); ctx.lineTo(x, m0.t + ph); ctx.stroke(); ctx.fillText(e === 0 ? '1' : e === 1 ? '10' : '10' + sup(e), x, m0.t + ph + 4); }
+    ctx.strokeStyle = pal.line; ctx.strokeRect(m0.l, m0.t, pw, ph); return { X, Y, pw, ph };
+  };
+  const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹'; const sup = (n: number) => String(n).split('').map((c) => SUPS[+c] ?? c).join('');
+  function drawErr(pal: ReturnType<typeof pagePalette>) {
+    const { ctx, w, h } = fit(cv.chart, 0.62); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const mm = { l: 44, r: 10, t: 10, b: 28 }; const nmax = Math.max(N(), 100); const x1 = Math.max(2, Math.ceil(Math.log10(nmax))), y0 = -6, y1 = 1;
+    const a = logAxes(ctx, pal, w, h, mm, 0, x1, y0, y1, (e) => '10' + (e < 0 ? '⁻' : '') + sup(Math.abs(e)));
+    const clip = (e: number) => Math.max(y0, Math.min(y1, e));
+    ctx.save(); ctx.beginPath(); ctx.rect(mm.l, mm.t, a.pw, a.ph); ctx.clip();
+    ctx.setLineDash([5, 4]); ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.5; ctx.beginPath();
+    const c = m === 'darts' ? 1.6422 : (Number.isFinite(buf.sd) ? buf.sd * Math.sqrt(Math.max(buf.n, 1)) : 2);
+    for (let i = 0; i <= 40; i++) { const e = x1 * i / 40, n = 10 ** e; const px = a.X(n), py = a.Y(clip(Math.log10(c / Math.sqrt(n)))); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = pal.bg === '#ffffff' ? '#0072B2' : '#56B4E9';
+    for (const [n, e] of trace) { if (e <= 0) continue; ctx.beginPath(); ctx.arc(a.X(n), a.Y(clip(Math.log10(e))), 2.2, 0, 7); ctx.fill(); }
+    ctx.restore();
+    ctx.fillStyle = pal.ink; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('error against number of throws (both axes log)', mm.l + 6, mm.t + 4);
+    $<HTMLElement>('.pie-leg').innerHTML = `<span><i style="background:${pal.bg === '#ffffff' ? '#0072B2' : '#56B4E9'}"></i>this run</span><span><i style="background:${pal.muted}"></i>typical error: falls as 1 / square root of throws</span>`;
+    $<HTMLElement>('.pie-chartcap').textContent = 'Ten times more throws only gives about 3 times less error: to gain one digit you need 100 times more. The points should hug the dashed line.';
+  }
+  const COL = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00'];
+  const curves: Record<string, [number, number][]> = {};
+  function curve(id: P.SeriesId): [number, number][] {
+    if (curves[id]) return curves[id];
+    let steps: number[];
+    if (id === 'leibniz' || id === 'wallis') { const s = new Set<number>(); for (let e = 0; e <= 7; e += 0.25) s.add(Math.round(10 ** e)); steps = [...s]; }
+    else if (id === 'machin') steps = Array.from({ length: 80 }, (_, i) => i + 1);
+    else if (id === 'ramanujan') steps = Array.from({ length: 14 }, (_, i) => i + 1);
+    else steps = Array.from({ length: 26 }, (_, i) => i);
+    let c = P.digitsCurve(id, steps).map(([s, d]) => [id === 'archimedes' ? s + 1 : s, Math.max(0, d)] as [number, number]);
+    return (curves[id] = c);
+  }
+  const NAMES: [P.SeriesId, string][] = [['leibniz', 'Leibniz'], ['wallis', 'Wallis'], ['archimedes', 'Archimedes (per doubling)'], ['machin', 'Machin'], ['ramanujan', 'Ramanujan']];
+  function drawDigits(pal: ReturnType<typeof pagePalette>) {
+    const { ctx, w, h } = fit(cv.chart, 0.62); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const mm = { l: 36, r: 10, t: 10, b: 28 }, x1 = 7, ymax = 40;
+    const a = logAxes(ctx, pal, w, h, mm, 0, x1, 0, ymax, (e) => (e % 10 === 0 ? String(e) : ''));
+    ctx.save(); ctx.beginPath(); ctx.rect(mm.l, mm.t, a.pw, a.ph); ctx.clip();
+    const cols = pal.bg === '#ffffff' ? COL : ['#56B4E9', '#E69F00', '#5fd3a8', '#CC79A7', '#F0E442'];
+    const sel = m === 'naive' ? 'archimedes' : m;
+    NAMES.forEach(([id, nm], i) => {
+      const c = curve(id); const on = id === sel; ctx.strokeStyle = cols[i]; ctx.lineWidth = on ? 3 : 1.5; ctx.globalAlpha = on || sel === 'bbp' || m === 'darts' ? 1 : 0.55; ctx.beginPath();
+      c.forEach(([s, d], j) => { const x = a.X(Math.max(1, s)), y = a.Y(Math.min(ymax, d)); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); ctx.globalAlpha = 1;
+      if (on && METHODS[m].kind === 'ser') { const kk = id === 'archimedes' ? k + 1 : k; const cc = c.reduce((b, p) => (Math.abs(p[0] - kk) < Math.abs(b[0] - kk) ? p : b)); ctx.fillStyle = cols[i]; ctx.beginPath(); ctx.arc(a.X(Math.max(1, cc[0])), a.Y(Math.min(ymax, cc[1])), 5, 0, 7); ctx.fill(); }
+    });
+    ctx.restore();
+    ctx.fillStyle = pal.ink; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('correct digits against steps (steps axis is log)', mm.l + 6, mm.t + 4);
+    $<HTMLElement>('.pie-leg').innerHTML = NAMES.map(([, nm], i) => `<span><i style="background:${cols[i]}"></i>${nm}</span>`).join('');
+    $<HTMLElement>('.pie-chartcap').textContent = 'How many digits are right after that many steps (a term, a factor pair or a doubling). Leibniz and Wallis crawl along the bottom; Ramanujan climbs about 8 digits per term and runs off the top. Archimedes in double precision stops at about 16 digits.';
+  }
+
+  // ----- events -----
+  function applyEx(i: number) {
+    const e = EXS[i]; if (!e) return;
+    if (e.len != null) len = e.len; mode = e.mode ?? 'cross'; $<HTMLSelectElement>('.pie-mode').value = mode;
+    if (e.k != null) k = e.k; if (e.pos != null) pos = e.pos;
+    curWhy = e.broken ? e.why! : '';
+    setMethod(e.m);
+    if (e.m === 'bbp') { $<HTMLInputElement>('.pie-pos').value = String(pos); find(); }
+    if (e.n) { throwMany(e.n); render(); }
+  }
+  function find() {
+    const v = Math.floor(Number($<HTMLInputElement>('.pie-pos').value)); const er = $<HTMLElement>('.pie-berr');
+    if (!Number.isFinite(v) || v < 1 || v > 1000000) { er.textContent = 'Choose a whole number from 1 to 1,000,000 (the double-precision arithmetic used here is only reliable that far).'; er.hidden = false; return; }
+    er.hidden = true; pos = v; hex = '…'; render();
+    requestAnimationFrame(() => setTimeout(() => {
+      hex = P.bbpHex(pos, 10); let extra = '';
+      if (pos <= 200) extra = P.piHex(pos, 10) === hex ? ' (checked against pi from big-number arithmetic)' : ' (does not match the big-number check)';
+      $<HTMLElement>('.pie-hex').textContent = `From position ${pos.toLocaleString('en')}: ${hex}${extra}`; render();
+    }, 20));
+  }
+  const exSel = $<HTMLSelectElement>('.pie-ex'); exSel.append(new Option('Choose an example…', '')); EXS.forEach((e, i) => exSel.append(new Option(e.label, String(i))));
+  exSel.addEventListener('change', () => { if (exSel.value !== '') applyEx(+exSel.value); });
+  const ms = $<HTMLSelectElement>('.pie-method'); (Object.keys(METHODS) as M[]).forEach((id) => ms.append(new Option(METHODS[id].name, id)));
+  ms.addEventListener('change', () => { curWhy = ''; hex = ''; setMethod(ms.value as M); });
+  root.querySelectorAll<HTMLElement>('.pie-add').forEach((b) => b.addEventListener('click', () => { throwMany(+b.dataset.n!); render(); }));
+  $<HTMLElement>('.pie-run').addEventListener('click', () => { if (running) { stop(); } else { running = true; $<HTMLElement>('.pie-run').textContent = 'Pause'; raf = requestAnimationFrame(loop); } });
+  $<HTMLElement>('.pie-reset').addEventListener('click', () => { stop(); curWhy = ''; newSim(); render(); });
+  $<HTMLInputElement>('.pie-seed').addEventListener('change', () => { stop(); newSim(); render(); });
+  $<HTMLInputElement>('.pie-len').addEventListener('input', (ev) => { len = +(ev.target as HTMLInputElement).value; $<HTMLElement>('.pie-lenv').textContent = String(len); stop(); curWhy = ''; newSim(); render(); });
+  $<HTMLSelectElement>('.pie-mode').addEventListener('change', (ev) => { mode = (ev.target as HTMLSelectElement).value as 'cross' | 'touch'; stop(); curWhy = ''; newSim(); render(); });
+  $<HTMLInputElement>('.pie-k').addEventListener('input', (ev) => { const v = +(ev.target as HTMLInputElement).value; k = METHODS[m].log ? Math.round(10 ** v) : Math.round(v); curWhy = ''; $<HTMLInputElement>('.pie-kin').value = String(k); $<HTMLElement>('.pie-kv').textContent = k.toLocaleString('en'); render(); });
+  $<HTMLInputElement>('.pie-kin').addEventListener('input', (ev) => {
+    const v = Math.floor(Number((ev.target as HTMLInputElement).value)); const er = $<HTMLElement>('.pie-err'); const d = METHODS[m]; const lo = m === 'archimedes' || m === 'naive' ? 0 : 1, hi = d.log ? 1e7 : d.max!;
+    if (!Number.isFinite(v) || v < lo || v > hi) { er.textContent = `Type a whole number from ${lo} to ${hi.toLocaleString('en')}.`; er.hidden = false; return; }
+    er.hidden = true; k = v; curWhy = ''; $<HTMLInputElement>('.pie-k').value = String(d.log ? Math.log10(k) : k); $<HTMLElement>('.pie-kv').textContent = k.toLocaleString('en'); render();
+  });
+  $<HTMLElement>('.pie-find').addEventListener('click', find);
+  $<HTMLElement>('.pie-pos').addEventListener('keydown', (ev) => { if ((ev as KeyboardEvent).key === 'Enter') find(); });
+  $<HTMLElement>('.pie-png').addEventListener('click', () => { cv.chart.toBlob((b) => b && save(b, 'pi-estimate.png', 'image/png')); });
+  $<HTMLElement>('.pie-copy').addEventListener('click', async (ev) => { const t = root.dataset.summary || ''; const b = ev.currentTarget as HTMLElement; try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  new MutationObserver(() => render()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', () => render());
+  (window as any).__pie = { get est() { return est(); }, get n() { return N(); }, get m() { return m; }, get k() { return k; }, get hex() { return hex; } };
+  setMethod('darts'); throwMany(1000); render();
+</script>
