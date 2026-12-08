@@ -1,0 +1,183 @@
+---
+// #T1920 HIIT timer. Maths in src/lib/everyday/hiit-timer.ts.
+import { PRESETS } from '../../lib/everyday/hiit-timer';
+---
+<div class="tool-ui ht">
+  <section class="panel ht-stage" data-phase="idle">
+    <p class="ht-phase" aria-live="polite">Ready</p>
+    <p class="ht-big" role="timer">0:10</p>
+    <p class="ht-round"></p>
+    <div class="ht-bar" aria-hidden="true"><i></i></div>
+    <p class="ht-next"></p>
+    <div class="ht-btns">
+      <button type="button" class="ht-go">Start</button>
+      <button type="button" class="ht-skip">Skip step</button>
+      <button type="button" class="ht-reset">Reset</button>
+      <button type="button" class="ht-full">Full screen</button>
+    </div>
+    <p class="ht-total"></p>
+  </section>
+
+  <section class="panel">
+    <h2>Pick a pattern</h2>
+    <p class="ht-presets" aria-label="Presets">{PRESETS.map((p) => <button type="button" data-id={p.id}>{p.name}</button>)}</p>
+    <p class="ht-help ht-pnote"></p>
+    <div class="ht-grid">
+      <label>Work (seconds) <input type="number" min="1" max="3600" inputmode="numeric" data-k="work" value="20" /></label>
+      <label>Rest (seconds) <input type="number" min="0" max="3600" inputmode="numeric" data-k="rest" value="10" /></label>
+      <label>Rounds per set <input type="number" min="1" max="200" inputmode="numeric" data-k="rounds" value="8" /></label>
+      <label>Sets <input type="number" min="1" max="50" inputmode="numeric" data-k="sets" value="1" /></label>
+      <label>Rest between sets (s) <input type="number" min="0" max="3600" inputmode="numeric" data-k="setRest" value="60" /></label>
+      <label>Get ready (s) <input type="number" min="0" max="3600" inputmode="numeric" data-k="prep" value="10" /></label>
+      <label>Cool down (s) <input type="number" min="0" max="3600" inputmode="numeric" data-k="cool" value="0" /></label>
+    </div>
+    <label class="ht-ck"><input type="checkbox" data-k="skipLast" checked /> No rest after the very last round</label>
+    <p class="ht-help">One round is one work step plus one rest step. A set is a group of rounds; with more than one set, the pause between sets uses "Rest between sets". Time is capped at 1 hour a step, 200 rounds and 50 sets.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Cues</h2>
+    <label class="ht-ck"><input type="checkbox" data-k="beep" checked /> Beeps (three short ticks before each change, a long one when work starts)</label>
+    <label class="ht-ck"><input type="checkbox" data-k="speak" /> Say "Work", "Rest" and the round out loud</label>
+    <label class="ht-ck"><input type="checkbox" data-k="wake" checked /> Keep the screen on while the timer runs</label>
+    <p class="ht-help">Beeps are made by your browser, so they work offline. Speech uses your device's own voice and never leaves it. Turn the volume up and tap Start once so the browser lets the sound play. If your device does not support keeping the screen on, the timer still runs.</p>
+    <div class="ht-btns"><button type="button" class="ht-test">Test the sound</button><button type="button" class="ht-copy">Copy plan</button></div>
+  </section>
+  <p class="ht-fine">Time is worked out from the device clock, so the countdown stays right if the tab is in the background (a phone may still pause sound when the screen locks). Nothing you set leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ht { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ht .panel { padding: 16px; }
+  .ht h2 { font-size: 17px; margin: 0 0 10px; }
+  .ht button { font: inherit; font-size: 15px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .ht .ht-go { background: var(--accent); color: #fff; border-color: var(--accent); min-width: 110px; }
+  .ht-stage { text-align: center; border-left: 8px solid var(--line); }
+  .ht-stage[data-phase="work"] { border-left-color: var(--accent); }
+  .ht-stage[data-phase="rest"], .ht-stage[data-phase="setrest"] { border-left-color: #1b7a3a; }
+  .ht-stage[data-phase="prep"], .ht-stage[data-phase="cool"] { border-left-color: #9a6700; }
+  .ht-stage[data-phase="done"] { border-left-color: #1b7a3a; }
+  .ht-phase { margin: 0; font-size: clamp(22px, 7vw, 36px); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .ht-stage[data-phase="work"] .ht-phase { color: var(--accent); }
+  .ht-big { margin: 0; font-size: clamp(72px, 26vw, 140px); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.05; }
+  .ht-round { margin: 4px 0 8px; color: var(--muted); font-size: 16px; min-height: 1.3em; }
+  .ht-bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin: 6px 0 10px; }
+  .ht-bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+  .ht-next { margin: 0 0 12px; color: var(--muted); font-size: 14px; min-height: 1.2em; }
+  .ht-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .ht-total { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
+  .ht-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+  .ht-presets button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .ht-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); margin: 12px 0; }
+  .ht label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ht input[type="number"] { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; }
+  .ht .ht-ck { display: flex; flex-direction: row; gap: 10px; align-items: center; color: var(--ink); min-height: 40px; margin: 4px 0; }
+  .ht input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+  .ht-help, .ht-fine { color: var(--muted); font-size: 13px; margin: 8px 0; }
+  .ht-stage.ht-fs { background: var(--bg); display: flex; flex-direction: column; justify-content: center; padding: 24px; box-sizing: border-box; overflow: auto; }
+  .ht-stage.ht-fs .ht-big { font-size: clamp(96px, 34vw, 380px); }
+</style>
+
+<script>
+  import { PRESETS, buildPlan, cleanPlan, whereAt, totalSec, workSec, mmss, showSec, LABEL, spoken, summary } from '../../lib/everyday/hiit-timer';
+  import type { Plan, Seg } from '../../lib/everyday/hiit-timer';
+  const root = document.querySelector<HTMLElement>('.ht')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  const stage = q('.ht-stage'), big = q('.ht-big');
+  const baseTitle = document.title;
+  let plan: Plan = PRESETS[0].plan, segs: Seg[] = [];
+  let running = false, started = false, startedAt = 0, base = 0, tick = 0, lastIndex = -1, lastTickKey = '', ctx: AudioContext | null = null, lock: any = null;
+
+  const setInputs = (p: Plan) => { for (const k of ['work', 'rest', 'rounds', 'sets', 'setRest', 'prep', 'cool'] as const) f(k).value = String(p[k]); f('skipLast').checked = p.skipLastRest; };
+  const readPlan = (): Plan => cleanPlan({ prep: +f('prep').value, work: +f('work').value, rest: +f('rest').value, rounds: +f('rounds').value, sets: +f('sets').value, setRest: +f('setRest').value, cool: +f('cool').value, skipLastRest: f('skipLast').checked });
+
+  // sound
+  const tone = (freq: number, at: number, dur: number, vol = 0.35) => {
+    if (!ctx) return;
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    o.connect(g); g.connect(ctx.destination); o.start(at); o.stop(at + dur + 0.02);
+  };
+  const ensureCtx = () => { try { ctx = ctx || new (window.AudioContext || (window as any).webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch { ctx = null; } };
+  const cue = (kind: 'tick' | 'work' | 'rest' | 'done') => {
+    if (!f('beep').checked) return; ensureCtx(); if (!ctx) return; const t = ctx.currentTime;
+    if (kind === 'tick') tone(660, t, 0.12);
+    else if (kind === 'work') tone(988, t, 0.7);
+    else if (kind === 'rest') tone(523, t, 0.45);
+    else { tone(784, t, 0.2); tone(988, t + 0.25, 0.2); tone(1318, t + 0.5, 0.5); }
+  };
+  const say = (s: string) => {
+    if (!f('speak').checked || !('speechSynthesis' in window)) return;
+    try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(s)); } catch { /* no voice */ }
+  };
+
+  // screen wake lock
+  const getLock = async () => { if (!f('wake').checked || lock || !(navigator as any).wakeLock) return; try { lock = await (navigator as any).wakeLock.request('screen'); lock.addEventListener?.('release', () => (lock = null)); } catch { lock = null; } };
+  const dropLock = () => { try { lock?.release(); } catch { /* ignore */ } lock = null; };
+
+  const elapsed = () => (running ? base + Date.now() - startedAt : base);
+  const draw = () => {
+    const w = whereAt(segs, elapsed());
+    if (w.done) {
+      if (started) finish(); return;
+    }
+    const seg = w.seg!;
+    if (w.index !== lastIndex) { // a new step has begun
+      lastIndex = w.index; lastTickKey = '';
+      if (running) { cue(seg.kind === 'work' ? 'work' : 'rest'); say(spoken(seg, plan)); }
+    }
+    const sec = showSec(w.leftMs);
+    big.textContent = mmss(sec);
+    stage.dataset.phase = seg.kind;
+    q('.ht-phase').textContent = LABEL[seg.kind];
+    q('.ht-round').textContent = seg.kind === 'prep' ? '' : `Round ${seg.round} of ${plan.rounds}${plan.sets > 1 ? ` · Set ${seg.set} of ${plan.sets}` : ''}`;
+    (q('.ht-bar i') as HTMLElement).style.width = `${Math.round((1 - w.leftMs / (seg.sec * 1000)) * 100)}%`;
+    q('.ht-next').textContent = w.next ? `Next: ${LABEL[w.next.kind]}, ${mmss(w.next.sec)}` : 'Last step';
+    q('.ht-total').textContent = `Time left: ${mmss(Math.ceil((w.totalMs - w.elapsedMs) / 1000))} of ${mmss(w.totalMs / 1000)}`;
+    document.title = running ? `${mmss(sec)} ${LABEL[seg.kind]} | fibub` : baseTitle;
+    if (running && sec >= 1 && sec <= 3 && w.next) { const key = `${w.index}:${sec}`; if (key !== lastTickKey) { lastTickKey = key; cue('tick'); } }
+  };
+  const finish = () => {
+    running = false; started = false; clearInterval(tick); dropLock(); base = 0; lastIndex = -1;
+    stage.dataset.phase = 'done'; q('.ht-phase').textContent = 'Done'; big.textContent = '0:00'; q('.ht-round').textContent = 'Well done.';
+    (q('.ht-bar i') as HTMLElement).style.width = '100%'; q('.ht-next').textContent = ''; q('.ht-go').textContent = 'Start again';
+    document.title = 'Done! | fibub'; cue('done'); say('Done. Well done');
+  };
+  const idle = () => {
+    stage.dataset.phase = 'idle'; q('.ht-phase').textContent = 'Ready'; big.textContent = mmss(segs[0]?.sec ?? 0);
+    q('.ht-round').textContent = ''; (q('.ht-bar i') as HTMLElement).style.width = '0'; q('.ht-next').textContent = summary(plan);
+    q('.ht-total').textContent = `Whole session: ${mmss(totalSec(segs))} (${mmss(workSec(segs))} of work)`; document.title = baseTitle;
+    q('.ht-go').textContent = 'Start';
+  };
+  const reset = () => { running = false; started = false; clearInterval(tick); dropLock(); base = 0; lastIndex = -1; plan = readPlan(); segs = buildPlan(plan); idle(); };
+  const start = () => {
+    if (!segs.length) return;
+    if (!started) { base = 0; lastIndex = -1; started = true; }
+    ensureCtx(); running = true; startedAt = Date.now(); getLock(); clearInterval(tick); tick = window.setInterval(draw, 100);
+    q('.ht-go').textContent = 'Pause'; draw();
+  };
+  const pause = () => { base = elapsed(); running = false; clearInterval(tick); dropLock(); q('.ht-go').textContent = 'Resume'; document.title = baseTitle; try { speechSynthesis.cancel(); } catch { /* ignore */ } draw(); };
+
+  q('.ht-go').addEventListener('click', () => { if (running) pause(); else start(); });
+  q('.ht-reset').addEventListener('click', reset);
+  q('.ht-skip').addEventListener('click', () => {
+    if (!started) { start(); }
+    const w = whereAt(segs, elapsed()); if (w.done) return;
+    base = (w.seg!.start + w.seg!.sec) * 1000; startedAt = Date.now(); lastIndex = -1; draw();
+  });
+  q('.ht-test').addEventListener('click', () => { cue('work'); setTimeout(() => cue('rest'), 800); say('Work. Rest'); });
+  q('.ht-full').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else stage.requestFullscreen?.().catch(() => {}); });
+  document.addEventListener('fullscreenchange', () => stage.classList.toggle('ht-fs', document.fullscreenElement === stage));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { draw(); if (running) getLock(); } });
+  q('.ht-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(`HIIT plan: ${summary(plan)}; ${plan.prep} s get ready${plan.cool ? `, ${plan.cool} s cool-down` : ''}`); q('.ht-copy').textContent = 'Copied'; } catch { q('.ht-copy').textContent = 'Copy not allowed here'; }
+    setTimeout(() => (q('.ht-copy').textContent = 'Copy plan'), 1800);
+  });
+  const mark = (id: string) => root.querySelectorAll('.ht-presets button').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.id === id)));
+  root.querySelectorAll('.ht-presets button').forEach((b) => b.addEventListener('click', () => {
+    const p = PRESETS.find((x) => x.id === (b as HTMLElement).dataset.id)!; setInputs(p.plan); mark(p.id); q('.ht-pnote').textContent = p.note; reset();
+  }));
+  root.querySelectorAll('.ht-grid input, .ht-grid + .ht-ck input').forEach((i) => i.addEventListener('input', () => { mark(''); q('.ht-pnote').textContent = ''; reset(); }));
+  mark('tabata'); q('.ht-pnote').textContent = PRESETS[0].note; setInputs(PRESETS[0].plan); reset();
+</script>

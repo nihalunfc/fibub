@@ -12,7 +12,7 @@ order: 3272
 icon: clock
 works: offline
 updated: 2026-12-05
-related: [timestamp-converter, jet-lag-planner, date-calculator]
+related: [timestamp-converter, jet-lag-planner, date-calculator, military-time-converter]
 flow:
   - { icon: search, label: "Add cities" }
   - { icon: clock, label: "Live clocks" }

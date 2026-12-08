@@ -1,0 +1,147 @@
+---
+// #T1993 Roof snow load
+---
+<div class="tool-ui rsl">
+  <section class="panel">
+    <h3>The snow on the roof</h3>
+    <div class="rsl-row">
+      <label>Units
+        <select data-k="units"><option value="us">US (inches, feet, lb)</option><option value="m">Metric (cm, m, kg)</option></select>
+      </label>
+    </div>
+    <p class="rsl-small">Measure the depth on the roof itself (a ruler or a stick pushed down to the roofing), not on the lawn. Add a row for each layer you can tell apart, such as old packed snow under new fluffy snow, or an ice layer at the bottom. Leave unused rows at 0.</p>
+    <div class="rsl-layers"></div>
+  </section>
+  <section class="panel">
+    <h3>The roof</h3>
+    <div class="rsl-row">
+      <label><span class="rsl-ll">Roof length, in plan (ft)</span> <input data-k="len" inputmode="decimal" value="40" /></label>
+      <label><span class="rsl-wl">Roof width, in plan (ft)</span> <input data-k="wid" inputmode="decimal" value="30" /></label>
+      <label><span class="rsl-dl">Design snow load from your plans (lb per sq ft), optional</span> <input data-k="design" inputmode="decimal" placeholder="e.g. 30" /></label>
+    </div>
+    <p class="rsl-small">Plan size is the roof seen from above, eaves included, not the sloped surface: snow load is quoted on that flat area. The design load is on your building plans or from the building department, and it is a code value with safety margins already built in.</p>
+  </section>
+  <section class="panel rsl-res" aria-live="polite">
+    <p class="rsl-big rsl-out"></p>
+    <p class="rsl-conv"></p>
+    <p class="rsl-tot"></p>
+    <p class="rsl-cmp"></p>
+    <p class="rsl-eq"></p>
+    <p class="rsl-say"></p>
+  </section>
+  <p class="rsl-note"><strong>This page cannot tell you a roof is safe.</strong> Compare the figure with the design load from your building plans or an engineer. Drifts, snow sliding from a higher roof, rain soaking into snow and ice dams can load one part of a roof far more than the average shown here. If a ceiling cracks, a door sticks, or you hear creaking, leave the building and call an engineer.</p>
+  <div class="rsl-btns"><button type="button" class="rsl-copy">Copy result</button> <button type="button" class="rsl-reset">Reset</button></div>
+  <p class="rsl-fine">Snow weights are typical densities from snow science (fresh dry snow about 80 kg/m³, settled about 200, wet about 400, ice about 917) and real snow varies a lot: weigh a sample if it matters. Not re-opened on 2026-12-08: check the official source and your local building code. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .rsl { display: grid; gap: 14px; margin-bottom: 32px; }
+  .rsl .panel { padding: 16px; }
+  .rsl h3 { font-size: 16px; margin: 0 0 10px; }
+  .rsl-row, .rsl-lay { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .rsl-lay { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .rsl label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .rsl input, .rsl select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .rsl input:focus, .rsl select:focus { border-color: var(--accent); outline: none; }
+  .rsl-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .rsl-big { font-size: 24px; font-weight: 700; }
+  .rsl-say, .rsl-eq { color: var(--muted); font-size: 14px; }
+  .rsl button { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .rsl-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .rsl-small { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+  .rsl-note { margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-left: 4px solid var(--warn, #b45309); border-radius: 10px; font-size: 14px; }
+  .rsl-cmp { font-weight: 600; }
+</style>
+
+<script>
+  import { TYPES, LB_FT3_KG_M3, FT, IN, loadKgM2, kgM2ToPsf, kgM2ToKpa, psfToKgM2, kpaToKgM2, depthForLoad, shareOfDesign } from '../../lib/everyday/roof-snow-load';
+  const root = document.querySelector('.rsl') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const isUS = () => el('units').value === 'us';
+  let last = '';
+  const DEFAULTS = [{ t: 'packed', d: 10 }, { t: 'fresh', d: 12 }, { t: 'fresh', d: 0 }];
+
+  // Three layer rows: a snow type (fills the density), a depth and a density you can overwrite.
+  const wrap = root.querySelector('.rsl-layers') as HTMLElement;
+  const dens = (id: string) => { const r = TYPES.find((t) => t.id === id)!.rho; return isUS() ? +(r / LB_FT3_KG_M3).toFixed(1) : r; };
+  const rowsEl = DEFAULTS.map((d, i) => {
+    const div = document.createElement('div'); div.className = 'rsl-lay';
+    div.innerHTML = `<label>Layer ${i + 1}: snow type<select class="ty">${TYPES.map((t) => `<option value="${t.id}">${t.name}</option>`).join('')}</select></label><label><span class="dp">Depth (in)</span><input class="de" inputmode="decimal" /></label><label><span class="dn">Weight (lb per cu ft)</span><input class="dd" inputmode="decimal" /></label>`;
+    wrap.append(div);
+    const ty = div.querySelector('.ty') as HTMLSelectElement, de = div.querySelector('.de') as HTMLInputElement, dd = div.querySelector('.dd') as HTMLInputElement;
+    ty.value = d.t; de.value = String(d.d); dd.value = String(dens(d.t));
+    ty.addEventListener('change', () => { dd.value = String(dens(ty.value)); calc(); });
+    de.addEventListener('input', () => calc()); dd.addEventListener('input', () => calc());
+    return { ty, de, dd, dp: div.querySelector('.dp') as HTMLElement, dn: div.querySelector('.dn') as HTMLElement };
+  });
+
+  const clear = (m: string) => { for (const c of ['rsl-out', 'rsl-conv', 'rsl-tot', 'rsl-cmp', 'rsl-eq']) out(c).textContent = ''; out('rsl-say').textContent = m; last = ''; };
+
+  const calc = () => {
+    const us = isUS();
+    const layers = [];
+    for (const r of rowsEl) {
+      const dv = num(r.de.value), rv = num(r.dd.value);
+      if (!(dv >= 0) && r.de.value.trim() !== '') return clear('Snow depth must be a number, 0 or more.');
+      if (dv > 0 && !(rv > 0)) return clear('Type the snow weight (more than 0) for each layer that has a depth.');
+      if (dv > 0) layers.push({ depthM: dv * (us ? IN : 0.01), rho: rv * (us ? LB_FT3_KG_M3 : 1) });
+    }
+    if (!layers.length) return clear('Type a snow depth above 0 for at least one layer.');
+    if (layers.some((l) => l.depthM > 10)) return clear('That depth is taller than a house: check the units.');
+    const kg = loadKgM2(layers), psf = kgM2ToPsf(kg), kpa = kgM2ToKpa(kg);
+    out('rsl-out').textContent = us ? `About ${n(psf, 1)} lb per sq ft of roof` : `About ${n(kpa, 2)} kPa (${n(kg, 0)} kg per m²)`;
+    out('rsl-conv').textContent = us ? `= ${n(kpa, 2)} kPa = ${n(kg, 0)} kg per m². Equal to ${n(kg, 0)} mm of water if it melted.` : `= ${n(psf, 1)} lb per sq ft. Equal to ${n(kg, 0)} mm of water if it melted.`;
+    const L = num(el('len').value), W = num(el('wid').value);
+    let tot = NaN;
+    if (L > 0 && W > 0) {
+      const m2 = us ? L * W * FT * FT : L * W; tot = kg * m2;
+      out('rsl-tot').textContent = us ? `Whole roof (${n(L * W, 0)} sq ft in plan): about ${n(tot / 0.45359237, 0)} lb, ${n(tot / 0.45359237 / 2000, 1)} US tons.` : `Whole roof (${n(L * W, 0)} m² in plan): about ${n(tot, 0)} kg, ${n(tot / 1000, 1)} tonnes.`;
+    } else out('rsl-tot').textContent = 'Type the roof length and width to see the weight of the whole roof.';
+    const dsg = num(el('design').value);
+    let cmp = '', eq = '';
+    if (el('design').value.trim() !== '') {
+      if (!(dsg > 0)) { cmp = 'The design load must be a number more than 0 (from your building plans).'; }
+      else {
+        const dk = us ? psfToKgM2(dsg) : kpaToKgM2(dsg), pct = shareOfDesign(kg, dk);
+        cmp = `That is about ${n(pct, 0)}% of the design load you entered (${n(dsg, us ? 0 : 2)} ${us ? 'lb per sq ft' : 'kPa'}). `
+          + (pct >= 100 ? 'At or above that figure: ask a structural engineer or building professional to look soon, and keep off the roof. '
+            : pct >= 50 ? 'Compare with the design load from your building plans or an engineer, and keep watching how much more is forecast. '
+            : 'Compare with the design load from your building plans or an engineer: an average like this can hide drifts. ');
+        eq = 'The design load equals about ' + TYPES.map((t) => { const d = depthForLoad(dk, t.rho); return `${n(us ? d / IN : d * 100, d / IN < 10 ? 1 : 0)} ${us ? 'in' : 'cm'} of ${t.name.split(',')[0].toLowerCase()}`; }).join(', ') + ' (single layer).';
+      }
+    }
+    out('rsl-cmp').textContent = cmp; out('rsl-eq').textContent = eq;
+    out('rsl-say').textContent = 'Working: depth × weight per layer, added up: ' + layers.map((l) => us ? `${n(l.depthM / IN, 1)} in × ${n(l.rho / LB_FT3_KG_M3, 1)} lb/cu ft` : `${n(l.depthM * 100, 0)} cm × ${n(l.rho, 0)} kg/m³`).join(' + ') + ` = ${n(kg, 1)} kg per m². Slope does not change it: it is measured on the roof seen from above.`;
+    last = `Roof snow load: about ${n(psf, 1)} lb per sq ft (${n(kpa, 2)} kPa)` + (tot > 0 ? `, ${n(tot / 0.45359237, 0)} lb on the whole roof` : '') + '. ' + (cmp ? cmp.trim() + ' ' : '') + 'Compare with the design load from your building plans or an engineer.';
+  };
+
+  const labels = () => {
+    const us = isUS();
+    (root.querySelector('.rsl-ll') as HTMLElement).textContent = us ? 'Roof length, in plan (ft)' : 'Roof length, in plan (m)';
+    (root.querySelector('.rsl-wl') as HTMLElement).textContent = us ? 'Roof width, in plan (ft)' : 'Roof width, in plan (m)';
+    (root.querySelector('.rsl-dl') as HTMLElement).textContent = us ? 'Design snow load from your plans (lb per sq ft), optional' : 'Design snow load from your plans (kPa), optional';
+    el('design').placeholder = us ? 'e.g. 30' : 'e.g. 1.5';
+    rowsEl.forEach((r) => { r.dp.textContent = us ? 'Depth (in)' : 'Depth (cm)'; r.dn.textContent = us ? 'Weight (lb per cu ft)' : 'Weight (kg per m³)'; });
+  };
+  el('units').addEventListener('change', () => {
+    const us = isUS(), cv = (e: HTMLInputElement, f: number, d: number) => { const v = num(e.value); if (Number.isFinite(v)) e.value = String(+(v * f).toFixed(d)); };
+    rowsEl.forEach((r) => { cv(r.de, us ? 1 / 2.54 : 2.54, 1); cv(r.dd, us ? 1 / LB_FT3_KG_M3 : LB_FT3_KG_M3, us ? 1 : 0); });
+    cv(el('len'), us ? 1 / FT : FT, 1); cv(el('wid'), us ? 1 / FT : FT, 1); cv(el('design'), us ? 1 / 0.04788026 : 0.04788026, us ? 0 : 2);
+    labels(); calc();
+  });
+  for (const k of ['len', 'wid', 'design']) el(k).addEventListener('input', calc);
+  const copyBtn = root.querySelector('.rsl-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) { copyBtn.textContent = 'Nothing to copy yet'; } else { try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; } }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  (root.querySelector('.rsl-reset') as HTMLElement).addEventListener('click', () => {
+    el('units').value = 'us'; el('len').value = '40'; el('wid').value = '30'; el('design').value = '';
+    rowsEl.forEach((r, i) => { r.ty.value = DEFAULTS[i].t; r.de.value = String(DEFAULTS[i].d); r.dd.value = String(dens(r.ty.value)); });
+    labels(); calc();
+  });
+  labels(); calc();
+</script>

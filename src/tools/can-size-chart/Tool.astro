@@ -1,0 +1,90 @@
+---
+// #T1994 Can size chart
+import { CANS } from '../../lib/everyday/can-size-chart';
+const opts = CANS.map((c) => ({ id: c.id, label: `${c.name} (${c.note})` }));
+---
+<div class="tool-ui csc">
+  <section class="panel">
+    <div class="csc-row">
+      <label>Can size <select data-k="can">{opts.map((o) => <option value={o.id} selected={o.id === 'n303'}>{o.label}</option>)}</select></label>
+      <label>How many cans <input data-k="n" inputmode="decimal" value="1" /></label>
+    </div>
+    <p class="csc-big" aria-live="polite"></p>
+    <p class="csc-sub"></p>
+    <p class="csc-typ"></p>
+  </section>
+  <section class="panel">
+    <h3>How many small cans equal a big one?</h3>
+    <div class="csc-row">
+      <label>Small can <select data-k="from">{opts.map((o) => <option value={o.id} selected={o.id === 'n300'}>{o.label}</option>)}</select></label>
+      <label>Big can <select data-k="to">{opts.map((o) => <option value={o.id} selected={o.id === 'n10'}>{o.label}</option>)}</select></label>
+    </div>
+    <p class="csc-eq" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>My recipe needs an amount</h3>
+    <div class="csc-row">
+      <label>Amount <input data-k="amt" inputmode="decimal" value="3" /></label>
+      <label>Unit <select data-k="unit"><option value="cup">cups</option><option value="ml">ml</option><option value="floz">fl oz</option></select></label>
+    </div>
+    <p class="csc-need" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <details><summary>All sizes in one table</summary>
+      <div class="csc-wrap"><table class="csc-tbl"><thead><tr><th>Can</th><th>Cups</th><th>ml</th><th>fl oz</th><th>Net weight</th></tr></thead><tbody></tbody></table></div>
+    </details>
+    <div class="csc-btns"><button type="button" class="csc-copy">Copy result</button></div>
+  </section>
+  <p class="csc-fine">These are typical sizes: brands differ by a few percent, so read the label. Cups are US cups (236.6 ml); metric tins are matched by their weight in grams as if the food weighs about the same as water, which is close for tomatoes, soups and beans. Sizes follow the common US can-size chart; not re-opened on 2026-12-08, so check the official source or the label.</p>
+</div>
+
+<style is:inline>
+  .csc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .csc .panel { padding: 16px; }
+  .csc h3 { margin: 0 0 10px; font-size: 16px; }
+  .csc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .csc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .csc input, .csc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .csc-big { font-size: 22px; font-weight: 700; margin: 12px 0 4px; }
+  .csc-sub, .csc-typ, .csc-fine { color: var(--muted); font-size: 13px; margin: 4px 0; }
+  .csc-eq, .csc-need { margin: 10px 0 0; font-weight: 600; }
+  .csc-wrap { overflow-x: auto; margin-top: 10px; }
+  .csc-tbl { border-collapse: collapse; font-size: 13px; width: 100%; }
+  .csc-tbl th, .csc-tbl td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+  .csc-tbl tr.now td { background: var(--accent-soft); font-weight: 600; }
+  .csc-btns button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; margin-top: 10px; }
+</style>
+
+<script>
+  import { CANS, find, volume, equal, nice, cansFor, smallestFor, fromMl, ML_PER_CUP, ML_PER_FLOZ, round } from '../../lib/everyday/can-size-chart';
+  const root = document.querySelector('.csc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => parseFloat(s.replace(',', '.'));
+  const tbody = root.querySelector('.csc-tbl tbody') as HTMLElement;
+  tbody.innerHTML = CANS.map((c) => { const v = fromMl(c.ml); return `<tr data-id="${c.id}"><td>${c.name}</td><td>${nice(v.cups)}</td><td>${v.ml}</td><td>${v.flOz}</td><td>${c.oz}</td></tr>`; }).join('');
+  const f = (n: number) => n.toLocaleString('en', { maximumFractionDigits: 2 });
+  const draw = () => {
+    const c = find(el('can').value)!, n = num(el('n').value);
+    const v = volume(c.id, n);
+    if (!v || !(n > 0) || n > 10000) { q('csc-big').textContent = 'Type how many cans (more than 0).'; q('csc-sub').textContent = ''; }
+    else {
+      q('csc-big').textContent = `${n === 1 ? '' : f(n) + ' x '}${c.name} = ${f(v.cups)} cups (about ${nice(v.cups)})`;
+      q('csc-sub').textContent = `${f(v.ml)} ml, ${f(v.flOz)} US fl oz, ${f(v.tbsp)} tablespoons.`;
+    }
+    q('csc-typ').textContent = `Usual net weight for ${c.name}: ${c.oz}. Good for: ${c.note}.`;
+    root.querySelectorAll('.csc-tbl tr[data-id]').forEach((r) => r.classList.toggle('now', (r as HTMLElement).dataset.id === c.id));
+    const e = equal(el('from').value, el('to').value), a = find(el('from').value)!, b = find(el('to').value)!;
+    q('csc-eq').textContent = e === null ? '' : `One ${b.name} holds about ${f(e)} ${a.name} cans.`;
+    const amt = num(el('amt').value), u = el('unit').value;
+    const ml = u === 'cup' ? amt * ML_PER_CUP : u === 'floz' ? amt * ML_PER_FLOZ : amt;
+    if (!(amt > 0) || amt > 100000) q('csc-need').textContent = 'Type an amount more than 0.';
+    else {
+      const one = smallestFor(ml), cc = cansFor(c.id, ml)!;
+      q('csc-need').textContent = `${f(round(ml, 0))} ml needs ${cc.n} x ${c.name} (${cc.leftoverMl} ml left over)` + (one ? `, or one ${one.name} on its own.` : '.');
+    }
+  };
+  root.addEventListener('input', draw); root.addEventListener('change', draw);
+  q('csc-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText([q('csc-big'), q('csc-sub'), q('csc-eq'), q('csc-need')].map((x) => x.textContent).join('\n')); q('csc-copy').textContent = 'Copied'; setTimeout(() => (q('csc-copy').textContent = 'Copy result'), 1500); } catch {} });
+  draw();
+</script>

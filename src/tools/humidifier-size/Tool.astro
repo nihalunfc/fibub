@@ -1,0 +1,138 @@
+---
+// #T1990 Humidifier size
+---
+<div class="tool-ui hs">
+  <section class="panel">
+    <h3>Your home</h3>
+    <div class="hs-row">
+      <label>Units
+        <select data-k="units"><option value="us">US (sq ft, ft, °F)</option><option value="m">Metric (m², m, °C)</option></select>
+      </label>
+      <label><span class="hs-al">Area to humidify (sq ft)</span> <input data-k="area" inputmode="decimal" value="1500" /></label>
+      <label><span class="hs-hl">Ceiling height (ft)</span> <input data-k="h" inputmode="decimal" value="8" /></label>
+      <label>How tight is the house?
+        <select data-k="tight">
+          <option value="tight">Tight (new, well sealed)</option>
+          <option value="average" selected>Average</option>
+          <option value="loose">Loose (older, draughty)</option>
+        </select>
+      </label>
+    </div>
+    <p class="hs-small">Tightness sets how many times an hour the indoor air is swapped for outdoor air: about 0.35, 0.6 or 1.0. Drier outdoor air coming in is what takes your moisture away.</p>
+  </section>
+  <section class="panel">
+    <h3>The air</h3>
+    <div class="hs-row">
+      <label><span class="hs-t1">Indoor temperature (°F)</span> <input data-k="tin" inputmode="decimal" value="70" /></label>
+      <label>Target indoor humidity (%) <input data-k="rh" inputmode="decimal" value="35" /></label>
+      <label><span class="hs-t2">Outdoor temperature on a cold day (°F)</span> <input data-k="tout" inputmode="decimal" value="20" /></label>
+      <label>Outdoor humidity (%) <input data-k="rhout" inputmode="decimal" value="60" /></label>
+    </div>
+    <details class="hs-more">
+      <summary>More options</summary>
+      <div class="hs-row">
+        <label>Extra room to spare (%) <input data-k="margin" inputmode="decimal" value="20" /></label>
+      </div>
+      <p class="hs-small">The spare share covers dry spells and a humidifier's rated output falling short in real use. Set 0 to see the bare need.</p>
+    </details>
+  </section>
+  <section class="panel hs-res" aria-live="polite">
+    <p class="hs-big hs-need"></p>
+    <p class="hs-conv"></p>
+    <p class="hs-unit"></p>
+    <ul class="hs-sizes" aria-label="Common humidifier sizes, gallons a day"></ul>
+    <p class="hs-say"></p>
+    <p class="hs-rh"></p>
+  </section>
+  <div class="hs-btns"><button type="button" class="hs-copy">Copy result</button> <button type="button" class="hs-reset">Reset</button></div>
+  <p class="hs-fine">Moisture need worked out from air changes, volume and the humidity ratio of indoor and outdoor air (fibub's own arithmetic; the air-change numbers are rule-of-thumb values). Rated output of real humidifiers differs by model and test: check the box and the official source. A target of 30 to 50% is the usual advice; go lower in very cold weather to avoid wet windows. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .hs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .hs .panel { padding: 16px; }
+  .hs h3 { font-size: 16px; margin: 0 0 10px; }
+  .hs-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .hs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .hs input, .hs select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .hs input:focus, .hs select:focus { border-color: var(--accent); outline: none; }
+  .hs-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .hs-big { font-size: 24px; font-weight: 700; }
+  .hs-say, .hs-rh { color: var(--muted); font-size: 14px; }
+  .hs button { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .hs-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .hs-small { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .hs-more { margin-top: 12px; }
+  .hs-more summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+  .hs-sizes { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; padding: 0; list-style: none; }
+  .hs-sizes li { font-size: 13px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); }
+  .hs-sizes li.lt { text-decoration: line-through; opacity: 0.7; }
+  .hs-sizes li.pick { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); font-weight: 700; }
+</style>
+
+<script>
+  import { TIGHTNESS, SQFT, FT, GAL, need, pickSize, SIZES, cToF, fToC } from '../../lib/everyday/humidifier-size';
+  const root = document.querySelector('.hs') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let last = '';
+  const clear = (m: string) => { for (const c of ['hs-need', 'hs-conv', 'hs-unit', 'hs-rh']) out(c).textContent = ''; out('hs-sizes').innerHTML = ''; out('hs-say').textContent = m; last = ''; };
+
+  const calc = () => {
+    const us = el('units').value === 'us';
+    const a = num(el('area').value), h = num(el('h').value);
+    const m2 = us ? a * SQFT : a, hm = us ? h * FT : h;
+    const rh = num(el('rh').value), rho = num(el('rhout').value);
+    const tin = us ? fToC(num(el('tin').value)) : num(el('tin').value), tout = us ? fToC(num(el('tout').value)) : num(el('tout').value);
+    const margin = Math.max(0, num(el('margin').value) || 0);
+    if (!(m2 > 0)) return clear('Type the floor area (a number more than 0).');
+    if (!(hm > 0) || hm > (us ? 40 : 12)) return clear('Type a ceiling height more than 0 and not unreasonably tall.');
+    if (![rh, rho].every((x) => Number.isFinite(x) && x >= 0 && x <= 100)) return clear('Humidity must be a number from 0 to 100.');
+    if (![tin, tout].every(Number.isFinite) || tin < -10 || tin > 40 || tout < -60 || tout > 50) return clear('Check the temperatures: indoor between about 14 and 104 °F (-10 to 40 °C), outdoor between -76 and 122 °F (-60 to 50 °C).');
+    const t = TIGHTNESS.find((x) => x.id === el('tight').value) ?? TIGHTNESS[1];
+    const r = need({ volumeM3: m2 * hm, ach: t.ach, inC: tin, targetRh: rh, outC: tout, outRh: rho });
+    if (r.none) {
+      clear(`The outdoor air already holds as much moisture as your ${n(rh, 0)}% target, so air coming in does not dry the house. You would not need a humidifier for leakage on a day like this.`);
+      out('hs-need').textContent = 'About 0 gallons a day needed'; last = 'Humidifier size: none needed for these conditions.'; return;
+    }
+    const gal = r.galDay, withM = gal * (1 + margin / 100), pick = pickSize(gal, margin / 100);
+    out('hs-need').textContent = `About ${n(gal, 1)} gallons a day`;
+    out('hs-conv').textContent = `= ${n(r.litresDay, 1)} litres a day (${n(r.litresHour * 1000, 0)} ml an hour). With ${n(margin, 0)}% to spare: ${n(withM, 1)} gal (${n(withM * GAL, 1)} L) a day.`;
+    out('hs-unit').textContent = pick ? `Look for a humidifier rated at least ${n(pick, 0)} gallons a day (${n(pick * GAL, 0)} L).` : 'More than the largest common size (18 gal a day): a whole-house unit plus sealing air leaks, or ask an HVAC contractor.';
+    const ul = out('hs-sizes'); ul.innerHTML = '';
+    for (const s of SIZES) { const li = document.createElement('li'); li.textContent = `${s} gal`; if (s < gal * (1 + margin / 100)) li.className = 'lt'; else if (s === pick) li.className = 'pick'; ul.append(li); }
+    out('hs-say').textContent = `Working: ${n(m2 * hm, 0)} m³ of air × ${t.ach} air changes an hour × (${(r.wIn * 1000).toFixed(2)} − ${(r.wOut * 1000).toFixed(2)}) g of water per kg of air between the ${n(rh, 0)}% indoor target and the outdoor air = ${n(r.litresHour, 2)} L an hour.`;
+    out('hs-rh').textContent = tout < 0 ? 'In cold weather a high target makes windows wet. If you see condensation, lower the target toward 30%.' : 'Aim for 30 to 50% humidity indoors; a cheap hygrometer shows what you really have.';
+    last = `Humidifier size: about ${n(gal, 1)} gal (${n(r.litresDay, 1)} L) a day for ${n(m2 * hm, 0)} m³, ${t.name.toLowerCase()}, ${n(rh, 0)}% target. Choose a unit rated at least ${pick ?? '18+'} gal a day.`;
+  };
+
+  const labels = () => {
+    const us = el('units').value === 'us';
+    (root.querySelector('.hs-al') as HTMLElement).textContent = us ? 'Area to humidify (sq ft)' : 'Area to humidify (m²)';
+    (root.querySelector('.hs-hl') as HTMLElement).textContent = us ? 'Ceiling height (ft)' : 'Ceiling height (m)';
+    (root.querySelector('.hs-t1') as HTMLElement).textContent = us ? 'Indoor temperature (°F)' : 'Indoor temperature (°C)';
+    (root.querySelector('.hs-t2') as HTMLElement).textContent = us ? 'Outdoor temperature on a cold day (°F)' : 'Outdoor temperature on a cold day (°C)';
+  };
+  el('units').addEventListener('change', () => {
+    const us = el('units').value === 'us';
+    const cv = (k: string, f: (x: number) => number, d: number) => { const v = num(el(k).value); if (Number.isFinite(v)) el(k).value = String(+f(v).toFixed(d)); };
+    cv('area', (v) => (us ? v / SQFT : v * SQFT), 1); cv('h', (v) => (us ? v / FT : v * FT), 2);
+    cv('tin', (v) => (us ? cToF(v) : fToC(v)), 1); cv('tout', (v) => (us ? cToF(v) : fToC(v)), 1);
+    labels(); calc();
+  });
+  for (const k of ['area', 'h', 'tin', 'rh', 'tout', 'rhout', 'margin']) el(k).addEventListener('input', calc);
+  el('tight').addEventListener('change', calc);
+  const copyBtn = root.querySelector('.hs-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) { copyBtn.textContent = 'Nothing to copy yet'; } else { try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; } }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  (root.querySelector('.hs-reset') as HTMLElement).addEventListener('click', () => {
+    el('units').value = 'us'; el('area').value = '1500'; el('h').value = '8'; el('tight').value = 'average';
+    el('tin').value = '70'; el('rh').value = '35'; el('tout').value = '20'; el('rhout').value = '60'; el('margin').value = '20';
+    labels(); calc();
+  });
+  labels(); calc();
+</script>

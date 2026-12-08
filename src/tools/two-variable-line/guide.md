@@ -12,7 +12,7 @@ order: 1289
 icon: curve
 works: offline
 updated: 2026-11-09
-related: [linear-pair-solver, section-formula, polynomial-zeros]
+related: [linear-pair-solver, section-formula, polynomial-zeros, slope-calculator]
 sources:
   - "Linear equations in two variables and their graphs are standard school algebra. Wording, pictures and examples are fibub's own."
   - "Checked against Python with fractions.Fraction (exact solutions, intercepts and whole-number solutions) for 400 random equations."

@@ -12,7 +12,7 @@ order: 2026
 icon: mountain
 works: offline
 updated: 2026-11-10
-related: [stair-calculator, deck-calculator, gravel-calculator]
+related: [stair-calculator, deck-calculator, gravel-calculator, roof-snow-load]
 sources:
   - "Pitch conversions and the pitch factor √(1 + (rise ÷ run)²) are standard trigonometry; fibub's own working."
   - "Rafter and ridge measurements use the same slope trigonometry on the footprint with overhang. They are plain geometry for a rectangular roof, not a framing plan. Shingle-maker minimum-pitch rules vary: check the instructions for your product."

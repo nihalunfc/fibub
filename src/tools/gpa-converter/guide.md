@@ -12,7 +12,7 @@ order: 1774
 icon: sliders
 works: offline
 updated: 2026-11-16
-related: [resume-builder, cover-letter, cgpa-to-percentage, ielts-band-calculator]
+related: [resume-builder, cover-letter, cgpa-to-percentage, ielts-band-calculator, gpa-calculator]
 sources:
   - "India: CBSE's indicative percentage is CGPA x 9.5 (CBSE announcement, reported by Deccan Herald; check cbse.gov.in). Universities use their own formulas (for example Mumbai University engineering, 7.25 x CGPA + 11), so use your university's rule if it has one."
   - "Canada: the OMSAS-style table (A+ 90 to 100 = 4.0, A 85 to 89 = 3.9, A- 80 to 84 = 3.7 and so on) is the Ontario medical school application scale as listed by OUAC (ouac.on.ca, OMSAS GPA pages) and by applicant guides; the exact table depends on your university's own scale. Checked 2026-11-10."
