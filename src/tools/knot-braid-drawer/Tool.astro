@@ -129,8 +129,8 @@ import Downloads from '../../components/Downloads.astro';
       const facts: [string, string][] = [
         ['Strands', String(b.n)], ['Crossings', String(b.word.length)], ['Writhe (exponent sum)', String(wr)],
         ['Permutation', pText], ['Components', String(comps.length)],
-        ['Alexander polynomial Δ(t), centred on t⁰', B.lpText(D) + (knot ? '' : '  (up to ±t^k)')],
-        ...(knot ? [['Δ(t) in positive powers', `${B.lpText(B.alexanderForms(b).standard)}   (the centred form times t^${B.alexanderForms(b).shift}, as printed in tables that use 1, t, t², …; some tables also flip the overall sign)`] as [string, string]] : []),
+        ['Alexander polynomial Δ(t)', B.lpText(D) + (knot ? '' : '  (up to ±t^k)')],
+        ...(knot ? [['Δ(t) in positive powers', `${B.lpText(B.alexanderForms(b).standard)}   (the form above is centred on t⁰ and symmetric; this is it times t^${B.alexanderForms(b).shift}, as printed in tables that use 1, t, t², …; some tables also flip the overall sign)`] as [string, string]] : []),
       ];
       if (knot) {
         const det = B.evalUnit(D, -1n), span = D.c.length - 1;
