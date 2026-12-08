@@ -10,19 +10,36 @@ import Downloads from '../../components/Downloads.astro';
       <label>Example <select class="tk-pre"></select></label>
       <label>Major radius R₀ (m) <input class="tk-r0" inputmode="decimal" /></label>
       <label>Minor radius a (m) <input class="tk-a" inputmode="decimal" /></label>
-      <label>Elongation κ <input class="tk-k" inputmode="decimal" /></label>
-      <label>Triangularity δ <input class="tk-d" inputmode="decimal" /></label>
+      <label class="tk-sym">Elongation κ <input class="tk-k" inputmode="decimal" /></label>
+      <label class="tk-sym">Triangularity δ <input class="tk-d" inputmode="decimal" /></label>
+      <label class="tk-asy" hidden>Upper elongation κ<sub>up</sub> <input class="tk-ku" inputmode="decimal" /></label>
+      <label class="tk-asy" hidden>Upper triangularity δ<sub>up</sub> <input class="tk-du" inputmode="decimal" /></label>
+      <label class="tk-asy" hidden>Lower elongation κ<sub>low</sub> <input class="tk-kl" inputmode="decimal" /></label>
+      <label class="tk-asy" hidden>Lower triangularity δ<sub>low</sub> <input class="tk-dl" inputmode="decimal" /></label>
       <label>Plasma current I<sub>p</sub> (MA) <input class="tk-ip" inputmode="decimal" /></label>
       <label>Toroidal field B₀ at R₀ (T) <input class="tk-b0" inputmode="decimal" /></label>
       <label>Poloidal beta β<sub>p</sub> <input class="tk-bp" inputmode="decimal" /></label>
     </div>
-    <p class="ax-help">The plasma boundary is a D shape: R = R₀ + a cos(θ + arcsin δ · sin θ), Z = κ a sin θ. β<sub>p</sub> is the plasma pressure compared with the pressure of the current's own magnetic field (0 = no pressure; the solver adjusts the profiles to reach it). B₀ is the vacuum field at R₀.</p>
+    <label class="ax-check" style="margin-top:8px"><input type="checkbox" class="tk-asym" /> Different upper and lower halves (a lower single-null-like shape)</label>
+    <p class="ax-help">The plasma boundary is a D shape: R = R₀ + a cos(θ + arcsin δ · sin θ), Z = κ a sin θ. With the box above ticked, the upper half (θ from 0 to π) uses κ<sub>up</sub> and δ<sub>up</sub> and the lower half uses κ<sub>low</sub> and δ<sub>low</sub>; both halves meet at the same inboard and outboard points, so a taller, more pointed lower half mimics a plasma with its X-point at the bottom. β<sub>p</sub> is the plasma pressure compared with the pressure of the current's own magnetic field (0 = no pressure; the solver adjusts the profiles to reach it). B₀ is the vacuum field at R₀.</p>
     <div class="ax-grid" style="margin-top:8px">
-      <label>Profile exponent α <input class="tk-al" inputmode="decimal" /></label>
-      <label>Profile exponent γ <input class="tk-ga" inputmode="decimal" /></label>
+      <label>Shape of p′(ψ), the pressure gradient <select class="tk-pm"><option value="power">Power family (1 − ψₙ^α)^γ</option><option value="poly">Polynomial in ψₙ</option></select></label>
+      <label class="tk-pp">p′ exponent α <input class="tk-al" inputmode="decimal" /></label>
+      <label class="tk-pp">p′ exponent γ <input class="tk-ga" inputmode="decimal" /></label>
+      <label class="tk-pq" hidden>p′ coefficients c₀, c₁, c₂, … <input class="tk-pc" inputmode="text" placeholder="1, -0.5" /></label>
+    </div>
+    <label class="ax-check" style="margin-top:8px"><input type="checkbox" class="tk-sep" /> Give FF′(ψ), the current from the toroidal field, its own shape</label>
+    <div class="ax-grid tk-fgrid" style="margin-top:8px" hidden>
+      <label>Shape of FF′(ψ) <select class="tk-fm"><option value="power">Power family (1 − ψₙ^α)^γ</option><option value="poly">Polynomial in ψₙ</option></select></label>
+      <label class="tk-fp">FF′ exponent α <input class="tk-alf" inputmode="decimal" /></label>
+      <label class="tk-fp">FF′ exponent γ <input class="tk-gaf" inputmode="decimal" /></label>
+      <label class="tk-fq" hidden>FF′ coefficients c₀, c₁, c₂, … <input class="tk-fc" inputmode="text" placeholder="1, -0.4" /></label>
+    </div>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Pressure share β₀ (optional; 0 to 1) <input class="tk-b0s" inputmode="decimal" placeholder="empty: set by βp" /></label>
       <label>Grid <select class="tk-cells"><option value="40">Fast (40 cells across)</option><option value="60" selected>Normal (60)</option><option value="90">Fine (90)</option></select></label>
     </div>
-    <p class="ax-help">Both the pressure gradient and the current drive follow (1 − ψₙ^α)^γ from the axis (ψₙ = 0) to the edge (ψₙ = 1). Bigger γ makes the plasma more peaked; γ = 0 gives the exact Solov'ev profiles (flat in ψ).</p>
+    <p class="ax-help">The two source terms of the equation are the pressure gradient p′(ψ) and FF′(ψ). Each follows a shape from the axis (ψₙ = 0) to the edge (ψₙ = 1): either (1 − ψₙ^α)^γ (bigger γ is more peaked; γ = 0 is flat, the exact Solov'ev profiles) or a polynomial c₀ + c₁ψₙ + c₂ψₙ² + … (it must stay above 0 on 0 to 1; it is scaled so its largest value is 1). By default FF′ has the same shape as p′. The plasma current fixes the total; the pressure share β₀ says how much of the current drive comes from p′ (0 = none, 1 = all of it): leave it empty and the solver finds the β₀ that gives your βp, or type a value to set the p′ amplitude against FF′ directly.</p>
     <p class="ax-err tk-err" hidden></p>
     <p class="ax-help tk-status" aria-live="polite"></p>
   </div>
@@ -52,7 +69,7 @@ import Downloads from '../../components/Downloads.astro';
 </div>
 
 <script>
-  import { PRESETS } from '../../lib/sci/tokamak-equilibrium';
+  import { PRESETS, profileError, type Profile, type ShapeFn } from '../../lib/sci/tokamak-equilibrium';
   import { chartFigure, OKABE_ITO } from '../../lib/sci/plot';
   import { sig, num, csv } from '../../lib/sci/num';
   import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
@@ -63,7 +80,18 @@ import Downloads from '../../components/Downloads.astro';
   const preSel = q<HTMLSelectElement>('.tk-pre');
   PRESETS.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; preSel.append(o); });
   const own = document.createElement('option'); own.value = ''; own.textContent = 'Your own'; preSel.append(own);
-  const setPre = (p: (typeof PRESETS)[number]) => { inp('.tk-r0').value = String(p.shape.R0); inp('.tk-a').value = String(p.shape.a); inp('.tk-k').value = String(p.shape.kappa); inp('.tk-d').value = String(p.shape.delta); inp('.tk-ip').value = String(p.Ip); inp('.tk-b0').value = String(p.B0); inp('.tk-bp').value = String(p.betaP); inp('.tk-al').value = String(p.alpha); inp('.tk-ga').value = String(p.gamma); q('.tk-note').dataset.pre = p.note; };
+  const setPre = (p: (typeof PRESETS)[number]) => { inp('.tk-r0').value = String(p.shape.R0); inp('.tk-a').value = String(p.shape.a); inp('.tk-k').value = String(p.shape.kappa); inp('.tk-d').value = String(p.shape.delta); inp('.tk-ip').value = String(p.Ip); inp('.tk-b0').value = String(p.B0); inp('.tk-bp').value = String(p.betaP); inp('.tk-al').value = String(p.alpha); inp('.tk-ga').value = String(p.gamma);
+    const sh = p.shape, asym = sh.kappaU !== undefined || sh.kappaL !== undefined || sh.deltaU !== undefined || sh.deltaL !== undefined;
+    inp('.tk-asym').checked = asym; inp('.tk-ku').value = String(sh.kappaU ?? sh.kappa); inp('.tk-kl').value = String(sh.kappaL ?? sh.kappa); inp('.tk-du').value = String(sh.deltaU ?? sh.delta); inp('.tk-dl').value = String(sh.deltaL ?? sh.delta);
+    q<HTMLSelectElement>('.tk-pm').value = p.poly ? 'poly' : 'power'; inp('.tk-pc').value = p.poly ? p.poly.join(', ') : '';
+    inp('.tk-sep').checked = !!p.F; inp('.tk-alf').value = String(p.F?.alpha ?? p.alpha); inp('.tk-gaf').value = String(p.F?.gamma ?? p.gamma); q<HTMLSelectElement>('.tk-fm').value = p.F?.poly ? 'poly' : 'power'; inp('.tk-fc').value = p.F?.poly ? p.F.poly.join(', ') : '';
+    inp('.tk-b0s').value = ''; layout(); q('.tk-note').dataset.pre = p.note; };
+  const layout = () => {
+    const asym = inp('.tk-asym').checked; root.querySelectorAll<HTMLElement>('.tk-sym').forEach((e) => { e.hidden = asym; }); root.querySelectorAll<HTMLElement>('.tk-asy').forEach((e) => { e.hidden = !asym; });
+    const pp = q<HTMLSelectElement>('.tk-pm').value === 'poly'; root.querySelectorAll<HTMLElement>('.tk-pp').forEach((e) => { e.hidden = pp; }); root.querySelectorAll<HTMLElement>('.tk-pq').forEach((e) => { e.hidden = !pp; });
+    q('.tk-fgrid').hidden = !inp('.tk-sep').checked; const fp = q<HTMLSelectElement>('.tk-fm').value === 'poly'; root.querySelectorAll<HTMLElement>('.tk-fp').forEach((e) => { e.hidden = fp; }); root.querySelectorAll<HTMLElement>('.tk-fq').forEach((e) => { e.hidden = !fp; });
+  };
+  const coefs = (t: string): number[] => t.split(/[\s,;]+/).filter(Boolean).map((v) => num(v));
 
   let figs: (Figure | undefined)[] = [], report: Section[] = [], copyText = '', csvText = '', worker: Worker | null = null, jobId = 0, last: any = null;
   const err = (m: string) => { q('.tk-err').textContent = m; q('.tk-err').hidden = !m; return !!m; };
@@ -71,17 +99,27 @@ import Downloads from '../../components/Downloads.astro';
   const CW = () => Math.max(300, Math.min(720, root.clientWidth - 40));
 
   function read() {
-    const R0 = num(inp('.tk-r0').value), a = num(inp('.tk-a').value), kappa = num(inp('.tk-k').value), delta = num(inp('.tk-d').value), Ip = num(inp('.tk-ip').value), B0 = num(inp('.tk-b0').value), betaP = num(inp('.tk-bp').value), alpha = num(inp('.tk-al').value), gamma = num(inp('.tk-ga').value);
+    const R0 = num(inp('.tk-r0').value), a = num(inp('.tk-a').value), Ip = num(inp('.tk-ip').value), B0 = num(inp('.tk-b0').value), betaP = num(inp('.tk-bp').value), alpha = num(inp('.tk-al').value), gamma = num(inp('.tk-ga').value);
+    const asym = inp('.tk-asym').checked;
+    const kappa = num(inp(asym ? '.tk-ku' : '.tk-k').value), delta = num(inp(asym ? '.tk-du' : '.tk-d').value), kappaL = asym ? num(inp('.tk-kl').value) : kappa, deltaL = asym ? num(inp('.tk-dl').value) : delta;
     if (!(R0 > 0.05 && R0 < 50)) { err('Major radius: between 0.05 and 50 metres.'); return null; }
     if (!(a > 0 && a < R0 * 0.95)) { err('Minor radius: above 0 and less than 95 % of the major radius (the plasma cannot reach the central axis).'); return null; }
-    if (!(kappa >= 0.4 && kappa <= 4)) { err('Elongation κ: between 0.4 and 4 (1 is round, 1.7 is ITER).'); return null; }
-    if (!(delta >= -0.8 && delta <= 0.8)) { err('Triangularity δ: between -0.8 and 0.8.'); return null; }
+    if (!(kappa >= 0.4 && kappa <= 4) || !(kappaL >= 0.4 && kappaL <= 4)) { err(asym ? 'Elongations κ (upper and lower): between 0.4 and 4 (1 is round, 1.7 is ITER).' : 'Elongation κ: between 0.4 and 4 (1 is round, 1.7 is ITER).'); return null; }
+    if (!(delta >= -0.8 && delta <= 0.8) || !(deltaL >= -0.8 && deltaL <= 0.8)) { err(asym ? 'Triangularities δ (upper and lower): between -0.8 and 0.8.' : 'Triangularity δ: between -0.8 and 0.8.'); return null; }
     if (!(Ip > 0 && Ip < 1000)) { err('Plasma current: a number above 0 (in megaamperes).'); return null; }
     if (!(B0 > 0 && B0 < 100)) { err('Toroidal field: a number above 0 tesla.'); return null; }
     if (!(betaP >= 0 && betaP <= 20)) { err('Poloidal beta: from 0 to 20.'); return null; }
-    if (!(alpha >= 0.5 && alpha <= 8) || !(gamma >= 0 && gamma <= 6)) { err('Profile exponents: α from 0.5 to 8 and γ from 0 to 6.'); return null; }
-    err(''); return { shape: { R0, a, kappa, delta }, Ip, B0, alpha, gamma, betaP, cells: Number(q<HTMLSelectElement>('.tk-cells').value) };
+    const shape = asym ? { R0, a, kappa: 0.5 * (kappa + kappaL), delta: 0.5 * (delta + deltaL), kappaU: kappa, kappaL, deltaU: delta, deltaL } : { R0, a, kappa, delta };
+    const fn = (mode: string, al: number, ga: number, txt: string): ShapeFn => (mode === 'poly' ? { alpha: 2, gamma: 1, poly: coefs(txt) } : { alpha: al, gamma: ga });
+    const pf = fn(q<HTMLSelectElement>('.tk-pm').value, alpha, gamma, inp('.tk-pc').value);
+    const prof: Profile = { ...pf };
+    if (inp('.tk-sep').checked) prof.F = fn(q<HTMLSelectElement>('.tk-fm').value, num(inp('.tk-alf').value), num(inp('.tk-gaf').value), inp('.tk-fc').value);
+    const pe = profileError(prof); if (pe) { err(pe); return null; }
+    const b0t = inp('.tk-b0s').value.trim(), beta0 = b0t ? num(b0t) : undefined;
+    if (beta0 !== undefined && !(beta0 >= 0 && beta0 <= 1)) { err('Pressure share β₀: a number from 0 to 1, or leave it empty.'); return null; }
+    err(''); return { shape, Ip, B0, prof, betaP, beta0, cells: Number(q<HTMLSelectElement>('.tk-cells').value), asym };
   }
+  const profText = (f: ShapeFn) => (f.poly ? `polynomial with coefficients ${f.poly.join(", ")}` : `(1 − ψₙ^${f.alpha})^${f.gamma}`);
 
   function show(r: any, p: NonNullable<ReturnType<typeof read>>) {
     last = r; const m = r.sum, s = r.surf;
@@ -101,7 +139,8 @@ import Downloads from '../../components/Downloads.astro';
       ['Poloidal field at the edge', `${sig(m.Bpa, 3)} T`, 'μ₀ Ip / boundary length'],
       ['Toroidal field on the axis', `${sig(m.Bt0, 4)} T`, 'differs from B₀ through the plasma response and the axis position'],
       ['Pressure share β₀', sig(r.beta0, 3), 'how much of the current drive is from the pressure gradient (0 to 1)'],
-      ['Shape found', `κ = ${sig(m.kappa, 3)}, δ = ${sig(m.delta, 3)}`, `R from ${sig(m.Rin, 4)} to ${sig(m.Rout, 4)} m`],
+      ['Shape found', p.asym ? `κ up/low = ${sig(m.kappaU, 3)}/${sig(m.kappaL, 3)}, δ up/low = ${sig(m.deltaU, 3)}/${sig(m.deltaL, 3)}` : `κ = ${sig(m.kappa, 3)}, δ = ${sig(m.delta, 3)}`, `R from ${sig(m.Rin, 4)} to ${sig(m.Rout, 4)} m`],
+      ['p′ and FF′ shapes', p.prof.F ? 'separate' : 'the same', `p′: ${profText(p.prof)}; FF′: ${profText(p.prof.F ?? p.prof)}`],
     ];
     q('.tk-facts').replaceChildren(...facts.map((f) => fact(...f)));
     q('.tk-note').textContent = [q('.tk-note').dataset.pre ?? '', r.note, m.q95 < 2 ? 'q95 is below 2: this plasma would be unstable to the external kink.' : '', m.betaN > 3.5 ? 'βN is above the usual Troyon limit of about 3.5: it would disrupt.' : ''].filter(Boolean).join(' ');
@@ -123,9 +162,9 @@ import Downloads from '../../components/Downloads.astro';
     const j0 = s.jphi[0] || 1, p0 = s.p[0] || 1;
     const f3 = chartFigure({ w: CW(), h: CW() < 500 ? 250 : 300, xLabel: 'normalised flux ψₙ', yLabel: 'relative to the axis value', xMin: 0, xMax: 1, series: [{ name: 'pressure p', x: xs, y: s.p.map((v: number) => v / p0), mode: 'line', width: 2 }, { name: 'current density jφ', x: xs, y: s.jphi.map((v: number) => v / j0), mode: 'line', color: OKABE_ITO[1], width: 2 }], legend: 'inside' }, 'Pressure and current density profiles');
     figs[2] = f3; paint(q<HTMLCanvasElement>('.tk-f3'), f3);
-    copyText = [`Tokamak equilibrium: R0 = ${p.shape.R0} m, a = ${p.shape.a} m, kappa = ${p.shape.kappa}, delta = ${p.shape.delta}, Ip = ${p.Ip} MA, B0 = ${p.B0} T, betaP = ${p.betaP}, profile (1 - psin^${p.alpha})^${p.gamma}`, ...facts.map((f) => `${f[0]}: ${f[1]}`)].join('\n');
-    csvText = csv([['psi_n', 'q', 'p_Pa', 'F_Tm', 'jphi_A_per_m2', 'dV_dpsin_m3', 'V_enclosed_m3'], ...xs.map((x, i) => [x, s.q[i], s.p[i], s.F[i], s.jphi[i], s.dVdx[i], s.V[i]])]);
-    report = [{ title: 'Input', facts: [['R₀, a', `${p.shape.R0} m, ${p.shape.a} m`], ['κ, δ', `${p.shape.kappa}, ${p.shape.delta}`], ['Ip, B₀', `${p.Ip} MA, ${p.B0} T`], ['βp target', String(p.betaP)], ['Profile', `(1 − ψₙ^${p.alpha})^${p.gamma}`]] }, { title: 'Result', facts: facts.map((f) => [f[0], f[1] + (f[2] ? ` (${f[2]})` : '')] as [string, string]) }, { title: 'Flux surfaces', figure: f1 }, { title: 'Safety factor', figure: f2 }, { title: 'Pressure and current', figure: f3 }];
+    copyText = [`Tokamak equilibrium: R0 = ${p.shape.R0} m, a = ${p.shape.a} m, ${p.asym ? `kappa up/low = ${p.shape.kappaU}/${p.shape.kappaL}, delta up/low = ${p.shape.deltaU}/${p.shape.deltaL}` : `kappa = ${p.shape.kappa}, delta = ${p.shape.delta}`}, Ip = ${p.Ip} MA, B0 = ${p.B0} T, ${p.beta0 !== undefined ? `beta0 = ${p.beta0}` : `betaP = ${p.betaP}`}, p' shape ${profText(p.prof)}, FF' shape ${profText(p.prof.F ?? p.prof)}`, ...facts.map((f) => `${f[0]}: ${f[1]}`)].join('\n');
+    csvText = csv([['psi_n', 'q', 'p_Pa', 'F_Tm', 'jphi_A_per_m2', 'dV_dpsin_m3', 'V_enclosed_m3', 'pprime_shape', 'FFprime_shape'], ...xs.map((x, i) => [x, s.q[i], s.p[i], s.F[i], s.jphi[i], s.dVdx[i], s.V[i], r.gp[i], r.gf[i]])]);
+    report = [{ title: 'Input', facts: [['R₀, a', `${p.shape.R0} m, ${p.shape.a} m`], [p.asym ? 'κ, δ (upper | lower)' : 'κ, δ', p.asym ? `${p.shape.kappaU}, ${p.shape.deltaU} | ${p.shape.kappaL}, ${p.shape.deltaL}` : `${p.shape.kappa}, ${p.shape.delta}`], ['Ip, B₀', `${p.Ip} MA, ${p.B0} T`], [p.beta0 !== undefined ? 'Pressure share β₀' : 'βp target', String(p.beta0 ?? p.betaP)], ['p′ shape', profText(p.prof)], ['FF′ shape', profText(p.prof.F ?? p.prof)]] }, { title: 'Result', facts: facts.map((f) => [f[0], f[1] + (f[2] ? ` (${f[2]})` : '')] as [string, string]) }, { title: 'Flux surfaces', figure: f1 }, { title: 'Safety factor', figure: f2 }, { title: 'Pressure and current', figure: f3 }];
   }
 
   let timer = 0;
@@ -135,11 +174,13 @@ import Downloads from '../../components/Downloads.astro';
     const id = ++jobId; q('.tk-status').textContent = 'Solving…'; q('.tk-res').style.opacity = '0.6';
     worker.onmessage = (e) => { const d = e.data; if (d.id !== id) return; q('.tk-res').style.opacity = ''; if (!d.ok) { err('Could not solve this case: ' + d.message); return; } show(d, p); };
     worker.onerror = () => { q('.tk-res').style.opacity = ''; err('The solver stopped unexpectedly. Try the Fast grid.'); };
-    worker.postMessage({ id, ...p });
+    const { asym: _a, ...job } = p; worker.postMessage({ id, ...job });
   }
   const later = () => { clearTimeout(timer); timer = window.setTimeout(compute, 500); };
   preSel.addEventListener('change', () => { const p = PRESETS.find((x) => x.id === preSel.value); if (p) { setPre(p); compute(); } });
-  ['.tk-r0', '.tk-a', '.tk-k', '.tk-d', '.tk-ip', '.tk-b0', '.tk-bp', '.tk-al', '.tk-ga'].forEach((c) => inp(c).addEventListener('input', () => { preSel.value = ''; q('.tk-note').dataset.pre = ''; later(); }));
+  ['.tk-r0', '.tk-a', '.tk-k', '.tk-d', '.tk-ku', '.tk-du', '.tk-kl', '.tk-dl', '.tk-ip', '.tk-b0', '.tk-bp', '.tk-al', '.tk-ga', '.tk-pc', '.tk-alf', '.tk-gaf', '.tk-fc', '.tk-b0s'].forEach((c) => inp(c).addEventListener('input', () => { preSel.value = ''; q('.tk-note').dataset.pre = ''; later(); }));
+  ['.tk-asym', '.tk-sep'].forEach((c) => inp(c).addEventListener('change', () => { if (c === '.tk-asym' && inp('.tk-asym').checked) { inp('.tk-ku').value = inp('.tk-k').value; inp('.tk-kl').value = inp('.tk-k').value; inp('.tk-du').value = inp('.tk-d').value; inp('.tk-dl').value = inp('.tk-d').value; } if (c === '.tk-asym' && !inp('.tk-asym').checked) { inp('.tk-k').value = inp('.tk-ku').value; inp('.tk-d').value = inp('.tk-du').value; } layout(); preSel.value = ''; q('.tk-note').dataset.pre = ''; later(); }));
+  ['.tk-pm', '.tk-fm'].forEach((c) => q(c).addEventListener('change', () => { layout(); preSel.value = ''; q('.tk-note').dataset.pre = ''; later(); }));
   q('.tk-cells').addEventListener('change', later);
   q('.tk-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'tokamak-equilibrium-profiles.csv', 'text/csv'));
   q('.tk-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.tk-copy').textContent = 'Copied'; } catch { q('.tk-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.tk-copy').textContent = 'Copy result'; }, 1500); });
