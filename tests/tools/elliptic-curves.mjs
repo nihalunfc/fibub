@@ -29,5 +29,19 @@ export default async ({ page, check, BASE, OUT }) => {
   // junk input never shows NaN
   await page.fill('.ec-a', 'abc'); await page.waitForTimeout(300);
   check((await page.locator('.ec-err').isVisible()) && !(await txt('.ec')).includes('NaN'), 'elliptic-curves: junk gives a friendly message, no NaN');
+  // research section: 37a and 11a, point count by baby-step giant-step
+  await page.waitForTimeout(1500);
+  const r = async () => ((await page.textContent('.ecr-out')) || '').replace(/\s+/g, ' ');
+  await page.waitForFunction(() => !document.querySelector('.ecr-out').hidden, null, { timeout: 15000 });
+  let ro = await r();
+  check(ro.includes('Conductor N37') && ro.includes('trivial') || (ro.includes('Conductor N37') && ro.includes('order 1')), `elliptic-curves: research section shows 37a conductor 37, trivial torsion (${ro.slice(0, 120)})`);
+  await page.selectOption('.ecr-preset', '11a'); await page.waitForTimeout(2500);
+  ro = await r();
+  check(ro.includes('Conductor N11') && ro.includes('order 5'), 'elliptic-curves: research 11a has conductor 11 and torsion of order 5');
+  await page.selectOption('.ecr-preset', 'big'); await page.waitForTimeout(3000);
+  ro = await r();
+  check(ro.includes('baby-step') && ro.includes('satisfied'), 'elliptic-curves: research counts points mod 10^9+7 by baby-step giant-step inside the Hasse bound');
+  await page.fill('.ecr-p', '15'); await page.waitForTimeout(2500);
+  check((await page.locator('.ecr-err').isVisible()) && (await txt('.ecr-err')).includes('not a prime'), 'elliptic-curves: research p = 15 refused with a message');
   await page.screenshot({ path: `${OUT}elliptic-curves.png`, fullPage: true });
 };
