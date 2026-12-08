@@ -48,4 +48,11 @@ ok(maxd(N.probMatrix(p, 3.0, [{ L: 2000, rho: 3, ye: 0.5 }, { L: 5000, rho: 11, 
 { const A = N.cm(2); A.re[0] = 2; A.re[3] = 3; A.re[1] = 1; A.im[1] = 1; A.re[2] = 1; A.im[2] = -1; const { w } = N.eigH(A); const s = [...w].sort((x, y) => x - y); near(s[0], 2.5 - Math.sqrt(0.25 + 2), 1e-12, 'Hermitian Jacobi eigenvalue (low)'); near(s[1], 2.5 + Math.sqrt(0.25 + 2), 1e-12, '... and high'); }
 // 15 degenerate case: all masses equal -> identity evolution
 { const q = { ...p, dm21: 0, dm3l: 0 }; near(N.probMatrix(q, 1, N.vacuum(1000))[1][1], 1, 1e-12, 'no mass splitting gives no oscillation'); }
+// 16 (#153) dm3l sign convention: IO accepts the printed negative dm32 or its size; NO refuses a negative value
+{ const io = N.nufitParams('IO'), ion = { ...io, dm3l: -io.dm3l };
+  near(N.dm31Of(io), io.dm21 - 2.510e-3, 1e-15, 'IO: dm31 = dm21 - |dm32| for a positive dm3l');
+  near(N.dm31Of(ion), io.dm21 - 2.510e-3, 1e-15, 'IO: a negative dm3l (dm32 as printed) gives the same dm31');
+  near(N.probMatrix(ion, 1.2, N.vacuum(800))[1][0], N.probMatrix(io, 1.2, N.vacuum(800))[1][0], 1e-15, 'IO: signed and unsigned input give the same probability');
+  let threw = false; try { N.dm31Of({ ...p, dm3l: -2.5e-3 }); } catch (e) { threw = /inverted/.test(String(e.message)); } ok(threw, 'NO with a negative dm3l throws and names the inverted ordering');
+  threw = false; try { N.dm31Of({ ...p, ordering: 'XX' }); } catch (e) { threw = true; } ok(threw, 'an unknown ordering throws'); }
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);

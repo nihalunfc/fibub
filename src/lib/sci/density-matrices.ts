@@ -274,15 +274,41 @@ export const fmtComplex = fmtC;
 // ---------------------------------------------------------------- negativity conventions, three-tangle, discord
 /** Trace norm of the partial transpose, ||rho^TA||_1 = 1 + 2 N. */
 export function traceNormPT(rho: CM, dims: number[], partyA: number[]): number { return 1 + 2 * negativity(rho, dims, partyA); }
-/** The three-tangle of a pure three-qubit state (Coffman, Kundu and Wootters 2000): tau = C^2_{A(BC)} - C^2_{AB} - C^2_{AC}, with C^2_{A(BC)} = 2 (1 - Tr rho_A^2). */
-export type ThreeTangle = { tau: number; c2: [number, number, number]; pair: [number, number, number] };
+/**
+ * The three-tangle of a pure three-qubit state (Coffman, Kundu and Wootters 2000): tau = C^2_{A(BC)} - C^2_{AB} - C^2_{AC}, with C^2_{A(BC)} = 2 (1 - Tr rho_A^2).
+ * Numerical floor: each pair concurrence comes from a square root of eigenvalues that are zero up to rounding (about 1e-16), so it carries
+ * an error near sqrt(1e-16) = 1e-8 and tau (for example of the W state, exactly 0) comes out near 1e-8. A result with |tau| <= THREE_TANGLE_TOL (1e-7)
+ * is therefore reported as 0, with `zero: true` and the unrounded value in `tauRaw`, so nothing is hidden: it means "0 within 1e-7".
+ * Genuine values below 1e-7 cannot be told from zero by this method.
+ */
+export const THREE_TANGLE_TOL = 1e-7;
+export type ThreeTangle = { tau: number; tauRaw: number; tol: number; zero: boolean; c2: [number, number, number]; pair: [number, number, number] };
 export function threeTangle(rho: CM, dims: number[]): ThreeTangle {
   if (dims.length !== 3 || dims.some((d) => d !== 2)) throw new Error('The three-tangle needs three qubits (dimensions 2 2 2).');
   if (purity(rho) < 1 - 1e-9) throw new Error('The three-tangle (as defined by Coffman, Kundu and Wootters) is for a pure three-qubit state. Enter a pure state, or use the mixed-state roof, which this tool does not compute.');
   const c2 = [0, 1, 2].map((k) => 2 * (1 - purity(partialTrace(rho, dims, [k])))) as [number, number, number];
   const pair = [concurrence(partialTrace(rho, dims, [0, 1])), concurrence(partialTrace(rho, dims, [0, 2])), concurrence(partialTrace(rho, dims, [1, 2]))] as [number, number, number];
-  const tau = c2[0] - pair[0] ** 2 - pair[1] ** 2;
-  return { tau: Math.abs(tau) < 1e-12 ? 0 : Math.max(0, tau), c2, pair };
+  const tauRaw = c2[0] - pair[0] ** 2 - pair[1] ** 2, zero = Math.abs(tauRaw) <= THREE_TANGLE_TOL;
+  return { tau: zero ? 0 : Math.max(0, tauRaw), tauRaw, tol: THREE_TANGLE_TOL, zero, c2, pair };
+}
+/**
+ * Horodecki CHSH parameter of a two-qubit state (Horodecki, Horodecki and Horodecki 1995): the largest CHSH value any choice of measurements can reach is
+ * 2 sqrt(M), where M is the sum of the two largest eigenvalues of R^T R and R_ij = Tr(rho sigma_i x sigma_j) is the 3x3 correlation matrix.
+ * Above 2 (the classical bound) the state violates a Bell inequality; the quantum ceiling is 2 sqrt(2) (Tsirelson).
+ */
+export const CHSH_CLASSICAL = 2;
+export const CHSH_TSIRELSON = 2 * Math.SQRT2;
+export type Chsh = { chsh: number; M: number; eigenvalues: [number, number, number]; violates: boolean; R: number[][] };
+export function horodeckiCHSH(rho: CM): Chsh {
+  if (rho.n !== 4) throw new Error('The Horodecki CHSH value needs two qubits (dimensions 2 2).');
+  const P = [zeros(2), zeros(2), zeros(2)];
+  P[0].re[1] = 1; P[0].re[2] = 1; P[1].im[1] = -1; P[1].im[2] = 1; P[2].re[0] = 1; P[2].re[3] = -1;
+  const R: number[][] = [0, 1, 2].map((i) => [0, 1, 2].map((j) => trace(mul(rho, kron(P[i], P[j])))));
+  const G = zeros(3);
+  for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) { let t = 0; for (let k = 0; k < 3; k++) t += R[k][a] * R[k][b]; G.re[a * 3 + b] = t; }
+  const w = eigH(G).values.map((x) => Math.max(0, x)).sort((x, y) => y - x) as [number, number, number], M = w[0] + w[1];
+  const chsh = 2 * Math.sqrt(M);
+  return { chsh, M, eigenvalues: w, violates: chsh > CHSH_CLASSICAL + 1e-9, R };
 }
 const h2 = (x: number) => (x <= 1e-15 || x >= 1 - 1e-15 ? 0 : -x * Math.log(x) - (1 - x) * Math.log(1 - x));
 /** Quantum discord of a two-qubit state (Ollivier and Zurek 2001): D = I(A:B) - max over projective measurements on one qubit of J. The measurement direction is searched over the Bloch sphere (grid, then pattern-search refinement). `measure` is the qubit measured: 1 or 2. Result in nats unless `unit` is given. */
@@ -344,18 +370,18 @@ export type Analysis = {
   n: number; dims: number[]; purity: number; entropy: number; linearEntropy: number; eigenvalues: number[]; rank: number; pure: boolean;
   keep: number[]; reduced: CM | null; sA: number | null; sB: number | null; mutual: number | null; negativity: number | null; negFull: number | null; logNeg: number | null; logNeg2: number | null;
   threeTangle: ThreeTangle | null; discordB: Discord | null; discordA: Discord | null;
-  concurrence: number | null; eof: number | null; ppt: boolean | null; fidelity: number | null; trace: number | null; relent: number | null;
+  chsh: Chsh | null; concurrence: number | null; eof: number | null; ppt: boolean | null; fidelity: number | null; trace: number | null; relent: number | null;
 };
 export function analyse(rho: CM, dims: number[], keep: number[], unit: number, sigma: CM | null): Analysis {
   const ev = eigH(rho).values.map((x) => (Math.abs(x) < 1e-13 ? 0 : x)), pu = purity(rho), S = entropy(rho, unit);
   const a: Analysis = { n: rho.n, dims, purity: pu, entropy: S, linearEntropy: (rho.n / (rho.n - 1)) * (1 - pu), eigenvalues: ev.slice().reverse(), rank: ev.filter((x) => x > 1e-9).length, pure: pu > 1 - 1e-9,
-    keep, reduced: null, sA: null, sB: null, mutual: null, negativity: null, negFull: null, logNeg: null, logNeg2: null, threeTangle: null, discordB: null, discordA: null, concurrence: null, eof: null, ppt: null, fidelity: null, trace: null, relent: null };
+    keep, reduced: null, sA: null, sB: null, mutual: null, negativity: null, negFull: null, logNeg: null, logNeg2: null, threeTangle: null, discordB: null, discordA: null, chsh: null, concurrence: null, eof: null, ppt: null, fidelity: null, trace: null, relent: null };
   if (dims.length > 1 && keep.length > 0 && keep.length < dims.length) {
     const A = partialTrace(rho, dims, keep), rest = dims.map((_, k) => k).filter((k) => !keep.includes(k)), B = partialTrace(rho, dims, rest);
     a.reduced = A; a.sA = entropy(A, unit); a.sB = entropy(B, unit); a.mutual = a.sA + a.sB - S;
     a.negativity = negativity(rho, dims, keep); a.negFull = 2 * a.negativity; a.logNeg = Math.log(2 * a.negativity + 1) / unit; a.logNeg2 = Math.log2(2 * a.negativity + 1); a.ppt = a.negativity < 1e-9;
   }
-  if (rho.n === 4 && dims.length === 2) { a.concurrence = concurrence(rho); a.eof = entanglementOfFormation(a.concurrence, unit); }
+  if (rho.n === 4 && dims.length === 2) { a.chsh = horodeckiCHSH(rho); a.concurrence = concurrence(rho); a.eof = entanglementOfFormation(a.concurrence, unit); }
   if (rho.n === 4 && dims.length === 2) { a.discordB = discord(rho, 2, unit); a.discordA = discord(rho, 1, unit); }
   if (dims.length === 3 && dims.every((d) => d === 2) && a.pure) a.threeTangle = threeTangle(rho, dims);
   if (sigma) { a.fidelity = fidelity(rho, sigma); a.trace = traceDistance(rho, sigma); a.relent = relativeEntropy(rho, sigma, unit); }
