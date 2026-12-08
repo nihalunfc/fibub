@@ -1,21 +1,277 @@
 ---
-// #T1801 Probability paradoxes
+// #T1801 Probability paradoxes: simulate nine famous puzzles and watch each estimate converge to the exact answer.
+import '../../styles/astro.css';
 ---
-<div class="tool-ui pp">
-  <label>TODO input <input class="pp-in" type="number" value="1" step="any" /></label>
-  <p class="pp-out" aria-live="polite"></p>
+<div class="tool-ui ax pp">
+  <div class="ax-card">
+    <label class="pp-w">Paradox <select class="pp-sel" aria-label="Paradox"></select></label>
+    <p class="ax-help pp-why"></p>
+    <p class="pp-q"></p>
+    <div class="pp-ctl ax-grid">
+      <label data-f="monty">Doors<input class="pp-doors" inputmode="numeric" value="3" /></label>
+      <label data-f="monty">Host opens<select class="pp-opens"><option value="one">one goat door</option><option value="all">all but one door</option></select></label>
+      <label data-f="monty">Host<select class="pp-knows"><option value="1">knows where the car is</option><option value="0">does not know (opens at random)</option></select></label>
+      <label data-f="birthday">People in the room<input class="pp-people" inputmode="numeric" value="23" /></label>
+      <label data-f="birthday">Days in the year<input class="pp-days" inputmode="numeric" value="365" /></label>
+      <label data-f="boygirl">What you are told<select class="pp-bg"><option value="atleast">At least one child is a boy</option><option value="older">The older child is a boy</option><option value="tuesday">At least one is a boy born on a Tuesday</option></select></label>
+      <label data-f="chord">Recipe for a "random" chord<select class="pp-meth"><option value="ends">Two random points on the circle</option><option value="radius">A random point on a random radius</option><option value="middle">A random midpoint inside the circle</option></select></label>
+      <label data-f="base">Sick in the population (%)<input class="pp-prev" inputmode="decimal" value="1" /></label>
+      <label data-f="base">Test catches the sick (%)<input class="pp-sens" inputmode="decimal" value="90" /></label>
+      <label data-f="base">Healthy who test positive (%)<input class="pp-fpr" inputmode="decimal" value="9" /></label>
+      <label data-f="stpete">Bank's money<select class="pp-bank"><option value="0">unlimited (broken)</option><option value="10">$1,024 (2^10)</option><option value="20">$1,048,576 (2^20)</option><option value="30">$1.07 billion (2^30)</option><option value="40">$1.1 trillion (2^40)</option></select></label>
+      <label data-f="simpson">Example<select class="pp-ex"><option value="0">Treatments (made up)</option><option value="1">Admissions (made up)</option><option value="2">No reversal</option></select></label>
+    </div>
+    <div class="pp-sp ax-grid" data-f="simpson"></div>
+    <p class="ax-err pp-err" role="alert" hidden></p>
+  </div>
+
+  <div class="ax-card pp-playcard" hidden>
+    <h2>Play it yourself</h2>
+    <p class="ax-help pp-pstatus" aria-live="polite"></p>
+    <div class="ax-row pp-doorsrow"></div>
+    <div class="ax-row"><button type="button" class="btn secondary small pp-next">New round</button></div>
+    <p class="pp-tally"></p>
+  </div>
+
+  <div class="ax-card pp-simcard">
+    <h2 class="pp-h">Simulate it</h2>
+    <div class="ax-row"><button type="button" class="btn secondary small pp-r1">Run 1</button><button type="button" class="btn secondary small pp-r100">Run 100</button><button type="button" class="btn secondary small pp-r10k">Run 10,000</button><button type="button" class="btn secondary small pp-r100k">Run 100,000</button><button type="button" class="btn secondary small pp-reset">Reset</button></div>
+    <canvas class="pp-cv" role="img" aria-label="Running estimates against the number of trials, with the exact answers dashed" width="640" height="340"></canvas>
+    <div class="ax-legend pp-leg"></div>
+    <div class="ax-scroll"><table class="pp-tab"><thead><tr><th>Measured</th><th class="r">Exact</th><th class="r">Simulated</th><th class="r">Used</th></tr></thead><tbody></tbody></table></div>
+    <p class="ax-help pp-note"></p>
+  </div>
+
+  <div class="ax-card pp-xcard">
+    <h2 class="pp-xh"></h2>
+    <p class="ax-help pp-xhelp"></p>
+    <canvas class="pp-xcv" role="img" aria-label="Picture for this paradox" width="640" height="340"></canvas>
+    <p class="pp-xread" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card pp-verdictcard" hidden><h2>Does the paradox appear?</h2><p class="pp-verdict"></p></div>
+
+  <div class="ax-card">
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary pp-png">PNG</button><button type="button" class="btn secondary pp-csv">CSV</button><button type="button" class="btn secondary pp-copy">Copy summary</button></div>
+  </div>
 </div>
 
 <style is:inline>
-  .pp { display: grid; gap: .75rem; }
+  .pp-w { max-width: 460px; }
+  .pp-q { font-weight: 600; margin: 8px 0; }
+  .pp-ctl { margin-top: 8px; }
+  .pp-ctl [hidden], .pp-sp[hidden] { display: none !important; }
+  .pp-cv, .pp-xcv { display: block; width: 100%; max-width: 680px; height: auto; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; }
+  .pp-sp { margin-top: 10px; }
+  .pp-sp .pp-grp { grid-column: 1 / -1; font-weight: 600; font-size: 14px; margin-top: 4px; }
+  .pp-doorsrow button { min-width: 48px; min-height: 48px; font-size: 18px; }
+  .pp-tally, .pp-xread, .pp-verdict { font-size: 14px; margin: 8px 0 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .pp-tab td, .pp-tab th { padding: 6px; }
 </style>
 
 <script>
-  // Keep the maths in src/lib/ (or src/lib/sci/ for science) as plain TypeScript; import heavy libraries with import().
+  import * as P from '../../lib/sci/probability-paradoxes';
+  import { niceTicks, tickLabel, logTicks, OKABE_ITO } from '../../lib/sci/plot';
+  import { pagePalette, save, type Palette } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
   const root = document.querySelector('.pp') as HTMLElement;
-  const input = root.querySelector('.pp-in') as HTMLInputElement;
-  const out = root.querySelector('.pp-out') as HTMLElement;
-  const update = () => { out.textContent = 'TODO result for ' + input.value; };
-  input.addEventListener('input', update);
-  update();
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const cv = $<HTMLCanvasElement>('.pp-cv'), xcv = $<HTMLCanvasElement>('.pp-xcv'), sel = $<HTMLSelectElement>('.pp-sel');
+  const f = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') : 'n/a');
+  const pc = (v: number, d = 2) => (Number.isFinite(v) ? (100 * v).toFixed(d) + '%' : 'n/a');
+  const val = (s: string) => $<HTMLInputElement>(s).value;
+  const num = (s: string) => Number(val(s).replace(/[, ]/g, '').replace('%', ''));
+
+  type Ser = { name: string; exact: number | null };
+  type Sim = { series: Ser[]; step: () => P.Pair[]; mean?: boolean; ref?: (t: number) => number };
+  type Def = { name: string; q: string; why: string; note: string; broken?: boolean; sim?: boolean; xh?: string; xhelp?: string };
+  const DEFS: Record<string, Def> = {
+    monty: { name: 'Monty Hall (3 or more doors)', q: 'You pick a door. The host, who knows where the car is, opens a goat door. Do you switch?', why: 'Staying wins only if your first guess was right (1 in n). Switching wins whenever it was wrong, and the host has removed all but one other door. With 3 doors: stay 1/3, switch 2/3.', note: 'Set the host to "does not know" and the answer changes: if he opens the car by accident the round is void, and in the rounds that remain staying and switching tie at 1/(n−k). The host\'s knowledge matters, not just what you see.' },
+    birthday: { name: 'Birthday problem', q: 'How many people must be in a room before two probably share a birthday?', why: 'Only 23. Pairs grow with the square of the people (23 people make 253 pairs), so a match is likely long before the days run out. Sharing YOUR birthday is a different question and needs 253 others.', note: 'The exact curve is 1 − (365 × 364 × … )/365^n; the second curve is 1 − (364/365)^(n−1). Ignores leap days and uneven birth rates.', xh: 'Chance against room size', xhelp: 'Tap the chart to read a room size. The dashed line is 50%.' },
+    boygirl: { name: 'Boy or girl', q: 'A family has two children. What is the chance both are boys, given the clue?', why: 'The four equally likely families are BB, BG, GB, GG. "The older is a boy" leaves BB and BG: 1/2. "At least one is a boy" leaves BB, BG, GB: 1/3. Add "born on a Tuesday" and the answer becomes 13/27: the extra detail makes the two-boys case likelier because it has two chances to match.', note: 'Only the families that fit the clue are counted, so the "Used" column is smaller than the trials. How the clue was learned matters; this assumes every family that fits is equally likely to be reported.' },
+    box: { name: "Bertrand's box", q: 'Three boxes: two gold coins, one gold and one silver, two silver. You pick a box and a coin at random, and it is gold. What is the chance the other coin is gold?', why: 'Not 1/2. Three gold coins could have been drawn, and two of them sit in the all-gold box: 2/3.', note: 'The mistake is to count boxes (two possible) instead of coins (three equally likely gold coins).' },
+    chord: { name: "Bertrand's chord", q: 'Draw a random chord of a circle. What is the chance it is longer than the side of the inscribed triangle?', why: 'Three sensible recipes for "random" give 1/3, 1/2 and 1/4. All three are correct for their own recipe: the question never said how the chord is chosen.', note: 'Broken: the problem is ill-posed. "Random" is not one thing until you say what is uniform: the endpoints, the radius or the midpoint.', broken: true, xh: 'The chords drawn', xhelp: 'The last 150 chords of the chosen recipe. Long chords are drawn in the second colour. The circle is the same; the picture is not.' },
+    simpson: { name: "Simpson's paradox", q: 'A choice can win in every group and still lose overall. Edit the numbers and see.', why: 'The groups are different sizes. When A is used mostly on hard cases and B on easy ones, B\'s overall rate looks better even though A beats B within each group. The lurking variable (case difficulty) decides which comparison is fair.', note: 'No simulation: the numbers are the whole story. Which comparison to trust (groups or overall) depends on the cause behind them, not on the arithmetic.', sim: false, xh: 'Success rates', xhelp: 'Blue is option A, orange is option B.' },
+    base: { name: 'Base-rate fallacy', q: 'A test is positive. How likely is it that the person is really ill?', why: 'When the illness is rare, most positives come from the many healthy people, even with a good test. Out of 1,000 people with 1% sick, 9 sick people test positive but so do about 89 healthy ones: only about 9% of positives are ill.', note: 'The tool ignores that real tests have uncertain rates. See the diagnostic test calculator for more.', xh: '1,000 people', xhelp: 'Each dot is a person. Red: sick and positive. Dark red outline: sick and negative. Orange: healthy but positive. Grey: healthy and negative.' },
+    stpete: { name: 'St Petersburg paradox', q: 'Flip a coin until heads: win $2 if it is on flip 1, $4 on flip 2, $8 on flip 3, and so on. What is a fair price to play?', why: 'Each possible round adds $1 to the expected value (probability 1/2^k times $2^k), forever, so the expected value is infinite. Yet nobody pays much: the average of real plays climbs only like log2(plays). With a bank of 2^L dollars the value is just L + 1.', note: 'Broken with an unlimited bank: there is no exact answer to converge to; the running average keeps drifting up in jumps. Pick a finite bank to see it settle.', broken: true },
+    gambler: { name: "Gambler's fallacy and runs", q: 'After five heads in a row, is tails "due"?', why: 'No. The coin has no memory: after any run of heads the next flip is still heads half the time. But runs themselves are far longer than people expect: 100 fair flips contain a run of 5 or more of one side 97% of the time.', note: 'Estimates after long runs are noisy because those runs are rare; they need many flips.', xh: 'The first 200 flips', xhelp: 'Dark = heads, light = tails. Look for the long runs: they are normal.' },
+  };
+  const ORDER = ['monty', 'birthday', 'boygirl', 'box', 'chord', 'simpson', 'base', 'stpete', 'gambler'];
+  const NAMES: Record<string, string> = { ...Object.fromEntries(ORDER.map((k) => [k, DEFS[k].name])), chord: "Broken: Bertrand's chord (ill-posed)", stpete: 'Broken: St Petersburg (infinite expected value)' };
+  sel.innerHTML = ORDER.map((k) => `<option value="${k}">${NAMES[k]}</option>`).join('');
+
+  let cur = 'monty', seed = 1, u = P.rng(1), sim: Sim | null = null, hits: number[] = [], cnt: number[] = [], T = 0, hist: { t: number; est: number[] }[] = [], next = 1, chords: P.Chord[] = [], gam: ReturnType<typeof P.gamblerStream> | null = null;
+  let simp: P.Simpson | null = null, simpErr = '';
+
+  function err(m: string) { const e = $('.pp-err') as HTMLElement; e.hidden = !m; e.textContent = m; }
+  function showFor() { root.querySelectorAll<HTMLElement>('[data-f]').forEach((el) => { el.hidden = el.dataset.f !== cur; }); }
+
+  // ---------- simulators ----------
+  function build(): Sim | null {
+    err('');
+    if (cur === 'monty') {
+      const n = Math.round(num('.pp-doors')), k = val('.pp-opens') === 'one' ? 1 : n - 2, knows = val('.pp-knows') === '1';
+      if (!Number.isFinite(n) || n < 3 || n > 100) { err('Use between 3 and 100 doors.'); return null; }
+      const e = P.montyExact(n, k, knows)!;
+      return { series: [{ name: `Stay wins (${n} doors, host opens ${k})`, exact: e.stay }, { name: 'Switch wins', exact: e.switch }], step: () => { const t = P.montyTrial(n, k, knows, u), c = t.void ? 0 : 1; return [[t.stay ? 1 : 0, c], [t.switch ? 1 : 0, c]]; } };
+    }
+    if (cur === 'birthday') {
+      const n = Math.round(num('.pp-people')), d = Math.round(num('.pp-days'));
+      if (!Number.isFinite(n) || n < 2 || n > 400) { err('Use between 2 and 400 people.'); return null; }
+      if (!Number.isFinite(d) || d < 2 || d > 10000) { err('Use between 2 and 10,000 days in the year.'); return null; }
+      return { series: [{ name: `Two of ${n} people share a birthday`, exact: P.birthdayExact(n, d) }, { name: `Someone shares one given person's birthday`, exact: P.sharedWithYou(n - 1, d) }], step: () => { const t = P.birthdayTrial(n, d, u); return [[t.pair ? 1 : 0, 1], [t.you ? 1 : 0, 1]]; } };
+    }
+    if (cur === 'boygirl') { const c = val('.pp-bg') as P.BG; return { series: [{ name: 'Both are boys, given the clue', exact: P.boyGirlExact[c] }], step: () => [P.boyGirlTrial(c, u)] }; }
+    if (cur === 'box') return { series: [{ name: 'Other coin is gold, given a gold coin', exact: P.boxExact }], step: () => [P.boxTrial(u)] };
+    if (cur === 'chord') {
+      const m = val('.pp-meth') as P.Method, all: P.Method[] = ['ends', 'radius', 'middle'], lab = { ends: 'two random points', radius: 'random radius', middle: 'random midpoint' };
+      return { series: all.map((a) => ({ name: `Long chord: ${lab[a]}`, exact: P.chordExact[a] })), step: () => all.map((a) => { const c = P.chord(a, u); if (a === m) { chords.push(c); if (chords.length > 150) chords.shift(); } return [c.long ? 1 : 0, 1] as P.Pair; }) };
+    }
+    if (cur === 'base') {
+      const pr = num('.pp-prev') / 100, se = num('.pp-sens') / 100, fp = num('.pp-fpr') / 100;
+      if (![pr, se, fp].every((x) => Number.isFinite(x) && x >= 0 && x <= 1)) { err('Each percentage must be between 0 and 100.'); return null; }
+      if (pr * se + (1 - pr) * fp === 0) { err('Nobody can test positive with these numbers, so there is nothing to work out.'); return null; }
+      return { series: [{ name: 'Really ill, given a positive test', exact: P.baseRate(pr, se, fp).ppv }], step: () => [P.baseTrial(pr, se, fp, u)] };
+    }
+    if (cur === 'stpete') {
+      const L = Number(val('.pp-bank'));
+      return { series: [{ name: L ? `Average winnings (bank 2^${L})` : 'Average winnings (no limit)', exact: L ? P.stPeteCappedEV(L) : null }], mean: true, ref: (t) => Math.log2(t) + 1, step: () => { const w = P.stPeteTrial(L, u); return [[Number.isFinite(w) ? w : 2 ** 60, 1]]; } };
+    }
+    gam = P.gamblerStream(6, u);
+    return { series: Array.from({ length: 7 }, (_, k) => ({ name: k === 0 ? 'Any flip' : `After ${k} heads in a row`, exact: 0.5 })), step: () => gam!.step() };
+  }
+  function reset(auto = true) {
+    seed++; u = P.rng(seed); chords = []; T = 0; hist = []; next = 1; sim = DEFS[cur].sim === false ? null : build();
+    if (cur === 'simpson') { buildSimpson(); }
+    if (sim) { hits = sim.series.map(() => 0); cnt = sim.series.map(() => 0); if (auto) run(cur === 'gambler' ? 20000 : 2000); }
+    refresh();
+  }
+  function run(k: number) {
+    if (!sim) return;
+    for (let i = 0; i < k; i++) { const r = sim.step(); T++; for (let j = 0; j < r.length; j++) { hits[j] += r[j][0]; cnt[j] += r[j][1]; } if (T >= next || T <= 10) { hist.push({ t: T, est: hits.map((h, j) => (cnt[j] ? h / cnt[j] : NaN)) }); next = Math.max(T + 1, Math.ceil(T * 1.06)); } }
+    if (!hist.length || hist[hist.length - 1].t !== T) hist.push({ t: T, est: hits.map((h, j) => (cnt[j] ? h / cnt[j] : NaN)) });
+    refresh();
+  }
+
+  // ---------- Simpson ----------
+  const EX = [[[9, 10, 80, 100], [40, 100, 3, 10]], [[80, 100, 9, 10], [10, 100, 20, 190]], [[50, 100, 40, 100], [30, 100, 20, 100]]];
+  const spHtml = () => ['Group 1', 'Group 2'].map((g, i) => `<div class="pp-grp">${g}${i ? ' (for example harder cases)' : ' (for example easier cases)'}</div>` + ['A', 'B'].map((o, j) => `<label>Option ${o}: successes<input class="pp-s" data-i="${i}${j}s" inputmode="numeric"/></label><label>Option ${o}: total<input class="pp-s" data-i="${i}${j}n" inputmode="numeric"/></label>`).join('')).join('');
+  $('.pp-sp').innerHTML = spHtml();
+  function loadEx() { const e = EX[Number(val('.pp-ex'))]; root.querySelectorAll<HTMLInputElement>('.pp-s').forEach((el) => { const [g, o, w] = el.dataset.i!.split(''); const row = e[Number(g)]; el.value = String(row[Number(o) * 2 + (w === 's' ? 0 : 1)]); }); }
+  function buildSimpson() {
+    const g = [0, 1].map((i) => { const v = (o: number, w: string) => Number(root.querySelector<HTMLInputElement>(`.pp-s[data-i="${i}${o}${w}"]`)!.value.trim() === '' ? NaN : root.querySelector<HTMLInputElement>(`.pp-s[data-i="${i}${o}${w}"]`)!.value); return { a: { s: v(0, 's'), n: v(0, 'n') }, b: { s: v(1, 's'), n: v(1, 'n') } }; });
+    const r = P.simpson(g); if ('error' in r) { simp = null; simpErr = r.error; err(r.error); } else { simp = r; simpErr = ''; err(''); }
+  }
+
+  // ---------- refresh ----------
+  function refresh() {
+    const d = DEFS[cur]; $('.pp-why').textContent = d.why; $('.pp-q').textContent = d.q; $('.pp-note').textContent = d.note;
+    ($('.pp-simcard') as HTMLElement).hidden = d.sim === false; ($('.pp-xcard') as HTMLElement).hidden = !d.xh; ($('.pp-playcard') as HTMLElement).hidden = cur !== 'monty';
+    ($('.pp-verdictcard') as HTMLElement).hidden = cur !== 'simpson';
+    $('.pp-xh').textContent = d.xh ?? ''; $('.pp-xhelp').textContent = d.xhelp ?? '';
+    $('.pp-h').textContent = `Simulate it${T ? `: ${T.toLocaleString()} trials` : ''}`;
+    if (sim) {
+      $('.pp-leg').innerHTML = sim.series.map((s, i) => `<span><i style="background:${OKABE_ITO[i % 8]}"></i>${s.name}</span>`).join('') + '<span>dashed = exact</span>';
+      $('.pp-tab tbody').innerHTML = sim.series.map((s, i) => `<tr><td>${s.name}</td><td class="r">${s.exact === null ? 'none (infinite)' : sim!.mean ? '$' + f(s.exact, 5) : pc(s.exact)}</td><td class="r">${cnt[i] ? (sim!.mean ? '$' + f(hits[i] / cnt[i], 5) : pc(hits[i] / cnt[i])) : 'n/a'}</td><td class="r">${cnt[i].toLocaleString()}</td></tr>`).join('');
+    }
+    if (cur === 'simpson') verdict();
+    if (cur === 'monty') playUi();
+    paint();
+  }
+  function verdict() {
+    const v = $('.pp-verdict'); if (!simp) { v.textContent = simpErr || 'Enter the numbers.'; return; }
+    const r = simp.rate, t = simp.total, nm = (w: string) => (w === 'tie' ? 'a tie' : 'option ' + w);
+    const line = (g: { a: P.Cell; b: P.Cell }, i: number) => `Group ${i + 1}: A ${pc(r(g.a), 1)} (${g.a.s}/${g.a.n}), B ${pc(r(g.b), 1)} (${g.b.s}/${g.b.n}), so ${nm(simp!.winSub[i])} wins.`;
+    v.innerHTML = simp.groups.map((g, i) => line(g, i)).join('<br>') + `<br>Overall: A ${pc(r(t.a), 1)} (${t.a.s}/${t.a.n}), B ${pc(r(t.b), 1)} (${t.b.s}/${t.b.n}), so ${nm(simp.winAll)} wins.<br><b>${simp.reversed ? `Simpson's paradox: ${nm(simp.winSub[0])} wins in every group but loses overall.` : 'No reversal: the groups and the total agree.'}</b>`;
+  }
+
+  // ---------- drawing ----------
+  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+  function size(c: HTMLCanvasElement, ar: number) { const dd = dpr(), w = Math.max(240, Math.min(680, c.parentElement!.clientWidth - 34)), h = Math.round(w * ar); c.width = Math.round(w * dd); c.height = Math.round(h * dd); const x = c.getContext('2d')!; x.setTransform(dd, 0, 0, dd, 0, 0); return { x, w, h }; }
+  function conv(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); ctx.font = '11.5px system-ui, sans-serif';
+    if (!sim || !hist.length) { ctx.fillStyle = pal.muted; ctx.textAlign = 'center'; ctx.fillText('Press Run to start', w / 2, h / 2); return; }
+    const L = 46, B = 40, Tp = 12, R = 10, pw = w - L - R, ph = h - Tp - B, tmax = Math.max(10, T), lx = (t: number) => Math.log10(t) / Math.log10(tmax), X = (t: number) => L + lx(t) * pw;
+    const all = hist.flatMap((p) => p.est).concat(sim.series.map((s) => s.exact ?? NaN)).filter((x) => Number.isFinite(x));
+    let lo = 0, hi = 1, Y: (v: number) => number;
+    if (sim.mean) { lo = Math.max(0.5, Math.min(...all) * 0.8); hi = Math.max(...all) * 1.2; if (sim.ref) hi = Math.max(hi, sim.ref(tmax) * 1.1); Y = (v) => Tp + (1 - (Math.log10(Math.max(v, lo)) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo))) * ph; }
+    else { hi = Math.min(1, Math.max(0.2, Math.max(...all) * 1.25)); Y = (v) => Tp + (1 - (v - lo) / (hi - lo)) * ph; }
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.lineWidth = 1; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    if (sim.mean) { for (const t of logTicks(lo, hi).major) { ctx.beginPath(); ctx.moveTo(L, Y(t)); ctx.lineTo(L + pw, Y(t)); ctx.stroke(); ctx.fillText('$' + tickLabel(t, t, true), L - 5, Y(t)); } }
+    else { const yt = niceTicks(lo, hi, 5), ys = yt[1] - yt[0]; for (const t of yt) { ctx.beginPath(); ctx.moveTo(L, Y(t)); ctx.lineTo(L + pw, Y(t)); ctx.stroke(); ctx.fillText(tickLabel(t * 100, ys * 100) + '%', L - 5, Y(t)); } }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (let e = 0; 10 ** e <= tmax; e++) { ctx.strokeStyle = pal.grid; ctx.beginPath(); ctx.moveTo(X(10 ** e), Tp); ctx.lineTo(X(10 ** e), Tp + ph); ctx.stroke(); ctx.fillText((10 ** e).toLocaleString(), X(10 ** e), Tp + ph + 6); }
+    ctx.fillText('trials (log scale)', L + pw / 2, h - 14);
+    sim.series.forEach((s, i) => { const col = OKABE_ITO[i % 8]; ctx.strokeStyle = col; if (s.exact !== null) { ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(L, Y(s.exact)); ctx.lineTo(L + pw, Y(s.exact)); ctx.stroke(); ctx.setLineDash([]); }
+      ctx.lineWidth = 2; ctx.beginPath(); let on = false; for (const p of hist) { const v = p.est[i]; if (!Number.isFinite(v)) continue; on ? ctx.lineTo(X(p.t), Y(v)) : ctx.moveTo(X(p.t), Y(v)); on = true; } ctx.stroke(); });
+    if (sim.mean && sim.ref) { ctx.strokeStyle = pal.muted; ctx.setLineDash([2, 3]); ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i <= 60; i++) { const t = 10 ** ((Math.log10(tmax) * i) / 60), y = Y(sim.ref(Math.max(1, t))); i ? ctx.lineTo(X(t), y) : ctx.moveTo(X(t), y); } ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = pal.muted; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('dotted: log2(plays) + 1', L + 6, Tp + 3); }
+  }
+  function extra(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); ctx.font = '11.5px system-ui, sans-serif';
+    if (cur === 'birthday') {
+      const days = Math.round(num('.pp-days')) || 365, n0 = Math.round(num('.pp-people')) || 23, N = Math.min(150, Math.max(60, Math.round(days / 3))), L = 40, B = 30, Tp = 12, R = 10, pw = w - L - R, ph = h - Tp - B, X = (n: number) => L + (n / N) * pw, Y = (p: number) => Tp + (1 - p) * ph;
+      ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; for (let p = 0; p <= 1.001; p += 0.25) { ctx.beginPath(); ctx.moveTo(L, Y(p)); ctx.lineTo(L + pw, Y(p)); ctx.stroke(); ctx.fillText(Math.round(p * 100) + '%', L - 5, Y(p)); }
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (const t of niceTicks(0, N, 6)) ctx.fillText(String(t), X(t), Tp + ph + 6);
+      [[P.birthdayExact, 0], [(n: number, d: number) => P.sharedWithYou(n - 1, d), 1]].forEach(([fn, i]) => { ctx.strokeStyle = OKABE_ITO[i as number]; ctx.lineWidth = 2; ctx.beginPath(); for (let n = 1; n <= N; n++) { const y = Y((fn as (n: number, d: number) => number)(n, days)); n > 1 ? ctx.lineTo(X(n), y) : ctx.moveTo(X(n), y); } ctx.stroke(); });
+      ctx.strokeStyle = pal.muted; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(L, Y(0.5)); ctx.lineTo(L + pw, Y(0.5)); ctx.stroke(); ctx.setLineDash([]);
+      if (n0 <= N) { ctx.strokeStyle = pal.ink; ctx.beginPath(); ctx.moveTo(X(n0), Tp); ctx.lineTo(X(n0), Tp + ph); ctx.stroke(); }
+      const hl = P.peopleForHalf(days); $('.pp-xread').textContent = `Two people share a birthday more likely than not from ${hl} people (${pc(P.birthdayExact(hl, days), 2)}); someone sharing a given person's birthday needs ${P.peopleForHalf(days, true) + 1} people in all. With ${n0} people: ${pc(P.birthdayExact(n0, days))} for any pair, ${pc(P.sharedWithYou(n0 - 1, days))} for yours.`;
+    } else if (cur === 'chord') {
+      const s = Math.min(w, h) / 2 - 8, cx = w / 2, cy = h / 2; ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, s, 0, 7); ctx.stroke();
+      for (const c of chords) { ctx.strokeStyle = c.long ? OKABE_ITO[1] : OKABE_ITO[0]; ctx.globalAlpha = 0.45; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx + c.x1 * s, cy - c.y1 * s); ctx.lineTo(cx + c.x2 * s, cy - c.y2 * s); ctx.stroke(); }
+      ctx.globalAlpha = 1; ctx.strokeStyle = pal.muted; ctx.setLineDash([4, 3]); ctx.beginPath(); for (let i = 0; i < 3; i++) { const a = Math.PI / 2 + (i * 2 * Math.PI) / 3; ctx.lineTo(cx + Math.cos(a) * s, cy - Math.sin(a) * s); } ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+      $('.pp-xread').textContent = 'Dashed triangle: its side is the length to beat. Look at how the chords crowd: near the middle for the midpoint recipe, near the edge for two random points.';
+    } else if (cur === 'base') {
+      const pr = num('.pp-prev') / 100, se = num('.pp-sens') / 100, fp = num('.pp-fpr') / 100; if (![pr, se, fp].every((x) => Number.isFinite(x) && x >= 0 && x <= 1)) return;
+      const b = P.baseRate(pr, se, fp), cols = 40, rowsN = 25, cw = Math.min((w - 20) / cols, 14), x0 = (w - cw * cols) / 2, y0 = 10; const tp = Math.round(b.tp * 1000), fn = Math.round(b.fn * 1000), fpN = Math.round(b.fp * 1000);
+      for (let i = 0; i < 1000; i++) { const r = Math.floor(i / cols), c = i % cols, x = x0 + c * cw + cw / 2, y = y0 + r * cw + cw / 2; ctx.beginPath(); ctx.arc(x, y, cw * 0.36, 0, 7); if (i < tp) { ctx.fillStyle = pal.bad; ctx.fill(); } else if (i < tp + fn) { ctx.strokeStyle = pal.bad; ctx.lineWidth = 1.5; ctx.stroke(); } else if (i < tp + fn + fpN) { ctx.fillStyle = OKABE_ITO[4]; ctx.fill(); } else { ctx.fillStyle = pal.line; ctx.fill(); } }
+      $('.pp-xread').textContent = `Of 1,000 people: ${tp} sick and positive, ${fn} sick and negative, ${fpN} healthy but positive, ${1000 - tp - fn - fpN} healthy and negative. A positive means ${tp} of ${tp + fpN} are really ill: ${pc(b.ppv, 1)}. A negative is right ${pc(b.npv, 1)} of the time.`;
+    } else if (cur === 'gambler' && gam) {
+      const fl = gam.flips.slice(0, 200), cols = 40, cw = Math.min((w - 20) / cols, 15), x0 = (w - cw * cols) / 2; fl.forEach((v, i) => { ctx.fillStyle = v ? pal.accent : pal.line; ctx.fillRect(x0 + (i % cols) * cw + 1, 10 + Math.floor(i / cols) * cw + 1, cw - 2, cw - 2); });
+      $('.pp-xread').textContent = `In 100 fair flips, a run of at least 5 of one side: ${pc(P.runProb(100, 5, true), 1)}; at least 6: ${pc(P.runProb(100, 6, true), 1)}; at least 7: ${pc(P.runProb(100, 7, true), 1)}; at least 8: ${pc(P.runProb(100, 8, true), 1)}. Five heads in a row at some point: ${pc(P.runProb(100, 5, false), 1)}.`;
+    } else if (cur === 'simpson' && simp) {
+      const L = 40, B = 40, Tp = 14, R = 10, pw = w - L - R, ph = h - Tp - B, Y = (p: number) => Tp + (1 - p) * ph, labs = ['Group 1', 'Group 2', 'Overall'], sets = [simp.groups[0], simp.groups[1], simp.total];
+      ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; for (let p = 0; p <= 1.001; p += 0.25) { ctx.beginPath(); ctx.moveTo(L, Y(p)); ctx.lineTo(L + pw, Y(p)); ctx.stroke(); ctx.fillText(Math.round(p * 100) + '%', L - 5, Y(p)); }
+      sets.forEach((s, i) => { const gx = L + (i + 0.5) * (pw / 3), bw = pw / 3 / 3; [s.a, s.b].forEach((c, j) => { const x = gx + (j - 1) * bw, v = c.n ? c.s / c.n : 0; ctx.fillStyle = j ? OKABE_ITO[1] : OKABE_ITO[0]; ctx.fillRect(x, Y(v), bw - 3, Tp + ph - Y(v)); ctx.fillStyle = pal.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(Math.round(v * 100) + '%', x + bw / 2 - 1.5, Y(v) - 2); }); ctx.fillStyle = pal.muted; ctx.textBaseline = 'top'; ctx.fillText(labs[i], gx, Tp + ph + 6); });
+      $('.pp-xread').textContent = simp.reversed ? 'Look at the two groups, then at the Overall pair: the bars swap order.' : '';
+    }
+  }
+  const paint = () => { const pal = pagePalette(); let a = size(cv, 0.53); conv(a.x, a.w, a.h, pal); if (!($('.pp-xcard') as HTMLElement).hidden) { a = size(xcv, cur === 'base' || cur === 'gambler' ? 0.65 : cur === 'chord' ? 0.8 : 0.55); extra(a.x, a.w, a.h, pal); } };
+
+  // ---------- Monty Hall play ----------
+  let pl: any = { car: 0, pick: -1, opened: [] as number[], stage: 0, n: 3, voidRound: false }, tally = { stay: [0, 0], sw: [0, 0] };
+  function newRound() {
+    const n = Math.round(num('.pp-doors')); pl = { car: Math.floor(Math.random() * Math.max(3, n)), pick: -1, opened: [], stage: 0, n: Math.max(3, n), voidRound: false }; playUi();
+  }
+  function playUi() {
+    const row = $('.pp-doorsrow'), st = $('.pp-pstatus'), n = Math.round(num('.pp-doors')), k = val('.pp-opens') === 'one' ? 1 : n - 2, knows = val('.pp-knows') === '1';
+    if (!(n >= 3 && n <= 12)) { row.innerHTML = ''; st.textContent = 'Playing by hand works with 3 to 12 doors. Use the simulation below for more.'; return; }
+    if (pl.n !== n) { pl = { car: Math.floor(Math.random() * n), pick: -1, opened: [], stage: 0, n, voidRound: false }; }
+    row.innerHTML = Array.from({ length: n }, (_, d) => { const op = pl.opened.includes(d), end = pl.stage === 2 || pl.stage === 3; const label = end ? (d === pl.car ? 'car' : 'goat') : op ? 'goat' : String(d + 1); return `<button type="button" class="btn secondary pp-d" data-d="${d}" ${op || pl.stage >= 2 ? 'disabled' : ''} ${d === pl.pick ? 'aria-pressed="true" style="outline:3px solid var(--accent)"' : ''}>${label}</button>`; }).join('');
+    st.textContent = pl.stage === 0 ? `Pick a door (the car is behind one of ${n}).` : pl.stage === 1 ? `You picked door ${pl.pick + 1}. The host opened ${pl.opened.map((x) => x + 1).join(', ')} (goat${pl.opened.length > 1 ? 's' : ''}). Tap your door to stay, or another closed door to switch.` : pl.stage === 3 ? `The host opened the car by accident (he did not know). This round is void. Press New round.` : `${pl.final === pl.car ? 'You win the car!' : 'A goat.'} The car was behind door ${pl.car + 1}.`;
+    $('.pp-tally').textContent = `Staying: ${tally.stay[0]} won of ${tally.stay[1]} rounds. Switching: ${tally.sw[0]} won of ${tally.sw[1]} rounds. (Exact: ${P.montyExact(n, k, knows) ? `stay ${pc(P.montyExact(n, k, knows)!.stay, 1)}, switch ${pc(P.montyExact(n, k, knows)!.switch, 1)}` : 'n/a'}.)`;
+    row.querySelectorAll<HTMLButtonElement>('.pp-d').forEach((b) => b.addEventListener('click', () => click(Number(b.dataset.d), n, k, knows)));
+  }
+  function click(d: number, n: number, k: number, knows: boolean) {
+    if (pl.stage === 0) {
+      pl.pick = d; const others = Array.from({ length: n }, (_, i) => i).filter((i) => i !== d), pool = knows ? others.filter((i) => i !== pl.car) : others;
+      for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+      pl.opened = pool.slice(0, k); if (pl.opened.includes(pl.car)) { pl.stage = 3; pl.voidRound = true; } else pl.stage = 1;
+    } else if (pl.stage === 1) { const stay = d === pl.pick; pl.final = d; pl.stage = 2; const t = stay ? tally.stay : tally.sw; t[1]++; if (d === pl.car) t[0]++; }
+    playUi();
+  }
+  $('.pp-next').addEventListener('click', newRound);
+
+  // ---------- wiring ----------
+  sel.addEventListener('change', () => { cur = sel.value; showFor(); if (cur === 'simpson') loadEx(); reset(); if (cur === 'monty') newRound(); });
+  root.querySelectorAll('.pp-ctl select, .pp-ctl input').forEach((el) => el.addEventListener('change', () => { if (cur === 'simpson' && (el as HTMLElement).classList.contains('pp-ex')) loadEx(); reset(); if (cur === 'monty') newRound(); }));
+  root.querySelectorAll('.pp-s').forEach((el) => el.addEventListener('input', () => { buildSimpson(); refresh(); }));
+  $('.pp-r1').addEventListener('click', () => run(1)); $('.pp-r100').addEventListener('click', () => run(100)); $('.pp-r10k').addEventListener('click', () => run(10000)); $('.pp-r100k').addEventListener('click', () => run(100000));
+  $('.pp-reset').addEventListener('click', () => reset(false));
+  window.addEventListener('resize', paint); new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  const summary = () => `${DEFS[cur].name}\n` + (cur === 'simpson' ? $('.pp-verdict').innerText : (sim ? sim.series.map((s, i) => `${s.name}: exact ${s.exact === null ? 'none' : f(s.exact, 5)}, simulated ${cnt[i] ? f(hits[i] / cnt[i], 5) : 'n/a'} (${cnt[i]} counted of ${T} trials)`).join('\n') : ''));
+  $('.pp-copy').addEventListener('click', async (ev) => { const b = ev.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(summary()); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy summary'), 1500); });
+  $('.pp-png').addEventListener('click', () => { const c = document.createElement('canvas'); c.width = 1200; c.height = 636; const x = c.getContext('2d')!; x.scale(2, 2); const pal = pagePalette(); if (sim) conv(x, 600, 318, pal); else extra(x, 600, 318, pal); c.toBlob((b) => b && save(b, 'probability-paradox.png', 'image/png')); });
+  $('.pp-csv').addEventListener('click', () => { const r: (string | number)[][] = []; if (sim) { r.push(['trials', ...sim.series.map((s) => s.name)]); hist.forEach((h) => r.push([h.t, ...h.est])); } else if (simp) { r.push(['group', 'A_successes', 'A_total', 'B_successes', 'B_total']); simp.groups.forEach((g, i) => r.push([i + 1, g.a.s, g.a.n, g.b.s, g.b.n])); r.push(['overall', simp.total.a.s, simp.total.a.n, simp.total.b.s, simp.total.b.n]); } else return; save(new Blob([csv(r)], { type: 'text/csv' }), 'probability-paradox.csv', 'text/csv'); });
+  showFor(); reset(); newRound();
 </script>
