@@ -39,10 +39,16 @@ function unitDev(f: Family, y: number, m: number, alpha: number): number {
   return 2 * (ylogy(y, m) - (y + 1 / alpha) * Math.log((1 + alpha * y) / (1 + alpha * m)));
 }
 /** Log-likelihood. Gamma follows R: dispersion = deviance / n. */
-export function logLik(f: Family, y: number[], mu: number[], alpha = 0, dispersion = 1): number {
+export function logLik(f: Family, y: number[], mu: number[], alpha = 0, dispersion = 1, wt?: number[], trials?: number[]): number {
   let s = 0;
   for (let i = 0; i < y.length; i++) {
-    const yi = y[i], m = mu[i];
+    const yi = y[i], m = mu[i], w = wt ? wt[i] : 1;
+    if (f === 'binomial' && wt) {
+      // Grouped counts: weight = trials x frequency; the binomial coefficient is counted per row, as R's aic does.
+      const n = trials ? trials[i] : w, ev = Math.round(n * yi);
+      s += w * ((yi > 0 ? yi * Math.log(m) : 0) + (yi < 1 ? (1 - yi) * Math.log(1 - m) : 0)) + (w / n) * (logGamma(n + 1) - logGamma(ev + 1) - logGamma(n - ev + 1));
+      continue;
+    }
     if (f === 'poisson') s += yi * Math.log(m) - m - logGamma(yi + 1);
     else if (f === 'binomial') s += (yi > 0 ? yi * Math.log(m) : 0) + (yi < 1 ? (1 - yi) * Math.log(1 - m) : 0);
     else if (f === 'negbin') { const r = 1 / alpha; s += logGamma(yi + r) - logGamma(r) - logGamma(yi + 1) + r * Math.log(r / (r + m)) + yi * Math.log(m / (r + m)); }
@@ -51,26 +57,27 @@ export function logLik(f: Family, y: number[], mu: number[], alpha = 0, dispersi
   return s;
 }
 
-export type GlmInput = { X: number[][]; y: number[]; names: string[]; family: Family; link: Link; offset?: number[]; alpha?: number; estimateDispersion?: boolean; conf?: number };
+export type GlmInput = { X: number[][]; y: number[]; names: string[]; family: Family; link: Link; offset?: number[]; weights?: number[]; trials?: number[]; alpha?: number; estimateDispersion?: boolean; conf?: number };
 export type GlmCoef = { name: string; est: number; se: number; stat: number; p: number; lo: number; hi: number; ratio?: number; rlo?: number; rhi?: number };
 export type GlmFit = {
   family: Family; link: Link; n: number; k: number; dfResid: number; coefs: GlmCoef[]; cov: number[][];
   mu: number[]; eta: number[]; deviance: number; nullDeviance: number; pearson: number; dispersion: number; estimatedDispersion: boolean;
   alpha?: number; logLik: number; nullLogLik: number; aic: number; bic: number; iterations: number; converged: boolean;
   lr: { stat: number; df: number; p: number; kind: 'chi2' | 'F' }; pearsonResid: number[]; devResid: number[];
+  grouped: boolean; gof?: { deviance: number; df: number; p: number; pearsonP: number; text: string };
   overdispersion: { ratio: number; p: number; flag: boolean; applicable: boolean; text: string }; useT: boolean; ratioName?: string; y: number[]; intercept: boolean; notes: string[];
 };
 
-function irls(X: number[][], y: number[], f: Family, link: Link, offset: number[], alpha: number, names: string[]) {
-  const n = y.length, L = linkFns(link);
+function irls(X: number[][], y: number[], f: Family, link: Link, offset: number[], alpha: number, names: string[], pw?: number[]) {
+  const n = y.length, L = linkFns(link), P = pw ?? y.map(() => 1);
   const my = y.reduce((s, v) => s + v, 0) / n;
-  let mu = y.map((v) => clamp(f === 'binomial' ? (v + 0.5) / 2 : (v + my) / 2, f));
+  let mu = y.map((v, i) => clamp(f === 'binomial' ? (P[i] * v + 0.5) / (P[i] + 1) : (v + my) / 2, f));
   let eta = mu.map((m, i) => L.g(m));
-  const dev = (m: number[]) => m.reduce((s, v, i) => s + unitDev(f, y[i], v, alpha), 0);
+  const dev = (m: number[]) => m.reduce((s, v, i) => s + P[i] * unitDev(f, y[i], v, alpha), 0);
   let d = dev(mu), converged = false, it = 0;
   let last: ReturnType<typeof lstsq> | null = null;
   for (it = 1; it <= 100; it++) {
-    const w = eta.map((e, i) => { const dm = L.d(e); return (dm * dm) / variance(f, mu[i], alpha); });
+    const w = eta.map((e, i) => { const dm = L.d(e); return (P[i] * dm * dm) / variance(f, mu[i], alpha); });
     const z = eta.map((e, i) => e - offset[i] + (y[i] - mu[i]) / L.d(e));
     const sw = w.map((v) => Math.sqrt(v));
     const fit = lstsq(X.map((r, i) => r.map((v) => v * sw[i])), z.map((v, i) => v * sw[i]), names);
@@ -87,7 +94,7 @@ function irls(X: number[][], y: number[], f: Family, link: Link, offset: number[
     void prev;
   }
   // Final weights at the converged mean, for the covariance matrix.
-  const w = eta.map((e, i) => { const dm = L.d(e); return (dm * dm) / variance(f, mu[i], alpha); });
+  const w = eta.map((e, i) => { const dm = L.d(e); return (P[i] * dm * dm) / variance(f, mu[i], alpha); });
   const sw = w.map((v) => Math.sqrt(v));
   const fin = lstsq(X.map((r, i) => r.map((v) => v * sw[i])), eta.map((e, i) => (e - offset[i]) * sw[i]), names);
   void last;
@@ -110,27 +117,30 @@ export function fitGlm(inp: GlmInput): GlmFit {
   const { X, y, names, family: f, link } = inp, conf = inp.conf ?? 0.95;
   const n = y.length, k = X[0]?.length ?? 0, offset = inp.offset ?? y.map(() => 0);
   if (!LINKS[f].includes(link)) throw new Error('That link does not go with that family.');
-  if (n <= k) throw new Error(`There are ${n} complete rows but ${k} coefficients to estimate. You need more rows than coefficients.`);
+  const weighted = !!inp.weights, grouped = weighted && !!inp.trials && inp.trials.some((v) => v > 1);
+  const wt = inp.weights ?? y.map(() => 1);
+  if (weighted && (f !== 'binomial' || wt.some((v) => !(v > 0) || !Number.isFinite(v)))) throw new Error('Weights and trials are for the binomial family and must be above 0.');
+  if (n < k || (n === k && !weighted)) throw new Error(`There are ${n} complete rows but ${k} coefficients to estimate. You need more rows than coefficients.`);
   if (y.some((v) => !Number.isFinite(v))) throw new Error('The response has a value that is not a number.');
   if ((f === 'poisson' || f === 'negbin') && y.some((v) => v < 0 || Math.abs(v - Math.round(v)) > 1e-9)) throw new Error('A count response must be whole numbers, 0 or more.');
   if (f === 'gamma' && y.some((v) => v <= 0)) throw new Error('A gamma response must be above 0 everywhere.');
-  if (f === 'binomial' && y.some((v) => v !== 0 && v !== 1)) throw new Error('A binomial response must be 0 or 1 (or two labels such as no / yes).');
+  if (f === 'binomial' && (weighted ? y.some((v) => v < 0 || v > 1) : y.some((v) => v !== 0 && v !== 1))) throw new Error('A binomial response must be 0 or 1 (or two labels such as no / yes).');
   const notes: string[] = [];
   const intercept = X.every((r) => r[0] === 1) && names[0] === 'Intercept';
-  let alpha = inp.alpha ?? 0, r = irls(X, y, f, link, offset, alpha || 1, names);
+  let alpha = inp.alpha ?? 0, r = irls(X, y, f, link, offset, alpha || 1, names, wt);
   if (f === 'negbin') {
-    if (inp.alpha !== undefined && inp.alpha > 0) { alpha = inp.alpha; r = irls(X, y, f, link, offset, alpha, names); }
+    if (inp.alpha !== undefined && inp.alpha > 0) { alpha = inp.alpha; r = irls(X, y, f, link, offset, alpha, names, wt); }
     else {
       // Alternate: coefficients given alpha, alpha given the means, until alpha settles.
       alpha = 1; let prev = Infinity;
-      for (let i = 0; i < 100 && Math.abs(alpha - prev) > 1e-10 * (1 + alpha); i++) { r = irls(X, y, f, link, offset, alpha, names); prev = alpha; alpha = mleAlpha(y, r.mu); }
-      r = irls(X, y, f, link, offset, alpha, names);
+      for (let i = 0; i < 100 && Math.abs(alpha - prev) > 1e-10 * (1 + alpha); i++) { r = irls(X, y, f, link, offset, alpha, names, wt); prev = alpha; alpha = mleAlpha(y, r.mu); }
+      r = irls(X, y, f, link, offset, alpha, names, wt);
       if (alpha < 1e-6) notes.push('The data show no extra spread beyond Poisson (alpha is about 0), so a plain Poisson model fits as well.');
     }
   }
   if (!r.converged) notes.push('The fitting did not fully settle after 100 steps. Treat the numbers with care (a predictor may separate the outcome perfectly).');
   const { mu, eta } = r;
-  const pearson = y.reduce((s, v, i) => s + (v - mu[i]) ** 2 / variance(f, mu[i], alpha), 0);
+  const pearson = y.reduce((s, v, i) => s + wt[i] * (v - mu[i]) ** 2 / variance(f, mu[i], alpha), 0);
   const dfResid = n - k;
   const estimated = f === 'gamma' || !!inp.estimateDispersion;
   const dispersion = estimated ? pearson / dfResid : 1;
@@ -147,10 +157,10 @@ export function fitGlm(inp: GlmInput): GlmFit {
   const cov = r.XtXi.map((row) => row.map((v) => v * dispersion));
   // Null model: intercept (and offset) only.
   const ones = y.map(() => [1]);
-  const r0 = intercept ? irls(ones, y, f, link, offset, alpha || 1, ['Intercept']) : { dev: NaN, mu: y.map(() => NaN) };
+  const r0 = intercept ? irls(ones, y, f, link, offset, alpha || 1, ['Intercept'], wt) : { dev: NaN, mu: y.map(() => NaN) };
   const disp0 = f === 'gamma' ? r.dev / n : 1;
-  const ll = logLik(f, y, mu, alpha, f === 'gamma' ? r.dev / n : 1);
-  const ll0 = intercept ? logLik(f, y, r0.mu, alpha, f === 'gamma' ? r0.dev / n : 1) : NaN;
+  const ll = logLik(f, y, mu, alpha, f === 'gamma' ? r.dev / n : 1, weighted ? wt : undefined, inp.trials);
+  const ll0 = intercept ? logLik(f, y, r0.mu, alpha, f === 'gamma' ? r0.dev / n : 1, weighted ? wt : undefined, inp.trials) : NaN;
   void disp0;
   const kk = k + (f === 'negbin' && !(inp.alpha !== undefined && inp.alpha > 0) ? 1 : 0) + (f === 'gamma' ? 1 : 0);
   const aic = -2 * ll + 2 * kk, bic = -2 * ll + kk * Math.log(n);
@@ -162,19 +172,24 @@ export function fitGlm(inp: GlmInput): GlmFit {
   }
   const ratio = pearson / dfResid;
   const binary = f === 'binomial';
-  const applicable = (f === 'poisson' || f === 'negbin') && dfResid > 0;
+  const applicable = (f === 'poisson' || f === 'negbin' || grouped) && dfResid > 0;
   const odp = applicable ? chi2Sf(pearson, dfResid) : NaN;
-  const text = binary ? 'With 0/1 outcomes, the Pearson ratio says little about overdispersion (it needs grouped counts).' : f === 'gamma' ? `Dispersion (Pearson chi-square / df) = ${ratio.toPrecision(4)}. For gamma it is estimated and used in the standard errors.` :
+  let gof: GlmFit['gof'];
+  if (grouped && binary && dfResid > 0) {
+    const pd = chi2Sf(r.dev, dfResid), pp = chi2Sf(pearson, dfResid);
+    gof = { deviance: r.dev, df: dfResid, p: pd, pearsonP: pp, text: `Goodness of fit: deviance ${r.dev.toPrecision(5)} on ${dfResid} df, p = ${pd < 1e-4 ? '< 0.0001' : pd.toPrecision(3)} (Pearson chi-square p = ${pp < 1e-4 ? '< 0.0001' : pp.toPrecision(3)}). A small p means the model leaves more spread than the binomial allows (a missing term, or overdispersion). It is trustworthy only when most rows have an expected count of events and of non-events of at least 5.` };
+  }
+  const text = grouped && binary ? (dfResid > 0 ? `Pearson chi-square / df = ${ratio.toPrecision(3)}.${ratio > 1.5 ? ' That is well above 1: the counts vary more than a binomial allows, so the standard errors are too small. Tick "Estimate the dispersion" for quasi-binomial standard errors.' : ratio < 0.7 ? ' That is below 1 (underdispersion).' : ' That is close to 1: no sign of overdispersion.'}` : 'The model has as many coefficients as rows (saturated), so there is nothing left to test.') : binary ? 'With 0/1 outcomes, the Pearson ratio says little about overdispersion (it needs grouped counts).' : f === 'gamma' ? `Dispersion (Pearson chi-square / df) = ${ratio.toPrecision(4)}. For gamma it is estimated and used in the standard errors.` :
     f === 'negbin' ? `Pearson chi-square / df = ${ratio.toPrecision(3)}; alpha = ${alpha.toPrecision(4)} already allows for extra spread.` :
       ratio > 1.5 ? `Pearson chi-square / df = ${ratio.toPrecision(3)} is well above 1: the counts vary more than Poisson allows, so the standard errors are too small. Try the negative binomial family, or tick "Estimate dispersion".` :
         ratio < 0.7 ? `Pearson chi-square / df = ${ratio.toPrecision(3)} is below 1 (underdispersion): the counts vary less than Poisson expects.` : `Pearson chi-square / df = ${ratio.toPrecision(3)} is close to 1: no sign of overdispersion.`;
   if (!estimated && f === 'poisson' && inp.estimateDispersion) notes.push('');
-  const pres = y.map((v, i) => (v - mu[i]) / Math.sqrt(variance(f, mu[i], alpha)));
-  const dres = y.map((v, i) => Math.sign(v - mu[i]) * Math.sqrt(Math.max(0, unitDev(f, v, mu[i], alpha))));
+  const pres = y.map((v, i) => Math.sqrt(wt[i]) * (v - mu[i]) / Math.sqrt(variance(f, mu[i], alpha)));
+  const dres = y.map((v, i) => Math.sign(v - mu[i]) * Math.sqrt(Math.max(0, wt[i] * unitDev(f, v, mu[i], alpha))));
   return {
     family: f, link, n, k, dfResid, coefs, cov, mu, eta, deviance: r.dev, nullDeviance: r0.dev, pearson, dispersion, estimatedDispersion: estimated,
     alpha: f === 'negbin' ? alpha : undefined, logLik: ll, nullLogLik: ll0, aic, bic, iterations: r.it, converged: r.converged, lr, pearsonResid: pres, devResid: dres,
-    overdispersion: { ratio, p: odp, flag: applicable && ratio > 1.5, applicable, text }, useT, ratioName, y, intercept, notes: notes.filter(Boolean),
+    grouped, gof, overdispersion: { ratio, p: odp, flag: applicable && ratio > 1.5, applicable, text }, useT, ratioName, y, intercept, notes: notes.filter(Boolean),
   };
 }
 
@@ -192,19 +207,35 @@ export function predictGlm(fit: GlmFit, x: number[], offset = 0, conf = 0.95) {
 export type GlmSpec = {
   y: string; xs: string[]; categorical: string[]; reference: Record<string, string>; offset?: string; family: Family; link: Link;
   estimateDispersion?: boolean; alpha?: number; conf?: number; event?: string;
+  /** Binomial only: a column of trials (y is then the events column), and/or a column of case weights. */
+  trials?: string; weights?: string;
 };
-export type GlmDesign = { X: number[][]; y: number[]; names: string[]; offset?: number[]; used: number[]; dropped: number; yLabels?: [string, string]; notes: string[]; terms: { name: string; source: string; level?: string }[]; levels: Record<string, string[]>; numericCols: string[] };
+export type GlmDesign = { X: number[][]; y: number[]; names: string[]; offset?: number[]; used: number[]; dropped: number; yLabels?: [string, string]; weights?: number[]; trials?: number[]; grouped: boolean; notes: string[]; terms: { name: string; source: string; level?: string }[]; levels: Record<string, string[]>; numericCols: string[] };
 export function buildGlmDesign(t: Table, s: GlmSpec): GlmDesign {
   const col = (name: string) => { const i = t.headers.indexOf(name); if (i < 0) throw new Error(`There is no column called ${name}.`); return i; };
+  const ti = s.family === 'binomial' && s.trials ? col(s.trials) : -1, wi = s.family === 'binomial' && s.weights ? col(s.weights) : -1;
   const yi = col(s.y), xis = s.xs.map(col), oi = s.offset ? col(s.offset) : -1, notes: string[] = [];
   if (s.xs.includes(s.y)) throw new Error('The response cannot also be a predictor.');
   if (s.offset && s.offset === s.y) throw new Error('The offset cannot be the response column.');
+  if (ti >= 0 && (ti === yi || xis.includes(ti))) throw new Error('The trials column cannot also be the response or a predictor.');
+  if (wi >= 0 && (wi === yi || wi === ti || xis.includes(wi))) throw new Error('The weights column must be its own column, not the response, trials or a predictor.');
   const used: number[] = [];
-  t.rows.forEach((r, i) => { if (!isMissing(r[yi]) && xis.every((j) => !isMissing(r[j])) && (oi < 0 || !isMissing(r[oi]))) used.push(i); });
+  t.rows.forEach((r, i) => { if (!isMissing(r[yi]) && xis.every((j) => !isMissing(r[j])) && (oi < 0 || !isMissing(r[oi])) && (ti < 0 || !isMissing(r[ti])) && (wi < 0 || !isMissing(r[wi]))) used.push(i); });
   const dropped = t.rows.length - used.length;
   if (dropped) notes.push(`${dropped} row${dropped === 1 ? '' : 's'} with an empty or missing value left out.`);
-  let y: number[], yLabels: [string, string] | undefined;
-  if (s.family === 'binomial') {
+  let y: number[], yLabels: [string, string] | undefined, weights: number[] | undefined, trials: number[] | undefined;
+  const freq = wi >= 0 ? (t.numeric[wi] ? used.map((i) => num(t.rows[i][wi])) : (() => { throw new Error(`The weights column ${s.weights} has text in it.`); })()) : undefined;
+  if (freq && freq.some((v) => !(v > 0))) throw new Error(`The weights column ${s.weights} must be above 0 in every row.`);
+  if (ti >= 0) {
+    if (!t.numeric[yi]) throw new Error(`With counts, ${s.y} must be a column of numbers (the events).`);
+    if (!t.numeric[ti]) throw new Error(`The trials column ${s.trials} has text in it.`);
+    const ev = used.map((i) => num(t.rows[i][yi]));
+    trials = used.map((i) => num(t.rows[i][ti]));
+    if (ev.some((v, i) => v < 0 || Math.abs(v - Math.round(v)) > 1e-9 || trials![i] < 1 || Math.abs(trials![i] - Math.round(trials![i])) > 1e-9 || v > trials![i])) throw new Error(`Each row needs whole numbers with 0 <= ${s.y} <= ${s.trials} and at least 1 trial.`);
+    y = ev.map((v, i) => v / trials![i]);
+    weights = trials.map((n, i) => n * (freq ? freq[i] : 1));
+    notes.push(`Each row is ${s.y} events out of ${s.trials} trials; the fit uses ${s.y} / ${s.trials} with ${s.trials} as the weight, so deviance and Pearson chi-square follow the grouped convention (as R's cbind(events, trials - events) does).`);
+  } else if (s.family === 'binomial') {
     const vals = [...new Set(used.map((i) => t.rows[i][yi]))];
     if (vals.length !== 2) throw new Error(`A binomial response needs exactly two values (such as 0 and 1, or no and yes); ${s.y} has ${vals.length}.`);
     const bothNum = vals.every((v) => !Number.isNaN(num(v)));
@@ -212,10 +243,12 @@ export function buildGlmDesign(t: Table, s: GlmSpec): GlmDesign {
     if (s.event && vals.includes(s.event)) { vals.splice(vals.indexOf(s.event), 1); vals.push(s.event); }
     yLabels = [vals[0], vals[1]];
     y = used.map((i) => (t.rows[i][yi] === vals[1] ? 1 : 0));
+    if (freq) { weights = freq; trials = freq.map(() => 1); }
   } else {
     if (!t.numeric[yi]) throw new Error(`The response ${s.y} has text in it. Choose a numeric column.`);
     y = used.map((i) => num(t.rows[i][yi]));
   }
+  if (freq) notes.push(`${s.weights} counts as a case weight: each row stands for that many identical rows.`);
   let offset: number[] | undefined;
   if (oi >= 0) {
     if (!t.numeric[oi]) throw new Error(`The exposure column ${s.offset} has text in it.`);
@@ -238,12 +271,12 @@ export function buildGlmDesign(t: Table, s: GlmSpec): GlmDesign {
       for (const l of lv) if (l !== ref) { terms.push({ name: `${name}[${l}]`, source: name, level: l }); cols.push(used.map((i) => (t.rows[i][j] === l ? 1 : 0))); }
     }
   }
-  return { X: used.map((_, r) => cols.map((c) => c[r])), y, names: terms.map((x) => x.name), offset, used, dropped, yLabels, notes, terms, levels, numericCols };
+  return { X: used.map((_, r) => cols.map((c) => c[r])), y, weights, trials, grouped: !!trials && trials.some((v) => v > 1), names: terms.map((x) => x.name), offset, used, dropped, yLabels, notes, terms, levels, numericCols };
 }
 
 export function runGlm(t: Table, s: GlmSpec) {
   const d = buildGlmDesign(t, s);
-  const fit = fitGlm({ X: d.X, y: d.y, names: d.names, family: s.family, link: s.link, offset: d.offset, alpha: s.alpha, estimateDispersion: s.estimateDispersion, conf: s.conf });
+  const fit = fitGlm({ X: d.X, y: d.y, names: d.names, family: s.family, link: s.link, offset: d.offset, weights: d.weights, trials: d.trials, alpha: s.alpha, estimateDispersion: s.estimateDispersion, conf: s.conf });
   return { design: d, fit };
 }
 
@@ -264,6 +297,18 @@ B,treated,13,18
 B,treated,10,11
 B,treated,15,30
 B,treated,8,8`;
+
+export const EXAMPLE_GROUPED = `dose,group,died,n
+1,A,4,40
+2,A,3,40
+3,A,13,40
+4,A,16,40
+5,A,30,40
+1,B,1,30
+2,B,6,30
+3,B,6,30
+4,B,18,30
+5,B,20,30`;
 
 export const EXAMPLE_YESNO = `dose,sex,responded
 8.2,M,yes
@@ -311,8 +356,9 @@ export const EXAMPLE_COST = `age,smoker,cost
 25,no,1090
 51,yes,545
 39,no,694`;
-export const GLM_EXAMPLES: { id: string; name: string; text: string; family: Family; link: Link; y: string; xs: string[]; categorical: string[]; offset?: string }[] = [
+export const GLM_EXAMPLES: { id: string; name: string; text: string; family: Family; link: Link; y: string; xs: string[]; categorical: string[]; offset?: string; trials?: string }[] = [
   { id: 'counts', name: 'Visits per site and treatment (counts with exposure hours)', text: EXAMPLE_COUNTS, family: 'poisson', link: 'log', y: 'visits', xs: ['site', 'treatment'], categorical: [], offset: 'hours' },
   { id: 'yesno', name: 'Response to a dose (yes/no)', text: EXAMPLE_YESNO, family: 'binomial', link: 'logit', y: 'responded', xs: ['dose', 'sex'], categorical: [] },
   { id: 'cost', name: 'Treatment cost by age and smoking (positive, skewed)', text: EXAMPLE_COST, family: 'gamma', link: 'log', y: 'cost', xs: ['age', 'smoker'], categorical: [] },
+  { id: 'grouped', name: 'Deaths out of trials per dose and group (grouped counts)', text: EXAMPLE_GROUPED, family: 'binomial', link: 'logit', y: 'died', xs: ['dose', 'group'], categorical: [], trials: 'n' },
 ];
