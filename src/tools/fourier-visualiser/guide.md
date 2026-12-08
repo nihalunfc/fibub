@@ -12,7 +12,7 @@ order: 549
 icon: curve
 works: offline
 updated: 2026-11-09
-related: [period-finder, ode-solver, plot-maker, fft-workbench, wavelet-viewer, audio-spectrum-analyser, numerical-methods, aliasing-demo, transform-visualiser, cosinor-rhythm]
+related: [period-finder, ode-solver, plot-maker, fft-workbench, wavelet-viewer, audio-spectrum-analyser, numerical-methods, aliasing-demo, transform-visualiser, cosinor-rhythm, image-fourier]
 sources:
   - "Methods: textbook Fourier series formulas; Cooley-Tukey radix-2 FFT with Bluestein's algorithm for other lengths; periodic windows as in SciPy's get_window. Example signals and shapes are made from formulas."
 flow:

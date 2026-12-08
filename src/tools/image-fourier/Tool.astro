@@ -1,0 +1,265 @@
+---
+// #T1911 Image Fourier: 2D FFT of a picture, painted spectrum masks, magnitude/phase swap, aliasing and JPEG-style blocks.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax imf">
+  <div class="ax-card">
+    <label class="imf-w">Example <select class="imf-ex" aria-label="Example"></select></label>
+    <p class="ax-help imf-why"></p>
+    <div class="ax-row">
+      <label>Picture <select class="imf-pre" aria-label="Picture"></select></label>
+      <label>Size <select class="imf-n" aria-label="Picture size in pixels"><option value="128">128 px</option><option value="256" selected>256 px</option><option value="512">512 px</option></select></label>
+      <label class="imf-file">Or open your own <input type="file" class="imf-open" accept="image/*" aria-label="Open an image" /></label>
+    </div>
+    <p class="ax-help">Your picture is never uploaded: it is read and transformed inside this page and works offline. It is turned grey, cropped to a square and resized.</p>
+    <p class="ax-err imf-err" role="alert" hidden></p>
+    <details class="imf-prop"><summary>Move, turn or zoom the picture to see what the spectrum does</summary>
+      <div class="imf-grid">
+        <label>Turn <b class="imf-rv">0°</b><input type="range" class="imf-rot" min="-90" max="90" step="1" value="0" aria-label="Rotate in degrees" /></label>
+        <label>Zoom <b class="imf-zv">1×</b><input type="range" class="imf-zoom" min="0.5" max="2" step="0.05" value="1" aria-label="Zoom" /></label>
+        <label>Slide right <b class="imf-sxv">0</b><input type="range" class="imf-sx" min="-64" max="64" step="1" value="0" aria-label="Shift right in pixels" /></label>
+        <label>Slide down <b class="imf-syv">0</b><input type="range" class="imf-sy" min="-64" max="64" step="1" value="0" aria-label="Shift down in pixels" /></label>
+      </div>
+      <label class="imf-hann"><input type="checkbox" class="imf-win" /> Fade the edges to grey first (Hann window)</label>
+      <p class="ax-help imf-propnote" aria-live="polite"></p>
+    </details>
+  </div>
+
+  <div class="ax-card">
+    <h2>Picture and spectrum</h2>
+    <div class="imf-pair"><figure><canvas class="imf-c0" role="img" aria-label="The picture" width="256" height="256"></canvas><figcaption>Picture</figcaption></figure><figure><canvas class="imf-c1" role="img" aria-label="The picture rebuilt from the masked spectrum" width="256" height="256"></canvas><figcaption>Rebuilt after the mask</figcaption></figure></div>
+    <figure class="imf-spec"><canvas class="imf-c2" role="img" aria-label="Spectrum magnitude on a log scale; tap or drag to paint the mask" width="256" height="256"></canvas><figcaption>Magnitude of the spectrum (log). Centre = zero frequency (the average). Far from the centre = fine detail. Tap or drag to paint.</figcaption></figure>
+    <p class="imf-read" aria-live="polite">Tap the spectrum to read a frequency.</p>
+    <div class="ax-row imf-mt"><div class="ax-seg imf-brush" role="group" aria-label="Brush"><button type="button" data-b="0" aria-pressed="true">Remove</button><button type="button" data-b="1" aria-pressed="false">Restore</button></div><label>Brush radius <b class="imf-bv">4</b><input type="range" class="imf-br" min="1" max="30" step="1" value="4" aria-label="Brush radius" /></label></div>
+    <div class="ax-row imf-masks"><button type="button" class="btn secondary small" data-m="low">Low-pass</button><button type="button" class="btn secondary small" data-m="high">High-pass</button><button type="button" class="btn secondary small" data-m="band">Band</button><button type="button" class="btn secondary small" data-m="notch">Remove stripes automatically</button><button type="button" class="btn secondary small" data-m="all">Pass everything</button></div>
+    <div class="imf-grid">
+      <label>Radius <b class="imf-r1v">0</b><input type="range" class="imf-r1" min="1" max="128" step="1" value="20" aria-label="Mask radius" /></label>
+      <label>Outer radius (band) <b class="imf-r2v">0</b><input type="range" class="imf-r2" min="2" max="181" step="1" value="40" aria-label="Band outer radius" /></label>
+      <label>Soft edge <b class="imf-sov">0</b><input type="range" class="imf-soft" min="0" max="32" step="1" value="0" aria-label="Soft edge width" /></label>
+    </div>
+    <p class="ax-help">Radius counts pixels from the centre of the spectrum. Soft edge fades the cut over that many pixels each side; 0 is a brick wall, which makes ringing. Painting a spot also paints its mirror, since every real picture has a spectrum that mirrors through the centre.</p>
+    <p class="imf-info" aria-live="polite"></p>
+    <figure class="imf-spec"><canvas class="imf-c3" role="img" aria-label="Phase of the spectrum as a colour wheel" width="256" height="256"></canvas><figcaption>Phase (hue wheel, dimmed where the magnitude is tiny)</figcaption></figure>
+  </div>
+
+  <div class="ax-card">
+    <h2>Phase carries the shape</h2>
+    <p class="ax-help">Make one picture from the magnitude of A and the phase of B. The result looks like B: where things are comes from the phase, how much of each stripe is there comes from the magnitude.</p>
+    <label>Picture B <select class="imf-preb" aria-label="Picture B"></select></label>
+    <div class="imf-quad"><figure><canvas class="imf-s0" width="128" height="128" role="img" aria-label="Picture A"></canvas><figcaption>A (the picture above)</figcaption></figure><figure><canvas class="imf-s1" width="128" height="128" role="img" aria-label="Picture B"></canvas><figcaption>B</figcaption></figure><figure><canvas class="imf-s2" width="128" height="128" role="img" aria-label="Magnitude of A with phase of B"></canvas><figcaption>|A| with phase of B</figcaption></figure><figure><canvas class="imf-s3" width="128" height="128" role="img" aria-label="Magnitude of B with phase of A"></canvas><figcaption>|B| with phase of A</figcaption></figure></div>
+    <p class="imf-swapr" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Aliasing: stripes that are too fine</h2>
+    <p class="ax-help">Keeping every 2nd, 4th or 8th pixel of finely striped picture does not just make it smaller: stripes finer than the new picture can hold fold back as coarser, false stripes (moiré). Cutting the fine detail first, in the Fourier domain, avoids it.</p>
+    <div class="ax-row"><label>Stripes across 256 px <b class="imf-kv">100</b><input type="range" class="imf-k" min="4" max="126" step="1" value="100" aria-label="Stripe cycles across the picture" /></label><label>Keep every <select class="imf-f" aria-label="Downsample factor"><option value="2">2nd pixel</option><option value="4">4th pixel</option><option value="8">8th pixel</option></select></label></div>
+    <div class="imf-three"><figure><canvas class="imf-a0" width="256" height="256" role="img" aria-label="Fine stripes"></canvas><figcaption>Original</figcaption></figure><figure><canvas class="imf-a1" width="256" height="256" role="img" aria-label="Naive downsampled stripes"></canvas><figcaption>Every n-th pixel</figcaption></figure><figure><canvas class="imf-a2" width="256" height="256" role="img" aria-label="Filtered then downsampled stripes"></canvas><figcaption>Filtered first</figcaption></figure></div>
+    <p class="imf-alias" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>JPEG-style 8×8 blocks</h2>
+    <p class="ax-help">JPEG cuts the picture into 8×8 blocks, takes a cosine transform of each (the same idea, with cosines only), divides by a table and rounds. High frequencies divide by big numbers and round to 0, which is where the saving comes from. Tap the left picture to inspect a block.</p>
+    <label class="imf-ql">Quality <b class="imf-qv">50</b><input type="range" class="imf-q" min="1" max="100" step="1" value="50" aria-label="JPEG quality" /></label>
+    <div class="imf-pair"><figure><canvas class="imf-j0" width="256" height="256" role="img" aria-label="Picture with the selected 8 by 8 block outlined"></canvas><figcaption>Picture (tap a block)</figcaption></figure><figure><canvas class="imf-j1" width="256" height="256" role="img" aria-label="Picture after JPEG-style compression"></canvas><figcaption>After compression</figcaption></figure></div>
+    <p class="imf-jstat" aria-live="polite"></p>
+    <div class="imf-tabs"><div><h3>Block pixels (minus 128)</h3><div class="imf-t0"></div></div><div><h3>Cosine coefficients ÷ table, rounded</h3><div class="imf-t1"></div></div></div>
+    <p class="imf-zz"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary imf-png">PNG of spectrum and result</button><button type="button" class="btn secondary imf-pngm">PNG of the mask</button><button type="button" class="btn secondary imf-copy">Copy summary</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .imf [hidden] { display: none !important; }
+  .imf-w { display: block; max-width: 520px; }
+  .imf-file input { max-width: 100%; }
+  .imf-prop { margin-top: 10px; } .imf-prop summary, .imf-hann { cursor: pointer; min-height: 32px; }
+  .imf-prop summary { font-weight: 600; }
+  .imf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 14px; margin-top: 8px; }
+  .imf-grid label, .imf-ql { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .imf-grid input[type=range], .imf-ql input, .imf-mt input[type=range], .imf .ax-row input[type=range] { width: 100%; accent-color: var(--accent); }
+  .imf figure { margin: 0; min-width: 0; }
+  .imf figcaption { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .imf canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 6px; background: #777; }
+  .imf-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .imf-three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+  .imf-quad { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; max-width: 440px; }
+  .imf-spec { margin-top: 10px; max-width: 440px; }
+  .imf-c2 { cursor: crosshair; touch-action: none; }
+  .imf-j0 { cursor: pointer; }
+  .imf-read, .imf-info, .imf-swapr, .imf-alias, .imf-jstat, .imf-zz { margin: 8px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+  .imf-mt { margin-top: 10px; align-items: end; } .imf-masks { margin-top: 10px; }
+  .imf-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 10px; margin-top: 8px; }
+  .imf-tabs h3 { font-size: 13px; margin: 0 0 4px; }
+  .imf-tabs table { border-collapse: collapse; font-size: 10.5px; font-variant-numeric: tabular-nums; width: 100%; table-layout: fixed; }
+  .imf-tabs td { border: 1px solid var(--line); text-align: right; padding: 2px 2px; overflow: hidden; }
+  .imf-tabs td.z { color: var(--muted); }
+</style>
+
+<script>
+  import * as F from '../../lib/sci/image-fourier';
+  import { save, pagePalette } from '../../lib/report';
+
+  const root = document.querySelector('.imf') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const inp = (s: string) => $<HTMLInputElement>(s);
+  const sel = (s: string) => $<HTMLSelectElement>(s);
+  const cv = (s: string) => $<HTMLCanvasElement>(s);
+  const NAMES: Record<string, string> = Object.fromEntries(F.PRESETS.map((p) => [p.id, p.name]));
+  const options = (extra = '') => F.PRESETS.map((p) => `<option value="${p.id}">${p.name}</option>`).join('') + extra;
+  sel('.imf-pre').innerHTML = options('<option value="file" hidden>Your own picture</option>'); sel('.imf-preb').innerHTML = options();
+  sel('.imf-preb').value = 'circle';
+
+  type Ex = { id: string; name: string; why: string; pic: F.Preset; mask?: 'low' | 'high' | 'band' | 'notch' | 'all'; r1?: number; r2?: number; soft?: number; win?: boolean; rot?: number; sx?: number; sy?: number; zoom?: number; scroll?: string; q?: number; k?: number; f?: number };
+  const EX: Ex[] = [
+    { id: 'stripes', name: 'Stripes: two spikes', pic: 'stripes', why: 'Sixteen stripes across the picture make exactly two bright spots, at 16 cycles to the left and right of the centre. One frequency, one pair of spots.' },
+    { id: 'notch', name: 'Remove stripes with a notch', pic: 'photostripes', mask: 'notch', why: 'A photo-like picture with unwanted stripes. The stripes are two spikes in the spectrum; painting them out, and nothing else, removes the stripes and keeps the picture.' },
+    { id: 'low', name: 'Low-pass: blur', pic: 'photo', mask: 'low', r1: 18, soft: 8, why: 'Keeping only the frequencies near the centre keeps the smooth shapes and loses the fine detail: a blur.' },
+    { id: 'high', name: 'High-pass: edges only', pic: 'circle', mask: 'high', r1: 6, soft: 3, why: 'Dropping the lowest frequencies (including the average brightness) leaves only edges; the picture is shown around mid-grey.' },
+    { id: 'band', name: 'Band-pass: one scale of detail', pic: 'photo', mask: 'band', r1: 12, r2: 30, soft: 4, why: 'A ring of frequencies keeps detail of about one size and drops both the coarse and the fine.' },
+    { id: 'grid', name: 'Grid: a lattice of spots', pic: 'grid', why: 'Stripes in two directions give spots along both axes. A checkerboard gives spots at the odd multiples.' },
+    { id: 'ring', name: 'Broken: brick-wall low-pass rings', pic: 'bars', mask: 'low', r1: 12, soft: 0, why: 'Broken: a sharp cut in the spectrum (soft edge 0) turns a clean step into a wobble that overshoots by about 9% of the jump, on both sides, however many frequencies you keep (Gibbs). Slide the soft edge up to calm it.' },
+    { id: 'ring2', name: 'Broken: ringing round a disc', pic: 'circle', mask: 'low', r1: 14, soft: 0, why: 'Broken: the same Gibbs ripples circle the disc. The picture is a perfect disc, but the sharp low-pass makes rings that are not in it.' },
+    { id: 'cross', name: 'Broken: the bright cross', pic: 'photo', why: 'Broken: the transform treats the picture as a tile repeated forever, so the left edge meets the right edge with a jump. That jump makes a bright horizontal and vertical cross in the spectrum that is not in the scene. Tick "Fade the edges" to see it go.' },
+    { id: 'moire', name: 'Broken: moiré from shrinking', pic: 'stripes', scroll: '.imf-alias', k: 100, f: 2, why: 'Broken: stripes finer than the new picture can hold fold back as coarser, false ones. The aliasing card below shows 100 stripes turning into 28.' },
+    { id: 'jpeg', name: 'JPEG blocks at low quality', pic: 'photo', scroll: '.imf-jstat', q: 8, why: 'At quality 8 almost every high-frequency coefficient rounds to zero, and the 8×8 block structure shows as tiles. The card below lets you inspect a block.' },
+  ];
+  sel('.imf-ex').innerHTML = EX.map((e) => `<option value="${e.id}">${e.name}</option>`).join('');
+
+  let N = 256, base = new Float64Array(0), cur = new Float64Array(0), re = new Float64Array(0), im = new Float64Array(0), mag = new Float64Array(0), mask = new Float32Array(0), out = new Float64Array(0);
+  let upload: { data: Uint8ClampedArray; w: number; h: number } | null = null, bMag: Float64Array | null = null, ex = EX[0], paintVal = 0, painting = false, selBlk = [4, 4], kind = 'all', baseMagSpec: Float64Array | null = null;
+  const err = (m: string) => { const e = $('.imf-err') as HTMLElement; e.hidden = !m; e.textContent = m; };
+
+  function textPicture(n: number): Float64Array {
+    const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d')!; x.fillStyle = '#ebebeb'; x.fillRect(0, 0, n, n); x.fillStyle = '#141414'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `bold ${Math.round(n * 0.2)}px system-ui, sans-serif`; x.fillText('FOURIER', n / 2, n * 0.36); x.font = `${Math.round(n * 0.13)}px system-ui, sans-serif`; x.fillText('fibub.com', n / 2, n * 0.62); x.fillRect(n * 0.15, n * 0.8, n * 0.7, n * 0.04);
+    const d = x.getImageData(0, 0, n, n).data, g = new Float64Array(n * n); for (let i = 0; i < g.length; i++) g[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]; return g;
+  }
+  function pictureFor(id: string, n: number): Float64Array { return id === 'text' ? textPicture(n) : id === 'file' && upload ? F.toSquareGrey(upload.data, upload.w, upload.h, n) : F.makePreset((id === 'file' ? 'photo' : id) as F.Preset, n, 3); }
+  function setBase() { N = +sel('.imf-n').value; base = pictureFor(sel('.imf-pre').value, N); const r = Float64Array.from(base), i = new Float64Array(base.length); F.fft2(r, i, N); baseMagSpec = F.magnitude(r, i); newSpec(); }
+  function transformed(): Float64Array {
+    const rot = +inp('.imf-rot').value, z = +inp('.imf-zoom').value, sx = +inp('.imf-sx').value, sy = +inp('.imf-sy').value; let a = base;
+    if (rot !== 0 || z !== 1) a = F.rotateScale(a, N, rot, z); if (sx || sy) a = F.shiftPicture(a, N, Math.round((sx * N) / 256), Math.round((sy * N) / 256)); if (inp('.imf-win').checked) a = F.hannWindow(a, N); return a;
+  }
+  function newSpec() {
+    cur = transformed(); re = Float64Array.from(cur); im = new Float64Array(cur.length); F.fft2(re, im, N); mag = F.magnitude(re, im);
+    if (mask.length !== N * N) { mask = new Float32Array(N * N).fill(1); kind = 'all'; applyKind(kind, false); }
+    else if (kind !== 'free') applyKind(kind, false);
+    propNote(); refresh(); swap(); aliasDraw(); jpegDraw();
+  }
+  function applyKind(k: string, regen = true) {
+    kind = k; const r1 = +inp('.imf-r1').value, r2 = +inp('.imf-r2').value, soft = +inp('.imf-soft').value, s = (v: number) => v * (N / 256);
+    $('.imf-r1v').textContent = String(r1); $('.imf-r2v').textContent = String(r2); $('.imf-sov').textContent = String(soft);
+    if (k === 'all') mask = new Float32Array(N * N).fill(1);
+    else if (k === 'low' || k === 'high') mask = F.radialMask(N, k, s(r1), 0, s(soft));
+    else if (k === 'band') mask = F.radialMask(N, 'band', s(Math.min(r1, r2)), s(Math.max(r1, r2)), s(soft));
+    else if (k === 'notch') { mask = new Float32Array(N * N).fill(1); for (const p of F.findPeaks(mag, N, 2, 3)) F.paintDisc(mask, N, p.x, p.y, Math.max(2, N / 64 + 1), 0); }
+    root.querySelectorAll('.imf-masks button').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.m === k)));
+    if (regen) refresh();
+  }
+  const grey = (v: number) => Math.max(0, Math.min(255, v));
+  function put(c: HTMLCanvasElement, vals: ArrayLike<number>, n: number, tint?: Float32Array) {
+    c.width = c.height = n; const x = c.getContext('2d')!, d = x.createImageData(n, n);
+    for (let i = 0; i < n * n; i++) { let g = grey(vals[i]), r = g, gg = g, b = g; if (tint && tint[i] < 1) { const t = 1 - tint[i]; r = g * (1 - 0.6 * t) + 213 * 0.6 * t; gg = g * (1 - 0.6 * t) + 94 * 0.6 * t; b = g * (1 - 0.6 * t) + 0; } d.data[i * 4] = r; d.data[i * 4 + 1] = gg; d.data[i * 4 + 2] = b; d.data[i * 4 + 3] = 255; }
+    x.putImageData(d, 0, 0);
+  }
+  function hue(h: number, v: number): [number, number, number] { const k = (n: number) => (n + h * 6) % 6, f = (n: number) => v * (1 - Math.max(0, Math.min(k(n), 4 - k(n), 1))); return [255 * f(5), 255 * f(3), 255 * f(1)]; }
+  function refresh() {
+    put(cv('.imf-c0'), cur, N);
+    const ls = F.fftshift(F.logScale(mag), N), sh = ls.map((v) => v * 255) as unknown as Float32Array; put(cv('.imf-c2'), Array.from(sh), N, mask);
+    const ph = F.fftshift(F.phase(re, im), N), c3 = cv('.imf-c3'); c3.width = c3.height = N; const x3 = c3.getContext('2d')!, d3 = x3.createImageData(N, N); for (let i = 0; i < N * N; i++) { const [r, g, b] = hue((ph[i] + Math.PI) / (2 * Math.PI), 0.3 + 0.7 * ls[i]); d3.data[i * 4] = r; d3.data[i * 4 + 1] = g; d3.data[i * 4 + 2] = b; d3.data[i * 4 + 3] = 255; } x3.putImageData(d3, 0, 0);
+    inverse(); brushRing();
+  }
+  function inverse() {
+    const [mr, mi] = F.applyMask(re, im, mask, N); F.fft2(mr, mi, N, true); out = mr; const dc = mask[(N / 2) * N + N / 2] >= 0.5, show = new Float64Array(out.length);
+    for (let i = 0; i < out.length; i++) show[i] = dc ? out[i] : out[i] + 128; put(cv('.imf-c1'), show, N);
+    let keptA = 0, e = 0, e0 = 0; const sm = F.fftshift(mag, N); for (let i = 0; i < mask.length; i++) { keptA += mask[i]; e += mask[i] * mask[i] * sm[i] * sm[i]; e0 += sm[i] * sm[i]; }
+    const ps = F.psnr(cur, show); $('.imf-info').textContent = `Spectrum kept: ${(100 * keptA / mask.length).toFixed(1)}% of the area, ${(100 * e / e0).toFixed(2)}% of the energy.${dc ? ` Rebuilt picture vs original: ${Number.isFinite(ps) ? ps.toFixed(1) + ' dB' : 'identical'}.` : ' The average brightness is removed, so the result is shown around mid-grey.'}`;
+  }
+  function propNote() {
+    const rot = +inp('.imf-rot').value, z = +inp('.imf-zoom').value, sx = +inp('.imf-sx').value, sy = +inp('.imf-sy').value; $('.imf-rv').textContent = rot + '°'; $('.imf-zv').textContent = z + '×'; $('.imf-sxv').textContent = String(sx); $('.imf-syv').textContent = String(sy);
+    let diff = 0, nrm = 0; if (baseMagSpec) for (let i = 0; i < mag.length; i++) { diff += (mag[i] - baseMagSpec[i]) ** 2; nrm += baseMagSpec[i] ** 2; }
+    const bits: string[] = []; if (sx || sy) bits.push(`Sliding the picture (wrapping round) changes only the phase: the magnitude changed by ${rot || z !== 1 || inp('.imf-win').checked ? 'more than that because of the other settings' : (100 * Math.sqrt(diff / nrm)).toExponential(1) + '% (rounding only)'}.`);
+    if (rot) bits.push(`Turning by ${rot}° turns the spectrum by the same ${rot}°.`); if (z !== 1) bits.push(`Zooming by ${z}× shrinks the spectrum by ${z}×: a ${z > 1 ? 'bigger' : 'smaller'} picture has coarser, so lower, frequencies.`);
+    if (inp('.imf-win').checked) bits.push('The edges now fade to grey, so there is no seam and the bright cross is gone, at the cost of altering the picture.'); $('.imf-propnote').textContent = bits.join(' ') || 'Slide, turn or zoom and watch the spectrum. Sliding only changes the phase.';
+  }
+
+  // ---------- painting and reading the spectrum ----------
+  function pos(ev: PointerEvent) { const r = cv('.imf-c2').getBoundingClientRect(); return [Math.floor(((ev.clientX - r.left) / r.width) * N), Math.floor(((ev.clientY - r.top) / r.height) * N)]; }
+  let hover: number[] | null = null;
+  function brushRing() { const c = cv('.imf-c2'), x = c.getContext('2d')!; if (hover) { x.strokeStyle = '#fff'; x.lineWidth = 1; x.beginPath(); x.arc(hover[0] + 0.5, hover[1] + 0.5, +inp('.imf-br').value * (N / 256), 0, 7); x.stroke(); x.strokeStyle = '#000'; x.beginPath(); x.arc(hover[0] + 0.5, hover[1] + 0.5, +inp('.imf-br').value * (N / 256) + 1, 0, 7); x.stroke(); } }
+  let raf = 0; const later = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; refresh(); }); };
+  function paintAt(ev: PointerEvent) { const [x, y] = pos(ev); hover = [x, y]; F.paintDisc(mask, N, Math.max(0, Math.min(N - 1, x)), Math.max(0, Math.min(N - 1, y)), +inp('.imf-br').value * (N / 256), paintVal); kind = 'free'; root.querySelectorAll('.imf-masks button').forEach((b) => b.setAttribute('aria-pressed', 'false')); later(); }
+  function readAt(ev: PointerEvent) { const [x, y] = pos(ev), u = x - N / 2, v = y - N / 2, i = ((y + N / 2) % N) * N + ((x + N / 2) % N); $('.imf-read').textContent = `Frequency (${u}, ${v}) cycles across the picture: stripes ${Math.hypot(u, v) === 0 ? 'none (the average)' : `of period ${(N / Math.hypot(u, v)).toFixed(1)} px at ${Math.round((Math.atan2(v, u) * 180) / Math.PI)}°`}. Size ${mag[i].toExponential(2)}, phase ${F.phase(re, im)[i].toFixed(2)} rad. ${paintVal ? 'Restoring' : 'Removing'} with the brush.`; }
+  const c2 = cv('.imf-c2');
+  c2.addEventListener('pointerdown', (ev) => { painting = true; c2.setPointerCapture(ev.pointerId); paintAt(ev); readAt(ev); });
+  c2.addEventListener('pointermove', (ev) => { hover = pos(ev); if (painting) { paintAt(ev); readAt(ev); } else brushRing2(); });
+  c2.addEventListener('pointerup', () => (painting = false)); c2.addEventListener('pointercancel', () => (painting = false)); c2.addEventListener('pointerleave', () => { hover = null; if (!painting) later(); });
+  function brushRing2() { later(); }
+  root.querySelectorAll<HTMLButtonElement>('.imf-brush button').forEach((b) => b.addEventListener('click', () => { paintVal = +b.dataset.b!; root.querySelectorAll('.imf-brush button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }));
+  inp('.imf-br').addEventListener('input', () => ($('.imf-bv').textContent = inp('.imf-br').value));
+  root.querySelectorAll<HTMLButtonElement>('.imf-masks button').forEach((b) => b.addEventListener('click', () => applyKind(b.dataset.m!)));
+  ['.imf-r1', '.imf-r2', '.imf-soft'].forEach((s) => inp(s).addEventListener('input', () => { if (!['low', 'high', 'band'].includes(kind)) kind = s === '.imf-r2' ? 'band' : 'low'; applyKind(kind); }));
+
+  // ---------- pictures in and the controls ----------
+  sel('.imf-pre').addEventListener('change', () => { setBase(); });
+  sel('.imf-n').addEventListener('change', () => { mask = new Float32Array(0); setBase(); });
+  ['.imf-rot', '.imf-zoom', '.imf-sx', '.imf-sy', '.imf-win'].forEach((s) => inp(s).addEventListener('input', () => newSpec()));
+  inp('.imf-open').addEventListener('change', async () => {
+    const f = inp('.imf-open').files?.[0]; if (!f) return; err('');
+    try { const bmp = await createImageBitmap(f), c = document.createElement('canvas'), m = Math.min(1024, Math.max(bmp.width, bmp.height)), k = m / Math.max(bmp.width, bmp.height); c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k)); const x = c.getContext('2d')!; x.drawImage(bmp, 0, 0, c.width, c.height); const d = x.getImageData(0, 0, c.width, c.height); upload = { data: d.data, w: c.width, h: c.height }; sel('.imf-pre').value = 'file'; setBase(); }
+    catch { err('That file could not be read as a picture. Try a PNG or JPEG.'); }
+  });
+  sel('.imf-ex').addEventListener('change', () => { ex = EX.find((e) => e.id === sel('.imf-ex').value)!; applyEx(); });
+  function applyEx() {
+    $('.imf-why').textContent = ex.why; sel('.imf-pre').value = ex.pic; inp('.imf-rot').value = String(ex.rot ?? 0); inp('.imf-zoom').value = String(ex.zoom ?? 1); inp('.imf-sx').value = String(ex.sx ?? 0); inp('.imf-sy').value = String(ex.sy ?? 0); inp('.imf-win').checked = !!ex.win;
+    inp('.imf-r1').value = String(ex.r1 ?? 20); inp('.imf-r2').value = String(ex.r2 ?? 40); inp('.imf-soft').value = String(ex.soft ?? 0); if (ex.k) { inp('.imf-k').value = String(ex.k); sel('.imf-f').value = String(ex.f ?? 2); } if (ex.q) inp('.imf-q').value = String(ex.q);
+    base = pictureFor(ex.pic, N); const r = Float64Array.from(base), i = new Float64Array(base.length); F.fft2(r, i, N); baseMagSpec = F.magnitude(r, i); kind = ex.mask ?? 'all'; mask = new Float32Array(N * N).fill(1); cur = transformed(); re = Float64Array.from(cur); im = new Float64Array(cur.length); F.fft2(re, im, N); mag = F.magnitude(re, im); applyKindNoRefresh(); propNote(); refresh(); swap(); aliasDraw(); jpegDraw();
+    if (ex.scroll) $(ex.scroll).scrollIntoView({ block: 'center', behavior: 'auto' });
+  }
+  function applyKindNoRefresh() { applyKind(kind, false); }
+
+  // ---------- magnitude and phase swap ----------
+  function swap() {
+    const n = 128, A = F.toSquareGrey(grey2rgba(cur, N), N, N, n), B = pictureFor(sel('.imf-preb').value, n), ra = Float64Array.from(A), ia = new Float64Array(A.length), rb = Float64Array.from(B), ib = new Float64Array(B.length); F.fft2(ra, ia, n); F.fft2(rb, ib, n);
+    const mk = (m1: [Float64Array, Float64Array], p: [Float64Array, Float64Array]) => { const [r, i] = F.swapMagPhase(m1[0], m1[1], p[0], p[1]); F.fft2(r, i, n, true); return r; };
+    const s1 = mk([ra, ia], [rb, ib]), s2 = mk([rb, ib], [ra, ia]); put(cv('.imf-s0'), A, n); put(cv('.imf-s1'), B, n); put(cv('.imf-s2'), F.stretch(s1, 0, 255), n); put(cv('.imf-s3'), F.stretch(s2, 0, 255), n);
+    const c1 = F.correlation(s1, B), c1a = F.correlation(s1, A), c2 = F.correlation(s2, A), c2b = F.correlation(s2, B);
+    $('.imf-swapr').textContent = `Correlation of "|A| with phase of B" with B: ${c1.toFixed(2)}, with A: ${c1a.toFixed(2)}. Correlation of "|B| with phase of A" with A: ${c2.toFixed(2)}, with B: ${c2b.toFixed(2)}. ${Math.abs(c1) > Math.abs(c1a) && Math.abs(c2) > Math.abs(c2b) ? 'Each result resembles the picture that gave the phase.' : 'The shape did not follow the phase here: for very regular pictures (stripes, a checkerboard) the magnitude holds most of the structure.'}`;
+  }
+  function grey2rgba(a: Float64Array, n: number) { const d = new Uint8ClampedArray(n * n * 4); for (let i = 0; i < n * n; i++) { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = a[i]; d[i * 4 + 3] = 255; } return d; }
+  sel('.imf-preb').addEventListener('change', swap);
+
+  // ---------- aliasing ----------
+  function aliasDraw() {
+    const K = 256, k = +inp('.imf-k').value, f = +sel('.imf-f').value, d = new Float64Array(K * K); $('.imf-kv').textContent = String(k);
+    for (let y = 0; y < K; y++) for (let x = 0; x < K; x++) d[y * K + x] = 128 + 100 * Math.cos((2 * Math.PI * k * x) / K);
+    const M = K / f, naive = F.subsample(d, K, f), filt = F.subsampleFiltered(d, K, f); put(cv('.imf-a0'), d, K); put(cv('.imf-a1'), naive, M); put(cv('.imf-a2'), filt, M);
+    const nyq = F.nyquist(K, f), al = F.aliasFrequency(k, K, f), seen = F.strongestStripe(naive, M);
+    let mx = 0; for (let i = 0; i < filt.length; i++) mx = Math.max(mx, Math.abs(filt[i] - 128));
+    $('.imf-alias').textContent = k < nyq ? `${k} cycles is below the new limit of ${nyq} cycles (half the ${M} pixels), so the stripes survive: they are still ${seen} cycles.` : `${k} cycles is above the new limit of ${nyq}, so the stripes fold back. Predicted false stripes: ${al} cycles. Measured in the shrunken picture: ${seen} cycles. ${mx < 2 ? 'Filtering first removes them (the right-hand picture is flat grey) because there is nothing the small picture can show.' : ''}`;
+  }
+  inp('.imf-k').addEventListener('input', aliasDraw); sel('.imf-f').addEventListener('change', aliasDraw);
+
+  // ---------- JPEG blocks ----------
+  function jpegDraw() {
+    const q = +inp('.imf-q').value; $('.imf-qv').textContent = String(q); const n = N - (N % 8), src = new Float64Array(n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) src[y * n + x] = cur[y * N + x];
+    const r = F.jpegRoundTrip(src, n, q); put(cv('.imf-j0'), src, n); put(cv('.imf-j1'), r.out, n);
+    const bx = Math.min(selBlk[0], n / 8 - 1), by = Math.min(selBlk[1], n / 8 - 1), o = cv('.imf-j0').getContext('2d')!; o.strokeStyle = '#d55e00'; o.lineWidth = Math.max(1, n / 128); o.strokeRect(bx * 8 + 0.5, by * 8 + 0.5, 8, 8);
+    $('.imf-jstat').textContent = `Quality ${q}: ${r.nonzero.toLocaleString()} of ${r.total.toLocaleString()} coefficients are not zero (${(100 * r.nonzero / r.total).toFixed(1)}%), so ${(100 - (100 * r.nonzero) / r.total).toFixed(1)}% are free to drop. Similarity to the original: ${r.psnr.toFixed(1)} dB (higher is closer; above 40 is hard to tell apart).`;
+    const blk = new Float64Array(64); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) blk[y * 8 + x] = src[(by * 8 + y) * n + bx * 8 + x] - 128;
+    const qt = F.quantTable(q), qc = F.quantise(F.dct8(blk), qt), tbl = (v: ArrayLike<number>, z: boolean) => '<table>' + Array.from({ length: 8 }, (_, y) => '<tr>' + Array.from({ length: 8 }, (_, x) => { const t = v[y * 8 + x]; return `<td${z && t === 0 ? ' class="z"' : ''}>${Math.round(t)}</td>`; }).join('') + '</tr>').join('') + '</table>';
+    $('.imf-t0').innerHTML = tbl(blk, false); $('.imf-t1').innerHTML = tbl(qc, true);
+    const zz = F.ZIGZAG.map((i) => qc[i]); let last = zz.length - 1; while (last > 0 && zz[last] === 0) last--; $('.imf-zz').textContent = `Block ${bx}, ${by} in zigzag order (low to high frequency): ${zz.slice(0, last + 1).join(' ')}${last < 63 ? ` then ${63 - last} zeros (stored as one "end of block" mark)` : ''}. Only the first ${last + 1} of 64 numbers need storing.`;
+  }
+  inp('.imf-q').addEventListener('input', jpegDraw);
+  cv('.imf-j0').addEventListener('pointerdown', (ev) => { const r = cv('.imf-j0').getBoundingClientRect(), n = N - (N % 8); selBlk = [Math.floor(((ev.clientX - r.left) / r.width) * (n / 8)), Math.floor(((ev.clientY - r.top) / r.height) * (n / 8))]; jpegDraw(); });
+
+  // ---------- outputs ----------
+  const png = (c: HTMLCanvasElement[], name: string) => { const n = c[0].width, o = document.createElement('canvas'); o.width = n * c.length + 10 * (c.length - 1); o.height = n; const x = o.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height); c.forEach((k, i) => x.drawImage(k, i * (n + 10), 0)); o.toBlob((b) => b && save(b, name, 'image/png')); };
+  $('.imf-png').addEventListener('click', () => png([cv('.imf-c0'), cv('.imf-c2'), cv('.imf-c1')], 'image-fourier.png'));
+  $('.imf-pngm').addEventListener('click', () => { const c = document.createElement('canvas'); c.width = c.height = N; put(c, Array.from(mask, (v) => v * 255), N); c.toBlob((b) => b && save(b, 'image-fourier-mask.png', 'image/png')); });
+  $('.imf-copy').addEventListener('click', async (ev) => { const b = ev.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(`Image Fourier: ${NAMES[sel('.imf-pre').value] ?? 'your picture'}, ${N}×${N}. ${$('.imf-info').textContent}`); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy summary'), 1500); });
+  void pagePalette;
+  ex = EX[0]; sel('.imf-ex').value = ex.id; setBase(); applyEx();
+</script>
