@@ -6,8 +6,9 @@ export type Loaded = { name: string; w: number; h: number; planes: Plane[]; bits
 const isTiff = (f: File) => /\.tiff?$/i.test(f.name) || f.type === 'image/tiff';
 
 /** Reads one picture file. A colour picture gives R, G and B planes (a grey picture saved as RGB gives one). */
-export async function loadFile(f: File, maxSamples = 150e6): Promise<Loaded> {
+export async function loadFile(f: File, maxSamples = 150e6, opts: { series?: number } = {}): Promise<Loaded> {
   const base = f.name.replace(/\.[^.]+$/, '');
+  if (/\.(nd2|lif)$/i.test(f.name)) return { name: base, ...(await (await import('./microscopy-vendor.ts')).readVendor(f, base, maxSamples, opts)) }; // Nikon ND2, Leica LIF
   if (isTiff(f)) {
     const s = readStack(await f.arrayBuffer(), maxSamples);
     const spp = s.planes.length && s.channels > 0 && s.channels <= 4 && s.slices === 1 && s.frames === 1 ? s.channels : 1;
@@ -61,3 +62,6 @@ export function putRgba(cv: HTMLCanvasElement, rgba: Uint8ClampedArray, w: numbe
   cv.width = w; cv.height = h; cv.getContext('2d')!.putImageData(new ImageData(rgba as unknown as Uint8ClampedArray<ArrayBuffer>, w, h), 0, 0);
 }
 export function pngBlob(cv: HTMLCanvasElement): Promise<Blob> { return new Promise((ok, bad) => cv.toBlob((b) => (b ? ok(b) : bad(new Error('Could not make the PNG'))), 'image/png')); }
+
+/** Names of the images (Leica LIF) or stage positions (Nikon ND2) in a file, for a picker; `loadFile(f, max, { series: i })` loads the i-th. Empty for anything else. */
+export async function listSeries(f: File): Promise<string[]> { return /\.(nd2|lif)$/i.test(f.name) ? (await import('./microscopy-vendor.ts')).listVendorImages(f) : []; }
