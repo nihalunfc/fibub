@@ -1,0 +1,111 @@
+---
+// #T1530 Braille translator
+---
+<div class="tool-ui bt">
+  <label>Direction
+    <select class="bt-dir"><option value="t2b">Text to braille</option><option value="b2t">Braille to text</option></select>
+  </label>
+  <label><span class="bt-lbl">Your text</span>
+    <textarea class="bt-in" rows="4" spellcheck="false">Hello World 2024! NASA</textarea>
+  </label>
+  <details class="bt-pad"><summary>Dot pad: build braille cell by cell</summary>
+    <div class="bt-dots" role="group" aria-label="Dots">
+      <button type="button" data-d="1" aria-pressed="false">1</button><button type="button" data-d="4" aria-pressed="false">4</button>
+      <button type="button" data-d="2" aria-pressed="false">2</button><button type="button" data-d="5" aria-pressed="false">5</button>
+      <button type="button" data-d="3" aria-pressed="false">3</button><button type="button" data-d="6" aria-pressed="false">6</button>
+    </div>
+    <p class="bt-padcell" aria-live="polite">⠀</p>
+    <div class="bt-row"><button type="button" class="bt-add">Add this cell to the box</button><button type="button" class="bt-space">Add blank cell</button></div>
+    <p class="bt-small">Adding switches the page to Braille to text so you can read what you built.</p>
+  </details>
+  <section class="panel">
+    <p class="bt-out" aria-live="polite"></p>
+    <p class="bt-msg"></p>
+    <div class="bt-row"><button type="button" class="bt-copy bt-main">Copy result</button><button type="button" class="bt-print">Print dot chart</button></div>
+  </section>
+  <section class="panel bt-chart"><h3>Dot chart</h3><p class="bt-small">Filled dots are raised. Dot numbers run 1 2 3 down the left and 4 5 6 down the right.</p><div class="bt-cells"></div></section>
+  <details class="panel bt-ref"><summary>Reference chart: letters, numbers and punctuation</summary><div class="bt-refg"></div></details>
+  <p class="bt-small">Grade 1 (uncontracted) English braille only, following Unified English Braille. Not Grade 2. Check the official source (iceb.org) for the full code. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .bt { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bt label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bt textarea, .bt select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .bt textarea:focus, .bt select:focus { border-color: var(--accent); outline: none; }
+  .bt .panel { padding: 16px; }
+  .bt h3 { font-size: 16px; margin: 0 0 6px; }
+  .bt button { font: inherit; font-size: 15px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .bt .bt-main { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .bt button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .bt-out { font-size: 28px; line-height: 1.5; margin: 0 0 6px; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .bt-msg, .bt-small { color: var(--muted); font-size: 13px; margin: 6px 0; }
+  .bt-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bt-dots { display: grid; grid-template-columns: repeat(2, 64px); gap: 8px; margin: 10px 0; }
+  .bt-padcell { font-size: 40px; margin: 0; }
+  .bt-cells { display: flex; flex-wrap: wrap; gap: 8px 6px; }
+  .bt-c { display: grid; justify-items: center; font-size: 12px; width: 34px; }
+  .bt-c svg { width: 26px; height: 38px; }
+  .bt-c b { font-weight: 600; font-size: 13px; }
+  .bt-refg { display: flex; flex-wrap: wrap; gap: 8px 6px; margin-top: 10px; }
+  .bt summary { cursor: pointer; font-size: 14px; }
+  @media print { body * { visibility: hidden; } .bt-chart, .bt-chart * { visibility: visible; } .bt-chart { position: absolute; left: 0; top: 0; width: 100%; border: 0; } }
+</style>
+
+<script>
+  import { toBraille, fromBraille, LETTERS, DIGIT_LETTER, PUNCT, DOTS, BLANK } from '../../lib/everyday/braille-translator';
+  const root = document.querySelector('.bt') as HTMLElement;
+  const q = (s: string) => root.querySelector(s) as HTMLElement;
+  const dir = q('.bt-dir') as HTMLSelectElement, inp = q('.bt-in') as HTMLTextAreaElement;
+  const NS = 'http://www.w3.org/2000/svg';
+  const cellEl = (ch: string, label: string) => {
+    const d = document.createElement('div'); d.className = 'bt-c';
+    const on = DOTS(ch), svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 26 38'); svg.setAttribute('aria-hidden', 'true');
+    for (let k = 1; k <= 6; k++) {
+      const c = document.createElementNS(NS, 'circle');
+      c.setAttribute('cx', k <= 3 ? '7' : '19'); c.setAttribute('cy', String(7 + ((k - 1) % 3) * 12)); c.setAttribute('r', '4.2');
+      c.setAttribute('fill', on.includes(k) ? 'currentColor' : 'none'); c.setAttribute('stroke', 'currentColor'); c.setAttribute('stroke-width', '1'); c.setAttribute('opacity', on.includes(k) ? '1' : '.35');
+      svg.append(c);
+    }
+    const b = document.createElement('b'); b.textContent = label; d.append(svg, b); return d;
+  };
+  let last = '';
+  const run = () => {
+    const t2b = dir.value === 't2b';
+    (q('.bt-lbl')).textContent = t2b ? 'Your text' : 'Your braille (paste or use the dot pad)';
+    const r = t2b ? toBraille(inp.value) : fromBraille(inp.value);
+    last = r.braille;
+    q('.bt-out').textContent = inp.value.trim() ? r.braille : 'Type something above to see the result.';
+    q('.bt-msg').textContent = r.skipped.length ? (t2b ? 'Not translated (Grade 1 English only): ' : 'Not understood (shown as ?): ') + r.skipped.join(' ') : '';
+    // dot chart always shows braille cells
+    const cells = q('.bt-cells'); cells.innerHTML = '';
+    const braille = t2b ? r.braille : inp.value.replace(/ /g, BLANK);
+    const plain = t2b ? [...inp.value] : [];
+    let count = 0;
+    for (const ch of [...braille]) {
+      if (ch === '\n') continue;
+      if (!/[⠀-⣿]/.test(ch)) continue;
+      if (++count > 400) break;
+      cells.append(cellEl(ch, ch === BLANK ? '␣' : DOTS(ch).join('')));
+    }
+    if (!count) cells.textContent = 'No cells yet.';
+    void plain;
+  };
+  dir.addEventListener('change', () => { const o = last; if (o.trim()) inp.value = o; run(); });
+  inp.addEventListener('input', run);
+  // Reference chart
+  const refg = q('.bt-refg');
+  for (const l of 'abcdefghijklmnopqrstuvwxyz') refg.append(cellEl(LETTERS[l], l));
+  for (let d = 1; d <= 10; d++) refg.append(cellEl(LETTERS[DIGIT_LETTER[d % 10]], String(d % 10)));
+  for (const p of ['.', ',', ';', ':', '!', '?', "'", '-']) refg.append(cellEl(PUNCT[p][0], p));
+  // Dot pad
+  const dots = new Set<number>();
+  const padShow = () => { q('.bt-padcell').textContent = String.fromCharCode(0x2800 + [...dots].reduce((s, d) => s | (1 << (d - 1)), 0)); };
+  root.querySelectorAll('.bt-dots button').forEach((b) => b.addEventListener('click', () => { const d = +(b as HTMLElement).dataset.d!; dots.has(d) ? dots.delete(d) : dots.add(d); b.setAttribute('aria-pressed', String(dots.has(d))); padShow(); }));
+  const addCell = (c: string) => { if (dir.value === 't2b') { dir.value = 'b2t'; inp.value = ''; } inp.value += c; run(); };
+  q('.bt-add').addEventListener('click', () => { if (!dots.size) return; addCell(q('.bt-padcell').textContent!); dots.clear(); root.querySelectorAll('.bt-dots button').forEach((b) => b.setAttribute('aria-pressed', 'false')); padShow(); });
+  q('.bt-space').addEventListener('click', () => addCell(BLANK));
+  q('.bt-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLElement; try { await navigator.clipboard.writeText(last); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = 'Copy result'), 1200); });
+  q('.bt-print').addEventListener('click', () => window.print());
+  run();
+</script>

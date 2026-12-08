@@ -1,0 +1,131 @@
+---
+// #T1531 Image colour picker
+---
+<div class="tool-ui cp">
+  <section class="panel">
+    <div class="cp-row">
+      <label class="cp-file">Choose a photo <input type="file" accept="image/*" class="cp-in" /></label>
+      <button type="button" class="cp-ex">Try an example</button>
+    </div>
+    <div class="cp-wrap"><canvas class="cp-cv" width="600" height="360" aria-label="Your picture: tap to pick a colour"></canvas><span class="cp-ring" hidden></span></div>
+    <p class="cp-msg" aria-live="polite">Tap the picture to pick a colour.</p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <div class="cp-pick"><span class="cp-sw"></span>
+      <div class="cp-codes">
+        <div><span>HEX</span><code class="cp-hex"></code><button type="button" data-copy="hex">Copy</button></div>
+        <div><span>RGB</span><code class="cp-rgb"></code><button type="button" data-copy="rgb">Copy</button></div>
+        <div><span>HSL</span><code class="cp-hsl"></code><button type="button" data-copy="hsl">Copy</button></div>
+      </div>
+    </div>
+    <label>Sample size
+      <select class="cp-size"><option value="0">One pixel (exact)</option><option value="1">Average of 3 x 3 pixels</option><option value="2">Average of 5 x 5 pixels</option></select>
+    </label>
+    <p class="cp-small">Last picks (tap one to see it again):</p>
+    <div class="cp-hist"></div>
+  </section>
+  <section class="panel">
+    <h3>Main colours</h3>
+    <label>How many colours
+      <select class="cp-n"><option>3</option><option>4</option><option selected>5</option><option>6</option><option>8</option><option>10</option></select>
+    </label>
+    <div class="cp-pal"></div>
+    <button type="button" class="cp-all">Copy all HEX codes</button>
+  </section>
+  <p class="cp-small">Your photo is read on this device only and is never uploaded. Colours are the pixel values your browser draws; screens and colour profiles can make them look different.</p>
+</div>
+
+<style is:inline>
+  .cp { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cp .panel { padding: 16px; }
+  .cp h3 { font-size: 16px; margin: 0 0 8px; }
+  .cp label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); margin: 8px 0; }
+  .cp select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; }
+  .cp button { font: inherit; font-size: 14px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .cp-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .cp .cp-file { margin: 0; }
+  .cp-wrap { position: relative; margin-top: 12px; line-height: 0; touch-action: pan-y; }
+  .cp-cv { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; cursor: crosshair; display: block; }
+  .cp-ring { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px #000; pointer-events: none; }
+  .cp-msg, .cp-small { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .cp-pick { display: flex; flex-wrap: wrap; gap: 14px; align-items: stretch; }
+  .cp-sw { width: 96px; min-height: 96px; border-radius: 12px; border: 1px solid var(--line); flex: none; }
+  .cp-codes { display: grid; gap: 6px; flex: 1; min-width: 220px; }
+  .cp-codes div { display: grid; grid-template-columns: 40px 1fr auto; gap: 8px; align-items: center; }
+  .cp-codes span { color: var(--muted); font-size: 13px; }
+  .cp-codes code { font-size: 15px; overflow-wrap: anywhere; }
+  .cp-hist, .cp-pal { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  .cp-hist button { width: 44px; padding: 0; border-radius: 10px; }
+  .cp-pal button { flex: 1 1 90px; min-height: 64px; display: grid; align-content: end; text-align: left; font-size: 13px; }
+</style>
+
+<script>
+  import { medianCut, toHex, toRgbText, toHslText, textOn, type RGB } from '../../lib/everyday/image-colour-picker';
+  const root = document.querySelector('.cp') as HTMLElement;
+  const q = (s: string) => root.querySelector(s) as HTMLElement;
+  const cv = q('.cp-cv') as HTMLCanvasElement, ctx = cv.getContext('2d', { willReadFrequently: true })!;
+  const ring = q('.cp-ring');
+  const sizeSel = q('.cp-size') as HTMLSelectElement, nSel = q('.cp-n') as HTMLSelectElement;
+  let cur: RGB | null = null, hist: RGB[] = [], pal: { rgb: RGB; share: number }[] = [];
+  const flash = async (btn: HTMLElement, text: string) => { const o = btn.dataset.o ?? btn.textContent!; btn.dataset.o = o; try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; } catch { btn.textContent = 'Copy failed'; } setTimeout(() => (btn.textContent = o), 1200); };
+  const show = (c: RGB) => {
+    cur = c;
+    (q('.cp-sw') as HTMLElement).style.background = toHex(c);
+    q('.cp-hex').textContent = toHex(c); q('.cp-rgb').textContent = toRgbText(c); q('.cp-hsl').textContent = toHslText(c);
+  };
+  const addHist = (c: RGB) => {
+    hist = [c, ...hist.filter((h) => toHex(h) !== toHex(c))].slice(0, 12);
+    const box = q('.cp-hist'); box.innerHTML = '';
+    for (const h of hist) { const b = document.createElement('button'); b.type = 'button'; b.style.background = toHex(h); b.setAttribute('aria-label', toHex(h)); b.title = toHex(h); b.addEventListener('click', () => show(h)); box.append(b); }
+  };
+  const palette = () => {
+    const box = q('.cp-pal'); box.innerHTML = '';
+    // work on a shrunken copy so big photos stay quick
+    const s = Math.min(1, 160 / Math.max(cv.width, cv.height)), w = Math.max(1, Math.round(cv.width * s)), h = Math.max(1, Math.round(cv.height * s));
+    const t = document.createElement('canvas'); t.width = w; t.height = h; const tc = t.getContext('2d')!; tc.drawImage(cv, 0, 0, w, h);
+    pal = medianCut(tc.getImageData(0, 0, w, h).data, +nSel.value);
+    for (const p of pal) {
+      const b = document.createElement('button'); b.type = 'button'; b.style.background = toHex(p.rgb); b.style.color = textOn(p.rgb);
+      const a = document.createElement('b'); a.textContent = toHex(p.rgb); const c = document.createElement('span'); c.textContent = `${Math.round(p.share * 100)}%`;
+      b.append(a, c); b.addEventListener('click', () => { flash(b, toHex(p.rgb)); show(p.rgb); }); box.append(b);
+    }
+  };
+  const pickAt = (e: PointerEvent) => {
+    const r = cv.getBoundingClientRect();
+    const x = Math.min(cv.width - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * cv.width)));
+    const y = Math.min(cv.height - 1, Math.max(0, Math.floor(((e.clientY - r.top) / r.height) * cv.height)));
+    const k = +sizeSel.value, x0 = Math.max(0, x - k), y0 = Math.max(0, y - k), x1 = Math.min(cv.width - 1, x + k), y1 = Math.min(cv.height - 1, y + k);
+    const d = ctx.getImageData(x0, y0, x1 - x0 + 1, y1 - y0 + 1).data; let s = [0, 0, 0], n = 0;
+    for (let i = 0; i < d.length; i += 4) { s[0] += d[i]; s[1] += d[i + 1]; s[2] += d[i + 2]; n++; }
+    const c = s.map((v) => Math.round(v / n)) as RGB;
+    ring.hidden = false; ring.style.left = (x / cv.width) * 100 + '%'; ring.style.top = (y / cv.height) * 100 + '%';
+    show(c); addHist(c); q('.cp-msg').textContent = `Picked at x ${x}, y ${y}.`;
+  };
+  let down = false;
+  cv.addEventListener('pointerdown', (e) => { down = true; pickAt(e); });
+  cv.addEventListener('pointermove', (e) => { if (down && e.pointerType === 'mouse') pickAt(e); });
+  window.addEventListener('pointerup', () => (down = false));
+  const fresh = (msg: string) => { ring.hidden = true; hist = []; q('.cp-hist').innerHTML = ''; q('.cp-msg').textContent = msg; palette(); };
+  const example = () => {
+    cv.width = 600; cv.height = 360;
+    const cols = ['#1E90FF', '#E53935', '#FDD835', '#FFFFFF']; cols.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect((i % 2) * 300, Math.floor(i / 2) * 180, 300, 180); });
+    show([30, 144, 255]); fresh('This is a drawn example. Tap a block, or choose your own photo.');
+  };
+  const load = (file: File) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)); cv.width = Math.max(1, Math.round(img.naturalWidth * s)); cv.height = Math.max(1, Math.round(img.naturalHeight * s));
+      ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); fresh('Tap the picture to pick a colour.');
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); q('.cp-msg').textContent = 'That file could not be opened as a picture. Try a JPG, PNG, WebP or GIF.'; };
+    img.src = url;
+  };
+  (q('.cp-in') as HTMLInputElement).addEventListener('change', (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) load(f); });
+  q('.cp-ex').addEventListener('click', example);
+  cv.addEventListener('dragover', (e) => e.preventDefault());
+  cv.addEventListener('drop', (e) => { e.preventDefault(); const f = e.dataTransfer?.files?.[0]; if (f) load(f); });
+  nSel.addEventListener('change', palette);
+  root.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', () => { if (!cur) return; const k = (b as HTMLElement).dataset.copy; flash(b as HTMLElement, k === 'hex' ? toHex(cur) : k === 'rgb' ? toRgbText(cur) : toHslText(cur)); }));
+  q('.cp-all').addEventListener('click', (e) => flash(e.currentTarget as HTMLElement, pal.map((p) => toHex(p.rgb)).join('\n')));
+  example();
+</script>

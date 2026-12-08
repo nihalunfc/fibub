@@ -12,7 +12,7 @@ order: 18
 icon: ruler
 works: offline
 updated: 2026-11-09
-related: [sample-size, uncertainty-calculator, interval-tools, dose-response, body-fat-calculator, ideal-weight-calculator]
+related: [sample-size, uncertainty-calculator, interval-tools, dose-response, body-fat-calculator, ideal-weight-calculator, ring-size, bra-size]
 sources:
   - "BMI classes: World Health Organization, Obesity: preventing and managing the global epidemic, WHO Technical Report Series 894 (2000), adult cut points 16, 17, 18.5, 25, 30, 35 and 40 kg/m² (checked 2026-11-09; check the official source)."
   - "Body surface area: R. D. Mosteller, N Engl J Med 317:1098 (1987); D. DuBois and E. F. DuBois, Arch Intern Med 17:863 (1916); G. B. Haycock, G. J. Schwartz and D. H. Wisotsky, J Pediatr 93:62 (1978); E. A. Gehan and S. L. George, Cancer Chemother Rep 54:225 (1970). Formulas only."

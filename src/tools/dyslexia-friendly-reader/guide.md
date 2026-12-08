@@ -12,7 +12,7 @@ order: 3290
 icon: eye
 works: offline
 updated: 2026-12-05
-related: [read-aloud, ebook-reader, readability-checker, reading-time-calculator, reading-ruler]
+related: [read-aloud, ebook-reader, readability-checker, reading-time-calculator, reading-ruler, braille-translator]
 sources:
   - "British Dyslexia Association, Dyslexia Style Guide (the web page version, checked 2026-12-05): sans serif fonts such as Arial, Verdana, Tahoma or Calibri at 12 to 14 point (about 16 to 19 px) or larger; line spacing about 1.5; letter spacing about 35% of the average letter width; word spacing at least 3.5 times the letter spacing; left aligned, not justified; a plain cream or soft pastel background instead of bright white; avoid italics and underlining, use bold for emphasis. The page gives no date. Its '60 to 70 characters' figure sits in the section on short sentences and may mean sentence length, so the 65-character line length here is fibub's own default, adjustable."
   - "Evidence on spacing: Zorzi M. et al. (2012), Extra-large letter spacing improves reading in dyslexia, PNAS 109(28): 11455-11459 (citation given from memory and not re-checked on 2026-12-05; check the paper). Results differ between people, so every setting here can be changed."
