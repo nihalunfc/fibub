@@ -1,8 +1,8 @@
 ---
 name: Horsepower converter
-num: 4323
+num: 4431
 shelf: vehicles
-code: T2023
+code: T2131
 section: vehicle-running
 title: "Horsepower to torque converter: hp, kW, PS, lb-ft and Nm at any rpm"
 summary: "Turn horsepower into torque and back at a chosen rpm, change between hp, PS and kW and between lb-ft and Nm, and estimate wheel power from crank power."

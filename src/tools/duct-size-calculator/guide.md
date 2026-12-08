@@ -1,8 +1,8 @@
 ---
 name: Duct size
-num: 4343
+num: 4451
 shelf: everyday
-code: T2043
+code: T2151
 section: heating-cooling
 title: "Duct size calculator: round and rectangular duct for your airflow (CFM)"
 seoTitle: "Duct size calculator: round and rectangular duct by CFM"

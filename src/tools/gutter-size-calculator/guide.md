@@ -1,8 +1,8 @@
 ---
 name: Gutter size
-num: 4346
+num: 4454
 shelf: everyday
-code: T2046
+code: T2154
 section: building
 title: "Gutter size calculator: what size gutters and how many downspouts?"
 seoTitle: "Gutter size calculator: size and downspouts"

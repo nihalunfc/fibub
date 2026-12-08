@@ -1,8 +1,8 @@
 ---
 name: Barbell plate calculator
-num: 4326
+num: 4434
 shelf: everyday
-code: T2026
+code: T2134
 section: running
 title: "Barbell plate calculator: which plates to load on each side"
 summary: "Type the weight you want and see the plates to load on each side, in kg or lb. Finds the closest weight your plates can make and lists warm-up sets."

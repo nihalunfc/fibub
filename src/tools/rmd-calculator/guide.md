@@ -1,8 +1,8 @@
 ---
 name: RMD calculator
-num: 4335
+num: 4443
 shelf: money
-code: T2035
+code: T2143
 section: retirement
 title: "RMD calculator: required minimum distribution by age"
 summary: "Find your required minimum distribution from your balance and age (IRS Uniform Lifetime Table), see when RMDs start (73 or 75) and the first-year deadline."

@@ -1,8 +1,8 @@
 ---
 name: Rowing split
-num: 4340
+num: 4448
 shelf: everyday
-code: T2040
+code: T2148
 section: running
 title: "Rowing split calculator: 500 m split to watts and time"
 summary: "Turn a rowing machine 500 m split into watts and back with the Concept2 formula, get the time for any distance, a pace table and a calorie estimate."

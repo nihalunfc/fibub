@@ -1,8 +1,8 @@
 ---
 name: Countertop calculator
-num: 4349
+num: 4457
 shelf: everyday
-code: T2049
+code: T2157
 section: walls-floors
 title: "Countertop calculator: how many square feet and slabs do I need?"
 seoTitle: "Countertop calculator: square feet, slabs, cost"

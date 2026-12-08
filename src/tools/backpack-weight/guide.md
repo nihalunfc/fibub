@@ -1,8 +1,8 @@
 ---
 name: Backpack weight
-num: 4341
+num: 4449
 shelf: everyday
-code: T2041
+code: T2149
 section: sizes-fit
 title: "Backpack weight calculator: how heavy should a pack be for your body weight?"
 summary: "Check a school bag or hiking pack against 10 to 20% of body weight, see how much to cut, and split base weight from food, water and fuel."

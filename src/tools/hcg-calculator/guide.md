@@ -1,8 +1,8 @@
 ---
 name: hCG calculator
-num: 4338
+num: 4446
 shelf: everyday
-code: T2038
+code: T2146
 section: sleep-cycles
 title: "hCG doubling time calculator: from two blood results"
 summary: "Type two hCG blood results and the hours between them to see the percent rise, the 48-hour rise and the doubling time. Arithmetic only, not medical advice."

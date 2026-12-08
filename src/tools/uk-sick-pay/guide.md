@@ -1,8 +1,8 @@
 ---
 name: UK sick pay
-num: 4333
+num: 4441
 shelf: money
-code: T2033
+code: T2141
 section: pay
 title: "UK sick pay calculator 2026/27: Statutory Sick Pay weekly rate and total"
 summary: "Work out Statutory Sick Pay for 2026/27: the weekly rate or 80% of your pay if lower, the daily rate, waiting days and the total for your time off sick."

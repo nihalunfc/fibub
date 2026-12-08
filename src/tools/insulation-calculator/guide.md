@@ -13,7 +13,7 @@ order: 3232
 icon: sliders
 works: offline
 updated: 2026-12-05
-related: [heating-btu-calculator, ac-size-calculator, hvac-room-load, energy-savings, drywall-calculator, heat-pump-cost, siding-calculator]
+related: [heating-btu-calculator, ac-size-calculator, hvac-room-load, energy-savings, drywall-calculator, heat-pump-cost, siding-calculator, stud-calculator]
 sources:
   - "Series R-values add: R total = sum of each layer's R, where a layer's R = R per inch x thickness in inches (RSI = R / 5.678263; U = 1 / R). Heat loss in watts = U x area x temperature difference; yearly heat = U x area x degree days x 24 / 1000 kWh. Standard building physics, as in the ASHRAE Handbook of Fundamentals."
   - "R per inch of common materials (fibreglass batt about 3.2, blown fibreglass 2.5, cellulose loose-fill 3.7, mineral wool 3.3, EPS 4.0, XPS 5.0, polyiso 6.0, closed-cell spray foam 6.0, open-cell spray foam 3.7, softwood and plywood 1.25, gypsum board 0.9) are rounded mid-range values from the US Department of Energy, Energy Saver, Types of Insulation and Insulation Materials (energy.gov, checked 2026-12-05) and Natural Resources Canada, Keeping the Heat In (natural-resources.canada.ca, checked 2026-12-05). Products vary and so do the figures on the label: use the label when you have it. Inside and outside air films (0.68 and 0.17) are the ASHRAE still-air and 15 mph wind values for walls."

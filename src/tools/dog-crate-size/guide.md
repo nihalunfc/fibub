@@ -1,8 +1,8 @@
 ---
 name: Dog crate size
-num: 4327
+num: 4435
 shelf: everyday
-code: T2027
+code: T2135
 section: pet-care
 title: "Dog crate size: which crate fits my dog"
 summary: "Measure your dog's length and height, add a few inches, and see which standard crate (18 to 54 inches) fits. Includes where to set a puppy divider."

@@ -1,8 +1,8 @@
 ---
 name: Treadmill pace
-num: 4339
+num: 4447
 shelf: everyday
-code: T2039
+code: T2147
 section: running
 title: "Treadmill pace calculator: mph and km/h to min per mile, with incline"
 summary: "Turn a treadmill speed into pace per mile and per km, turn a pace into a treadmill speed, see an incline as an equivalent flat pace, and estimate calories."

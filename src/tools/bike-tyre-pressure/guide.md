@@ -1,8 +1,8 @@
 ---
 name: Bike tyre pressure
-num: 4325
+num: 4433
 shelf: everyday
-code: T2025
+code: T2133
 section: swim-cycle
 title: "Bike tyre pressure calculator: psi and bar for road, gravel and mountain bikes"
 summary: "Get a starting front and rear bike tyre pressure in psi and bar from rider weight, tyre width, surface and tubeless or tube. An estimate."

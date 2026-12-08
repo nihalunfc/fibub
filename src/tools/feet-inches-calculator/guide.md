@@ -1,8 +1,8 @@
 ---
 name: Feet and inches calculator
-num: 4328
+num: 4436
 shelf: everyday
-code: T2028
+code: T2136
 section: woodwork
 title: "Feet and inches calculator: add, subtract, multiply and divide"
 summary: "Add, subtract, multiply or divide lengths in feet, inches and fractions. Get a tape-measure answer plus decimal feet, metres and millimetres."

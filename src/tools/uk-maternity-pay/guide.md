@@ -1,8 +1,8 @@
 ---
 name: UK maternity pay
-num: 4330
+num: 4438
 shelf: money
-code: T2030
+code: T2138
 section: pay
 title: "UK maternity pay calculator 2026/27: Statutory Maternity Pay per week and in total"
 summary: "Work out Statutory Maternity Pay for 2026/27: 90% of your pay for 6 weeks, then the lower of £194.32 or 90% for 33 weeks, with a qualifying check."

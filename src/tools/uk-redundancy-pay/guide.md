@@ -1,8 +1,8 @@
 ---
 name: UK redundancy pay
-num: 4332
+num: 4440
 shelf: money
-code: T2032
+code: T2140
 section: pay
 title: "UK redundancy pay calculator 2026/27: statutory redundancy pay and notice"
 summary: "Work out statutory redundancy pay for 2026/27 from your age, years of service and weekly pay (capped at £751), plus the minimum notice you should get."

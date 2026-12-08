@@ -1,8 +1,8 @@
 ---
 name: UK holiday entitlement
-num: 4331
+num: 4439
 shelf: money
-code: T2031
+code: T2139
 section: pay
 title: "UK holiday entitlement calculator: statutory days, part-time and irregular hours"
 summary: "Work out your statutory paid holiday in the UK: 5.6 weeks, capped at 28 days, pro rata for part-time, starters and leavers, and 12.07% for irregular hours."

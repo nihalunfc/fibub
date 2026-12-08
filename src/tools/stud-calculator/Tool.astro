@@ -1,0 +1,126 @@
+---
+// #T2050 Stud calculator: studs, plates, headers and cripples for a wall run.
+---
+<div class="tool-ui sc">
+  <div class="sc-grid">
+    <label>Units <select data-k="unit"><option value="imp">Feet and inches</option><option value="met">Metres and millimetres</option></select></label>
+    <label>Wall length <span class="sc-u" data-u="len"></span><input data-k="len" inputmode="decimal" /></label>
+    <label>Wall height <span class="sc-u" data-u="hgt"></span><input data-k="hgt" inputmode="decimal" /></label>
+    <label>Stud spacing (centre to centre) <select data-k="sp"></select></label>
+    <label>Corners or T-junctions <input data-k="cor" inputmode="numeric" /></label>
+    <label>Doors <input data-k="nd" inputmode="numeric" /></label>
+    <label>Door width <span class="sc-u" data-u="wid"></span><input data-k="wd" inputmode="decimal" /></label>
+    <label>Windows <input data-k="nw" inputmode="numeric" /></label>
+    <label>Window width <span class="sc-u" data-u="wid"></span><input data-k="ww" inputmode="decimal" /></label>
+  </div>
+  <details class="sc-more"><summary>More options: waste, top plates, board length</summary>
+    <div class="sc-grid">
+      <label>Waste (%) <input data-k="waste" inputmode="decimal" /></label>
+      <label>Plate and header board length <span class="sc-u" data-u="stock"></span><input data-k="stock" inputmode="decimal" /></label>
+      <label class="sc-chk"><input type="checkbox" data-k="dbl" checked /> Double top plate</label>
+    </div>
+    <p class="sc-fine">Waste covers bent or split boards and mistakes. A double top plate (two boards on top of the studs) ties walls together and is common in framing; your plans or local code decide.</p>
+  </details>
+  <p class="note bad sc-err" role="alert" hidden></p>
+  <section class="sc-res">
+    <p class="sc-say" aria-live="polite"></p>
+    <div class="sc-cards">
+      <div><span>Full-length studs to buy</span><b class="sc-studs"></b></div>
+      <div><span>Short cripple studs</span><b class="sc-crip"></b></div>
+      <div><span>Plate boards</span><b class="sc-plates"></b></div>
+      <div><span>Header pieces</span><b class="sc-hdr"></b></div>
+    </div>
+    <svg class="sc-fig" viewBox="0 0 600 120" role="img" aria-label="Wall elevation: studs, openings and plates"></svg>
+    <details class="sc-work" open><summary>Show the working</summary><ol class="sc-steps"></ol></details>
+    <button type="button" class="btn secondary sc-copy">Copy result</button>
+  </section>
+  <p class="sc-fine">Common framing practice for one straight wall, not engineering. Headers must be sized for the load: check the plans and your local building code (the official source). Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .sc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .sc > *, .sc-res > * { min-width: 0; }
+  .sc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .sc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .sc input:not([type=checkbox]), .sc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .sc input:focus, .sc select:focus { border-color: var(--accent); outline: none; }
+  .sc .sc-chk { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .sc-u { color: var(--muted); font-size: 12px; }
+  .sc-more summary, .sc-work summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  .sc-more .sc-grid { margin-top: 10px; }
+  .sc-res { display: grid; gap: 12px; }
+  .sc-say { margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  .sc-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .sc-cards div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .sc-cards span { font-size: 13px; color: var(--muted); }
+  .sc-cards b { font-size: clamp(20px, 4vw, 28px); }
+  .sc-fig { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+  .sc-steps { margin: 8px 0 0; padding-left: 20px; font-size: 14px; }
+  .sc-fine { margin: 0; color: var(--muted); font-size: 13px; }
+  .sc .btn { justify-self: start; }
+</style>
+
+<script>
+  import { studs, IN, type Opening } from '../../lib/everyday/stud-calculator';
+  const root = document.querySelector<HTMLElement>('.sc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  const n = (k: string) => (f(k).value.trim() === '' ? NaN : Number(f(k).value));
+  const SP = { imp: [['12 in', 12 * IN], ['16 in (common)', 16 * IN], ['19.2 in', 19.2 * IN], ['24 in', 24 * IN]], met: [['300 mm', 300], ['400 mm (common)', 400], ['450 mm', 450], ['600 mm', 600]] } as const;
+  type U = 'imp' | 'met';
+  const setUnit = (u: U) => {
+    f('sp').innerHTML = SP[u].map(([t, v], i) => `<option value="${v}"${i === 1 ? ' selected' : ''}>${t}</option>`).join('');
+    const lab = u === 'imp' ? { len: '(feet)', hgt: '(feet)', wid: '(inches)', stock: '(feet)' } : { len: '(metres)', hgt: '(metres)', wid: '(millimetres)', stock: '(metres)' };
+    root.querySelectorAll<HTMLElement>('.sc-u').forEach((e) => (e.textContent = lab[e.dataset.u as keyof typeof lab]));
+    const v = u === 'imp' ? { len: '20', hgt: '8', wd: '36', ww: '36', stock: '12' } : { len: '6', hgt: '2.4', wd: '900', ww: '900', stock: '3.6' };
+    (Object.keys(v) as (keyof typeof v)[]).forEach((k) => (f(k).value = v[k]));
+  };
+  f('cor').value = '2'; f('nd').value = '1'; f('nw').value = '1'; f('waste').value = '10';
+  setUnit('imp');
+  let text = '';
+  const fmtLen = (mm: number, u: U) => { if (u === 'met') return `${Math.round(mm) / 1000} m`; const t = Math.round(mm / IN * 8) / 8; const ft = Math.floor(t / 12), inch = t - ft * 12; return `${ft} ft ${Math.round(inch * 8) / 8} in`; };
+  function run() {
+    const u = f('unit').value as U, big = u === 'imp' ? 304.8 : 1000, small = u === 'imp' ? IN : 1;
+    const nd = n('nd'), nw = n('nw');
+    const err = q('.sc-err'), res = q('.sc-res');
+    if (!(nd >= 0 && nw >= 0 && Number.isInteger(nd) && Number.isInteger(nw) && nd + nw <= 20)) { err.textContent = 'Doors and windows are whole numbers, from 0 to 20 in all.'; err.hidden = false; res.hidden = true; return; }
+    const ops: Opening[] = [];
+    for (let i = 0; i < nd; i++) ops.push({ kind: 'door', widthMm: n('wd') * small });
+    for (let i = 0; i < nw; i++) ops.push({ kind: 'window', widthMm: n('ww') * small });
+    const L = n('len') * big, H = n('hgt') * big, sp = Number(f('sp').value);
+    const r = studs({ lengthMm: L, heightMm: H, spacingMm: sp, corners: n('cor'), openings: ops, thicknessMm: u === 'imp' ? 1.5 * IN : 38, doubleTop: f('dbl').checked, wastePct: n('waste'), plateStockMm: n('stock') * big });
+    err.textContent = r.error; err.hidden = !r.error; res.hidden = !!r.error;
+    if (r.error) return;
+    q('.sc-studs').textContent = String(r.fullStudsBuy); q('.sc-crip').textContent = String(r.cripplesBuy);
+    q('.sc-plates').textContent = String(r.plateBoards); q('.sc-hdr').textContent = String(r.headerPieces + r.sillPieces);
+    const hl = r.headers.map((h) => fmtLen(h.lengthMm, u));
+    q('.sc-say').textContent = `Buy ${r.fullStudsBuy} studs of ${fmtLen(r.studLengthMm, u)}, ${r.cripplesBuy} short pieces, ${r.plateBoards} plate boards and ${r.headerPieces + r.sillPieces} header and sill pieces.`;
+    const steps = [
+      `Layout studs: wall length ÷ spacing, rounded up, plus 1 to close the end = ${r.baseStuds}.`,
+      `Studs that would stand inside openings are left out: ${r.removed}.`,
+      `Corners and T-junctions add 2 each: ${r.cornerStuds}.`,
+      `Each opening has 2 king studs and 2 jack (trimmer) studs: ${r.kingStuds} king + ${r.jackStuds} jack.`,
+      `Full-length studs: ${r.baseStuds} - ${r.removed} + ${r.cornerStuds} + ${r.kingStuds} + ${r.jackStuds} = ${r.fullStuds}; with ${f('waste').value}% waste, ${r.fullStudsBuy}.`,
+      `Stud length = wall height minus the plates (${f('dbl').checked ? 3 : 2} boards) = ${fmtLen(r.studLengthMm, u)}.`,
+      `Cripples (short studs above each header and below each window sill): ${r.cripples}, ${r.cripplesBuy} with waste.`,
+      `Plates: ${f('dbl').checked ? 3 : 2} runs of the wall length, minus the door widths on the bottom plate = ${fmtLen(r.plateRunMm, u)}; with waste ${fmtLen(r.plateRunBuyMm, u)}, so ${r.plateBoards} boards of ${f('stock').value}.`,
+      ...(r.headers.length ? [`Header: 2 pieces per opening, each opening width plus the two jacks. Lengths: ${hl.join(', ')}. Window sills: ${r.sillPieces}.`] : []),
+    ];
+    q('.sc-steps').innerHTML = steps.map((s) => `<li>${s}</li>`).join('');
+    text = `${q('.sc-say').textContent}\n` + steps.join('\n');
+    drawFig(L, ops, sp, r, u);
+  }
+  function drawFig(L: number, ops: Opening[], sp: number, r: ReturnType<typeof studs>, u: U) {
+    const W = 580, k = W / L, x0 = 10, svg = q('.sc-fig');
+    let g = `<rect x="${x0}" y="10" width="${W}" height="6" style="fill:var(--ink)"/><rect x="${x0}" y="104" width="${W}" height="6" style="fill:var(--ink)"/>`;
+    let pos = 0; const spans: [number, number, string][] = [];
+    ops.forEach((o) => { const a = pos + sp * 1.2; spans.push([a, a + o.widthMm, o.kind]); pos = a + o.widthMm; });
+    spans.forEach(([a, b, kind]) => { g += `<rect x="${x0 + a * k}" y="${kind === 'window' ? 40 : 30}" width="${(b - a) * k}" height="${kind === 'window' ? 44 : 74}" style="fill:var(--accent-soft);stroke:var(--accent)"/>`; });
+    for (let s = 0; s * sp <= L + 1; s++) { const x = Math.min(s * sp, L); if (spans.some(([a, b]) => x > a && x < b)) continue; g += `<rect x="${x0 + x * k - 1.5}" y="16" width="3" height="88" style="fill:var(--muted)"/>`; }
+    svg.innerHTML = g;
+  }
+  q('.sc-copy').addEventListener('click', () => { navigator.clipboard?.writeText(text); q('.sc-copy').textContent = 'Copied'; setTimeout(() => (q('.sc-copy').textContent = 'Copy result'), 1500); });
+  f('unit').addEventListener('change', () => { setUnit(f('unit').value as U); run(); });
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  run();
+</script>

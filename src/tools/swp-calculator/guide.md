@@ -1,8 +1,8 @@
 ---
 name: SWP calculator
-num: 4336
+num: 4444
 shelf: money
-code: T2036
+code: T2144
 section: investing
 title: "SWP calculator: how long mutual fund withdrawals last"
 summary: "See how long a systematic withdrawal plan from a mutual fund lasts, the balance by year and an estimate of the tax on the gains, in rupees."

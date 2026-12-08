@@ -1,8 +1,8 @@
 ---
 name: Quarter mile
-num: 4324
+num: 4432
 shelf: vehicles
-code: T2024
+code: T2132
 section: driving
 title: "Quarter mile calculator: estimated time, trap speed and 0-60 from weight and hp"
 summary: "Estimate a car's quarter-mile time, trap speed and rough 0-60 mph from weight and horsepower (Hale or Fox), or find the hp from a time."

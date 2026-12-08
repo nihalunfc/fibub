@@ -1,8 +1,8 @@
 ---
 name: PX to pt converter
-num: 4329
+num: 4437
 shelf: documents
-code: T2029
+code: T2137
 section: text-tools
 title: "PX to pt converter: px, pt, em, rem, inches and mm"
 summary: "Convert px to pt, em, rem, %, inches, mm and cm at the DPI and font size you choose, with a table of common font sizes."

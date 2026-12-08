@@ -1,8 +1,8 @@
 ---
 name: Home loan eligibility
-num: 4337
+num: 4445
 shelf: money
-code: T2037
+code: T2145
 section: mortgages
 title: "Home loan eligibility calculator for India: how much loan can I get"
 summary: "Work out the home loan you may get in India from your income, existing EMIs, the lender's FOIR limit, rate and tenure, with a co-applicant option."

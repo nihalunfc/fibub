@@ -1,8 +1,8 @@
 ---
 name: Siding calculator
-num: 4348
+num: 4456
 shelf: everyday
-code: T2048
+code: T2156
 section: walls-floors
 title: "Siding calculator: how many squares and panels of siding do I need?"
 seoTitle: "Siding calculator: squares, panels and trim"

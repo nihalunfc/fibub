@@ -1,8 +1,8 @@
 ---
 name: Bathroom fan CFM
-num: 4344
+num: 4452
 shelf: everyday
-code: T2044
+code: T2152
 section: heating-cooling
 title: "Bathroom fan CFM calculator: what size exhaust fan do I need?"
 seoTitle: "Bathroom fan CFM calculator: exhaust fan and hood size"

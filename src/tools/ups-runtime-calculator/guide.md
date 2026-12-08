@@ -1,8 +1,8 @@
 ---
 name: UPS runtime
-num: 4342
+num: 4450
 shelf: everyday
-code: T2042
+code: T2150
 section: electrical
 title: "UPS runtime calculator: how long will a battery backup last?"
 seoTitle: "UPS runtime calculator: battery backup time and VA size"
