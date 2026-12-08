@@ -1,0 +1,87 @@
+---
+// #T1935 Microwave time
+---
+<div class="tool-ui mw">
+  <section class="panel">
+    <div class="mw-row">
+      <label>Time on the package: minutes <input data-k="min" inputmode="numeric" value="3" /></label>
+      <label>and seconds <input data-k="sec" inputmode="numeric" value="30" /></label>
+      <label>Package or recipe watts <input data-k="rw" inputmode="numeric" value="1100" /></label>
+      <label>Your microwave watts <input data-k="yw" inputmode="numeric" value="800" /></label>
+    </div>
+    <p class="mw-chips" aria-label="Common wattages">Your watts: <span class="mw-chip-list"></span></p>
+    <details class="mw-more">
+      <summary>More options: standing time</summary>
+      <div class="mw-row">
+        <label>Standing time on the package (minutes) <input data-k="stand" inputmode="decimal" placeholder="Optional" /></label>
+      </div>
+    </details>
+  </section>
+  <section class="panel mw-res" aria-live="polite">
+    <p class="mw-big"></p>
+    <p class="mw-line mw-steps"></p>
+    <p class="mw-line mw-stand"></p>
+    <p class="mw-warn"></p>
+    <p class="mw-say"></p>
+    <button type="button" class="mw-copy">Copy result</button>
+  </section>
+  <details class="panel mw-all" open>
+    <summary>The same package at other wattages</summary>
+    <table class="mw-tbl"><thead><tr><th>Your watts</th><th>Time</th></tr></thead><tbody></tbody></table>
+  </details>
+  <p class="mw-fine">Time scales in proportion to power, which is close for most foods but not exact. Heat in short bursts, stir, and check that food is hot all the way through. Find your wattage on the label inside the door or on the back, or in the manual. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .mw { display: grid; gap: 14px; margin-bottom: 32px; }
+  .mw .panel { padding: 16px; }
+  .mw-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .mw label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .mw input { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .mw input:focus { border-color: var(--accent); outline: none; }
+  .mw-chips { margin: 12px 0 0; font-size: 14px; color: var(--muted); }
+  .mw-chip-list { display: inline-flex; flex-wrap: wrap; gap: 6px; vertical-align: middle; }
+  .mw-chip-list button { font: inherit; font-size: 13px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 40px; }
+  .mw-chip-list button.on { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+  .mw-more { margin-top: 12px; }
+  .mw-more summary, .mw-all summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+  .mw-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .mw-big { font-size: 24px; font-weight: 700; }
+  .mw-say { color: var(--muted); font-size: 14px; }
+  .mw-warn { color: var(--warn, #9a5b00); font-size: 14px; }
+  .mw-copy { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; margin-top: 8px; min-height: 44px; }
+  .mw-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .mw-tbl th, .mw-tbl td { text-align: left; padding: 6px; border-bottom: 1px solid var(--line); }
+  .mw-tbl tr.now td { font-weight: 700; background: var(--accent-soft); }
+  .mw-fine { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+
+<script>
+  import { WATTS, convert, clock } from '../../lib/everyday/microwave-time-converter';
+  const root = document.querySelector('.mw') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const tb = root.querySelector('.mw-tbl tbody') as HTMLElement;
+  const chips = root.querySelector('.mw-chip-list') as HTMLElement;
+  for (const w of WATTS) { const b = document.createElement('button'); b.type = 'button'; b.textContent = String(w); b.dataset.w = String(w); b.addEventListener('click', () => { el('yw').value = String(w); calc(); }); chips.append(b); }
+  let copy = '';
+  const calc = () => {
+    chips.querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b as HTMLElement).dataset.w === el('yw').value.trim()));
+    const r = convert({ min: num(el('min').value) || 0, sec: num(el('sec').value) || 0, recipeW: num(el('rw').value), yourW: num(el('yw').value), standing: num(el('stand').value) });
+    for (const c of ['mw-big', 'mw-steps', 'mw-stand', 'mw-warn']) out(c).textContent = '';
+    tb.innerHTML = ''; copy = '';
+    if ('error' in r) { out('mw-say').textContent = r.error; return; }
+    out('mw-big').textContent = `${r.clock} at ${el('yw').value.trim()} W`;
+    out('mw-steps').textContent = r.steps + (r.factor > 1 ? ` (${Math.round((r.factor - 1) * 100)}% longer)` : r.factor < 1 ? ` (${Math.round((1 - r.factor) * 100)}% shorter)` : ' (same power)');
+    out('mw-stand').textContent = r.standing ? `Then let it stand for ${r.standing} min. Standing time does not change with wattage.` : '';
+    out('mw-warn').textContent = r.warn;
+    out('mw-say').textContent = 'If the package gives a range, use the shorter time first and add 20 to 30 seconds at a time. Stir or turn halfway.';
+    copy = `${r.clock} at ${el('yw').value.trim()} W (package: ${clock((num(el('min').value) || 0) * 60 + (num(el('sec').value) || 0))} at ${el('rw').value.trim()} W)`;
+    for (const x of r.table) { const tr = document.createElement('tr'); if (String(x.watts) === el('yw').value.trim()) tr.className = 'now'; for (const c of [`${x.watts} W`, x.clock]) { const td = document.createElement('td'); td.textContent = c; tr.append(td); } tb.append(tr); }
+  };
+  for (const k of ['min', 'sec', 'rw', 'yw', 'stand']) el(k).addEventListener('input', calc);
+  const btn = root.querySelector('.mw-copy') as HTMLButtonElement;
+  btn.addEventListener('click', async () => { if (!copy) return; try { await navigator.clipboard.writeText(copy); btn.textContent = 'Copied'; } catch { btn.textContent = 'Press Ctrl+C to copy'; } setTimeout(() => (btn.textContent = 'Copy result'), 1500); });
+  calc();
+</script>
