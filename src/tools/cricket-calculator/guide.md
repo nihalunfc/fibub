@@ -14,7 +14,7 @@ works: offline
 updated: 2026-12-08
 related: [pace-calculator, percentage-calculator, descriptive-stats, dice-roller]
 sources:
-  - "ICC Men's and Women's T20I and ODI Playing Conditions and tournament regulations (icc-cricket.com): an over is 6 balls; run rate is runs divided by overs; a side bowled out is counted as having faced its full quota of overs when working out net run rate. Check the official source for your competition."
+  - "ICC Men's and Women's T20I and ODI Playing Conditions and tournament regulations (icc-cricket.com): an over is 6 balls; run rate is runs divided by overs. The all-out rule was checked 2026-12-08 in ICC Men's Standard ODI Playing Conditions (effective December 2023), clause 16.10.2: a side all out before its full quota of overs has its net run rate worked out on the full quota. Check the official source for your competition."
   - "Strike rate, economy, bowling average and bowling strike rate use the standard definitions in the Laws of Cricket and scorers' practice (MCC, lords.org). Formulas are plain arithmetic done in your browser."
 flow:
   - { icon: pencil, label: "Type" }

@@ -18,6 +18,8 @@ export default async ({ page, check, BASE }) => {
   check((await t('.el-res')).includes('1524.3'), 'elo-calculator: K=32 win vs 1700 from 1500 -> 1524.3');
   await page.fill('.el [data-k="r"]', '1000'); await page.fill('.el .el-g input', '2000'); await page.check('.el [data-k="cap"]');
   check((await t('.el-tbl')).includes('9.1%'), 'elo-calculator: 1000 vs 2000 with cap -> expected 9.1% (gap 400)');
+  await page.fill('.el [data-k="r"]', '2700');
+  check((await t('.el-tbl')).includes('98.3%'), 'elo-calculator: 2700 vs 2000 with cap -> full gap used (FIDE: no cap at 2650+), 98.3%');
   await page.fill('.el [data-k="r"]', '');
   check((await t('.el-say')).includes('Type your rating') && !(await page.textContent('.el')).includes('NaN'), 'elo-calculator: blank rating gives a message, no NaN');
 };

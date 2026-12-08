@@ -14,7 +14,7 @@ works: offline
 updated: 2026-12-08
 related: [percentage-calculator, pace-calculator, descriptive-stats, elo-calculator, cricket-calculator]
 sources:
-  - "MLB Glossary, Standard Stats (mlb.com/glossary/standard-stats): AVG, OBP, SLG, OPS, ERA, WHIP definitions. Official Baseball Rules 9.02 (batting average, slugging), 9.21 (earned run average) and 9.22 (innings pitched). Check the official source."
+  - "MLB Glossary, Standard Stats (mlb.com/glossary/standard-stats): AVG, OBP, SLG, OPS, ERA, WHIP definitions; the OBP page (mlb.com/glossary/standard-stats/on-base-percentage) checked 2026-12-08: times on base are hits, walks and hit by pitch, and sacrifice bunts are left out. Official Baseball Rules 9.02 (batting average, slugging), 9.21 (earned run average) and 9.22 (innings pitched). Check the official source."
   - "Per-nine rates for strikeouts and walks are strikeouts (or walks) times the innings in a game divided by innings pitched. Everything is plain arithmetic done in your browser."
 flow:
   - { icon: pencil, label: "Type counts" }
