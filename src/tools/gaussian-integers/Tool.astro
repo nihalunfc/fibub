@@ -145,7 +145,7 @@ import Downloads from '../../components/Downloads.astro';
       const N = G.norm(R, alpha);
       const primeSelf = G.isPrimeEl(R, alpha);
       const rows: [string, string][] = [['Norm N(α)', N.toLocaleString('en')], ['Prime in the ring?', N === 1 ? 'no, a unit' : primeSelf ? 'yes' : 'no'], ['Distinct primes', String(fac.primes.length)], ['Norm factorised', G.factorInt(N).map(([p, e]) => (e > 1 ? `${p}^${e}` : String(p))).join(' · ') || '1']];
-      facts.replaceChildren(...rows.map(([k, v]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; return d; }));
+      facts.replaceChildren(...rows.map(([k, v]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt> <dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; return d; }));
       const u = fac.unit, ps = fac.primes.map((p) => `(${F(p.p)})${p.e > 1 ? sup(p.e) : ''}`).join(' · ');
       const showUnit = !(u[0] === 1 && u[1] === 0);
       fx.textContent = `${F(alpha)} = ${showUnit ? `(${F(u)}) ` : ''}${ps || '1'}`;
@@ -236,7 +236,7 @@ import Downloads from '../../components/Downloads.astro';
   function s5Fig(w: number): Figure {
     const h = Math.round(w * 0.6);
     const draw = (ctx: CanvasRenderingContext2D, W: number, H: number, pal: Palette) => {
-      const m = Math.round(Number(q<HTMLInputElement>('.gi-m').value)); if (!(m >= 2 && m <= 400)) return; const kc = seriesColours(pal);
+      const m0 = Math.round(Number(q<HTMLInputElement>('.gi-m').value)); const m = m0 >= 2 && m0 <= 400 ? m0 : 6; const kc = seriesColours(pal);
       const fs = G.factorisations5(m); const els: G.El[] = []; fs.forEach((f) => f.factors.forEach((e) => { if (!els.some((x) => x[0] === e[0] && x[1] === e[1])) els.push(e); }));
       const ax = Math.max(3, ...els.map((e) => Math.abs(e[0])), 3), by = Math.max(1.5, ...els.map((e) => Math.abs(e[1]) * Math.sqrt(5)));
       const span = Math.max(ax * 1.2, by * 1.2 * (W / H)), ar = (H - 38) / (W - 46);

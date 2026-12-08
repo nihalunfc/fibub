@@ -56,7 +56,7 @@ export function triangle(A: V3, B: V3, C: V3): Tri {
   const t = Math.tan(s / 2) * Math.tan((s - a) / 2) * Math.tan((s - b) / 2) * Math.tan((s - c) / 2);
   const lh = Number.isFinite(t) && t > 0 ? 4 * Math.atan(Math.sqrt(t)) : 0;
   const trip = Math.abs(dot(A, cross(B, C)));
-  const ambiguous = [arc(A, B), arc(B, C), arc(A, C)].some((d) => Math.PI - d < 1e-4);
+  const ambiguous = [arc(A, B), arc(B, C), arc(A, C)].some((d) => Math.PI - d < 2e-3);
   return { a, b, c, A: an, B: bn, C: cn, excess: an + bn + cn - Math.PI, lhuilier: lh, degenerate: trip < 1e-9 || Math.min(a, b, c) < 1e-9, ambiguous };
 }
 

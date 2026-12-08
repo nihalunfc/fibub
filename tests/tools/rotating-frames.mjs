@@ -10,7 +10,7 @@ export default async ({ page, check, BASE }) => {
   check((await txt('.rf-status')).includes('Turntable still'), 'rotating-frames: a still turntable gives a straight line');
   // Foucault Paris
   await ex('Foucault pendulum in Paris (48.85 N)');
-  check((await txt('.rf-facts')).includes('271') && (await txt('.rf-facts')).includes('11.3') && (await txt('.rf-facts')).includes('31.8'), 'rotating-frames: Paris 271 degrees a day, 11.3 an hour, 31.8 hours');
+  check((await txt('.rf-facts')).includes('271') && (await txt('.rf-facts')).includes('11.3') && (await txt('.rf-facts')).includes('31.79'), 'rotating-frames: Paris 271 degrees a day, 11.3 an hour, 31.79 hours');
   check((await txt('.rf-status')).includes('clockwise'), 'rotating-frames: northern plane turns clockwise');
   await ex('Foucault pendulum at the North Pole'); check((await txt('.rf-facts')).includes('360'), 'rotating-frames: pole 360 degrees a day');
   await ex('Foucault pendulum in Sydney (34 S): anticlockwise'); check((await txt('.rf-status')).includes('anticlockwise'), 'rotating-frames: southern plane turns anticlockwise');
@@ -20,7 +20,7 @@ export default async ({ page, check, BASE }) => {
   await ex('Broken: Foucault in real time shows nothing'); check((await txt('.rf-why')).includes('0.05 degrees'), 'rotating-frames: real time turning is tiny');
   // ocean
   await ex('Ocean: an inertial circle at 45 N');
-  check((await txt('.rf-facts')).includes('4.85 km') && (await txt('.rf-facts')).includes('16.9 h'), 'rotating-frames: inertial circle 4.85 km and 16.9 h at 45 N, 0.5 m/s');
+  check((await txt('.rf-facts')).includes('4.85 km') && (await txt('.rf-facts')).includes('16.92 h'), 'rotating-frames: inertial circle 4.85 km and 16.92 h at 45 N, 0.5 m/s');
   await ex('Broken: ocean circles at the equator never close'); check((await txt('.rf-facts')).includes('infinite'), 'rotating-frames: equator circle has infinite radius');
   // cyclones
   await ex('Cyclone in the north (40 N): anticlockwise'); check((await txt('.rf-status')).includes('Anticlockwise'), 'rotating-frames: northern cyclone anticlockwise');

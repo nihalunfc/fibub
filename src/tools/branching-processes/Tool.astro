@@ -149,7 +149,7 @@ import Downloads from '../../components/Downloads.astro';
     const m = law.mean, reg = regime();
     const cur = EX.find((e) => e.id === exSel.value);
     const rows: [string, string][] = [['Mean children m', fmt(m, 6)], ['Variance σ²', fmt(law.variance, 6)], ['Kind', reg], ['Dies out (q)', fmt(extinct, 10)], ['Survives for ever', fmt(1 - extinct, 10)], ['P(no children)', fmt(law.pmf[0], 6)]];
-    facts.replaceChildren(...rows.map(([k, v]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; return d; }));
+    facts.replaceChildren(...rows.map(([k, v]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt> <dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; return d; }));
     say.textContent = reg === 'critical' ? `Mean exactly 1: the family dies out with probability 1, but only slowly.` :
       reg === 'subcritical' ? `Fewer than one child per parent on average: the family dies out for certain (q = 1). The size of generation n averages m^n = ${fmt(Math.pow(m, 10), 4)} after 10 generations.` :
       law.pmf[0] <= 0 ? 'Nobody is ever childless, so the family can never die out (q = 0).' :

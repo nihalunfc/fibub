@@ -199,7 +199,7 @@ import '../../styles/astro.css';
       if (!n || !Number.isFinite(e)) { status = '<span class="ax-pill">Waiting</span> Press Run or +100 to start throwing.'; estHtml = 'pi is about …'; h = row('Throws', String(n)); }
       else {
         const err = e - Math.PI, sd = m === 'darts' ? P.Darts.sd(n) : buf.sd;
-        const sdTxt = Number.isFinite(sd) ? sig(sd, 2) : 'not enough yet';
+        const sdTxt = Number.isFinite(sd) ? sig(sd, 3) : 'not enough yet';
         const sure = Number.isFinite(sd) && Math.abs(err) < 2 * sd;
         status = `<span class="ax-pill ${sure ? 'good' : 'warn'}">${sure ? 'Within the usual spread' : 'Unusually far off'}</span> After ${n.toLocaleString('en')} throws.`;
         estHtml = `pi is about <b>${e.toFixed(Math.min(8, Math.max(2, Math.floor(Math.log10(n) / 2) + 1)))}</b>`;

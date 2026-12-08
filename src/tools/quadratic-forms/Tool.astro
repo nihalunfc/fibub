@@ -147,7 +147,7 @@ import Downloads from '../../components/Downloads.astro';
     const rows: [string, string][] = [['Discriminant D = b² − 4ac', minus(D)], ['Kind', kind], ['Primitive?', prim ? 'yes' : `no, common factor ${g}`], ['D is a valid discriminant?', Q.validDisc(D) ? 'yes (D mod 4 = ' + (((D % 4) + 4) % 4) + ')' : 'no']];
     if (D < 0) rows.push(['Class number h(D)', String(reduced.length)], ['Fundamental D?', Q.isFundamental(D) ? 'yes' : 'no']);
     else if (!Q.isSquare(D)) rows.push(['Cycles (narrow classes)', String(cycles.length)], ['Forms in your cycle', String(myCycle().length)]);
-    facts.replaceChildren(...rows.map(([k, v]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; return d; }));
+    facts.replaceChildren(...rows.map(([k, v]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt> <dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; return d; }));
     say.textContent = D < 0 ? `Gauss reduction takes ${showForm(form)} to the reduced form ${showForm(steps[steps.length - 1].form)}, which is one of the ${reduced.length} reduced form${reduced.length === 1 ? '' : 's'} of discriminant ${minus(D)}.`
       : Q.isSquare(D) ? 'D is a perfect square, so the form splits into two straight factors over the integers: it has no reduction cycle.'
       : `Reduction walks ${steps.length - 1} step${steps.length === 2 ? '' : 's'} to a reduced form, then round a cycle of ${myCycle().length}. There are ${cycles.length} cycle${cycles.length === 1 ? '' : 's'} for D = ${D}.`;

@@ -17,8 +17,9 @@ export default async ({ page, check, BASE }) => {
   await page.evaluate(() => window.__rb.body.advance(60, 0.002)); await page.waitForTimeout(600);
   check((await page.evaluate(() => window.__rb.flips)) >= 0 && (await txt('.rb-facts')).includes('0.577'), 'rigid-body-rotation: growth rate 0.577 for moments 1, 2, 3');
   // broken: 1e-6 wobble grows
-  await ex('Broken: a tiny wobble (1e-6) about the middle axis grows'); await page.waitForTimeout(5000);
-  const grown = await page.evaluate(() => { const w = window.__rb.body.w; return Math.hypot(w[0], w[2]); });
+  await ex('Broken: a tiny wobble (1e-6) about the middle axis grows');
+  // the wobble grows, flips the body, then shrinks again as the spin swings back, so take the largest value seen over 5 s
+  const grown = await page.evaluate(() => new Promise((res) => { let m = 0; const id = setInterval(() => { const w = window.__rb.body.w; m = Math.max(m, Math.hypot(w[0], w[2])); }, 50); setTimeout(() => { clearInterval(id); res(m); }, 5000); }));
   check(grown > 1e-3 && (await txt('.rb-why')).includes('wobble'), 'rigid-body-rotation: a 1e-6 wobble has grown to ' + grown.toExponential(1));
   // broken: the perfect middle spin never flips
   await ex('Broken: a perfect middle-axis spin never flips'); await page.waitForTimeout(1500);

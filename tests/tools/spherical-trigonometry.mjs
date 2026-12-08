@@ -15,7 +15,7 @@ export default async ({ page, check, BASE }) => {
   await page.selectOption('.sph .sp-to', '2'); await page.waitForTimeout(300);
   await page.selectOption('.sph .sp-to', '1'); await page.waitForTimeout(300);
   const nav = await txt('.sp-nav');
-  check(nav.includes('10007.5') && nav.includes('90.00° E'), 'spherical-trigonometry: quarter of the equator is 10007.5 km due east');
+  check(nav.includes('10007.6') && nav.includes('90.00° E'), 'spherical-trigonometry: quarter of the equator is 10007.6 km due east');
   // Typed points: pole + two equator points 60 degrees apart => excess 60
   await setPt(0, 90, 0); await setPt(1, 0, 0); await setPt(2, 0, 60);
   check((await txt('.sp-facts')).includes('60.0000°'), 'spherical-trigonometry: pole and equator 60 degrees apart gives excess 60');

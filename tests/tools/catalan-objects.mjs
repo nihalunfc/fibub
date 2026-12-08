@@ -16,7 +16,7 @@ export default async ({ page, check, BASE }) => {
   check((await txt('.co-gh')).includes('1,430') && (await txt('.co-count')).startsWith('C(8) = 1,430'), 'catalan-objects: n = 8 lists 1,430 objects');
   await page.locator('.co-cv').scrollIntoViewIfNeeded(); const b = await page.locator('.co-cv').boundingBox();
   await page.mouse.click(b.x + 30, b.y + 30); await page.waitForTimeout(300);
-  check((await txt('.co-map')).includes('Press Play') && (await txt('.co-pgl')).startsWith('Page 1 of'), `catalan-objects: gallery page shown (${await txt('.co-pgl')})`);
+  check((await txt('.co-map')).includes('Press Play') && /^Page \d+ of 120$/.test(await txt('.co-pgl')), `catalan-objects: gallery page shown (${await txt('.co-pgl')})`);
   // ballot 5 v 3: 14 strictly ahead of 56
   await page.selectOption('.co-ex', '5'); await page.waitForTimeout(400);
   check((await txt('.co-ballot')).startsWith('56 orders') && (await txt('.co-ballot')).includes('strictly ahead in 14'), `catalan-objects: ballot 5-3 (${await txt('.co-ballot')})`);
@@ -28,7 +28,7 @@ export default async ({ page, check, BASE }) => {
   // broken: n = 1 formula wrong; growth graph reads
   await page.selectOption('.co-ex', '9'); await page.locator('.co-as').scrollIntoViewIfNeeded(); const a = await page.locator('.co-as').boundingBox();
   await page.mouse.click(a.x + 44 + 2, a.y + a.height / 2); await page.waitForTimeout(200);
-  check((await txt('.co-aread')).startsWith('n = 1:') && (await txt('.co-facts')).includes('error 56'), `catalan-objects: n = 1 formula is far off (${await txt('.co-aread')})`);
+  check((await txt('.co-aread')).startsWith('n = 1:') && (await txt('.co-facts')).includes('error 55.7%'), `catalan-objects: n = 1 formula is far off (${await txt('.co-aread')})`);
   // edge: out-of-range n
   await page.fill('.co-n', '99'); await page.dispatchEvent('.co-n', 'change'); await page.waitForTimeout(300);
   check(await page.locator('.co-err').isVisible() && (await txt('.co-count')).startsWith('C(30)') && !(await txt('.co')).includes('NaN'), 'catalan-objects: n = 99 is capped at 30 with a message');

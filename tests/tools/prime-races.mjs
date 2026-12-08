@@ -28,7 +28,7 @@ export default async ({ page, check, BASE }) => {
   await page.click('.pr-tabs [data-t="gaps"]'); await page.waitForTimeout(800);
   check((await txt('.pr-out')).includes('114') && (await txt('.pr-out')).includes('492,113'), `prime-races: biggest gap below a million is 114 after 492,113 (${await txt('.pr-out')})`);
   // Goldbach
-  await page.selectOption('.pr-ex', '6'); await page.waitForTimeout(3000);
+  await page.selectOption('.pr-ex', '6'); await page.waitForFunction(() => !/Counting/.test(document.querySelector('.pr .pr-out')?.textContent || 'Counting'), null, { timeout: 60000 });
   check((await txt('.pr-out')).includes('4 to 200,000') || (await txt('.pr-out')).includes('Every even number'), `prime-races: Goldbach comet (${await txt('.pr-out')})`);
   await page.locator('.pr-cv').scrollIntoViewIfNeeded(); const g = await page.locator('.pr-cv').boundingBox();
   await page.mouse.click(g.x + 52 + (g.width - 64) * 0.0005 + 1, g.y + g.height / 2); await page.waitForTimeout(200);

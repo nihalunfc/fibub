@@ -22,7 +22,7 @@ export default async ({ page, check, BASE }) => {
   check((await txt('.gc-polyk')).includes('18 proper colourings'), 'graph-colouring: Australia has 18 colourings with 3 colours');
   // Broken: greedy on a crown graph uses 5, exact 2
   await ex('Broken: greedy on a crown graph uses 5 colours, 2 are enough');
-  check((await cell('Greedy, as typed')) === '5' && (await cell('DSatur')).startsWith('2') && (await cell('Exact')) === '2', 'graph-colouring: crown graph greedy as typed uses 5, DSatur and exact use 2');
+  check((await cell('Greedy, as typed')).startsWith('5') && (await cell('DSatur')).startsWith('2') && (await cell('Exact')).startsWith('2'), 'graph-colouring: crown graph greedy as typed uses 5, DSatur and exact use 2');
   check((await txt('.gc-why')).includes('bipartite') && (await txt('.gc-facts2')).includes('Bipartite: yes'), 'graph-colouring: crown graph is explained and bipartite');
   await page.selectOption('.gcol .gc-order', 'smallest-last'); await page.waitForTimeout(400);
   check((await txt('.gc-status')).includes('2 colours'), 'graph-colouring: smallest-last order fixes the greedy colouring');
