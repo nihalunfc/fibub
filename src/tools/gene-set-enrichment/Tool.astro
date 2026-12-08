@@ -1,0 +1,220 @@
+---
+// #T1768 Gene set enrichment: over-representation and GSEA-style running scores for gene sets you bring. Nothing leaves the browser.
+import '../../styles/astro.css';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax tool-ui gse">
+  <div class="ax-card">
+    <h2>1. Your gene sets</h2>
+    <label>Paste a GMT file: one set per line, tab separated: name, description, then the genes.
+      <textarea class="gse-gmt" rows="5" spellcheck="false" wrap="off" placeholder="MY_SET&#9;note&#9;TP53&#9;MDM2&#9;CDKN1A"></textarea></label>
+    <DataFile target=".gse-gmt" maxMB={30} maxCols={3000} maxRows={60000} label="Open a GMT file" />
+    <p class="ax-help">No gene-set database is built in. Download GMT files from MSigDB or the Gene Ontology and open them here: the file is read on your device and nothing is uploaded.</p>
+    <div class="ax-row"><button type="button" class="btn secondary small gse-ex">Use the made-up example</button><span class="ax-help gse-gmtn" style="margin:0" aria-live="polite"></span></div>
+    <p class="ax-err gse-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Your genes</h2>
+    <div class="ax-seg gse-mode" role="group" aria-label="Method">
+      <button type="button" data-m="ora" aria-pressed="true">Over-representation (a gene list)</button><button type="button" data-m="gsea" aria-pressed="false">GSEA (a ranked list)</button>
+    </div>
+    <div class="gse-ora">
+      <label>Your gene list (one gene per line), for example the significantly changed genes
+        <textarea class="gse-list" rows="5" spellcheck="false" wrap="off"></textarea></label>
+      <label>Background: every gene that could have been in the list (optional, one per line; leave empty to use every gene in the GMT file)
+        <textarea class="gse-bg" rows="3" spellcheck="false" wrap="off"></textarea></label>
+      <DataFile target=".gse-list" maxMB={10} maxCols={4} maxRows={100000} label="Open a gene list" />
+    </div>
+    <div class="gse-gs" hidden>
+      <label>Ranked list: gene, then a score (for example log2 fold change or a t statistic), one per line
+        <textarea class="gse-rank" rows="5" spellcheck="false" wrap="off" placeholder="gene&#9;score&#10;TP53&#9;3.1&#10;MYC&#9;-2.2"></textarea></label>
+      <DataFile target=".gse-rank" maxMB={20} maxCols={6} maxRows={100000} label="Open a ranked list" />
+    </div>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Smallest set <input class="gse-min" type="number" min="1" step="1" value="10" inputmode="numeric" /></label>
+      <label>Largest set <input class="gse-max" type="number" min="2" step="1" value="500" inputmode="numeric" /></label>
+      <label class="gse-gs" hidden>Weight p <select class="gse-w"><option value="1" selected>1 (GSEA default)</option><option value="0">0 (classic KS)</option><option value="1.5">1.5</option><option value="2">2</option></select></label>
+      <label class="gse-gs" hidden>Permutations <input class="gse-perm" type="number" min="100" max="20000" step="100" value="1000" inputmode="numeric" /></label>
+      <label class="gse-gs" hidden>Seed <input class="gse-seed" type="number" step="1" value="1" inputmode="numeric" /></label>
+      <label>Show as significant below FDR <input class="gse-fdr" type="number" min="0.001" max="1" step="any" value="0.05" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help gse-opthelp"></p>
+    <div class="ax-row gse-gs" hidden><button type="button" class="btn gse-run">Run GSEA</button><button type="button" class="btn secondary gse-stop" hidden>Stop</button><span class="ax-help gse-prog" style="margin:0" aria-live="polite"></span></div>
+    <p class="ax-err gse-err2" hidden></p>
+  </div>
+
+  <div class="ax-card gse-res" hidden>
+    <h2>3. Results</h2>
+    <p class="gse-sum" style="font-weight:700;margin:0 0 8px"></p>
+    <div class="ax-scroll"><table class="gse-tab"></table></div>
+    <p class="ax-help gse-note"></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small gse-csv">Results CSV</button><button type="button" class="btn secondary small gse-copy">Copy table</button></div>
+  </div>
+
+  <div class="ax-card gse-det" hidden>
+    <h2 class="gse-dh">4. One set</h2>
+    <canvas class="gse-cv" aria-label="Running enrichment score plot" style="touch-action:pan-y"></canvas>
+    <p class="ax-help gse-dn"></p>
+    <p class="gse-genes"></p>
+    <div class="ax-row"><button type="button" class="btn secondary small gse-png">Plot PNG</button><button type="button" class="btn secondary small gse-genecsv">This set's genes CSV</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .gse textarea { min-height: 5em; }
+  .gse .gse-cv { display: block; width: 100%; height: 360px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  .gse .gse-tab td, .gse .gse-tab th { text-align: right; white-space: nowrap; }
+  .gse .gse-tab td:first-child, .gse .gse-tab th:first-child { text-align: left; white-space: normal; min-width: 9em; }
+  .gse .gse-tab tbody tr { cursor: pointer; }
+  .gse .gse-tab tbody tr[aria-selected=true] td { font-weight: 700; }
+  .gse .gse-tab tr.sig td:nth-last-child(1) { color: var(--good, inherit); font-weight: 700; }
+  .gse .gse-genes { overflow-wrap: anywhere; font-size: 13px; margin: 6px 0; }
+  .gse .gse-mode button { white-space: normal; }
+</style>
+
+<script>
+  import { parseGmt, parseGeneList, parseRanked, ora, prepareSets, weights, scoreSet, finishGsea, runningSum, exampleGse, type GeneSet, type OraResult, type GseaRow, type Ranked } from '../../lib/sci/gene-set-enrichment';
+  import { sig, csv } from '../../lib/sci/num';
+  import { niceTicks } from '../../lib/sci/plot';
+  import { save, pagePalette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.gse')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const qa = (c: string) => [...root.querySelectorAll<HTMLElement>(c)];
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const val = (c: string) => Number(inp(c).value);
+  const fx = (v: number, d = 3) => (Number.isFinite(v) ? sig(v, d) : '–');
+  const fp = (v: number) => (!Number.isFinite(v) ? '–' : v <= 0 ? '< 0.001' : v < 1e-4 ? v.toExponential(1) : v < 0.01 ? sig(v, 2) : v.toFixed(3));
+  const err = (m: string, c = '.gse-err') => { const e = q(c); e.textContent = m; e.hidden = !m; };
+  let mode: 'ora' | 'gsea' = 'ora', sets: GeneSet[] = [], oraRes: OraResult | null = null, gRows: GseaRow[] = [], ranked: Ranked | null = null, sel = 0, runId = 0, timer = 0, wts: number[] = [];
+  const cv = q<HTMLCanvasElement>('.gse-cv');
+
+  const HELP = {
+    ora: 'Smallest and largest set: sets with fewer or more genes (after keeping only genes in the background) are left out. FDR: the Benjamini-Hochberg adjusted p-value; a set is flagged when it is below the number you type.',
+    gsea: 'Weight p: how much a gene\'s score counts in the running sum (1 is the GSEA default, 0 treats every gene alike). Permutations: how many random sets of the same size are drawn to judge each set; more is slower and steadier. Seed: the same seed gives the same answer.',
+  };
+  function layout() {
+    qa('.gse-gs').forEach((e) => (e.hidden = mode !== 'gsea')); q('.gse-ora').hidden = mode !== 'ora'; q('.gse-opthelp').textContent = HELP[mode];
+    root.querySelectorAll('.gse-mode button').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.m === mode)));
+    q('.gse-res').hidden = true; q('.gse-det').hidden = true;
+  }
+  function readSets() {
+    const g = parseGmt(inp('.gse-gmt').value) as ReturnType<typeof parseGmt>; sets = g.sets;
+    q('.gse-gmtn').textContent = sets.length ? `${sets.length} sets, ${new Set(sets.flatMap((s) => s.genes)).size} different genes.${g.notes.length ? ' ' + g.notes[0] : ''}` : '';
+  }
+  // ---------- over-representation ----------
+  function runOra() {
+    err('', '.gse-err2'); err('');
+    if (!inp('.gse-gmt').value.trim()) { q('.gse-res').hidden = true; q('.gse-det').hidden = true; return; }
+    if (!sets.length) { err('I could not read any gene set. Each line needs a name, a description and at least one gene, separated by tabs.'); return; }
+    const list = parseGeneList(inp('.gse-list').value);
+    if (!list.length) { err('Paste your gene list (one gene per line) to test.', '.gse-err2'); q('.gse-res').hidden = true; q('.gse-det').hidden = true; return; }
+    oraRes = ora(list, parseGeneList(inp('.gse-bg').value), sets, { minSize: Math.max(1, val('.gse-min') || 1), maxSize: Math.max(2, val('.gse-max') || 500) });
+    if (!oraRes.n) { err('None of your genes were found in the background or the gene sets. Check that the gene names use the same style (for example symbols, not IDs).', '.gse-err2'); q('.gse-res').hidden = true; q('.gse-det').hidden = true; return; }
+    if (!oraRes.rows.length) { err('No set is between the smallest and largest size. Lower the smallest set size.', '.gse-err2'); q('.gse-res').hidden = true; return; }
+    sel = 0; showOra();
+  }
+  function showOra() {
+    const r = oraRes!, cut = val('.gse-fdr') || 0.05, nsig = r.rows.filter((x) => x.fdr < cut).length;
+    q('.gse-res').hidden = false; q('.gse-det').hidden = false;
+    q('.gse-sum').textContent = `${nsig} of ${r.tested} sets are over-represented at FDR below ${cut}`;
+    q('.gse-tab').innerHTML = '<thead><tr><th>Gene set</th><th>In set</th><th>Overlap</th><th>Expected</th><th>Fold</th><th>p</th><th>FDR</th></tr></thead><tbody>' + r.rows.map((x, i) => `<tr data-i="${i}" aria-selected="${i === sel}" class="${x.fdr < cut ? 'sig' : ''}"><td>${esc(x.name)}</td><td>${x.inSet}</td><td>${x.overlap.length}</td><td>${fx(x.expected)}</td><td>${fx(x.fold)}</td><td>${fp(x.p)}</td><td>${fp(x.fdr)}</td></tr>`).join('') + '</tbody>';
+    q('.gse-note').textContent = `${r.listFound} of your genes are in the background of ${r.N} genes${r.listMissing.length ? ` (${r.listMissing.length} were not and are ignored, for example ${r.listMissing.slice(0, 3).join(', ')})` : ''}. Fold = overlap / expected overlap. p is the chance of an overlap this big or bigger if the list were random (hypergeometric, the same as a one-sided Fisher exact test).${r.dropped ? ` ${r.dropped} sets were left out by the size limits.` : ''} ${r.notes.join(' ')}`;
+    detail();
+  }
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+  // ---------- GSEA ----------
+  async function runGsea() {
+    err('', '.gse-err2'); err('');
+    if (!sets.length) { err('Add gene sets first (open or paste a GMT file).'); return; }
+    ranked = parseRanked(inp('.gse-rank').value);
+    if (ranked.genes.length < 20) { err('I need a ranked list with at least 20 genes: gene, then a score, one per line.', '.gse-err2'); return; }
+    const opt = { minSize: Math.max(1, val('.gse-min') || 1), maxSize: Math.max(2, val('.gse-max') || 500), weight: val('.gse-w'), perms: Math.min(20000, Math.max(100, Math.round(val('.gse-perm') || 1000))), seed: Math.round(val('.gse-seed') || 1) };
+    const { prep, dropped } = prepareSets(ranked, sets, opt);
+    if (!prep.length) { err('No gene set has between the smallest and largest number of genes that are also in your ranked list. Lower the smallest set size, or check that the gene names match.', '.gse-err2'); q('.gse-res').hidden = true; return; }
+    wts = weights(ranked.score, opt.weight);
+    const id = ++runId; q('.gse-run').toggleAttribute('disabled', true); q('.gse-stop').hidden = false; const rows: GseaRow[] = [];
+    let last = performance.now();
+    for (let i = 0; i < prep.length; i++) {
+      if (id !== runId) { q('.gse-prog').textContent = `Stopped after ${i} of ${prep.length} sets.`; q('.gse-run').toggleAttribute('disabled', false); q('.gse-stop').hidden = true; return; }
+      rows.push(scoreSet(prep[i], wts, ranked, opt.perms, opt.seed, i));
+      if (performance.now() - last > 40) { q('.gse-prog').textContent = `Set ${i + 1} of ${prep.length}...`; await new Promise((r) => setTimeout(r, 0)); last = performance.now(); }
+    }
+    gRows = finishGsea(rows); sel = 0; q('.gse-run').toggleAttribute('disabled', false); q('.gse-stop').hidden = true; q('.gse-prog').textContent = `Done: ${prep.length} sets, ${opt.perms} permutations each.`;
+    showGsea(dropped);
+  }
+  function showGsea(dropped = 0) {
+    const cut = val('.gse-fdr') || 0.05, nsig = gRows.filter((x) => x.fdr < cut).length, up = gRows.filter((x) => x.fdr < cut && x.nes > 0).length;
+    q('.gse-res').hidden = false; q('.gse-det').hidden = false;
+    q('.gse-sum').textContent = `${nsig} of ${gRows.length} sets pass FDR below ${cut} (${up} at the top of the list, ${nsig - up} at the bottom)`;
+    q('.gse-tab').innerHTML = '<thead><tr><th>Gene set</th><th>In list</th><th>ES</th><th>NES</th><th>p</th><th>FDR</th><th>Leading edge</th></tr></thead><tbody>' + gRows.map((x, i) => `<tr data-i="${i}" aria-selected="${i === sel}" class="${x.fdr < cut ? 'sig' : ''}"><td>${esc(x.name)}</td><td>${x.inList}</td><td>${fx(x.es)}</td><td>${fx(x.nes)}</td><td>${fp(x.p)}</td><td>${fp(x.fdr)}</td><td>${x.leading.length}</td></tr>`).join('') + '</tbody>';
+    q('.gse-note').textContent = `${ranked!.genes.length} ranked genes${ranked!.dup ? `, ${ranked!.dup} repeated names merged (largest score kept)` : ''}. ES = running enrichment score; NES = ES divided by the mean ES of random sets of the same size and sign; p comes from random gene sets of the same size (the observed set counts as one draw, so p is never 0); FDR follows the GSEA paper. This is gene-set permutation, because only a ranked list is given, not the samples.${dropped ? ` ${dropped} sets were left out by the size limits.` : ''}`;
+    detail();
+  }
+  q('.gse-tab').addEventListener('click', (e) => { const tr = (e.target as HTMLElement).closest('tr[data-i]') as HTMLElement | null; if (!tr) return; sel = Number(tr.dataset.i); root.querySelectorAll('.gse-tab tbody tr').forEach((r) => r.setAttribute('aria-selected', String(r === tr))); detail(); });
+
+  // ---------- detail ----------
+  function detail() {
+    const genesEl = q('.gse-genes');
+    if (mode === 'ora' && oraRes) {
+      const x = oraRes.rows[sel]; if (!x) return; q('.gse-dh').textContent = `4. ${x.name}`;
+      q('.gse-dn').textContent = `${x.desc ? x.desc + '. ' : ''}${x.overlap.length} of your ${x.listSize} genes are among the ${x.inSet} genes of this set (about ${fx(x.expected)} expected by chance). Overlapping genes:`;
+      genesEl.textContent = x.overlap.join(', ') || 'none'; cv.hidden = true; q('.gse-png').hidden = true; barPlot(); return;
+    }
+    if (mode === 'gsea' && gRows[sel] && ranked) {
+      const x = gRows[sel]; q('.gse-dh').textContent = `4. ${x.name}`; cv.hidden = false; q('.gse-png').hidden = false;
+      q('.gse-dn').textContent = `${x.desc ? x.desc + '. ' : ''}ES ${fx(x.es)}, NES ${fx(x.nes)}, FDR ${fp(x.fdr)}. The leading edge is the ${x.leading.length} genes that make the score reach its peak${x.es >= 0 ? ' (from the top of the list down to the peak)' : ' (from the dip to the bottom of the list)'}:`;
+      genesEl.textContent = x.leading.join(', ') || 'none'; drawRunning(cv, 0);
+    }
+  }
+  function barPlot() { /* over-representation has no running score; the table is the result */ }
+  function drawRunning(c: HTMLCanvasElement, wOverride: number) {
+    const x = gRows[sel]; if (!x || !ranked) return; const N = ranked.genes.length, rs = runningSum(x.pos, wts, N), pal = pagePalette();
+    const W = wOverride || c.clientWidth || 600, H = wOverride ? Math.round(wOverride * 0.6) : c.clientHeight || 360, sc = wOverride ? 2 : Math.min(3, window.devicePixelRatio || 1);
+    c.width = Math.round(W * sc); c.height = Math.round(H * sc); const ctx = c.getContext('2d')!; ctx.setTransform(sc, 0, 0, sc, 0, 0);
+    const ML = W < 420 ? 44 : 56, MR = 10, MT = 10, MB = 34, pw = W - ML - MR, ph = H - MT - MB, hTop = ph * 0.62, hHit = ph * 0.14, hRank = ph - hTop - hHit;
+    let lo = Math.min(0, ...rs), hi = Math.max(0, ...rs); const pad = (hi - lo) * 0.08 || 0.1; lo -= pad; hi += pad;
+    const tx = (i: number) => ML + (i / (N - 1)) * pw, ty = (v: number) => MT + hTop - ((v - lo) / (hi - lo)) * hTop;
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); ctx.font = '12px system-ui, sans-serif';
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (const v of niceTicks(lo, hi, 5)) { const y = ty(v); if (y < MT || y > MT + hTop) continue; ctx.beginPath(); ctx.moveTo(ML, y); ctx.lineTo(ML + pw, y); ctx.stroke(); ctx.fillText(String(+v.toPrecision(3)), ML - 5, y); }
+    ctx.strokeStyle = pal.muted; ctx.beginPath(); ctx.moveTo(ML, ty(0)); ctx.lineTo(ML + pw, ty(0)); ctx.stroke();
+    ctx.strokeStyle = '#0072B2'; ctx.lineWidth = 2; ctx.beginPath(); const step = Math.max(1, Math.floor(N / (pw * 2))); for (let i = 0; i < N; i += step) (i ? ctx.lineTo : ctx.moveTo).call(ctx, tx(i), ty(rs[i])); ctx.stroke(); ctx.lineWidth = 1;
+    ctx.setLineDash([4, 3]); ctx.strokeStyle = '#D55E00'; ctx.beginPath(); ctx.moveTo(tx(x.at), MT); ctx.lineTo(tx(x.at), MT + hTop + hHit); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = pal.ink; ctx.strokeRect(ML, MT, pw, hTop); ctx.strokeRect(ML, MT + hTop, pw, hHit + hRank);
+    ctx.beginPath(); for (const p of x.pos) { ctx.moveTo(tx(p), MT + hTop + 2); ctx.lineTo(tx(p), MT + hTop + hHit - 2); } ctx.stroke();
+    // ranked score as bars
+    const sc2 = ranked.score, m = Math.max(...sc2.map(Math.abs)) || 1, y0 = MT + hTop + hHit + hRank / 2; ctx.fillStyle = pal.muted;
+    for (let i = 0; i < N; i += step) { const h = (sc2[i] / m) * (hRank / 2 - 1); ctx.fillRect(tx(i), h >= 0 ? y0 - h : y0, Math.max(1, pw / N * step), Math.abs(h)); }
+    ctx.fillStyle = pal.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('Rank in the list (high score on the left)', ML + pw / 2, H - 17);
+    ctx.save(); ctx.translate(11, MT + hTop / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText('Running enrichment score', 0, 0); ctx.restore();
+    ctx.textAlign = 'right'; ctx.textBaseline = x.es >= 0 ? 'top' : 'bottom'; ctx.fillStyle = pal.ink; ctx.fillText(`${x.name}   ES ${fx(x.es)}   NES ${fx(x.nes)}   FDR ${fp(x.fdr)}`, ML + pw - 6, x.es >= 0 ? MT + 4 : MT + hTop - 4);
+  }
+  window.addEventListener('resize', () => { if (mode === 'gsea' && !q('.gse-det').hidden) drawRunning(cv, 0); });
+
+  // ---------- wiring ----------
+  const later = (f: () => void) => { clearTimeout(timer); timer = window.setTimeout(f, 300); };
+  const onSets = () => { readSets(); if (mode === 'ora') later(runOra); };
+  inp('.gse-gmt').addEventListener('input', onSets); inp('.gse-gmt').addEventListener('change', onSets);
+  ['.gse-list', '.gse-bg', '.gse-min', '.gse-max'].forEach((c) => { q(c).addEventListener('input', () => { if (mode === 'ora') later(runOra); }); q(c).addEventListener('change', () => { if (mode === 'ora') later(runOra); }); });
+  inp('.gse-fdr').addEventListener('input', () => { if (mode === 'ora' && oraRes) showOra(); else if (mode === 'gsea' && gRows.length) showGsea(); });
+  q('.gse-run').addEventListener('click', runGsea); q('.gse-stop').addEventListener('click', () => { runId++; });
+  q('.gse-mode').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; mode = b.dataset.m as 'ora' | 'gsea'; layout(); if (mode === 'ora') runOra(); else if (inp('.gse-rank').value.trim()) runGsea(); });
+  q('.gse-ex').addEventListener('click', () => { const e = exampleGse(); inp('.gse-gmt').value = e.gmt; inp('.gse-list').value = e.list; inp('.gse-bg').value = e.background; inp('.gse-rank').value = e.ranked; inp('.gse-min').value = '10'; readSets(); if (mode === 'ora') runOra(); else runGsea(); });
+
+  // ---------- downloads ----------
+  q('.gse-csv').addEventListener('click', () => {
+    if (mode === 'ora' && oraRes) save(new TextEncoder().encode('﻿' + csv([['gene_set', 'genes_in_set', 'overlap', 'expected', 'fold_enrichment', 'p', 'fdr_bh', 'overlap_genes'], ...oraRes.rows.map((x) => [x.name, x.inSet, x.overlap.length, x.expected, x.fold, x.p, x.fdr, x.overlap.join(' ')])])), 'enrichment-ora.csv', 'text/csv');
+    else if (gRows.length) save(new TextEncoder().encode('﻿' + csv([['gene_set', 'genes_in_list', 'es', 'nes', 'p', 'fdr', 'leading_edge_size', 'leading_edge_genes'], ...gRows.map((x) => [x.name, x.inList, x.es, x.nes, x.p, x.fdr, x.leading.length, x.leading.join(' ')])])), 'enrichment-gsea.csv', 'text/csv');
+  });
+  q('.gse-copy').addEventListener('click', async () => {
+    const lines = mode === 'ora' && oraRes ? oraRes.rows.map((x) => [x.name, x.inSet, x.overlap.length, fx(x.expected), fx(x.fold), fp(x.p), fp(x.fdr)].join('\t')) : gRows.map((x) => [x.name, x.inList, fx(x.es), fx(x.nes), fp(x.p), fp(x.fdr), x.leading.length].join('\t'));
+    try { await navigator.clipboard.writeText(lines.join('\n')); q('.gse-copy').textContent = 'Copied'; setTimeout(() => (q('.gse-copy').textContent = 'Copy table'), 1500); } catch { /* no clipboard */ }
+  });
+  q('.gse-png').addEventListener('click', () => { const c = document.createElement('canvas'); drawRunning(c, 900); c.toBlob((b) => b && save(b, `gsea-${gRows[sel]?.name || 'set'}.png`, 'image/png')); });
+  q('.gse-genecsv').addEventListener('click', () => { const g = mode === 'ora' ? oraRes?.rows[sel]?.overlap : gRows[sel]?.leading; if (g) save(new TextEncoder().encode('gene\n' + g.join('\n') + '\n'), 'gene-set-genes.csv', 'text/csv'); });
+
+  layout(); q('.gse-ex').dispatchEvent(new Event('click'));
+</script>
