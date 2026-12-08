@@ -13,7 +13,7 @@ order: 3324
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [matrix-calculator, graph-algorithms, distribution-explorer, random-walk-diffusion, combinatorics-calculator]
+related: [matrix-calculator, graph-algorithms, distribution-explorer, random-walk-diffusion, combinatorics-calculator, polya-urn]
 sources:
   - "Norris, J. R. (1997), Markov Chains, Cambridge University Press: classes, periods, stationary distributions, hitting times and continuous-time chains. Kemeny, J. G. and Snell, J. L. (1960), Finite Markov Chains, Van Nostrand: the fundamental matrix N = (I − T)^-1, absorption probabilities and the variance of absorption time."
   - "Jensen, A. (1953), Markoff chains as an aid in the study of Markoff processes, Skandinavisk Aktuarietidskrift 36: uniformisation, used here to compute exp(Qt). Brin, S. and Page, L. (1998), The anatomy of a large-scale hypertextual web search engine, Computer Networks 30: the PageRank damping idea in the preset."

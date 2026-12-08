@@ -1,0 +1,337 @@
+---
+// #T1956 Self-avoiding walks: exact counts, the pivot algorithm for long walks, Rosenbluth growth, and why simple methods fail.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax sw">
+  <div class="ax-card">
+    <label>Ready-made example <select class="sw-ex" aria-label="Ready-made example"></select></label>
+    <p class="ax-help sw-exnote"></p>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Lattice <select class="sw-lat" aria-label="Lattice"><option value="square">Square (4 neighbours)</option><option value="triangular">Triangular (6 neighbours)</option><option value="hexagonal">Hexagonal, honeycomb (3 neighbours)</option></select></label>
+    </div>
+    <div class="ax-seg" style="margin-top:10px"><button type="button" data-tab="walk" aria-pressed="true">Walks</button><button type="button" data-tab="counts" aria-pressed="false">Counts</button><button type="button" data-tab="scale" aria-pressed="false">Size</button><button type="button" data-tab="traps" aria-pressed="false">Traps</button></div>
+  </div>
+
+  <div data-panel="walk">
+    <div class="ax-card">
+      <div class="ax-grid">
+        <label>How to make the walk <select class="sw-method" aria-label="Method"><option value="pivot">Pivot algorithm (long walks)</option><option value="grow">Growth with Rosenbluth weight</option><option value="simple">Simple sampling (try random walks)</option></select></label>
+        <label>Steps n <input class="sw-n" type="number" min="1" max="1500" step="1" value="100" inputmode="numeric" /></label>
+        <label>Random seed <input class="sw-seed" type="number" min="1" max="999999" step="1" value="1" inputmode="numeric" /></label>
+      </div>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small sw-new">New walk</button><button type="button" class="btn secondary small sw-more">Shake more (pivot)</button></div>
+      <p class="ax-err sw-err" hidden></p>
+    </div>
+    <div class="ax-card">
+      <canvas class="sw-cv" width="720" height="720" role="img" aria-label="A self-avoiding walk"></canvas>
+      <dl class="ax-facts sw-facts" style="margin-top:12px"></dl>
+      <p class="sw-msg" aria-live="polite"></p>
+      <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary sw-png">PNG</button></div>
+    </div>
+  </div>
+
+  <div data-panel="counts" hidden>
+    <div class="ax-card">
+      <div class="ax-grid"><label>Longest walk counted <input class="sw-nmax" type="number" min="2" max="26" step="1" value="14" inputmode="numeric" /></label></div>
+      <p class="ax-help sw-cap"></p><p class="ax-err sw-cerr" hidden></p>
+    </div>
+    <div class="ax-card">
+      <canvas class="sw-cc" width="720" height="420" role="img" aria-label="Ratio estimates of the connective constant"></canvas>
+      <dl class="ax-facts sw-cfacts" style="margin-top:12px"></dl>
+      <div class="sw-tablewrap"><table class="sw-table"><thead><tr><th>n</th><th>c<sub>n</sub></th><th>c<sub>n</sub>/c<sub>n−1</sub></th><th>Corrected</th><th>Mean R²</th></tr></thead><tbody class="sw-rows"></tbody></table></div>
+      <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary sw-csv">CSV</button><button type="button" class="btn secondary sw-cpng">PNG</button></div>
+    </div>
+  </div>
+
+  <div data-panel="scale" hidden>
+    <div class="ax-card">
+      <p class="ax-help">Mean squared end-to-end distance R² against the number of steps, both on log scales. A random walk has R² = n (slope 1). A self-avoiding walk swells: R² ∝ n<sup>3/2</sup> in two dimensions (slope 3/2, Flory exponent ν = 3/4).</p>
+      <div class="ax-row"><button type="button" class="btn small sw-run">Run pivot samples (n up to 1024)</button></div>
+      <p class="sw-prog" aria-live="polite"></p>
+    </div>
+    <div class="ax-card">
+      <canvas class="sw-sc" width="720" height="480" role="img" aria-label="Log-log plot of squared end-to-end distance against steps"></canvas>
+      <dl class="ax-facts sw-sfacts" style="margin-top:12px"></dl>
+      <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary sw-spng">PNG</button></div>
+    </div>
+  </div>
+
+  <div data-panel="traps" hidden>
+    <div class="ax-card">
+      <p class="ax-help">Two simple ways to make a self-avoiding walk, and what goes wrong. Growth chooses a free neighbour at random each step and can walk itself into a dead end. Simple sampling makes ordinary random walks and throws away every one that crosses itself.</p>
+      <div class="ax-grid">
+        <label>Growth: steps (up to 300) <input class="sw-tn" type="number" min="10" max="300" step="1" value="150" inputmode="numeric" /></label>
+        <label>Walks per test <select class="sw-tN" aria-label="Walks per test"><option value="5000">5,000</option><option value="20000" selected>20,000</option><option value="100000">100,000</option></select></label>
+      </div>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small sw-trun">Run both tests</button></div>
+      <p class="sw-tprog" aria-live="polite"></p>
+    </div>
+    <div class="ax-card">
+      <canvas class="sw-t1" width="720" height="420" role="img" aria-label="Share of growing walks not yet trapped"></canvas>
+      <canvas class="sw-t2" width="720" height="420" role="img" aria-label="Share of random walks that avoid themselves" style="margin-top:14px"></canvas>
+      <dl class="ax-facts sw-tfacts" style="margin-top:12px"></dl>
+      <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary sw-tpng">PNG</button></div>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .sw-cv { display: block; width: 100%; max-width: 560px; aspect-ratio: 1; height: auto; margin: 0 auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .sw-cc, .sw-sc, .sw-t1, .sw-t2 { display: block; width: 100%; max-width: 640px; height: auto; margin: 0 auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .sw-cc, .sw-t1, .sw-t2 { aspect-ratio: 720 / 420; } .sw-sc { aspect-ratio: 720 / 480; }
+  .sw-msg, .sw-prog, .sw-tprog { margin: 10px 0 0; overflow-wrap: anywhere; }
+  .sw-tablewrap { max-height: 360px; overflow: auto; margin-top: 12px; border: 1px solid var(--line); border-radius: 8px; }
+  .sw-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .sw-table th, .sw-table td { padding: 5px 6px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .sw-table th:first-child, .sw-table td:first-child { text-align: left; }
+  .sw-table thead th { position: sticky; top: 0; background: var(--bg); }
+  .sw .ax-seg button { min-height: 40px; }
+  .sw-facts dd, .sw-cfacts dd, .sw-sfacts dd, .sw-tfacts dd { overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import * as S from '../../lib/sci/self-avoiding-walks';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+
+  const root = document.querySelector('.sw') as HTMLElement;
+  const q = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as E;
+  const latSel = q<HTMLSelectElement>('.sw-lat'), methodSel = q<HTMLSelectElement>('.sw-method'), nIn = q<HTMLInputElement>('.sw-n'), seedIn = q<HTMLInputElement>('.sw-seed');
+  const cv = q<HTMLCanvasElement>('.sw-cv');
+  const fmt = (n: number) => n.toLocaleString('en');
+  const sig = (x: number, d = 4) => (Number.isFinite(x) ? Number(x.toPrecision(d)).toString() : 'n/a');
+  const lat = () => latSel.value as S.Lat;
+  const CAP: Record<S.Lat, number> = { square: 18, triangular: 12, hexagonal: 26 }, DEF: Record<S.Lat, number> = { square: 14, triangular: 10, hexagonal: 22 };
+  const isDark = () => document.documentElement.dataset.theme === 'dark';
+  const RAMP = ['#0072b2', '#009e73', '#e69f00', '#d55e00'];
+  const hexRgb = (h: string) => { const v = parseInt(h.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+  function ramp(u: number) { const x = Math.min(0.9999, Math.max(0, u)) * (RAMP.length - 1), k = Math.floor(x), f = x - k, a = hexRgb(RAMP[k]), b = hexRgb(RAMP[k + 1]); return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * f)).join(',')})`; }
+  const later = (f: () => void) => setTimeout(f, 20);
+
+  // ---------- exact data (cached) ----------
+  const exact: Partial<Record<S.Lat, S.Exact>> = {};
+  function getExact(l: S.Lat, nmax: number): S.Exact { const e = exact[l]; if (e && e.counts.length > nmax) return e; return (exact[l] = S.enumerate(l, Math.max(nmax, DEF[l]))); }
+
+  // ---------- walk drawing ----------
+  type Walk = { path: number[]; lat: S.Lat; mark?: 'trap' | 'fail'; label: string };
+  let walk: Walk | null = null, seed = 1, pivot: S.PivotWalk | null = null;
+  function drawWalk(c: CanvasRenderingContext2D, SZ: number, pal: Palette) {
+    c.fillStyle = pal.bg; c.fillRect(0, 0, SZ, SZ); if (!walk || walk.path.length < 4) return;
+    const pts: number[][] = []; for (let i = 0; i < walk.path.length; i += 2) pts.push(S.xy(walk.lat, walk.path[i], walk.path[i + 1]));
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const [x, y] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const span = Math.max(x1 - x0, y1 - y0, 2), pad = SZ * 0.06, sc = (SZ - 2 * pad) / span, ox = (SZ - (x1 - x0) * sc) / 2, oy = (SZ - (y1 - y0) * sc) / 2;
+    const X = (x: number) => ox + (x - x0) * sc, Y = (y: number) => SZ - (oy + (y - y0) * sc), n = pts.length - 1;
+    c.lineWidth = Math.max(1.5, Math.min(5, sc * 0.35)); c.lineCap = 'round'; c.lineJoin = 'round';
+    for (let i = 0; i < n; i++) { c.strokeStyle = ramp(i / Math.max(1, n - 1)); c.beginPath(); c.moveTo(X(pts[i][0]), Y(pts[i][1])); c.lineTo(X(pts[i + 1][0]), Y(pts[i + 1][1])); c.stroke(); }
+    const dot = Math.max(4, Math.min(9, sc * 0.5));
+    c.fillStyle = RAMP[0]; c.beginPath(); c.arc(X(pts[0][0]), Y(pts[0][1]), dot, 0, 7); c.fill();
+    const e = pts[n]; c.fillStyle = RAMP[3]; c.fillRect(X(e[0]) - dot, Y(e[1]) - dot, 2 * dot, 2 * dot);
+    if (walk.mark) { c.strokeStyle = pal.bad; c.lineWidth = 3; const r = dot * 2; c.beginPath(); c.arc(X(e[0]), Y(e[1]), r, 0, 7); c.moveTo(X(e[0]) - r, Y(e[1]) - r); c.lineTo(X(e[0]) + r, Y(e[1]) + r); c.moveTo(X(e[0]) + r, Y(e[1]) - r); c.lineTo(X(e[0]) - r, Y(e[1]) + r); c.stroke(); }
+    c.strokeStyle = pal.muted; c.lineWidth = 2; c.setLineDash([8, 6]); c.beginPath(); c.moveTo(X(pts[0][0]), Y(pts[0][1])); c.lineTo(X(e[0]), Y(e[1])); c.stroke(); c.setLineDash([]);
+  }
+  function walkFacts() {
+    const w = walk!, n = w.path.length / 2 - 1, a = w.path[2 * n] - w.path[0], b = w.path[2 * n + 1] - w.path[1], r2 = S.dist2(w.lat, a, b);
+    const rows: string[][] = [['Steps made', fmt(n)], ['End-to-end distance R', sig(Math.sqrt(r2))], ['R²', sig(r2)], ['R² divided by n', sig(r2 / Math.max(1, n))]];
+    if (n >= 10) rows.push(['Random walk would give', `R² ≈ n = ${fmt(n)}; this walk is ${sig(r2 / n, 3)} times that`]);
+    q('.sw-facts').innerHTML = rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+    q('.sw-msg').textContent = w.label;
+  }
+  function newWalk(keep = false) {
+    const n = Math.round(Number(nIn.value)), err = q('.sw-err') as HTMLElement, m = methodSel.value, l = lat();
+    if (!Number.isFinite(n) || n < 1 || n > 1500) { err.textContent = 'Steps: a whole number from 1 to 1500.'; err.hidden = false; return; }
+    err.hidden = true; nIn.value = String(n); const s = Math.round(Number(seedIn.value)); seed = Number.isFinite(s) && s > 0 ? s : 1; seedIn.value = String(seed);
+    const r = S.rng(keep ? (seed + 7919 * (1 + Math.floor(Math.random() * 1e6))) : seed);
+    (q('.sw-more') as HTMLElement).hidden = m !== 'pivot';
+    if (m === 'pivot') {
+      if (!pivot || pivot.n !== n || pivot.lat !== l || !keep) { pivot = new S.PivotWalk(l, n, r); pivot.run(Math.max(100, 5 * n)); } else { pivot.rand = r; pivot.run(Math.max(50, 2 * n)); }
+      const acc = pivot.accepted / pivot.tries, path: number[] = []; for (let i = 0; i <= n; i++) path.push(pivot.a[i], pivot.b[i]);
+      walk = { path, lat: l, label: `Made by the pivot algorithm: pick a site, rotate or reflect everything after it, keep the move only if the walk still never crosses itself (${(100 * acc).toFixed(0)}% of tries were kept so far). Always a valid self-avoiding walk, any length.` };
+    } else if (m === 'grow') {
+      const g = S.grow(l, n, r), w = g.W[g.alive], trapped = g.alive < n, e = n <= (l === 'square' ? 14 : l === 'triangular' ? 9 : 20) ? getExact(l, n).counts[n] : 0;
+      const bt = S.growBatch(l, n, 4000, S.rng(seed + 1)), est = bt.meanW[n];
+      walk = { path: g.path, lat: l, mark: trapped ? 'trap' : undefined, label: `${trapped ? `Trapped after ${g.alive} of ${n} steps: every neighbour of the end site is already used, so this growth is a dead end and counts for nothing (weight 0). ` : `Reached all ${n} steps. `}Rosenbluth weight of a full walk = product of the number of free neighbours at each step${trapped ? ` (so far ${sig(w)})` : ` = ${sig(w)}`}. Averaging the weight of 4,000 growths estimates c_${n} ≈ ${sig(est, 3)}${e ? ` (exact ${fmt(e)})` : ''}; ${fmt(bt.alive[n])} of 4,000 got there.` };
+    } else {
+      const f = S.firstSuccess(l, n, r, 300000);
+      if (f.path) walk = { path: f.path, lat: l, label: `Found a self-avoiding walk after ${fmt(f.tries)} random walk${f.tries === 1 ? '' : 's'}; the others crossed themselves and were thrown away.` };
+      else walk = { path: f.fail, lat: l, mark: 'fail', label: `None of 300,000 random walks of ${n} steps avoided itself (about 1 in c_n / ${S.COORD[l]}^n of them does, and that shrinks like ${sig(S.MU[l] / S.COORD[l], 3)}^n). The last try is drawn: it crossed itself at the cross. This is why long walks need the pivot algorithm or growth.` };
+    }
+    drawWalk(cv.getContext('2d')!, 720, pagePalette()); walkFacts();
+  }
+  q('.sw-new').addEventListener('click', () => { seed++; seedIn.value = String(seed); pivot = null; newWalk(); });
+  q('.sw-more').addEventListener('click', () => { newWalk(true); });
+  [nIn, seedIn, methodSel, latSel].forEach((e) => e.addEventListener('change', () => { pivot = null; if (e === latSel) { syncCounts(); piv = []; tr = null; } newWalk(); if (e === latSel) setTab(tab); }));
+
+  // ---------- generic chart ----------
+  type Ser = { pts: number[][]; col: string; kind: 'line' | 'dots' | 'dash'; label: string; err?: number[] };
+  function chart(c: HTMLCanvasElement, W: number, H: number, ser: Ser[], o: { xlog?: boolean; ylog?: boolean; xl: string; yl: string; x0?: number; x1?: number; y0?: number; y1?: number; title?: string }, pal: Palette) {
+    const g = c.getContext('2d')!; g.fillStyle = pal.bg; g.fillRect(0, 0, W, H);
+    const tx = (v: number) => (o.xlog ? Math.log10(v) : v), ty = (v: number) => (o.ylog ? Math.log10(v) : v);
+    let xa = Infinity, xb = -Infinity, ya = Infinity, yb = -Infinity;
+    for (const s of ser) for (const [x, y] of s.pts) { if (!(x > 0 || !o.xlog) || !(y > 0 || !o.ylog) || !Number.isFinite(y)) continue; xa = Math.min(xa, tx(x)); xb = Math.max(xb, tx(x)); ya = Math.min(ya, ty(y)); yb = Math.max(yb, ty(y)); }
+    if (o.x0 !== undefined) xa = tx(o.x0); if (o.x1 !== undefined) xb = tx(o.x1); if (o.y0 !== undefined) ya = ty(o.y0); if (o.y1 !== undefined) yb = ty(o.y1);
+    if (!(xb > xa)) { xa = 0; xb = 1; } if (!(yb > ya)) { ya -= 1; yb += 1; }
+    if (o.ylog) { ya = Math.floor(ya); yb = Math.ceil(yb); } else { const p = (yb - ya) * 0.06; ya -= p; yb += p; }
+    const L = 78, R = 16, T = o.title ? 40 : 18, B = 62, pw = W - L - R, ph = H - T - B, X = (v: number) => L + ((tx(v) - xa) / (xb - xa)) * pw, Y = (v: number) => T + ph - ((ty(v) - ya) / (yb - ya)) * ph;
+    g.font = '22px system-ui, sans-serif'; g.textBaseline = 'middle';
+    // grid and ticks
+    const ticks = (a: number, b: number, log: boolean) => { const out: number[] = []; if (log) { for (let k = Math.ceil(a); k <= Math.floor(b); k++) out.push(k); return out; } const raw = (b - a) / 5, p = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 5, 10].map((m) => m * p).find((v) => v >= raw)!; for (let v = Math.ceil(a / st) * st; v <= b + 1e-9; v += st) out.push(Number(v.toPrecision(10))); return out; };
+    g.strokeStyle = pal.grid; g.lineWidth = 1; g.fillStyle = pal.muted;
+    g.textAlign = 'right'; for (const v of ticks(ya, yb, !!o.ylog)) { const yy = T + ph - ((v - ya) / (yb - ya)) * ph; g.beginPath(); g.moveTo(L, yy); g.lineTo(L + pw, yy); g.stroke(); g.fillText(o.ylog ? '10^' + v : sig(v, 3), L - 8, yy); }
+    g.textAlign = 'center'; for (const v of ticks(xa, xb, !!o.xlog)) { const xx = L + ((v - xa) / (xb - xa)) * pw; g.beginPath(); g.moveTo(xx, T); g.lineTo(xx, T + ph); g.stroke(); g.fillText(o.xlog ? '10^' + v : sig(v, 3), xx, T + ph + 20); }
+    g.strokeStyle = pal.ink; g.lineWidth = 1.5; g.strokeRect(L, T, pw, ph);
+    g.fillStyle = pal.ink; g.textAlign = 'center'; g.fillText(o.xl, L + pw / 2, H - 28); g.save(); g.translate(18, T + ph / 2); g.rotate(-Math.PI / 2); g.fillText(o.yl, 0, 0); g.restore();
+    if (o.title) { g.textAlign = 'left'; g.font = 'bold 22px system-ui, sans-serif'; g.fillText(o.title, L, 18); g.font = '22px system-ui, sans-serif'; }
+    g.save(); g.beginPath(); g.rect(L, T, pw, ph); g.clip();
+    for (const s of ser) {
+      g.strokeStyle = s.col; g.fillStyle = s.col; g.lineWidth = 3;
+      const pts = s.pts.filter(([x, y]) => (x > 0 || !o.xlog) && (y > 0 || !o.ylog) && Number.isFinite(y));
+      if (s.kind === 'dots') { pts.forEach(([x, y], i) => { if (s.err) { const e = s.err[i]; g.beginPath(); g.moveTo(X(x), Y(Math.max(1e-12, y - e))); g.lineTo(X(x), Y(y + e)); g.stroke(); } g.beginPath(); g.arc(X(x), Y(y), 6, 0, 7); g.fill(); }); }
+      else { g.setLineDash(s.kind === 'dash' ? [10, 8] : []); g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)))); g.stroke(); g.setLineDash([]); }
+    }
+    g.restore();
+    // legend
+    g.font = '20px system-ui, sans-serif'; g.textAlign = 'left'; let ly = T + 16;
+    for (const s of ser) { if (!s.label) continue; g.fillStyle = s.col; g.fillRect(L + 12, ly - 5, 22, 10); g.fillStyle = pal.ink; g.fillText(s.label, L + 42, ly); ly += 26; }
+  }
+  const png = (draw: (c: HTMLCanvasElement) => void, title: string, file: string, w = 720, h = 420) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h + 60; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, w, h + 60);
+    const t = document.createElement('canvas'); t.width = w; t.height = h; draw(t); x.drawImage(t, 0, 60);
+    x.fillStyle = '#0a0a0a'; x.font = 'bold 24px system-ui, sans-serif'; x.fillText(title, 16, 38); x.fillStyle = '#5c5c5c'; x.font = '16px system-ui, sans-serif'; x.fillText('fibub.com', w - 100, 40);
+    c.toBlob((b) => { if (b) save(b, file, 'image/png'); });
+  };
+  q('.sw-png').addEventListener('click', () => { if (!walk) return; png((c) => drawWalk(c.getContext('2d')!, 720, LIGHT), `Self-avoiding walk, ${S.LAT_NAME[lat()]} lattice, ${walk.path.length / 2 - 1} steps`, 'self-avoiding-walk.png', 720, 720); });
+
+  // ---------- counts ----------
+  const nmaxIn = q<HTMLInputElement>('.sw-nmax'); let cur: S.Exact | null = null, curN = 0;
+  function syncCounts() { nmaxIn.max = String(CAP[lat()]); nmaxIn.value = String(DEF[lat()]); q('.sw-cap').textContent = `Counting walks one by one takes longer with each step: up to ${CAP[lat()]} here.`; }
+  function counts() {
+    const l = lat(), n = Math.round(Number(nmaxIn.value)), err = q('.sw-cerr') as HTMLElement;
+    if (!Number.isFinite(n) || n < 2 || n > CAP[l]) { err.textContent = `Choose a whole number from 2 to ${CAP[l]}.`; err.hidden = false; return; }
+    err.hidden = true; q('.sw-cfacts').innerHTML = '<div><dt>Working</dt><dd>counting every walk ...</dd></div>';
+    later(() => {
+      const e = getExact(l, n); cur = e; curN = n; const rows: string[] = [], rat: number[][] = [], cor: number[][] = [], ext: number[][] = [];
+      for (let k = 1; k <= n; k++) {
+        const m = k > 1 ? S.muEstimates(e.counts, k) : null;
+        rows.push(`<tr><td>${k}</td><td>${fmt(e.counts[k])}</td><td>${m ? m.ratio.toFixed(5) : '–'}</td><td>${m ? m.corrected.toFixed(5) : '–'}</td><td>${e.r2[k].toFixed(4)}</td></tr>`);
+        if (m && k >= 3) { rat.push([k, m.ratio]); cor.push([k, m.corrected]); ext.push([k, m.extrap]); }
+      }
+      q('.sw-rows').innerHTML = rows.join('');
+      const last = S.muEstimates(e.counts, n), mu = S.MU[l];
+      q('.sw-cfacts').innerHTML = [
+        [`c_${n}`, fmt(e.counts[n]) + ' self-avoiding walks'],
+        ['Estimate of μ (corrected ratio)', `${last.corrected.toFixed(5)}  (raw ratio ${last.ratio.toFixed(5)})`],
+        [l === 'hexagonal' ? 'Exact μ = √(2 + √2)' : 'Best known μ (numerical)', mu.toFixed(8)],
+        ['Mean R² at n = ' + n, `${e.r2[n].toFixed(3)}  (R²/n = ${(e.r2[n] / n).toFixed(3)}; a random walk has 1)`],
+      ].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+      drawCounts(cv2(), 720, 420, pagePalette(), rat, cor, ext, mu);
+    });
+  }
+  const cv2 = () => q<HTMLCanvasElement>('.sw-cc');
+  function drawCounts(c: HTMLCanvasElement, W: number, H: number, pal: Palette, rat: number[][], cor: number[][], ext: number[][], mu: number) {
+    const x1 = Math.max(4, rat.length ? rat[rat.length - 1][0] : 4);
+    chart(c, W, H, [
+      { pts: [[3, mu], [x1, mu]], col: pal.ink, kind: 'dash', label: (lat() === 'hexagonal' ? 'exact μ ' : 'known μ ') + mu.toFixed(4) },
+      { pts: rat, col: '#d55e00', kind: 'line', label: 'raw ratio c_n / c_(n−1)' }, { pts: cor, col: '#0072b2', kind: 'line', label: 'corrected for n^(γ−1)' },
+    ], { xl: 'n (steps)', yl: 'estimate of μ', x0: 3, x1 }, pal);
+  }
+  q('.sw-nmax').addEventListener('change', counts);
+  q('.sw-csv').addEventListener('click', () => { if (!cur) return; const rows = ['n,c_n,ratio,mean_R2']; for (let k = 1; k <= curN; k++) rows.push([k, cur.counts[k], k > 1 ? (cur.counts[k] / cur.counts[k - 1]).toFixed(6) : '', cur.r2[k].toFixed(6)].join(',')); save(new Blob([rows.join('\n')], { type: 'text/csv' }), `saw-${lat()}-counts.csv`, 'text/csv'); });
+  q('.sw-cpng').addEventListener('click', () => { if (!cur) return; const n = curN, e = cur, rat: number[][] = [], cor: number[][] = [], ext: number[][] = []; for (let k = 3; k <= n; k++) { const m = S.muEstimates(e.counts, k); rat.push([k, m.ratio]); cor.push([k, m.corrected]); ext.push([k, m.extrap]); } png((c) => drawCounts(c, 720, 420, LIGHT, rat, cor, ext, S.MU[lat()]), `Self-avoiding walks, ${S.LAT_NAME[lat()]}: estimates of μ`, 'saw-mu.png'); });
+
+  // ---------- size scaling ----------
+  type Pt = { n: number; mean: number; sem: number };
+  let piv: Pt[] = [], running = false;
+  const SIZES = [16, 32, 64, 128, 256, 512, 1024];
+  function drawScale(c: HTMLCanvasElement, W: number, H: number, pal: Palette) {
+    const l = lat(), e = getExact(l, DEF[l]), ex: number[][] = []; for (let k = 2; k <= DEF[l]; k++) ex.push([k, e.r2[k]]);
+    const base = piv.length ? piv[0] : null, ser: Ser[] = [
+      { pts: [[2, 2], [1024, 1024]], col: '#d55e00', kind: 'dash', label: 'random walk: R² = n' },
+      { pts: ex, col: '#0072b2', kind: 'dots', label: 'exact counting' },
+    ];
+    if (base) ser.splice(1, 0, { pts: [[16, base.mean], [1024, base.mean * (1024 / 16) ** 1.5]], col: '#009e73', kind: 'dash', label: 'slope 3/2 (Flory)' });
+    if (piv.length) ser.push({ pts: piv.map((p) => [p.n, p.mean]), col: pal.ink, kind: 'dots', label: 'pivot algorithm', err: piv.map((p) => p.sem) });
+    chart(c, W, H, ser, { xlog: true, ylog: true, xl: 'steps n', yl: 'mean R²', x0: 2, x1: 1024 }, pal);
+  }
+  function scaleFacts() {
+    if (piv.length < 3) { q('.sw-sfacts').innerHTML = ''; return; }
+    const xs = piv.filter((p) => p.n >= 16).map((p) => Math.log(p.n)), ys = piv.filter((p) => p.n >= 16).map((p) => Math.log(p.mean)), mx = xs.reduce((p, v) => p + v, 0) / xs.length, my = ys.reduce((p, v) => p + v, 0) / ys.length;
+    const slope = xs.reduce((p, v, i) => p + (v - mx) * (ys[i] - my), 0) / xs.reduce((p, v) => p + (v - mx) ** 2, 0), last = piv[piv.length - 1];
+    q('.sw-sfacts').innerHTML = [['Fitted slope of R² against n', `${slope.toFixed(3)} (Flory: 1.5; random walk: 1)`], ['Exponent ν (R ∝ n^ν)', `${(slope / 2).toFixed(3)} (exact value in 2D: 0.75, Nienhuis 1982)`], [`R² at n = ${last.n}`, `${sig(last.mean, 5)} ± ${sig(last.sem, 2)}; a random walk gives ${last.n}`]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+  }
+  function scaleDraw() { drawScale(q<HTMLCanvasElement>('.sw-sc'), 720, 480, pagePalette()); scaleFacts(); }
+  q('.sw-run').addEventListener('click', () => {
+    if (running) return; running = true; piv = []; const l = lat(), r = S.rng(11); let i = 0; const btn = q<HTMLButtonElement>('.sw-run'); btn.disabled = true;
+    const step = () => {
+      if (i >= SIZES.length) { running = false; btn.disabled = false; q('.sw-prog').textContent = 'Done. The black points follow the slope-3/2 line, not the random-walk line.'; scaleDraw(); return; }
+      const n = SIZES[i]; q('.sw-prog').textContent = `Sampling walks of ${n} steps (${i + 1} of ${SIZES.length}) ...`;
+      later(() => { const p = S.pivotR2(l, n, 3000, r); piv.push({ n, mean: p.mean, sem: p.sem }); i++; scaleDraw(); step(); });
+    };
+    step();
+  });
+  q('.sw-spng').addEventListener('click', () => png((c) => drawScale(c, 720, 480, LIGHT), `Self-avoiding walks, ${S.LAT_NAME[lat()]}: R² against n`, 'saw-scaling.png', 720, 480));
+
+  // ---------- traps ----------
+  let tr: { alive: number[]; N: number; ok: { n: number; got: number; N: number }[] } | null = null;
+  function trapDraw1(c1: HTMLCanvasElement, pal: Palette) {
+    if (!tr) return;
+    chart(c1, 720, 420, [{ pts: tr.alive.map((a, k) => [k, a / tr!.N]), col: '#0072b2', kind: 'line', label: 'growths not yet trapped' }], { xl: 'steps n', yl: 'share still going', y0: 0, y1: 1, x0: 0, title: 'Growth: random free neighbour each step' }, pal);
+  }
+  function trapDraw2(c2: HTMLCanvasElement, pal: Palette) {
+    if (!tr) return; const l = lat(), e = getExact(l, DEF[l]), ex: number[][] = []; for (let k = 1; k <= DEF[l]; k++) ex.push([k, e.counts[k] / S.COORD[l] ** k]);
+    chart(c2, 720, 420, [
+      { pts: ex, col: pal.ink, kind: 'dash', label: 'exact c_n / z^n' },
+      { pts: tr.ok.filter((o) => o.got > 0).map((o) => [o.n, o.got / o.N]), col: '#d55e00', kind: 'dots', label: `measured (${fmt(tr.N)} tries)` },
+    ], { ylog: true, xl: 'steps n', yl: 'share that avoid themselves', title: 'Simple sampling: keep a walk only if it never crosses itself', x0: 0 }, pal);
+  }
+  const trapDraw = (c1: HTMLCanvasElement, c2: HTMLCanvasElement, pal: Palette) => { trapDraw1(c1, pal); trapDraw2(c2, pal); };
+  q('.sw-trun').addEventListener('click', () => {
+    const n = Math.round(Number(q<HTMLInputElement>('.sw-tn').value)), N = Number(q<HTMLSelectElement>('.sw-tN').value), l = lat(), p = q('.sw-tprog');
+    if (!Number.isFinite(n) || n < 10 || n > 300) { p.textContent = 'Growth steps: a whole number from 10 to 300.'; return; }
+    p.textContent = 'Growing walks ...';
+    later(() => {
+      const g = S.growBatch(l, n, N, S.rng(21)); tr = { alive: g.alive, N, ok: [] };
+      p.textContent = 'Trying random walks ...';
+      later(() => {
+        const r = S.rng(22), top = l === 'hexagonal' ? 40 : l === 'square' ? 24 : 16, N2 = Math.min(N, 100000);
+        for (let k = 2; k <= top; k += 2) tr!.ok.push({ n: k, got: S.simpleSample(l, k, N2, r), N: N2 }); tr!.N = N2;
+        p.textContent = ''; trapDraw(q('.sw-t1'), q('.sw-t2'), pagePalette());
+        const half = g.alive.findIndex((a) => a < N / 2), z = S.COORD[l], big = tr!.ok.filter((o) => o.got === 0)[0];
+        q('.sw-tfacts').innerHTML = [
+          [`Growths still going at n = ${n}`, `${fmt(g.alive[n])} of ${fmt(N)} (${(100 * g.alive[n] / N).toFixed(1)}%)`],
+          ['Half of them were trapped by', half < 0 ? `not before step ${n}` : `step ${half}`],
+          ['Growth is also biased', 'it does not make every walk equally likely, so each walk carries a Rosenbluth weight to correct for that'],
+          ['Simple sampling at n = 20', `${(100 * (tr!.ok.find((o) => o.n === 20)?.got ?? 0) / N2).toFixed(3)}% of random walks avoid themselves (z = ${z})`],
+          ['First size with no success', big ? `n = ${big.n}: none of ${fmt(N2)} walks` : 'every size had successes'],
+        ].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+      });
+    });
+  });
+  q('.sw-tpng').addEventListener('click', () => { if (!tr) return; png((c) => trapDraw1(c, LIGHT), 'Growth gets trapped', 'saw-traps-growth.png'); png((c) => trapDraw2(c, LIGHT), 'Simple sampling almost always fails', 'saw-traps-sampling.png'); });
+
+  // ---------- tabs and examples ----------
+  const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-tab]')]; let tab = 'walk';
+  function setTab(t: string) {
+    tab = t; tabs.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === t))); root.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== t; });
+    if (t === 'walk') { if (walk) { drawWalk(cv.getContext('2d')!, 720, pagePalette()); } } else if (t === 'counts') counts(); else if (t === 'scale') scaleDraw(); else if (t === 'traps') trapDraw(q('.sw-t1'), q('.sw-t2'), pagePalette());
+  }
+  tabs.forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab!)));
+  const W = (l: S.Lat, m: string, n: number, sd = 1) => () => { latSel.value = l; methodSel.value = m; nIn.value = String(n); seedIn.value = String(sd); pivot = null; syncCounts(); setTab('walk'); newWalk(); };
+  const C = (l: S.Lat, n: number) => () => { latSel.value = l; syncCounts(); nmaxIn.value = String(n); pivot = null; setTab('counts'); };
+  const EX: { name: string; note: string; go: () => void }[] = [
+    { name: 'Square lattice, 100 steps (pivot)', note: 'A typical self-avoiding walk: blue start, orange end, the dashed line is the end-to-end distance. It is more spread out than a random walk of 100 steps would be.', go: W('square', 'pivot', 100) },
+    { name: 'Triangular lattice, 100 steps', note: 'Six neighbours instead of four: the walk has more room, but the same 3/4 scaling holds.', go: W('triangular', 'pivot', 100, 3) },
+    { name: 'Honeycomb, 100 steps', note: 'Three neighbours per site: the only lattice where the connective constant is known exactly, √(2+√2).', go: W('hexagonal', 'pivot', 100, 5) },
+    { name: 'Square lattice, 1000 steps (pivot)', note: 'A long coil, far past anything you could count one by one.', go: W('square', 'pivot', 1000, 4) },
+    { name: 'Counts c_n on the square lattice', note: 'c_n = 4, 12, 36, 100, 284, 780 ...; the ratio c_n/c_(n−1) creeps up towards μ ≈ 2.638.', go: C('square', 14) },
+    { name: 'Honeycomb counts: μ = √(2+√2)', note: 'Duminil-Copin and Smirnov proved μ = √(2+√2) ≈ 1.8478 in 2010. The corrected ratio from walks of 22 steps is already close.', go: C('hexagonal', 22) },
+    { name: 'R² against n: slope 3/2, not 1', note: 'Press Run: the points lie on a line of slope 3/2 on log-log axes, steeper than the random-walk line of slope 1.', go: () => { setTab('scale'); } },
+    { name: 'Growth with Rosenbluth weights, 40 steps', note: 'Grow one site at a time; each step multiplies a weight by the number of free neighbours. Averaging weights counts walks without bias.', go: W('square', 'grow', 40, 2) },
+    { name: 'Broken: growth gets trapped', note: 'Picking any free neighbour at each step walks into dead ends: by about 60 steps on the square lattice half of the growths are stuck. Press Run both tests.', go: () => { setTab('traps'); } },
+    { name: 'Broken: simple sampling at 40 steps', note: 'Keep a random walk only if it never crosses itself: at 40 steps only about one in 4 million do, so 300,000 tries almost surely find nothing.', go: W('square', 'simple', 40, 1) },
+    { name: 'Simple sampling at 12 steps still works', note: 'At 12 steps about 2% of random walks avoid themselves, so it takes around 50 tries.', go: W('square', 'simple', 12, 1) },
+  ];
+  const sel = q<HTMLSelectElement>('.sw-ex'); EX.forEach((e, i) => sel.add(new Option(e.name, String(i))));
+  sel.addEventListener('change', () => { const e = EX[+sel.value]; q('.sw-exnote').textContent = e.note; e.go(); });
+  new MutationObserver(() => setTab(tab)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  q('.sw-exnote').textContent = EX[0].note; syncCounts(); EX[0].go();
+  (window as any).__sw = { get walk() { return walk; }, get tr() { return tr; }, get piv() { return piv; } };
+</script>

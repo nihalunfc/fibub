@@ -1,0 +1,252 @@
+---
+// #T1955 Aztec diamond: random domino tilings by shuffling, the arctic circle, height function, and counts for boards.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax az">
+  <div class="ax-card">
+    <label>Ready-made example <select class="az-ex" aria-label="Ready-made example"></select></label>
+    <p class="ax-help az-exnote"></p>
+    <div class="ax-seg" style="margin-top:10px"><button type="button" class="az-m-dia" aria-pressed="true">Aztec diamond</button><button type="button" class="az-m-rect" aria-pressed="false">Boards</button></div>
+  </div>
+
+  <div class="az-dia">
+    <div class="ax-card">
+      <div class="ax-grid">
+        <label>Order n (1 to 200) <input class="az-n" type="number" min="1" max="200" step="1" value="40" inputmode="numeric" /></label>
+        <label>Colouring <select class="az-view" aria-label="Colouring"><option value="type">Four domino types</option><option value="height">Height function</option></select></label>
+        <label>Random seed <input class="az-seed" type="number" min="1" max="999999" step="1" value="2024" inputmode="numeric" /></label>
+      </div>
+      <input class="az-slide" type="range" min="1" max="200" step="1" value="40" aria-label="Order of the diamond" style="width:100%;margin-top:8px" />
+      <div class="ax-row" style="margin-top:8px">
+        <button type="button" class="btn small az-new">New random tiling</button>
+        <button type="button" class="btn secondary small az-step">Next shuffle (n + 1)</button>
+        <button type="button" class="btn secondary small az-play">Play shuffles</button>
+        <label class="az-chk"><input type="checkbox" class="az-circle" checked /> Arctic circle</label>
+      </div>
+      <p class="ax-err az-err" hidden></p>
+    </div>
+    <div class="ax-card">
+      <canvas class="az-cv" width="720" height="720" role="img" aria-label="Random domino tiling of the Aztec diamond"></canvas>
+      <div class="az-key"></div>
+      <p class="ax-help az-pick" aria-live="polite">Tap the picture to read a domino.</p>
+      <dl class="ax-facts az-facts" style="margin-top:12px"></dl>
+      <p class="az-msg" aria-live="polite"></p>
+      <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary az-png">PNG</button><button type="button" class="btn secondary az-copy">Copy numbers</button></div>
+    </div>
+  </div>
+
+  <div class="az-rect" hidden>
+    <div class="ax-card">
+      <div class="ax-grid">
+        <label>Rows (1 to 12) <input class="az-rows" type="number" min="1" max="12" step="1" value="8" inputmode="numeric" /></label>
+        <label>Columns (1 to 12) <input class="az-cols" type="number" min="1" max="12" step="1" value="8" inputmode="numeric" /></label>
+      </div>
+      <div class="ax-row" style="margin-top:8px">
+        <button type="button" class="btn secondary small az-corners">Remove two opposite corners</button>
+        <button type="button" class="btn secondary small az-clear">Put all squares back</button>
+      </div>
+      <p class="ax-help">Tap a square to remove it or put it back. Black and white are the chessboard colours.</p>
+    </div>
+    <div class="ax-card">
+      <canvas class="az-bv" width="480" height="480" role="img" aria-label="Board of squares to tile with dominoes"></canvas>
+      <dl class="ax-facts az-bfacts" style="margin-top:12px"></dl>
+      <p class="az-bmsg" aria-live="polite"></p>
+      <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary az-bpng">PNG</button></div>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .az-cv, .az-bv { display: block; width: 100%; max-width: 560px; aspect-ratio: 1; height: auto; margin: 0 auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: manipulation; }
+  .az-bv { max-width: 420px; cursor: pointer; }
+  .az-chk { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+  .az-key { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 8px; }
+  .az-key span { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; }
+  .az-key i { display: inline-block; width: 22px; height: 12px; border-radius: 3px; border: 1px solid var(--line); }
+  .az-msg, .az-bmsg { margin: 10px 0 0; overflow-wrap: anywhere; }
+  .az-m-dia, .az-m-rect { min-height: 40px; }
+  .az-facts dd, .az-bfacts dd { overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import * as A from '../../lib/sci/aztec-diamond';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+
+  const root = document.querySelector('.az') as HTMLElement;
+  const q = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as E;
+  const nIn = q<HTMLInputElement>('.az-n'), slide = q<HTMLInputElement>('.az-slide'), seedIn = q<HTMLInputElement>('.az-seed'), viewSel = q<HTMLSelectElement>('.az-view'), circ = q<HTMLInputElement>('.az-circle');
+  const cv = q<HTMLCanvasElement>('.az-cv'), bv = q<HTMLCanvasElement>('.az-bv');
+  const TYPES = [
+    { t: A.N_TYPE, name: 'north-going (horizontal)', col: '#0072b2' },
+    { t: A.S_TYPE, name: 'south-going (horizontal)', col: '#e69f00' },
+    { t: A.E_TYPE, name: 'east-going (vertical)', col: '#009e73' },
+    { t: A.W_TYPE, name: 'west-going (vertical)', col: '#d55e00' },
+  ];
+  const RAMP = ['#00204d', '#31446b', '#666970', '#958f78', '#cbba69', '#ffea46'];
+  const fmt = (n: number) => n.toLocaleString('en');
+  let T: A.Tiling, rand: () => number, seed = 2024, playing = 0, H: Map<string, number> | null = null;
+  let rows = 8, cols = 8, blocked: boolean[] = [];
+
+  const hexRgb = (h: string) => { const v = parseInt(h.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+  function ramp(u: number) { const x = Math.min(0.9999, Math.max(0, u)) * (RAMP.length - 1), k = Math.floor(x), f = x - k, a = hexRgb(RAMP[k]), b = hexRgb(RAMP[k + 1]); return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * f)).join(',')})`; }
+  function bigText(n: number) {
+    const e = (n * (n + 1)) / 2; if (e <= 60) return A.countAztec(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    const l = e * Math.LOG10E * Math.LN2, d = Math.floor(l); return `2^${fmt(e)} ≈ ${Math.pow(10, l - d).toFixed(3)} × 10^${fmt(d)}`;
+  }
+  function setN(n: number, fresh: boolean) {
+    n = Math.round(n); const err = q('.az-err');
+    if (!Number.isFinite(n) || n < 1 || n > 200) { err.textContent = 'Choose a whole order from 1 to 200.'; (err as HTMLElement).hidden = false; return; }
+    (err as HTMLElement).hidden = true; nIn.value = String(n); slide.value = String(n);
+    if (fresh || !T || n < T.n) { rand = A.rng(seed); T = new A.Tiling(200); }
+    while (T.n < n) A.shuffle(T, rand);
+    H = null; draw(); facts();
+  }
+  function reseed() { const s = Math.round(Number(seedIn.value)); seed = Number.isFinite(s) && s > 0 ? s : 1; seedIn.value = String(seed); }
+
+  function render(c: CanvasRenderingContext2D, S: number, pal: Palette, dark: boolean) {
+    const n = T.n, sc = S / (2 * n + 2), ox = S / 2, oy = S / 2, gap = sc > 8 ? 1.2 : sc > 4 ? 0.6 : 0, view = viewSel.value;
+    c.fillStyle = pal.bg; c.fillRect(0, 0, S, S);
+    const X = (i: number) => ox + i * sc, Y = (j: number) => oy - j * sc;
+    if (view === 'height') {
+      if (!H) H = A.heights(T);
+      let lo = Infinity, hi = -Infinity; for (const v of H.values()) { if (v < lo) lo = v; if (v > hi) hi = v; }
+      const hv = (i: number, j: number) => H!.get(i + ',' + j) ?? 0;
+      for (let j = -n; j < n; j++) for (let i = -n; i < n; i++) { if (!A.inside(i, j, n)) continue; const m = (hv(i, j) + hv(i + 1, j) + hv(i, j + 1) + hv(i + 1, j + 1)) / 4; c.fillStyle = ramp(hi > lo ? (m - lo) / (hi - lo) : 0.5); c.fillRect(X(i), Y(j + 1), sc + 0.5, sc + 0.5); }
+    } else {
+      for (const [i, j, hz, t] of A.dominoes(T)) {
+        c.fillStyle = TYPES[t - 1].col; const w = hz ? 2 : 1, h = hz ? 1 : 2;
+        c.fillRect(X(i) + gap / 2, Y(j + h) + gap / 2, w * sc - gap, h * sc - gap);
+      }
+    }
+    if (circ.checked) { c.strokeStyle = dark ? '#fff' : '#111'; c.lineWidth = Math.max(1.5, S / 360); c.setLineDash([S / 60, S / 80]); c.beginPath(); c.arc(ox, oy, (n / Math.SQRT2) * sc, 0, 7); c.stroke(); c.setLineDash([]); }
+  }
+  const isDark = () => document.documentElement.dataset.theme === 'dark';
+  function draw() { if (!T) return; render(cv.getContext('2d')!, 720, pagePalette(), isDark()); key(); }
+  function key() {
+    q('.az-key').innerHTML = viewSel.value === 'type' ? TYPES.map((t) => `<span><i style="background:${t.col}"></i>${t.name}</span>`).join('') : `<span><i style="background:linear-gradient(90deg,${RAMP.join(',')})"></i>low height to high height</span>`;
+  }
+  function stats() {
+    const n = T.n, r = n / Math.SQRT2; let out = 0, tot = 0;
+    for (const [i, j, hz] of A.dominoes(T)) { tot++; if (Math.hypot(i + (hz ? 1 : 0.5), j + (hz ? 0.5 : 1)) > r) out++; }
+    return { tot, out, frac: tot ? out / tot : 0 };
+  }
+  function facts() {
+    const n = T.n, s = stats();
+    q('.az-facts').innerHTML = [
+      ['Order', String(n)], ['Squares', fmt(2 * n * (n + 1))], ['Dominoes', fmt(n * (n + 1))],
+      ['Possible tilings', bigText(n)],
+      ['Dominoes outside the circle', `${(100 * s.frac).toFixed(1)}% (theory for large n: ${(100 * (1 - Math.PI / 4)).toFixed(1)}%)`],
+      ['Entropy per square', `ln 2 / 4 = ${(Math.LN2 / 4).toFixed(4)}, against ${A.entropyPerSquare.toFixed(4)} for a large square`],
+    ].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+    q('.az-msg').textContent = n < 12 ? 'Small orders look random everywhere. Raise n and the four corners freeze into neat brickwork while the middle stays disordered.' : 'Outside the dashed circle the dominoes are frozen: each corner is brickwork of one type. Inside, the tiling stays random (Jockusch, Propp and Shor, 1998).';
+  }
+  // ---------- tapping a domino ----------
+  cv.addEventListener('click', (e) => {
+    if (!T) return; const r = cv.getBoundingClientRect(), n = T.n, S = 720, sc = S / (2 * n + 2);
+    const x = ((e.clientX - r.left) / r.width) * S, y = ((e.clientY - r.top) / r.height) * S, fi = (x - S / 2) / sc, fj = (S / 2 - y) / sc, i = Math.floor(fi), j = Math.floor(fj);
+    const t = T.at(i, j), p = q('.az-pick');
+    if (!A.inside(i, j, n) || !t) { p.textContent = 'That point is outside the diamond.'; return; }
+    const d = A.dominoes(T).find(([a, b, hz]) => (a === i && b === j) || (hz ? a + 1 === i && b === j : a === i && b + 1 === j))!;
+    const hh = H && viewSel.value === 'height' ? `, height here about ${(H.get(i + ',' + j) ?? 0)}` : '';
+    p.textContent = `A ${TYPES[t - 1].name} domino covering squares (${d[0]}, ${d[1]}) and (${d[2] ? d[0] + 1 : d[0]}, ${d[2] ? d[1] : d[1] + 1})${hh}.`;
+  });
+  // ---------- controls ----------
+  q('.az-new').addEventListener('click', () => { stopPlay(); seed = (seed * 48271 + 11) % 999983 || 7; seedIn.value = String(seed); setN(Number(nIn.value), true); });
+  seedIn.addEventListener('change', () => { stopPlay(); reseed(); setN(Number(nIn.value), true); });
+  nIn.addEventListener('change', () => { stopPlay(); setN(Number(nIn.value), false); });
+  slide.addEventListener('input', () => { stopPlay(); setN(Number(slide.value), false); });
+  viewSel.addEventListener('change', () => draw());
+  circ.addEventListener('change', () => draw());
+  q('.az-step').addEventListener('click', () => { stopPlay(); if (T.n >= 200) { q('.az-pick').textContent = 'Order 200 is the largest.'; return; } setN(T.n + 1, false); });
+  function stopPlay() { if (playing) { clearInterval(playing); playing = 0; q('.az-play').textContent = 'Play shuffles'; } }
+  q('.az-play').addEventListener('click', () => {
+    if (playing) { stopPlay(); return; }
+    q('.az-play').textContent = 'Pause'; if (T.n >= 200) setN(1, true);
+    playing = window.setInterval(() => { if (T.n >= 200) { stopPlay(); return; } setN(T.n + 1, false); }, T.n < 40 ? 250 : 120);
+  });
+  q('.az-png').addEventListener('click', () => {
+    const c = document.createElement('canvas'); c.width = 900; c.height = 960; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, 900, 960);
+    const t = document.createElement('canvas'); t.width = t.height = 900; render(t.getContext('2d')!, 900, LIGHT, false); x.drawImage(t, 0, 60);
+    x.fillStyle = '#0a0a0a'; x.font = 'bold 26px system-ui, sans-serif'; x.fillText(`Aztec diamond, order ${T.n}: random domino tiling`, 16, 38); x.fillStyle = '#5c5c5c'; x.font = '16px system-ui, sans-serif'; x.fillText('fibub.com', 780, 40);
+    c.toBlob((b) => { if (b) save(b, `aztec-diamond-${T.n}.png`, 'image/png'); });
+  });
+  q('.az-copy').addEventListener('click', async () => {
+    const t = [...root.querySelectorAll('.az-facts div')].map((d) => `${d.children[0].textContent}: ${d.children[1].textContent}`).join('\n');
+    try { await navigator.clipboard.writeText(t); q('.az-msg').textContent = 'Copied.'; } catch { q('.az-msg').textContent = t; }
+  });
+
+  // ---------- boards ----------
+  const mdia = q('.az-m-dia'), mrect = q('.az-m-rect');
+  function setMode(rect: boolean) {
+    (q('.az-dia') as HTMLElement).hidden = rect; (q('.az-rect') as HTMLElement).hidden = !rect;
+    mdia.setAttribute('aria-pressed', String(!rect)); mrect.setAttribute('aria-pressed', String(rect));
+    stopPlay(); if (rect) boardDraw(); else draw();
+  }
+  mdia.addEventListener('click', () => setMode(false)); mrect.addEventListener('click', () => setMode(true));
+  function resize(r: number, c: number) { rows = Math.max(1, Math.min(12, Math.round(r) || 1)); cols = Math.max(1, Math.min(12, Math.round(c) || 1)); q<HTMLInputElement>('.az-rows').value = String(rows); q<HTMLInputElement>('.az-cols').value = String(cols); blocked = Array(rows * cols).fill(false); boardDraw(); }
+  function boardDraw() { renderBoard(bv.getContext('2d')!, 480, pagePalette(), isDark()); boardFacts(); }
+  function renderBoard(c: CanvasRenderingContext2D, S: number, pal: Palette, dark: boolean) {
+    c.fillStyle = pal.bg; c.fillRect(0, 0, S, S); const sc = S / Math.max(rows, cols), ox = (S - cols * sc) / 2, oy = (S - rows * sc) / 2;
+    for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
+      const black = (r + k) % 2 === 0, x = ox + k * sc, y = oy + r * sc;
+      if (blocked[r * cols + k]) { c.strokeStyle = pal.bad; c.lineWidth = 2; c.strokeRect(x + 2, y + 2, sc - 4, sc - 4); c.beginPath(); c.moveTo(x + 6, y + 6); c.lineTo(x + sc - 6, y + sc - 6); c.moveTo(x + sc - 6, y + 6); c.lineTo(x + 6, y + sc - 6); c.stroke(); continue; }
+      c.fillStyle = black ? (dark ? '#8a8a8a' : '#333') : (dark ? '#dcdcdc' : '#e4e4e4'); c.fillRect(x, y, sc, sc);
+    }
+    c.strokeStyle = pal.ink; c.lineWidth = 1; c.strokeRect(ox, oy, cols * sc, rows * sc);
+  }
+  function counts() {
+    let b = 0, w = 0; for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) if (!blocked[r * cols + k]) ((r + k) % 2 === 0 ? b++ : w++);
+    return { b, w };
+  }
+  function boardFacts() {
+    const { b, w } = counts(), cnt = A.countTilings(rows, cols, blocked.some(Boolean) ? blocked : undefined), full = !blocked.some(Boolean);
+    q('.az-bfacts').innerHTML = [
+      ['Black squares', String(b)], ['White squares', String(w)], ['Domino tilings', cnt.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')],
+      ...(full && (rows * cols) % 2 === 0 ? [['Kasteleyn formula', fmt(Math.round(A.kasteleyn(rows, cols)))]] : []),
+    ].map(([a, v]) => `<div><dt>${a}</dt><dd>${v}</dd></div>`).join('');
+    const m = q('.az-bmsg');
+    if (b + w === 0) m.textContent = 'No squares left: the empty board has exactly one (empty) tiling.';
+    else if ((b + w) % 2) m.textContent = `${b + w} squares is an odd number, and every domino covers two, so there is no tiling.`;
+    else if (b !== w) m.textContent = `${b} black and ${w} white: every domino covers one black and one white square, so these cannot be tiled. This is the mutilated chessboard.`;
+    else if (cnt === 0n) m.textContent = 'Equal black and white, yet no tiling: some squares are cut off from a partner. Equal colours are needed, not enough.';
+    else m.textContent = `Each of the ${cnt.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')} tilings pairs ${b} black squares with ${w} white ones.`;
+  }
+  bv.addEventListener('click', (e) => {
+    const r = bv.getBoundingClientRect(), S = 480, sc = S / Math.max(rows, cols), ox = (S - cols * sc) / 2, oy = (S - rows * sc) / 2;
+    const k = Math.floor((((e.clientX - r.left) / r.width) * S - ox) / sc), rr = Math.floor((((e.clientY - r.top) / r.height) * S - oy) / sc);
+    if (k < 0 || rr < 0 || k >= cols || rr >= rows) return; blocked[rr * cols + k] = !blocked[rr * cols + k]; boardDraw();
+  });
+  const rin = q<HTMLInputElement>('.az-rows'), cin = q<HTMLInputElement>('.az-cols');
+  rin.addEventListener('change', () => resize(Number(rin.value), cols)); cin.addEventListener('change', () => resize(rows, Number(cin.value)));
+  q('.az-clear').addEventListener('click', () => resize(rows, cols));
+  q('.az-corners').addEventListener('click', () => { blocked = Array(rows * cols).fill(false); blocked[0] = true; blocked[rows * cols - 1] = true; boardDraw(); });
+  q('.az-bpng').addEventListener('click', () => {
+    const c = document.createElement('canvas'); c.width = 900; c.height = 960; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, 900, 960);
+    const t = document.createElement('canvas'); t.width = t.height = 900; renderBoard(t.getContext('2d')!, 900, LIGHT, false); x.drawImage(t, 0, 60);
+    const { b, w } = counts(); x.fillStyle = '#0a0a0a'; x.font = 'bold 24px system-ui, sans-serif'; x.fillText(`${rows} × ${cols} board: ${b} black, ${w} white`, 16, 38); x.fillStyle = '#5c5c5c'; x.font = '16px system-ui, sans-serif'; x.fillText('fibub.com', 780, 40);
+    c.toBlob((bl) => { if (bl) save(bl, 'domino-board.png', 'image/png'); });
+  });
+
+  // ---------- examples ----------
+  const dia = (n: number, view = 'type', sd = 2024, circle = true) => () => { setMode(false); seed = sd; seedIn.value = String(sd); viewSel.value = view; circ.checked = circle; setN(n, true); };
+  const board = (r: number, c: number, cut: 'none' | 'corners' | 'ends' = 'none') => () => { setMode(true); resize(r, c); if (cut === 'corners') { blocked[0] = true; blocked[r * c - 1] = true; } if (cut === 'ends') { blocked[0] = true; blocked[1] = true; } boardDraw(); };
+  const EX: { name: string; note: string; go: () => void }[] = [
+    { name: 'Order 40: the arctic circle', note: 'About 1,640 dominoes. The four corners are neat brickwork, the middle is random, and the dashed circle is where they meet.', go: dia(40) },
+    { name: 'Order 200: a sharp circle', note: 'About 40,000 dominoes: the larger the diamond, the sharper the circle (inscribed in the diamond, radius n over root 2).', go: dia(200) },
+    { name: 'Order 3: one of 64 tilings', note: '2 to the power 6 = 64 tilings. Press New random tiling and each of the 64 turns up equally often.', go: dia(3) },
+    { name: 'Order 12: small and random everywhere', note: 'With only 156 dominoes there is no clear frozen zone yet.', go: dia(12) },
+    { name: 'Grow it: press Next shuffle', note: 'Domino shuffling makes order n + 1 from order n: remove pairs that face each other, slide the rest one step, fill the holes with fair coin flips.', go: dia(1) },
+    { name: 'Height function at order 60', note: 'Each tiling is also a landscape: the height rises to a plateau at the boundary and is flat in the frozen corners, bumpy in the middle.', go: dia(60, 'height') },
+    { name: 'Order 100, no circle drawn', note: 'Look for the boundary yourself, then tick Arctic circle to compare.', go: dia(100, 'type', 77, false) },
+    { name: 'Board 8 × 8: 12,988,816 tilings', note: 'The count for a chessboard, from the profile count and Kasteleyn\'s product formula.', go: board(8, 8) },
+    { name: 'Board 2 × 10: Fibonacci, 89', note: 'Tilings of a 2-row strip follow the Fibonacci numbers: 1, 2, 3, 5, 8 ... 89.', go: board(2, 10) },
+    { name: 'Broken: chessboard with opposite corners cut', note: 'The mutilated chessboard: 62 squares, but 30 black and 32 white. Each domino covers one of each, so there is no tiling.', go: board(8, 8, 'corners') },
+    { name: 'Broken: a 5 × 5 board', note: '25 squares is odd, and dominoes cover two squares each, so the count is 0.', go: board(5, 5) },
+    { name: 'Broken: two squares cut but still fine', note: 'Removing two neighbouring squares keeps one black and one white removed, and tilings come back.', go: board(8, 8, 'ends') },
+  ];
+  const sel = q<HTMLSelectElement>('.az-ex'); EX.forEach((e, i) => sel.add(new Option(e.name, String(i))));
+  sel.addEventListener('change', () => { const e = EX[+sel.value]; q('.az-exnote').textContent = e.note; e.go(); });
+  q('.az-exnote').textContent = EX[0].note; resize(8, 8); EX[0].go();
+  new MutationObserver(() => { if (!(q('.az-dia') as HTMLElement).hidden) draw(); else boardDraw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  (window as any).__az = { get T() { return T; } };
+</script>
