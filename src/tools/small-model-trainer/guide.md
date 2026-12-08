@@ -12,7 +12,7 @@ order: 569
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [csv-profiler, train-test-splitter, confusion-matrix, embedding-visualiser, regression-workbench, neural-network-toys, roc-curve, sql-playground]
+related: [csv-profiler, train-test-splitter, confusion-matrix, embedding-visualiser, regression-workbench, neural-network-toys, roc-curve, sql-playground, decision-boundaries]
 sources:
   - "Algorithms as defined in scikit-learn (DecisionTreeClassifier, LogisticRegression, KNeighborsClassifier, KMeans with greedy k-means++, silhouette_score, StandardScaler); checked against scikit-learn 1.9 on the example and two make_classification data sets."
   - "The example of 150 seedlings of three varieties is made up for this tool."
