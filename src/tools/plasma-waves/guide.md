@@ -14,7 +14,7 @@ order: 3901
 icon: curve
 works: offline
 updated: 2026-12-08
-related: [plasma-parameters, particle-drifts, pic-simulator, langmuir-probe, dielectric-function]
+related: [plasma-parameters, particle-drifts, pic-simulator, langmuir-probe, dielectric-function, tokamak-equilibrium]
 sources:
   - "Cold plasma waves: Stix, Waves in Plasmas (American Institute of Physics, 1992), chapters 1 and 2 (S, D, P, R, L and the quartic A n^4 - B n^2 + C = 0); Swanson, Plasma Waves, 2nd ed. (Institute of Physics, 2003)."
   - "CMA diagram: Clemmow and Mullaly (1955) and Allis (1959), in Allis, Buchsbaum and Bers, Waves in Anisotropic Plasmas (MIT Press, 1963). Appleton-Hartree formula: Appleton (1932), Journal of the Institution of Electrical Engineers 71, 642; Hartree (1931)."

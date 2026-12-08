@@ -6,7 +6,7 @@ code: T1655
 section: plasma-physics
 title: "Tokamak equilibrium: Grad-Shafranov solver, flux surfaces and q profile online"
 seoTitle: "Tokamak equilibrium solver: Grad-Shafranov, q profile, beta"
-seoDescription: "Free Grad-Shafranov solver for a tokamak with a D-shaped boundary: flux surfaces, safety factor q, beta, normalised beta, internal inductance and Shafranov shift."
+seoDescription: "Free Grad-Shafranov solver for a D-shaped tokamak: flux surfaces, safety factor q, beta, normalised beta, internal inductance and Shafranov shift."
 summary: "Solve the Grad-Shafranov equation for a tokamak with your own plasma shape, current, field and beta: see the flux surfaces, safety factor profile, betas, internal inductance and the Shafranov shift of the magnetic axis."
 status: live
 ads: true
