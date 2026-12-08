@@ -1,0 +1,290 @@
+---
+// #T1501 Plasma waves: cold-plasma dispersion for any angle (Stix S, D, P), cutoffs and resonances, the CMA diagram, wave-normal surfaces,
+// named waves, Appleton-Hartree with collisions, and warm / kinetic Langmuir and ion-acoustic waves with Landau damping. All computed in this page.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax pw">
+  <div class="ax-card">
+    <h2>Your plasma</h2>
+    <div class="ax-grid">
+      <label>Example <select class="pw-pre"></select></label>
+      <label>Electron density n<sub>e</sub> (m⁻³) <input class="pw-ne" inputmode="decimal" /></label>
+      <label>Magnetic field B (tesla) <input class="pw-b" inputmode="decimal" /></label>
+      <label>Electron temperature (eV) <input class="pw-te" inputmode="decimal" /></label>
+      <label>Ion temperature (eV) <input class="pw-ti" inputmode="decimal" /></label>
+      <label>Collision frequency ν (1/s) <input class="pw-nu" inputmode="decimal" /></label>
+    </div>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Ion 1: mass (u) <input class="pw-a1" inputmode="decimal" /></label>
+      <label>Ion 1: charge Z <input class="pw-z1" inputmode="numeric" /></label>
+      <label>Ion 1: share of the charge <input class="pw-s1" inputmode="decimal" /></label>
+      <label>Ion 2: mass (u) <input class="pw-a2" inputmode="decimal" /></label>
+      <label>Ion 2: charge Z <input class="pw-z2" inputmode="numeric" /></label>
+      <label>Ion 2: share of the charge <input class="pw-s2" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help">Ions share the electrons’ charge in the ratio you give (a share of 0 leaves that ion out, and 0 for both gives an electrons-only plasma with fixed ions). Temperatures only matter for the warm and kinetic part at the bottom.</p>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Wave frequency f (Hz) <input class="pw-f" inputmode="decimal" /></label>
+      <label>Angle θ between k and B (degrees) <input class="pw-th" inputmode="decimal" /></label>
+      <label>Plot from f (Hz, blank = automatic) <input class="pw-fmin" inputmode="decimal" /></label>
+      <label>Plot to f (Hz, blank = automatic) <input class="pw-fmax" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-err pw-err" hidden></p>
+  </div>
+
+  <div class="ax-card pw-out">
+    <h2>The plasma</h2>
+    <dl class="ax-facts pw-facts"></dl>
+    <h3>Cutoffs and resonances</h3>
+    <p class="ax-help">A <b>cutoff</b> is where n² = 0: the wave is reflected. A <b>resonance</b> is where n² → ∞ (the wavelength shrinks to nothing and the wave is absorbed). Listed from low to high frequency, computed by scanning the Stix functions R, L, P and S.</p>
+    <div class="ax-scroll"><table class="pw-chtab"></table></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>At your frequency and angle</h2>
+    <dl class="ax-facts pw-here"></dl>
+    <h3>Named waves</h3>
+    <p class="ax-help">Each row gives the textbook estimate next to the full cold-plasma n². Rows that say “not in range” are shown for completeness, but your frequency is outside the range where that name fits.</p>
+    <div class="ax-scroll"><table class="pw-nametab"></table></div>
+    <h3>Electrons only, with collisions (Appleton–Hartree)</h3>
+    <dl class="ax-facts pw-ah"></dl>
+  </div>
+
+  <div class="ax-card">
+    <h2>Dispersion</h2>
+    <canvas class="ax-fig pw-f1"></canvas>
+    <p class="ax-help">Refractive index squared n² of the two waves at θ (the “+” and “−” roots of the Stix quartic). Gaps are where n² &lt; 0 (the wave cannot propagate there). Dashed grey lines are cutoffs, dotted lines resonances and cyclotron frequencies, the blue line is your frequency.</p>
+    <canvas class="ax-fig pw-f2" style="margin-top:10px"></canvas>
+    <p class="ax-help">The same waves as frequency against wavenumber k = n ω / c (log scales). The dashed line is light in vacuum (ω = ck). A branch to the right of it is slower than light.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small pw-copy">Copy result</button><button type="button" class="btn secondary small pw-csv">Download dispersion data (CSV)</button></div>
+    <Downloads />
+  </div>
+
+  <div class="ax-card">
+    <h2>CMA diagram and wave-normal surface</h2>
+    <canvas class="ax-fig pw-f3"></canvas>
+    <p class="ax-help">Clemmow–Mullaly–Allis diagram: horizontal axis X = ωpe²/ω², vertical axis Y = |Ωe|/ω (both log). Solid curves are cutoffs (P = 0, R = 0, L = 0), the dashed curve is the hybrid resonance (S = 0), horizontal dotted lines are the cyclotron resonances. The slanted line is your plasma as the wave frequency changes; the dot is your frequency. Every region between curves has the same wave shapes.</p>
+    <canvas class="ax-fig pw-f4" style="margin-top:10px"></canvas>
+    <p class="ax-help pw-f4help">Wave-normal surface at your frequency: for each angle of k to B (B points up) the distance from the centre is the phase speed v = c / n in units of c. The dashed circle is the speed of light. No curve means that wave cannot propagate at that frequency.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Warm plasma: Langmuir and ion-acoustic waves</h2>
+    <div class="ax-grid"><label>Wavenumber times Debye length (kλDe) <input class="pw-kl" inputmode="decimal" value="0.3" /></label></div>
+    <dl class="ax-facts pw-warm" style="margin-top:10px"></dl>
+    <canvas class="ax-fig pw-f5" style="margin-top:10px"></canvas>
+    <p class="ax-help">Landau damping rate of the Langmuir wave against k λDe, from the exact kinetic roots of the Maxwellian dielectric function (plasma dispersion function) and from the small-k formula. The dot marks your k.</p>
+    <canvas class="ax-fig pw-f6" style="margin-top:10px"></canvas>
+    <p class="ax-help">Ion-acoustic wave: damping per radian (−γ/ω) against k λDe for your Te/Ti. Ion Landau damping is small only when Te ≫ Ti.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small pw-wcsv">Download warm-wave data (CSV)</button></div>
+  </div>
+</div>
+
+<script>
+  import * as P from '../../lib/sci/plasma-waves';
+  import { chartFigure, OKABE_ITO } from '../../lib/sci/plot';
+  import { sig, num, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.pw')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  type Pre = { id: string; name: string; ne: number; B: number; Te: number; Ti: number; nu: number; i1: [number, number, number]; i2: [number, number, number]; f: number; th: number };
+  const PRE: Pre[] = [
+    { id: 'iono', name: 'Ionosphere, F layer (oxygen ions, 60° to B, 12 MHz)', ne: 1e12, B: 5e-5, Te: 0.15, Ti: 0.1, nu: 1e3, i1: [15.999, 1, 1], i2: [1, 1, 0], f: 12e6, th: 60 },
+    { id: 'tok', name: 'Tokamak core (deuterium, ion-cyclotron range, 50 MHz)', ne: 5e19, B: 5, Te: 5000, Ti: 5000, nu: 0, i1: [2.01355, 1, 1], i2: [1, 1, 0], f: 5e7, th: 85 },
+    { id: 'mix', name: 'Tokamak with 10% hydrogen minority', ne: 5e19, B: 5, Te: 5000, Ti: 5000, nu: 0, i1: [2.01355, 1, 0.9], i2: [1.00728, 1, 0.1], f: 5e7, th: 85 },
+    { id: 'plasmasphere', name: 'Plasmasphere (L = 4, whistler at 3 kHz)', ne: 1e9, B: 4.8e-7, Te: 1, Ti: 1, nu: 0, i1: [1.00728, 1, 1], i2: [1, 1, 0], f: 3000, th: 20 },
+    { id: 'wind', name: 'Solar wind at 1 AU (Alfvén waves, 5 mHz)', ne: 5e6, B: 5e-9, Te: 10, Ti: 10, nu: 0, i1: [1.00728, 1, 1], i2: [1, 1, 0], f: 0.005, th: 45 },
+    { id: 'helicon', name: 'Helicon discharge (argon, 13.56 MHz, along B)', ne: 1e18, B: 0.02, Te: 3, Ti: 0.05, nu: 0, i1: [39.948, 1, 1], i2: [1, 1, 0], f: 1.356e7, th: 0 },
+    { id: 'textbook', name: 'Electrons only, textbook (fpe close to fce)', ne: 1e17, B: 0.1, Te: 5, Ti: 5, nu: 0, i1: [1, 1, 0], i2: [1, 1, 0], f: 4e9, th: 45 },
+  ];
+  PRE.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; q<HTMLSelectElement>('.pw-pre').append(o); });
+  const o2 = document.createElement('option'); o2.value = ''; o2.textContent = 'Your own'; q<HTMLSelectElement>('.pw-pre').append(o2);
+  const setPre = (p: Pre) => { inp('.pw-ne').value = String(p.ne); inp('.pw-b').value = String(p.B); inp('.pw-te').value = String(p.Te); inp('.pw-ti').value = String(p.Ti); inp('.pw-nu').value = String(p.nu); [['.pw-a1', 0, p.i1], ['.pw-z1', 1, p.i1], ['.pw-s1', 2, p.i1], ['.pw-a2', 0, p.i2], ['.pw-z2', 1, p.i2], ['.pw-s2', 2, p.i2]].forEach(([c, i, a]) => { inp(c as string).value = String((a as number[])[i as number]); }); inp('.pw-f').value = String(p.f); inp('.pw-th').value = String(p.th); inp('.pw-fmin').value = ''; inp('.pw-fmax').value = ''; };
+
+  let figs: Figure[] = [], report: Section[] = [], copyText = '', csvText = '', warmCsv = '';
+  const err = (m: string) => { q('.pw-err').textContent = m; q('.pw-err').hidden = !m; return !!m; };
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; };
+  const hz = (w: number) => `${sig(w / (2 * Math.PI), 4)} Hz`;
+  const fmtN2 = (v: number) => (Number.isFinite(v) ? sig(v, 4) : 'no finite root');
+  const speed = (n2: number) => (n2 > 0 ? `n = ${sig(Math.sqrt(n2), 4)}, v = ${sig(P.C0 / Math.sqrt(n2), 4)} m/s` : 'evanescent (n² < 0): cannot propagate');
+  const th = (el: HTMLTableElement, head: string[], rows: string[][], rc: number[] = [1, 2]) => {
+    el.innerHTML = '<thead><tr>' + head.map((h, i) => `<th${rc.includes(i) ? ' class="r"' : ''}>${h}</th>`).join('') + '</tr></thead><tbody></tbody>';
+    rows.forEach((r) => { const tr = el.tBodies[0].insertRow(); r.forEach((t, j) => { const td = tr.insertCell(); td.textContent = t; if (rc.includes(j)) td.className = 'r'; }); });
+  };
+
+  type Inp = { sp: P.Sp[]; B: number; f: number; theta: number; nu: number; ne: number; fmin: number; fmax: number };
+  function read(): Inp | null {
+    const ne = num(inp('.pw-ne').value), B = num(inp('.pw-b').value), Te = num(inp('.pw-te').value), Ti = num(inp('.pw-ti').value), nu = num(inp('.pw-nu').value) || 0;
+    const f = num(inp('.pw-f').value), theta = num(inp('.pw-th').value);
+    if (!(ne > 0) || !(ne < 1e32)) { err('Electron density: a number above 0 (in particles per cubic metre, for example 1e19).'); return null; }
+    if (!(B > 0) || !(B < 1e4)) { err('Magnetic field: a number above 0 tesla. With no field there is only the plasma-frequency cutoff.'); return null; }
+    if (!(Te > 0) || !(Ti > 0)) { err('Temperatures must be above 0 eV.'); return null; }
+    if (!(f > 0) || !(f < 1e20)) { err('Wave frequency: a number above 0 Hz.'); return null; }
+    if (!(theta >= 0 && theta <= 90)) { err('Angle between k and B: from 0 to 90 degrees.'); return null; }
+    if (!(nu >= 0)) { err('Collision frequency: 0 or more.'); return null; }
+    const ions: P.IonSpec[] = [];
+    for (const k of ['1', '2']) {
+      const A = num(inp('.pw-a' + k).value), Z = num(inp('.pw-z' + k).value), fr = num(inp('.pw-s' + k).value);
+      if (!(fr > 0)) continue;
+      if (!(A > 0.5) || !Number.isInteger(Z) || Z < 1 || Z > 92) { err(`Ion ${k}: mass of 0.5 u or more and a whole charge number from 1 to 92.`); return null; }
+      ions.push({ A, Z, frac: fr });
+    }
+    const fmin = num(inp('.pw-fmin').value), fmax = num(inp('.pw-fmax').value);
+    if ((inp('.pw-fmin').value && !(fmin > 0)) || (inp('.pw-fmax').value && !(fmax > 0))) { err('Plot range: positive frequencies, or leave blank.'); return null; }
+    if (fmin > 0 && fmax > 0 && fmax <= fmin * 1.01) { err('Plot range: the upper frequency must be above the lower one.'); return null; }
+    err('');
+    return { sp: P.makePlasma(ne, ions, Te, Ti), B, f, theta, nu, ne, fmin, fmax };
+  }
+
+  const CW = Math.max(300, Math.min(720, root.clientWidth - 40)), CH = (h: number) => (CW < 500 ? Math.round(h * 0.9) : h);
+  const MARK_DASH = [4, 3], MARK_DOT = [1, 3];
+  function compute() {
+    const d = read(); if (!d) return;
+    const { sp, B, theta } = d, w = 2 * Math.PI * d.f, hasIon = sp.length > 1;
+    const ch = P.characteristics(sp, B), cut = ch.filter((c) => c.kind === 'cutoff' || c.kind === 'plasma'), res = ch.filter((c) => c.kind === 'resonance' || c.kind === 'cyclotron');
+    const facts: [string, string, string][] = [];
+    const we = P.omegaP(sp[0]), Oe = Math.abs(P.omegaC(sp[0], B));
+    facts.push(['Electron plasma frequency', hz(we), `ωpe = ${sig(we, 4)} rad/s`]);
+    facts.push(['Electron cyclotron frequency', hz(Oe), `Ωe = ${sig(Oe, 4)} rad/s`]);
+    sp.slice(1).forEach((s) => { facts.push([`${s.name === 'ions' ? 'Ion' : s.name} cyclotron frequency`, hz(Math.abs(P.omegaC(s, B))), `plasma frequency ${hz(P.omegaP(s))}`]); });
+    if (hasIon) facts.push(['Alfvén speed', `${sig(P.alfvenSpeed(sp, B), 4)} m/s`, `${sig(P.alfvenSpeed(sp, B) / P.C0, 3)} c; B / √(μ₀ ρ)`]);
+    facts.push(['Debye length', `${sig(P.debyeLength(sp[0]), 3)} m`, 'where one charge is screened by its neighbours']);
+    q('.pw-facts').replaceChildren(...facts.map((f) => fact(...f)));
+    th(q<HTMLTableElement>('.pw-chtab'), ['What', 'f (Hz)', 'ω (rad/s)', 'Meaning'], ch.map((c) => {
+      let extra = '';
+      if (c.name.startsWith('upper hybrid')) extra = ` Textbook estimate √(ωpe²+Ωe²): ${sig(P.upperHybridApprox(sp, B) / (2 * Math.PI), 4)} Hz.`;
+      if (c.name.startsWith('lower hybrid') && sp.length === 2) extra = ` Textbook estimate: ${sig(P.lowerHybridApprox(sp, B) / (2 * Math.PI), 4)} Hz.`;
+      return [c.name, sig(c.w / (2 * Math.PI), 5), sig(c.w, 5), c.note + extra];
+    }));
+    q('.pw-chtab').querySelectorAll('td:last-child').forEach((td) => { (td as HTMLElement).style.whiteSpace = 'normal'; (td as HTMLElement).style.minWidth = '220px'; });
+
+    // at the user's frequency
+    const St = P.stix(sp, B, w), r = P.nsq(St, theta), here: [string, string, string][] = [];
+    here.push(['Stix R, L', `${sig(St.R, 4)}, ${sig(St.L, 4)}`, 'right and left circular responses']);
+    here.push(['Stix P, S, D', `${sig(St.P, 4)}, ${sig(St.S, 4)}, ${sig(St.D, 4)}`, 'along B, sum and difference']);
+    here.push(['n² root (+)', fmtN2(r.plus), speed(r.plus)]);
+    here.push(['n² root (−)', fmtN2(r.minus), speed(r.minus)]);
+    const near = ch.find((c) => Math.abs(Math.log(c.w / w)) < 0.02);
+    if (near) here.push(['Warning', 'close to a ' + near.name.split(' (')[0], 'the cold-plasma formulas blow up or switch sign here']);
+    q('.pw-here').replaceChildren(...here.map((f) => fact(...f)));
+    th(q<HTMLTableElement>('.pw-nametab'), ['Wave', 'Where it lives', 'Estimate n²', 'Full cold n²', 'Formula'], P.namedWaves(sp, B, w, theta).map((n) => [n.name, n.where, fmtN2(n.approx), fmtN2(n.full), n.applies || /mode|wave$/.test(n.name) && !/Whistler|Alfvén/.test(n.name) ? n.formula : n.formula + ' (not in range)']), [2, 3]);
+    q('.pw-nametab').querySelectorAll('td').forEach((td) => { (td as HTMLElement).style.whiteSpace = 'normal'; });
+    const X = (we / w) ** 2, Y = Oe / w, ah = P.appletonHartree(X, Y, d.nu / w, theta), k0 = w / P.C0;
+    const cn = (a: P.Cx) => P.cnsqrt(a), line = (a: P.Cx): [string, string] => { const n = cn(a), kap = Math.abs(n[1]); return [`n = ${sig(n[0], 4)}${kap > 0 ? ` − ${sig(kap, 3)}i` : ''}`, a[0] <= 0 && Math.abs(a[1]) < 1e-12 ? 'n² < 0: reflected' : kap > 1e-14 ? `power falls to 1/e in ${sig(1 / (2 * k0 * kap), 3)} m` : 'no absorption']; };
+    q('.pw-ah').replaceChildren(fact('X = ωpe²/ω², Y = Ωe/ω, Z = ν/ω', `${sig(X, 3)}, ${sig(Y, 3)}, ${sig(d.nu / w, 3)}`, 'the three Appleton–Hartree numbers'), fact('Ordinary-like wave', ...line(ah.O)), fact('Extraordinary-like wave', ...line(ah.X)));
+
+    // scans
+    const fAuto = (() => { const fs = ch.map((c) => c.w / (2 * Math.PI)); const lo = hasIon ? Math.min(...sp.slice(1).map((s) => Math.abs(P.omegaC(s, B)))) / (2 * Math.PI) / 5 : Oe / (2 * Math.PI) / 20; const hi = Math.max(...fs) * 3; return [lo, Math.max(hi, lo * 100)]; })();
+    const f0 = d.fmin > 0 ? d.fmin : Math.min(fAuto[0], d.f / 3), f1 = d.fmax > 0 ? d.fmax : Math.max(fAuto[1], d.f * 3);
+    const fs = P.logSpace(f0, f1, 900), ws = fs.map((f) => 2 * Math.PI * f), scan = P.scanNsq(sp, B, theta, ws, 1e9);
+    const pos = (a: number[]) => a.map((v) => (v > 0 ? v : NaN));
+    const nA = pos(scan.plus), nB = pos(scan.minus);
+    const marks: any[] = [];
+    cut.forEach((c) => { const f = c.w / (2 * Math.PI); if (f > f0 && f < f1) marks.push({ kind: 'vline', at: f, color: '#888888', dash: MARK_DASH }); });
+    res.forEach((c) => { const f = c.w / (2 * Math.PI); if (f > f0 && f < f1) marks.push({ kind: 'vline', at: f, color: '#888888', dash: MARK_DOT }); });
+    marks.push({ kind: 'vline', at: d.f, color: '#0072B2', label: 'your f' });
+    const any = nA.some(Number.isFinite) || nB.some(Number.isFinite);
+    const f1fig = chartFigure({ w: CW, h: CH(400), xLabel: 'frequency f (Hz)', yLabel: 'n² (only where positive)', xLog: true, yLog: true, xMin: f0, xMax: f1, series: [{ name: 'n² root (+)', x: fs, y: nA, mode: 'line' }, { name: 'n² root (−)', x: fs, y: nB, mode: 'line', color: OKABE_ITO[1] }], marks, legend: 'inside' }, `Refractive index squared against frequency at ${theta} degrees to the magnetic field`);
+    figs[0] = f1fig; paint(q<HTMLCanvasElement>('.pw-f1'), f1fig);
+    const kx = (a: number[]) => a.map((n2, i) => (n2 > 0 ? (ws[i] * Math.sqrt(n2)) / P.C0 : NaN));
+    const kA = kx(nA), kB = kx(nB), kL = ws.map((x) => x / P.C0);
+    const f2fig = chartFigure({ w: CW, h: CH(400), xLabel: 'wavenumber k (1/m)', yLabel: 'frequency f (Hz)', xLog: true, yLog: true, yMin: f0, yMax: f1, series: [{ name: 'root (+)', x: kA, y: fs, mode: 'line' }, { name: 'root (−)', x: kB, y: fs, mode: 'line', color: OKABE_ITO[1] }, { name: 'light in vacuum', x: kL, y: fs, mode: 'line', color: '#888888', dash: [5, 4] }], legend: 'inside' }, 'Frequency against wavenumber for the two cold-plasma waves');
+    figs[1] = f2fig; paint(q<HTMLCanvasElement>('.pw-f2'), f2fig);
+    if (!any) { /* nothing propagates in the range: the figure still shows the empty axes */ }
+
+    // CMA
+    const cma = P.cmaSetup(sp, B), Ys = P.logSpace(1e-3, 1e4, 500), cv = P.cmaCurves(cma, Ys);
+    const Y0 = Y, X0 = X, sweepY = P.logSpace(Math.max(1e-3, Oe / (2 * Math.PI * f1)), Math.min(1e4, Oe / (2 * Math.PI * f0)), 60), sweepX = sweepY.map((y) => X0 * (y / Y0) ** 2);
+    const cm: any[] = cv.cyclotron.map((y, i) => ({ kind: 'hline', at: y, color: '#888888', dash: MARK_DOT, label: i === 0 ? 'electron cyclotron' : 'ion cyclotron' }));
+    const f3fig = chartFigure({ w: CW, h: CH(460), xLabel: 'X = ωpe² / ω²', yLabel: 'Y = |Ωe| / ω', xLog: true, yLog: true, xMin: 1e-3, xMax: 1e3, yMin: 1e-3, yMax: 1e4, series: [
+      { name: 'P = 0 cutoff', x: cv.P, y: Ys, mode: 'line', color: OKABE_ITO[0] }, { name: 'R = 0 cutoff', x: cv.R, y: Ys, mode: 'line', color: OKABE_ITO[1] }, { name: 'L = 0 cutoff', x: cv.L, y: Ys, mode: 'line', color: OKABE_ITO[2] },
+      { name: 'S = 0 resonance', x: cv.S, y: Ys, mode: 'line', color: OKABE_ITO[3], dash: [6, 4] },
+      { name: 'your plasma, all frequencies', x: sweepX, y: sweepY, mode: 'line', color: '#555555', dash: [2, 3] }, { name: 'your frequency', x: [X0], y: [Y0], mode: 'points', marker: 'circle', size: 6, color: '#000000' }], marks: cm, legend: 'below' }, 'Clemmow-Mullaly-Allis diagram with cutoffs and resonances');
+    figs[2] = f3fig; paint(q<HTMLCanvasElement>('.pw-f3'), f3fig);
+
+    // wave-normal surface
+    const angs: number[] = []; for (let a = 0; a <= 90.001; a += 0.5) angs.push(a);
+    const surf = angs.map((a) => { const rr = P.nsq(St, a); return [rr.plus, rr.minus].map((v) => (v > 0 ? 1 / Math.sqrt(v) : NaN)); });
+    const vmax = Math.min(4, Math.max(1.2, ...surf.flat().filter(Number.isFinite)));
+    const f4: Figure = { w: 440, h: 440, alt: 'Wave-normal surfaces: phase speed against angle to the magnetic field', draw: (ctx, W, H, pal) => {
+      const cx = W / 2, cy = H / 2, R0 = Math.min(W, H) / 2 - 30, sc = R0 / (vmax * 1.05);
+      ctx.font = '11px system-ui, sans-serif'; ctx.textBaseline = 'middle'; ctx.lineWidth = 1;
+      ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.textAlign = 'left';
+      const rings = vmax > 2 ? [1, 2, 3, 4] : [0.25, 0.5, 0.75, 1, 1.5, 2].filter((v) => v <= vmax * 1.05);
+      rings.forEach((v) => { ctx.beginPath(); ctx.arc(cx, cy, v * sc, 0, 2 * Math.PI); ctx.setLineDash(v === 1 ? [5, 4] : []); ctx.strokeStyle = v === 1 ? pal.muted : pal.grid; ctx.stroke(); ctx.fillText(String(v), cx + 3, cy - v * sc + 7); });
+      ctx.setLineDash([]); ctx.strokeStyle = pal.muted; ctx.beginPath(); ctx.moveTo(cx, cy - R0 - 8); ctx.lineTo(cx, cy + R0 + 8); ctx.moveTo(cx - R0 - 8, cy); ctx.lineTo(cx + R0 + 8, cy); ctx.stroke();
+      ctx.fillStyle = pal.ink; ctx.textAlign = 'center'; ctx.fillText('B', cx, 10); ctx.fillText('v / c (dashed ring = 1)', cx, H - 8);
+      [0, 1].forEach((bi) => {
+        ctx.strokeStyle = bi ? (pal.accent2) : pal.accent; ctx.lineWidth = 2;
+        [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([sx, sy]) => {
+          let pen = false; ctx.beginPath();
+          angs.forEach((a, i) => { const v = surf[i][bi]; if (!Number.isFinite(v) || v > vmax * 1.05) { pen = false; return; } const t = (a * Math.PI) / 180, x = cx + sx * v * Math.sin(t) * sc, y = cy - sy * v * Math.cos(t) * sc; if (pen) ctx.lineTo(x, y); else ctx.moveTo(x, y); pen = true; });
+          ctx.stroke();
+        });
+      });
+      ctx.lineWidth = 1; ctx.textAlign = 'left'; ctx.fillStyle = pal.accent; ctx.fillText('— root (+)', 8, H - 24); ctx.fillStyle = pal.accent2; ctx.fillText('— root (−)', 90, H - 24);
+    } };
+    figs[3] = f4; paint(q<HTMLCanvasElement>('.pw-f4'), f4);
+    q<HTMLCanvasElement>('.pw-f4').style.maxWidth = '440px'; q<HTMLCanvasElement>('.pw-f4').style.margin = '10px auto 0'; q<HTMLCanvasElement>('.pw-f4').style.display = 'block';
+
+    // text and csv
+    const lines = [`Plasma waves: n_e = ${sig(d.ne, 3)} m^-3, B = ${sig(B, 3)} T, f = ${sig(d.f, 4)} Hz, angle ${sig(theta, 3)} degrees`, ...facts.map((f) => `${f[0]}: ${f[1]}`), ...ch.map((c) => `${c.name}: ${sig(c.w / (2 * Math.PI), 5)} Hz`), ...here.map((f) => `${f[0]}: ${f[1]} (${f[2]})`)];
+    copyText = lines.join('\n');
+    csvText = csv([['f_Hz', 'R', 'L', 'P', 'S', 'D', 'n2_plus', 'n2_minus'], ...fs.map((f, i) => [f, scan.St[i].R, scan.St[i].L, scan.St[i].P, scan.St[i].S, scan.St[i].D, scan.plus[i], scan.minus[i]])]);
+    report = [{ title: 'Plasma', facts: facts.map((f) => [f[0], `${f[1]} (${f[2]})`] as [string, string]) }, { title: 'At your frequency', facts: here.map((f) => [f[0], `${f[1]} (${f[2]})`] as [string, string]) }, { title: 'Dispersion: n² against frequency', figure: f1fig }, { title: 'Dispersion: ω against k', figure: f2fig }, { title: 'CMA diagram', figure: f3fig }, { title: 'Wave-normal surface', figure: f4 }];
+    warm(d);
+  }
+
+  function warm(d: Inp) {
+    const kl = num(inp('.pw-kl').value), se = d.sp[0], si = d.sp[1], lD = P.debyeLength(se), wp = P.omegaP(se);
+    const wf: [string, string, string][] = [];
+    if (!(kl > 0 && kl < 3)) { q('.pw-warm').replaceChildren(fact('k λDe', 'needs a number between 0 and 3', 'kinetic theory is shown for small and moderate values')); return; }
+    const k = kl / lD, lang = P.langmuirKinetic(se, k), bg = P.bohmGross(se, k);
+    wf.push(['Thermal speed of electrons', `${sig(P.vth(se), 4)} m/s`, `√(kTe/me); Debye length ${sig(lD, 3)} m`]);
+    wf.push(['Langmuir wave: Bohm–Gross', hz(bg), `ω² = ωpe² + 3k²vte² (fluid; no damping)`]);
+    if (lang) { wf.push(['Langmuir wave: kinetic', hz(lang[0]), `ω/ωpe = ${sig(lang[0] / wp, 5)}`]); wf.push(['Landau damping rate', `${sig(lang[1], 4)} rad/s`, `γ/ωpe = ${sig(lang[1] / wp, 4)}; amplitude falls ${sig(100 * (1 - Math.exp((2 * Math.PI * lang[1]) / lang[0])), 3)}% per cycle`]); }
+    else wf.push(['Langmuir wave: kinetic', 'no weakly damped root', 'for k λDe above about 0.6 the wave is damped almost at once']);
+    wf.push(['Small-k damping formula', `γ/ωpe = ${sig(P.landauWeak(se, k) / wp, 4)}`, 'accurate only for k λDe below about 0.2']);
+    let ia: P.Cx | null = null;
+    if (si) { const cs = Math.sqrt(((si.q / P.QE) * se.T + 3 * si.T) / si.m); ia = P.ionAcousticKinetic(se, si, k); wf.push(['Ion-acoustic wave: fluid', hz(P.ionAcoustic(se, si, k)), `sound speed cs = ${sig(cs, 4)} m/s; Te/Ti = ${sig(se.T / si.T, 3)}`]); if (ia) wf.push(['Ion-acoustic wave: kinetic', hz(ia[0]), `phase speed ${sig(ia[0] / k, 4)} m/s; −γ/ω = ${sig(-ia[1] / ia[0], 3)}`]); else wf.push(['Ion-acoustic wave: kinetic', 'no weakly damped root', 'with Te close to Ti the ion Landau damping kills the wave']); }
+    q('.pw-warm').replaceChildren(...wf.map((f) => fact(...f)));
+    const ks: number[] = []; for (let x = 0.05; x <= 0.601; x += 0.01) ks.push(+x.toFixed(3));
+    const kin = ks.map((x) => { const r = P.langmuirKinetic(se, x / lD); return r ? -r[1] / wp : NaN; }), weak = ks.map((x) => -P.landauWeak(se, x / lD) / wp);
+    const f5 = chartFigure({ w: CW, h: CH(340), xLabel: 'k λDe', yLabel: 'damping rate −γ / ωpe', yLog: true, series: [{ name: 'kinetic (exact roots)', x: ks, y: kin, mode: 'line' }, { name: 'small-k formula', x: ks, y: weak, mode: 'line', color: OKABE_ITO[1], dash: [5, 4] }, ...(lang && kl >= 0.05 && kl <= 0.6 ? [{ name: 'your k', x: [kl], y: [-lang[1] / wp], mode: 'points' as const, marker: 'circle' as const, size: 6, color: '#000000' }] : [])], legend: 'inside' }, 'Landau damping rate of the Langmuir wave against k times the Debye length');
+    figs[4] = f5; paint(q<HTMLCanvasElement>('.pw-f5'), f5);
+    const rows: (string | number)[][] = [['k_lambdaDe', 'langmuir_w_over_wp', 'langmuir_gamma_over_wp', 'weak_formula_gamma_over_wp']];
+    ks.forEach((x, i) => { const r = P.langmuirKinetic(se, x / lD); rows.push([x, r ? r[0] / wp : '', r ? r[1] / wp : '', -weak[i]]); });
+    if (si) {
+      const k2: number[] = []; for (let x = 0.02; x <= 1.001; x += 0.02) k2.push(+x.toFixed(3));
+      const dr = k2.map((x) => { const r = P.ionAcousticKinetic(se, si, x / lD); return r ? -r[1] / r[0] : NaN; });
+      const f6 = chartFigure({ w: CW, h: CH(340), xLabel: 'k λDe', yLabel: 'ion-acoustic damping −γ / ω', yLog: true, series: [{ name: `Te/Ti = ${sig(se.T / si.T, 3)}`, x: k2, y: dr, mode: 'line' }, ...(ia && kl <= 1 ? [{ name: 'your k', x: [kl], y: [-ia[1] / ia[0]], mode: 'points' as const, marker: 'circle' as const, size: 6, color: '#000000' }] : [])], legend: 'inside' }, 'Ion-acoustic damping against k times the electron Debye length');
+      figs[5] = f6; paint(q<HTMLCanvasElement>('.pw-f6'), f6); q('.pw-f6').hidden = false;
+      rows.push([], ['k_lambdaDe', 'ion_acoustic_minus_gamma_over_w']); k2.forEach((x, i) => rows.push([x, dr[i]]));
+    } else { q('.pw-f6').hidden = true; figs[5] = undefined as any; }
+    warmCsv = csv(rows);
+    copyText += '\n' + wf.map((f) => `${f[0]}: ${f[1]} (${f[2]})`).join('\n');
+    report = report.filter((s) => !s.title.startsWith('Warm')).concat([{ title: 'Warm plasma', facts: wf.map((f) => [f[0], `${f[1]} (${f[2]})`] as [string, string]) }, { title: 'Landau damping of Langmuir waves', figure: f5 }]);
+  }
+
+  // wiring
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(compute, 250); };
+  q<HTMLSelectElement>('.pw-pre').addEventListener('change', () => { const p = PRE.find((x) => x.id === q<HTMLSelectElement>('.pw-pre').value); if (p) { setPre(p); compute(); } });
+  ['.pw-ne', '.pw-b', '.pw-te', '.pw-ti', '.pw-nu', '.pw-a1', '.pw-z1', '.pw-s1', '.pw-a2', '.pw-z2', '.pw-s2', '.pw-f', '.pw-th', '.pw-fmin', '.pw-fmax'].forEach((c) => inp(c).addEventListener('input', () => { if (!['.pw-f', '.pw-th', '.pw-fmin', '.pw-fmax'].includes(c)) q<HTMLSelectElement>('.pw-pre').value = ''; later(); }));
+  inp('.pw-kl').addEventListener('input', later);
+  q('.pw-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'plasma-waves-dispersion.csv', 'text/csv'));
+  q('.pw-wcsv').addEventListener('click', () => save(new Blob([warmCsv], { type: 'text/csv' }), 'plasma-waves-warm.csv', 'text/csv'));
+  q('.pw-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.pw-copy').textContent = 'Copied'; } catch { q('.pw-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.pw-copy').textContent = 'Copy result'; }, 1500); });
+  document.addEventListener('fibub:theme', () => { ['.pw-f1', '.pw-f2', '.pw-f3', '.pw-f4', '.pw-f5', '.pw-f6'].forEach((c, i) => figs[i] && paint(q<HTMLCanvasElement>(c), figs[i])); });
+  wireDownloads(q('.dl'), () => ({ title: 'Plasma waves', subtitle: copyText.split('\n')[0] ?? '', file: 'plasma-waves', sections: report }));
+  q<HTMLSelectElement>('.pw-pre').value = PRE[0].id; setPre(PRE[0]); compute();
+</script>
+
+<style is:inline>
+  .pw h3 { margin: 18px 0 8px; font-size: 15px; }
+  .pw .pw-facts dd, .pw .pw-here dd, .pw .pw-ah dd, .pw .pw-warm dd { font-size: 16px; }
+  .pw table td, .pw table th { vertical-align: top; }
+  .pw .pw-chtab td:first-child, .pw .pw-nametab td:first-child { white-space: nowrap; }
+</style>

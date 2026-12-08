@@ -1,0 +1,30 @@
+// #T1500 Padé approximants
+export const path = '/science/pade-approximants/';
+export default async ({ page, check, BASE, OUT }) => {
+  await page.goto(`${BASE}/science/pade-approximants/`); await page.waitForTimeout(1500);
+  const txt = async (s) => ((await page.textContent(s)) || '').trim();
+  const facts = () => txt('.pa-facts');
+  check((await facts()).includes('[3/3] Padé') && (await facts()).includes('0.5x'), `pade: exp [3/3] shown (${(await facts()).slice(0, 120)})`);
+  await page.selectOption('.pa-ex', 'log'); await page.waitForTimeout(500);
+  check((await facts()).includes('Padé 1.38629') && (await facts()).includes('outside it'), `pade: ln(1+x) at 3 beyond the radius, Padé gives 1.3862... (${(await facts()).slice(-260)})`);
+  await page.selectOption('.pa-ex', 'tan'); await page.click('[data-v=poles]'); await page.waitForTimeout(500);
+  check((await txt('.pa-pz')).includes('1.571'), `pade: tan [5/4] has a pole near 1.5708 (${(await txt('.pa-pz')).slice(0, 120)})`);
+  await page.selectOption('.pa-ex', 'rat'); await page.waitForTimeout(500);
+  check((await facts()).includes('denominator has degree 2'), 'pade: 1/(1+x^2) [3/3] collapses to degree 2');
+  check((await txt('.pa-tbl')).includes('-17'), 'pade: table shows exact cells for a rational function');
+  await page.selectOption('.pa-ex', 'noise'); await page.waitForTimeout(700);
+  check((await facts()).includes('pole-zero pair') && (await facts()).includes('Froissart'), `pade: noisy coefficients show Froissart doublets (${(await facts()).slice(-200)})`);
+  await page.selectOption('.pa-ex', 'digits'); await page.waitForTimeout(500);
+  check((await facts()).includes('ill-conditioned'), 'pade: [16/16] of ln(1+x) warns that digits are lost');
+  await page.selectOption('.pa-ex', 'pole0'); await page.waitForTimeout(400);
+  check(await page.locator('.pa-err').isVisible() && (await txt('.pa-err')).includes('pole') && !(await txt('.pa')).includes('NaN'), `pade: 1/x at 0 gives a friendly message (${await txt('.pa-err')})`);
+  await page.fill('.pa-f', 'foo(x)'); await page.waitForTimeout(300);
+  check(await page.locator('.pa-err').isVisible(), 'pade: an unknown function gives a message');
+  await page.selectOption('.pa-ex', 'stj'); await page.waitForTimeout(500);
+  check((await facts()).includes('Padé 0.5968') || (await facts()).includes('Padé 0.59'), `pade: Stieltjes [5/5] at 1 near 0.5963 (${(await facts()).slice(-190)})`);
+  await page.click('[data-v=graph]'); await page.locator('.pa-c1').scrollIntoViewIfNeeded(); const b = await page.locator('.pa-c1').boundingBox(); await page.mouse.click(b.x + b.width * 0.3, b.y + b.height * 0.5); await page.waitForTimeout(200);
+  check((await txt('.pa-trace1')).startsWith('x = '), 'pade: tapping the graph reads three values');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('.pa-csv')]);
+  check(dl.suggestedFilename().endsWith('.csv'), 'pade: CSV downloads');
+  await page.screenshot({ path: (OUT ?? '/tmp/') + 'pade-375.png' });
+};

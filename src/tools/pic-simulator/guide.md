@@ -12,7 +12,7 @@ order: 3429
 icon: wave
 works: offline
 updated: 2026-12-07
-related: [plasma-parameters, particle-drifts, langmuir-probe, pde-explorer, molecular-dynamics]
+related: [plasma-parameters, particle-drifts, langmuir-probe, pde-explorer, molecular-dynamics, plasma-waves]
 sources:
   - "Birdsall, C. K. and Langdon, A. B. (1985), Plasma Physics via Computer Simulation, McGraw-Hill (cloud-in-cell weighting, leapfrog, energy and momentum bookkeeping, quiet starts)."
   - "Landau, L. D. (1946), On the vibrations of the electronic plasma, J. Phys. USSR 10, 25; Fried, B. D. and Conte, S. D. (1961), The Plasma Dispersion Function, Academic Press."

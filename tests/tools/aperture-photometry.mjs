@@ -38,6 +38,10 @@ export default async ({ page, check, BASE, OUT, readFileSync, writeFileSync }) =
   await page.click('.ap .ap-find'); await page.waitForTimeout(800);
   check((await t('.ap-hint')).startsWith('1 stars found') || (await t('.ap-hint')).includes('stars found'), 'aperture-photometry: Find stars detects the stars in the file (the saturated one is skipped)');
   // click the star: canvas coordinates from the star position
+  // a tall window and the image scrolled to the middle, so the fixed bottom bar never covers the canvas (run.mjs uses 1280x720)
+  await page.setViewportSize({ width: page.viewportSize().width, height: 1800 });
+  await page.selectOption('.ap .ap-mode', 'T');
+  await page.evaluate(() => document.querySelector('.ap .ap-img').scrollIntoView({ block: 'center' })); await page.waitForTimeout(300);
   const box = await page.evaluate(() => { const c = document.querySelector('.ap .ap-img'); const b = c.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height, cw: c.width, ch: c.height }; });
   await page.selectOption('.ap .ap-mode', 'T');
   await page.mouse.click(box.x + ((40.3 + 0.5) / 120) * box.w, box.y + (1 - (50.6 + 0.5) / 100) * box.h);

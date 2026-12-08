@@ -12,7 +12,7 @@ order: 2257
 icon: calendar
 works: offline
 updated: 2026-11-16
-related: [rent-compare, budget-calculator, currency-converter]
+related: [rent-compare, budget-calculator, currency-converter, rent-increase-calculator]
 sources:
   - "Plain arithmetic on the numbers you type: each payment = yearly rent (after any discount you type) / number of payments. The deposit is treated as refundable; agency fee and other move-in costs as costs you do not get back."
 flow:

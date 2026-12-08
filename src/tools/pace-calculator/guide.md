@@ -12,7 +12,7 @@ order: 2030
 icon: clock
 works: offline
 updated: 2026-11-16
-related: [steps-to-distance, calorie-calculator, heart-rate-zones, one-rep-max, race-time-predictor, running-plan-maker, swim-pace-calculator]
+related: [steps-to-distance, calorie-calculator, heart-rate-zones, one-rep-max, race-time-predictor, running-plan-maker, swim-pace-calculator, cricket-calculator, pace-band]
 sources:
   - "Riegel PS (1981). Athletic records and human endurance. American Scientist 69(3): 285–290 (the T2 = T1 × (D2/D1)^1.06 formula)."
   - "1 mile = 1.609344 km (international mile). Pace, time and splits are fibub's own working."

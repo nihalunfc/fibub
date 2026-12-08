@@ -12,7 +12,7 @@ order: 3220
 icon: clock
 works: offline
 updated: 2026-12-05
-related: [pace-calculator, running-plan-maker, vo2max-estimator, heart-rate-zones]
+related: [pace-calculator, running-plan-maker, vo2max-estimator, heart-rate-zones, pace-band]
 sources:
   - "Riegel PS (1981). Athletic records and human endurance. American Scientist 69(3): 285–290 (T2 = T1 × (D2/D1)^1.06)."
   - "Cameron model: T2 = T1 × (D2/D1) × a(D1)/a(D2), a(D) = 13.49681 − 0.000030363 D + 835.7114 / D^0.7905, D in metres; a published running-pace model attributed to David Cameron (1998), checked 2026-12-05. It is an estimate, not an official standard."

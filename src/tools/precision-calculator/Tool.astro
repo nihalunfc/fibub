@@ -1,0 +1,99 @@
+---
+// #T1508 Precision calculator: arbitrary-precision real arithmetic with checked digits. Runs in a Web Worker in this tab.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax pcl">
+  <div class="ax-card">
+    <h2>Expression</h2>
+    <div class="ax-grid">
+      <label>Example <select class="pc-pre"></select></label>
+      <label>Digits (5 to 1000) <input class="pc-d" inputmode="numeric" value="50" /></label>
+    </div>
+    <label class="pc-wide">Type an expression <textarea class="pc-e" rows="2" spellcheck="false" autocomplete="off" placeholder="for example  sqrt(2) + e^pi   or   integral(exp(-x^2), x, -inf, inf)"></textarea></label>
+    <p class="ax-help pc-note"></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small pc-go">Calculate</button><button type="button" class="btn secondary small pc-stop" hidden>Stop</button><span class="ax-help pc-status" aria-live="polite"></span></div>
+    <p class="ax-err pc-err" hidden></p>
+    <details class="pc-help"><summary>What can I type?</summary>
+      <p class="ax-help">Numbers (exact decimals such as 0.1), + − × ÷ ^ and ! for factorials, brackets. Constants: pi, e, euler (Euler's γ), catalan, phi, ln2. Functions: sqrt, cbrt, root(x,n), exp, ln (log is the natural log too), log10, log2, logb(x,b), sin, cos, tan, cot, sec, csc, asin, acos, atan, atan2(y,x), sinh, cosh, tanh, asinh, acosh, atanh, gamma, lgamma, factorial, zeta, besselj(n,x), bessely(n,x) (whole-number orders), erf, erfc, lambertw(x) or lambertw(x,-1), agm(a,b), abs, floor, ceil, round, min, max, hypot, binomial(n,k).</p>
+      <p class="ax-help">Numerical operations: <code>sum(f, k, 1, inf)</code>, <code>prod(f, k, 1, inf)</code>, <code>integral(f, x, a, b)</code> (a and b may be −inf or inf), <code>limit(f, x, x0)</code> (x0 may be inf; add a fourth value −1 to approach from the left) and <code>findroot(f, x, start)</code>. The variable name is the second value. All real arithmetic: a square root of a negative number is reported, not turned into a complex number.</p>
+    </details>
+  </div>
+
+  <div class="ax-card pc-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big pc-big"></p>
+    <label class="ax-check"><input type="checkbox" class="pc-grp" /> Group the digits in tens</label>
+    <pre class="pc-val" tabindex="0" aria-label="Result digits"></pre>
+    <dl class="ax-facts pc-facts"></dl>
+    <p class="ax-help pc-verify"></p>
+    <h3>History (this tab only)</h3>
+    <div class="ax-scroll"><table class="pc-table"></table></div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small pc-copy">Copy result</button><button type="button" class="btn secondary small pc-txt">Download digits (TXT)</button><button type="button" class="btn secondary small pc-csv">Download history (CSV)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { PRESETS } from '../../lib/sci/precision-calculator';
+  import { csv } from '../../lib/sci/num';
+  import { save, wireDownloads, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.pcl')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  type Ans = { text: string; digits: string; agree: number; shown: number; verified: boolean; workBits: number; checkBits: number; ms: number; note: string };
+  let worker: Worker | null = null, runId = 0, timer = 0, cur: { expr: string; digits: number; a: Ans } | null = null; const hist: { expr: string; digits: number; text: string; ms: number }[] = [];
+  PRESETS.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; q<HTMLSelectElement>('.pc-pre').append(o); });
+  const group = (t: string) => { const m = /^(-?)(\d+)(\.(\d+))?(e[-+]\d+)?$/.exec(t); if (!m) return t; const g = (s: string) => s.replace(/(\d{10})(?=\d)/g, '$1 '); return m[1] + m[2] + (m[4] ? '.' + g(m[4]) : '') + (m[5] ?? ''); };
+  function setBusy(b: boolean) { q('.pc-go').hidden = b; q('.pc-stop').hidden = !b; }
+  function fail(m: string) { q('.pc-err').textContent = m; q('.pc-err').hidden = false; q('.pc-out').hidden = true; setBusy(false); q('.pc-status').textContent = ''; }
+  function show() {
+    if (!cur) return; const { a, expr, digits } = cur; q('.pc-out').hidden = false;
+    q('.pc-big').textContent = a.text === '0' ? `0 (to within 10^-${digits})` : `${a.shown} correct digits`;
+    q('.pc-val').textContent = inp('.pc-grp').checked ? group(a.text) : a.text;
+    const f = q('.pc-facts'); f.replaceChildren();
+    for (const [k, v, s] of [['Digits asked, shown', `${digits}, ${a.shown}`, a.verified ? 'every digit shown was confirmed by a second run' : 'fewer than asked: only the confirmed digits are shown'], ['Working precision', `${a.workBits} bits`, 'about ' + Math.floor(a.workBits * 0.30103) + ' decimal digits, including guard digits'], ['Checked at', `${a.checkBits} bits`, 'the same expression computed again with more bits; the two answers agree on ' + (a.agree >= 9999 ? 'all' : a.agree) + ' digits'], ['Time', `${a.ms} ms`]] as [string, string, string?][]) { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; if (s) { const sm = document.createElement('small'); sm.textContent = s; dd.append(document.createElement('br'), sm); } d.append(dt, dd); f.append(d); }
+    q('.pc-verify').textContent = a.note || 'Method: binary floating point on BigInt integers. The expression is evaluated twice, at two different precisions; a digit is shown only if both runs agree on it, so cancellation cannot leave wrong digits on the screen.';
+    const t = q<HTMLTableElement>('.pc-table'); t.replaceChildren(); const hr = t.createTHead().insertRow(); ['Expression', 'Digits', 'Result (start)'].forEach((h) => { const c = document.createElement('th'); c.textContent = h; hr.append(c); });
+    const tb = t.createTBody(); hist.slice().reverse().slice(0, 12).forEach((h) => { const r = tb.insertRow(); [h.expr, String(h.digits), h.text.length > 40 ? h.text.slice(0, 40) + '…' : h.text].forEach((v) => { r.insertCell().textContent = v; }); });
+    void expr;
+  }
+  function run() {
+    clearTimeout(timer); worker?.terminate(); worker = null; runId++; const id = runId; q('.pc-err').hidden = true;
+    const expr = q<HTMLTextAreaElement>('.pc-e').value, digits = Math.round(Number(inp('.pc-d').value));
+    if (!expr.trim()) { q('.pc-out').hidden = true; q('.pc-status').textContent = ''; return; }
+    if (!(digits >= 5 && digits <= 1000)) return fail('Choose a number of digits between 5 and 1000.');
+    setBusy(true); q('.pc-status').textContent = 'Calculating…';
+    worker = new Worker(new URL('../../lib/sci/precision-calculator.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (e) => {
+      if (id !== runId) return; worker?.terminate(); worker = null; setBusy(false); q('.pc-status').textContent = '';
+      if (!e.data.ok) return fail(e.data.message);
+      cur = { expr, digits, a: e.data.a }; if (!hist.length || hist[hist.length - 1].expr !== expr || hist[hist.length - 1].digits !== digits) hist.push({ expr, digits, text: e.data.a.text, ms: e.data.a.ms }); show();
+    };
+    worker.onerror = () => fail('The calculator could not start in this browser.');
+    worker.postMessage({ expr, digits });
+  }
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 450); };
+  q<HTMLSelectElement>('.pc-pre').addEventListener('change', () => { const p = PRESETS.find((x) => x.id === q<HTMLSelectElement>('.pc-pre').value)!; q<HTMLTextAreaElement>('.pc-e').value = p.expr; inp('.pc-d').value = String(p.digits); q('.pc-note').textContent = p.blurb; run(); });
+  q('.pc-e').addEventListener('input', later); inp('.pc-d').addEventListener('input', later); inp('.pc-grp').addEventListener('change', show);
+  q('.pc-go').addEventListener('click', run);
+  q('.pc-stop').addEventListener('click', () => { runId++; worker?.terminate(); worker = null; setBusy(false); q('.pc-status').textContent = 'Stopped.'; });
+  q('.pc-copy').addEventListener('click', async () => { if (!cur) return; try { await navigator.clipboard.writeText(cur.a.text); q('.pc-copy').textContent = 'Copied'; } catch { q('.pc-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.pc-copy').textContent = 'Copy result'; }, 1500); });
+  q('.pc-txt').addEventListener('click', () => { if (cur) save(new Blob([`${cur.expr}\n${cur.a.text}\n`], { type: 'text/plain' }), 'precision-calculator.txt', 'text/plain'); });
+  q('.pc-csv').addEventListener('click', () => save(new Blob([csv([['expression', 'digits', 'result', 'ms'], ...hist.map((h) => [h.expr, h.digits, h.text, h.ms])])], { type: 'text/csv' }), 'precision-calculator.csv', 'text/csv'));
+  wireDownloads(q('.dl'), () => { const secs: Section[] = cur ? [{ title: 'Result', text: [cur.expr, `${cur.a.shown} verified digits:`, cur.a.text.match(/.{1,70}/g)?.join('\n') ?? ''], facts: [['Working precision', `${cur.a.workBits} bits`], ['Checked at', `${cur.a.checkBits} bits`]] }] : []; return { title: 'Precision calculator', subtitle: cur?.expr ?? '', file: 'precision-calculator', sections: secs }; });
+  q<HTMLSelectElement>('.pc-pre').value = 'ramanujan'; q<HTMLSelectElement>('.pc-pre').dispatchEvent(new Event('change'));
+</script>
+
+<style is:inline>
+  .pcl h3 { margin: 18px 0 8px; font-size: 15px; }
+  .pcl .pc-wide { margin-top: 10px; }
+  .pcl .pc-e { font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .pcl .pc-val { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--line, #ccc); border-radius: 8px; font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-all; max-height: 18em; overflow: auto; background: var(--bg); color: var(--ink); }
+  .pcl .ax-big { font-size: clamp(14px, 3.4vw, 18px); }
+  .pcl .pc-help { margin-top: 10px; }
+  .pcl .pc-help summary { cursor: pointer; font-size: 14px; }
+  .pcl .pc-table td, .pcl .pc-table th { white-space: nowrap; text-align: left; }
+  .pcl [hidden] { display: none !important; }
+</style>

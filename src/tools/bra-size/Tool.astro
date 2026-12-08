@@ -1,0 +1,63 @@
+---
+// #T1541 Bra size
+---
+<div class="tool-ui bs">
+  <div class="bs-row">
+    <label>Unit
+      <select class="bs-unit"><option value="cm">Centimetres (cm)</option><option value="in">Inches (in)</option></select>
+    </label>
+    <label>Under-bust (around the ribcage)
+      <input class="bs-under" inputmode="decimal" value="76" />
+    </label>
+    <label>Bust (around the fullest part)
+      <input class="bs-bust" inputmode="decimal" value="92" />
+    </label>
+  </div>
+  <section class="panel" aria-live="polite">
+    <p class="bs-say"></p>
+    <table class="bs-res"><tbody></tbody></table>
+    <p class="bs-sis"></p>
+    <p class="bs-work"></p>
+    <button type="button" class="bs-copy">Copy result</button>
+  </section>
+  <p class="bs-fine">This is a starting guide, not a fitting. Methods and sizing differ by brand; check the brand's own size chart. Based on the common band and cup method with UK, US, EU and AU tables (see the sources below). Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .bs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bs .panel { padding: 16px; }
+  .bs-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .bs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bs input, .bs select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .bs input:focus, .bs select:focus { border-color: var(--accent); outline: none; }
+  .bs button { font: inherit; font-size: 15px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--accent); border-radius: 10px; background: var(--accent); color: #fff; cursor: pointer; font-weight: 600; }
+  .bs-say { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+  .bs-res td { padding: 5px 16px 5px 0; font-size: 20px; border-bottom: 1px solid var(--line); }
+  .bs-res td:first-child { color: var(--muted); font-size: 15px; }
+  .bs-res td:last-child { font-weight: 700; }
+  .bs-sis, .bs-work, .bs-fine { color: var(--muted); font-size: 13px; margin: 8px 0; }
+</style>
+
+<script>
+  import { calc } from '../../lib/everyday/bra-size';
+  const root = document.querySelector('.bs') as HTMLElement;
+  const q = (s: string) => root.querySelector(s) as HTMLElement;
+  const unit = q('.bs-unit') as HTMLSelectElement, u = q('.bs-under') as HTMLInputElement, b = q('.bs-bust') as HTMLInputElement;
+  let text = '';
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const run = () => {
+    const res = q('.bs-res tbody'); res.innerHTML = ''; text = ''; q('.bs-sis').textContent = ''; q('.bs-work').textContent = '';
+    const r = calc(num(u.value), num(b.value), unit.value as 'cm' | 'in');
+    if ('error' in r) { q('.bs-say').textContent = r.error; return; }
+    q('.bs-say').textContent = 'Your starting size:';
+    const lines: [string, string][] = [['UK', r.uk], ['US', r.us], ['EU', r.eu], ['Australia / NZ', r.au]];
+    for (const [k, x] of lines) { const tr = document.createElement('tr'); const a = document.createElement('td'), c = document.createElement('td'); a.textContent = k; c.textContent = x; tr.append(a, c); res.append(tr); }
+    q('.bs-sis').textContent = r.sisters.length ? 'Sister sizes (UK): ' + r.sisters.map((s) => s.band + s.uk).join(' or ') + '. Same cup volume, different band.' : '';
+    q('.bs-work').textContent = r.why;
+    text = lines.map(([k, x]) => `${k}: ${x}`).join('\n');
+  };
+  for (const e of [u, b]) e.addEventListener('input', run);
+  unit.addEventListener('change', () => { const f = unit.value === 'in' ? 1 / 2.54 : 2.54; for (const e of [u, b]) { const v = num(e.value); if (Number.isFinite(v)) e.value = String(+(v * f).toFixed(1)); } run(); });
+  q('.bs-copy').addEventListener('click', async (e) => { const t = e.currentTarget as HTMLElement; try { await navigator.clipboard.writeText(text); t.textContent = 'Copied'; } catch { t.textContent = 'Copy failed'; } setTimeout(() => (t.textContent = 'Copy result'), 1200); });
+  run();
+</script>

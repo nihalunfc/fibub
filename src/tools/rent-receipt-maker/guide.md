@@ -12,7 +12,7 @@ order: 3125
 icon: sliders
 works: offline
 updated: 2026-12-05
-related: [invoice-maker, letter-builder, hra-exemption, india-income-tax]
+related: [invoice-maker, letter-builder, hra-exemption, india-income-tax, prorated-rent]
 sources:
   - "HRA and the landlord PAN: salaried employees claiming house rent allowance must give the employer the landlord's PAN when rent paid is more than Rs 1,00,000 in a year (Income-tax Act, 1961 section 10(13A) with Rule 2A, carried into the Income-tax Act, 2025 and Income-tax Rules, 2026; limit as stated on fibub's HRA exemption page, checked 2026-11-10; not re-confirmed against the official site on 2026-12-05). Check the official source: https://www.incometax.gov.in"
   - "Revenue stamp: a receipt for cash over Rs 5,000 is commonly stamped under the Indian Stamp Act, 1899. Stamp duty is a state matter and practice differs, so this tool only leaves a box and a note. Check the official source (your state's stamp office). Receipt wording is fibub's own."

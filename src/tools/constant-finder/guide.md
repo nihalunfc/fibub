@@ -12,7 +12,7 @@ order: 3431
 icon: sliders
 works: offline
 updated: 2026-12-07
-related: [number-theory-toolkit, symbolic-algebra, polynomial-zeros, series-lab, matrix-console]
+related: [number-theory-toolkit, symbolic-algebra, polynomial-zeros, series-lab, matrix-console, precision-calculator]
 sources:
   - "Ferguson, H. R. P., Bailey, D. H. and Arno, S. (1999), Analysis of PSLQ, an integer relation finding algorithm, Mathematics of Computation 68, 351-369. Lenstra, A. K., Lenstra, H. W. and Lovász, L. (1982), Factoring polynomials with rational coefficients, Mathematische Annalen 261, 515-534 (the lattice reduction behind the LLL option; integral version after Cohen, A Course in Computational Algebraic Number Theory, 1993, Algorithm 2.6.7)."
   - "Constants: Machin-type series for π; Brent, R. P. and McMillan, E. M. (1980), Some new algorithms for high-precision computation of Euler's constant, Mathematics of Computation 34, 305-312; Borwein, P. (2000), An efficient algorithm for the Riemann zeta function, in Constructive, Experimental and Nonlinear Analysis, CMS Conf. Proc. 27; Catalan's constant from the series G = (π/8) ln(2+√3) + (3/8) Σ 1/((2n+1)² C(2n,n)). All 19 built-in constants agree with mpmath to 100 digits."

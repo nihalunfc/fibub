@@ -12,7 +12,7 @@ order: 3325
 icon: sliders
 works: offline
 updated: 2026-12-07
-related: [bloch-sphere, operator-algebra, quantum-circuit, schrodinger-solver, mri-bloch-simulator, ode-solver, spin-chains]
+related: [bloch-sphere, operator-algebra, quantum-circuit, schrodinger-solver, mri-bloch-simulator, ode-solver, spin-chains, dmrg-solver]
 sources:
   - "Method: Lindblad (1976), On the generators of quantum dynamical semigroups, Commun. Math. Phys. 48; Gorini, Kossakowski and Sudarshan (1976), J. Math. Phys. 17; Dormand and Prince (1980) RK5(4) for the time stepping; Wootters (1998), Phys. Rev. Lett. 80, 2245 for the concurrence; Cahill and Glauber (1969), Phys. Rev. 177, 1882 for the Wigner function; Jaynes and Cummings (1963), Proc. IEEE 51. Checked against scipy (matrix exponential of the vectorised Liouvillian) and analytic formulas."
 flow:

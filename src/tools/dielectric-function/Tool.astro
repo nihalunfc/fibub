@@ -1,0 +1,395 @@
+---
+// #T1386 Dielectric function: build eps(w) from Drude, Lorentz, Tauc-Lorentz, Cauchy and Sellmeier parts, get n, k, R, T, absorption, fit data, Kramers-Kronig.
+// Everything runs in this page; pasted data never leaves the device.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax dfn">
+  <div class="ax-card">
+    <h2>Model</h2>
+    <div class="ax-grid">
+      <label>Example <select class="df-pre">
+        <option value="metal">Metal: Drude plus two interband bands</option>
+        <option value="phonon">Insulator: infrared phonon (one Lorentz)</option>
+        <option value="tl">Amorphous semiconductor film: Tauc-Lorentz on glass</option>
+        <option value="glass">Glass: Sellmeier (fused silica)</option>
+        <option value="blank">Blank (eps = 1)</option>
+      </select></label>
+      <label>ε∞ (high-frequency constant) <input class="df-einf" inputmode="decimal" value="1" /></label>
+      <label>Add a part <select class="df-add"><option value="">Choose to add…</option><option value="drude">Drude (free carriers)</option><option value="lorentz">Lorentz oscillator</option><option value="tl">Tauc-Lorentz</option><option value="cauchy">Cauchy (transparent)</option><option value="sellmeier">Sellmeier (transparent)</option></select></label>
+    </div>
+    <div class="df-comps"></div>
+    <p class="ax-help">The dielectric function is the sum ε(ω) = ε∞ + the parts below. Tick "fit" on any value to let the fitter move it between its min and max. Energies in eV; Cauchy and Sellmeier use µm.</p>
+    <p class="ax-err df-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Range and light</h2>
+    <div class="ax-grid">
+      <label>Unit <select class="df-unit"><option value="eV">eV</option><option value="cm-1">cm⁻¹</option><option value="nm">nm</option><option value="THz">THz</option></select></label>
+      <label>From <input class="df-from" inputmode="decimal" value="0.5" /></label>
+      <label>To <input class="df-to" inputmode="decimal" value="6" /></label>
+      <label>Points <input class="df-np" inputmode="numeric" value="400" /></label>
+      <label>Angle of incidence (°) <input class="df-th" inputmode="decimal" value="0" /></label>
+      <label>Polarisation <select class="df-pol"><option value="s">s (TE)</option><option value="p">p (TM)</option><option value="avg">Unpolarised (average)</option></select></label>
+      <label>Ambient index n₀ <input class="df-n0" inputmode="decimal" value="1" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><label class="ax-check"><input type="checkbox" class="df-log" /> Log x axis</label><label class="ax-check"><input type="checkbox" class="df-film" /> Thin film on a substrate</label></div>
+    <div class="ax-grid df-filmbox" style="margin-top:10px" hidden>
+      <label>Film thickness (nm) <input class="df-d" inputmode="decimal" value="200" /></label>
+      <label>Substrate index <input class="df-ns" inputmode="decimal" value="1.5" /></label>
+    </div>
+    <p class="ax-help df-filmhelp" hidden>The film is modelled with the transfer matrix between the ambient and a thick substrate whose back surface is ignored (no back reflection). R, T and A = 1 − R − T are for the whole stack.</p>
+  </div>
+
+  <div class="ax-card df-out">
+    <h2>Result</h2>
+    <dl class="ax-facts df-facts"></dl>
+    <h3>ε₁ and ε₂ (real and imaginary parts)</h3>
+    <canvas class="ax-fig df-f1"></canvas>
+    <p class="ax-help">ε₁ tells how strongly the material polarises (negative means it reflects like a metal); ε₂ tells how much light it absorbs.</p>
+    <h3>n and k (refractive index and extinction)</h3>
+    <canvas class="ax-fig df-f2"></canvas>
+    <h3 class="df-rt">Reflectance</h3>
+    <canvas class="ax-fig df-f3"></canvas>
+    <p class="ax-help df-rthelp"></p>
+    <h3>Absorption coefficient α (cm⁻¹)</h3>
+    <canvas class="ax-fig df-f4"></canvas>
+    <h3>Loss function Im(−1/ε) and optical conductivity σ₁</h3>
+    <canvas class="ax-fig df-f5"></canvas>
+    <p class="ax-help">Peaks of the loss function mark plasmons and longitudinal modes; σ₁ (Ω⁻¹cm⁻¹, grey) is ε₂ × ω ÷ 60 with ω in cm⁻¹.</p>
+    <h3>Sum rule: effective electron density</h3>
+    <canvas class="ax-fig df-f6"></canvas>
+    <label style="max-width:260px;margin-top:8px">Volume per formula unit (Å³, optional) <input class="df-vol" inputmode="decimal" placeholder="e.g. 17" /></label>
+    <p class="ax-help df-sumhelp">n_eff(E) = (2 ε₀ mₑ / π ħ²) ∫ E′ ε₂(E′) dE′ counts the electrons that respond up to energy E. Only the plotted range is integrated, so a curve still rising at the right edge has not reached its limit.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small df-copy">Copy result</button><button type="button" class="btn secondary small df-csv">Download the spectra (CSV)</button></div>
+    <Downloads />
+  </div>
+
+  <div class="ax-card">
+    <h2>Fit your data</h2>
+    <p class="ax-help" style="margin-top:0">Paste a table: the first column is the x value in the unit above, then the measured values. Tick "fit" on the parameters to vary. The fit uses Levenberg-Marquardt and never leaves the min and max you set.</p>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Data are <select class="df-kind"><option value="R">Reflectance R (bulk; uses angle and polarisation)</option><option value="T">Transmittance T of the film (uses film and angle)</option><option value="eps">ε₁ and ε₂ (two columns)</option><option value="nk">n and k (two columns)</option></select></label>
+      <label class="ax-check" style="margin-top:20px"><input type="checkbox" class="df-rel" /> Relative errors (weight small values equally)</label>
+    </div>
+    <label style="margin-top:8px"><span class="df-dlab">Columns: x, R</span> <textarea class="df-data" rows="6" spellcheck="false" placeholder="x&#9;value"></textarea></label>
+    <DataFile target=".df-data" maxMB={10} maxCols={20} maxRows={50000} />
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small df-fit">Fit</button><button type="button" class="btn secondary small df-ex">Make example data from the model</button><span class="ax-help df-fitstat" style="margin:0" aria-live="polite"></span></div>
+    <p class="ax-err df-fiterr" hidden></p>
+    <div class="ax-scroll"><table class="df-fittab" hidden></table></div>
+    <canvas class="ax-fig df-f7" hidden></canvas>
+  </div>
+
+  <div class="ax-card">
+    <h2>Kramers-Kronig: from a measured reflectance to n and k</h2>
+    <p class="ax-help" style="margin-top:0">A reflectance spectrum R(ω) at normal incidence fixes the phase of the reflected wave, because causality ties them together: θ(ω) = −(ω/π) P∫ ln R(ω′) / (ω′² − ω²) dω′. The integral needs R at all frequencies, so the ends of your data are extended.</p>
+    <label style="margin-top:8px">Columns: x (unit above) and R <textarea class="df-kdata" rows="5" spellcheck="false" placeholder="x&#9;R"></textarea></label>
+    <DataFile target=".df-kdata" maxMB={10} maxCols={20} maxRows={50000} />
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Below the lowest point <select class="df-klow"><option value="const">Constant R (insulators)</option><option value="hagen-rubens">Hagen-Rubens, R = 1 − a√ω (metals)</option></select></label>
+      <label>Above the highest point <select class="df-khigh"><option value="0">Constant R (plain extension)</option><option value="2">R falls as ω⁻²</option><option value="4">R falls as ω⁻⁴ (free electrons)</option></select></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small df-krun">Transform</button><button type="button" class="btn secondary small df-kex">Use the model's reflectance as example data</button><button type="button" class="btn secondary small df-kcsv" hidden>Download n, k (CSV)</button></div>
+    <p class="ax-err df-kerr" hidden></p>
+    <div class="df-kout" hidden>
+      <dl class="ax-facts df-kfacts" style="margin-top:12px"></dl>
+      <canvas class="ax-fig df-f8"></canvas>
+      <canvas class="ax-fig df-f9"></canvas>
+      <p class="ax-help">Extension matters most near the ends of your range: a metal's low-frequency end wants Hagen-Rubens, an insulator's a constant, and the high end depends on what lies above your data. Compare the result with the same quantity from a model to see how large the effect is.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  import * as D from '../../lib/sci/dielectric-function';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { numericColumns, num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.dfn')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const bad = (p: number[]) => p.some((v) => !Number.isFinite(v));
+
+  let model: D.Model = { einf: 1, comps: [] };
+  let unit: D.Unit = 'eV';
+  let figs: Figure[] = [], report: Section[] = [], csvText = '', copyText = '', kcsv = '';
+  const FIGS = ['.df-f1', '.df-f2', '.df-f3', '.df-f4', '.df-f5', '.df-f6'];
+
+  const mk = (kind: D.CompKind, p: number[]): D.Comp => ({ kind, p, free: p.map(() => false), lo: p.map(() => 0), hi: p.map((v) => (v > 0 ? Math.max(10 * v, 1) : 10)) });
+  const PRE: Record<string, { einf: number; comps: D.Comp[]; unit: D.Unit; from: number; to: number; film?: [number, number] }> = {
+    metal: { einf: 1, comps: [mk('drude', [8.9, 0.07]), mk('lorentz', [2.6, 2.7, 0.6]), mk('lorentz', [4.5, 4.6, 1.8])], unit: 'eV', from: 0.5, to: 8 },
+    phonon: { einf: 2.2, comps: [mk('lorentz', [0.03, 0.0496, 0.0012])], unit: 'cm-1', from: 100, to: 1000 },
+    tl: { einf: 1, comps: [mk('tl', [120, 3.5, 2.5, 1.4])], unit: 'nm', from: 250, to: 1200, film: [200, 1.5] },
+    glass: { einf: 1, comps: [mk('sellmeier', [0.6961663, 0.0684043 ** 2, 0.4079426, 0.1162414 ** 2, 0.8974794, 9.896161 ** 2])], unit: 'nm', from: 250, to: 2000 },
+    blank: { einf: 1, comps: [], unit: 'eV', from: 0.1, to: 6 },
+  };
+  const fmt = (v: number) => String(+v.toPrecision(7));
+
+  function buildComps() {
+    const host = q('.df-comps'); host.replaceChildren();
+    model.comps.forEach((c, ci) => {
+      const info = D.COMP_INFO[c.kind], box = document.createElement('div'); box.className = 'df-comp';
+      const h = document.createElement('div'); h.className = 'df-ch';
+      const t = document.createElement('strong'); t.textContent = `${ci + 1}. ${info.name}`;
+      const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'btn secondary small'; rm.textContent = 'Remove'; rm.addEventListener('click', () => { model.comps.splice(ci, 1); buildComps(); update(); });
+      h.append(t, rm); box.append(h);
+      const hp = document.createElement('p'); hp.className = 'ax-help'; hp.textContent = info.help; box.append(hp);
+      const sc = document.createElement('div'); sc.className = 'ax-scroll';
+      const tb = document.createElement('table'); tb.className = 'df-pt'; tb.innerHTML = '<thead><tr></tr></thead><tbody></tbody>';
+      info.pn.forEach((pn, j) => {
+        const tr = tb.tBodies[0].insertRow();
+        const lab = tr.insertCell(); lab.textContent = `${pn}${info.unit[j] ? ' (' + info.unit[j] + ')' : ''}`; lab.style.whiteSpace = 'nowrap';
+        const mkIn = (v: number, label: string, f: (x: number) => void) => { const td = tr.insertCell(); td.className = 'r'; const e = document.createElement('input'); e.value = fmt(v); e.inputMode = 'decimal'; e.setAttribute('aria-label', `${label} of ${pn} in part ${ci + 1}`); e.addEventListener('input', () => { const x = num(e.value); if (Number.isFinite(x)) f(x); }); td.append(e); return e; };
+        const ev = mkIn(c.p[j], 'Value', (x) => { c.p[j] = x; update(); }); ev.dataset.ci = String(ci); ev.dataset.j = String(j);
+        const tdf = tr.insertCell(); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!c.free?.[j]; cb.setAttribute('aria-label', `Fit ${pn} of part ${ci + 1}`); cb.addEventListener('change', () => { c.free![j] = cb.checked; }); tdf.append(cb);
+        mkIn(c.lo![j], 'Minimum', (x) => { c.lo![j] = x; }); mkIn(c.hi![j], 'Maximum', (x) => { c.hi![j] = x; });
+      });
+      tb.tHead!.rows[0].innerHTML = '<th></th><th class="r">Value</th><th>Fit</th><th class="r">Min</th><th class="r">Max</th>';
+      sc.append(tb); box.append(sc); host.append(box);
+    });
+  }
+  function syncInputs() {
+    root.querySelectorAll<HTMLInputElement>('.df-pt input[data-ci]').forEach((e) => { e.value = fmt(model.comps[+e.dataset.ci!].p[+e.dataset.j!]); });
+    inp('.df-einf').value = fmt(model.einf);
+  }
+  function setPreset(id: string) {
+    const p = PRE[id];
+    model = { einf: p.einf, comps: JSON.parse(JSON.stringify(p.comps)) };
+    unit = p.unit; sel('.df-unit').value = unit; inp('.df-from').value = String(p.from); inp('.df-to').value = String(p.to);
+    inp('.df-film').checked = !!p.film; if (p.film) { inp('.df-d').value = String(p.film[0]); inp('.df-ns').value = String(p.film[1]); }
+    inp('.df-log').checked = false; inp('.df-th').value = '0'; sel('.df-pol').value = 's'; inp('.df-n0').value = '1';
+    inp('.df-einf').value = fmt(model.einf);
+    buildComps();
+  }
+
+  type Spec = { x: number[]; E: number[]; eps: D.C[]; n: number[]; k: number[]; R: number[]; T: number[] | null; A: number[] | null; alpha: number[]; loss: number[]; s1: number[]; neff: number[] };
+  let spec: Spec | null = null;
+  function grid(): { x: number[]; E: number[] } | string {
+    const a = num(inp('.df-from').value), b = num(inp('.df-to').value), n = Math.round(num(inp('.df-np').value));
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return 'Type the start and end of the range as numbers.';
+    if (a === b) return 'The two ends of the range must differ.';
+    if (!Number.isFinite(n) || n < 20 || n > 5000) return 'Points: between 20 and 5000.';
+    if ((unit === 'nm' || unit === 'cm-1' || unit === 'THz') && (a <= 0 || b <= 0)) return `Values in ${unit} must be above 0.`;
+    if (unit === 'eV' && (a <= 0 || b <= 0)) return 'Energies must be above 0 eV (the model is not defined at zero).';
+    if (inp('.df-log').checked && (a <= 0 || b <= 0)) return 'A log axis needs positive limits.';
+    const lo = Math.min(a, b), hi = Math.max(a, b);
+    const x = inp('.df-log').checked ? D.logGrid(lo, hi, n) : D.linGrid(lo, hi, n);
+    return { x, E: x.map((v) => D.fromUnit(v, unit)) };
+  }
+  const optics = () => ({ th: num(inp('.df-th').value), pol: sel('.df-pol').value as D.Pol, n0: num(inp('.df-n0').value), film: inp('.df-film').checked, d: num(inp('.df-d').value), ns: num(inp('.df-ns').value) });
+  const err = (m: string) => { q('.df-err').textContent = m; q('.df-err').hidden = !m; };
+
+  function update() {
+    const g = grid(); if (typeof g === 'string') return err(g);
+    const o = optics();
+    if (bad([o.th, o.n0]) || o.th < 0 || o.th > 89.5) return err('Angle of incidence: a number from 0 to 89.5 degrees.');
+    if (!(o.n0 >= 1)) return err('Ambient index: a number of 1 or more.');
+    if (o.film && (!(o.d > 0) || !(o.ns >= 1))) return err('Film: thickness above 0 nm and substrate index of 1 or more.');
+    const einf = num(inp('.df-einf').value); if (!Number.isFinite(einf)) return err('ε∞ must be a number.');
+    model.einf = einf;
+    for (const c of model.comps) if (bad(c.p)) return err('Every value must be a number.');
+    if (model.comps.some((c) => c.kind === 'tl' && (!(c.p[1] > 0) || !(c.p[2] >= 0)))) return err('Tauc-Lorentz needs E0 above 0 and C of 0 or more.');
+    err('');
+    const eps = D.epsSpectrum(model, g.E, 1500), N = eps.map(D.refractive);
+    if (eps.some((e) => !Number.isFinite(e[0]) || !Number.isFinite(e[1]))) return err('These values give an undefined result somewhere in the range (a zero denominator). Move a value slightly.');
+    const pol = o.pol;
+    const R = o.film ? g.E.map((E, i) => (pol === 'avg' ? 0.5 * (D.filmRT(N[i], o.d, E, o.ns, o.th, 's', o.n0).R + D.filmRT(N[i], o.d, E, o.ns, o.th, 'p', o.n0).R) : D.filmRT(N[i], o.d, E, o.ns, o.th, pol, o.n0).R)) : eps.map((e) => D.reflectance(e, o.th, pol, o.n0));
+    let T: number[] | null = null, A: number[] | null = null;
+    if (o.film) { T = g.E.map((E, i) => (pol === 'avg' ? 0.5 * (D.filmRT(N[i], o.d, E, o.ns, o.th, 's', o.n0).T + D.filmRT(N[i], o.d, E, o.ns, o.th, 'p', o.n0).T) : D.filmRT(N[i], o.d, E, o.ns, o.th, pol, o.n0).T)); A = R.map((r, i) => 1 - r - T![i]); }
+    const idx = g.E.map((_, i) => i).sort((a, b) => g.E[a] - g.E[b]);
+    const Es = idx.map((i) => g.E[i]), e2s = idx.map((i) => eps[i][1]);
+    const neffS = D.neffCumulative(Es, e2s), neff = new Array(g.E.length); idx.forEach((i, r) => { neff[i] = neffS[r]; });
+    spec = { x: g.x, E: g.E, eps, n: N.map((v) => v[0]), k: N.map((v) => v[1]), R, T, A, alpha: N.map((v, i) => D.absorption(v[1], g.E[i])), loss: eps.map(D.lossFunction), s1: eps.map((e, i) => D.sigma1(e[1], g.E[i])), neff };
+    draw();
+  }
+
+  const xl = () => ({ nm: 'Wavelength (nm)', eV: 'Photon energy (eV)', 'cm-1': 'Wavenumber (cm⁻¹)', THz: 'Frequency (THz)' }[unit]);
+  const xlog = () => inp('.df-log').checked;
+  function draw() {
+    if (!spec) return;
+    const s = spec, o = optics(), film = o.film;
+    const base = { xLabel: xl(), xLog: xlog(), w: 720, h: 360, legend: 'inside' as const };
+    const f1 = chartFigure({ ...base, yLabel: 'ε', series: [{ name: 'ε₁', x: s.x, y: s.eps.map((e) => e[0]), mode: 'line' }, { name: 'ε₂', x: s.x, y: s.eps.map((e) => e[1]), mode: 'line' }] }, 'Real and imaginary parts of the dielectric function against ' + xl());
+    const f2 = chartFigure({ ...base, yLabel: 'n, k', series: [{ name: 'n', x: s.x, y: s.n, mode: 'line' }, { name: 'k', x: s.x, y: s.k, mode: 'line' }] }, 'Refractive index n and extinction coefficient k');
+    const polTxt = o.pol === 's' ? 's' : o.pol === 'p' ? 'p' : 'unpolarised';
+    const f3 = chartFigure({ ...base, yLabel: film ? 'R, T, A' : 'Reflectance R', yMin: 0, yMax: 1, series: [{ name: 'R', x: s.x, y: s.R, mode: 'line' }, ...(film ? [{ name: 'T', x: s.x, y: s.T!, mode: 'line' as const }, { name: 'A = 1 − R − T', x: s.x, y: s.A!, mode: 'line' as const }] : [])] }, film ? 'Reflectance, transmittance and absorptance of the film on its substrate' : 'Reflectance of the bulk material');
+    const pos = s.alpha.map((v) => (v > 0 ? v : NaN)); const okIdx = pos.map((v, i) => i).filter((i) => Number.isFinite(pos[i]) && pos[i] > 1e-6);
+    const f4 = chartFigure({ ...base, yLabel: 'α (cm⁻¹)', yLog: okIdx.length > 3, series: [{ name: 'α', x: okIdx.map((i) => s.x[i]), y: okIdx.map((i) => pos[i]), mode: 'line' }] }, 'Absorption coefficient');
+    const mxl = Math.max(...s.loss, 1e-12), mxs = Math.max(...s.s1, 1e-12);
+    const f5 = chartFigure({ ...base, yLabel: 'Loss function; σ₁ (scaled)', series: [{ name: 'Im(−1/ε)', x: s.x, y: s.loss, mode: 'line' }, { name: 'σ₁ (scaled to the loss peak)', x: s.x, y: s.s1.map((v) => (v / mxs) * mxl), mode: 'line', color: '#888888', dash: [4, 3] }] }, 'Loss function and scaled optical conductivity');
+    const vol = num(inp('.df-vol').value), hasVol = Number.isFinite(vol) && vol > 0;
+    const f6 = chartFigure({ ...base, yLabel: hasVol ? 'electrons per formula unit' : 'n_eff (10²² cm⁻³)', series: [{ name: 'n_eff', x: s.x, y: s.neff.map((v) => (hasVol ? v * vol * 1e-30 : v / 1e28)), mode: 'line' }] }, 'Cumulative effective electron density from the sum rule');
+    figs = [f1, f2, f3, f4, f5, f6]; FIGS.forEach((c, i) => paint(q<HTMLCanvasElement>(c), figs[i]));
+    q('.df-rt').textContent = film ? `Reflectance, transmittance and absorptance of the film (${polTxt}, ${o.th}°)` : `Reflectance of the bulk (${polTxt}, ${o.th}°)`;
+    q('.df-rthelp').textContent = film ? 'R is what bounces back, T what comes out the far side of the substrate surface, A what the film absorbs. Fringes come from light bouncing between the film surfaces.' : 'The fraction of the light that bounces off the surface. A dip towards the plasma edge is the metal turning transparent.';
+    q('.df-filmbox').hidden = !film; q('.df-filmhelp').hidden = !film;
+    // facts
+    const facts: [string, string, string][] = [];
+    const zc = D.zeroCrossings(s.E.map((_, i) => i), s.eps.map((e) => e[0])).map((z) => { const i = Math.floor(z.x), t = z.x - i; return { E: s.E[i] + t * (s.E[i + 1] - s.E[i]), rising: z.rising }; }).filter((z) => Number.isFinite(z.E));
+    const zlist = zc.filter((z) => z.rising).map((z) => `${sig(D.toUnit(z.E, unit), 4)} ${unitLabel()}`);
+    facts.push(['ε₁ crosses zero (rising)', zlist.length ? zlist.slice(0, 3).join(', ') : 'none in range', 'where a metal turns transparent: the screened plasma edge']);
+    const dr = model.comps.find((c) => c.kind === 'drude');
+    if (dr) facts.push(['Plasma frequency ωp', `${sig(dr.p[0], 4)} eV`, `screened: ${sig(dr.p[0] / Math.sqrt(Math.max(1e-9, model.einf)), 4)} eV (ωp/√ε∞); ${sig(dr.p[0] * D.CM, 4)} cm⁻¹; n = ${sig(dr.p[0] ** 2 * Math.PI * D.NEFF_PER_EV2 / 2 / 1e6, 3)} per cm³ with m* = mₑ`]);
+    const lp = D.peaks(s.x, s.loss, 0.2).slice(0, 2); if (lp.length) facts.push(['Loss-function peaks', lp.map((p) => `${sig(p.x, 4)} ${unitLabel()}`).join(', '), 'plasmons and longitudinal modes']);
+    const ap = D.peaks(s.x, s.eps.map((e) => e[1]), 0.2).slice(0, 3); if (ap.length) facts.push(['ε₂ peaks', ap.map((p) => `${sig(p.x, 4)} ${unitLabel()}`).join(', '), 'absorption bands']);
+    const mid = Math.floor(s.x.length / 2);
+    facts.push(['n, k at the middle of the range', `${sig(s.n[mid], 4)}, ${sig(s.k[mid], 3)}`, `at ${sig(s.x[mid], 4)} ${unitLabel()}`]);
+    facts.push(['Static limit ε(0)', (() => { const e = D.epsAt(model, 1e-4)[0]; return Number.isFinite(e) && Math.abs(e) < 1e8 ? sig(e, 4) : 'not finite (free carriers)'; })(), 'the value as the frequency goes to zero']);
+    const last = s.neff.length - 1, order = s.E[0] < s.E[last];
+    const nEnd = order ? s.neff[last] : s.neff[0];
+    facts.push(['n_eff up to the top of the range', `${sig(nEnd / 1e6, 3)} cm⁻³${hasVol ? `; ${sig(nEnd * vol * 1e-30, 3)} per formula unit` : ''}`, 'from the sum rule']);
+    q('.df-facts').replaceChildren(...facts.map(([k, v, sm]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; }));
+    const desc = model.comps.map((c) => `${D.COMP_INFO[c.kind].name}(${c.p.map((v) => sig(v, 4)).join(', ')})`).join(' + ') || 'constant';
+    copyText = `Dielectric function: eps = ${sig(model.einf, 4)} + ${desc}\n` + facts.map((f) => `${f[0]}: ${f[1]}`).join('\n');
+    const rows: (string | number)[][] = [['E_eV', `x_${unit}`, 'eps1', 'eps2', 'n', 'k', 'alpha_cm-1', 'R', ...(film ? ['T', 'A'] : []), 'loss', 'sigma1_ohm-1cm-1', 'neff_m-3']];
+    s.x.forEach((x, i) => rows.push([s.E[i], x, s.eps[i][0], s.eps[i][1], s.n[i], s.k[i], s.alpha[i], s.R[i], ...(film ? [s.T![i], s.A![i]] : []), s.loss[i], s.s1[i], s.neff[i]]));
+    csvText = csv(rows);
+    report = [
+      { title: 'Model', text: [`ε(ω) = ε∞ + ${desc}, ε∞ = ${sig(model.einf, 4)}. Light: ${polTxt}, ${o.th}° in a medium of index ${o.n0}${film ? `; film ${o.d} nm on a substrate of index ${o.ns}` : ' on a bulk sample'}.`], facts: facts.map((f) => [f[0], f[1]] as [string, string]) },
+      { title: 'Dielectric function', figure: f1 }, { title: 'n and k', figure: f2 }, { title: film ? 'R, T and A' : 'Reflectance', figure: f3 }, { title: 'Absorption coefficient', figure: f4 }, { title: 'Sum rule', figure: f6 },
+    ];
+  }
+  const unitLabel = () => ({ eV: 'eV', 'cm-1': 'cm⁻¹', nm: 'nm', THz: 'THz' }[unit]);
+
+  // ----- fit -----
+  const KIND_HELP: Record<string, string> = { R: 'Columns: x, R', T: 'Columns: x, T', eps: 'Columns: x, ε₁, ε₂', nk: 'Columns: x, n, k' };
+  const ferr = (m: string) => { q('.df-fiterr').textContent = m; q('.df-fiterr').hidden = !m; };
+  let fitData: { x: number[]; a: number[]; b?: number[]; kind: D.DataKind } | null = null;
+  function readFitData(): string | null {
+    const kind = sel('.df-kind').value as D.DataKind, c = numericColumns(inp('.df-data').value), two = kind === 'eps' || kind === 'nk', need = two ? 3 : 2;
+    if (c.headers.length < need) return `Paste at least ${need} columns (${KIND_HELP[kind].replace('Columns: ', '')}).`;
+    const x: number[] = [], a: number[] = [], b: number[] = [];
+    for (let r = 0; r < c.rows; r++) {
+      const xs = c.cols[0][r], av = c.cols[1][r], bv = two ? c.cols[2][r] : 0;
+      if ([xs, av, bv].every(Number.isNaN)) continue;
+      if (![xs, av, bv].every(Number.isFinite)) return `Row ${r + 1}: every value must be a number.`;
+      x.push(xs); a.push(av); if (two) b.push(bv);
+    }
+    if (x.length < 5) return 'Need at least 5 data rows.';
+    if (unit !== 'eV' && x.some((v) => v <= 0)) return `Values in ${unit} must be above 0.`;
+    if (unit === 'eV' && x.some((v) => v <= 0)) return 'Energies must be above 0 eV.';
+    if (kind === 'R' && a.some((v) => v < 0 || v > 1.5)) return 'Reflectance values should be between 0 and 1 (percent? divide by 100).';
+    if (kind === 'T' && a.some((v) => v < 0 || v > 1.5)) return 'Transmittance values should be between 0 and 1 (percent? divide by 100).';
+    fitData = { x, a, b: two ? b : undefined, kind }; return null;
+  }
+  function fitSetup(E: number[]): D.FitSetup { const o = optics(); return { kind: fitData!.kind, E, a: fitData!.a, b: fitData!.b, dnm: o.d, ns: o.ns, thetaDeg: o.th, pol: o.pol === 'avg' ? 's' : o.pol, relative: inp('.df-rel').checked }; }
+  function doFit() {
+    ferr(''); q('.df-fitstat').textContent = '';
+    const bad1 = readFitData(); if (bad1) return ferr(bad1);
+    const o = optics();
+    if (fitData!.kind === 'T' && (!(o.d > 0) || !(o.ns >= 1))) return ferr('Tick "Thin film on a substrate" and set its thickness and substrate index.');
+    if (fitData!.kind === 'T' && !o.film) return ferr('Transmittance of a film: tick "Thin film on a substrate" above and set its thickness and substrate.');
+    if (o.pol === 'avg' && (fitData!.kind === 'R' || fitData!.kind === 'T')) q('.df-fitstat').textContent = 'Unpolarised light is fitted as s.';
+    model.einf = num(inp('.df-einf').value) || model.einf;
+    const einfFree = false; model.einfFree = einfFree;
+    const E = fitData!.x.map((v) => D.fromUnit(v, unit));
+    const keep = D.cloneModel(model);
+    q('.df-fitstat').textContent = 'Fitting…';
+    setTimeout(() => {
+      try {
+        const fl = D.freeList(model); if (!fl.length) { q('.df-fitstat').textContent = ''; return ferr('Tick "Fit" on at least one value above.'); }
+        for (const f of fl) { const v = f.get(); if (v < f.lo || v > f.hi) { f.set(Math.min(f.hi, Math.max(f.lo, v))); } }
+        const names = fl.map((f) => f.name), start = fl.map((f) => f.get());
+        const r = D.fitModel(model, fitSetup(E));
+        syncInputs(); update();
+        const tb = q<HTMLTableElement>('.df-fittab'); tb.hidden = false;
+        tb.innerHTML = '<thead><tr><th>Parameter</th><th class="r">Start</th><th class="r">Fitted</th><th class="r">± (1σ)</th></tr></thead><tbody></tbody>';
+        names.forEach((n, i) => { const tr = tb.tBodies[0].insertRow(); [n, sig(start[i], 5), sig(r.p[i], 6), Number.isFinite(r.se[i]) ? sig(r.se[i], 2) : 'not determined'].forEach((t, j) => { const td = tr.insertCell(); td.textContent = t; if (j) td.className = 'r'; }); });
+        const atBound = fl.filter((f, i) => Math.abs(r.p[i] - f.lo) < 1e-9 * Math.max(1, Math.abs(f.lo)) || Math.abs(r.p[i] - f.hi) < 1e-9 * Math.max(1, Math.abs(f.hi))).map((f) => f.name);
+        q('.df-fitstat').textContent = `${r.message} RMS residual ${sig(r.rms, 3)}, ${r.iterations} iterations, ${r.dof} degrees of freedom.${atBound.length ? ' At a limit: ' + atBound.join(', ') + ' (widen Min or Max).' : ''}`;
+        drawFit(E);
+      } catch (e) { model = keep; buildComps(); q('.df-fitstat').textContent = ''; ferr((e as Error).message); }
+    }, 20);
+  }
+  function drawFit(E: number[]) {
+    if (!fitData) return; const c = q<HTMLCanvasElement>('.df-f7'); c.hidden = false;
+    const setup = fitSetup(E), [m1, m2] = D.modelValues(model, setup), kind = fitData.kind, x = fitData.x;
+    const names = { R: ['R'], T: ['T'], eps: ['ε₁', 'ε₂'], nk: ['n', 'k'] }[kind];
+    const series: any[] = [{ name: names[0] + ' data', x, y: fitData.a, mode: 'points', marker: 'circle', size: 3 }, { name: names[0] + ' fit', x, y: m1, mode: 'line' }];
+    if (fitData.b) series.push({ name: names[1] + ' data', x, y: fitData.b, mode: 'points', marker: 'square', size: 3 }, { name: names[1] + ' fit', x, y: m2, mode: 'line' });
+    const f = chartFigure({ w: 720, h: 360, xLabel: xl(), yLabel: names.join(', '), series, legend: 'inside', xLog: xlog() && x.every((v) => v > 0) }, 'Measured data and the fitted model'); paint(c, f); fitFig = f;
+  }
+  let fitFig: Figure | null = null;
+  function exampleData() {
+    const kind = sel('.df-kind').value as D.DataKind, g = grid(); if (typeof g === 'string') return ferr(g); ferr('');
+    const o = optics(); if (kind === 'T' && !o.film) { inp('.df-film').checked = true; update(); }
+    let seed = 12345; const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+    const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
+    const n = Math.min(120, g.x.length), E = Array.from({ length: n }, (_, i) => g.E[Math.round((i * (g.E.length - 1)) / (n - 1))]);
+    const xs = E.map((v) => D.toUnit(v, unit));
+    const [a, b] = D.modelValues(model, { kind, E, a: [], dnm: o.d, ns: o.ns, thetaDeg: o.th, pol: o.pol === 'avg' ? 's' : o.pol });
+    const sg = (arr: number[], rel: number) => arr.map((v) => v + rel * Math.max(Math.abs(v), 0.05) * gauss());
+    const A = sg(a, 0.01), B = b.length ? sg(b, 0.01) : null;
+    const head = { R: 'x\tR', T: 'x\tT', eps: 'x\teps1\teps2', nk: 'x\tn\tk' }[kind];
+    inp('.df-data').value = [head, ...xs.map((x, i) => [+x.toPrecision(6), +A[i].toPrecision(5), ...(B ? [+B[i].toPrecision(5)] : [])].join('\t'))].join('\n');
+    q('.df-fitstat').textContent = 'Example data made from the current model with 1 % noise. Tick "Fit" on values, nudge them away from the truth, then press Fit.';
+    // untick all, tick the main ones, perturb
+    model.comps.forEach((c) => { c.free = c.p.map((v, j) => (c.kind === 'drude' || c.kind === 'lorentz') && c.p[j] > 0); });
+    buildComps();
+  }
+  // ----- Kramers-Kronig -----
+  const kerr = (m: string) => { q('.df-kerr').textContent = m; q('.df-kerr').hidden = !m; };
+  function runKK() {
+    kerr(''); const c = numericColumns(inp('.df-kdata').value);
+    if (c.headers.length < 2) return kerr('Paste two columns: x (in the unit above) and R.');
+    let pts: [number, number][] = [];
+    for (let r = 0; r < c.rows; r++) { const xs = c.cols[0][r], R = c.cols[1][r]; if (Number.isNaN(xs) && Number.isNaN(R)) continue; if (!Number.isFinite(xs) || !Number.isFinite(R)) return kerr(`Row ${r + 1}: x and R must both be numbers.`); if (xs <= 0) return kerr(`Row ${r + 1}: x must be above 0.`); if (!(R > 0 && R <= 1)) return kerr(`Row ${r + 1}: R must be above 0 and at most 1 (percent? divide by 100).`); pts.push([D.fromUnit(xs, unit), R]); }
+    if (pts.length < 10) return kerr('Need at least 10 rows.');
+    pts.sort((a, b) => a[0] - b[0]);
+    for (let i = 1; i < pts.length; i++) if (pts[i][0] === pts[i - 1][0]) return kerr('Two rows have the same x; remove the duplicate.');
+    const E = pts.map((p) => p[0]), R = pts.map((p) => p[1]);
+    const span = E[E.length - 1] / E[0];
+    const th = D.kkPhase(E, R, { low: sel('.df-klow').value as 'const' | 'hagen-rubens', highPower: +sel('.df-khigh').value });
+    const nk = D.nkFromRTheta(R, th);
+    if (nk.n.some((v) => !Number.isFinite(v))) return kerr('The transform gave undefined values (R of exactly 1 at the ends can do that). Trim the data or use a different extension.');
+    const xs = E.map((v) => D.toUnit(v, unit));
+    q('.df-kout').hidden = false; q('.df-kcsv').hidden = false;
+    const warn = span < 10 ? 'The data span less than one decade of frequency; n and k near the ends depend strongly on the extensions.' : '';
+    const mid = Math.floor(E.length / 2);
+    q('.df-kfacts').replaceChildren(...([['Points', String(E.length), `${sig(xs[0], 4)} to ${sig(xs[xs.length - 1], 4)} ${unitLabel()}`], ['n, k in the middle', `${sig(nk.n[mid], 4)}, ${sig(nk.k[mid], 3)}`, `at ${sig(xs[mid], 4)} ${unitLabel()}`], ['Phase θ in the middle', `${sig(th[mid], 4)} rad`, 'phase of the reflected wave'], ...(warn ? [['Warning', '', warn]] : [])] as string[][]).map(([k, v, sm]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; }));
+    const base = { xLabel: xl(), w: 720, h: 330, legend: 'inside' as const, xLog: xlog() && span > 5 };
+    paint(q<HTMLCanvasElement>('.df-f8'), chartFigure({ ...base, yLabel: 'n, k', series: [{ name: 'n', x: xs, y: nk.n, mode: 'line' }, { name: 'k', x: xs, y: nk.k, mode: 'line' }] }, 'n and k from the Kramers-Kronig transform'));
+    paint(q<HTMLCanvasElement>('.df-f9'), chartFigure({ ...base, yLabel: 'R and phase θ (rad)', series: [{ name: 'R (data)', x: xs, y: R, mode: 'line' }, { name: 'θ', x: xs, y: th, mode: 'line' }] }, 'Reflectance and the phase from the transform'));
+    kcsv = csv([['E_eV', `x_${unit}`, 'R', 'theta_rad', 'n', 'k', 'eps1', 'eps2'], ...E.map((e, i) => [e, xs[i], R[i], th[i], nk.n[i], nk.k[i], nk.e1[i], nk.e2[i]])]);
+  }
+  function kkExample() {
+    const g = grid(); if (typeof g === 'string') return kerr(g); kerr('');
+    const o = optics(); const R = D.epsSpectrum(model, g.E, 1500).map((e) => D.reflectance(e, 0, 's', 1)); void o;
+    const rows = g.x.map((x, i) => [+x.toPrecision(7), +R[i].toPrecision(7)].join('\t'));
+    inp('.df-kdata').value = ['x\tR', ...rows].join('\n');
+  }
+
+  // ----- wiring -----
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(update, 180); };
+  sel('.df-pre').addEventListener('change', () => { setPreset(sel('.df-pre').value); update(); });
+  sel('.df-add').addEventListener('change', () => { const k = sel('.df-add').value as D.CompKind; if (k) { model.comps.push(mk(k, D.COMP_INFO[k].def.slice())); sel('.df-add').value = ''; buildComps(); update(); } });
+  sel('.df-unit').addEventListener('change', () => {
+    const old = unit, nu = sel('.df-unit').value as D.Unit, a = num(inp('.df-from').value), b = num(inp('.df-to').value);
+    if (Number.isFinite(a) && Number.isFinite(b) && a > 0 && b > 0) { const ea = D.fromUnit(a, old), eb = D.fromUnit(b, old), xa = D.toUnit(ea, nu), xb = D.toUnit(eb, nu); inp('.df-from').value = String(+Math.min(xa, xb).toPrecision(4)); inp('.df-to').value = String(+Math.max(xa, xb).toPrecision(4)); }
+    unit = nu; update();
+  });
+  ['.df-einf', '.df-from', '.df-to', '.df-np', '.df-th', '.df-n0', '.df-d', '.df-ns', '.df-vol'].forEach((c) => inp(c).addEventListener('input', later));
+  ['.df-pol', '.df-log', '.df-film'].forEach((c) => q(c).addEventListener('change', update));
+  sel('.df-kind').addEventListener('change', () => { q('.df-dlab').textContent = KIND_HELP[sel('.df-kind').value]; });
+  q('.df-fit').addEventListener('click', doFit); q('.df-ex').addEventListener('click', exampleData);
+  q('.df-krun').addEventListener('click', runKK); q('.df-kex').addEventListener('click', () => { kkExample(); runKK(); });
+  q('.df-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'dielectric-function.csv', 'text/csv'));
+  q('.df-kcsv').addEventListener('click', () => save(new Blob([kcsv], { type: 'text/csv' }), 'kramers-kronig-nk.csv', 'text/csv'));
+  q('.df-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.df-copy').textContent = 'Copied'; } catch { q('.df-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.df-copy').textContent = 'Copy result'; }, 1500); });
+  document.addEventListener('fibub:theme', () => { if (figs.length) FIGS.forEach((c, i) => paint(q<HTMLCanvasElement>(c), figs[i])); if (fitFig && !q('.df-f7').hidden) paint(q<HTMLCanvasElement>('.df-f7'), fitFig); });
+  wireDownloads(q('.dl'), () => ({ title: 'Dielectric function', subtitle: copyText.split('\n')[0] ?? '', file: 'dielectric-function', sections: report }));
+  setPreset('metal'); update();
+</script>
+
+<style is:inline>
+  .dfn h3 { margin: 18px 0 8px; font-size: 15px; }
+  .dfn .df-comp { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 12px; }
+  .dfn .df-ch { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .dfn .df-pt input:not([type=checkbox]) { width: 92px; padding: 5px 7px; }
+  .dfn .df-pt td, .dfn .df-pt th { white-space: nowrap; }
+  .dfn .df-facts dd { font-size: 16px; }
+  .dfn .df-fittab td, .dfn .df-fittab th { white-space: nowrap; }
+</style>

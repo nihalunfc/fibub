@@ -2,7 +2,7 @@
 // Anchors are closed forms plus one published worked example.
 import {
   REFS, airDensity, absHumidity, humidityFactor, peekField, sphereField, bundleRadius,
-  spherePlaneK, fieldPerVolt, onset, vsRadius, radiusSweep, PRESSURE,
+  spherePlaneK, fieldPerVolt, onset, vsRadius, radiusSweep, PRESSURE, pressureAtKPa,
 } from '../../src/lib/sci/corona.ts';
 
 export default async (check, h) => {
@@ -147,4 +147,35 @@ export default async (check, h) => {
   check('corona: fieldPerVolt names the published form for every geometry',
     [{ kind: 'coax', r: 0.1, R: 15 }, { kind: 'line', r: 0.5, D: 100 }, { kind: 'spheres', r: 1, R: 5 }, { kind: 'sphere-plane', r: 1, d: 1 }]
       .every((g) => fieldPerVolt(g).note.length > 20 && fieldPerVolt(g).k > 0));
+  // ---- New with the blog article on the 750 kV substation bundle table (E3S Web of Conf. 441: 02002).
+  // Peek's gradient is exactly linear in m at a fixed radius and δ, and the field per volt does not
+  // depend on m at all, so the onset voltage is too. That is what makes a RATIO of two required
+  // conductor diameters independent of the surface factor, which is the article's parameter-free test.
+  {
+    const g = { kind: 'line', r: 1.2, D: 1100, n: 4, s: 40, phases: 3 };
+    const a = onset({ geom: g, m: 0.31, t: 20, p: 79.495 }), b = onset({ geom: g, m: 0.62, t: 20, p: 79.495 });
+    h.rel('corona: onset voltage is exactly proportional to the surface factor m', b.lineToLineRms, 2 * a.lineToLineRms, 1e-14);
+    h.rel('corona: and the field per volt does not depend on m', b.k, a.k, 1e-14);
+
+    // The diameter a bundle of n needs for a given onset voltage, by bisection on the shipped onset().
+    const needD = (n, target, m, p) => {
+      let lo = 0.05, hi = 60;
+      for (let i = 0; i < 160; i++) {
+        const mid = (lo + hi) / 2;
+        if (onset({ geom: { kind: 'line', r: mid, D: 1100, n, s: 40, phases: 3 }, m, t: 20, p }).lineToLineRms < target) lo = mid; else hi = mid;
+      }
+      return (lo + hi) / 2;
+    };
+    const ratios = [];
+    for (const m of [0.7, 0.8, 0.9, 1.0]) for (const V of [700, 850, 1000, 1100]) ratios.push(needD(3, V, m, 79.495) / needD(4, V, m, 79.495));
+    const lo = Math.min(...ratios), hi = Math.max(...ratios);
+    check(`corona: the 3-to-4 bundle diameter ratio is m- and voltage-free to better than 1 % (${lo.toFixed(4)}..${hi.toFixed(4)})`, hi - lo < 1e-2 * hi);
+    check('corona: and it sits near 1.28, nowhere near the 1.70 a six-bundle figure would give', lo > 1.25 && hi < 1.31);
+
+    // Altitude: the ISA troposphere formula must be exactly 101.325 kPa at sea level, and δ at any
+    // height must be exactly (p/p0)(T0/T), so an altitude de-rating can never use the wrong baseline.
+    h.near('corona: the standard atmosphere is exactly 101.325 kPa at sea level', pressureAtKPa(0), 101.325, 1e-12);
+    h.near('corona: δ from a height is exactly (p/p0)(T0/T)', airDensity(20, pressureAtKPa(2000)), (pressureAtKPa(2000) / 101.325) * (298.15 / 293.15), 1e-14);
+    check('corona: pressure falls monotonically with height', [0, 500, 1000, 2000, 3000, 4000].every((z, i, A) => i === 0 || pressureAtKPa(z) < pressureAtKPa(A[i - 1])));
+  }
 };

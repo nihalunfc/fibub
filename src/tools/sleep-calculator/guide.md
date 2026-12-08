@@ -12,7 +12,7 @@ order: 2035
 icon: moon
 works: offline
 updated: 2026-11-16
-related: [water-intake, due-date-calculator, ovulation-calendar, breathing-exercise, baby-feeding-log, caffeine-calculator]
+related: [water-intake, due-date-calculator, ovulation-calendar, breathing-exercise, baby-feeding-log, caffeine-calculator, sleep-diary]
 sources:
   - "Paruthi S. et al. (2016), Recommended Amount of Sleep for Pediatric Populations, American Academy of Sleep Medicine consensus, J Clin Sleep Med 12(6) (checked 2026-11-10)."
   - "Watson N.F. et al. (2015), Recommended Amount of Sleep for a Healthy Adult, AASM and Sleep Research Society, Sleep 38(6): 7 hours or more (checked 2026-11-10)."

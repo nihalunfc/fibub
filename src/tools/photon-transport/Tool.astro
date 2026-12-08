@@ -1,0 +1,249 @@
+---
+// #T1505 Photon transport: Monte Carlo light in layered tissue (MCML style) and gamma rays through a slab.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax ptc">
+  <div class="ax-seg" role="group" aria-label="Kind of radiation"><button type="button" class="pt-m-light" aria-pressed="true">Light in tissue</button><button type="button" class="pt-m-gamma" aria-pressed="false">Gamma rays</button></div>
+
+  <div class="ax-card pt-light">
+    <h2>Tissue layers and beam</h2>
+    <div class="ax-grid">
+      <label>Example <select class="pt-pre"></select></label>
+      <label title="Refractive index of the medium above the top layer (air is 1.0)">Index above <input class="pt-nt" inputmode="decimal" value="1" /></label>
+      <label title="Refractive index of the medium below the last layer">Index below <input class="pt-nb" inputmode="decimal" value="1" /></label>
+      <label title="0 is a pencil beam; otherwise a flat disc of this radius">Beam radius (cm) <input class="pt-br" inputmode="decimal" value="0" /></label>
+      <label>Photons <select class="pt-n"><option value="20000">20 thousand (fast)</option><option value="100000" selected>100 thousand</option><option value="500000">500 thousand</option><option value="2000000">2 million (slow)</option></select></label>
+      <label title="The same seed gives the same result">Random seed <input class="pt-seed" inputmode="numeric" value="1" /></label>
+      <label title="0 for automatic">Plot depth (cm) <input class="pt-zmax" inputmode="decimal" value="0" /></label>
+      <label title="0 for automatic">Plot radius (cm) <input class="pt-rmax" inputmode="decimal" value="0" /></label>
+    </div>
+    <label class="pt-wide">One layer per line, top first: <b>n, μa (1/cm), μs (1/cm), g, thickness (cm, or inf)</b>
+      <textarea class="pt-layers" rows="4" spellcheck="false" wrap="off"></textarea></label>
+    <p class="ax-help">μa is absorption and μs scattering per cm (not reduced); g is the average scattering cosine (0 isotropic, 0.9 forward-peaked); n the refractive index. The last layer can be <b>inf</b> for a half-space.</p>
+  </div>
+
+  <div class="ax-card pt-gamma" hidden>
+    <h2>Gamma rays and the slab</h2>
+    <div class="ax-grid">
+      <label>Example <select class="pg-pre"></select></label>
+      <label>Photon energy (keV) <input class="pg-E" inputmode="decimal" value="1000" /></label>
+      <label title="Photoelectric absorption coefficient at that energy, per cm">μ photoelectric (1/cm) <input class="pg-pe" inputmode="decimal" /></label>
+      <label title="Compton (incoherent) scattering coefficient, per cm">μ Compton (1/cm) <input class="pg-c" inputmode="decimal" /></label>
+      <label title="Pair-production coefficient, per cm; only above 1022 keV">μ pair (1/cm) <input class="pg-pp" inputmode="decimal" value="0" /></label>
+      <label>Slab thickness (cm) <input class="pg-d" inputmode="decimal" /></label>
+      <label>Photons per thickness <select class="pg-n"><option value="20000">20 thousand</option><option value="100000" selected>100 thousand</option><option value="500000">500 thousand</option></select></label>
+      <label>Random seed <input class="pg-seed" inputmode="numeric" value="1" /></label>
+    </div>
+    <p class="ax-help">Type the three coefficients for your material at the source energy (for example from the NIST XCOM tables: multiply a mass coefficient in cm²/g by the density in g/cm³). A broad beam hits the slab straight on. Scattered photons use the Klein-Nishina energy dependence for Compton and a rough E⁻³ rule for photoelectric absorption; coherent scattering and fluorescence are ignored.</p>
+  </div>
+
+  <div class="ax-row"><button type="button" class="btn small pt-run">Run</button><button type="button" class="btn secondary small pt-stop" hidden>Stop</button><span class="ax-help pt-prog" style="margin:0" aria-live="polite"></span></div>
+  <p class="ax-err pt-err" hidden></p>
+
+  <div class="ax-card pt-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big pt-big"></p>
+    <dl class="ax-facts pt-facts"></dl>
+    <div class="pt-lightfigs">
+      <h3>Absorbed energy against depth</h3><canvas class="ax-fig pt-f1"></canvas>
+      <h3>Fluence map (log scale, per incident photon)</h3><canvas class="ax-fig pt-f2"></canvas>
+      <h3>Diffuse reflectance against distance from the beam</h3><canvas class="ax-fig pt-f3"></canvas><p class="ax-help pt-dnote"></p>
+    </div>
+    <div class="pt-gammafigs" hidden>
+      <h3>Transmission against thickness</h3><canvas class="ax-fig pt-g1"></canvas>
+      <h3>Build-up factor</h3><canvas class="ax-fig pt-g2"></canvas>
+      <div class="ax-scroll"><table class="pt-t"></table></div>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small pt-csv">Data (CSV)</button><button type="button" class="btn secondary small pt-png">Figure 1 as PNG</button><button type="button" class="btn secondary small pt-copy">Copy the numbers</button></div>
+    <h3>Checks on this run</h3><ul class="ax-help pt-checks"></ul>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .ptc h3 { margin: 20px 0 8px; font-size: 15px; }
+  .ptc .pt-wide { display: block; margin-top: 10px; }
+  .ptc textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: 12.5px; }
+  .ptc table.pt-t { border-collapse: collapse; font-size: 13px; margin: 8px 0; font-variant-numeric: tabular-nums; }
+  .ptc table.pt-t th, .ptc table.pt-t td { border: 1px solid var(--line, #cfcfcf); padding: 3px 8px; text-align: right; white-space: nowrap; }
+</style>
+
+<script>
+  import * as P from '../../lib/sci/photon-transport';
+  import { sig, csv } from '../../lib/sci/num';
+  import { drawChart, canvasPainter, OKABE_ITO, type Chart } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.ptc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const num = (c: string, name: string) => { const v = Number(inp(c).value.trim().replace(',', '.')); if (inp(c).value.trim() === '' || !Number.isFinite(v)) throw new Error(`Type a number for "${name}".`); return v; };
+  const err = (m: string) => { const e = q('.pt-err'); e.textContent = m; e.hidden = !m; };
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '–');
+
+  type Pre = { name: string; layers: string; nt?: number; nb?: number; br?: number; note: string };
+  const PRE: Pre[] = [
+    { name: 'Half-space of tissue, matched boundary', layers: '1.0, 1.0, 100, 0.9, inf', note: 'μa = 1/cm, μs = 100/cm, g = 0.9 with no index mismatch: the classic benchmark case.' },
+    { name: 'Half-space of tissue in air (n = 1.4)', layers: '1.4, 1.0, 100, 0.9, inf', note: 'The same tissue with an index step at the surface: specular reflection and light trapped by internal reflection.' },
+    { name: 'Skin-like three layers (illustrative values)', layers: '1.37, 4.0, 450, 0.8, 0.01\n1.37, 0.5, 120, 0.85, 0.15\n1.40, 0.3, 80, 0.9, inf', note: 'Thin epidermis, dermis and a deeper layer. Typed numbers are illustrative, not a measured tissue.' },
+    { name: 'Thin scattering slab (transmission)', layers: '1.4, 0.5, 20, 0.5, 0.3', nb: 1, note: 'A 3 mm slab: light reflects, absorbs and passes through. Reflectance, absorption and transmittance add up with the specular part to 1.' },
+    { name: 'No scattering: Beer-Lambert', layers: '1.0, 2.0, 0, 0, 0.5', note: 'With μs = 0 and matched boundaries, transmittance is exactly exp(-μa d) = 0.368.' },
+    { name: 'Isotropic scatterer, albedo 0.9', layers: '1.0, 10, 90, 0, inf', note: 'Matched half-space with isotropic scattering: the diffuse reflectance equals the textbook value 0.4149 (Chandrasekhar H-function).' },
+  ];
+  sel('.pt-pre').replaceChildren(...PRE.map((p, i) => new Option(p.name, String(i))), new Option('My own layers', 'own'));
+  type GPre = { name: string; E: number; pe: number; c: number; pp: number; d: number };
+  const GPRE: GPre[] = [
+    { name: 'Water-like, 1 MeV, 30 cm (rounded values)', E: 1000, pe: 0.00004, c: 0.0707, pp: 0, d: 30 },
+    { name: 'Lead-like, 1 MeV, 5 cm (rounded values)', E: 1000, pe: 0.2, c: 0.57, pp: 0.005, d: 5 },
+    { name: 'Iron-like, 662 keV, 6 cm (rounded values)', E: 662, pe: 0.012, c: 0.56, pp: 0, d: 6 },
+    { name: 'Narrow-beam limit: no Compton scatter', E: 1000, pe: 0.5, c: 0, pp: 0, d: 4 },
+  ];
+  sel('.pg-pre').replaceChildren(...GPRE.map((p, i) => new Option(p.name, String(i))), new Option('My own material', 'own'));
+
+  let mode: 'light' | 'gamma' = 'light', worker: Worker | null = null, figs: Record<string, Figure | undefined> = {}, csvRows: (string | number)[][] = [], report: Section[] = [], summary = '';
+  let lightRes: P.LightResult | null = null, lightSetup: P.LightSetup | null = null, gamma: { th: number[]; r: P.GammaResult[]; S: P.GammaSetup } | null = null;
+
+  function setMode(m: 'light' | 'gamma') {
+    mode = m; q('.pt-light').hidden = m !== 'light'; q('.pt-gamma').hidden = m !== 'gamma';
+    q('.pt-m-light').setAttribute('aria-pressed', String(m === 'light')); q('.pt-m-gamma').setAttribute('aria-pressed', String(m === 'gamma'));
+    q('.pt-lightfigs').hidden = m !== 'light'; q('.pt-gammafigs').hidden = m !== 'gamma'; q('.pt-png').textContent = m === 'light' ? 'Figure 1 as PNG' : 'Transmission as PNG';
+  }
+  function loadPre(i: number) { const p = PRE[i]; q<HTMLTextAreaElement>('.pt-layers').value = p.layers; inp('.pt-nt').value = String(p.nt ?? 1); inp('.pt-nb').value = String(p.nb ?? 1); inp('.pt-br').value = String(p.br ?? 0); inp('.pt-zmax').value = '0'; inp('.pt-rmax').value = '0'; }
+  function loadG(i: number) { const p = GPRE[i]; inp('.pg-E').value = String(p.E); inp('.pg-pe').value = String(p.pe); inp('.pg-c').value = String(p.c); inp('.pg-pp').value = String(p.pp); inp('.pg-d').value = String(p.d); }
+
+  function parseLayers(): P.Layer[] {
+    const rows = q<HTMLTextAreaElement>('.pt-layers').value.split(/\r?\n/).map((s) => s.trim()).filter((s) => s && !s.startsWith('#'));
+    if (!rows.length) throw new Error('Add at least one layer: n, μa, μs, g, thickness.');
+    if (rows.length > 12) throw new Error('Use at most 12 layers.');
+    return rows.map((r, i) => {
+      const f = r.split(/[,;\t ]+/).filter(Boolean); if (f.length !== 5) throw new Error(`Layer ${i + 1}: give 5 numbers (n, μa, μs, g, thickness).`);
+      const v = f.map((x) => (/^inf(inity)?$/i.test(x) ? Infinity : Number(x.replace(',', '.'))));
+      if (v.some((x) => Number.isNaN(x))) throw new Error(`Layer ${i + 1}: "${r}" has something that is not a number.`);
+      const [n, mua, mus, g, d] = v; if (!(n >= 1 && n <= 4)) throw new Error(`Layer ${i + 1}: the refractive index must be between 1 and 4.`);
+      if (mua < 0 || mus < 0) throw new Error(`Layer ${i + 1}: μa and μs cannot be negative.`); if (!(g > -1 && g < 1)) throw new Error(`Layer ${i + 1}: g must be between -1 and 1.`);
+      if (!(d > 0)) throw new Error(`Layer ${i + 1}: the thickness must be above 0 (or inf for the last layer).`); if (d === Infinity && i < rows.length - 1) throw new Error('Only the last layer can be infinitely thick.');
+      return { n, mua, mus, g, d };
+    });
+  }
+  function autoDepth(L: P.Layer[]) {
+    const fin = L.reduce((s, l) => s + l.d, 0); if (Number.isFinite(fin)) return fin;
+    const last = L[L.length - 1], mutr = last.mua + last.mus * (1 - last.g), eff = Math.sqrt(3 * last.mua * mutr), s = L.slice(0, -1).reduce((a, l) => a + l.d, 0);
+    const scale = last.mua > 0 ? 6 / eff : 40 / mutr; return Math.min(s + scale, s + 200 / Math.max(mutr, 1e-9)) || 1;
+  }
+  function start() {
+    err(''); stop();
+    try {
+      if (mode === 'light') {
+        const L = parseLayers(), zmax0 = num('.pt-zmax', 'plot depth'), rmax0 = num('.pt-rmax', 'plot radius'), z = zmax0 > 0 ? zmax0 : autoDepth(L);
+        const S: P.LightSetup = { layers: L, nTop: num('.pt-nt', 'index above'), nBottom: num('.pt-nb', 'index below'), beamRadius: Math.max(0, num('.pt-br', 'beam radius')), nr: 50, nz: 50, zmax: z, rmax: rmax0 > 0 ? rmax0 : Math.max(z, 1e-3) };
+        if (!(S.nTop >= 1 && S.nBottom >= 1)) throw new Error('The refractive indices above and below must be 1 or more.');
+        lightSetup = S; run({ type: 'light', setup: S, n: Number(sel('.pt-n').value), seed: Math.round(num('.pt-seed', 'seed')) });
+      } else {
+        const S: P.GammaSetup = { E: num('.pg-E', 'energy'), mupe: num('.pg-pe', 'μ photoelectric'), muc: num('.pg-c', 'μ Compton'), mupp: num('.pg-pp', 'μ pair'), d: num('.pg-d', 'thickness') };
+        if (!(S.E >= 10 && S.E <= 100000)) throw new Error('Use an energy between 10 keV and 100 000 keV.'); if (S.mupe < 0 || S.muc < 0 || S.mupp < 0) throw new Error('Coefficients cannot be negative.');
+        if (!(S.d > 0)) throw new Error('The thickness must be above 0.'); if (S.mupe + S.muc + S.mupp <= 0) throw new Error('Give at least one coefficient above 0.');
+        if (S.mupp > 0 && S.E < 1022) throw new Error('Pair production needs at least 1022 keV: set μ pair to 0 below that energy.');
+        const mt = S.mupe + S.muc + S.mupp, th = Array.from({ length: 10 }, (_, i) => (S.d * (i + 1)) / 10); void mt;
+        gamma = { th: [], r: [], S }; run({ type: 'gamma', setup: S, n: Number(sel('.pg-n').value), seed: Math.round(num('.pg-seed', 'seed')), thicknesses: th });
+      }
+    } catch (e) { err((e as Error).message); }
+  }
+  function run(msg: unknown) {
+    worker = new Worker(new URL('../../lib/sci/photon-transport-worker.ts', import.meta.url), { type: 'module' });
+    q('.pt-stop').hidden = false; q<HTMLButtonElement>('.pt-run').disabled = true; q('.pt-prog').textContent = 'Running…';
+    worker.onmessage = (e) => {
+      const m = e.data;
+      if (m.type === 'error') { err(m.message); stop(); return; }
+      q('.pt-prog').textContent = m.type === 'done' ? '' : `Running… ${Math.round(m.frac * 100)}%`;
+      if (mode === 'light') { lightRes = m.result; showLight(m.type === 'done'); } else { gamma!.r = m.scan; gamma!.th = m.thicknesses; showGamma(); }
+      if (m.type === 'done') stop(true);
+    };
+    worker.onerror = (e) => { err('The simulation stopped: ' + (e.message || 'worker error')); stop(); };
+    worker.postMessage(msg);
+  }
+  function stop(done = false) { if (worker) { worker.terminate(); worker = null; } q('.pt-stop').hidden = true; q<HTMLButtonElement>('.pt-run').disabled = false; if (!done && q('.pt-prog').textContent) q('.pt-prog').textContent = q('.pt-out').hidden ? '' : 'Stopped: showing the photons run so far.'; }
+
+  const chartFig = (build: (pal: { bg: string; ink: string; muted: string; grid: string }) => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Figure => ({ w, h, alt, draw: (ctx, W, H, pal) => drawChart(canvasPainter(ctx), { ...build(pal), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4'] }) });
+  const facts = (list: [string, string, string?][]) => q('.pt-facts').replaceChildren(...list.map(([k, v, s]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (s) { const e = document.createElement('small'); e.textContent = ' ' + s; dd.append(e); } return d; }));
+  const setChecks = (l: string[]) => q('.pt-checks').replaceChildren(...l.map((s) => { const li = document.createElement('li'); li.textContent = s; return li; }));
+
+  function heat(r: P.LightResult, S: P.LightSetup): Figure {
+    const nr = r.nr, nz = r.nz; let lo = Infinity, hi = 0; for (const v of r.fluenceRZ) if (v > 0) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    const L10 = (v: number) => Math.log10(v), top = L10(hi || 1), bot = Math.max(L10(lo || 1e-3), top - 6);
+    const stops: [number, number, number][] = [[255, 255, 255], [255, 237, 160], [254, 178, 76], [240, 59, 32], [128, 0, 38], [30, 0, 20]];
+    const col = (t: number) => { const x = Math.max(0, Math.min(1, t)) * (stops.length - 1), i = Math.min(stops.length - 2, Math.floor(x)), f = x - i, a = stops[i], b = stops[i + 1]; return `rgb(${Math.round(a[0] + (b[0] - a[0]) * f)},${Math.round(a[1] + (b[1] - a[1]) * f)},${Math.round(a[2] + (b[2] - a[2]) * f)})`; };
+    return { w: 720, h: 420, alt: 'Fluence map: light intensity in depth and distance from the beam, on a log colour scale', draw: (ctx, W, H, pal) => {
+      const mL = 76, mR = 70, mT = 14, mB = 44, pw = W - mL - mR, ph = H - mT - mB, dark = pal.bg !== '#ffffff';
+      ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+      for (let j = 0; j < nr; j++) for (let i = 0; i < nz; i++) { const v = r.fluenceRZ[j * nz + i]; if (v <= 0) continue; const t = (L10(v) - bot) / (top - bot); ctx.fillStyle = dark ? `rgba(${Math.round(255 * t)},${Math.round(120 * t)},${Math.round(60 * t)},1)` : col(t); ctx.fillRect(mL + (j / nr) * pw, mT + (i / nz) * ph, Math.ceil(pw / nr) + 0.5, Math.ceil(ph / nz) + 0.5); }
+      ctx.strokeStyle = pal.muted; ctx.lineWidth = 1; ctx.strokeRect(mL, mT, pw, ph);
+      ctx.setLineDash([4, 3]); for (const b of r.boundaries) { if (b < S.zmax) { const y = mT + (b / S.zmax) * ph; ctx.beginPath(); ctx.moveTo(mL, y); ctx.lineTo(mL + pw, y); ctx.stroke(); } } ctx.setLineDash([]);
+      ctx.fillStyle = pal.ink; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      for (let k = 0; k <= 4; k++) { ctx.fillText(sig(S.rmax * k / 4, 3), mL + pw * k / 4, mT + ph + 4); }
+      ctx.fillText('distance from the beam (cm)', mL + pw / 2, mT + ph + 22);
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; for (let k = 0; k <= 4; k++) ctx.fillText(sig(S.zmax * k / 4, 3), mL - 6, mT + ph * k / 4);
+      ctx.save(); ctx.translate(12, mT + ph / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('depth (cm)', 0, 0); ctx.restore();
+      for (let k = 0; k < 60; k++) { const t = 1 - k / 59; ctx.fillStyle = dark ? `rgb(${Math.round(255 * t)},${Math.round(120 * t)},${Math.round(60 * t)})` : col(t); ctx.fillRect(W - mR + 14, mT + (k / 60) * ph, 12, ph / 60 + 1); }
+      ctx.fillStyle = pal.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('1e' + Math.round(top), W - mR + 30, mT); ctx.textBaseline = 'bottom'; ctx.fillText('1e' + Math.round(bot), W - mR + 30, mT + ph);
+    } };
+  }
+
+  function showLight(final: boolean) {
+    const r = lightRes!, S = lightSetup!; if (!r) return;
+    const e = r.err;
+    q('.pt-big').textContent = `Reflectance ${fmt(r.Rd)} · transmittance ${fmt(r.Tt)} · absorbed ${fmt(r.A)}`;
+    const sum = r.Rsp + r.Rd + r.A + r.Tt, semi = !Number.isFinite(S.layers.reduce((s, l) => s + l.d, 0));
+    facts([['Diffuse reflectance Rd', fmt(r.Rd, 4), `± ${fmt(e.Rd, 2)} (1σ, from 10 batches): light that leaves the top surface after scattering`], ['Transmittance Tt', fmt(r.Tt, 4), `± ${fmt(e.Tt, 2)}: light that exits the bottom`], ['Absorbed A', fmt(r.A, 4), `± ${fmt(e.A, 2)}: deposited in the layers`], ['Specular reflection', fmt(r.Rsp, 4), 'the part reflected straight off the top surface at once'], ['Photons run', r.n.toLocaleString('en'), final ? '' : '(still running)']]);
+    const first = S.layers[0], depthX = Array.from({ length: r.nz }, (_, i) => (i + 0.5) * r.dz);
+    figs.f1 = chartFig(() => ({ series: [{ name: 'absorbed per cm of depth', x: depthX, y: Array.from(r.Az.slice(0, r.nz)), mode: 'line', color: OKABE_ITO[0], width: 2 }], xLabel: 'depth (cm)', yLabel: 'absorbed fraction per cm', legend: 'none', xMin: 0, xMax: S.zmax, marks: r.boundaries.filter((b) => b < S.zmax).map((b) => ({ kind: 'vline' as const, at: b, color: '#888888', dash: [4, 3] })) }), 720, 340, 'Absorbed energy per cm of depth');
+    figs.f2 = heat(r, S);
+    const rr = Array.from({ length: r.nr }, (_, j) => (j + 0.5) * r.dr), mc = rr.map((_, j) => r.Rr[j]), series: Chart['series'] = [{ name: 'Monte Carlo', x: rr.filter((_, j) => mc[j] > 0), y: mc.filter((v) => v > 0), mode: 'points', marker: 'circle', size: 3, color: OKABE_ITO[0] }];
+    let dn = 'Diffusion theory (Farrell, Patterson and Wilson 1992) is drawn for a single layer thicker than about 20 transport mean free paths.';
+    let dTotal: number | null = null;
+    if (S.layers.length === 1 && S.beamRadius === 0 && first.mus > 0) { const D = P.diffusionParams(first.mua, first.mus, first.g, first.n, S.nTop), th = 1 / D.mutp; if (S.layers[0].d > 20 * th) { series.push({ name: 'diffusion theory', x: rr, y: rr.map((x) => P.farrellR(x, D)), mode: 'line', color: OKABE_ITO[1], width: 2 }); dTotal = P.diffusionTotalR(D); dn = `Diffusion theory total reflectance ${fmt(dTotal, 4)} against Monte Carlo ${fmt(r.Rd, 4)}. Theory is reliable beyond about 3 transport mean free paths (${fmt(3 * th, 3)} cm) when absorption is small compared with scattering.`; } }
+    figs.f3 = chartFig(() => ({ series, xLabel: 'distance ρ from the beam (cm)', yLabel: 'reflectance per cm²', yLog: series[0].y.length > 1, legend: 'below', xMin: 0 }), 720, 340, 'Radial diffuse reflectance, Monte Carlo and diffusion theory');
+    q('.pt-dnote').textContent = dn;
+    for (const [k, c] of [['f1', '.pt-f1'], ['f2', '.pt-f2'], ['f3', '.pt-f3']] as const) paint(q<HTMLCanvasElement>(c), figs[k]!);
+    setChecks([`Energy: specular + diffuse + absorbed + transmitted = ${fmt(sum, 6)} (should be 1 within the statistical error).`, `Absorption against depth adds up to ${fmt(Array.from(r.Az.slice(0, r.nz)).reduce((s, v) => s + v * r.dz, 0), 4)} within the plotted depth of ${fmt(S.zmax, 3)} cm (total absorbed ${fmt(r.A, 4)}).`, semi ? 'Half-space: nothing is transmitted, by construction.' : 'Beer-Lambert check: with μs = 0 and matched indices, T equals exp(-μa d).'].concat(dTotal != null ? [`Diffusion theory total reflectance ${fmt(dTotal, 4)} (Monte Carlo ${fmt(r.Rd, 4)}).`] : []));
+    csvRows = [['depth_cm', 'absorbed_per_cm', 'fluence_depth_profile_per_cm2'], ...depthX.map((z, i) => [z.toPrecision(6), r.Az[i].toExponential(5), r.fluenceZ[i].toExponential(5)]), [], ['rho_cm', 'Rd_per_cm2', 'Tt_per_cm2'], ...rr.map((x, j) => [x.toPrecision(6), r.Rr[j].toExponential(5), r.Tr[j].toExponential(5)])];
+    summary = [`Photon transport (light), ${r.n} photons`, `Rd = ${fmt(r.Rd, 5)} ± ${fmt(e.Rd, 2)}`, `Tt = ${fmt(r.Tt, 5)} ± ${fmt(e.Tt, 2)}`, `A = ${fmt(r.A, 5)} ± ${fmt(e.A, 2)}`, `Rsp = ${fmt(r.Rsp, 5)}`].join('\n');
+    report = [{ title: 'Result', facts: [['Rd', `${fmt(r.Rd, 5)} ± ${fmt(e.Rd, 2)}`], ['Tt', `${fmt(r.Tt, 5)} ± ${fmt(e.Tt, 2)}`], ['A', `${fmt(r.A, 5)} ± ${fmt(e.A, 2)}`], ['Rsp', fmt(r.Rsp, 5)], ['Photons', String(r.n)]], text: ['Layers (n, μa, μs, g, d): ' + q<HTMLTextAreaElement>('.pt-layers').value.replace(/\n/g, ' | ')] }, { title: 'Absorption against depth', figure: figs.f1 }, { title: 'Fluence map', figure: figs.f2 }, { title: 'Radial reflectance', figure: figs.f3, note: dn }];
+    q('.pt-out').hidden = false;
+  }
+
+  function showGamma() {
+    const G = gamma!; if (!G.r.length) return; const S = G.S, last = G.r[G.r.length - 1], th = G.th, mt = S.mupe + S.muc + S.mupp;
+    q('.pt-big').textContent = `Transmitted ${fmt(last.transmitted, 4)} (uncollided ${fmt(last.uncollided, 4)}) · build-up ${fmt(last.buildup, 3)}`;
+    facts([['Beer-Lambert (no scatter)', fmt(last.exact, 4), `exp(-μ d) with μ = ${fmt(mt, 4)}/cm, d = ${fmt(th[th.length - 1], 4)} cm`], ['Monte Carlo uncollided', fmt(last.uncollided, 4), 'photons that went straight through'], ['Total transmitted', fmt(last.transmitted, 4), `± ${fmt(last.err, 2)}: includes scattered photons`], ['Energy transmitted', fmt(last.energyTransmitted, 4), 'fraction of the incident energy that exits the far side'], ['Build-up factor B', fmt(last.buildup, 4), 'total transmitted divided by uncollided'], ['Energy build-up', fmt(last.buildupEnergy, 4), 'the same with energy weighting'], ['Reflected back', fmt(last.reflected, 4), `energy fraction ${fmt(last.energyReflected, 3)}`], ['Energy absorbed in the slab', fmt(last.absorbedEnergy, 4), 'photoelectric, Compton recoil and pairs'], ['Mean Compton scatters per photon', fmt(last.meanScatters, 3)]]);
+    const x = th, un = x.map((t) => Math.exp(-mt * t));
+    figs.g1 = chartFig(() => ({ series: [{ name: 'Beer-Lambert exp(-μ x)', x, y: un, mode: 'line', color: '#888888', width: 2, dash: [4, 3] }, { name: 'Monte Carlo, all photons', x, y: G.r.map((r) => r.transmitted), mode: 'both', marker: 'circle', size: 3, color: OKABE_ITO[0] }, { name: 'Monte Carlo, uncollided', x, y: G.r.map((r) => r.uncollided), mode: 'both', marker: 'square', size: 3, color: OKABE_ITO[1] }], xLabel: 'thickness x (cm)', yLabel: 'fraction transmitted', yLog: G.r.every((r) => r.transmitted > 0 && r.uncollided > 0), legend: 'below' }), 720, 360, 'Transmission against thickness');
+    figs.g2 = chartFig(() => ({ series: [{ name: 'build-up factor', x: x.map((t) => t * mt), y: G.r.map((r) => (Number.isFinite(r.buildup) ? r.buildup : NaN)), mode: 'both', marker: 'circle', size: 3, color: OKABE_ITO[0] }], xLabel: 'thickness in mean free paths (μ x)', yLabel: 'build-up factor B', legend: 'none', yMin: 1 }), 720, 300, 'Build-up factor against thickness');
+    paint(q<HTMLCanvasElement>('.pt-g1'), figs.g1!); paint(q<HTMLCanvasElement>('.pt-g2'), figs.g2!);
+    const T = q<HTMLTableElement>('.pt-t'); T.replaceChildren(); const h = T.createTHead().insertRow(); ['x (cm)', 'μx', 'exp(-μx)', 'uncollided', 'all photons', 'B'].forEach((s) => { const c = document.createElement('th'); c.textContent = s; h.append(c); });
+    const b = T.createTBody(); G.r.forEach((r, i) => { const tr = b.insertRow(); [fmt(x[i], 4), fmt(x[i] * mt, 3), fmt(un[i], 4), fmt(r.uncollided, 4), fmt(r.transmitted, 4), fmt(r.buildup, 3)].forEach((s) => { tr.insertCell().textContent = s; }); });
+    const sumE = last.energyTransmitted + last.energyReflected + last.absorbedEnergy;
+    setChecks([`Energy: transmitted + reflected + absorbed = ${fmt(sumE, 8)} of the incident energy.`, `Uncollided fraction ${fmt(last.uncollided, 4)} against exp(-μ d) = ${fmt(last.exact, 4)}.`, S.muc === 0 ? 'No scattering: the build-up factor is exactly 1.' : 'Scattered photons use Klein-Nishina energies and angles (checked against numerical integration).']);
+    csvRows = [['thickness_cm', 'mu_x', 'beer_lambert', 'uncollided', 'transmitted_all', 'buildup', 'energy_transmitted', 'reflected'], ...G.r.map((r, i) => [x[i], x[i] * mt, un[i], r.uncollided, r.transmitted, r.buildup, r.energyTransmitted, r.reflected])];
+    summary = [`Photon transport (gamma), ${S.E} keV, d = ${th[th.length - 1]} cm, ${last.n} photons`, `Uncollided ${fmt(last.uncollided, 5)} (Beer-Lambert ${fmt(last.exact, 5)})`, `Transmitted ${fmt(last.transmitted, 5)}; build-up B = ${fmt(last.buildup, 4)}`, `Reflected ${fmt(last.reflected, 5)}; energy absorbed ${fmt(last.absorbedEnergy, 5)}`].join('\n');
+    report = [{ title: 'Result', facts: [['Energy', `${S.E} keV`], ['μ pe, μ C, μ pair', `${S.mupe}, ${S.muc}, ${S.mupp} per cm`], ['Thickness', `${fmt(th[th.length - 1], 4)} cm`], ['Uncollided', fmt(last.uncollided, 5)], ['Beer-Lambert', fmt(last.exact, 5)], ['Total transmitted', fmt(last.transmitted, 5)], ['Build-up B', fmt(last.buildup, 4)]] }, { title: 'Transmission', figure: figs.g1 }, { title: 'Build-up', figure: figs.g2 }];
+    q('.pt-out').hidden = false;
+  }
+
+  q('.pt-m-light').addEventListener('click', () => { setMode('light'); q('.pt-out').hidden = true; });
+  q('.pt-m-gamma').addEventListener('click', () => { setMode('gamma'); q('.pt-out').hidden = true; });
+  sel('.pt-pre').addEventListener('change', () => { if (sel('.pt-pre').value !== 'own') { loadPre(Number(sel('.pt-pre').value)); start(); } });
+  sel('.pg-pre').addEventListener('change', () => { if (sel('.pg-pre').value !== 'own') { loadG(Number(sel('.pg-pre').value)); start(); } });
+  for (const c of ['.pt-layers', '.pt-nt', '.pt-nb', '.pt-br']) q(c).addEventListener('input', () => { sel('.pt-pre').value = 'own'; });
+  for (const c of ['.pg-E', '.pg-pe', '.pg-c', '.pg-pp', '.pg-d']) q(c).addEventListener('input', () => { sel('.pg-pre').value = 'own'; });
+  q('.pt-run').addEventListener('click', start); q('.pt-stop').addEventListener('click', () => stop(false));
+  q('.pt-csv').addEventListener('click', () => { if (csvRows.length) save(new Blob([csv(csvRows)], { type: 'text/csv' }), 'photon-transport.csv', 'text/csv'); });
+  q('.pt-png').addEventListener('click', () => { q<HTMLCanvasElement>(mode === 'light' ? '.pt-f1' : '.pt-g1').toBlob((b) => b && save(b, 'photon-transport.png', 'image/png')); });
+  q('.pt-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); const b = q('.pt-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* blocked */ } });
+  wireDownloads(q('.dl'), () => ({ title: 'Photon transport', subtitle: q('.pt-big').textContent ?? '', file: 'photon-transport', sections: report }));
+  const redraw = () => { for (const [k, c] of [['f1', '.pt-f1'], ['f2', '.pt-f2'], ['f3', '.pt-f3'], ['g1', '.pt-g1'], ['g2', '.pt-g2']] as const) if (figs[k] && !q(c).closest('[hidden]')) paint(q<HTMLCanvasElement>(c), figs[k]!); };
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  new ResizeObserver(redraw).observe(q('.pt-out'));
+  sel('.pt-pre').value = '0'; loadPre(0); sel('.pg-pre').value = '0'; loadG(0); setMode('light');
+  void PRE; start();
+</script>

@@ -9,8 +9,8 @@ interface Props { shelf: string; subject: SubjectGroup }
 const { shelf: shelfId, subject } = Astro.props;
 const shelf = shelfById(shelfId);
 const desc = `${subject.count} free ${subject.name.toLowerCase()} tools that run in your browser. ${subject.blurb}`;
-// Rows show the summary's opening only, so a subject with 100+ tools stays under the 120 KB page budget.
-const short = (t: string) => (t.length <= 140 ? t : t.slice(0, t.lastIndexOf(' ', 137)).replace(/[,;:.]$/, '') + '…');
+// Rows show one line of the summary, so long ones are cut at a word (keeps big subjects under 120 KB of HTML).
+const short = (x: string) => (x.length <= 120 ? x : x.slice(0, x.lastIndexOf(' ', 117)) + '…');
 const star = '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>';
 ---
 <Base title={`${subject.name} tools`} docTitle={`Free ${subject.name.toLowerCase()} tools and calculators | fibub`.length <= 60 ? `Free ${subject.name.toLowerCase()} tools and calculators | fibub` : `Free ${subject.name.toLowerCase()} tools | fibub`} description={desc} ld={collectionLd(`${subject.name} tools`, desc, subject.url, [{ name: 'Home', url: '/' }, { name: shelf.name, url: `/${shelf.id}/` }, { name: subject.name, url: subject.url }])} shelf={shelf.id}>
@@ -21,7 +21,7 @@ const star = '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-
     <label class="find sp-find"><span class="visually-hidden">Find a {subject.name.toLowerCase()} tool</span><input type="search" placeholder={`Find a ${subject.name.toLowerCase()} tool…`} autocomplete="off" /></label>
   )}
   {subject.groups.length > 3 && (
-    <nav class="jump sp-jump" aria-label="Sections">{subject.groups.map((g) => <a href={`#${g.id}`}>{g.name}</a>)}</nav>
+    <nav class="jump" aria-label="Sections">{subject.groups.map((g) => <a href={`#${g.id}`}>{g.name}</a>)}</nav>
   )}
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="sp-star" viewBox="0 0 24 24" set:html={star} /></svg>
   <div class="secs">
@@ -34,7 +34,7 @@ const star = '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-
             <li class="ti" data-id={t.id} data-num={t.data.code}>
               <a href={toolUrl(t)}><span class="nm">{t.data.name}</span><span class="sm">{short(t.data.summary)}</span></a>
               <span class="num">#{t.data.code}</span>
-              <button type="button" class="pin" aria-pressed="false" aria-label={`Add ${t.data.name} to My tools`} title="Add to My tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><use href="#sp-star" /></svg></button>
+              <button type="button" class="pin" aria-pressed="false" aria-label={`Add ${t.data.name} to My tools`}><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#sp-star" /></svg></button>
             </li>
           ))}
         </ul>
@@ -44,16 +44,17 @@ const star = '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-
   <p class="sp-empty" hidden>No {subject.name.toLowerCase()} tool matches that yet. Try the search on the <a href="/">home page</a>, or <a href="/contact/">suggest it</a>.</p>
 </Base>
 
-<style is:global>
-  /* Global (not scoped) so the many tool rows carry no data-astro-cid attributes; the classes only exist on subject pages. */
+<style is:inline>
+  /* is:inline keeps scoping attributes off every tool row, so big subject pages stay under 120 KB. */
+  .secs .pin svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
   .sp-find { margin-bottom: 14px; }
-  .sp-jump { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
-  .sp-jump a { font-size: 13.5px; color: var(--ink); text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; }
-  .sp-jump a:hover { border-color: var(--ink); }
+  .jump { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+  .jump a { font-size: 13.5px; color: var(--ink); text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; }
+  .jump a:hover { border-color: var(--ink); }
   .secs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 0 40px; align-items: start; }
-  .secs .sec h2 { display: flex; align-items: baseline; gap: 8px; font-size: 18px; margin: 24px 0 4px; padding-bottom: 8px; border-bottom: 2px solid var(--ink); }
-  .secs .sec h2 small { font-size: 13px; font-weight: 500; color: var(--muted); }
-  .secs .blurb { margin: 6px 0 2px; font-size: 14px; color: var(--muted); }
+  .sec h2 { display: flex; align-items: baseline; gap: 8px; font-size: 18px; margin: 24px 0 4px; padding-bottom: 8px; border-bottom: 2px solid var(--ink); }
+  .sec h2 small { font-size: 13px; font-weight: 500; color: var(--muted); }
+  .blurb { margin: 6px 0 2px; font-size: 14px; color: var(--muted); }
   .sp-empty { color: var(--muted); }
 </style>
 

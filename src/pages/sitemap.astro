@@ -42,7 +42,6 @@ const groups = [
 ] as { title: string; links: [string, string][] }[];
 ---
 <Base title="Site map" description={`Every part of fibub and how it links together: ${live.length} free tools, ${articles.length} blog articles, shelves, subjects and Learn, as a network chart and lists.`}>
-<div class="smp">
   <div class="crumbs"><a href="/">Home</a> / Site map</div>
   <h1>Site map</h1>
   <p class="lead">Every part of fibub in one place, and how the parts link to each other.</p>
@@ -111,43 +110,42 @@ const groups = [
   </section>
 
   <ToolMap tools={tools} />
-</div>
 </Base>
 
-<style is:global>
-  /* Global, under .smp, so the long lists carry no data-astro-cid attributes (120 KB page budget). */
-  .smp h2 { margin-top: 28px; }
-  .smp .muted { color: var(--muted); font-size: 14px; max-width: 760px; }
-  .smp .k-rel { color: var(--accent); }
-  .smp .k-art { color: var(--warn); }
-  .smp .net { margin: 12px 0 0; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
-  .smp .net-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  .smp .net svg { display: block; width: 100%; min-width: 560px; max-width: 800px; height: auto; margin: 0 auto; }
-  .smp .net figcaption { margin-top: 6px; }
-  .smp .net .tree line { stroke: var(--line); stroke-width: 1.2; }
-  .smp .net .cross path { fill: none; stroke-linecap: round; opacity: 0.45; }
-  .smp .net .cross .rel { stroke: var(--accent); }
-  .smp .net .cross .art { stroke: var(--warn); }
-  .smp .net .cross path:hover { opacity: 1; }
-  .smp .net circle { stroke: var(--bg); stroke-width: 1.5; }
-  .smp .net .n-home { fill: var(--ink); }
-  .smp .net .n-tools { fill: var(--accent); }
-  .smp .net .n-learn { fill: var(--good); }
-  .smp .net .n-blog { fill: var(--warn); }
-  .smp .net .n-site { fill: var(--muted); }
-  .smp .net text { font-size: 11px; font-family: inherit; fill: var(--ink); }
-  .smp .net .hub { font-weight: 700; font-size: 12px; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
-  .smp .net a:hover text { text-decoration: underline; }
-  .smp .two { display: grid; gap: 16px; margin-top: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
-  .smp .tbl-wrap { overflow-x: auto; }
-  .smp .tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
-  .smp .tbl caption { text-align: left; font-weight: 700; padding-bottom: 6px; }
-  .smp .tbl th, .smp .tbl td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  .smp .tbl th { font-size: 12.5px; color: var(--muted); font-weight: 600; }
-  .smp .tbl .r { text-align: right; font-variant-numeric: tabular-nums; }
-  .smp .tbl a { color: var(--ink); }
-  .smp .smap { display: grid; gap: 4px 28px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
-  .smp .smap h3 { font-size: 15px; margin: 14px 0 6px; }
-  .smp .smap ul { margin: 0; padding: 0; list-style: none; }
-  .smp .smap li { padding: 3px 0; font-size: 14.5px; }
+<style is:inline>
+  /* is:inline keeps scoping attributes off every element, so this long page stays under 120 KB. */
+  main h2 { margin-top: 28px; }
+  main .muted { color: var(--muted); font-size: 14px; max-width: 760px; }
+  .k-rel { color: var(--accent); }
+  .k-art { color: var(--warn); }
+  .net { margin: 12px 0 0; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+  .net-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .net svg { display: block; width: 100%; min-width: 560px; max-width: 800px; height: auto; margin: 0 auto; }
+  .net figcaption { margin-top: 6px; }
+  .net .tree line { stroke: var(--line); stroke-width: 1.2; }
+  .net .cross path { fill: none; stroke-linecap: round; opacity: 0.45; }
+  .net .cross .rel { stroke: var(--accent); }
+  .net .cross .art { stroke: var(--warn); }
+  .net .cross path:hover { opacity: 1; }
+  .net circle { stroke: var(--bg); stroke-width: 1.5; }
+  .net .n-home { fill: var(--ink); }
+  .net .n-tools { fill: var(--accent); }
+  .net .n-learn { fill: var(--good); }
+  .net .n-blog { fill: var(--warn); }
+  .net .n-site { fill: var(--muted); }
+  .net text { font-size: 11px; font-family: inherit; fill: var(--ink); }
+  .net .hub { font-weight: 700; font-size: 12px; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+  .net a:hover text { text-decoration: underline; }
+  .two { display: grid; gap: 16px; margin-top: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+  .tbl-wrap { overflow-x: auto; }
+  .tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .tbl caption { text-align: left; font-weight: 700; padding-bottom: 6px; }
+  .tbl th, .tbl td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .tbl th { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  .tbl .r { text-align: right; font-variant-numeric: tabular-nums; }
+  .tbl a { color: var(--ink); }
+  .smap { display: grid; gap: 4px 28px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
+  .smap h3 { font-size: 15px; margin: 14px 0 6px; }
+  .smap ul { margin: 0; padding: 0; list-style: none; }
+  .smap li { padding: 3px 0; font-size: 14.5px; }
 </style>

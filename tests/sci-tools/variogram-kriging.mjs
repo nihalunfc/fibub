@@ -286,4 +286,33 @@ export default async (check, h) => {
     check(T + 'samples at the same place are averaged so the kriging system stays solvable', d.samples.length === 2 && d.samples[0].v === 15 && d.merged === 1);
     check(T + 'two samples at the same place would otherwise make the system singular', K.krige([{ x: 1, y: 1, v: 10 }, { x: 1, y: 1, v: 20 }, { x: 5, y: 5, v: 5 }], model, 3, 3) === null);
   }
+
+  // ------------------- the cross-validation error floor (added with the kriging RMSE article, 2026-12-08)
+  // For ANY estimator of values t with correlation r, RMSE² >= s_t²(1 − r²), where s_t is the population
+  // standard deviation of t. Equality holds exactly when the estimate is the best affine rescaling of t:
+  // e = mean(t) + r²(t − mean(t)) + r s_t sqrt(1 − r²) u, for a zero-mean u orthogonal to t with s_u = 1.
+  {
+    const t = [1, 2, 3, 4], u = [1, -1, -1, 1];              // u: zero mean, orthogonal to t, population sd 1
+    const mt = 2.5, st = Math.sqrt(1.25), r = 0.6;
+    const e = t.map((v, i) => mt + r * r * (v - mt) + r * st * Math.sqrt(1 - r * r) * u[i]);
+    const me = e.reduce((a, v) => a + v, 0) / 4;
+    let sxy = 0, sxx = 0, syy = 0, sq = 0;
+    for (let i = 0; i < 4; i++) { sxy += (t[i] - mt) * (e[i] - me); sxx += (t[i] - mt) ** 2; syy += (e[i] - me) ** 2; sq += (e[i] - t[i]) ** 2; }
+    h.near(T + 'the equality case of the error floor has correlation exactly r', sxy / Math.sqrt(sxx * syy), r, 1e-12);
+    h.near(T + 'and its RMSE is exactly s sqrt(1 − r²)', Math.sqrt(sq / 4), st * Math.sqrt(1 - r * r), 1e-12);
+  }
+  {
+    // The tool's own leave-one-out output must obey the same floor, for all three fitted models.
+    const lags = K.experimental(samples, K.suggest(samples)).lags, fits = K.fitAll(lags).fits;
+    const mean = samples.reduce((a, s) => a + s.v, 0) / samples.length;
+    const sPop = Math.sqrt(samples.reduce((a, s) => a + (s.v - mean) ** 2, 0) / samples.length);
+    let tightest = Infinity;
+    for (const type of K.MODELS) {
+      const cv = K.crossValidate(samples, fits[type].model);
+      const fl = sPop * Math.sqrt(1 - cv.r * cv.r);
+      check(T + `leave-one-out RMSE clears its own floor s sqrt(1 − r²) (${type})`, cv.rmse >= fl - 1e-9);
+      tightest = Math.min(tightest, cv.rmse / fl);
+    }
+    check(T + 'kriging sits close to that floor, within a tenth of a per cent on the example data', tightest > 1 - 1e-9 && tightest < 1.001);
+  }
 };

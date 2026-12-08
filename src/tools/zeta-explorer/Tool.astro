@@ -1,0 +1,351 @@
+---
+// #T1389 Zeta explorer: the Riemann zeta function on the critical line, its zeros, the spiral, the critical strip in colour,
+// the explicit formula for primes, and the series that stops converging.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax ze">
+  <div class="ax-card">
+    <label class="ze-w">Example <select class="ze-ex" aria-label="Example"></select></label>
+    <div class="ax-seg ze-seg" role="group" aria-label="View">
+      <button type="button" data-m="line" aria-pressed="true">Critical line</button>
+      <button type="button" data-m="spiral" aria-pressed="false">Spiral</button>
+      <button type="button" data-m="strip" aria-pressed="false">Colour map</button>
+      <button type="button" data-m="primes" aria-pressed="false">Primes</button>
+      <button type="button" data-m="sums" aria-pressed="false">Series</button>
+    </div>
+    <div class="ze-sl">
+      <label class="ze-g ze-g-t">Start height t <input type="range" class="ze-t0" min="0" max="280" step="1" value="0" /><output class="ze-t0o"></output></label>
+      <label class="ze-g ze-g-t">Window width <input type="range" class="ze-wd" min="6" max="100" step="1" value="50" /><output class="ze-wdo"></output></label>
+      <label class="ze-g ze-g-sig">Real part σ <input type="range" class="ze-sig" min="0.05" max="1.6" step="0.05" value="0.5" /><output class="ze-sigo"></output></label>
+      <label class="ze-g ze-g-view">Colour map shows
+        <select class="ze-view"><option value="strip">The critical strip</option><option value="pole">The pole at s = 1 and the trivial zeros</option></select></label>
+      <label class="ze-g ze-g-x">Primes up to x <input type="range" class="ze-X" min="10" max="100" step="1" value="60" /><output class="ze-Xo"></output></label>
+      <label class="ze-g ze-g-x">Zeros used <input type="range" class="ze-nz" min="0" max="100" step="1" value="10" /><output class="ze-nzo"></output></label>
+      <div class="ze-g ze-g-s ax-row"><label>σ <input class="ze-ss" inputmode="decimal" value="2" spellcheck="false" /></label><label>t <input class="ze-st" inputmode="decimal" value="0" spellcheck="false" /></label></div>
+      <label class="ze-g ze-g-s">Terms N <input type="range" class="ze-N" min="50" max="5000" step="50" value="1000" /><output class="ze-No"></output></label>
+    </div>
+    <p class="ax-help ze-note" aria-live="polite"></p>
+    <p class="ax-err ze-err" hidden></p>
+  </div>
+  <div class="ax-card">
+    <canvas class="ze-cv" role="img" aria-label="Zeta picture"></canvas>
+    <p class="ax-help ze-read" aria-live="polite">Tap or slide over the picture to read values.</p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary ze-png">PNG</button>
+      <button type="button" class="btn secondary ze-csv">Zeros (CSV)</button>
+      <button type="button" class="btn secondary ze-copy">Copy result</button>
+    </div>
+  </div>
+  <div class="ax-card"><h2>Result</h2><div class="ze-out" aria-live="polite"></div></div>
+</div>
+
+<style is:inline>
+  .ze-w { display: flex; flex-direction: column; font-weight: 600; min-width: 0; margin-bottom: 10px; }
+  .ze-w select { max-width: 100%; }
+  .ze-sl { display: grid; gap: 8px; margin-top: 10px; }
+  .ze-g { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 15px; min-width: 0; }
+  .ze-g input[type=range] { flex: 1 1 9em; min-width: 0; accent-color: var(--accent); }
+  .ze-g output { flex: 0 0 3.6em; font-variant-numeric: tabular-nums; }
+  .ze-g select { max-width: 100%; }
+  .ze-g input:not([type=range]) { width: 6.5em; }
+  .ze-g[hidden] { display: none; }
+  .ze-cv { display: block; width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; cursor: crosshair; }
+  .ze-out p { overflow-wrap: anywhere; margin: 6px 0; }
+  .ze-out table { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; max-width: 100%; }
+  .ze-out td, .ze-out th { padding: 2px 10px 2px 0; text-align: left; }
+  .ze-bad { font-weight: 600; color: var(--bad, #b3261e); }
+  .ze-read { min-height: 2.6em; overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import * as Z from '../../lib/sci/zeta-explorer';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { phaseColour } from '../../lib/sci/complex-plotter';
+  import { pagePalette, save } from '../../lib/report';
+
+  type Mode = 'line' | 'spiral' | 'strip' | 'primes' | 'sums';
+  type Pal = ReturnType<typeof pagePalette>;
+  type Ex = { id: string; label: string; mode: Mode; t0?: number; wd?: number; sig?: number; view?: string; X?: number; nz?: number; ss?: string; st?: string; N?: number; note: string; broken?: boolean };
+  const EX: Ex[] = [
+    { id: 'first', label: 'The first zeros: the line t = 0 to 50', mode: 'line', t0: 0, wd: 50, note: 'Hardy Z(t) is real and has the same size as ζ(1/2 + it). Every time it crosses zero, ζ has a zero on the critical line. The first is at t = 14.134725, then 21.022040, 25.010858 …' },
+    { id: 'hundred', label: 'Zeros up to t = 100 (29 of them)', mode: 'line', t0: 0, wd: 100, note: 'There are 29 zeros below t = 100. They get denser as t grows: about (t/2π)·ln(t/2π) of them up to height t.' },
+    { id: 'gram', label: 'Broken: Gram’s law fails near t = 282', mode: 'line', t0: 270, wd: 30, broken: true, note: 'Gram points g_n (ticks) are where the smooth phase θ(t) reaches nπ. Gram’s law says Z should have the sign (−1)ⁿ there, so exactly one zero sits between neighbouring points. It holds for the first 125 points and first fails at g₁₂₆ (t = 282.455): a rule of thumb, not a theorem.' },
+    { id: 'spiral', label: 'The spiral ζ(1/2 + it), t = 0 to 40', mode: 'spiral', t0: 0, wd: 40, sig: 0.5, note: 'As t grows, the point ζ(1/2 + it) winds around the plane. Each time the curve passes through the origin it is at a zero. The Riemann hypothesis says every zero in the strip happens on this one line.' },
+    { id: 'spiral-off', label: 'Off the line: the spiral at σ = 0.8 misses the origin', mode: 'spiral', t0: 0, wd: 40, sig: 0.8, note: 'Move away from σ = 1/2 and the loops no longer pass through 0. No zeros have ever been found off the line, and the first 10¹³ zeros are all on it, but there is no proof.' },
+    { id: 'strip', label: 'The critical strip in colour, t = 0 to 40', mode: 'strip', t0: 0, wd: 44, view: 'strip', note: 'Colour is the angle of ζ(s), lightness its size. Zeros are where all the colours meet at a black point. They line up on σ = 1/2 (middle of the strip between the dashed lines).' },
+    { id: 'primes', label: 'Primes from zeros: ψ(x) with 10 zeros', mode: 'primes', X: 60, nz: 10, note: 'The staircase counts primes (and prime powers, each weighted by ln p). The wavy curve is x minus a sum over zeros of x^ρ/ρ. Ten zeros already catch the main jumps.' },
+    { id: 'primes0', label: 'Primes with no zeros: just the smooth part', mode: 'primes', X: 60, nz: 0, note: 'With zero zeros the formula gives only x − ln 2π: a straight line. All of the staircase’s irregular steps are carried by the zeros.' },
+    { id: 'primes100', label: 'Primes from 100 zeros, x up to 100', mode: 'primes', X: 100, nz: 100, note: 'With 100 zeros each jump is sharper, but the formula overshoots at every jump (the Gibbs ringing familiar from Fourier series) and gives the midpoint exactly at a jump.' },
+    { id: 'pole', label: 'Broken: the pole at s = 1', mode: 'strip', t0: 0, wd: 12, view: 'pole', broken: true, note: 'ζ(s) behaves like 1/(s − 1) + 0.5772… near s = 1, so it blows up there (white in the colour map, with one full turn of colours around it). The black points on the real axis at −2, −4, −6 … are the trivial zeros.' },
+    { id: 'sum2', label: 'The series Σ n^−s works for s = 2', mode: 'sums', ss: '2', st: '0', N: 1000, note: 'For Re s > 1 the sum 1 + 1/2² + 1/3² + … converges: to π²/6 = 1.6449…' },
+    { id: 'sum1', label: 'Broken: s = 1 is the harmonic series', mode: 'sums', ss: '1', st: '0', N: 5000, broken: true, note: 'At s = 1 the sum is 1 + 1/2 + 1/3 + … which grows without limit (like ln N). That is the pole: ζ is not defined at 1.' },
+    { id: 'sumhalf', label: 'Broken: s = 1/2 the series diverges but ζ is −1.4604', mode: 'sums', ss: '0.5', st: '0', N: 5000, broken: true, note: 'For Re s ≤ 1 the series Σ n^−s no longer converges, yet ζ(1/2) = −1.4603545… exists: it is the analytic continuation. The alternating (eta) series 1 − 2^−s + 3^−s − … does converge for Re s > 0 and gives it back.' },
+    { id: 'sumzero', label: 'Broken: at the first zero the series never settles', mode: 'sums', ss: '0.5', st: '14.134725141734693', N: 5000, broken: true, note: 'At s = 1/2 + 14.1347i the sum wanders without limit, but ζ itself is 0 here, and the eta series, sped up, settles very close to 0.' },
+  ];
+
+  const root = document.querySelector('.ze') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = q<HTMLCanvasElement>('.ze-cv'), exSel = q<HTMLSelectElement>('.ze-ex');
+  EX.forEach((e) => exSel.append(new Option(e.label, e.id)));
+  const g = (cls: string) => q<HTMLInputElement>('.ze-' + cls);
+  const fmt = (v: number, d = 6) => (Number.isFinite(v) ? String(+v.toPrecision(d)) : 'not defined');
+  const fc = (z: Z.Cx, d = 6) => (Number.isFinite(z[0]) && Number.isFinite(z[1]) ? `${fmt(z[0], d)} ${z[1] < 0 ? '−' : '+'} ${fmt(Math.abs(z[1]), d)}i` : 'infinite (a pole)');
+
+  let mode: Mode = 'line', cur = EX[0], text = '', W = 320, H = 280, probe: number | null = null, probeS: Z.Cx | null = null;
+  let ZS: number[] = [], GP: number[] = [];
+  const zeros = () => { if (!ZS.length) ZS = Z.zeros(1, 300); return ZS; };
+  const gram = () => { if (!GP.length) for (let n = -1; n <= 150; n++) GP.push(Z.gramPoint(n)); return GP; };
+
+  // ----- state from controls -----
+  const st = () => ({ t0: +g('t0').value, wd: +g('wd').value, sig: +g('sig').value, view: q<HTMLSelectElement>('.ze-view').value, X: +g('X').value, nz: +g('nz').value, N: +g('N').value });
+  function showControls() {
+    const on: Record<string, boolean> = { t: mode === 'line' || mode === 'spiral' || mode === 'strip', sig: mode === 'spiral', view: mode === 'strip', x: mode === 'primes', s: mode === 'sums' };
+    root.querySelectorAll<HTMLElement>('.ze-g').forEach((el) => { const k = [...el.classList].find((c) => c.startsWith('ze-g-'))!.slice(5); el.hidden = !on[k]; });
+    q('.ze-csv').hidden = !(mode === 'line' || mode === 'primes');
+  }
+  function outputs() { const s = st(); q('.ze-t0o').textContent = String(s.t0); q('.ze-wdo').textContent = String(s.wd); q('.ze-sigo').textContent = fmt(s.sig, 3); q('.ze-Xo').textContent = String(s.X); q('.ze-nzo').textContent = String(s.nz); q('.ze-No').textContent = String(s.N); }
+  function loadEx(id: string) {
+    cur = EX.find((e) => e.id === id)!; mode = cur.mode;
+    if (cur.t0 !== undefined) g('t0').value = String(cur.t0);
+    if (cur.wd !== undefined) g('wd').value = String(cur.wd);
+    if (cur.sig !== undefined) g('sig').value = String(cur.sig);
+    if (cur.view) q<HTMLSelectElement>('.ze-view').value = cur.view;
+    if (cur.X !== undefined) g('X').value = String(cur.X);
+    if (cur.nz !== undefined) g('nz').value = String(cur.nz);
+    if (cur.ss !== undefined) g('ss').value = cur.ss; if (cur.st !== undefined) g('st').value = cur.st;
+    if (cur.N !== undefined) g('N').value = String(cur.N);
+    probe = null; probeS = null; setMode(mode, true);
+  }
+  function setMode(m: Mode, keep = false) {
+    mode = m; root.querySelectorAll<HTMLElement>('[data-m]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    if (!keep) { const e = EX.find((x) => x.mode === m && !x.broken); if (e && cur.mode !== m) { cur = e; exSel.value = e.id; } }
+    probe = null; probeS = null; showControls(); outputs(); redraw();
+  }
+
+  // ----- drawing helpers -----
+  function size() {
+    W = Math.max(240, Math.round(cv.clientWidth || 320));
+    H = Math.round(mode === 'line' ? W * 0.95 : mode === 'primes' || mode === 'sums' ? W * 0.78 : W);
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px';
+    const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return ctx;
+  }
+  type Box = { x: number; y: number; w: number; h: number };
+  type Map2 = { X: (v: number) => number; Y: (v: number) => number; ix: (px: number) => number; iy: (py: number) => number };
+  function axes(ctx: CanvasRenderingContext2D, b: Box, xr: [number, number], yr: [number, number], pal: Pal, ylab = ''): Map2 {
+    const X = (v: number) => b.x + ((v - xr[0]) / (xr[1] - xr[0])) * b.w, Y = (v: number) => b.y + b.h - ((v - yr[0]) / (yr[1] - yr[0])) * b.h;
+    ctx.save(); ctx.fillStyle = pal.bg; ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.beginPath();
+    const tx = niceTicks(xr[0], xr[1], 6), ty = niceTicks(yr[0], yr[1], 5);
+    for (const a of tx) { ctx.moveTo(X(a), b.y); ctx.lineTo(X(a), b.y + b.h); } for (const a of ty) { ctx.moveTo(b.x, Y(a)); ctx.lineTo(b.x + b.w, Y(a)); } ctx.stroke();
+    if (yr[0] < 0 && yr[1] > 0) { ctx.strokeStyle = pal.muted; ctx.beginPath(); ctx.moveTo(b.x, Y(0)); ctx.lineTo(b.x + b.w, Y(0)); ctx.stroke(); }
+    ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    const sx = tx.length > 1 ? tx[1] - tx[0] : 1, sy = ty.length > 1 ? ty[1] - ty[0] : 1;
+    for (const a of tx) ctx.fillText(tickLabel(a, sx), X(a), b.y + b.h + 3);
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; for (const a of ty) ctx.fillText(tickLabel(a, sy), b.x - 4, Y(a));
+    if (ylab) { ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = pal.ink; ctx.font = '600 12px system-ui, sans-serif'; ctx.fillText(ylab, b.x + 4, b.y + 3); }
+    ctx.strokeStyle = pal.muted; ctx.strokeRect(b.x, b.y, b.w, b.h); ctx.restore();
+    return { X, Y, ix: (px) => xr[0] + ((px - b.x) / b.w) * (xr[1] - xr[0]), iy: (py) => yr[0] + ((b.y + b.h - py) / b.h) * (yr[1] - yr[0]) };
+  }
+  function poly(ctx: CanvasRenderingContext2D, xs: ArrayLike<number>, ys: ArrayLike<number>, M: Map2, col: string, lw = 1.8, clip?: Box) {
+    ctx.save(); if (clip) { ctx.beginPath(); ctx.rect(clip.x, clip.y, clip.w, clip.h); ctx.clip(); }
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.beginPath(); let pen = false;
+    for (let i = 0; i < xs.length; i++) { if (!Number.isFinite(ys[i])) { pen = false; continue; } if (pen) ctx.lineTo(M.X(xs[i]), M.Y(ys[i])); else ctx.moveTo(M.X(xs[i]), M.Y(ys[i])); pen = true; }
+    ctx.stroke(); ctx.restore();
+  }
+  const dotAt = (ctx: CanvasRenderingContext2D, x: number, y: number, col: string, r = 4) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = col; ctx.fill(); };
+
+  // ----- critical line -----
+  let box1: Box, box2: Box, M1: Map2, M2: Map2;
+  function paintLine(ctx: CanvasRenderingContext2D, pal: Pal) {
+    const { t0, wd } = st(), t1 = t0 + wd, n = Math.round(W * 1.6), xs: number[] = [], zz: number[] = [], am: number[] = [];
+    const tt0 = Math.max(0.5, t0);
+    for (let i = 0; i <= n; i++) { const t = tt0 + ((t1 - tt0) * i) / n; xs.push(t); const z = Z.hardyZ(t); zz.push(z); am.push(Math.abs(z)); }
+    const zr = Math.max(0.5, ...zz.map(Math.abs)) * 1.12, ar = Math.max(0.5, ...am) * 1.12;
+    const m = { l: 40, r: 8 }, ph = (H - 44) / 2;
+    box1 = { x: m.l, y: 6, w: W - m.l - m.r, h: ph }; box2 = { x: m.l, y: 6 + ph + 22, w: W - m.l - m.r, h: ph };
+    M1 = axes(ctx, box1, [tt0, t1], [-zr, zr], pal, 'Hardy Z(t)'); M2 = axes(ctx, box2, [tt0, t1], [0, ar], pal, '|ζ(1/2 + it)|');
+    poly(ctx, xs, zz, M1, pal.accent, 1.8, box1); poly(ctx, xs, am, M2, pal.accent, 1.8, box2);
+    const zl = zeros().filter((z) => z >= tt0 && z <= t1);
+    for (const z of zl) { dotAt(ctx, M1.X(z), M1.Y(0), pal.bad, 4); dotAt(ctx, M2.X(z), M2.Y(0), pal.bad, 3.5); }
+    ctx.save(); ctx.strokeStyle = pal.accent2; ctx.lineWidth = 1.4; gram().forEach((gp, i) => { if (gp >= tt0 && gp <= t1) { ctx.beginPath(); ctx.moveTo(M1.X(gp), M1.Y(0) - 7); ctx.lineTo(M1.X(gp), M1.Y(0) + 7); ctx.stroke(); } void i; }); ctx.restore();
+    if (probe !== null && probe >= tt0 && probe <= t1) { ctx.strokeStyle = pal.ink; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(M1.X(probe), box1.y); ctx.lineTo(M1.X(probe), box2.y + box2.h); ctx.stroke(); }
+    ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('height t (red dots: zeros; orange ticks: Gram points)', box2.x + box2.w / 2, box2.y + box2.h + 16);
+  }
+  // ----- spiral -----
+  let SP: { x: number[]; y: number[]; t: number[]; r: number } | null = null, spM: Map2 | null = null;
+  function paintSpiral(ctx: CanvasRenderingContext2D, pal: Pal) {
+    const { t0, wd, sig } = st(), n = 1600, x: number[] = [], y: number[] = [], t: number[] = []; let r = 0.5;
+    for (let i = 0; i <= n; i++) { const tt = t0 + (wd * i) / n, z = Z.zeta([sig, tt]); if (!Number.isFinite(z[0])) continue; x.push(z[0]); y.push(z[1]); t.push(tt); r = Math.max(r, Math.abs(z[0]), Math.abs(z[1])); }
+    r *= 1.1; SP = { x, y, t, r }; const b: Box = { x: 34, y: 8, w: W - 42, h: H - 40 };
+    spM = axes(ctx, b, [-r, r], [-r, r], pal); ctx.save(); ctx.fillStyle = pal.bg; ctx.restore();
+    // colour the path by t (accent to accent2) in four segments so the winding order reads
+    const segs = 6; for (let s = 0; s < segs; s++) { const a = Math.floor((x.length * s) / segs), e = Math.min(x.length, Math.floor((x.length * (s + 1)) / segs) + 1); poly(ctx, x.slice(a, e), y.slice(a, e), spM, s % 2 ? pal.accent2 : pal.accent, 1.7, b); }
+    dotAt(ctx, spM.X(0), spM.Y(0), pal.ink, 4); if (x.length) dotAt(ctx, spM.X(x[0]), spM.Y(y[0]), pal.good ?? pal.accent, 4);
+    if (Math.abs(sig - 0.5) < 1e-9) for (const z of zeros()) if (z >= t0 && z <= t0 + wd) dotAt(ctx, spM.X(0), spM.Y(0), pal.bad, 6.5);
+    if (probe !== null) { const k = nearest(t, probe); if (k >= 0) dotAt(ctx, spM.X(x[k]), spM.Y(y[k]), pal.ink, 5); }
+    ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillText('real part →, imaginary part ↑; green dot: start; black dot: 0', W / 2, H - 4);
+  }
+  function nearest(ts: number[], t: number) { let k = -1, d = 1e9; ts.forEach((v, i) => { if (Math.abs(v - t) < d) { d = Math.abs(v - t); k = i; } }); return k; }
+
+  // ----- colour map (chunked) -----
+  const R = 240, off = document.createElement('canvas'); off.width = off.height = R;
+  let token = 0, stripView = { sc: 0.5, tc: 10, r: 12, rx: 6 };
+  function renderStrip() {
+    const s = st(), my = ++token;
+    stripView = s.view === 'pole' ? { sc: 1, tc: 0, r: s.wd / 2, rx: s.wd / 2 } : { sc: 0.5, tc: s.t0 + s.wd / 2, r: s.wd / 2, rx: Math.min(6, Math.max(2, s.wd / 5)) };
+    const o = off.getContext('2d')!, img = o.createImageData(R, R), px = new Uint32Array(img.data.buffer), v = stripView;
+    let row = 0;
+    const step = () => {
+      if (my !== token) return; const end = Math.min(R, row + 12);
+      for (; row < end; row++) for (let c = 0; c < R; c++) {
+        const sr = v.sc - v.rx + ((c + 0.5) / R) * 2 * v.rx, si = v.tc + v.r - ((row + 0.5) / R) * 2 * v.r, z = Z.zeta([sr, si]);
+        px[row * R + c] = phaseColour(z[0], z[1], { rings: true, lines: false });
+      }
+      o.putImageData(img, 0, 0); redraw(true); if (row < R) requestAnimationFrame(step);
+    };
+    step();
+  }
+  function paintStrip(ctx: CanvasRenderingContext2D, pal: Pal) {
+    const v = stripView, S = W; ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, S, H);
+    const X = (sr: number) => ((sr - (v.sc - v.rx)) / (2 * v.rx)) * S, Y = (si: number) => ((v.tc + v.r - si) / (2 * v.r)) * H;
+    ctx.save(); ctx.lineWidth = 1.6; ctx.strokeStyle = '#000'; ctx.setLineDash([6, 5]);
+    for (const sr of [0, 1]) { ctx.beginPath(); ctx.moveTo(X(sr), 0); ctx.lineTo(X(sr), H); ctx.stroke(); }
+    ctx.setLineDash([2, 4]); ctx.strokeStyle = '#fff'; for (const sr of [0.5]) { ctx.beginPath(); ctx.moveTo(X(sr), 0); ctx.lineTo(X(sr), H); ctx.stroke(); } ctx.restore();
+    ctx.font = '600 11px system-ui, sans-serif'; ctx.textBaseline = 'top';
+    for (const z of zeros()) for (const sg of [1, -1]) { const y = Y(sg * z); if (y > 0 && y < H) { dotAt(ctx, X(0.5), y, '#fff', 4); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(X(0.5), y, 4, 0, 7); ctx.stroke(); } }
+    if (v.rx < 12) for (let k = 2; k <= 40; k += 2) if (-k > v.sc - v.rx && Math.abs(v.tc) < v.r) { dotAt(ctx, X(-k), Y(0), '#fff', 3.5); ctx.strokeStyle = '#000'; ctx.beginPath(); ctx.arc(X(-k), Y(0), 3.5, 0, 7); ctx.stroke(); }
+    if (v.r > 1.2 && Math.abs(v.tc) < v.r) { ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(X(1), Y(0), 5, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#000'; ctx.textAlign = 'left'; ctx.fillText('pole s = 1', X(1) + 8, Y(0) - 14); }
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(0, H - 18, S, 18); ctx.fillStyle = '#000'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText(`σ from ${fmt(v.sc - v.rx, 3)} to ${fmt(v.sc + v.rx, 3)}, t from ${fmt(v.tc - v.r, 3)} to ${fmt(v.tc + v.r, 3)}`, 6, H - 4);
+    if (probeS) { ctx.strokeStyle = '#000'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(X(probeS[0]), Y(probeS[1]), 7, 0, 7); ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke(); }
+    void pal;
+  }
+  // ----- primes -----
+  let pbox: Box, pM: Map2;
+  function paintPrimes(ctx: CanvasRenderingContext2D, pal: Pal) {
+    const { X: xm, nz } = st(), gam = zeros().slice(0, nz), ymax = Z.psi(xm) * 1.08 + 1;
+    pbox = { x: 40, y: 8, w: W - 60, h: H - 40 }; pM = axes(ctx, pbox, [1, xm], [0, ymax], pal, 'ψ(x)');
+    const sx: number[] = [1], sy: number[] = [0]; let acc = 0; const jumps: [number, number][] = [];
+    for (let p = 2; p <= xm; p++) { let isP = true; for (let d = 2; d * d <= p; d++) if (p % d === 0) { isP = false; break; } if (!isP) continue; for (let qv = p; qv <= xm; qv *= p) jumps.push([qv, Math.log(p)]); }
+    jumps.sort((a, b) => a[0] - b[0]); for (const [x, w] of jumps) { sx.push(x, x); sy.push(acc, acc + w); acc += w; } sx.push(xm); sy.push(acc);
+    poly(ctx, sx, sy, pM, pal.ink, 2, pbox);
+    const ax: number[] = [], ay: number[] = [], n = Math.round(pbox.w * 3);
+    for (let i = 0; i <= n; i++) { const x = 1.6 + ((xm - 1.6) * i) / n; ax.push(x); ay.push(Z.psiExplicit(x, gam)); }
+    poly(ctx, ax, ay, pM, pal.accent2, 1.6, pbox);
+    ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(`black: true ψ(x); orange: formula with ${nz} zero${nz === 1 ? '' : 's'}`, pbox.x + pbox.w / 2, pbox.y + pbox.h + 16);
+    if (probe !== null) { ctx.strokeStyle = pal.muted; ctx.beginPath(); ctx.moveTo(pM.X(probe), pbox.y); ctx.lineTo(pM.X(probe), pbox.y + pbox.h); ctx.stroke(); }
+  }
+  // ----- series -----
+  let sbox: Box, sM: Map2, sums: { zr: Float64Array; ei: Float64Array; er: Float64Array; ref: Z.Cx; scale: Z.Cx } | null = null;
+  function sInput(): Z.Cx | null {
+    const a = Number(g('ss').value.replace(',', '.')), b = Number(g('st').value.replace(',', '.'));
+    if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 50 || Math.abs(b) > 250 || g('ss').value.trim() === '' || g('st').value.trim() === '') return null; return [a, b];
+  }
+  function paintSums(ctx: CanvasRenderingContext2D, pal: Pal) {
+    const s = sInput(), N = st().N, e = q('.ze-err');
+    if (!s) { e.textContent = 'Type σ between −50 and 50 and t between −250 and 250 as plain numbers, for example 2 and 0.'; (e as HTMLElement).hidden = false; sums = null; ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); return; }
+    (e as HTMLElement).hidden = true;
+    const ps = Z.partialSums(s, N), ep = Z.etaPartial(s, N), ref = Z.zeta(s), den: Z.Cx = (() => { const f = Math.exp((1 - s[0]) * Math.LN2), a = -s[1] * Math.LN2; return [1 - f * Math.cos(a), -f * Math.sin(a)] as Z.Cx; })();
+    const dd = den[0] * den[0] + den[1] * den[1], er = new Float64Array(N);
+    for (let i = 0; i < N; i++) er[i] = dd > 1e-18 ? (ep.re[i] * den[0] + ep.im[i] * den[1]) / dd : NaN;
+    sums = { zr: ps.re, ei: ep.re, er, ref, scale: den };
+    const ys = [...ps.re, ...er.filter(Number.isFinite)]; if (Number.isFinite(ref[0])) ys.push(ref[0]);
+    let lo = Math.min(...ys), hi = Math.max(...ys); if (hi - lo < 1e-9) { lo -= 1; hi += 1; } const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+    sbox = { x: 46, y: 8, w: W - 66, h: H - 46 }; sM = axes(ctx, sbox, [1, N], [lo, hi], pal, 'Real part of the partial sum');
+    const xs = Array.from({ length: N }, (_, i) => i + 1);
+    if (Number.isFinite(ref[0])) { ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(sbox.x, sM.Y(ref[0])); ctx.lineTo(sbox.x + sbox.w, sM.Y(ref[0])); ctx.stroke(); ctx.restore(); }
+    poly(ctx, xs, er, sM, pal.accent2, 1.6, sbox); poly(ctx, xs, ps.re, sM, pal.accent, 1.8, sbox);
+    ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('terms N   (blue: Σ n^−s; dashed: true ζ)', sbox.x + sbox.w / 2, sbox.y + sbox.h + 14); ctx.fillText('orange: eta series ÷ (1 − 2^(1−s))', sbox.x + sbox.w / 2, sbox.y + sbox.h + 27);
+    if (probe !== null) { ctx.strokeStyle = pal.muted; ctx.beginPath(); ctx.moveTo(sM.X(probe), sbox.y); ctx.lineTo(sM.X(probe), sbox.y + sbox.h); ctx.stroke(); }
+  }
+
+  // ----- results text -----
+  function describe() {
+    const out = q('.ze-out'); out.innerHTML = ''; const s = st();
+    const add = (t: string, bad = false) => { const e = document.createElement('p'); e.textContent = t; if (bad) e.className = 'ze-bad'; out.append(e); };
+    q('.ze-note').textContent = (cur.broken && cur.mode === mode ? 'Broken case. ' : '') + (cur.mode === mode ? cur.note : '');
+    if (mode === 'line') {
+      const t0 = Math.max(0.5, s.t0), t1 = s.t0 + s.wd, zl = zeros().map((z, i) => ({ n: i + 1, t: z })).filter((z) => z.t >= t0 && z.t <= t1);
+      add(`Zeros of ζ(1/2 + it) with t from ${fmt(t0, 4)} to ${fmt(t1, 4)}: ${zl.length}. By the counting formula about ${fmt(Z.zeroCountApprox(t1) - Z.zeroCountApprox(t0), 4)} are expected.`);
+      if (zl.length) { const tb = document.createElement('table'); tb.innerHTML = '<tr><th>n</th><th>t (height)</th></tr>'; for (const z of zl.slice(0, 30)) { const r = tb.insertRow(); r.insertCell().textContent = String(z.n); r.insertCell().textContent = z.t.toFixed(9); } out.append(tb); if (zl.length > 30) add(`… and ${zl.length - 30} more (all are in the CSV).`); }
+      const gl = gram().map((gp, i) => ({ n: i - 1, t: gp })).filter((p) => p.t >= t0 && p.t <= t1 && p.n >= 0), bad = gl.filter((p) => !Z.gramLawHolds(p.n));
+      if (gl.length) add(`Gram points in the window: ${gl.length}; Gram’s law fails at ${bad.length ? bad.map((p) => 'g' + p.n + ' (t = ' + p.t.toFixed(3) + ')').join(', ') : 'none of them'}.`, bad.length > 0);
+      add('Every zero found so far (more than 10¹³ of them) lies exactly on the line σ = 1/2. Whether that is true for all of them is the Riemann hypothesis.');
+    } else if (mode === 'spiral') {
+      const k = zeros().filter((z) => z >= s.t0 && z <= s.t0 + s.wd).length;
+      add(`The curve t ↦ ζ(${fmt(s.sig, 3)} + it) for t from ${s.t0} to ${s.t0 + s.wd}. ${Math.abs(s.sig - 0.5) < 1e-9 ? `It passes through the origin ${k} times (once at each zero).` : 'Away from σ = 1/2 it does not pass through the origin.'}`);
+    } else if (mode === 'strip') {
+      const v = stripView; add(`Colour shows the angle of ζ(s) (red = positive real, then yellow, green, cyan, blue, magenta once round) and the lightness shows its size: black is 0, white is infinity. View: σ ${fmt(v.sc - v.rx, 3)} to ${fmt(v.sc + v.rx, 3)}, t ${fmt(v.tc - v.r, 3)} to ${fmt(v.tc + v.r, 3)}.`);
+      if (s.view === 'pole') { const e = 2 ** -20, z = Z.zeta([1 + e, 0]); add(`Near s = 1: ζ(1 + ε) − 1/ε = ${fmt(z[0] - 1 / e, 5)} (Euler’s γ = 0.57722). So ζ(s) ≈ 1/(s − 1) + γ, a simple pole with residue 1.`, true); }
+    } else if (mode === 'primes') {
+      const gam = zeros().slice(0, s.nz), xs = [10.5, 20.5, 30.5, 40.5, 50.5, 60.5, 80.5, 99.5].filter((x) => x <= s.X + 0.5); let worst = 0;
+      for (let x = 2.5; x <= s.X; x += 0.5) worst = Math.max(worst, Math.abs(Z.psiExplicit(x, gam) - Z.psi(x)));
+      add(`ψ(x) = Σ ln p over prime powers pᵏ ≤ x. Explicit formula: ψ(x) = x − Σρ x^ρ/ρ − ln 2π − ½ ln(1 − x⁻²), summed over the zeros ρ = 1/2 ± iγ. With ${s.nz} zero${s.nz === 1 ? '' : 's'} the largest error for 2.5 ≤ x ≤ ${s.X} is ${fmt(worst, 3)} (it is largest right at the jumps).`);
+      const tb = document.createElement('table'); tb.innerHTML = '<tr><th>x</th><th>true ψ(x)</th><th>formula</th></tr>'; for (const x of xs.slice(0, 6)) { const r = tb.insertRow(); r.insertCell().textContent = String(x); r.insertCell().textContent = Z.psi(x).toFixed(4); r.insertCell().textContent = Z.psiExplicit(x, gam).toFixed(4); } out.append(tb);
+    } else {
+      const sv = sInput(); if (!sv) { add('Type σ and t as plain numbers.', true); text = out.textContent ?? ''; return; }
+      const ref = Z.zeta(sv), N = s.N;
+      add(`s = ${fc(sv, 6)}. True ζ(s) = ${fc(ref, 8)}${sv[0] === 1 && sv[1] === 0 ? ' (undefined: the pole)' : ''}.`);
+      if (sums) { const last = [sums.zr[N - 1], sums.zr[N - 1]], half = sums.zr[Math.floor(N / 2) - 1]; void last; add(`After ${N} terms the real part of Σ n^−s is ${fmt(sums.zr[N - 1], 8)} (after ${Math.floor(N / 2)} terms it was ${fmt(half, 8)}).`);
+        if (sv[0] > 1) add('Re s > 1: the series converges absolutely, the blue curve flattens onto the dashed line.');
+        else add('Re s ≤ 1: the series Σ n^−s does not converge. The blue curve drifts or wanders; ζ(s) exists only by analytic continuation.', true);
+        if (sv[0] > 0 && !(sv[0] === 1 && sv[1] === 0)) add(`The alternating eta series 1 − 2^−s + 3^−s − … converges for Re s > 0 (slowly), and dividing by 1 − 2^(1−s) recovers ζ: it gives ${fmt(sums.er[N - 1], 8)} after ${N} terms.`); }
+    }
+    text = out.textContent ?? '';
+  }
+
+  // ----- paint -----
+  function draw() {
+    const pal = pagePalette(), ctx = size(); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+    if (mode === 'line') paintLine(ctx, pal); else if (mode === 'spiral') paintSpiral(ctx, pal); else if (mode === 'strip') paintStrip(ctx, pal); else if (mode === 'primes') paintPrimes(ctx, pal); else paintSums(ctx, pal);
+  }
+  function redraw(onlyDraw = false) {
+    if (mode === 'strip' && !onlyDraw) renderStrip();
+    draw();
+    if (!onlyDraw) describe();
+  }
+  // ----- pointer reading -----
+  function read(e: PointerEvent) {
+    const r = cv.getBoundingClientRect(), px = ((e.clientX - r.left) / r.width) * W, py = ((e.clientY - r.top) / r.height) * H, rd = q('.ze-read');
+    if (mode === 'line' && M1) {
+      probe = M1.ix(px); const t = probe, z = Z.zeta([0.5, t]), zv = Z.hardyZ(t), nz = zeros().reduce((b, v) => (Math.abs(v - t) < Math.abs(b - t) ? v : b), 0);
+      rd.textContent = `t = ${fmt(t, 6)}: Z(t) = ${fmt(zv, 5)}, ζ(1/2 + it) = ${fc(z, 5)}, |ζ| = ${fmt(Math.hypot(z[0], z[1]), 5)}. Nearest zero: t = ${fmt(nz, 9)}.`;
+    } else if (mode === 'spiral' && SP && spM) {
+      probe = (() => { const x = spM!.ix(px), y = spM!.iy(py); let k = 0, d = 1e18; SP!.x.forEach((v, i) => { const dd = (v - x) ** 2 + (SP!.y[i] - y) ** 2; if (dd < d) { d = dd; k = i; } }); return SP!.t[k]; })();
+      const z = Z.zeta([st().sig, probe!]); rd.textContent = `t = ${fmt(probe!, 6)}: ζ = ${fc(z, 5)}, |ζ| = ${fmt(Math.hypot(z[0], z[1]), 5)}.`;
+    } else if (mode === 'strip') {
+      const v = stripView, sr = v.sc - v.rx + (px / W) * 2 * v.rx, si = v.tc + v.r - (py / H) * 2 * v.r; probeS = [sr, si]; const z = Z.zeta(probeS);
+      rd.textContent = `s = ${fmt(sr, 4)} ${si < 0 ? '−' : '+'} ${fmt(Math.abs(si), 4)}i: ζ(s) = ${fc(z, 5)}, |ζ| = ${fmt(Math.hypot(z[0], z[1]), 5)}, angle ${fmt((Math.atan2(z[1], z[0]) * 180) / Math.PI, 4)}°.`;
+    } else if (mode === 'primes' && pM) {
+      const x = Math.max(2, Math.min(st().X, pM.ix(px))); probe = x; const ex = Z.psi(x), ap = Z.psiExplicit(x, zeros().slice(0, st().nz));
+      rd.textContent = `x = ${fmt(x, 4)}: ψ(x) = ${fmt(ex, 6)}, formula ${fmt(ap, 6)}, difference ${fmt(ap - ex, 3)}.`;
+    } else if (mode === 'sums' && sM && sums) {
+      const n = Math.max(1, Math.min(st().N, Math.round(sM.ix(px)))); probe = n; rd.textContent = `N = ${n}: Re Σ n^−s = ${fmt(sums.zr[n - 1], 8)}; eta-based estimate ${fmt(sums.er[n - 1], 8)}.`;
+    }
+    draw();
+  }
+  let down = false;
+  cv.addEventListener('pointerdown', (e) => { down = true; read(e); });
+  cv.addEventListener('pointermove', (e) => { if (down || e.pointerType === 'mouse') read(e); });
+  window.addEventListener('pointerup', () => { down = false; });
+
+  // ----- events -----
+  root.querySelectorAll<HTMLElement>('[data-m]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m as Mode)));
+  exSel.addEventListener('change', () => loadEx(exSel.value));
+  root.addEventListener('input', (e) => { const t = e.target as HTMLElement; if (t.closest('.ze-sl')) { outputs(); probe = null; probeS = null; redraw(); } });
+  q('.ze-png').addEventListener('click', () => {
+    const c = document.createElement('canvas'), pw = cv.width, ph = cv.height; c.width = pw; c.height = ph + 50;
+    const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(cv, 0, 50);
+    x.fillStyle = '#000'; x.font = '600 22px system-ui, sans-serif'; x.textBaseline = 'middle'; x.fillText(`Riemann zeta: ${cur.mode === mode ? cur.label : mode}   (fibub.com)`, 10, 26);
+    c.toBlob((bl) => { if (bl) save(bl, 'zeta-explorer.png', 'image/png'); });
+  });
+  q('.ze-csv').addEventListener('click', () => {
+    let csv = 'n,t_zero\n'; zeros().forEach((z, i) => { csv += `${i + 1},${z.toFixed(10)}\n`; });
+    save(new Blob([csv], { type: 'text/csv' }), 'zeta-zeros.csv', 'text/csv');
+  });
+  q('.ze-copy').addEventListener('click', async () => { const b = q('.ze-copy'); try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  new ResizeObserver(() => { if (Math.round(cv.clientWidth) !== W) redraw(true); }).observe(cv);
+  new MutationObserver(() => draw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  exSel.value = 'first'; loadEx('first');
+</script>

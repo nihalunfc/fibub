@@ -1,0 +1,313 @@
+---
+// #T1503 Laser dynamics: 3- and 4-level rate equations with threshold, slope efficiency, relaxation oscillations and gain switching; active and passive Q-switching;
+// the semiconductor laser with gain compression and its modulation response; and mode locking as a sum of N longitudinal modes. All computed in this page.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax ldy">
+  <div class="ax-card">
+    <h2>The laser</h2>
+    <div class="ax-grid">
+      <label>Example <select class="ld-pre"></select></label>
+      <label>Levels <select class="ld-level"><option value="4">4-level (lower level empties fast)</option><option value="3">3-level (lower level is the ground state)</option></select></label>
+      <label>Laser wavelength (nm) <input class="ld-lam" inputmode="decimal" /></label>
+      <label>Pump wavelength (nm) <input class="ld-lamp" inputmode="decimal" /></label>
+      <label>Emission cross-section σ (cm²) <input class="ld-sig" inputmode="decimal" /></label>
+      <label>Mode area in the gain medium (mm²) <input class="ld-area" inputmode="decimal" /></label>
+      <label>Cavity length (cm) <input class="ld-len" inputmode="decimal" /></label>
+      <label>Output mirror reflectivity (%) <input class="ld-R" inputmode="decimal" /></label>
+      <label>Other loss per round trip (%) <input class="ld-loss" inputmode="decimal" /></label>
+      <label>Upper-level lifetime τ (µs) <input class="ld-tau" inputmode="decimal" /></label>
+      <label>Pump ratio r = pump / threshold pump <input class="ld-r" inputmode="decimal" /></label>
+      <label class="ld-rhow">3-level: threshold inversion as a fraction of all ions <input class="ld-rho" inputmode="decimal" value="0.1" /></label>
+    </div>
+    <p class="ax-help">A 4-level laser needs only a few ions inverted to start; a 3-level laser (such as ruby) must first empty the ground state, so its threshold fraction ρ is much larger. The cavity gives the photon lifetime (round-trip time divided by the round-trip loss) and the threshold inversion Dth = loss × A / (2σ).</p>
+    <p class="ax-err ld-err" hidden></p>
+    <dl class="ax-facts ld-facts" style="margin-top:10px"></dl>
+  </div>
+
+  <div class="ax-card">
+    <h2>Turn-on, relaxation oscillations and gain switching</h2>
+    <div class="ax-grid">
+      <label>Pump <select class="ld-pm"><option value="cw">Switched on at t = 0 and held</option><option value="pulse">A pump pulse (gain switching)</option></select></label>
+      <label class="ld-ponw">Pump pulse length (µs) <input class="ld-pon" inputmode="decimal" /></label>
+      <label>Time to simulate (µs, blank = automatic) <input class="ld-tend" inputmode="decimal" /></label>
+    </div>
+    <dl class="ax-facts ld-rfacts" style="margin-top:10px"></dl>
+    <canvas class="ax-fig ld-f1" style="margin-top:10px"></canvas>
+    <p class="ax-help">Output power against time. The laser first builds up inversion until it crosses threshold, overshoots, and then rings at the relaxation-oscillation frequency, which dies away at the damping rate set by the pump. With a short pump pulse there is just one spike (gain switching).</p>
+    <canvas class="ax-fig ld-f2" style="margin-top:10px"></canvas>
+    <p class="ax-help">Inversion divided by its threshold value over the same time: it is clamped to 1 once lasing is steady. The grey line is the threshold.</p>
+    <canvas class="ax-fig ld-f3" style="margin-top:10px"></canvas>
+    <p class="ax-help">Steady output power against absorbed pump power (4-level). The slope is the slope efficiency, the output-coupling fraction times the ratio of laser to pump photon energy.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Q-switching</h2>
+    <div class="ax-grid">
+      <label>Kind <select class="ld-qk"><option value="a">Active (switch opens after pumping)</option><option value="p">Passive (saturable absorber)</option></select></label>
+      <label class="ld-qa">Pumping time with the cavity blocked (in lifetimes τ) <input class="ld-qtp" inputmode="decimal" value="1.5" /></label>
+      <label class="ld-qp">Absorber loss at the start (%, per round trip) <input class="ld-qa0" inputmode="decimal" value="6" /></label>
+      <label class="ld-qp">Absorber saturation ratio s (σabs/σgain × area ratio) <input class="ld-qs" inputmode="decimal" value="3" /></label>
+      <label class="ld-qp">Initial gain / (absorber + cavity loss) <input class="ld-qg" inputmode="decimal" value="1.15" /></label>
+      <label class="ld-qp">Excited-state absorption κ = σes/σgs <input class="ld-qk2" inputmode="decimal" value="0" /></label>
+    </div>
+    <p class="ax-err ld-qerr" hidden></p>
+    <dl class="ax-facts ld-qfacts" style="margin-top:10px"></dl>
+    <canvas class="ax-fig ld-f4" style="margin-top:10px"></canvas>
+    <p class="ax-help ld-qhelp"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Semiconductor laser: rate equations and modulation response</h2>
+    <div class="ax-grid">
+      <label>Example <select class="ld-spre"></select></label>
+      <label>Bias current I / Ith <input class="ld-sI" inputmode="decimal" /></label>
+      <label>Differential gain a (10⁻¹⁶ cm²) <input class="ld-sa" inputmode="decimal" /></label>
+      <label>Transparency density Ntr (10¹⁸ cm⁻³) <input class="ld-sN" inputmode="decimal" /></label>
+      <label>Confinement factor Γ <input class="ld-sG" inputmode="decimal" /></label>
+      <label>Group index <input class="ld-sng" inputmode="decimal" /></label>
+      <label>Photon lifetime τp (ps) <input class="ld-sp" inputmode="decimal" /></label>
+      <label>Carrier lifetime τn (ns) <input class="ld-sn" inputmode="decimal" /></label>
+      <label>Gain compression ε (10⁻¹⁷ cm³) <input class="ld-se" inputmode="decimal" /></label>
+      <label>Spontaneous coupling β <input class="ld-sb" inputmode="decimal" /></label>
+      <label>Active volume (µm³) <input class="ld-sV" inputmode="decimal" /></label>
+      <label>Wavelength (nm) <input class="ld-sl" inputmode="decimal" /></label>
+      <label>Differential efficiency ηd <input class="ld-sd" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-err ld-serr" hidden></p>
+    <dl class="ax-facts ld-sfacts" style="margin-top:10px"></dl>
+    <canvas class="ax-fig ld-f5" style="margin-top:10px"></canvas>
+    <p class="ax-help">Small-signal modulation response |H(f)| (relative to d.c.) for your bias and three other bias levels. The response peaks near the relaxation frequency and falls fast above it; the 3 dB bandwidth is about 1.55 times f<sub>R</sub> when damping is small. Gain compression (ε) raises the damping and limits the bandwidth at high power.</p>
+    <canvas class="ax-fig ld-f6" style="margin-top:10px"></canvas>
+    <p class="ax-help">Output power against current from the steady-state rate equations: threshold current Ith = q V Nth / τn, then a straight line of slope ηd hν / q.</p>
+    <canvas class="ax-fig ld-f7" style="margin-top:10px"></canvas>
+    <p class="ax-help">Photon density after the current is switched on: the turn-on delay and the relaxation spikes of a diode laser, in nanoseconds.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Mode locking</h2>
+    <div class="ax-grid">
+      <label>Number of locked modes N (2 to 400) <input class="ld-mN" inputmode="numeric" value="41" /></label>
+      <label>Mode spacing c/2L (MHz) <input class="ld-mdf" inputmode="decimal" value="100" /></label>
+      <label>Spectrum <select class="ld-menv"><option value="gaussian">Gaussian</option><option value="flat">Flat (equal modes)</option></select></label>
+      <label>Phases <select class="ld-mph"><option value="locked">Locked (all equal)</option><option value="quadratic">Quadratic (chirped)</option><option value="random">Random (free-running)</option></select></label>
+      <label>View <select class="ld-mv"><option value="zoom">Zoom on the pulse</option><option value="full">One round trip</option></select></label>
+    </div>
+    <p class="ax-err ld-merr" hidden></p>
+    <dl class="ax-facts ld-mfacts" style="margin-top:10px"></dl>
+    <canvas class="ax-fig ld-f8" style="margin-top:10px"></canvas>
+    <p class="ax-help">Intensity (relative to the average) of the sum of N modes spaced by c/2L. When the phases are locked the modes add up once per round trip into a pulse N times brighter than the average; the pulse gets shorter as more modes are locked (width about 0.44 over the bandwidth for a Gaussian spectrum, 0.89/(N·spacing) for equal modes).</p>
+    <canvas class="ax-fig ld-f9" style="margin-top:10px"></canvas>
+    <p class="ax-help">The mode amplitudes (spectrum) and the phase of each.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small ld-copy">Copy result</button><button type="button" class="btn secondary small ld-csv">Download data (CSV)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as L from '../../lib/sci/laser-dynamics';
+  import { chartFigure, OKABE_ITO } from '../../lib/sci/plot';
+  import { sig, num, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.ldy')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const CW = Math.max(300, Math.min(720, root.clientWidth - 40)), CH = (h: number) => (CW < 500 ? Math.round(h * 0.9) : h);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; };
+  const err = (c: string, m: string) => { q(c).textContent = m; q(c).hidden = !m; return !!m; };
+  const eng = (x: number, u: string) => { if (!Number.isFinite(x)) return '–'; if (x === 0) return `0 ${u}`; const P = [[1e12, 'T'], [1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p'], [1e-15, 'f']] as [number, string][]; const a = Math.abs(x); const [m, p] = P.find(([m]) => a >= m * 0.9995) ?? P[P.length - 1]; return `${sig(x / m, 4)} ${p}${u}`; };
+
+  type Pre = { id: string; n: string; level: 3 | 4; lam: number; lamp: number; sig: number; area: number; len: number; R: number; loss: number; tau: number; r: number; rho?: number };
+  const PRE: Pre[] = [
+    { id: 'yag', n: 'Nd:YAG (1064 nm, 4-level, diode pumped)', level: 4, lam: 1064, lamp: 808, sig: 2.8e-19, area: 0.5, len: 30, R: 90, loss: 2, tau: 230, r: 3 },
+    { id: 'tisa', n: 'Ti:sapphire (800 nm, 4-level, 532 nm pump)', level: 4, lam: 800, lamp: 532, sig: 3e-19, area: 0.02, len: 40, R: 95, loss: 1, tau: 3.2, r: 3 },
+    { id: 'vanadate', n: 'Nd:YVO4 (1064 nm, short lifetime)', level: 4, lam: 1064, lamp: 808, sig: 1.2e-18, area: 0.2, len: 10, R: 85, loss: 2, tau: 100, r: 3 },
+    { id: 'ruby', n: 'Ruby (694 nm, 3-level)', level: 3, lam: 694.3, lamp: 550, sig: 2.5e-20, area: 20, len: 15, R: 90, loss: 3, tau: 3000, r: 2, rho: 0.2 },
+  ];
+  PRE.forEach((p) => sel('.ld-pre').append(new Option(p.n, p.id))); sel('.ld-pre').append(new Option('Your own', ''));
+  type SPre = { id: string; n: string; a: number; N: number; G: number; ng: number; tp: number; tn: number; e: number; b: number; V: number; l: number; d: number; I: number };
+  const SPRE: SPre[] = [
+    { id: 'gaas', n: 'GaAs/AlGaAs Fabry-Perot diode (850 nm)', a: 2.5, N: 1, G: 0.3, ng: 3.5, tp: 2, tn: 1, e: 1, b: 1e-4, V: 100, l: 850, d: 0.5, I: 4 },
+    { id: 'vcsel', n: 'VCSEL (850 nm, small volume)', a: 2.5, N: 1, G: 0.06, ng: 3.5, tp: 4, tn: 1, e: 2, b: 1e-3, V: 20, l: 850, d: 0.3, I: 4 },
+    { id: 'telecom', n: 'InGaAsP DFB (1550 nm)', a: 3, N: 1.2, G: 0.35, ng: 3.7, tp: 3, tn: 2, e: 1.5, b: 1e-4, V: 60, l: 1550, d: 0.4, I: 5 },
+  ];
+  SPRE.forEach((p) => sel('.ld-spre').append(new Option(p.n, p.id))); sel('.ld-spre').append(new Option('Your own', ''));
+
+  let figs: (Figure | undefined)[] = [], report: Section[] = [], copyText = '', blocks: Record<string, (string | number)[][]> = {};
+  const FIG = ['.ld-f1', '.ld-f2', '.ld-f3', '.ld-f4', '.ld-f5', '.ld-f6', '.ld-f7', '.ld-f8', '.ld-f9'];
+  const draw = (i: number, f: Figure) => { figs[i] = f; paint(q<HTMLCanvasElement>(FIG[i]), f); };
+  const redraw = () => FIG.forEach((c, i) => figs[i] && paint(q<HTMLCanvasElement>(c), figs[i]!));
+
+  type Laser = { cav: Cavity; rate: L.Rate; c: ReturnType<typeof L.cavity>; raw: { r: number } };
+  type Cavity = Parameters<typeof L.cavity>[0];
+  function readLaser(): Laser | null {
+    const v = (c: string) => num(inp(c).value), level = Number(sel('.ld-level').value) as 3 | 4;
+    const lam = v('.ld-lam'), lamp = v('.ld-lamp'), sg = v('.ld-sig'), area = v('.ld-area'), len = v('.ld-len'), R = v('.ld-R'), loss = v('.ld-loss'), tau = v('.ld-tau'), r = v('.ld-r'), rho = v('.ld-rho');
+    if (!(lam >= 100 && lam <= 20000) || !(lamp >= 100 && lamp <= 20000)) return err('.ld-err', 'Wavelengths: between 100 and 20000 nm.'), null;
+    if (!(sg > 0)) return err('.ld-err', 'Cross-section: a number above 0 (for example 2.8e-19 cm²).'), null;
+    if (!(area > 0) || !(len > 0) || !(tau > 0)) return err('.ld-err', 'Mode area, cavity length and lifetime must be above 0.'), null;
+    if (!(R > 0 && R < 100)) return err('.ld-err', 'Mirror reflectivity: between 0 and 100 %.'), null;
+    if (!(loss >= 0 && loss < 100)) return err('.ld-err', 'Other loss: 0 to 100 %.'), null;
+    if (!(r > 1 && r <= 100)) return err('.ld-err', 'Pump ratio: above 1 (threshold) and up to 100. Below 1 the laser does not start.'), null;
+    if (level === 3 && !(rho > 0 && rho < 1)) return err('.ld-err', 'Threshold inversion fraction: between 0 and 1.'), null;
+    err('.ld-err', '');
+    const cav: Cavity = { lambda: lam * 1e-9, lambdaPump: lamp * 1e-9, sigma: sg * 1e-4, area: area * 1e-6, length: len * 1e-2, n: 1, R: R / 100, Li: -Math.log(1 - loss / 100) };
+    const c = L.cavity(cav);
+    return { cav, c, raw: { r }, rate: { level, tau: tau * 1e-6, tauC: c.tauC, r, rho: rho || 0.1, beta: 1e-6 } };
+  }
+
+  function laser(): Laser | null {
+    const lz = readLaser(); if (!lz) return null; const { c, rate: p } = lz;
+    q('.ld-rhow').hidden = p.level !== 3;
+    const st = L.steadyRate(p), rel = L.relaxation(p), Dth = c.Dth, phi = st.y * Dth, Pout = (c.etaOut * c.hv * phi) / c.tauC;
+    const f: [string, string, string][] = [
+      ['Photon lifetime τc', eng(c.tauC, 's'), `round trip ${eng(c.trt, 's')}, loss per round trip ${sig(100 * (1 - Math.exp(-c.Lrt)), 3)}%`],
+      ['Threshold inversion Dth', `${sig(Dth, 3)} ions`, 'number of excited ions (minus ground-state ions) needed for gain = loss'],
+      ['Output coupling fraction', sig(c.etaOut, 3), 'share of the loss that leaves through the output mirror'],
+    ];
+    if (p.level === 4) f.push(['Threshold pump power', eng(L.thresholdPump4(Dth, p.tau, c.hvp), 'W'), 'absorbed pump power to reach threshold (every pump photon counted once)'], ['Slope efficiency', `${sig(100 * L.slopeEfficiency(c.etaOut, c.hv, c.hvp), 3)}%`, 'output power per absorbed pump power above threshold']);
+    else f.push(['Threshold pump rate per ion', `${sig((1 / p.tau) * ((1 + p.rho) / (1 - p.rho)), 3)} /s`, '(1 + ρ) / ((1 − ρ) τ)'], ['Slope efficiency', `${sig(100 * L.slopeEfficiency(c.etaOut, c.hv, c.hvp), 3)}%`, 'upper bound: pump photons per ion counted once']);
+    f.push(['Steady output power at your pump ratio', eng(Pout, 'W'), `photons in the cavity: ${sig(phi, 3)}`], ['Relaxation oscillation', rel.omega > 0 ? `${eng(rel.omega / (2 * Math.PI), 'Hz')}` : 'overdamped', rel.omega > 0 ? `decay time ${eng(1 / rel.damping, 's')}; estimate √((r−1)/(τ τc)) = ${eng(rel.simple / (2 * Math.PI), 'Hz')}` : 'no ringing at this pump']);
+    q('.ld-facts').replaceChildren(...f.map((x) => fact(...x)));
+    return lz;
+  }
+
+  // ---- turn-on
+  function turnOn(lz: Laser) {
+    const { c, rate: p } = lz, rel = L.relaxation(p), Dth = c.Dth, pulse = sel('.ld-pm').value === 'pulse';
+    q('.ld-ponw').hidden = !pulse;
+    const ton = (num(inp('.ld-pon').value) || p.tau * 1e6 * 0.5) * 1e-6;
+    const tAuto = pulse ? Math.max(ton * 3, 6 * p.tauC) : Math.min(5 / Math.max(rel.damping, 1e-9), 12 * p.tau);
+    const tEndU = inp('.ld-tend').value.trim() ? num(inp('.ld-tend').value) * 1e-6 : tAuto;
+    if (!(tEndU > 0)) return;
+    const tEnd = Math.max(tEndU, 20 * p.tauC);
+    const sim = L.simulateRate(p, tEnd, { pump: pulse ? (t) => (t < ton ? p.r : 0) : undefined, points: 1600 });
+    const P = sim.y.map((y) => (c.etaOut * c.hv * y * Dth) / c.tauC), peak = Math.max(...P), pk = L.peaksOf(sim.t, sim.y);
+    const per = pk.length >= 4 ? (pk[pk.length - 1] - pk[pk.length - 2]) : NaN;
+    const tx = sim.t.map((t) => t * 1e6);
+    const f: [string, string, string][] = [['Simulated time', eng(tEnd, 's'), sim.truncated ? 'long window: the step is coarse, so shorten the time to see detail' : `${sim.steps.toLocaleString('en')} steps`], ['Largest spike', eng(peak, 'W'), `steady output ${eng((c.etaOut * c.hv * L.steadyRate(p).y * Dth) / c.tauC, 'W')}`]];
+    if (!pulse) f.push(['Spike spacing in the simulation', Number.isFinite(per) ? eng(per, 's') : 'not enough spikes in this window', `linear theory: ${rel.omega > 0 ? eng((2 * Math.PI) / rel.omega, 's') : '–'}`]);
+    else f.push(['Spikes in the pump pulse', String(pk.length), pk.length ? 'the inversion ends below threshold' : 'the pump pulse is too short to reach threshold']);
+    q('.ld-rfacts').replaceChildren(...f.map((x) => fact(...x)));
+    draw(0, chartFigure({ w: CW, h: CH(320), xLabel: 'time (µs)', yLabel: 'output power (W)', yMin: 0, series: [{ name: 'output power', x: tx, y: P, mode: 'line' }], legend: 'none' }, 'Laser output power against time after pump turn-on'));
+    draw(1, chartFigure({ w: CW, h: CH(280), xLabel: 'time (µs)', yLabel: 'inversion / threshold', series: [{ name: 'n(t)', x: tx, y: sim.n, mode: 'line', color: OKABE_ITO[1] }], marks: [{ kind: 'hline', at: 1, color: '#888888', dash: [4, 3], label: 'threshold' }], legend: 'none' }, 'Inversion against time'));
+    // L-I
+    const pth = p.level === 4 ? L.thresholdPump4(Dth, p.tau, c.hvp) : (Dth * c.hvp) / p.tau * (1 / p.rho) * 0.5; const sl = L.slopeEfficiency(c.etaOut, c.hv, c.hvp), pp = [0, pth, pth * Math.max(p.r, 2) * 1.2], po = pp.map((x) => (x > pth ? sl * (x - pth) : 0));
+    draw(2, chartFigure({ w: CW, h: CH(280), xLabel: 'absorbed pump power (W)', yLabel: 'output power (W)', yMin: 0, xMin: 0, series: [{ name: 'steady output', x: pp, y: po, mode: 'line' }, { name: 'your pump', x: [p.r * pth], y: [sl * (p.r * pth - pth)], mode: 'points', marker: 'circle', size: 6, color: '#000000' }], legend: 'none' }, 'Output power against pump power'));
+    q('.ld-f3').hidden = p.level !== 4;
+    blocks.turnon = [['t_s', 'output_W', 'inversion_over_threshold'], ...sim.t.map((t, i) => [t, P[i], sim.n[i]])];
+    return { peak, tEnd };
+  }
+
+  // ---- Q-switch
+  function qsw(lz: Laser) {
+    const { c, rate: p } = lz, kind = sel('.ld-qk').value; root.querySelectorAll<HTMLElement>('.ld-qa').forEach((e) => { e.hidden = kind !== 'a'; }); root.querySelectorAll<HTMLElement>('.ld-qp').forEach((e) => { e.hidden = kind !== 'p'; });
+    const gamma = p.level === 4 ? 1 : 2; let f: [string, string, string][] = [], summary = '';
+    if (kind === 'a') {
+      const tp = num(inp('.ld-qtp').value); if (!(tp > 0 && tp <= 20)) return err('.ld-qerr', 'Pumping time: between 0 and 20 lifetimes.'), null;
+      const z = L.zAfterPump(p, tp * p.tau);
+      if (!(z > 1)) return err('.ld-qerr', `After ${tp} lifetimes the inversion is only ${sig(z, 3)} times threshold: no pulse. Pump longer or harder.`), null;
+      err('.ld-qerr', '');
+      const a = L.qswitchActive(z, gamma), s = L.simulateQswitch(z, gamma, 1 / Math.max(c.Dth, 1e6) * 1);
+      const Dpk = a.peakY * c.Dth, Ppk = (c.etaOut * c.hv * Dpk) / c.tauC, E = c.etaOut * c.hv * ((a.etaE * z * c.Dth) / gamma), w = E / Ppk;
+      f = [['Initial inversion z = Di/Dth', sig(z, 4), 'inversion when the switch opens, in units of threshold'], ['Extraction efficiency', `${sig(100 * a.etaE, 4)}%`, 'share of the stored inversion used (solves z(1 − x) + ln x = 0)'], ['Pulse energy', eng(E, 'J'), 'output-mirror fraction × hν × ions extracted'], ['Peak power', eng(Ppk, 'W'), `at the moment the inversion crosses threshold; simulation: ${eng((c.etaOut * c.hv * s.peak * c.Dth) / c.tauC, 'W')}`], ['Pulse width (energy / peak)', eng(w, 's'), `simulated FWHM ${eng(s.fwhm * c.tauC, 's')}`]];
+      // plot window around the pulse
+      const keep = s.y.map((y, i) => (y > 1e-3 * s.peak ? i : -1)).filter((i) => i >= 0), i0 = Math.max(0, keep[0] - 5), i1 = Math.min(s.t.length - 1, keep[keep.length - 1] + 5);
+      const tt = s.t.slice(i0, i1 + 1).map((t) => t * c.tauC * 1e9), P = s.y.slice(i0, i1 + 1).map((y) => (c.etaOut * c.hv * y * c.Dth) / c.tauC);
+      draw(3, chartFigure({ w: CW, h: CH(320), xLabel: 'time after the switch opens (ns)', yLabel: 'output power (W)', yMin: 0, series: [{ name: 'output power', x: tt, y: P, mode: 'line' }], legend: 'none' }, 'Q-switched pulse'));
+      q('.ld-qhelp').textContent = 'The pulse is released when the cavity loss is suddenly lowered while the inversion is far above threshold. Photons build up from noise, the pulse peaks as the inversion falls through threshold, and the inversion is left well below it. The Wagner–Lengyel equations give the energy extraction, the peak and the width without a simulation.';
+      summary = `Active Q-switch: z = ${sig(z, 4)}, extraction ${sig(100 * a.etaE, 4)}%, energy ${eng(E, 'J')}, peak ${eng(Ppk, 'W')}, width ${eng(w, 's')}`;
+      blocks.qs = [['t_ns', 'output_W'], ...tt.map((t, i) => [t, P[i]])];
+    } else {
+      const a0 = num(inp('.ld-qa0').value) / 100, s = num(inp('.ld-qs').value), g = num(inp('.ld-qg').value), kap = num(inp('.ld-qk2').value);
+      if (!(a0 > 0 && a0 < 1)) return err('.ld-qerr', 'Absorber loss: between 0 and 100 %.'), null; if (!(s > 0 && s <= 100)) return err('.ld-qerr', 'Saturation ratio s: between 0 and 100.'), null; if (!(g > 1 && g < 5)) return err('.ld-qerr', 'Initial gain ratio: above 1 (the gain must beat the loss) and below 5.'), null; if (!(kap >= 0 && kap < 1)) return err('.ld-qerr', 'Excited-state ratio κ: from 0 to below 1.'), null;
+      err('.ld-qerr', '');
+      const a0l = -Math.log(1 - a0), pa = { Gi: g * (a0l + c.Lrt), a0: a0l, L: c.Lrt, s, gamma }, an = L.passiveAnalytic(pa);
+      const sim = L.simulatePassive({ ...pa, kappa: kap });
+      const hvA = (c.hv * c.etaOut * (c.Dth * 0 + 1)) * 0; void hvA;
+      const area = (c.Dth * 2 * lz.cav.sigma) / c.Lrt; // mode area from Dth
+      const Pconv = (x: number) => (c.hv * (area / (2 * lz.cav.sigma)) * c.out * x) / c.trt;
+      const E = L.passiveEnergy(c.hv, area, lz.cav.sigma, gamma, c.out, sim.lnRatio), Epa = an.fires ? L.passiveEnergy(c.hv, area, lz.cav.sigma, gamma, c.out, an.lnRatio) : NaN;
+      f = [['Round-trip gain at the start', sig(pa.Gi, 4), `loss: cavity ${sig(c.Lrt, 3)} + absorber ${sig(a0l, 3)}`], ['Pulse energy (simulation)', eng(E, 'J'), kap === 0 ? `analytic: ${eng(Epa, 'J')} (E = hν A ln(1/R) ln(Gi/Gf) / (2γσ))` : 'excited-state absorption on: no closed form here'], ['Peak power', eng(Pconv(sim.peak), 'W'), kap === 0 && an.fires ? `analytic: ${eng(Pconv(an.xp), 'W')}` : ''], ['Pulse width (FWHM)', eng(sim.fwhm * c.trt, 's'), `${sig(sim.fwhm, 3)} round trips`], ['Gain left after the pulse', sig(sim.Gf / pa.Gi, 3) + ' of the start', kap === 0 && an.fires ? `analytic G_f/Gi = ${sig(an.Gf / pa.Gi, 3)}` : '']];
+      const keep = sim.x.map((y, i) => (y > 1e-3 * sim.peak ? i : -1)).filter((i) => i >= 0), i0 = Math.max(0, keep[0] - 3), i1 = Math.min(sim.t.length - 1, keep[keep.length - 1] + 3);
+      const tt = sim.t.slice(i0, i1 + 1).map((t) => (t - sim.t[i0]) * c.trt * 1e9), P = sim.x.slice(i0, i1 + 1).map(Pconv);
+      draw(3, chartFigure({ w: CW, h: CH(320), xLabel: 'time (ns)', yLabel: 'output power (W)', yMin: 0, series: [{ name: 'output power', x: tt, y: P, mode: 'line' }], legend: 'none' }, 'Passively Q-switched pulse'));
+      q('.ld-qhelp').textContent = 'A saturable absorber in the cavity blocks lasing until the gain has grown high enough to bleach it. The bleaching then opens the cavity by itself, and the pulse takes out most of the gain. Higher initial gain or stronger saturation (larger s) gives shorter, stronger pulses. With κ = 0 the energy follows Degnan’s closed-form result; the simulation here uses the same equations in round-trip time.';
+      summary = `Passive Q-switch: energy ${eng(E, 'J')}, peak ${eng(Pconv(sim.peak), 'W')}, width ${eng(sim.fwhm * c.trt, 's')}`;
+      blocks.qs = [['t_ns', 'output_W'], ...tt.map((t, i) => [t, P[i]])];
+    }
+    q('.ld-qfacts').replaceChildren(...f.map((x) => fact(...x)));
+    return summary;
+  }
+
+  // ---- semiconductor
+  function semi() {
+    const v = (c: string) => num(inp(c).value);
+    const I = v('.ld-sI'), p: L.Semi = { a: v('.ld-sa') * 1e-20, Ntr: v('.ld-sN') * 1e24, Gamma: v('.ld-sG'), vg: 299792458 / v('.ld-sng'), tauP: v('.ld-sp') * 1e-12, tauN: v('.ld-sn') * 1e-9, eps: v('.ld-se') * 1e-23, beta: v('.ld-sb'), V: v('.ld-sV') * 1e-18 };
+    const lam = v('.ld-sl') * 1e-9, etad = v('.ld-sd');
+    if (!(I > 1.05 && I <= 30)) return err('.ld-serr', 'Bias I/Ith: between 1.05 and 30.'), null;
+    if (!(p.a > 0 && p.Ntr > 0 && p.Gamma > 0 && p.Gamma <= 1 && p.vg > 0 && p.tauP > 0 && p.tauN > 0 && p.V > 0 && lam > 0 && etad > 0 && etad <= 1) || !(p.eps >= 0) || !(p.beta >= 0 && p.beta < 0.1)) return err('.ld-serr', 'Check the values: all positive, Γ and ηd at most 1, β below 0.1, ε 0 or more.'), null;
+    err('.ld-serr', '');
+    const th = L.semiThreshold(p), Ib = I * th.Ith, ss = L.semiSmallSignal(p, Ib), hv = (L.H * L.C) / lam, Pout = L.semiPower(etad, hv, Ib, th.Ith);
+    q('.ld-sfacts').replaceChildren(...([['Threshold current', eng(th.Ith, 'A'), `threshold carrier density ${sig(th.Nth * 1e-24, 3)} ×10¹⁸ cm⁻³`], ['Output power', eng(Pout, 'W'), 'ηd hν (I − Ith) / q'], ['Photon density', `${sig(ss.S * 1e-6 / 1e15, 3)} ×10¹⁵ cm⁻³`, 'steady state, with gain compression'], ['Relaxation frequency fR', ss.fR > 0 ? eng(ss.fR, 'Hz') : 'overdamped', 'peak of the modulation response'], ['Damping rate γ', `${sig(ss.dampingRate * 1e-9, 3)} /ns`, 'rate at which the ringing dies away (amplitude decays at γ/2)'], ['3 dB modulation bandwidth', Number.isFinite(ss.f3dB) ? eng(ss.f3dB, 'Hz') : '–', Number.isFinite(ss.ratio3) ? `${sig(ss.ratio3, 3)} × fR` : '']] as [string, string, string][]).map((x) => fact(...x)));
+    const fs: number[] = []; for (let i = 0; i < 160; i++) fs.push(1e8 * Math.pow(1e11 / 1e8, i / 159));
+    const bs = [I, 1.5, 2, 4, 8].filter((x, i, a) => a.indexOf(x) === i).sort((a, b) => a - b).slice(0, 5);
+    const series = bs.map((m, i) => { const s2 = L.semiSmallSignal(p, m * th.Ith); return { name: m === I ? `I/Ith = ${m} (yours)` : `I/Ith = ${m}`, x: fs, y: fs.map((f) => 20 * Math.log10(s2.mag(f))), mode: 'line' as const, color: m === I ? '#000000' : OKABE_ITO[(i + 1) % 8], width: m === I ? 2.5 : 1.5 }; });
+    draw(4, chartFigure({ w: CW, h: CH(360), xLabel: 'modulation frequency (Hz)', yLabel: 'response (dB, relative to d.c.)', xLog: true, yMin: -30, yMax: 10, series, marks: [{ kind: 'hline', at: -3, color: '#888888', dash: [4, 3], label: '−3 dB' }], legend: 'below' }, 'Small-signal modulation response of a semiconductor laser'));
+    const Is = [0, th.Ith, th.Ith * Math.max(I, 2) * 1.2].map((x) => x), Ps = Is.map((x) => L.semiPower(etad, hv, x, th.Ith));
+    draw(5, chartFigure({ w: CW, h: CH(280), xLabel: 'current (mA)', yLabel: 'output power (mW)', xMin: 0, yMin: 0, series: [{ name: 'L–I curve', x: Is.map((x) => x * 1e3), y: Ps.map((x) => x * 1e3), mode: 'line' }, { name: 'your bias', x: [Ib * 1e3], y: [Pout * 1e3], mode: 'points', marker: 'circle', size: 6, color: '#000000' }], legend: 'none' }, 'Output power against current'));
+    const tEnd = Math.max(5e-9, 4 / Math.max(ss.dampingRate / 2, 1e8)), sim = L.simulateSemi(p, Ib, Math.min(tEnd, 20e-9), 1200);
+    draw(6, chartFigure({ w: CW, h: CH(280), xLabel: 'time after switch-on (ns)', yLabel: 'photon density (10¹⁷ cm⁻³)', yMin: 0, series: [{ name: 'S(t)', x: sim.t.map((t) => t * 1e9), y: sim.S.map((s) => (s * 1e-6) / 1e17), mode: 'line' }], legend: 'none' }, 'Photon density after switch-on'));
+    blocks.semi = [['f_Hz', ...series.map((s) => `H_dB_${s.name.replace(/[^0-9.]/g, '')}`)], ...fs.map((f, i) => [f, ...series.map((s) => s.y[i])])];
+    return `Semiconductor laser at I/Ith = ${I}: Ith ${eng(th.Ith, 'A')}, fR ${eng(ss.fR, 'Hz')}, 3 dB bandwidth ${eng(ss.f3dB, 'Hz')}`;
+  }
+
+  // ---- mode locking
+  function modes() {
+    const N = num(inp('.ld-mN').value), dfM = num(inp('.ld-mdf').value);
+    if (!Number.isInteger(N) || N < 2 || N > 400) return err('.ld-merr', 'Number of modes: a whole number from 2 to 400.'), null;
+    if (!(dfM > 0 && dfM <= 1e6)) return err('.ld-merr', 'Mode spacing: above 0 MHz.'), null;
+    err('.ld-merr', '');
+    const df = dfM * 1e6, env = sel('.ld-menv').value as 'flat' | 'gaussian', ph = sel('.ld-mph').value as 'locked' | 'quadratic' | 'random', zoom = sel('.ld-mv').value === 'zoom';
+    const m: Parameters<typeof L.modeIntensity>[0] = { N, df, envelope: env, phases: ph, seed: 7 };
+    const T = 1 / df, M = 2400, ts = Array.from({ length: M }, (_, i) => (i / M - 0.5) * T), I = L.modeIntensity(m, ts), st = L.pulseStats(ts, I);
+    const bwFlat = N * df, bw = env === 'gaussian' ? (N * df) / 3 : bwFlat;
+    q('.ld-mfacts').replaceChildren(...([['Repetition rate', eng(df, 'Hz'), `one pulse per round trip, period ${eng(T, 's')}`], ['Peak / average power', sig(st.ratio, 4), ph === 'locked' && env === 'flat' ? `equals N = ${N}` : ph === 'random' ? 'random phases: no pulse' : 'about N for locked equal phases'], ['Pulse width (FWHM)', eng(st.fwhm, 's'), `${sig(st.fwhm / T, 3)} of the period`], ['Spectral width (FWHM)', eng(bw, 'Hz'), env === 'gaussian' ? 'N/3 modes for this Gaussian' : 'all N modes at equal height'], ['Time-bandwidth product', sig(st.fwhm * bw, 3), env === 'gaussian' ? 'transform limit for a Gaussian pulse is 0.441' : 'transform limit for equal modes is about 0.886']] as [string, string, string][]).map((x) => fact(...x)));
+    const half = Math.min(T / 2, Math.max(st.fwhm * 6, T / 200)), idx = ts.map((t, i) => (zoom ? Math.abs(t - st.tPeak) <= half : true) ? i : -1).filter((i) => i >= 0), unit = (st.fwhm < 1e-9 ? 1e12 : 1e9), uname = st.fwhm < 1e-9 ? 'ps' : 'ns';
+    const mean = st.mean;
+    draw(7, chartFigure({ w: CW, h: CH(320), xLabel: `time (${uname})`, yLabel: 'intensity / average', yMin: 0, series: [{ name: 'I(t)', x: idx.map((i) => ts[i] * unit), y: idx.map((i) => I[i] / mean), mode: 'line' }], legend: 'none' }, 'Mode-locked pulse'));
+    const { a, ph: phases } = L.modeSet(m), ks = a.map((_, i) => i - (N - 1) / 2);
+    draw(8, chartFigure({ w: CW, h: CH(260), xLabel: 'mode number k (frequency = f0 + k × spacing)', yLabel: 'amplitude', yMin: 0, series: [{ name: 'amplitude', x: ks, y: a, mode: 'both', marker: 'circle', size: 3 }, { name: 'phase / 2π', x: ks, y: phases.map((p) => ((p / (2 * Math.PI)) % 1 + 1) % 1), mode: 'points', marker: 'open-circle', size: 3, color: OKABE_ITO[1] }], legend: 'below' }, 'Mode amplitudes and phases'));
+    blocks.ml = [['t_s', 'I_over_average'], ...idx.map((i) => [ts[i], I[i] / mean])];
+    return `Mode locking: N = ${N}, spacing ${dfM} MHz, ${env}, ${ph}: pulse ${eng(st.fwhm, 's')}, peak/average ${sig(st.ratio, 4)}`;
+  }
+
+  function all() {
+    blocks = {}; const lz = laser(); if (!lz) return;
+    const lines: string[] = [`Laser: ${sel('.ld-pre').selectedOptions[0]?.textContent ?? 'custom'}, pump ratio ${lz.rate.r}`, ...[...q('.ld-facts').children].map((d) => `${d.querySelector('dt')!.textContent}: ${d.querySelector('dd')!.firstChild!.textContent}`)];
+    turnOn(lz); const a = qsw(lz), b = semi(), c = modes(); [a, b, c].forEach((x) => x && lines.push(x));
+    copyText = lines.join('\n');
+    const facts = (cls: string) => [...q(cls).children].map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.firstChild!.textContent!] as [string, string]);
+    report = [{ title: 'Laser', facts: facts('.ld-facts') }, { title: 'Turn-on and relaxation oscillations', facts: facts('.ld-rfacts'), figure: figs[0] }, { title: 'Q-switching', facts: facts('.ld-qfacts'), figure: figs[3] }, { title: 'Semiconductor laser', facts: facts('.ld-sfacts'), figure: figs[4] }, { title: 'Mode locking', facts: facts('.ld-mfacts'), figure: figs[7] }] as Section[];
+  }
+
+  const setPre = (p: Pre) => { sel('.ld-level').value = String(p.level); inp('.ld-lam').value = String(p.lam); inp('.ld-lamp').value = String(p.lamp); inp('.ld-sig').value = String(p.sig); inp('.ld-area').value = String(p.area); inp('.ld-len').value = String(p.len); inp('.ld-R').value = String(p.R); inp('.ld-loss').value = String(p.loss); inp('.ld-tau').value = String(p.tau); inp('.ld-r').value = String(p.r); if (p.rho) inp('.ld-rho').value = String(p.rho); };
+  const setS = (p: SPre) => { inp('.ld-sI').value = String(p.I); inp('.ld-sa').value = String(p.a); inp('.ld-sN').value = String(p.N); inp('.ld-sG').value = String(p.G); inp('.ld-sng').value = String(p.ng); inp('.ld-sp').value = String(p.tp); inp('.ld-sn').value = String(p.tn); inp('.ld-se').value = String(p.e); inp('.ld-sb').value = String(p.b); inp('.ld-sV').value = String(p.V); inp('.ld-sl').value = String(p.l); inp('.ld-sd').value = String(p.d); };
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(all, 350); };
+  sel('.ld-pre').addEventListener('change', () => { const p = PRE.find((x) => x.id === sel('.ld-pre').value); if (p) { setPre(p); all(); } });
+  sel('.ld-spre').addEventListener('change', () => { const p = SPRE.find((x) => x.id === sel('.ld-spre').value); if (p) { setS(p); all(); } });
+  root.querySelectorAll<HTMLInputElement>('input').forEach((e) => e.addEventListener('input', () => { if (e.className.startsWith('ld-s') && !e.className.startsWith('ld-sig')) sel('.ld-spre').value = ''; else if (!/ld-(q|m|pon|tend)/.test(e.className)) sel('.ld-pre').value = ''; later(); }));
+  root.querySelectorAll<HTMLSelectElement>('select').forEach((e) => { if (!/ld-s?pre/.test(e.className)) e.addEventListener('change', all); });
+  q('.ld-csv').addEventListener('click', () => save(new Blob([Object.entries(blocks).map(([k, rows]) => `# ${k}\n${csv(rows)}`).join('\n')], { type: 'text/csv' }), 'laser-dynamics.csv', 'text/csv'));
+  q('.ld-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.ld-copy').textContent = 'Copied'; } catch { q('.ld-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.ld-copy').textContent = 'Copy result'; }, 1500); });
+  document.addEventListener('fibub:theme', redraw);
+  wireDownloads(q('.dl'), () => ({ title: 'Laser dynamics', subtitle: copyText.split('\n')[0] ?? '', file: 'laser-dynamics', sections: report }));
+  sel('.ld-pre').value = 'yag'; setPre(PRE[0]); sel('.ld-spre').value = 'gaas'; setS(SPRE[0]); inp('.ld-pon').value = '100';
+  all();
+</script>
+
+<style is:inline>
+  .ldy .ax-facts dd { font-size: 16px; }
+</style>

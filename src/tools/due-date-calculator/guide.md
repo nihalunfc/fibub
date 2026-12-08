@@ -12,7 +12,7 @@ order: 2036
 icon: calendar
 works: offline
 updated: 2026-11-16
-related: [ovulation-calendar, sleep-calculator, water-intake, pregnancy-week-by-week, baby-growth-percentile, baby-name-shortlist]
+related: [ovulation-calendar, sleep-calculator, water-intake, pregnancy-week-by-week, baby-growth-percentile, baby-name-shortlist, contraction-timer]
 sources:
   - "Naegele's rule (first day of last period + 280 days), with the cycle-length adjustment used in obstetric practice; conception + 266 days (checked 2026-11-10)."
   - "American College of Obstetricians and Gynecologists, Committee Opinion 700 (2017), Methods for Estimating the Due Date: ultrasound in the first trimester is the most accurate method; IVF due date = transfer + 266 - embryo age, giving +263 for day-3 and +261 for day-5 embryos (checked 2026-11-10)."

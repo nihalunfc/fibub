@@ -40,7 +40,7 @@ export function shadowEdgesEdgeOn(a: number): { left: number; right: number } {
   if (a === 0) return { left: -3 * Math.sqrt(3), right: 3 * Math.sqrt(3) };
   const eta = (r: number) => photonOrbitConstants(r, a).eta, xi = (r: number) => photonOrbitConstants(r, a).xi;
   const bis = (f: (r: number) => number, lo: number, hi: number) => { for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; if (f(lo) * f(m) <= 0) hi = m; else lo = m; } return (lo + hi) / 2; };
-  const rPro = bis(eta, horizon(a) + 1e-6, 3), rRet = bis(eta, 3, 4);
+  const rPro = a >= 1 ? 1 + 1e-7 : bis(eta, horizon(a) + 1e-6, 3), rRet = bis(eta, 3, 4);
   return { left: -xi(rPro), right: -xi(rRet) }; // alpha = -xi / sin(90 deg); prograde photons (xi > 0) sit at negative alpha
 }
 // ---------------------------------------------------------------- units
