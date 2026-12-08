@@ -1,0 +1,81 @@
+---
+// #T1925 Breast milk storage
+---
+<div class="tool-ui bms">
+  <p class="bms-warn"><strong>An estimate, not medical advice.</strong> These times are for healthy full-term babies. For a premature or sick baby, or a baby in hospital, follow your care team's advice.</p>
+  <section class="panel">
+    <h2>Freshly pumped milk</h2>
+    <label>When was it pumped? <input data-k="pump" type="datetime-local" /></label>
+    <ul class="bms-list bms-fresh" aria-live="polite"></ul>
+  </section>
+  <section class="panel">
+    <h2>Thawed or warmed milk</h2>
+    <label>When did it finish thawing (or when did the feed start)? <input data-k="thaw" type="datetime-local" /></label>
+    <ul class="bms-list bms-thawed" aria-live="polite"></ul>
+    <p class="bms-note">Never refreeze milk that has thawed. The thawing clock starts when the milk is completely thawed, not when it left the freezer.</p>
+  </section>
+  <p class="bms-say"></p>
+  <div class="bms-btns"><button type="button" class="bms-copy">Copy times</button> <button type="button" class="bms-print">Print a label</button></div>
+  <p class="bms-fine">Times from the US CDC's page "Breast Milk Storage and Preparation" (opened 2026-12-08): check the official source. Use clean containers, label each with the date and time, and when in doubt, throw it out. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .bms { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bms .panel { padding: 16px; display: grid; gap: 10px; }
+  .bms h2 { margin: 0; font-size: 18px; }
+  .bms-warn { margin: 0; font-size: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+  .bms label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bms input { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .bms input:focus { border-color: var(--accent); outline: none; }
+  .bms p { overflow-wrap: anywhere; }
+  .bms-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .bms-list li { display: flex; flex-wrap: wrap; gap: 2px 12px; justify-content: space-between; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+  .bms-list li.gone { color: var(--muted); text-decoration: line-through; }
+  .bms-list b { font-weight: 700; }
+  .bms-list small { flex-basis: 100%; color: var(--muted); font-size: 13px; }
+  .bms-say, .bms-note, .bms-fine { color: var(--muted); font-size: 14px; margin: 0; }
+  .bms-fine { font-size: 13px; }
+  .bms button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .bms button.bms-copy { background: var(--accent); color: #fff; border-color: var(--accent); }
+  @media print { body * { visibility: hidden; } .bms .panel, .bms .panel * { visibility: visible; } .bms .panel { position: relative; } }
+</style>
+
+<script>
+  import { FRESH, THAWED, lines, hoursLeft, leftText } from '../../lib/everyday/breast-milk-storage';
+  const root = document.querySelector('.bms') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const local = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const fmt = (d: Date) => d.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  let copy = '';
+  const fill = (ul: Element, start: number, list: typeof FRESH, title: string, out: string[]) => {
+    ul.innerHTML = '';
+    if (!Number.isFinite(start)) return;
+    out.push(title);
+    for (const l of lines(start, list)) {
+      const left = hoursLeft(l.by, Date.now());
+      const li = document.createElement('li');
+      if (start <= Date.now() && left <= 0) li.className = 'gone';
+      li.innerHTML = '<span></span><b></b><small></small>';
+      (li.children[0] as HTMLElement).textContent = l.label;
+      (li.children[1] as HTMLElement).textContent = 'by ' + fmt(l.by);
+      (li.children[2] as HTMLElement).textContent = l.note + (start <= Date.now() ? ' (' + leftText(left) + ')' : '');
+      ul.append(li);
+      out.push(`${l.label}: by ${fmt(l.by)}`);
+    }
+  };
+  const calc = () => {
+    const out: string[] = [];
+    const say = root.querySelector('.bms-say') as HTMLElement;
+    const p = new Date(el('pump').value).getTime(), t = new Date(el('thaw').value).getTime();
+    say.textContent = Number.isFinite(p) || Number.isFinite(t) ? '' : 'Choose the date and time the milk was pumped.';
+    fill(root.querySelector('.bms-fresh')!, p, FRESH, 'Pumped ' + (Number.isFinite(p) ? fmt(new Date(p)) : ''), out);
+    fill(root.querySelector('.bms-thawed')!, t, THAWED, 'Thawed ' + (Number.isFinite(t) ? fmt(new Date(t)) : ''), out);
+    copy = out.join('\n');
+  };
+  el('pump').value = local(new Date()); el('thaw').value = local(new Date());
+  el('pump').addEventListener('input', calc); el('thaw').addEventListener('input', calc);
+  (root.querySelector('.bms-print') as HTMLElement).addEventListener('click', () => window.print());
+  (root.querySelector('.bms-copy') as HTMLElement).addEventListener('click', async (e) => { const b = e.currentTarget as HTMLElement; try { await navigator.clipboard.writeText(copy); b.textContent = 'Copied'; } catch { b.textContent = 'Copy it from the list above'; } setTimeout(() => (b.textContent = 'Copy times'), 1600); });
+  calc();
+</script>

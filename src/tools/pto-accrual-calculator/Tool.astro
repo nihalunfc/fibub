@@ -1,0 +1,110 @@
+---
+// #T1922 PTO calculator
+---
+<div class="tool-ui pac">
+  <section class="panel">
+    <div class="pac-row">
+      <label>How do you earn PTO?
+        <select data-k="mode"><option value="period">A set number of hours each pay period</option><option value="worked">Hours earned per hours worked</option></select>
+      </label>
+      <label class="pac-m-period">Hours earned each pay period <input data-k="rate" inputmode="decimal" value="4" /></label>
+      <label class="pac-m-worked" hidden>Hours of PTO earned <input data-k="rate2" inputmode="decimal" value="1" /></label>
+      <label class="pac-m-worked" hidden>for every this many hours worked <input data-k="per" inputmode="decimal" value="30" /></label>
+      <label class="pac-m-worked" hidden>Hours you work in a week <input data-k="week" inputmode="decimal" value="40" /></label>
+      <label>How often are you paid?
+        <select data-k="freq"><option value="weekly">Weekly</option><option value="biweekly" selected>Every two weeks</option><option value="semimonthly">Twice a month</option><option value="monthly">Monthly</option></select>
+      </label>
+      <label>PTO balance today (hours) <input data-k="bal" inputmode="decimal" value="20" /></label>
+      <label>Balance date <input data-k="start" type="date" value="2026-12-08" /></label>
+      <label>Work out the balance on <input data-k="end" type="date" value="2027-06-30" /></label>
+      <label>Hours in a work day <input data-k="day" inputmode="decimal" value="8" /></label>
+    </div>
+    <details class="pac-more">
+      <summary>Limits: balance cap, year-end carry-over, time you plan to take</summary>
+      <div class="pac-row">
+        <label>Most PTO you can hold (blank = no cap) <input data-k="cap" inputmode="decimal" placeholder="No cap" /></label>
+        <label>Most you can carry into a new year (blank = no limit) <input data-k="carry" inputmode="decimal" placeholder="No limit" /></label>
+        <label>Hours you plan to take before that date <input data-k="taken" inputmode="decimal" value="0" /></label>
+      </div>
+    </details>
+  </section>
+  <section class="panel pac-res" aria-live="polite">
+    <p class="pac-say"></p>
+    <div class="pac-big"><div><b class="pac-hrs"></b><span>hours</span></div><div><b class="pac-days"></b><span>work days</span></div></div>
+    <ul class="pac-list"></ul>
+    <p class="pac-work"></p>
+  </section>
+  <div class="pac-btns"><button type="button" class="pac-copy">Copy result</button> <button type="button" class="pac-csv">Download CSV</button> <button type="button" class="pac-reset">Reset</button></div>
+  <p class="pac-fine">Employers set their own PTO rules, so this follows the common ones (a fixed accrual each pay period, or hours earned per hours worked; a cap; a year-end carry-over limit; pay periods counted every 365.25 / periods-a-year days from the balance date). Check your handbook or ask HR. Some places require payout or limit use-it-or-lose-it rules by law: check the official source for your state or province. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .pac { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pac .panel { padding: 16px; }
+  .pac-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .pac label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .pac label[hidden] { display: none; }
+  .pac input, .pac select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .pac input:focus, .pac select:focus { border-color: var(--accent); outline: none; }
+  .pac-more { margin-top: 12px; }
+  .pac-more summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+  .pac p { overflow-wrap: anywhere; }
+  .pac-say { margin: 0 0 8px; font-weight: 600; }
+  .pac-big { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pac-big div { border: 1px solid var(--accent); background: var(--accent-soft); border-radius: 10px; padding: 12px; display: grid; gap: 2px; }
+  .pac-big b { font-size: 24px; }
+  .pac-big span, .pac-work, .pac-fine { color: var(--muted); font-size: 14px; }
+  .pac-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+  .pac-list li { display: flex; flex-wrap: wrap; gap: 2px 12px; justify-content: space-between; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+  .pac-work { margin: 10px 0 0; }
+  .pac-fine { font-size: 13px; margin: 0; }
+  .pac button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .pac button.pac-copy { background: var(--accent); color: #fff; border-color: var(--accent); }
+</style>
+
+<script>
+  import { accrue, hoursPerPeriod, parseDay } from '../../lib/everyday/pto-accrual-calculator';
+  const root = document.querySelector('.pac') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  let copyText = '', csv = '';
+  const calc = () => {
+    const worked = el('mode').value === 'worked';
+    root.querySelectorAll('.pac-m-period').forEach((x) => ((x as HTMLElement).hidden = worked));
+    root.querySelectorAll('.pac-m-worked').forEach((x) => ((x as HTMLElement).hidden = !worked));
+    for (const c of ['pac-hrs', 'pac-days', 'pac-work']) out(c).textContent = '';
+    out('pac-list').innerHTML = ''; copyText = csv = '';
+    const say = out('pac-say');
+    const rate = num(worked ? el('rate2').value : el('rate').value), per = num(el('per').value), week = num(el('week').value);
+    const bal = num(el('bal').value), day = num(el('day').value);
+    if (!(rate >= 0)) { say.textContent = 'Type the hours of PTO you earn, 0 or more.'; return; }
+    if (worked && !(per > 0 && week >= 0)) { say.textContent = 'Type the hours worked per hour of PTO and your weekly hours (above 0 and 0 or more).'; return; }
+    if (!(bal >= 0)) { say.textContent = 'Type your current balance in hours, 0 or more.'; return; }
+    if (!(day > 0 && day <= 24)) { say.textContent = 'Hours in a work day must be above 0 and at most 24.'; return; }
+    if (!Number.isFinite(parseDay(el('start').value)) || !Number.isFinite(parseDay(el('end').value))) { say.textContent = 'Choose the balance date and the date to work out.'; return; }
+    if (parseDay(el('end').value) < parseDay(el('start').value)) { say.textContent = 'The date to work out must be on or after the balance date.'; return; }
+    const cap = num(el('cap').value), carry = num(el('carry').value), taken = Number.isFinite(num(el('taken').value)) ? num(el('taken').value) : 0;
+    if (taken < 0) { say.textContent = 'Hours you plan to take must be 0 or more.'; return; }
+    const r = accrue({ mode: el('mode').value as 'period' | 'worked', rate, per, weekHours: week, freq: el('freq').value, start: el('start').value, end: el('end').value, balance: bal, cap: Number.isFinite(cap) ? cap : undefined, carry: Number.isFinite(carry) ? carry : undefined, taken });
+    if (!r) { say.textContent = 'Those numbers do not work out. Check the dates and hours.'; return; }
+    const final = Math.max(0, r.after);
+    say.textContent = `On ${el('end').value} you would have about ${n(r.after < 0 ? r.balance : r.after, 1)} hours${taken ? ' left after taking ' + n(taken, 1) : ''}${r.after < 0 ? ` (you plan to take ${n(-r.after, 1)} hours more than you will have)` : ''}.`;
+    out('pac-hrs').textContent = n(r.after < 0 ? 0 : final, 1); out('pac-days').textContent = n(final / day, 1);
+    const add = (l: string, v: string) => { const li = document.createElement('li'); li.innerHTML = '<span></span><b></b>'; (li.children[0] as HTMLElement).textContent = l; (li.children[1] as HTMLElement).textContent = v; out('pac-list').append(li); };
+    add('Earned each pay period', `${n(r.hoursPerPeriod, 3)} hours`);
+    add('Pay periods in between', String(r.periods));
+    add('Earned in total', `${n(r.earned, 1)} hours`);
+    if (r.lost > 0) add('Lost to the cap or carry-over limit', `${n(r.lost, 1)} hours`);
+    out('pac-work').textContent = `Working: ${n(bal, 1)} now + ${r.periods} x ${n(r.hoursPerPeriod, 3)}${r.lost > 0 ? ' - ' + n(r.lost, 1) + ' lost to limits' : ''}${taken ? ' - ' + n(taken, 1) + ' taken' : ''} = ${n(r.after, 1)} hours; / ${n(day, 1)} hours a day = ${n(final / day, 1)} days.`;
+    copyText = `${say.textContent}\n${out('pac-work').textContent}`;
+    csv = 'date,balance_hours\n' + r.path.map((p) => `${p.date},${p.bal.toFixed(2)}`).join('\n');
+  };
+  for (const k of ['rate', 'rate2', 'per', 'week', 'bal', 'start', 'end', 'day', 'cap', 'carry', 'taken']) el(k).addEventListener('input', calc);
+  for (const k of ['mode', 'freq']) el(k).addEventListener('change', calc);
+  (root.querySelector('.pac-copy') as HTMLElement).addEventListener('click', async (e) => { const b = e.currentTarget as HTMLElement; try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Copy it from the text above'; } setTimeout(() => (b.textContent = 'Copy result'), 1600); });
+  (root.querySelector('.pac-csv') as HTMLElement).addEventListener('click', () => { if (!csv) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'pto-balance.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+  (root.querySelector('.pac-reset') as HTMLElement).addEventListener('click', () => { const d: Record<string, string> = { rate: '4', rate2: '1', per: '30', week: '40', bal: '20', start: '2026-12-08', end: '2027-06-30', day: '8', cap: '', carry: '', taken: '0' }; for (const k in d) el(k).value = d[k]; el('mode').value = 'period'; el('freq').value = 'biweekly'; calc(); });
+  calc();
+</script>
