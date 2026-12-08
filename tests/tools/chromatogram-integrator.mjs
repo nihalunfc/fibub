@@ -6,6 +6,10 @@ export default async ({ page, check, BASE, OUT, readFileSync }) => {
   { const tab = await t('.ci-tab'); check((await page.locator('.ci .ci-tab tbody tr').count()) === 7 && tab.includes('2.137') && tab.includes('109.5'), 'integrator: the example has 7 peaks with the expected retention times and areas'); }
   check((await t('.ci-tab')).includes('Tailing (USP)') && (await t('.ci-note')).includes('Rs = USP resolution'), 'integrator: USP measures and resolution columns');
   check((await t('.ci-cal')).includes('0.99995'), 'integrator: calibration of the example standards (R² 0.99995)');
+  check((await t('.ci-cal')).includes('Detection limit by S/N'), 'integrator: S/N detection limit shown beside the residual one');
+  await page.selectOption('.ci .ci-w', '1/x'); await wait(); check((await t('.ci-cal')).includes('R²'), 'integrator: weighted calibration still shows the line');
+  await page.selectOption('.ci .ci-w', 'none'); await page.selectOption('.ci .ci-pm', 'moment'); await wait(); check((await t('.ci-note')).includes('m1² / m2') && (await t('.ci-tab')).includes('S/N'), 'integrator: plate count by moments and an S/N column');
+  await page.selectOption('.ci .ci-pm', 'half'); await wait();
   await page.selectOption('.ci .ci-m', 'tangent'); await wait();
   check((await t('.ci-tab')).includes('rider') && (await t('.ci-tab')).includes('has rider'), 'integrator: tangent skim marks the rider and its parent');
   await page.selectOption('.ci .ci-m', 'drop'); await page.fill('.ci .ci-h', '300'); await wait();

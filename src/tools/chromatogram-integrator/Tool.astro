@@ -60,6 +60,8 @@ import DataFile from '../../components/DataFile.astro';
   <div class="ax-card ci-res" hidden>
     <h2>4. Peak table</h2>
     <div class="ax-scroll"><table class="ci-tab"></table></div>
+    <label style="display:block;max-width:26em">Plate count by <select class="ci-pm"><option value="half">Half-height width: 5.545 (tR / w½)²</option><option value="tangent">Tangent width: 16 (tR / Wb)²</option><option value="moment">Statistical moments: m1² / m2</option></select></label>
+    <p class="ax-help">Three ways to count plates. Half-height (the default) is the one most pharmacopoeias use; tangent uses the peak's base width from tangents at the steepest points; moments use the whole peak shape, so tails count and the number is lower for a tailing peak. Report the one your method names.</p>
     <p class="ax-help ci-note"></p>
     <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small ci-csv">Peak table CSV</button><button type="button" class="btn secondary small ci-copy">Copy table</button><button type="button" class="btn secondary small ci-png">Chromatogram PNG</button><button type="button" class="btn secondary small ci-trace">Corrected trace CSV</button></div>
   </div>
@@ -74,7 +76,10 @@ import DataFile from '../../components/DataFile.astro';
       <button type="button" class="btn secondary small ci-add">Add</button>
       <label>Amount unit <input class="ci-au" type="text" value="mg/L" maxlength="10" style="width:6em" /></label>
       <label class="ax-check"><input type="checkbox" class="ci-z" /> Line through zero</label>
+      <label>Weighting <select class="ci-w"><option value="none">None (equal weights)</option><option value="1/x">1/x</option><option value="1/x2">1/x²</option></select></label>
+      <label>Noise for S/N limits <select class="ci-nm"><option value="sd">Standard deviation (S/N 3 and 10)</option><option value="ptp">Peak-to-peak, about 5 SD (S/N = 2H/h)</option></select></label>
     </div>
+    <p class="ax-help">Weighting: when the spread of the areas grows with the amount (wide ranges, trace work), a plain line is pulled by the biggest standards. 1/x or 1/x² gives the small standards more say; standards must then be above zero. The S/N limits use the noise of the raw trace and the area-to-height ratio of the peak chosen in "Add peak": the amount whose peak is 3 (detection) or 10 (quantitation) times the noise.</p>
     <p class="ax-help">A standard is a peak whose amount you know. Run each standard, add its peak here with the amount, then open a sample chromatogram and read the amounts of its peaks from the table. Mixing standards from different runs is fine: it is only a list of pairs.</p>
     <p class="ax-err ci-err3" hidden></p>
     <dl class="ax-facts ci-cal"></dl>
@@ -94,7 +99,7 @@ import DataFile from '../../components/DataFile.astro';
 </style>
 
 <script>
-  import { integrate, calibrate, quantify, exampleChromatogram, DEFAULTS, noEdits, type Params, type Result, type Edits, type Calibration, type Peak } from '../../lib/sci/chromatogram-integrator';
+  import { integrate, calibrate, quantify, snLimits, type Weighting, exampleChromatogram, DEFAULTS, noEdits, type Params, type Result, type Edits, type Calibration, type Peak } from '../../lib/sci/chromatogram-integrator';
   import { parseTable, num, sig, csv } from '../../lib/sci/num';
   import { niceTicks, drawChart, canvasPainter, OKABE_ITO } from '../../lib/sci/plot';
   import { save, fileSafe, pagePalette } from '../../lib/report';
@@ -102,6 +107,7 @@ import DataFile from '../../components/DataFile.astro';
   const root = document.querySelector<HTMLElement>('.ci')!;
   const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
   const inp = (c: string) => q<HTMLInputElement>(c);
+  const sel = (c: string) => q<HTMLSelectElement>(c);
   const val = (c: string) => Number(inp(c).value);
   const cv = q<HTMLCanvasElement>('.ci-cv');
   let headers: string[] = [], cols: number[][] = [], res: Result | null = null, edits: Edits = noEdits(), editLog: ('add' | 'remove' | 'split')[] = [], tool = 'view', timer = 0, cal: Calibration | null = null, name = 'chromatogram';
@@ -156,13 +162,14 @@ import DataFile from '../../components/DataFile.astro';
 
   // ---------- table ----------
   const flags = (p: Peak) => [p.manual ? 'added' : '', p.skim === 'rider' ? 'rider' : p.skim === 'parent' ? 'has rider' : '', p.fusedLeft || p.fusedRight ? 'fused' : '', p.area < 0 ? 'negative area' : ''].filter(Boolean).join(', ');
+  const pl = (p: Peak) => { const m = sel('.ci-pm').value; return m === 'tangent' ? p.platesTangent : m === 'moment' ? p.platesMoment : p.plates; };
   let amounts: (number | null)[] = [];
   function table() {
     if (!res) return; const T = tu(), S = su(), showQ = !!cal && inp('.ci-useq').checked;
     amounts = res.peaks.map((p) => (cal ? quantify(cal, p.area) : null));
-    q('.ci-tab').innerHTML = `<thead><tr><th>#</th><th>RT (${T})</th><th>Height (${S})</th><th>Area (${S}·${T})</th><th>Area %</th><th>Width ½ (${T})</th><th>Tailing (USP)</th><th>Asym. 10%</th><th>Plates</th><th>Rs</th>${showQ ? `<th>Amount (${au()})</th>` : ''}<th style="text-align:left">Notes</th></tr></thead><tbody>` +
-      res.peaks.map((p, k) => `<tr class="${p.area < 0 ? 'neg' : ''}"><td>${p.n}</td><td>${fx(p.t)}</td><td>${fx(p.height)}</td><td>${fx(p.area)}</td><td>${fx(p.areaPct, 3)}</td><td>${fx(p.w50, 3)}</td><td>${fx(p.tailing, 3)}</td><td>${fx(p.asymmetry, 3)}</td><td>${fx(p.plates, 4)}</td><td>${Number.isFinite(p.resolution) ? fx(p.resolution, 3) : '–'}</td>${showQ ? `<td>${amounts[k] !== null && cal ? fx(amounts[k]!) + (amounts[k]! < cal.xmin || amounts[k]! > cal.xmax ? ' *' : '') : '–'}</td>` : ''}<td style="text-align:left">${flags(p)}</td></tr>`).join('') + '</tbody>';
-    q('.ci-note').textContent = res.peaks.length ? `${res.peaks.length} peaks. Rs = USP resolution to the previous peak, 1.18 (t2 − t1) / (w½1 + w½2). Plates = 5.545 (tR / w½)². Tailing = W5% / 2f (USP, at 5 % of the height). Asymmetry = b / a at 10 %.${showQ && cal ? ' * = outside the range of the standards: treat with care.' : ''}${res.resampled ? ' Times were uneven, so the trace was resampled to an even step.' : ''}` : 'No peaks found: lower the smallest peak height or the slope threshold, or check the baseline.';
+    q('.ci-tab').innerHTML = `<thead><tr><th>#</th><th>RT (${T})</th><th>Height (${S})</th><th>Area (${S}·${T})</th><th>Area %</th><th>Width ½ (${T})</th><th>Tailing (USP)</th><th>Asym. 10%</th><th>Plates</th><th>S/N</th><th>Rs</th>${showQ ? `<th>Amount (${au()})</th>` : ''}<th style="text-align:left">Notes</th></tr></thead><tbody>` +
+      res.peaks.map((p, k) => `<tr class="${p.area < 0 ? 'neg' : ''}"><td>${p.n}</td><td>${fx(p.t)}</td><td>${fx(p.height)}</td><td>${fx(p.area)}</td><td>${fx(p.areaPct, 3)}</td><td>${fx(p.w50, 3)}</td><td>${fx(p.tailing, 3)}</td><td>${fx(p.asymmetry, 3)}</td><td>${fx(pl(p), 4)}</td><td>${fx(p.sn, 3)}</td><td>${Number.isFinite(p.resolution) ? fx(p.resolution, 3) : '–'}</td>${showQ ? `<td>${amounts[k] !== null && cal ? fx(amounts[k]!) + (amounts[k]! < cal.xmin || amounts[k]! > cal.xmax ? ' *' : '') : '–'}</td>` : ''}<td style="text-align:left">${flags(p)}</td></tr>`).join('') + '</tbody>';
+    q('.ci-note').textContent = res.peaks.length ? `${res.peaks.length} peaks. Rs = USP resolution to the previous peak, 1.18 (t2 − t1) / (w½1 + w½2). Plates = ${sel('.ci-pm').value === 'tangent' ? '16 (tR / Wb)², Wb the base width between tangents at the steepest points' : sel('.ci-pm').value === 'moment' ? 'm1² / m2 from the first and second moments of the peak (cut where it falls to 0.5 % of its height)' : '5.545 (tR / w½)²'}. S/N = height / noise of the raw trace (${fx(res.noiseRaw, 3)} ${S}). Tailing = W5% / 2f (USP, at 5 % of the height). Asymmetry = b / a at 10 %.${showQ && cal ? ' * = outside the range of the standards: treat with care.' : ''}${res.resampled ? ' Times were uneven, so the trace was resampled to an even step.' : ''}` : 'No peaks found: lower the smallest peak height or the slope threshold, or check the baseline.';
     q('.ci-sum').textContent = res.peaks.length ? `Noise about ${fx(res.noise, 3)} ${S} (from the point-to-point scatter of the smoothed trace). Total area ${fx(res.peaks.reduce((a, p) => a + p.area, 0))} ${S}·${T}.` : '';
     const sp = q<HTMLSelectElement>('.ci-sp'), keep = sp.value; sp.innerHTML = res.peaks.map((p) => `<option value="${p.n}">${p.n} (${fx(p.t, 3)} ${T})</option>`).join(''); if (keep && Number(keep) <= res.peaks.length) sp.value = keep;
   }
@@ -212,22 +219,27 @@ import DataFile from '../../components/DataFile.astro';
 
   // ---------- calibration ----------
   function standards(): { x: number[]; y: number[] } { const x: number[] = [], y: number[] = []; for (const r of parseTable(inp('.ci-std').value)) { const a = num(r[0]), b = num(r[1]); if (Number.isFinite(a) && Number.isFinite(b)) { x.push(a); y.push(b); } } return { x, y }; }
+  function snRows(k: Calibration): string[][] {
+    const p = (res?.peaks.find((x) => x.n === Number(sel('.ci-sp').value)) ?? res?.peaks[0]); if (!res || !p || !(res.noiseRaw > 0) || !(p.height > 0)) return [];
+    const ptp = sel('.ci-nm').value === 'ptp', r = snLimits(k, ptp ? 5 * res.noiseRaw : res.noiseRaw, p.area / p.height, { ptp });
+    return [[`Detection limit by S/N (3 : 1)`, `${fx(r.lod, 3)} ${au()}`, `peak ${p.n}, noise ${fx(res.noiseRaw, 3)} ${su()}${ptp ? ' (5 SD peak-to-peak)' : ''}`], ['Quantitation limit by S/N (10 : 1)', `${fx(r.loq, 3)} ${au()}`, 'same peak and noise']];
+  }
   function quant() {
     const s = standards(), facts = q('.ci-cal'), c = q<HTMLCanvasElement>('.ci-calcv'); cal = null; err('', '.ci-err3'); facts.innerHTML = ''; c.hidden = true;
     if (s.x.length) {
-      try { cal = calibrate(s.x, s.y, inp('.ci-z').checked); } catch (e) { err(e instanceof Error ? e.message : 'Calibration failed.', '.ci-err3'); }
+      try { cal = calibrate(s.x, s.y, inp('.ci-z').checked, sel('.ci-w').value as Weighting); } catch (e) { err(e instanceof Error ? e.message : 'Calibration failed.', '.ci-err3'); }
       if (cal && !(cal.slope > 0)) { err('The slope is not positive: check that amounts and areas are the right way round.', '.ci-err3'); cal = null; }
     }
     if (cal) {
       const k = cal, S = `${su()}·${tu()}`;
-      facts.innerHTML = [['Slope', `${fx(k.slope)} ± ${fx(k.seSlope, 2)}`, `${S} per ${au()}`], ['Intercept', `${fx(k.intercept)} ± ${fx(k.seIntercept, 2)}`, k.through0 ? 'fixed at 0' : S], ['R²', fx(k.r2, 5), `${k.n} standards`], ['Detection limit (3.3 s / slope)', `${fx(k.lod, 3)} ${au()}`, 'ICH Q2'], ['Quantitation limit (10 s / slope)', `${fx(k.loq, 3)} ${au()}`, 'ICH Q2']].map(([a, b, d]) => `<div><dt>${a}</dt><dd>${b}<small>${d}</small></dd></div>`).join('');
+      facts.innerHTML = [['Slope', `${fx(k.slope)} ± ${fx(k.seSlope, 2)}`, `${S} per ${au()}`], ['Intercept', `${fx(k.intercept)} ± ${fx(k.seIntercept, 2)}`, k.through0 ? 'fixed at 0' : S], ['R²', fx(k.r2, 5), `${k.n} standards`], ['Detection limit (3.3 s / slope)', `${fx(k.lod, 3)} ${au()}`, 'ICH Q2'], ['Quantitation limit (10 s / slope)', `${fx(k.loq, 3)} ${au()}`, 'ICH Q2'], ...snRows(k)].map(([a, b, d]) => `<div><dt>${a}</dt><dd>${b}<small>${d}</small></dd></div>`).join('');
       c.hidden = false; const pal = pagePalette(), W = 480, H = 320, ctx = c.getContext('2d')!; c.width = W * 2; c.height = H * 2; ctx.setTransform(2, 0, 0, 2, 0, 0);
       const x1 = Math.max(...s.x) * 1.05, ch = { w: W, h: H, xLabel: `Amount (${au()})`, yLabel: `Area (${S})`, xMin: 0, xMax: x1, legend: 'none' as const, font: 12, series: [{ name: 'standards', x: s.x, y: s.y, mode: 'points' as const, marker: 'circle' as const, color: OKABE_ITO[0] }, { name: 'fit', x: [0, x1], y: [k.intercept, k.intercept + k.slope * x1], mode: 'line' as const, marker: 'none' as const, color: OKABE_ITO[1] }] };
       drawChart(canvasPainter(ctx), { ...ch, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: pal.bg });
     }
     table();
   }
-  inp('.ci-std').addEventListener('input', quant); inp('.ci-z').addEventListener('change', quant); inp('.ci-useq').addEventListener('change', table); inp('.ci-au').addEventListener('input', quant);
+  inp('.ci-std').addEventListener('input', quant); inp('.ci-z').addEventListener('change', quant); for (const c of ['.ci-w', '.ci-nm', '.ci-sp']) q(c).addEventListener('change', quant); q('.ci-pm').addEventListener('change', table); inp('.ci-useq').addEventListener('change', table); inp('.ci-au').addEventListener('input', quant);
   q('.ci-add').addEventListener('click', () => {
     if (!res) return; const n = Number(q<HTMLSelectElement>('.ci-sp').value), p = res.peaks.find((x) => x.n === n), a = val('.ci-sa'); if (!p) { err('Choose a peak first.', '.ci-err3'); return; } if (!Number.isFinite(a) || inp('.ci-sa').value === '') { err('Type the amount of that standard.', '.ci-err3'); return; }
     inp('.ci-std').value = (inp('.ci-std').value.trim() ? inp('.ci-std').value.trim() + '\n' : '') + `${a}\t${+p.area.toPrecision(7)}`; inp('.ci-sa').value = ''; quant();
