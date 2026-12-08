@@ -1,0 +1,155 @@
+---
+// #T1655 Tokamak equilibrium: fixed-boundary Grad-Shafranov solver (Web Worker), flux surfaces, q profile, betas, internal inductance.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax tk">
+  <div class="ax-card">
+    <h2>Your tokamak</h2>
+    <div class="ax-grid">
+      <label>Example <select class="tk-pre"></select></label>
+      <label>Major radius R₀ (m) <input class="tk-r0" inputmode="decimal" /></label>
+      <label>Minor radius a (m) <input class="tk-a" inputmode="decimal" /></label>
+      <label>Elongation κ <input class="tk-k" inputmode="decimal" /></label>
+      <label>Triangularity δ <input class="tk-d" inputmode="decimal" /></label>
+      <label>Plasma current I<sub>p</sub> (MA) <input class="tk-ip" inputmode="decimal" /></label>
+      <label>Toroidal field B₀ at R₀ (T) <input class="tk-b0" inputmode="decimal" /></label>
+      <label>Poloidal beta β<sub>p</sub> <input class="tk-bp" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help">The plasma boundary is a D shape: R = R₀ + a cos(θ + arcsin δ · sin θ), Z = κ a sin θ. β<sub>p</sub> is the plasma pressure compared with the pressure of the current's own magnetic field (0 = no pressure; the solver adjusts the profiles to reach it). B₀ is the vacuum field at R₀.</p>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Profile exponent α <input class="tk-al" inputmode="decimal" /></label>
+      <label>Profile exponent γ <input class="tk-ga" inputmode="decimal" /></label>
+      <label>Grid <select class="tk-cells"><option value="40">Fast (40 cells across)</option><option value="60" selected>Normal (60)</option><option value="90">Fine (90)</option></select></label>
+    </div>
+    <p class="ax-help">Both the pressure gradient and the current drive follow (1 − ψₙ^α)^γ from the axis (ψₙ = 0) to the edge (ψₙ = 1). Bigger γ makes the plasma more peaked; γ = 0 gives the exact Solov'ev profiles (flat in ψ).</p>
+    <p class="ax-err tk-err" hidden></p>
+    <p class="ax-help tk-status" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card tk-res">
+    <h2>Result</h2>
+    <p class="ax-big tk-big"></p>
+    <dl class="ax-facts tk-facts"></dl>
+    <p class="ax-help tk-note"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Flux surfaces</h2>
+    <canvas class="ax-fig tk-f1"></canvas>
+    <p class="ax-help">Lines of constant poloidal flux (ψₙ = 0.05 to 1). The cross marks the magnetic axis and the dotted vertical line is R₀ of the boundary: the axis sits outboard of it by the Shafranov shift, and the surfaces crowd together on the outboard side.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Profiles</h2>
+    <canvas class="ax-fig tk-f2"></canvas>
+    <p class="ax-help">Safety factor q: how many times a field line goes round the long way for each turn the short way. Below 1 on the axis the plasma is open to sawteeth; q at the 95 % flux surface should stay above 2 or so.</p>
+    <canvas class="ax-fig tk-f3" style="margin-top:10px"></canvas>
+    <p class="ax-help">Pressure and toroidal current density (flux-surface averaged), each divided by its value on the axis.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small tk-copy">Copy result</button><button type="button" class="btn secondary small tk-csv">Download profiles (CSV)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { PRESETS } from '../../lib/sci/tokamak-equilibrium';
+  import { chartFigure, OKABE_ITO } from '../../lib/sci/plot';
+  import { sig, num, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.tk')!;
+  const q = <E extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as E;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const preSel = q<HTMLSelectElement>('.tk-pre');
+  PRESETS.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; preSel.append(o); });
+  const own = document.createElement('option'); own.value = ''; own.textContent = 'Your own'; preSel.append(own);
+  const setPre = (p: (typeof PRESETS)[number]) => { inp('.tk-r0').value = String(p.shape.R0); inp('.tk-a').value = String(p.shape.a); inp('.tk-k').value = String(p.shape.kappa); inp('.tk-d').value = String(p.shape.delta); inp('.tk-ip').value = String(p.Ip); inp('.tk-b0').value = String(p.B0); inp('.tk-bp').value = String(p.betaP); inp('.tk-al').value = String(p.alpha); inp('.tk-ga').value = String(p.gamma); q('.tk-note').dataset.pre = p.note; };
+
+  let figs: (Figure | undefined)[] = [], report: Section[] = [], copyText = '', csvText = '', worker: Worker | null = null, jobId = 0, last: any = null;
+  const err = (m: string) => { q('.tk-err').textContent = m; q('.tk-err').hidden = !m; return !!m; };
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; };
+  const CW = () => Math.max(300, Math.min(720, root.clientWidth - 40));
+
+  function read() {
+    const R0 = num(inp('.tk-r0').value), a = num(inp('.tk-a').value), kappa = num(inp('.tk-k').value), delta = num(inp('.tk-d').value), Ip = num(inp('.tk-ip').value), B0 = num(inp('.tk-b0').value), betaP = num(inp('.tk-bp').value), alpha = num(inp('.tk-al').value), gamma = num(inp('.tk-ga').value);
+    if (!(R0 > 0.05 && R0 < 50)) { err('Major radius: between 0.05 and 50 metres.'); return null; }
+    if (!(a > 0 && a < R0 * 0.95)) { err('Minor radius: above 0 and less than 95 % of the major radius (the plasma cannot reach the central axis).'); return null; }
+    if (!(kappa >= 0.4 && kappa <= 4)) { err('Elongation κ: between 0.4 and 4 (1 is round, 1.7 is ITER).'); return null; }
+    if (!(delta >= -0.8 && delta <= 0.8)) { err('Triangularity δ: between -0.8 and 0.8.'); return null; }
+    if (!(Ip > 0 && Ip < 1000)) { err('Plasma current: a number above 0 (in megaamperes).'); return null; }
+    if (!(B0 > 0 && B0 < 100)) { err('Toroidal field: a number above 0 tesla.'); return null; }
+    if (!(betaP >= 0 && betaP <= 20)) { err('Poloidal beta: from 0 to 20.'); return null; }
+    if (!(alpha >= 0.5 && alpha <= 8) || !(gamma >= 0 && gamma <= 6)) { err('Profile exponents: α from 0.5 to 8 and γ from 0 to 6.'); return null; }
+    err(''); return { shape: { R0, a, kappa, delta }, Ip, B0, alpha, gamma, betaP, cells: Number(q<HTMLSelectElement>('.tk-cells').value) };
+  }
+
+  function show(r: any, p: NonNullable<ReturnType<typeof read>>) {
+    last = r; const m = r.sum, s = r.surf;
+    q('.tk-big').textContent = `q95 = ${sig(m.q95, 3)}, β_N = ${sig(m.betaN, 3)}, axis shifted ${sig(m.shift * 100, 3)} cm`;
+    q('.tk-status').textContent = r.converged ? `Solved in ${r.iterations} nonlinear iterations (grid ${p.cells} cells across).` : 'The nonlinear iteration did not fully settle; the numbers are approximate (try fewer peaked profiles).';
+    const facts: [string, string, string][] = [
+      ['Safety factor q on axis', sig(m.q0, 3), m.q0 < 1 ? 'below 1: sawteeth are likely' : 'above 1'],
+      ['Safety factor q95', sig(m.q95, 3), m.q95 < 2 ? 'low: kink-unstable' : 'at the 95 % flux surface'],
+      ['Edge safety factor q at ψₙ = 0.99', sig(m.qa, 3), 'the last flux bin before the edge'],
+      ['Poloidal beta βp', sig(m.betaP, 4), 'plasma pressure over poloidal field pressure'],
+      ['Toroidal beta βt', `${sig(m.betaT * 100, 3)} %`, 'average pressure over B₀² / 2μ₀'],
+      ['Normalised beta βN', sig(m.betaN, 3), 'βt (%) a B₀ / Ip (MA); about 3.5 is the Troyon limit'],
+      ['Internal inductance li', sig(m.li, 3), 'larger means more peaked current'],
+      ['Axis position R, Z', `${sig(m.Raxis, 4)}, ${sig(m.Zaxis, 2)} m`, `Shafranov shift ${sig(m.shift, 3)} m`],
+      ['Volume and area', `${sig(m.Vtot, 4)} m³`, `cross-section ${sig(m.Atot, 4)} m², boundary length ${sig(m.perimeter, 4)} m`],
+      ['Average pressure', `${sig(m.pAvg / 1e3, 4)} kPa`, `thermal energy ${sig(m.Wth / 1e6, 3)} MJ`],
+      ['Poloidal field at the edge', `${sig(m.Bpa, 3)} T`, 'μ₀ Ip / boundary length'],
+      ['Toroidal field on the axis', `${sig(m.Bt0, 4)} T`, 'differs from B₀ through the plasma response and the axis position'],
+      ['Pressure share β₀', sig(r.beta0, 3), 'how much of the current drive is from the pressure gradient (0 to 1)'],
+      ['Shape found', `κ = ${sig(m.kappa, 3)}, δ = ${sig(m.delta, 3)}`, `R from ${sig(m.Rin, 4)} to ${sig(m.Rout, 4)} m`],
+    ];
+    q('.tk-facts').replaceChildren(...facts.map((f) => fact(...f)));
+    q('.tk-note').textContent = [q('.tk-note').dataset.pre ?? '', r.note, m.q95 < 2 ? 'q95 is below 2: this plasma would be unstable to the external kink.' : '', m.betaN > 3.5 ? 'βN is above the usual Troyon limit of about 3.5: it would disrupt.' : ''].filter(Boolean).join(' ');
+    // flux surfaces
+    const cs = r.contours as { level: number; pts: [number, number][] }[], bd = r.boundary as [number, number][];
+    const R = bd.map((p) => p[0]), Z = bd.map((p) => p[1]), rmin = Math.min(...R), rmax = Math.max(...R), zmin = Math.min(...Z), zmax = Math.max(...Z);
+    const W = Math.min(CW(), 460), pad = 28, sc = (W - 2 * pad) / (rmax - rmin), H = Math.round((zmax - zmin) * sc + 2 * pad + 18);
+    const f1: Figure = { w: W, h: H, alt: 'Flux surfaces of the tokamak equilibrium in the R-Z plane', draw: (ctx, w, h, pal) => {
+      const X = (r: number) => pad + (r - rmin) * sc, Y = (z: number) => h - 18 - pad - (z - zmin) * sc + pad;
+      ctx.lineWidth = 1; ctx.strokeStyle = pal.line; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(X(p.shape.R0), pad - 8); ctx.lineTo(X(p.shape.R0), h - 18); ctx.stroke(); ctx.setLineDash([]);
+      cs.forEach((c) => { if (c.pts.length < 3) return; ctx.beginPath(); c.pts.forEach((pt, i) => (i ? ctx.lineTo(X(pt[0]), Y(pt[1])) : ctx.moveTo(X(pt[0]), Y(pt[1])))); ctx.closePath(); ctx.strokeStyle = c.level >= 1 ? pal.ink : pal.accent; ctx.lineWidth = c.level >= 1 ? 2.2 : 1.1; ctx.stroke(); });
+      ctx.strokeStyle = pal.accent2; ctx.lineWidth = 2; const ax = X(r.Raxis), ay = Y(r.Zaxis); ctx.beginPath(); ctx.moveTo(ax - 5, ay - 5); ctx.lineTo(ax + 5, ay + 5); ctx.moveTo(ax - 5, ay + 5); ctx.lineTo(ax + 5, ay - 5); ctx.stroke();
+      ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`R from ${rmin.toFixed(2)} to ${rmax.toFixed(2)} m (Z up), R₀ dotted`, w / 2, h - 5);
+    } };
+    figs[0] = f1; paint(q<HTMLCanvasElement>('.tk-f1'), f1); q<HTMLCanvasElement>('.tk-f1').style.maxWidth = W + 'px'; q<HTMLCanvasElement>('.tk-f1').style.margin = '0 auto';
+    const xs = s.x as number[];
+    const f2 = chartFigure({ w: CW(), h: CW() < 500 ? 250 : 300, xLabel: 'normalised flux ψₙ (axis = 0, edge = 1)', yLabel: 'safety factor q', xMin: 0, xMax: 1, series: [{ name: 'q', x: xs, y: s.q, mode: 'line', width: 2 }], marks: [{ kind: 'hline', at: 1, color: '#888888', dash: [4, 3], label: 'q = 1' }, { kind: 'vline', at: 0.95, color: '#888888', dash: [2, 3] }], legend: 'none' }, 'Safety factor profile');
+    figs[1] = f2; paint(q<HTMLCanvasElement>('.tk-f2'), f2);
+    const j0 = s.jphi[0] || 1, p0 = s.p[0] || 1;
+    const f3 = chartFigure({ w: CW(), h: CW() < 500 ? 250 : 300, xLabel: 'normalised flux ψₙ', yLabel: 'relative to the axis value', xMin: 0, xMax: 1, series: [{ name: 'pressure p', x: xs, y: s.p.map((v: number) => v / p0), mode: 'line', width: 2 }, { name: 'current density jφ', x: xs, y: s.jphi.map((v: number) => v / j0), mode: 'line', color: OKABE_ITO[1], width: 2 }], legend: 'inside' }, 'Pressure and current density profiles');
+    figs[2] = f3; paint(q<HTMLCanvasElement>('.tk-f3'), f3);
+    copyText = [`Tokamak equilibrium: R0 = ${p.shape.R0} m, a = ${p.shape.a} m, kappa = ${p.shape.kappa}, delta = ${p.shape.delta}, Ip = ${p.Ip} MA, B0 = ${p.B0} T, betaP = ${p.betaP}, profile (1 - psin^${p.alpha})^${p.gamma}`, ...facts.map((f) => `${f[0]}: ${f[1]}`)].join('\n');
+    csvText = csv([['psi_n', 'q', 'p_Pa', 'F_Tm', 'jphi_A_per_m2', 'dV_dpsin_m3', 'V_enclosed_m3'], ...xs.map((x, i) => [x, s.q[i], s.p[i], s.F[i], s.jphi[i], s.dVdx[i], s.V[i]])]);
+    report = [{ title: 'Input', facts: [['R₀, a', `${p.shape.R0} m, ${p.shape.a} m`], ['κ, δ', `${p.shape.kappa}, ${p.shape.delta}`], ['Ip, B₀', `${p.Ip} MA, ${p.B0} T`], ['βp target', String(p.betaP)], ['Profile', `(1 − ψₙ^${p.alpha})^${p.gamma}`]] }, { title: 'Result', facts: facts.map((f) => [f[0], f[1] + (f[2] ? ` (${f[2]})` : '')] as [string, string]) }, { title: 'Flux surfaces', figure: f1 }, { title: 'Safety factor', figure: f2 }, { title: 'Pressure and current', figure: f3 }];
+  }
+
+  let timer = 0;
+  function compute() {
+    const p = read(); if (!p) return;
+    worker?.terminate(); worker = new Worker(new URL('../../lib/sci/tokamak-equilibrium.worker.ts', import.meta.url), { type: 'module' });
+    const id = ++jobId; q('.tk-status').textContent = 'Solving…'; q('.tk-res').style.opacity = '0.6';
+    worker.onmessage = (e) => { const d = e.data; if (d.id !== id) return; q('.tk-res').style.opacity = ''; if (!d.ok) { err('Could not solve this case: ' + d.message); return; } show(d, p); };
+    worker.onerror = () => { q('.tk-res').style.opacity = ''; err('The solver stopped unexpectedly. Try the Fast grid.'); };
+    worker.postMessage({ id, ...p });
+  }
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(compute, 500); };
+  preSel.addEventListener('change', () => { const p = PRESETS.find((x) => x.id === preSel.value); if (p) { setPre(p); compute(); } });
+  ['.tk-r0', '.tk-a', '.tk-k', '.tk-d', '.tk-ip', '.tk-b0', '.tk-bp', '.tk-al', '.tk-ga'].forEach((c) => inp(c).addEventListener('input', () => { preSel.value = ''; q('.tk-note').dataset.pre = ''; later(); }));
+  q('.tk-cells').addEventListener('change', later);
+  q('.tk-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'tokamak-equilibrium-profiles.csv', 'text/csv'));
+  q('.tk-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.tk-copy').textContent = 'Copied'; } catch { q('.tk-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.tk-copy').textContent = 'Copy result'; }, 1500); });
+  document.addEventListener('fibub:theme', () => { ['.tk-f1', '.tk-f2', '.tk-f3'].forEach((c, i) => figs[i] && paint(q<HTMLCanvasElement>(c), figs[i]!)); });
+  wireDownloads(q('.dl'), () => ({ title: 'Tokamak equilibrium', subtitle: copyText.split('\n')[0] ?? '', file: 'tokamak-equilibrium', sections: report }));
+  preSel.value = PRESETS[0].id; setPre(PRESETS[0]); compute();
+</script>
+
+<style is:inline>
+  .tk .tk-big { margin: 0 0 12px; }
+  .tk .tk-facts { margin-bottom: 8px; }
+  .tk canvas.tk-f1 { background: var(--bg); }
+</style>

@@ -16,4 +16,12 @@ export default async ({ page, check, BASE, OUT, readFileSync }) => {
   await page.fill('.pw .pw-b', '0'); await page.waitForTimeout(700);
   { const e = await t('.pw-err'); check(/above 0 tesla/.test(e) && !e.includes('NaN'), 'plasma-waves: B = 0 gives a plain message'); }
   { const [d] = await Promise.all([page.waitForEvent('download'), page.click('.pw .pw-csv')]); const p = OUT + 'pw.csv'; await d.saveAs(p); const r = readFileSync(p, 'utf8').trim().split('\n'); check(r[0].startsWith('f_Hz,R,L,P,S,D') && r.length > 100, 'plasma-waves: CSV download'); }
+  await page.selectOption('.pw .pw-pre', 'iono'); await page.waitForTimeout(1200);
+  { const b = await t('.pw-bf'); check(/Maximum growth rate/.test(b) && /Weak-beam formula/.test(b) && /Fastest mode k/.test(b), 'plasma-waves: drifting beam shows its growth rate and the weak-beam formula'); }
+  await page.selectOption('.pw .pw-bm', 'two'); await page.waitForTimeout(900);
+  check(/Exact two-stream peak/.test(await t('.pw-bf')) && await page.isVisible('.pw .pw-f7'), 'plasma-waves: two counter-streaming beams show the exact two-stream peak and a figure');
+  await page.fill('.pw .pw-be', '-5'); await page.waitForTimeout(700);
+  { const e = await t('.pw-berr'); check(/Beam energy/.test(e) && !e.includes('NaN'), 'plasma-waves: bad beam energy gives a plain message'); }
+  await page.fill('.pw .pw-be', '500'); await page.waitForTimeout(500);
+  { const [d] = await Promise.all([page.waitForEvent('download'), page.click('.pw .pw-bcsv')]); const p = OUT + 'pwb.csv'; await d.saveAs(p); const r = readFileSync(p, 'utf8').trim().split('\n'); check(r.length === 361 && r[0].startsWith('k_per_m,growth_rate'), 'plasma-waves: beam growth CSV'); }
 };

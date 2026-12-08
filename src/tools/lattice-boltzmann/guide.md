@@ -12,7 +12,7 @@ order: 2
 icon: curve
 works: offline
 updated: 2026-11-09
-related: [dimensionless-numbers, wave-calculator, plot-maker, airfoil-calculator, potential-flow, boundary-layer, piv-lite, turbulence-2d]
+related: [dimensionless-numbers, wave-calculator, plot-maker, airfoil-calculator, potential-flow, boundary-layer, piv-lite, turbulence-2d, shock-tube]
 sources:
   - "Lattice Boltzmann method (D2Q9, BGK collision, halfway bounce-back, Guo forcing): Krüger, T. et al. (2017), The Lattice Boltzmann Method: Principles and Practice (Springer). Momentum-exchange force: Ladd, A. J. C. (1994), Journal of Fluid Mechanics 271, 285 to 309."
   - "NACA 4-digit thickness formula: Jacobs, Ward and Pinkerton (1933), NACA Report 460 (public domain)."

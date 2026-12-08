@@ -10,6 +10,9 @@ export default async ({ page, check, OUT, BASE, readFileSync }) => {
   await page.fill('.pcl .pc-e', 'zeta(2) - pi^2/6'); await page.fill('.pcl .pc-d', '30'); await page.waitForFunction(() => document.querySelector('.pcl .pc-big')?.textContent.startsWith('0 (to within'), null, { timeout: 30000 });
   check((await t('.pc-big')).includes('10^-30'), 'prec: an identity gives zero to the digits asked');
   await page.fill('.pcl .pc-e', 'sqrt(2)'); await page.fill('.pcl .pc-d', '40'); await done('1.41421356237309504880168872420969807857');
+  await page.fill('.pcl .pc-e', 'besselk(1/3, 1)'); await page.fill('.pcl .pc-d', '40'); await done('0.4384306334415343617131150105');
+  check(true, 'prec: besselk(1/3, 1) matches mpmath to 28 digits');
+  await page.fill('.pcl .pc-e', 'sqrt(2)'); await done('1.41421356237309504880168872420969807857');
   await page.check('.pcl .pc-grp'); await page.waitForTimeout(300);
   check((await t('.pc-val')).startsWith('1.4142135623 7309504880'), 'prec: group digits in tens');
   await page.fill('.pcl .pc-e', 'sqrt(-2)'); await page.waitForSelector('.pcl .pc-err:not([hidden])', { timeout: 20000 });

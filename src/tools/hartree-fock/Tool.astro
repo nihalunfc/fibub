@@ -1,0 +1,185 @@
+---
+// #T1651 Hartree-Fock: RHF, UHF and MP2 with the STO-3G basis for small molecules (H to Ne).
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax hfx">
+  <div class="ax-card">
+    <h2>Molecule</h2>
+    <div class="ax-grid">
+      <label>Example <select class="hf-pre"></select></label>
+      <label>Coordinates in <select class="hf-unit"><option value="angstrom">angstrom</option><option value="bohr">bohr</option></select></label>
+      <label title="Net charge: +1 removes an electron">Charge <input class="hf-ch" inputmode="numeric" value="0" /></label>
+      <label title="2S + 1: 1 singlet, 2 doublet, 3 triplet">Spin multiplicity <input class="hf-mu" inputmode="numeric" value="1" /></label>
+      <label title="RHF keeps electron pairs together (closed shell). UHF lets up and down electrons differ (open shell).">Method <select class="hf-me"><option value="RHF">RHF (closed shell)</option><option value="UHF">UHF (open shell)</option></select></label>
+    </div>
+    <label class="hf-lab">Atoms, one per line: symbol x y z <textarea class="hf-xyz" rows="6" spellcheck="false" autocomplete="off"></textarea></label>
+    <p class="ax-help hf-note"></p>
+    <div class="ax-row" style="margin-top:6px">
+      <label class="hf-chk" title="Adds the second-order Moller-Plesset correlation energy"><input type="checkbox" class="hf-mp2" checked /> MP2 correlation</label>
+      <label class="hf-chk" title="Leaves the 1s orbitals of Li to Ne out of MP2"><input type="checkbox" class="hf-fc" /> Frozen core</label>
+      <label class="hf-chk" title="UHF only: mix HOMO and LUMO at the start so a closed-shell molecule can find its lower-energy broken-symmetry solution"><input type="checkbox" class="hf-brk" /> Break spin symmetry (UHF)</label>
+    </div>
+    <p class="ax-err hf-err" hidden></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small hf-run">Run</button><button type="button" class="btn secondary small hf-stop" hidden>Stop</button><span class="ax-help hf-prog" style="margin:0"></span></div>
+  </div>
+
+  <div class="ax-card hf-out" hidden>
+    <h2>Results</h2>
+    <p class="ax-big hf-big"></p>
+    <p class="ax-help hf-note2"></p>
+    <dl class="ax-facts hf-facts"></dl>
+    <h3>Orbital energies</h3><p class="ax-help">Valence levels only in the picture (deep core orbitals, below −3 hartree, are in the table).</p><canvas class="ax-fig hf-f1"></canvas>
+    <div class="ax-scroll"><table class="hf-orb"></table></div>
+    <h3>Atoms: Mulliken charges</h3><div class="ax-scroll"><table class="hf-chg"></table></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small hf-copy">Copy the results</button><button type="button" class="btn secondary small hf-csv">Download orbitals (CSV)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Bond-length scan</h2>
+    <div class="ax-grid">
+      <label title="Atom that stays put (1 is the first line above)">From atom <input class="sc-i" inputmode="numeric" value="1" /></label>
+      <label title="Atom that moves along the line away from the first atom; all others stay fixed">Move atom <input class="sc-j" inputmode="numeric" value="2" /></label>
+      <label>Distance from (Å) <input class="sc-a" inputmode="decimal" value="0.4" /></label>
+      <label>to (Å) <input class="sc-b" inputmode="decimal" value="3" /></label>
+      <label>Points <input class="sc-n" inputmode="numeric" value="14" /></label>
+    </div>
+    <p class="ax-help">Uses the method, charge and options above. Plots total energy against the distance between the two atoms, with the minimum from a parabola through the lowest points. A diatomic molecule is the clean case; in larger molecules only that one distance changes.</p>
+    <p class="ax-err sc-err" hidden></p>
+    <div class="ax-row"><button type="button" class="btn small sc-run">Run the scan</button><button type="button" class="btn secondary small sc-stop" hidden>Stop</button><span class="ax-help sc-prog" style="margin:0"></span></div>
+    <div class="sc-out" hidden>
+      <canvas class="ax-fig sc-f1"></canvas><p class="ax-help sc-min"></p>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small sc-csv">Download the scan (CSV)</button></div>
+    </div>
+  </div>
+  <Downloads />
+</div>
+
+<style is:inline>
+  .hfx h3 { margin: 20px 0 8px; font-size: 15px; }
+  .hfx .hf-lab { display: block; margin-top: 10px; font-size: 14px; }
+  .hfx textarea { width: 100%; box-sizing: border-box; font: 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 8px; border: 1px solid var(--line, #ccc); border-radius: 6px; background: var(--bg, #fff); color: inherit; }
+  .hfx .hf-chk { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
+  .hfx canvas.ax-fig { width: 100%; max-width: 720px; }
+  .hfx table { width: auto; min-width: 280px; }
+  .hfx table td, .hfx table th { padding: 3px 10px; text-align: right; white-space: nowrap; }
+</style>
+
+<script>
+  import * as F from '../../lib/sci/hartree-fock';
+  import { sig, csv } from '../../lib/sci/num';
+  import { chartFigure, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.hfx')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const sel = (c: string) => q<HTMLSelectElement>(c), inp = (c: string) => q<HTMLInputElement>(c), chk = (c: string) => q<HTMLInputElement>(c).checked;
+  const EV = 27.211386245988, num = (s: string) => Number(s.trim().replace(',', '.'));
+  const fmt = (v: number | null | undefined, n = 6) => (v === null || v === undefined || !Number.isFinite(v) ? '–' : sig(Math.abs(v) < 1e-12 ? 0 : v, n));
+  const fx = (v: number, d = 6) => (Math.abs(v) < 5e-13 ? 0 : v).toFixed(d).replace('-', '−');
+  const setFacts = (el: HTMLElement, list: [string, string, string?][]) => el.replaceChildren(...list.map(([k, v, s]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (s) { const e = document.createElement('small'); e.textContent = s; dd.append(e); } return d; }));
+  const showErr = (c: string, m: string) => { const e = q(c); e.textContent = m; e.hidden = !m; };
+  const fillTable = (el: HTMLElement, head: string[], rows: string[][]) => { el.replaceChildren(); const h = document.createElement('tr'); head.forEach((t) => { const th = document.createElement('th'); th.textContent = t; h.append(th); }); el.append(h); rows.forEach((r) => { const tr = document.createElement('tr'); r.forEach((t) => { const td = document.createElement('td'); td.textContent = t; tr.append(td); }); el.append(tr); }); };
+
+  const pre = sel('.hf-pre');
+  pre.replaceChildren(...F.PRESETS.map((p, i) => new Option(p.name, String(i))), new Option('My own molecule', 'own'));
+  function loadPreset(i: number) {
+    const p = F.PRESETS[i]; sel('.hf-unit').value = 'angstrom'; inp('.hf-xyz').value = p.xyz; inp('.hf-ch').value = String(p.charge); inp('.hf-mu').value = String(p.mult); sel('.hf-me').value = p.method; inp('.hf-brk').checked = !!p.breakSymmetry;
+    q('.hf-note').textContent = p.note; if (p.scan) { inp('.sc-i').value = String(p.scan.i + 1); inp('.sc-j').value = String(p.scan.j + 1); inp('.sc-a').value = String(p.scan.a); inp('.sc-b').value = String(p.scan.b); }
+  }
+  function read() {
+    const atoms = F.parseXYZ(inp('.hf-xyz').value, sel('.hf-unit').value as 'angstrom' | 'bohr'), charge = num(inp('.hf-ch').value), mult = num(inp('.hf-mu').value);
+    if (!Number.isFinite(charge) || !Number.isFinite(mult)) throw new Error('Charge and multiplicity are whole numbers.');
+    const mol = F.makeMolecule(atoms, charge, mult); F.nuclearRepulsion(atoms);
+    const nbf = atoms.reduce((s, a) => s + (a.Z >= 3 ? 5 : 1), 0); if (nbf > F.MAX_BF) throw new Error(`${nbf} basis functions: this tool is limited to ${F.MAX_BF} (about ethane or acetylene).`);
+    const s: F.Settings = { method: sel('.hf-me').value as F.Method, mp2: chk('.hf-mp2'), frozenCore: chk('.hf-fc'), breakSymmetry: chk('.hf-brk') };
+    return { atoms, charge, mult, s, mol };
+  }
+
+  let worker: Worker | null = null, busy = false;
+  function call(msg: object, onProg?: (d: number, t: number) => void): Promise<any> {
+    return new Promise((resolve, reject) => {
+      worker?.terminate(); worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+      worker.onmessage = (e) => { const d = e.data; if (d.kind === 'progress') onProg?.(d.done, d.total); else if (d.kind === 'error') reject(new Error(d.message)); else resolve(d.result); };
+      worker.onerror = (e) => reject(new Error(e.message || 'The calculation failed.')); worker.postMessage(msg);
+    });
+  }
+  let figs: Record<string, Figure> = {}, last: any = null, report: Section[] = [], summary = '', scanRows: F.ScanRow[] = [];
+  const draw = (c: string, id: string, cfg: Parameters<typeof chartFigure>[0], alt: string) => { figs[id] = chartFigure(cfg, alt); paint(q<HTMLCanvasElement>(c), figs[id]); };
+
+  async function run() {
+    showErr('.hf-err', ''); let r: ReturnType<typeof read>;
+    try { r = read(); } catch (e) { showErr('.hf-err', (e as Error).message); return; }
+    q('.hf-stop').hidden = false; q('.hf-run').setAttribute('disabled', ''); q('.hf-prog').textContent = 'Working…'; busy = true;
+    try { const res = await call({ kind: 'calc', atoms: r.atoms, charge: r.charge, mult: r.mult, s: r.s }, (d) => { q('.hf-prog').textContent = `Two-electron integrals ${Math.round(d * 100)}%`; }); last = { res, atoms: r.atoms }; show(res, r); }
+    catch (e) { if (busy) showErr('.hf-err', (e as Error).message); }
+    q('.hf-stop').hidden = true; q('.hf-run').removeAttribute('disabled'); q('.hf-prog').textContent = ''; busy = false;
+  }
+  q('.hf-stop').addEventListener('click', () => { worker?.terminate(); busy = false; q('.hf-stop').hidden = true; q('.hf-run').removeAttribute('disabled'); q('.hf-prog').textContent = 'Stopped.'; });
+
+  function show(res: any, r: ReturnType<typeof read>) {
+    q('.hf-out').hidden = false; const sc = res.scf as F.SCF, nA = sc.nA, nB = sc.nB, uhf = res.method === 'UHF';
+    const formula = (() => { const c: Record<string, number> = {}; r.atoms.forEach((a) => { c[F.SYMBOLS[a.Z]] = (c[F.SYMBOLS[a.Z]] ?? 0) + 1; }); const keys = Object.keys(c).sort((a, b) => a.localeCompare(b)), order = c.C ? ['C', 'H', ...keys.filter((k) => k !== 'C' && k !== 'H')] : keys; return order.filter((k) => c[k]).map((k) => k + (c[k] > 1 ? c[k] : '')).join(''); })();
+    q('.hf-big').textContent = `${formula}: E(${res.method}/STO-3G${res.e2 !== null ? ' + MP2' : ''}) = ${fx(res.total, 6)} hartree`;
+    q('.hf-note2').textContent = res.note || '';
+    const homo = Math.max(sc.epsA[nA - 1] ?? -Infinity, uhf ? (sc.epsB![nB - 1] ?? -Infinity) : -Infinity), lumo = Math.min(sc.epsA[nA] ?? Infinity, uhf ? (sc.epsB![nB] ?? Infinity) : (sc.epsA[nA] ?? Infinity));
+    const f: [string, string, string?][] = [
+      ['Hartree-Fock energy', `${fx(sc.energy, 8)} Eh`, `${fx(sc.energy * EV, 4)} eV; ${sc.converged ? `converged in ${sc.iterations} cycles` : 'NOT converged'}`],
+      ['Nuclear repulsion', `${fx(sc.enuc, 8)} Eh`], ['Electronic energy', `${fx(sc.electronic, 8)} Eh`],
+    ];
+    if (res.e2 !== null) { f.push(['MP2 correlation energy', `${fx(res.e2, 8)} Eh`, res.frozen ? `${res.frozen} core orbital(s) frozen` : 'all electrons correlated']); f.push(['Total MP2 energy', `${fx(res.total, 8)} Eh`]); }
+    f.push(['Basis', `STO-3G, ${res.nbf} functions`, `${res.mol.nElec} electrons (${nA} up, ${nB} down), charge ${res.mol.charge}, multiplicity ${res.mol.mult}`]);
+    if (Number.isFinite(homo)) f.push(['HOMO energy', `${fx(homo, 4)} Eh`, `${fx(homo * EV, 3)} eV (Koopmans: minus the ionisation energy)`]);
+    if (Number.isFinite(lumo)) f.push(['LUMO energy', `${fx(lumo, 4)} Eh`, `${fx(lumo * EV, 3)} eV`]);
+    if (Number.isFinite(homo) && Number.isFinite(lumo)) f.push(['HOMO-LUMO gap', `${fx((lumo - homo) * EV, 3)} eV`]);
+    f.push(['Dipole moment', `${fx(res.props.dipoleDebye, 4)} D`, r.atoms.length > 1 ? 'origin-independent for a neutral molecule' : 'zero for a single atom']);
+    if (sc.s2 !== null) f.push(['<S²>', fx(sc.s2, 4), `exact value ${fx(((nA - nB) / 2) * ((nA - nB) / 2 + 1), 3)}; larger means spin contamination`]);
+    setFacts(q('.hf-facts'), f);
+    // orbitals
+    const rows: string[][] = []; const nOrb = sc.epsA.length;
+    for (let k = 0; k < nOrb; k++) rows.push(uhf ? [String(k + 1), fx(sc.epsA[k], 5), k < nA ? '1' : '0', fx(sc.epsB![k], 5), k < nB ? '1' : '0'] : [String(k + 1), fx(sc.epsA[k], 5), fx(sc.epsA[k] * EV, 3), k < nA ? '2' : '0']);
+    fillTable(q('.hf-orb'), uhf ? ['#', 'up (Eh)', 'occ', 'down (Eh)', 'occ'] : ['#', 'energy (Eh)', 'energy (eV)', 'occupation'], rows);
+    const series: Series[] = [];
+    const valence = (e: number) => e > -3, lev = (name: string, xs: number, e: number[], from: number, to: number, color?: string): Series => { const ys = e.slice(from, to).filter(valence); return { name, x: ys.map(() => xs), y: ys, mode: 'points', marker: 'cross', size: 9, color }; };
+    if (!uhf) { series.push(lev('occupied', 0, sc.epsA, 0, nA), lev('empty', 0, sc.epsA, nA, nOrb)); } else { series.push(lev('up, occupied', 0, sc.epsA, 0, nA), lev('up, empty', 0, sc.epsA, nA, nOrb), lev('down, occupied', 1, sc.epsB!, 0, nB), lev('down, empty', 1, sc.epsB!, nB, nOrb)); }
+    figs.f1 = chartFigure({ series: series.filter((s) => s.x.length), xLabel: uhf ? 'spin (0 up, 1 down)' : '', yLabel: 'orbital energy (hartree)', xMin: uhf ? -0.6 : -1, xMax: uhf ? 1.6 : 1, w: 640, h: 360, legend: 'below' }, 'Orbital energy levels'); paint(q<HTMLCanvasElement>('.hf-f1'), figs.f1);
+    const lbl = res.labels as string[], atomsLbl = r.atoms.map((a, i) => `${F.SYMBOLS[a.Z]}${i + 1}`);
+    fillTable(q('.hf-chg'), ['atom', 'Z', 'Mulliken charge'], r.atoms.map((a, i) => [atomsLbl[i], String(a.Z), fx(res.props.mulliken[i], 4)])); void lbl;
+    summary = [q('.hf-big').textContent, ...f.map(([k, v, s]) => `${k}: ${v}${s ? ' (' + s + ')' : ''}`), 'Mulliken charges: ' + atomsLbl.map((a, i) => `${a} ${fx(res.props.mulliken[i], 4)}`).join(', ')].join('\n');
+    report = [{ title: 'Molecule', text: [q('.hf-big').textContent ?? '', ...inp('.hf-xyz').value.split('\n').filter(Boolean)], facts: f.map(([k, v]) => [k, v] as [string, string]) }, { title: 'Orbital energies', figure: figs.f1 }, { title: 'Mulliken charges', table: { head: ['atom', 'charge'], rows: atomsLbl.map((a, i) => [a, fx(res.props.mulliken[i], 4)]) } }];
+  }
+  const redraw = () => { for (const [id, sl] of [['f1', '.hf-f1'], ['s1', '.sc-f1']] as const) if (figs[id]) paint(q<HTMLCanvasElement>(sl), figs[id]); };
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', redraw);
+
+  q('.sc-stop').addEventListener('click', () => { worker?.terminate(); q('.sc-stop').hidden = true; q('.sc-run').removeAttribute('disabled'); q('.sc-prog').textContent = 'Stopped.'; });
+  q('.sc-run').addEventListener('click', async () => {
+    showErr('.sc-err', ''); let r: ReturnType<typeof read>, i: number, j: number, a: number, b: number, n: number;
+    try {
+      r = read(); i = Math.round(num(inp('.sc-i').value)) - 1; j = Math.round(num(inp('.sc-j').value)) - 1; a = num(inp('.sc-a').value); b = num(inp('.sc-b').value); n = Math.round(num(inp('.sc-n').value));
+      if (!(i >= 0 && j >= 0 && i < r.atoms.length && j < r.atoms.length && i !== j)) throw new Error(`Choose two different atoms from 1 to ${r.atoms.length}.`);
+      if (!(a > 0.1 && b > a)) throw new Error('Type a start distance of at least 0.1 Å and an end distance larger than it.'); if (!(n >= 3 && n <= 60)) throw new Error('Use between 3 and 60 points.');
+    } catch (e) { showErr('.sc-err', (e as Error).message); return; }
+    q('.sc-stop').hidden = false; q('.sc-run').setAttribute('disabled', '');
+    try {
+      scanRows = await call({ kind: 'scan', atoms: r.atoms, charge: r.charge, mult: r.mult, s: r.s, i, j, a, b, n }, (d, t) => { q('.sc-prog').textContent = `Point ${d} of ${t}`; });
+      q('.sc-out').hidden = false; q('.sc-prog').textContent = '';
+      const xs = scanRows.map((p) => p.R), mname = r.s.method === 'RHF' && r.mol.nAlpha === r.mol.nBeta ? 'RHF' : 'UHF', series: Series[] = [{ name: `${mname} / STO-3G`, x: xs, y: scanRows.map((p) => p.e), mode: 'both', marker: 'circle', size: 3 }];
+      if (scanRows[0].e2 !== null) series.push({ name: 'with MP2', x: xs, y: scanRows.map((p) => p.e2 ?? NaN), mode: 'both', marker: 'square', size: 3 });
+      draw('.sc-f1', 's1', { series, xLabel: `distance between atoms ${i + 1} and ${j + 1} (Å)`, yLabel: 'total energy (hartree)', w: 640, h: 340 }, 'Energy against bond length');
+      const m1 = F.scanMinimum(scanRows), m2 = scanRows[0].e2 !== null ? F.scanMinimum(scanRows, 'e2') : null;
+      q('.sc-min').textContent = (m1 ? `${mname} minimum near ${m1.R.toFixed(3)} Å (E = ${fx(m1.e, 6)} Eh). ` : 'No minimum inside this range: widen the range. ') + (m2 ? `With MP2: ${m2.R.toFixed(3)} Å (${fx(m2.e, 6)} Eh). ` : '') + (scanRows.some((p) => !p.converged) ? 'Some points did not converge (marked in the CSV). ' : '') + 'The STO-3G basis is small, so distances are only roughly right.';
+    } catch (e) { showErr('.sc-err', (e as Error).message); q('.sc-prog').textContent = ''; }
+    q('.sc-stop').hidden = true; q('.sc-run').removeAttribute('disabled');
+  });
+  q('.sc-csv').addEventListener('click', () => { if (scanRows.length) save(new Blob([csv([['distance_angstrom', 'E_SCF_hartree', 'E_MP2_total_hartree', 'converged'], ...scanRows.map((p) => [p.R, p.e, p.e2 ?? '', p.converged ? 'yes' : 'no'])])], { type: 'text/csv' }), 'hartree-fock-scan.csv', 'text/csv'); });
+  q('.hf-csv').addEventListener('click', () => { if (!last) return; const sc = last.res.scf, rows: (string | number)[][] = [['orbital', 'energy_up_hartree', 'energy_down_hartree']]; sc.epsA.forEach((e: number, k: number) => rows.push([k + 1, e, sc.epsB ? sc.epsB[k] : e])); save(new Blob([csv(rows)], { type: 'text/csv' }), 'hartree-fock-orbitals.csv', 'text/csv'); });
+  q('.hf-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); const b = q('.hf-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* ignore */ } });
+  wireDownloads(q('.dl'), () => ({ title: 'Hartree-Fock', subtitle: q('.hf-big').textContent ?? '', file: 'hartree-fock', sections: report }));
+
+  let timer = 0; const schedule = () => { clearTimeout(timer); timer = window.setTimeout(run, 600); };
+  pre.addEventListener('change', () => { if (pre.value !== 'own') { loadPreset(Number(pre.value)); schedule(); } });
+  for (const c of ['.hf-xyz', '.hf-unit', '.hf-ch', '.hf-mu', '.hf-me', '.hf-mp2', '.hf-fc', '.hf-brk']) q(c).addEventListener('input', () => { pre.value = 'own'; schedule(); });
+  q('.hf-run').addEventListener('click', run);
+  loadPreset(3); pre.value = '3'; void run();
+</script>
