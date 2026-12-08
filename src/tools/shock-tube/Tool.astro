@@ -1,0 +1,233 @@
+---
+// #T1654 Shock tube: exact Riemann solution of the Euler equations beside Godunov, Rusanov, HLL, HLLC and Roe schemes with MUSCL limiters, and the Burgers equation.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax st">
+  <div class="ax-card">
+    <h2>Problem</h2>
+    <div class="ax-seg st-mode" role="group" aria-label="Equation"><button type="button" data-m="euler" aria-pressed="true">Gas (Euler equations)</button><button type="button" data-m="burgers" aria-pressed="false">Burgers equation</button></div>
+    <div class="st-euler">
+      <div class="ax-grid" style="margin-top:10px">
+        <label>Example <select class="st-pre"></select></label>
+        <label>Left density ρ <input class="st-rl" inputmode="decimal" /></label>
+        <label>Left velocity u <input class="st-ul" inputmode="decimal" /></label>
+        <label>Left pressure p <input class="st-pl" inputmode="decimal" /></label>
+        <label>Right density ρ <input class="st-rr" inputmode="decimal" /></label>
+        <label>Right velocity u <input class="st-ur" inputmode="decimal" /></label>
+        <label>Right pressure p <input class="st-pr" inputmode="decimal" /></label>
+        <label>Ratio of specific heats γ <input class="st-g" inputmode="decimal" /></label>
+        <label>Diaphragm position x₀ (tube is 0 to 1) <input class="st-x0" inputmode="decimal" /></label>
+      </div>
+      <p class="ax-help">Two uniform gases meet at x₀ at time 0. Units are arbitrary but consistent (the classic examples use ρ = 1, p = 1). γ = 1.4 is air.</p>
+    </div>
+    <div class="st-burg" hidden>
+      <div class="ax-grid" style="margin-top:10px"><label>Initial profile <select class="st-bic"></select></label></div>
+      <p class="ax-help st-bnote"></p>
+    </div>
+    <h3 style="margin:14px 0 8px;font-size:15px">Numerical method</h3>
+    <div class="ax-grid">
+      <label>Time to run to <input class="st-t" inputmode="decimal" /></label>
+      <label>Cells <input class="st-n" inputmode="numeric" /></label>
+      <label>Scheme <select class="st-sc"></select></label>
+      <label>Slope limiter (second order) <select class="st-lim"></select></label>
+      <label>CFL number <input class="st-cfl" inputmode="decimal" /></label>
+    </div>
+    <label class="ax-check st-wallrow" style="margin-top:10px"><input type="checkbox" class="st-walls" /> Closed tube (reflecting walls at both ends)</label>
+    <p class="ax-help">Scheme: how the flux between two cells is worked out. Limiter: "none" is first order (smooth but smeared); the others reconstruct a straight line in each cell (second order, sharp) and stop it making new wiggles. CFL: the time step as a fraction of the time a wave takes to cross a cell; keep it under 1.</p>
+    <p class="ax-err st-err" hidden></p>
+  </div>
+
+  <div class="ax-card st-res">
+    <h2>Result</h2>
+    <p class="ax-big st-big"></p>
+    <dl class="ax-facts st-facts"></dl>
+    <div class="ax-scroll"><table class="st-wavetab"></table></div>
+    <p class="ax-help st-note"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Profiles at the final time</h2>
+    <canvas class="ax-fig st-f1"></canvas>
+    <canvas class="ax-fig st-f2" style="margin-top:10px"></canvas>
+    <canvas class="ax-fig st-f3" style="margin-top:10px"></canvas>
+    <canvas class="ax-fig st-f4" style="margin-top:10px"></canvas>
+    <p class="ax-help">Dots are the numerical solution, the line is the exact solution of the Riemann problem (for the gas) or the exact entropy solution (for Burgers). Internal energy is p / ((γ − 1) ρ).</p>
+    <canvas class="ax-fig st-f5" style="margin-top:10px"></canvas>
+    <p class="ax-help st-f5help">Wave diagram in position and time: each line is a wave, the vertical dashed line is the diaphragm. The horizontal dashed line is the time you ran to.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Which scheme is best here?</h2>
+    <p class="ax-help" style="margin:0 0 8px">Every scheme run on this problem with your cells, limiter and CFL number. The error is the mean absolute difference from the exact solution (smaller is better); the last column says how many time steps it took.</p>
+    <div class="ax-scroll"><table class="st-cmp"></table></div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small st-copy">Copy result</button><button type="button" class="btn secondary small st-csv">Download profiles (CSV)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as T from '../../lib/sci/shock-tube';
+  import { chartFigure, OKABE_ITO } from '../../lib/sci/plot';
+  import { sig, num, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.st')!;
+  const q = <E extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as E;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  let mode: 'euler' | 'burgers' = 'euler';
+  const fill = (s: HTMLSelectElement, items: [string, string][]) => { s.replaceChildren(...items.map(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; })); };
+  fill(sel('.st-pre'), [...T.EULER_PRESETS.map((p) => [p.id, p.name] as [string, string]), ['', 'Your own']]);
+  fill(sel('.st-bic'), T.BURGERS_ICS.map((p) => [p.id, p.name]));
+  const fillSchemes = () => {
+    const sc = mode === 'euler' ? Object.entries(T.SCHEMES) : Object.entries(T.BURGERS_SCHEMES);
+    const keep = sel('.st-sc').value; fill(sel('.st-sc'), sc as [string, string][]); if (sc.some(([k]) => k === keep)) sel('.st-sc').value = keep;
+  };
+  fill(sel('.st-lim'), Object.entries(T.LIMITERS) as [string, string][]);
+  const setPre = (p: T.EulerPreset) => { inp('.st-rl').value = String(p.L.rho); inp('.st-ul').value = String(p.L.u); inp('.st-pl').value = String(p.L.p); inp('.st-rr').value = String(p.R.rho); inp('.st-ur').value = String(p.R.u); inp('.st-pr').value = String(p.R.p); inp('.st-g').value = String(p.gamma); inp('.st-x0').value = String(p.x0); inp('.st-t').value = String(p.tEnd); };
+  const setBic = (b: T.BurgersIC) => { inp('.st-t').value = String(b.tEnd); q('.st-bnote').textContent = b.note; };
+
+  let figs: (Figure | undefined)[] = [], report: Section[] = [], copyText = '', csvText = '';
+  const err = (m: string) => { q('.st-err').textContent = m; q('.st-err').hidden = !m; return !!m; };
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; };
+  const table = (el: HTMLTableElement, head: string[], rows: string[][], rc: number[] = []) => {
+    el.innerHTML = '<thead><tr>' + head.map((h, i) => `<th${rc.includes(i) ? ' class="r"' : ''}>${h}</th>`).join('') + '</tr></thead><tbody></tbody>';
+    rows.forEach((r) => { const tr = el.tBodies[0].insertRow(); r.forEach((t, j) => { const td = tr.insertCell(); td.textContent = t; if (rc.includes(j)) td.className = 'r'; }); });
+  };
+  const CW = () => Math.max(300, Math.min(720, root.clientWidth - 40)), CH = (h: number) => (CW() < 500 ? Math.round(h * 0.8) : h);
+
+  function readCommon() {
+    const tEnd = num(inp('.st-t').value), n = Math.round(num(inp('.st-n').value)), cfl = num(inp('.st-cfl').value);
+    if (!(tEnd >= 0) || !(tEnd < 1e6)) { err('Time to run to: 0 or more.'); return null; }
+    if (!(n >= 10 && n <= 4000)) { err('Cells: a whole number from 10 to 4000.'); return null; }
+    if (!(cfl > 0 && cfl <= 0.95)) { err('CFL number: above 0 and at most 0.95 (the schemes are unstable above 1).'); return null; }
+    return { tEnd, n, cfl };
+  }
+
+  function computeEuler() {
+    const c = readCommon(); if (!c) return;
+    const L = { rho: num(inp('.st-rl').value), u: num(inp('.st-ul').value), p: num(inp('.st-pl').value) }, R = { rho: num(inp('.st-rr').value), u: num(inp('.st-ur').value), p: num(inp('.st-pr').value) };
+    const g = num(inp('.st-g').value), x0 = num(inp('.st-x0').value);
+    if (!(L.rho > 0 && R.rho > 0)) { err('Densities must be above 0.'); return; }
+    if (!(L.p > 0 && R.p > 0)) { err('Pressures must be above 0.'); return; }
+    if (![L.u, R.u].every(Number.isFinite)) { err('Velocities must be numbers.'); return; }
+    if (!(g > 1 && g <= 3)) { err('γ must be above 1 and at most 3 (1.4 for air, 5/3 for a monatomic gas).'); return; }
+    if (!(x0 > 0 && x0 < 1)) { err('Diaphragm position: between 0 and 1.'); return; }
+    err('');
+    const walls = inp('.st-walls').checked, scheme = sel('.st-sc').value as T.Scheme, limiter = sel('.st-lim').value as T.Limiter;
+    const setup: T.EulerSetup = { L, R, gamma: g, x0, xmin: 0, xmax: 1, tEnd: c.tEnd, n: c.n, cfl: c.cfl, scheme, limiter, walls };
+    const ex = T.exactRiemann(L, R, g), chk = T.exactIsValid(ex, { x0, xmin: 0, xmax: 1, tEnd: c.tEnd, walls });
+    const res = T.simulateEuler(setup);
+    if (res.failed) { err(res.failed); }
+    const prof = T.exactProfile(ex, res.x, x0, c.tEnd), xf = Array.from({ length: 601 }, (_, i) => i / 600), pf = T.exactProfile(ex, xf, x0, c.tEnd);
+    const errRho = chk.exactValid ? T.l1Error(res.rho, prof.map((s) => s.rho)) : NaN;
+    q('.st-big').textContent = res.failed ? 'The run stopped early' : chk.exactValid ? `Mean density error ${sig(errRho, 3)} against the exact solution` : 'Run complete (the exact curve no longer applies)';
+    const facts: [string, string, string][] = [];
+    if (ex.vacuum) facts.push(['Vacuum', 'forms in the middle', 'the gases fly apart faster than they can fill the gap; density 0 between the fans']);
+    else { facts.push(['Pressure in the middle p*', sig(ex.pStar, 6), 'equal on both sides of the contact']); facts.push(['Gas speed in the middle u*', sig(ex.uStar, 6), 'also the speed of the contact']); facts.push(['Density left of contact', sig(ex.rhoStarL, 5), '']); facts.push(['Density right of contact', sig(ex.rhoStarR, 5), '']); }
+    facts.push(['Time steps', String(res.steps), `to t = ${sig(res.t, 5)}`]);
+    facts.push(['Mass kept', `${sig((res.mass / res.mass0) * 100, 8)} %`, walls ? 'a closed tube conserves mass and energy exactly' : 'open ends let gas leave once waves reach them']);
+    q('.st-facts').replaceChildren(...facts.map((f) => fact(...f)));
+    const waves = T.describeWaves(ex).map((w) => w.split(': '));
+    table(q<HTMLTableElement>('.st-wavetab'), ['Wave', 'What it is'], waves);
+    const M = (sp: number, K: T.Prim) => Math.abs(sp - K.u) / T.soundSpeed(K, g);
+    q('.st-note').textContent = (chk.reason ? chk.reason + ' ' : '') + (ex.left.kind === 'shock' && !ex.vacuum ? `Left shock Mach number ${sig(M(ex.left.head, L), 4)}. ` : '') + (ex.right.kind === 'shock' && !ex.vacuum ? `Right shock Mach number ${sig(M(ex.right.head, R), 4)} (relative to the gas ahead of it).` : '');
+
+    const names = ['density ρ', 'velocity u', 'pressure p', 'internal energy e'], keys: (keyof T.Prim | 'e')[] = ['rho', 'u', 'p', 'e'];
+    const ev = (s: T.Prim, k: string) => (k === 'e' ? (s.rho > 0 ? s.p / ((g - 1) * s.rho) : 0) : (s as any)[k]);
+    const labelOf = SCHEMES_LABEL(scheme, limiter);
+    keys.forEach((k, i) => {
+      const y = k === 'e' ? res.e : (res as any)[k] as number[];
+      const series: any[] = [{ name: labelOf, x: res.x, y, mode: 'points', marker: 'circle', size: 2.6, color: OKABE_ITO[0] }];
+      if (chk.exactValid) series.push({ name: 'exact', x: xf, y: pf.map((s) => ev(s, k)), mode: 'line', color: '#000000', width: 1.4 });
+      const f = chartFigure({ w: CW(), h: CH(280), xLabel: 'position x', yLabel: names[i], series, legend: i === 0 ? 'inside' : 'none' }, `Tube profile of ${names[i]} at t = ${c.tEnd}`);
+      figs[i] = f; paint(q<HTMLCanvasElement>('.st-f' + (i + 1)), f);
+    });
+    q('.st-f5').hidden = false; q('.st-f5help').hidden = false;
+    const tmax = Math.max(c.tEnd, 1e-9), lines: any[] = [];
+    const wv: [string, number, string][] = [['left', ex.left.head, ex.left.kind], ['left', ex.left.tail, ex.left.kind], ['contact', ex.uStar, 'contact'], ['right', ex.right.tail, ex.right.kind], ['right', ex.right.head, ex.right.kind]];
+    const ser: any[] = []; let ci = 0;
+    wv.forEach(([nm, sp, kind], i) => {
+      if (!Number.isFinite(sp)) return; if ((i === 1 || i === 3) && Math.abs(wv[i][1] - wv[i === 1 ? 0 : 4][1]) < 1e-12) return; if (i === 2 && ex.vacuum) return;
+      const xs = [x0, Math.max(-0.2, Math.min(1.2, x0 + sp * tmax))], ts = [0, sp !== 0 ? Math.min(tmax, ((xs[1] - x0) / sp)) : tmax];
+      ser.push({ name: nm === 'contact' ? 'contact' : kind === 'shock' ? nm + ' shock' : nm + ' fan edge', x: xs, y: ts, mode: 'line', color: nm === 'contact' ? '#555555' : OKABE_ITO[nm === 'left' ? 0 : 1], dash: kind === 'rarefaction' ? [5, 3] : nm === 'contact' ? [2, 3] : undefined, width: 1.8 }); ci++;
+    });
+    const f5 = chartFigure({ w: CW(), h: CH(300), xLabel: 'position x', yLabel: 'time t', xMin: 0, xMax: 1, yMin: 0, yMax: tmax, series: ser, marks: [{ kind: 'vline', at: x0, color: '#888888', dash: [4, 3] }], legend: 'below' }, 'Wave diagram: shock, contact and rarefaction fan paths in position and time');
+    figs[4] = f5; paint(q<HTMLCanvasElement>('.st-f5'), f5);
+
+    // scheme comparison
+    const rows: string[][] = [];
+    (Object.keys(T.SCHEMES) as T.Scheme[]).forEach((s) => {
+      [limiter].forEach((lim) => {
+        const r = T.simulateEuler({ ...setup, scheme: s, limiter: lim });
+        const e = r.failed || !chk.exactValid ? NaN : T.l1Error(r.rho, T.exactProfile(ex, r.x, x0, c.tEnd).map((v) => v.rho));
+        rows.push([T.SCHEMES[s], r.failed ? 'failed (unphysical)' : Number.isFinite(e) ? sig(e, 3) : 'n/a', String(r.steps)]);
+      });
+    });
+    table(q<HTMLTableElement>('.st-cmp'), [`Scheme (${T.LIMITERS[limiter]})`, 'Mean density error', 'Steps'], rows, [1, 2]);
+
+    const lines2 = [`Shock tube: left (rho, u, p) = (${L.rho}, ${L.u}, ${L.p}), right = (${R.rho}, ${R.u}, ${R.p}), gamma = ${g}, x0 = ${x0}, t = ${c.tEnd}`, `${T.SCHEMES[scheme]}, limiter ${limiter}, ${c.n} cells, CFL ${c.cfl}`, ...facts.map((f) => `${f[0]}: ${f[1]}`), ...waves.map((w) => w.join(': ')), q('.st-note').textContent!];
+    copyText = lines2.join('\n');
+    csvText = csv([['x', 'rho', 'u', 'p', 'e', 'rho_exact', 'u_exact', 'p_exact'], ...res.x.map((x, i) => [x, res.rho[i], res.u[i], res.p[i], res.e[i], chk.exactValid ? prof[i].rho : '', chk.exactValid ? prof[i].u : '', chk.exactValid ? prof[i].p : ''])]);
+    report = [{ title: 'Problem', facts: [['Left state (ρ, u, p)', `${L.rho}, ${L.u}, ${L.p}`], ['Right state (ρ, u, p)', `${R.rho}, ${R.u}, ${R.p}`], ['γ', String(g)], ['Method', `${T.SCHEMES[scheme]}, limiter ${limiter}, ${c.n} cells, CFL ${c.cfl}, t = ${c.tEnd}`]] }, { title: 'Exact solution', facts: facts.map((f) => [f[0], f[1] + (f[2] ? ` (${f[2]})` : '')] as [string, string]), text: waves.map((w) => w.join(': ')) }, ...keys.map((_, i) => ({ title: `Profile: ${names[i]}`, figure: figs[i]! })), { title: 'Wave diagram', figure: f5 }, { title: 'Schemes compared', table: { head: ['Scheme', 'Mean density error', 'Steps'], rows, align: ['l', 'r', 'r'] as ('l' | 'r')[] } }];
+  }
+  function SCHEMES_LABEL(s: string, lim: string) { return (T.SCHEMES as any)[s]?.split(' (')[0] + (lim !== 'none' ? ' + ' + lim : ''); }
+
+  function computeBurgers() {
+    const c = readCommon(); if (!c) return; err('');
+    const ic = T.BURGERS_ICS.find((b) => b.id === sel('.st-bic').value)!, scheme = sel('.st-sc').value as T.BurgersScheme, limiter = sel('.st-lim').value as T.Limiter;
+    const setup = { f: ic.f, xmin: ic.xmin, xmax: ic.xmax, periodic: ic.periodic, n: c.n, tEnd: c.tEnd, cfl: c.cfl, scheme, limiter: scheme === 'muscl' && limiter === 'none' ? 'minmod' as T.Limiter : limiter };
+    const res = T.simulateBurgers(setup); if (res.failed) err(res.failed);
+    const ex = T.burgersExact(ic.f, res.x, c.tEnd, ic), xf = Array.from({ length: 801 }, (_, i) => ic.xmin + ((ic.xmax - ic.xmin) * i) / 800), exf = T.burgersExact(ic.f, xf, c.tEnd, ic);
+    const e = T.l1Error(res.u, ex);
+    q('.st-big').textContent = res.failed ? 'The run stopped early' : `Mean error ${sig(e, 3)} against the exact solution`;
+    const umax = Math.max(...res.u), umin = Math.min(...res.u);
+    q('.st-facts').replaceChildren(fact('Time steps', String(res.steps), `to t = ${sig(res.t, 5)}`), fact('Largest and smallest u', `${sig(umax, 4)}, ${sig(umin, 4)}`, 'a good scheme stays between the initial extremes'), fact('Total u kept', `${sig((res.mass / (res.mass0 || 1)) * 100, 7)} %`, ic.periodic ? 'periodic: conserved exactly' : 'open ends'));
+    table(q<HTMLTableElement>('.st-wavetab'), ['Fact', 'Value'], [['Shock speed (Rankine-Hugoniot)', 'For a jump from uL to uR the shock moves at (uL + uR) / 2'], ['Fan', 'A rarefaction makes u = x / t between the characteristics']]);
+    q('.st-note').textContent = ic.note + (scheme === 'lw' ? ' Lax-Wendroff is second order but not limited, so it rings near the jump.' : '');
+    const f = chartFigure({ w: CW(), h: CH(320), xLabel: 'position x', yLabel: 'u', series: [{ name: T.BURGERS_SCHEMES[scheme].split(' (')[0], x: res.x, y: res.u, mode: 'points', marker: 'circle', size: 2.6, color: OKABE_ITO[0] }, { name: 'exact', x: xf, y: exf, mode: 'line', color: '#000000', width: 1.4 }], legend: 'inside' }, `Burgers solution at t = ${c.tEnd}`);
+    figs = [f]; paint(q<HTMLCanvasElement>('.st-f1'), f);
+    const rows: string[][] = [];
+    (Object.keys(T.BURGERS_SCHEMES) as T.BurgersScheme[]).forEach((s) => {
+      const r = T.simulateBurgers({ ...setup, scheme: s, limiter: s === 'muscl' && limiter === 'none' ? 'minmod' : limiter });
+      rows.push([T.BURGERS_SCHEMES[s], r.failed ? 'failed' : sig(T.l1Error(r.u, T.burgersExact(ic.f, r.x, c.tEnd, ic)), 3), String(r.steps)]);
+    });
+    table(q<HTMLTableElement>('.st-cmp'), ['Scheme', 'Mean error', 'Steps'], rows, [1, 2]);
+    copyText = `Burgers equation: ${ic.name}, ${T.BURGERS_SCHEMES[scheme]}, ${c.n} cells, t = ${c.tEnd}, CFL ${c.cfl}\nMean error vs exact: ${sig(e, 4)}\n${q('.st-note').textContent}`;
+    csvText = csv([['x', 'u', 'u_exact'], ...res.x.map((x, i) => [x, res.u[i], ex[i]])]);
+    report = [{ title: 'Problem', facts: [['Initial profile', ic.name], ['Method', `${T.BURGERS_SCHEMES[scheme]}, ${c.n} cells, CFL ${c.cfl}, t = ${c.tEnd}`], ['Mean error', sig(e, 4)]] }, { title: 'Solution', figure: f }, { title: 'Schemes compared', table: { head: ['Scheme', 'Mean error', 'Steps'], rows, align: ['l', 'r', 'r'] as ('l' | 'r')[] } }];
+  }
+
+  let busy = 0;
+  const compute = () => { try { mode === 'euler' ? computeEuler() : computeBurgers(); } catch (e) { err('Something went wrong with these numbers. Try the example again.'); } busy = 0; };
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(compute, 250); };
+  const setMode = (m: 'euler' | 'burgers') => {
+    mode = m; root.querySelectorAll<HTMLButtonElement>('.st-mode button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    q('.st-euler').hidden = m !== 'euler'; q('.st-burg').hidden = m !== 'burgers'; q('.st-wallrow').hidden = m !== 'euler';
+    ['.st-f2', '.st-f3', '.st-f4', '.st-f5', '.st-f5help'].forEach((c) => { q(c).hidden = m !== 'euler'; });
+    fillSchemes();
+    if (m === 'euler') { setPre(T.EULER_PRESETS.find((p) => p.id === sel('.st-pre').value) ?? T.EULER_PRESETS[0]); if (!sel('.st-sc').value) sel('.st-sc').value = 'hllc'; if (sel('.st-lim').value === 'none') sel('.st-lim').value = 'vanleer'; }
+    else { setBic(T.BURGERS_ICS.find((b) => b.id === sel('.st-bic').value)!); sel('.st-sc').value = 'muscl'; if (sel('.st-lim').value === 'none') sel('.st-lim').value = 'vanleer'; }
+    compute();
+  };
+  root.querySelectorAll<HTMLButtonElement>('.st-mode button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m as any)));
+  sel('.st-pre').addEventListener('change', () => { const p = T.EULER_PRESETS.find((x) => x.id === sel('.st-pre').value); if (p) { setPre(p); compute(); } });
+  sel('.st-bic').addEventListener('change', () => { setBic(T.BURGERS_ICS.find((b) => b.id === sel('.st-bic').value)!); compute(); });
+  ['.st-rl', '.st-ul', '.st-pl', '.st-rr', '.st-ur', '.st-pr', '.st-g', '.st-x0'].forEach((c) => inp(c).addEventListener('input', () => { sel('.st-pre').value = ''; later(); }));
+  ['.st-t', '.st-n', '.st-cfl'].forEach((c) => inp(c).addEventListener('input', later));
+  ['.st-sc', '.st-lim'].forEach((c) => sel(c).addEventListener('change', later));
+  inp('.st-walls').addEventListener('change', later);
+  q('.st-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'shock-tube-profiles.csv', 'text/csv'));
+  q('.st-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.st-copy').textContent = 'Copied'; } catch { q('.st-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.st-copy').textContent = 'Copy result'; }, 1500); });
+  document.addEventListener('fibub:theme', () => { ['.st-f1', '.st-f2', '.st-f3', '.st-f4', '.st-f5'].forEach((c, i) => figs[i] && paint(q<HTMLCanvasElement>(c), figs[i]!)); });
+  wireDownloads(q('.dl'), () => ({ title: 'Shock tube', subtitle: copyText.split('\n')[0] ?? '', file: 'shock-tube', sections: report }));
+  inp('.st-n').value = '200'; inp('.st-cfl').value = '0.5'; sel('.st-pre').value = 'sod'; sel('.st-sc').value = 'hllc'; sel('.st-lim').value = 'vanleer';
+  fillSchemes(); sel('.st-sc').value = 'hllc'; setPre(T.EULER_PRESETS[0]); setMode('euler');
+</script>
+
+<style is:inline>
+  .st .st-big { margin: 0 0 12px; }
+  .st .st-facts { margin-bottom: 12px; }
+  .st .st-wavetab td { white-space: normal; }
+</style>
