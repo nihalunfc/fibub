@@ -12,7 +12,7 @@ order: 10
 icon: compass
 works: offline
 updated: 2026-11-08
-related: [plot-maker, graph-digitizer, uncertainty-calculator, circular-stats]
+related: [plot-maker, graph-digitizer, uncertainty-calculator, circular-stats, polar-plot]
 sources:
   - "Projections: standard Schmidt (equal-area) and Wulff (equal-angle) nets."
 flow:
