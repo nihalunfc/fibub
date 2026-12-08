@@ -18,7 +18,7 @@ sources:
   - "Feroz, F., Hobson, M. P. and Bridges, M. (2009), MultiNest: an efficient and robust Bayesian inference tool for cosmology and particle physics, Monthly Notices of the Royal Astronomical Society 398, 1601 (several bounding ellipsoids, the eggbox test)."
   - "Speagle, J. S. (2020), dynesty: a dynamic nested sampling package, Monthly Notices of the Royal Astronomical Society 493, 3132 (trapezoid weights, enlargement, slice sampling, the error estimate)."
   - "Neal, R. M. (2003), Slice sampling, Annals of Statistics 31, 705-767. Trotta, R. (2008), Bayes in the sky, Contemporary Physics 49, 71 (the Jeffreys scale in ln B)."
-  - "Checked against closed-form evidences (Gaussian likelihood with a uniform prior, linear model with known errors), grid integration of the eggbox in numpy and the MCMC fitter; see tests/research2/nested-sampling.mjs." }
+  - "Checked against closed-form evidences (Gaussian likelihood with a uniform prior, linear model with known errors), grid integration of the eggbox in numpy and the MCMC fitter; see tests/research2/nested-sampling.mjs."
 flow:
   - { icon: table, label: "Data" }
   - { icon: curve, label: "Models" }
