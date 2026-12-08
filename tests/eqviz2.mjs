@@ -1,4 +1,4 @@
-// Runs the maths checks for the equation visualisers batch 2 (#T1323-#T1337): node tests/eqviz2.mjs
+// Runs the maths checks for the equation visualisers batches 2 to D: node tests/eqviz2.mjs
 import { readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
