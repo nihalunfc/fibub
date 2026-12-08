@@ -12,7 +12,7 @@ order: 6
 icon: curve
 works: offline
 updated: 2026-11-09
-related: [altermagnet-bands, chiral-magnon-bands, plot-maker, brillouin-zone, carrier-concentration, hall-effect, heat-capacity-fitter, topological-bands, phonon-dispersion, hubbard-model, tight-binding, boltzmann-transport]
+related: [altermagnet-bands, chiral-magnon-bands, plot-maker, brillouin-zone, carrier-concentration, hall-effect, heat-capacity-fitter, topological-bands, phonon-dispersion, hubbard-model, tight-binding, boltzmann-transport, optical-lattices]
 sources:
   - "Tight-binding bands of the chain, diatomic chain, square lattice and honeycomb lattice, the Kronig-Penney condition and the density of states: standard textbook results, for example Ashcroft, N. W. and Mermin, N. D., Solid State Physics (1976), and Kittel, C., Introduction to Solid State Physics."
   - "Exact square-lattice density of states with the complete elliptic integral K: a standard closed form; K is computed with the arithmetic-geometric mean."

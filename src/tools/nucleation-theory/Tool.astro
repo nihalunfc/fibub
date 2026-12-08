@@ -1,0 +1,209 @@
+---
+// #T2120 Nucleation theory: classical nucleation theory, JMAK kinetics and Ostwald ripening.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax nuc">
+  <div class="ax-card">
+    <h2>1. The nucleus</h2>
+    <div class="ax-grid">
+      <label>Example <select class="nu-pre"></select></label>
+      <label>New phase forms from <select class="nu-mode"><option value="vapour">a vapour (droplets)</option><option value="melt">a melt (crystals)</option><option value="solution">a solution (crystals)</option></select></label>
+      <label>Temperature (K) <input class="nu-T" inputmode="decimal" /></label>
+      <label title="Energy of the surface between the new phase and the old one">Interfacial energy (mJ/m²) <input class="nu-g" inputmode="decimal" /></label>
+      <label title="Used with the density to get the volume of one molecule of the new phase">Molar mass (g/mol) <input class="nu-M" inputmode="decimal" /></label>
+      <label>Density of new phase (kg/m³) <input class="nu-rho" inputmode="decimal" /></label>
+      <label class="nu-vs" title="Pressure (or concentration) divided by its equilibrium value">Supersaturation S <input class="nu-S" inputmode="decimal" /></label>
+      <label class="nu-ps" title="Equilibrium vapour pressure at this temperature">Saturation pressure (Pa) <input class="nu-ps-i" inputmode="decimal" /></label>
+      <label class="nu-tm">Melting point (K) <input class="nu-Tm" inputmode="decimal" /></label>
+      <label class="nu-dh" title="Heat released when one mole freezes">Enthalpy of fusion (kJ/mol) <input class="nu-dH" inputmode="decimal" /></label>
+      <label class="nu-c0l" title="Moles of solute per litre of solution">Solute concentration (mol/L) <input class="nu-c0" inputmode="decimal" /></label>
+      <label class="nu-edl" title="Energy barrier for a molecule to join the cluster; 0 for fast attachment">Attachment barrier (kJ/mol) <input class="nu-Ed" inputmode="decimal" value="0" /></label>
+      <label title="Angle the nucleus makes with a foreign surface. 180 means no surface (homogeneous).">Contact angle (deg) <input class="nu-th" inputmode="decimal" value="180" /></label>
+      <label title="Volume in which you wait for the first nucleus">Sample volume (µL) <input class="nu-V" inputmode="decimal" value="1" /></label>
+    </div>
+    <div class="ax-row nu-turn" style="margin-top:8px"><label>Turnbull alpha <input class="nu-al" inputmode="decimal" value="0.45" style="width:80px" /></label><button type="button" class="btn secondary small nu-tb">Estimate interfacial energy (Turnbull's rule)</button><span class="ax-help" style="margin:0">alpha is about 0.45 for metals and 0.32 for non-metals.</span></div>
+    <p class="ax-err nu-err" hidden></p>
+    <p class="ax-help nu-note"></p>
+    <p class="ax-big nu-big" aria-live="polite"></p>
+    <dl class="ax-facts nu-facts"></dl>
+    <canvas class="ax-fig nu-f1" style="margin-top:10px"></canvas>
+    <canvas class="ax-fig nu-f2" style="margin-top:10px"></canvas>
+    <p class="ax-help nu-f2h"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Transformation kinetics (JMAK, Avrami)</h2>
+    <div class="ax-grid">
+      <label>Space dimension <select class="av-d"><option value="3">3 (bulk)</option><option value="2">2 (film)</option><option value="1">1 (needles)</option></select></label>
+      <label>Nucleation <select class="av-k"><option value="J">continuous at rate J</option><option value="N">all at once (N sites)</option></select></label>
+      <label class="av-jl">J (per m<sup>d</sup> per s) <input class="av-J" inputmode="decimal" value="1e9" /></label>
+      <label class="av-nl">N sites (per m<sup>d</sup>) <input class="av-N" inputmode="decimal" value="1e12" /></label>
+      <label>Growth rate u (µm/s) <input class="av-u" inputmode="decimal" value="1" /></label>
+    </div>
+    <dl class="ax-facts av-pred" style="margin-top:8px"></dl>
+    <p class="ax-help">Predicted Avrami exponent n and constant K in X = 1 − exp(−K tⁿ), with t in seconds.</p>
+    <label style="margin-top:10px">Paste time and transformed fraction (0 to 1), two columns, to fit your own <textarea class="av-data" rows="6" spellcheck="false"></textarea></label>
+    <div class="ax-row" style="margin-top:6px"><label class="btn secondary small" style="margin:0">Open a file <input type="file" class="av-file" accept=".csv,.txt,.tsv" hidden /></label></div>
+    <p class="ax-err av-err" hidden></p>
+    <dl class="ax-facts av-fit" style="margin-top:8px"></dl>
+    <canvas class="ax-fig av-f1" style="margin-top:10px"></canvas>
+    <canvas class="ax-fig av-f2" style="margin-top:10px"></canvas>
+  </div>
+
+  <div class="ax-card">
+    <h2>3. Ostwald ripening (LSW)</h2>
+    <div class="ax-grid">
+      <label>Interfacial energy (mJ/m²) <input class="ls-g" inputmode="decimal" value="100" /></label>
+      <label>Diffusion coefficient (m²/s) <input class="ls-D" inputmode="decimal" value="1e-9" /></label>
+      <label title="Equilibrium solubility around a flat surface">Solubility c∞ (mol/m³) <input class="ls-c" inputmode="decimal" value="0.1" /></label>
+      <label>Molar volume (cm³/mol) <input class="ls-V" inputmode="decimal" value="50" /></label>
+      <label>Temperature (K) <input class="ls-T" inputmode="decimal" value="300" /></label>
+      <label>Starting mean radius (nm) <input class="ls-r0" inputmode="decimal" value="5" /></label>
+      <label>Time to show (hours) <input class="ls-t" inputmode="decimal" value="24" /></label>
+    </div>
+    <p class="ax-err ls-err" hidden></p>
+    <dl class="ax-facts ls-out" style="margin-top:8px"></dl>
+    <canvas class="ax-fig ls-f1" style="margin-top:10px"></canvas>
+    <p class="ax-help">Diffusion-limited ripening: the mean radius cubed grows in a straight line, &lt;r&gt;³ − &lt;r₀&gt;³ = K t, with K = 8 γ D c∞ V² / (9 R T). Small crystals dissolve and feed the large ones.</p>
+  </div>
+  <div class="ax-row"><button type="button" class="btn secondary small nu-csv">Download the rate curve (CSV)</button><button type="button" class="btn secondary small nu-copy">Copy the results</button></div>
+  <Downloads />
+</div>
+
+<style is:inline>
+  .nuc textarea { width: 100%; font: 13px ui-monospace, monospace; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px; box-sizing: border-box; }
+  .nuc canvas.ax-fig { width: 100%; max-width: 760px; }
+  .nuc .ax-card { margin-bottom: 14px; }
+</style>
+
+<script>
+  import * as N from '../../lib/sci/nucleation-theory';
+  import { sig, csv, numericColumns } from '../../lib/sci/num';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.nuc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const num = (s: string) => Number(s.trim().replace(',', '.'));
+  const setFacts = (el: HTMLElement, list: [string, string, string?][]) => el.replaceChildren(...list.map(([k, v, s]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (s) { const e = document.createElement('small'); e.textContent = s; dd.append(e); } return d; }));
+  const figs: Record<string, Figure> = {};
+  const draw = (sl: string, id: string, c: Parameters<typeof chartFigure>[0], alt: string) => { figs[id] = chartFigure(c, alt); paint(q<HTMLCanvasElement>(sl), figs[id]); };
+  const show = (c: string, on: boolean) => { q(c).hidden = !on; };
+  let rateRows: (string | number)[][] = [];
+
+  sel('.nu-pre').replaceChildren(...N.PRESETS.map((p, i) => new Option(p.name, String(i))), new Option('My own system', 'own'));
+  const fmtJ = (J: number) => (J >= 1e-3 && J < 1e6 ? sig(J, 3) : J === 0 ? '0' : sig(J, 3));
+  function loadPreset(i: number) {
+    const p = N.PRESETS[i]; sel('.nu-mode').value = p.mode; inp('.nu-T').value = String(p.T); inp('.nu-g').value = String(p.gamma * 1000);
+    inp('.nu-M').value = String(p.M); inp('.nu-rho').value = String(p.rho);
+    inp('.nu-S').value = String(p.S ?? 3); inp('.nu-ps-i').value = String(p.psat ?? 2339); inp('.nu-Tm').value = String(p.Tm ?? 273.15); inp('.nu-dH').value = String((p.dHf ?? 6010) / 1000);
+    inp('.nu-c0').value = String(((p.c0 ?? 1e27) / N.NA / 1000).toPrecision(4)); inp('.nu-Ed').value = String(((p.Ed ?? 0) * N.NA) / 1000); inp('.nu-th').value = String(p.theta);
+    q('.nu-note').textContent = p.note;
+  }
+  function read(): N.Input {
+    const mode = sel('.nu-mode').value as N.Mode, v = (c: string, nm: string) => { const x = num(inp(c).value); if (!Number.isFinite(x) || inp(c).value.trim() === '') throw new Error(`Type a number for ${nm}.`); return x; };
+    const M = v('.nu-M', 'the molar mass') * 1e-3, rho = v('.nu-rho', 'the density');
+    if (!(M > 0) || !(rho > 0)) throw new Error('Molar mass and density must be above 0.');
+    const p: N.Input = { mode, T: v('.nu-T', 'the temperature'), gamma: v('.nu-g', 'the interfacial energy') * 1e-3, vm: M / N.NA / rho, mass: M / N.NA, theta: v('.nu-th', 'the contact angle') };
+    if (mode !== 'melt') p.S = v('.nu-S', 'S');
+    if (mode === 'vapour') p.psat = v('.nu-ps-i', 'the saturation pressure');
+    if (mode === 'solution') { p.c0 = v('.nu-c0', 'the concentration') * 1000 * N.NA; p.Ed = v('.nu-Ed', 'the attachment barrier') * 1000 / N.NA; }
+    if (mode === 'melt') { p.Tm = v('.nu-Tm', 'the melting point'); p.dHf = (v('.nu-dH', 'the enthalpy of fusion') * 1000) / N.NA; p.Ed = v('.nu-Ed', 'the attachment barrier') * 1000 / N.NA; }
+    const bad = N.validate(p); if (bad) throw new Error(bad); return p;
+  }
+  let curP: N.Input | null = null, curR: N.Result | null = null, thr: number | null = null;
+  function update() {
+    const mode = sel('.nu-mode').value;
+    show('.nu-vs', mode !== 'melt'); show('.nu-ps', mode === 'vapour'); show('.nu-tm', mode === 'melt'); show('.nu-dh', mode === 'melt'); show('.nu-c0l', mode === 'solution'); show('.nu-edl', mode !== 'vapour'); show('.nu-turn', mode === 'melt');
+    const err = q('.nu-err');
+    try {
+      const p = read(); err.hidden = true; const r = N.nucleate(p); curP = p; curR = r;
+      const V = num(inp('.nu-V').value) * 1e-9, het = p.theta! < 180;
+      thr = N.threshold({ ...p, theta: undefined }, 1e6);
+      const J = het ? r.Jhet : r.J;
+      q('.nu-big').textContent = `Rate J = ${fmtJ(J)} nuclei per m³ per second` + (het ? ' (with the surface)' : '');
+      const facts: [string, string, string?][] = [
+        ['Critical radius r*', sig(r.rStar * 1e9, 3) + ' nm', 'a smaller cluster dissolves, a larger one grows'],
+        ['Molecules in the nucleus n*', sig(r.nStar, 3)],
+        ['Barrier ΔG*', sig(r.dG / (N.KB * p.T), 4) + ' kT', sig((r.dG * N.NA) / 1000, 3) + ' kJ/mol of nuclei'],
+        ['Zeldovich factor Z', sig(r.Z, 3), 'the chance a critical cluster goes on to grow'],
+        ['Attachment frequency f*', sig(r.fStar, 3) + ' per s', 'molecules joining a critical cluster'],
+        [mode === 'melt' ? 'Driving force Δμ' : 'Driving force Δμ = kT ln S', sig(r.dmu / (N.KB * p.T), 3) + ' kT per molecule'],
+      ];
+      if (thr !== null) facts.push([mode === 'melt' ? 'Temperature for 1 nucleus per cm³ per s' : 'S for 1 nucleus per cm³ per s', mode === 'melt' ? `${sig(thr, 4)} K (${sig(p.Tm! - thr, 3)} K undercooling)` : sig(thr, 4), 'a common experimental "onset" convention']);
+      if (het) facts.push(['Surface factor f(θ)', sig(r.f, 4), `barrier ${sig(r.dGhet / (N.KB * p.T), 4)} kT; rate gain ×${fmtJ(r.Jhet / r.J)}`], ['Nucleus size on the surface', sig(r.nHet, 3) + ' molecules']);
+      if (J > 0 && V > 0) facts.push(['Wait for the first nucleus', sig(N.waitingTime(J, V), 3) + ' s', `in ${sig(V * 1e9, 3)} µL: chance of one in 1 s is ${sig(N.chanceBy(J, V, 1) * 100, 3)} %`]);
+      setFacts(q('.nu-facts'), facts);
+      // figure 1: barrier against radius
+      const rs = r.rStar, xs: number[] = [], ys: number[] = [], yh: number[] = [];
+      for (let i = 0; i <= 200; i++) { const rr = (rs * 2.2 * i) / 200; xs.push(rr * 1e9); ys.push(N.dGofR(rr, p.gamma, r.dmu, p.vm) / (N.KB * p.T)); yh.push(r.f * ys[i]); }
+      const ser: any[] = [{ name: 'Free energy of a cluster', x: xs, y: ys, mode: 'line' }]; if (het) ser.push({ name: 'On the surface', x: xs, y: yh, mode: 'line' });
+      draw('.nu-f1', 'f1', { w: 720, h: 360, xLabel: 'Cluster radius (nm)', yLabel: 'ΔG (kT)', series: ser, legend: 'below', marks: [{ kind: 'vline', at: rs * 1e9, label: 'r*', dash: [5, 4] }], xMin: 0, yMin: -0.8 * r.dG / (N.KB * p.T), yMax: 1.25 * r.dG / (N.KB * p.T) }, 'Free energy of a spherical cluster against its radius, peaking at the critical radius');
+      // figure 2: rate against S or T
+      const px: number[] = [], py: number[] = []; rateRows = [[mode === 'melt' ? 'T_K' : 'S', 'J_per_m3_per_s', 'barrier_kT']];
+      if (mode === 'melt') { for (let i = 1; i <= 150; i++) { const T = p.Tm! * (1 - 0.6 * (i / 150)), rr = N.nucleate({ ...p, T }); if (rr.J > 1e-30) { px.push(T); py.push(Math.log10(rr.J)); rateRows.push([T, rr.J, rr.dGkT]); } } }
+      else { const s0 = Math.max(1.05, (p.S! * 0.5)), s1 = p.S! * 1.6; for (let i = 0; i <= 150; i++) { const S = s0 + ((s1 - s0) * i) / 150, rr = N.nucleate({ ...p, S }); if (rr.J > 1e-30) { px.push(S); py.push(Math.log10(rr.J)); rateRows.push([S, rr.J, rr.dGkT]); } } }
+      draw('.nu-f2', 'f2', { w: 720, h: 360, xLabel: mode === 'melt' ? 'Temperature (K)' : 'Supersaturation S', yLabel: 'log10 of rate J (per m³ per s)', series: [{ name: 'Homogeneous rate', x: px, y: py, mode: 'line' }], legend: 'none', xReverse: mode === 'melt', marks: [{ kind: 'hline', at: 6, label: '1 per cm³ per s', dash: [5, 4] }] }, 'Nucleation rate against supersaturation or temperature');
+      q('.nu-f2h').textContent = 'The rate climbs by many orders of magnitude over a narrow range, which is why nucleation seems to switch on at a sharp threshold.' + (mode === 'melt' && (p.Ed ?? 0) > 0 ? ' At low temperature the attachment barrier slows it again.' : '');
+    } catch (e: any) { err.textContent = e.message; err.hidden = false; curR = null; curP = null; q('.nu-big').textContent = ''; setFacts(q('.nu-facts'), []); }
+  }
+  q('.nu-tb').addEventListener('click', () => { try { const M = num(inp('.nu-M').value) * 1e-3, rho = num(inp('.nu-rho').value), vm = M / N.NA / rho, dH = (num(inp('.nu-dH').value) * 1000) / N.NA, a = num(inp('.nu-al').value); const g = N.turnbullGamma(a, dH, vm); if (Number.isFinite(g) && g > 0) { inp('.nu-g').value = String(+(g * 1000).toPrecision(4)); sel('.nu-pre').value = 'own'; update(); } } catch { /* shown by update */ } });
+  for (const c of ['.nu-T', '.nu-g', '.nu-M', '.nu-rho', '.nu-S', '.nu-ps-i', '.nu-Tm', '.nu-dH', '.nu-c0', '.nu-Ed', '.nu-th', '.nu-V']) q(c).addEventListener('input', () => { sel('.nu-pre').value = 'own'; update(); });
+  q('.nu-mode').addEventListener('change', () => { sel('.nu-pre').value = 'own'; update(); });
+  q('.nu-pre').addEventListener('change', () => { const v = sel('.nu-pre').value; if (v !== 'own') { loadPreset(Number(v)); update(); } });
+
+  // ---- JMAK
+  function avPred() {
+    show('.av-jl', sel('.av-k').value === 'J'); show('.av-nl', sel('.av-k').value === 'N');
+    const d = Number(sel('.av-d').value) as 1 | 2 | 3, u = num(inp('.av-u').value) * 1e-6, J = num(inp('.av-J').value), Ns = num(inp('.av-N').value);
+    const rate = sel('.av-k').value === 'J' ? { J } : { N: Ns };
+    if (!(u > 0) || !((rate.J ?? rate.N)! > 0)) { setFacts(q('.av-pred'), [['', 'Type growth and nucleation numbers above 0.']]); return; }
+    const a = N.jmakFromGrowth(d, u, rate);
+    setFacts(q('.av-pred'), [['Avrami exponent n', String(a.n), sel('.av-k').value === 'J' ? 'dimension + 1 for steady nucleation' : 'dimension for site saturation'], ['Constant K', sig(a.K, 4) + ` s⁻${a.n}`], ['Half-transformed time', sig(a.thalf, 4) + ' s']]);
+  }
+  const exData = (() => { const t = [10, 20, 30, 40, 50, 60, 80, 100, 130, 160], n = 2.6, K = 4.2e-6, s = [0.0007, -0.001, 0.0014, -0.0007, 0.001, -0.0014, 0.0007, -0.0003, 0.0002, 0.0001]; return ['time_s\tfraction', ...t.map((x, i) => `${x}\t${Math.min(0.999, Math.max(0.001, N.jmakX(x, n, K) + s[i])).toFixed(4)}`)].join('\n'); })();
+  (q('.av-data') as unknown as HTMLTextAreaElement).value = exData;
+  let avFit: ReturnType<typeof N.fitAvrami> = null;
+  function avDo() {
+    const err = q('.av-err'); avFit = null;
+    try {
+      const t = numericColumns((q('.av-data') as unknown as HTMLTextAreaElement).value);
+      if (t.cols.length < 2 || t.rows < 1) throw new Error('Paste two columns: time, then fraction transformed.');
+      const T: number[] = [], X: number[] = []; for (let i = 0; i < t.rows; i++) { const a = t.cols[0][i], b = t.cols[1][i]; if (!Number.isFinite(a) || !Number.isFinite(b)) throw new Error(`Row ${i + 1} is not two numbers.`); if (b < 0 || b > 1) throw new Error(`Row ${i + 1}: the fraction must be between 0 and 1 (not percent).`); T.push(a); X.push(b); }
+      const f = N.fitAvrami(T, X); if (!f) throw new Error('Need at least 3 points with a fraction strictly between 0 and 1.'); avFit = f; err.hidden = true;
+      setFacts(q('.av-fit'), [['Fitted n', sig(f.n, 4) + (Number.isFinite(f.sn) ? ' ± ' + sig(f.sn, 2) : ''), 'slope of the Avrami plot'], ['Fitted K', sig(f.K, 4)], ['Half time', sig(f.thalf, 4), 'time units as pasted'], ['R² of the Avrami plot', sig(f.r2, 5), `${f.used} points with 0 < X < 1; RMS misfit in X ${sig(f.rms, 2)}`]]);
+      const tm = Math.max(...T) * 1.1, cx: number[] = [], cy: number[] = []; for (let i = 1; i <= 100; i++) { const x = (tm * i) / 100; cx.push(x); cy.push(N.jmakX(x, f.n, f.K)); }
+      draw('.av-f1', 'a1', { w: 720, h: 340, xLabel: 'Time', yLabel: 'Fraction transformed X', yMin: 0, yMax: 1, xMin: 0, legend: 'below', series: [{ name: 'Data', x: T, y: X, mode: 'points', marker: 'open-circle' }, { name: 'JMAK fit', x: cx, y: cy, mode: 'line' }] }, 'Transformed fraction against time with the JMAK fit');
+      const ax: number[] = [], ay: number[] = []; T.forEach((x, i) => { if (x > 0 && X[i] > 0 && X[i] < 1) { ax.push(Math.log(x)); ay.push(Math.log(-Math.log(1 - X[i]))); } });
+      const lx = [Math.min(...ax), Math.max(...ax)];
+      draw('.av-f2', 'a2', { w: 720, h: 340, xLabel: 'ln t', yLabel: 'ln(−ln(1 − X))', legend: 'below', series: [{ name: 'Data', x: ax, y: ay, mode: 'points', marker: 'open-circle' }, { name: `Line of slope n = ${sig(f.n, 3)}`, x: lx, y: lx.map((x) => Math.log(f.K) + f.n * x), mode: 'line' }] }, 'Avrami plot, a straight line of slope n');
+    } catch (e: any) { err.textContent = e.message; err.hidden = false; setFacts(q('.av-fit'), []); }
+  }
+  for (const c of ['.av-d', '.av-k', '.av-J', '.av-N', '.av-u']) q(c).addEventListener('input', avPred);
+  q('.av-data').addEventListener('input', avDo);
+  q('.av-file').addEventListener('change', async (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) { (q('.av-data') as unknown as HTMLTextAreaElement).value = await f.text(); avDo(); } });
+
+  // ---- LSW
+  function lsw() {
+    const err = q('.ls-err');
+    try {
+      const g = num(inp('.ls-g').value) * 1e-3, D = num(inp('.ls-D').value), c = num(inp('.ls-c').value), V = num(inp('.ls-V').value) * 1e-6, T = num(inp('.ls-T').value), r0 = num(inp('.ls-r0').value) * 1e-9, th = num(inp('.ls-t').value) * 3600;
+      for (const [x, nm] of [[g, 'interfacial energy'], [D, 'diffusion coefficient'], [c, 'solubility'], [V, 'molar volume'], [T, 'temperature'], [r0, 'starting radius'], [th, 'time']] as const) if (!(x > 0)) throw new Error(`Type a number above 0 for the ${nm}.`);
+      err.hidden = true; const K = N.lswRate(g, D, c, V, T), xs: number[] = [], ys: number[] = [];
+      for (let i = 0; i <= 120; i++) { const t = (th * i) / 120; xs.push(t / 3600); ys.push(N.lswRadius(r0, K, t) * 1e9); }
+      const rEnd = N.lswRadius(r0, K, th), tDouble = (7 * r0 ** 3) / K;
+      setFacts(q('.ls-out'), [['Rate constant K', sig(K, 4) + ' m³/s'], [`Mean radius after ${sig(th / 3600, 3)} h`, sig(rEnd * 1e9, 4) + ' nm'], ['Time to double the radius', tDouble < 3600 ? sig(tDouble, 3) + ' s' : sig(tDouble / 3600, 3) + ' h'], ['Capillary length 2γV/RT', sig(N.gibbsThomson(g, V, T) * 1e9, 3) + ' nm', 'solubility rises by about this ratio over r']]);
+      draw('.ls-f1', 'l1', { w: 720, h: 320, xLabel: 'Time (hours)', yLabel: 'Mean radius (nm)', legend: 'none', xMin: 0, series: [{ name: 'Mean radius', x: xs, y: ys, mode: 'line' }] }, 'Mean particle radius growing with time by Ostwald ripening');
+    } catch (e: any) { err.textContent = e.message; err.hidden = false; setFacts(q('.ls-out'), []); }
+  }
+  for (const c of ['.ls-g', '.ls-D', '.ls-c', '.ls-V', '.ls-T', '.ls-r0', '.ls-t']) q(c).addEventListener('input', lsw);
+
+  q('.nu-csv').addEventListener('click', () => save(new Blob([csv(rateRows)], { type: 'text/csv' }), 'nucleation-rate.csv', 'text/csv'));
+  const factsOf = (sl: string) => [...root.querySelectorAll(sl + ' div')].map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.textContent!] as [string, string]);
+  q('.nu-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText([q('.nu-big').textContent, ...[...factsOf('.nu-facts'), ...factsOf('.av-fit'), ...factsOf('.ls-out')].map(([k, v]) => `${k}: ${v}`)].join('\n')); } catch { /* clipboard blocked */ } });
+  wireDownloads(q('.dl'), () => ({ title: 'Nucleation theory', subtitle: q('.nu-big').textContent ?? '', file: 'nucleation-theory', sections: ((): Section[] => { const s: Section[] = [{ title: 'Critical nucleus', facts: factsOf('.nu-facts'), figure: figs.f1 }, { title: 'Rate', figure: figs.f2 }]; if (avFit) s.push({ title: 'Avrami fit', facts: factsOf('.av-fit'), figure: figs.a1 }); s.push({ title: 'Ostwald ripening', facts: factsOf('.ls-out'), figure: figs.l1 }); return s.map((x) => (x.figure ? x : { ...x })); })() }));
+  document.addEventListener('fibub-theme', () => { for (const [id, sl] of [['f1', '.nu-f1'], ['f2', '.nu-f2'], ['a1', '.av-f1'], ['a2', '.av-f2'], ['l1', '.ls-f1']] as const) if (figs[id]) paint(q<HTMLCanvasElement>(sl), figs[id]); });
+  loadPreset(0); sel('.nu-pre').value = '0'; update(); avPred(); avDo(); lsw();
+</script>

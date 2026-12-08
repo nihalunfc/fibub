@@ -1,0 +1,206 @@
+---
+// #T2121 Optical lattices: bands, Wannier J and U, Mott lobes and small Bose-Hubbard exact diagonalisation.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax olt">
+  <div class="ax-card">
+    <h2>1. The lattice</h2>
+    <div class="ax-grid">
+      <label>Example <select class="ol-pre"></select></label>
+      <label>Atom <select class="ol-atom"></select></label>
+      <label title="Wavelength of the laser that makes the standing wave. The lattice spacing is half of it.">Laser wavelength (nm) <input class="ol-lam" inputmode="decimal" /></label>
+      <label title="Depth V0 of the lattice in units of the recoil energy E_R. Values of 5 to 25 are typical.">Depth V0 (E_R) <input class="ol-s" inputmode="decimal" /></label>
+      <label title="Atom-atom s-wave scattering length in Bohr radii a0. It sets the on-site interaction U.">Scattering length a_s (a0) <input class="ol-as" inputmode="decimal" /></label>
+      <label title="Depth along the two other directions. Leave empty for a cubic lattice (same depth).">Other depths (E_R) <input class="ol-sperp" inputmode="decimal" placeholder="same as V0" /></label>
+    </div>
+    <p class="ax-err ol-err" hidden></p>
+    <p class="ax-note ax-help ol-note"></p>
+    <p class="ax-big ol-big" aria-live="polite"></p>
+    <dl class="ax-facts ol-facts"></dl>
+    <canvas class="ax-fig ol-f1" style="margin-top:10px"></canvas>
+    <canvas class="ax-fig ol-f2" style="margin-top:10px"></canvas>
+    <p class="ax-help ol-f2h">Wannier function of the lowest band (solid) and the lattice potential (dashed), against position in lattice spacings.</p>
+    <div class="ax-row"><button type="button" class="btn small ol-sweep">Plot J and U against depth</button><span class="ax-help ol-sweepp" style="margin:0"></span></div>
+    <canvas class="ax-fig ol-f3" style="margin-top:10px" hidden></canvas>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Mott insulator or superfluid? (mean field)</h2>
+    <div class="ax-grid">
+      <label>Lattice dimension <select class="ml-d"><option value="1">1D (z = 2)</option><option value="2">2D square (z = 4)</option><option value="3" selected>3D cubic (z = 6)</option></select></label>
+      <label title="Chemical potential over U. For an integer-filled Mott phase n, use a value between n-1 and n.">μ / U <input class="ml-mu" inputmode="decimal" value="0.41" /></label>
+      <label title="J/U to test. The button below copies the value from section 1.">J / U <input class="ml-ju" inputmode="decimal" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:6px"><button type="button" class="btn secondary small ml-use">Use J/U from section 1</button></div>
+    <p class="ax-big ml-big" aria-live="polite"></p>
+    <dl class="ax-facts ml-facts"></dl>
+    <canvas class="ax-fig ml-f1" style="margin-top:10px"></canvas>
+    <p class="ax-help">Inside each lobe the atoms sit at integer filling n, one number per site and no flow. Outside, the gas is superfluid. This is the standard decoupling mean-field result and is only qualitative in one and two dimensions.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>3. Exact small Bose-Hubbard system</h2>
+    <div class="ax-grid">
+      <label>Sites L <input class="bh-L" inputmode="numeric" value="6" /></label>
+      <label>Bosons N <input class="bh-N" inputmode="numeric" value="6" /></label>
+      <label>Ends <select class="bh-ring"><option value="1">Ring (periodic)</option><option value="0">Open chain</option></select></label>
+      <label title="Interaction energy in units of J. The tunnelling J is the unit of energy here.">U / J <input class="bh-U" inputmode="decimal" value="4" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:6px"><button type="button" class="btn secondary small bh-use">Use U/J from section 1</button><button type="button" class="btn small bh-run">Solve</button><button type="button" class="btn secondary small bh-sweep">Sweep U/J (superfluid to Mott)</button><button type="button" class="btn secondary small bh-stop" hidden>Stop</button><span class="ax-help bh-prog" style="margin:0"></span></div>
+    <p class="ax-err bh-err" hidden></p>
+    <p class="ax-big bh-big" aria-live="polite"></p>
+    <dl class="ax-facts bh-facts"></dl>
+    <canvas class="ax-fig bh-f1" style="margin-top:10px" hidden></canvas>
+    <p class="ax-help">H = −J Σ (b†ᵢ bⱼ + h.c.) + (U/2) Σ nᵢ(nᵢ−1), found exactly for the lowest state with all states of N bosons on L sites (up to 40 000). The superfluid fraction comes from the energy cost of twisting the ring by a small phase (1 for free bosons, 0 for a Mott insulator).</p>
+  </div>
+  <div class="ax-row"><button type="button" class="btn secondary small ol-csv">Download the band structure (CSV)</button><button type="button" class="btn secondary small ol-copy">Copy the results</button></div>
+  <Downloads />
+</div>
+
+<style is:inline>
+  .olt canvas.ax-fig { width: 100%; max-width: 760px; }
+  .olt .ax-card { margin-bottom: 14px; }
+</style>
+
+<script>
+  import * as O from '../../lib/sci/optical-lattices';
+  import { sig, csv } from '../../lib/sci/num';
+  import { chartFigure, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.olt')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const num = (s: string) => Number(s.trim().replace(',', '.'));
+  const setFacts = (el: HTMLElement, list: [string, string, string?][]) => el.replaceChildren(...list.map(([k, v, s]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (s) { const e = document.createElement('small'); e.textContent = s; dd.append(e); } return d; }));
+  const figs: Record<string, Figure> = {};
+  const draw = (sl: string, id: string, c: Parameters<typeof chartFigure>[0], alt: string) => { figs[id] = chartFigure(c, alt); const cv = q<HTMLCanvasElement>(sl); cv.hidden = false; paint(cv, figs[id]); };
+  let bandRows: (string | number)[][] = [];
+  let UJ = NaN; // U/J of section 1
+
+  sel('.ol-atom').replaceChildren(...O.ATOMS.map((a) => new Option(a.name, a.id)));
+  sel('.ol-pre').replaceChildren(...O.PRESETS.map((p, i) => new Option(p.name, String(i))), new Option('My own lattice', 'own'));
+  function loadPre(i: number) { const p = O.PRESETS[i]; sel('.ol-atom').value = p.atom; inp('.ol-lam').value = String(p.lambda); inp('.ol-s').value = String(p.s); inp('.ol-as').value = p.aS ? String(p.aS) : ''; inp('.ol-sperp').value = ''; q('.ol-note').textContent = p.note; }
+
+  function lattice() {
+    const err = q('.ol-err');
+    try {
+      const at = O.ATOMS.find((a) => a.id === sel('.ol-atom').value)!, lam = num(inp('.ol-lam').value), s = num(inp('.ol-s').value), aS = inp('.ol-as').value.trim() === '' ? NaN : num(inp('.ol-as').value);
+      const sp = inp('.ol-sperp').value.trim() === '' ? s : num(inp('.ol-sperp').value);
+      if (!(lam > 0)) throw new Error('Type a laser wavelength above 0 nm.');
+      for (const [v, nm] of [[s, 'depth'], [sp, 'other depths']] as const) { const b = O.validateS(v); if (b) throw new Error(b.replace('The lattice depth', 'The ' + nm)); }
+      if (!(aS >= 0) && inp('.ol-as').value.trim() !== '') throw new Error('Type the scattering length as a number of Bohr radii (0 or more).');
+      err.hidden = true;
+      const m = at.u * O.AMU, ER = O.recoil(m, lam * 1e-9), Ehz = ER / O.H, EnK = (ER / O.KB) * 1e9;
+      const P = O.lattice(Math.max(s, 1e-6)), Pp = sp === s ? P : O.lattice(Math.max(sp, 1e-6));
+      const facts: [string, string, string?][] = [
+        ['Recoil energy E_R', sig(Ehz / 1e3, 4) + ' kHz × h', `${sig(EnK, 4)} nK × k_B`],
+        ['Lattice spacing a = λ/2', sig(lam / 2, 4) + ' nm'],
+        ['Tunnelling J', sig(P.J, 4) + ' E_R', `${sig(P.J * Ehz, 4)} Hz × h; bandwidth/4 gives ${sig(P.bandwidth / 4, 4)} E_R`],
+        ['Zwerger deep-lattice J', sig(P.Jzw, 4) + ' E_R', `exact over formula: ${sig(P.J / P.Jzw, 3)}`],
+        ['Next-neighbour tunnelling J₂/J', sig(P.J2 / P.J, 3), 'small when the nearest-neighbour picture is good'],
+        ['Gap to the second band', sig(P.gap, 4) + ' E_R', 'at the zone edge'],
+        ['Trap frequency in one well', sig((P.omega * Ehz) / 1e3 * 2 * Math.PI, 4) + ' krad/s', 'ω = 2 √(V0 E_R)/ħ'],
+      ];
+      UJ = NaN;
+      if (Number.isFinite(aS) && aS > 0) {
+        const ka = O.kaOf(aS * O.A0, lam * 1e-9), U = O.onsiteU(ka, [P.i4, Pp.i4, Pp.i4]), Uz = O.zwergerU(s, ka);
+        UJ = U / P.J;
+        facts.splice(3, 0, ['On-site interaction U', sig(U, 4) + ' E_R', `${sig(U * Ehz, 4)} Hz × h; k a_s = ${sig(ka, 3)}`], ['U / J', sig(UJ, 4), sp === s ? `Zwerger formulas give ${sig(Uz / P.Jzw, 4)}` : 'for the depths given']);
+        const crit = 6 / O.lobeTip(1); facts.push(['Cubic-lattice Mott test', UJ > crit ? 'insulating (mean field)' : 'superfluid (mean field)', `mean field puts the limit at U/J = ${sig(crit, 4)} for unit filling, z = 6; quantum Monte Carlo gives ${sig(O.QMC_CRIT['3'].UJ, 4)}`]);
+        q('.ol-big').textContent = `J = ${sig(P.J, 3)} E_R, U = ${sig(U, 3)} E_R, U/J = ${sig(UJ, 3)}`;
+      } else q('.ol-big').textContent = `J = ${sig(P.J, 3)} E_R (${sig(P.J * Ehz, 3)} Hz); type a scattering length for U`;
+      setFacts(q('.ol-facts'), facts);
+      // bands
+      const bd = O.bands(s, 81, 4); bandRows = [['q_over_k', 'band1_ER', 'band2_ER', 'band3_ER', 'band4_ER'], ...bd.q.map((qq, i) => [qq, ...bd.E.map((e) => e[i])])];
+      draw('.ol-f1', 'f1', { w: 720, h: 380, xLabel: 'Quasi-momentum q (units of k; zone edge at ±1)', yLabel: 'Energy (E_R)', legend: 'below', series: bd.E.map((e, i) => ({ name: `Band ${i + 1}`, x: bd.q, y: e, mode: 'line' as const })) }, 'The four lowest Bloch bands of the optical lattice');
+      const xs = P.wannier.x, w = P.wannier.w, keep = xs.map((x, i) => (Math.abs(x) <= 3.2 ? i : -1)).filter((i) => i >= 0), vx = keep.map((i) => xs[i]);
+      const wmax = Math.max(...keep.map((i) => Math.abs(w[i])));
+      draw('.ol-f2', 'f2', { w: 720, h: 340, xLabel: 'Position x / a', yLabel: 'w(x) (arbitrary) and V(x)/V0', legend: 'below', series: [{ name: 'Wannier function', x: vx, y: keep.map((i) => w[i] / wmax), mode: 'line' }, { name: 'Lattice V0 sin²(kx), scaled', x: vx, y: vx.map((x) => Math.sin(Math.PI * x) ** 2), mode: 'line', dash: [5, 4], color: '#555555' }] }, 'Wannier function in one lattice well');
+      lastJU(); mott(); return true;
+    } catch (e: any) { err.textContent = e.message; err.hidden = false; q('.ol-big').textContent = ''; setFacts(q('.ol-facts'), []); return false; }
+  }
+  const lastJU = () => { if (Number.isFinite(UJ) && inp('.ml-ju').value.trim() === '') inp('.ml-ju').value = String(+(1 / UJ).toPrecision(4)); };
+
+  // sweep J, U against depth
+  function sweep() {
+    const aS = num(inp('.ol-as').value), at = O.ATOMS.find((a) => a.id === sel('.ol-atom').value)!, lam = num(inp('.ol-lam').value);
+    q('.ol-sweepp').textContent = 'Working…';
+    setTimeout(() => {
+      const xs: number[] = [], J: number[] = [], Jz: number[] = [], U: number[] = [], Uz: number[] = [], ka = Number.isFinite(aS) ? O.kaOf(aS * O.A0, lam * 1e-9) : NaN; void at;
+      for (let s = 2; s <= 30.01; s += 1) { const P = O.lattice(s, 32); xs.push(s); J.push(Math.log10(P.J)); Jz.push(Math.log10(P.Jzw)); if (Number.isFinite(ka) && ka > 0) { U.push(Math.log10(O.onsiteU(ka, [P.i4, P.i4, P.i4]))); Uz.push(Math.log10(O.zwergerU(s, ka))); } }
+      const ser: Series[] = [{ name: 'J (exact)', x: xs, y: J, mode: 'line' }, { name: 'J (Zwerger)', x: xs, y: Jz, mode: 'line', dash: [5, 4] }];
+      if (U.length) ser.push({ name: 'U (Wannier)', x: xs, y: U, mode: 'line' }, { name: 'U (Zwerger)', x: xs, y: Uz, mode: 'line', dash: [5, 4] });
+      draw('.ol-f3', 'f3', { w: 720, h: 380, xLabel: 'Lattice depth V0 (E_R)', yLabel: 'log10 of energy / E_R', legend: 'below', series: ser }, 'Tunnelling and interaction against lattice depth');
+      q('.ol-sweepp').textContent = '';
+    }, 20);
+  }
+  q('.ol-sweep').addEventListener('click', sweep);
+
+  // ---- Mott lobes
+  function mott() {
+    const d = sel('.ml-d').value, z = O.COORD[d], mu = num(inp('.ml-mu').value), ju = num(inp('.ml-ju').value);
+    const ser: Series[] = [1, 2, 3].map((n) => { const c = O.lobeCurve(n); return { name: `Mott n = ${n}`, x: c.x, y: c.y.map((v) => v / z), mode: 'line' as const }; });
+    if (Number.isFinite(mu) && Number.isFinite(ju) && ju > 0) ser.push({ name: 'Your point', x: [mu], y: [ju], mode: 'points', marker: 'diamond', size: 7, color: '#000000' });
+    draw('.ml-f1', 'm1', { w: 720, h: 360, xLabel: 'μ / U', yLabel: 'J / U', legend: 'below', xMin: 0, xMax: 3, yMin: 0, yMax: Math.max(0.2 / (z / 6), 0.05), series: ser }, 'Mean-field Mott lobes');
+    const tip1 = O.lobeTip(1) / z, facts: [string, string, string?][] = [['Tip of the n = 1 lobe', 'J/U = ' + sig(tip1, 4), `U/J = ${sig(1 / tip1, 4)} for z = ${z}`], ['Tip of the n = 2 lobe', 'J/U = ' + sig(O.lobeTip(2) / z, 4)]];
+    if (O.QMC_CRIT[d]) facts.splice(1, 0, ['Exact transition at n = 1', 'U/J = ' + sig(O.QMC_CRIT[d].UJ, 4), O.QMC_CRIT[d].src + '; mean field overshoots']);
+    if (Number.isFinite(mu) && Number.isFinite(ju) && ju > 0) {
+      const n = Math.ceil(mu); let verdict = 'superfluid';
+      if (n >= 1 && n <= 50 && O.isMott(n, ju, mu, z)) verdict = `Mott insulator with ${n} atom${n > 1 ? 's' : ''} per site`;
+      q('.ml-big').textContent = `At μ/U = ${sig(mu, 3)} and J/U = ${sig(ju, 3)}: ${verdict}`;
+      if (n >= 1) facts.push([`Lobe n = ${n} boundary at this μ/U`, 'J/U = ' + sig(O.lobe(n, mu) / z, 4), 'a smaller J/U sits inside']);
+    } else q('.ml-big').textContent = 'Type μ/U and J/U to test a point.';
+    setFacts(q('.ml-facts'), facts);
+  }
+  for (const c of ['.ml-d', '.ml-mu', '.ml-ju']) q(c).addEventListener('input', mott);
+  q('.ml-use').addEventListener('click', () => { if (Number.isFinite(UJ)) { inp('.ml-ju').value = String(+(1 / UJ).toPrecision(4)); mott(); } });
+
+  // ---- exact diagonalisation
+  let busy = false, stop = false;
+  const readBH = (): O.BH => { const m = { L: Math.round(num(inp('.bh-L').value)), N: Math.round(num(inp('.bh-N').value)), J: 1, U: num(inp('.bh-U').value), ring: sel('.bh-ring').value === '1' }; const bad = O.validateBH(m); if (bad) throw new Error(bad); return m; };
+  function solve() {
+    const err = q('.bh-err');
+    try {
+      const m = readBH(); err.hidden = true; q('.bh-prog').textContent = 'Solving…';
+      setTimeout(() => {
+        try {
+          const r = O.analyse(m, { gaps: true, twist: m.ring });
+          q('.bh-big').textContent = `E₀ = ${sig(r.E0, 5)} J, ${sig(r.EperSite, 4)} J per site`;
+          const f: [string, string, string?][] = [['States', r.dim.toLocaleString('en')], ['Condensate fraction', sig(r.condensate, 4), 'largest eigenvalue of ⟨b†ᵢ bⱼ⟩ over N: 1 when all bosons share one orbital'], ['Number variance on a site', sig(r.variance, 4), '0 in a perfect Mott insulator'], ['Gap to the first excited state', r.gap === null ? '–' : sig(r.gap, 4) + ' J']];
+          if (r.fs !== null) f.splice(2, 0, ['Superfluid fraction', sig(r.fs, 4), 'from the twist stiffness; 1 for free bosons']);
+          if (r.chargeGap !== null) f.push(['Charge gap E(N+1)+E(N−1)−2E(N)', sig(r.chargeGap, 4) + ' J', 'about U in a Mott insulator, near 0 in a superfluid']);
+          setFacts(q('.bh-facts'), f); q('.bh-prog').textContent = '';
+        } catch (e: any) { err.textContent = e.message; err.hidden = false; q('.bh-prog').textContent = ''; }
+      }, 10);
+    } catch (e: any) { err.textContent = e.message; err.hidden = false; q('.bh-big').textContent = ''; setFacts(q('.bh-facts'), []); }
+  }
+  function bhSweep() {
+    const err = q('.bh-err'); let m: O.BH;
+    try { m = readBH(); err.hidden = true; } catch (e: any) { err.textContent = e.message; err.hidden = false; return; }
+    if (busy) return; busy = true; stop = false; q('.bh-stop').hidden = false;
+    const us = Array.from({ length: 16 }, (_, i) => Math.pow(10, -0.3 + (1.9 * i) / 15)), X: number[] = [], FS: number[] = [], C: number[] = [], G: number[] = []; let i = 0;
+    const step = () => {
+      if (stop || i >= us.length) { busy = false; q('.bh-stop').hidden = true; q('.bh-prog').textContent = stop ? 'Stopped.' : ''; return; }
+      const r = O.analyse({ ...m, U: us[i] }, { gaps: m.N > 1, twist: m.ring });
+      X.push(us[i]); C.push(r.condensate); if (r.fs !== null) FS.push(r.fs); if (r.chargeGap !== null) G.push(Math.max(r.chargeGap, 0) / Math.max(us[i], 1));
+      const ser: Series[] = [{ name: 'Condensate fraction', x: X, y: C, mode: 'both' }]; if (FS.length) ser.push({ name: 'Superfluid fraction', x: X.slice(0, FS.length), y: FS, mode: 'both' }); if (G.length) ser.push({ name: 'Charge gap / max(U, J)', x: X.slice(0, G.length), y: G, mode: 'both' });
+      draw('.bh-f1', 'b1', { w: 720, h: 360, xLabel: 'U / J', yLabel: 'Value', xLog: true, legend: 'below', yMin: 0, series: ser }, 'Condensate fraction, superfluid fraction and charge gap against U/J');
+      q('.bh-prog').textContent = `Point ${++i} of ${us.length}`; setTimeout(step, 0);
+    };
+    step();
+  }
+  q('.bh-run').addEventListener('click', solve); q('.bh-sweep').addEventListener('click', bhSweep); q('.bh-stop').addEventListener('click', () => { stop = true; });
+  q('.bh-use').addEventListener('click', () => { if (Number.isFinite(UJ)) { inp('.bh-U').value = String(+UJ.toPrecision(4)); solve(); } });
+  for (const c of ['.bh-L', '.bh-N', '.bh-U']) q(c).addEventListener('change', solve); q('.bh-ring').addEventListener('change', solve);
+
+  for (const c of ['.ol-atom', '.ol-lam', '.ol-s', '.ol-as', '.ol-sperp']) q(c).addEventListener('input', () => { sel('.ol-pre').value = 'own'; inp('.ml-ju').value = ''; lattice(); });
+  q('.ol-pre').addEventListener('change', () => { const v = sel('.ol-pre').value; if (v !== 'own') { loadPre(Number(v)); inp('.ml-ju').value = ''; lattice(); } });
+  q('.ol-csv').addEventListener('click', () => save(new Blob([csv(bandRows)], { type: 'text/csv' }), 'optical-lattice-bands.csv', 'text/csv'));
+  const factsOf = (sl: string) => [...root.querySelectorAll(sl + ' div')].map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.textContent!] as [string, string]);
+  q('.ol-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText([q('.ol-big').textContent, ...[...factsOf('.ol-facts'), ...factsOf('.ml-facts'), ...factsOf('.bh-facts')].map(([k, v]) => `${k}: ${v}`)].join('\n')); } catch { /* clipboard blocked */ } });
+  wireDownloads(q('.dl'), () => ({ title: 'Optical lattices', subtitle: q('.ol-big').textContent ?? '', file: 'optical-lattices', sections: ((): Section[] => { const s: Section[] = [{ title: 'Lattice', facts: factsOf('.ol-facts'), figure: figs.f1 }, { title: 'Wannier function', figure: figs.f2 }, { title: 'Mott lobes', facts: factsOf('.ml-facts'), note: q('.ml-big').textContent ?? '', figure: figs.m1 }]; if (factsOf('.bh-facts').length) s.push({ title: 'Exact Bose-Hubbard system', facts: factsOf('.bh-facts'), figure: figs.b1 }); return s; })() }));
+  document.addEventListener('fibub-theme', () => { for (const [id, sl] of [['f1', '.ol-f1'], ['f2', '.ol-f2'], ['f3', '.ol-f3'], ['m1', '.ml-f1'], ['b1', '.bh-f1']] as const) if (figs[id]) paint(q<HTMLCanvasElement>(sl), figs[id]); });
+  loadPre(0); sel('.ol-pre').value = '0'; lattice(); solve();
+</script>
