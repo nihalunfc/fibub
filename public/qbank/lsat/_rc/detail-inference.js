@@ -4282,3 +4282,39 @@ return {
   ],
 };
 })();
+
+// ---- di-rice-terraces ----
+export const di_rice_terraces = (() => {
+// LSAT RC passage (agriculture, detail and inference): hillside rice terraces and the labour that keeps them. Original, written for fibub.
+const it = rc('p4104');
+return {
+  group: 'p4104',
+  passage: { title: 'Passage: fields built like stairs', passage: `<p>On steep hillsides in parts of Asia, farmers have grown rice for centuries in terraces, narrow level fields cut into the slope like the steps of a stair. Each field is held by a wall of packed earth or stone, and each is flooded to a depth of a few centimetres for much of the growing season. The water is not pumped. It is led from a spring or stream near the top of the hill into the highest field, and from there, through a small gap in each wall, down into the field below, so that a single supply serves hundreds of fields in turn.</p>
+<p>The arrangement works only if every farmer along the slope keeps to it. The farmer at the top could take more than a fair share, leaving those below with dry fields, and a breach in a single wall can drain the fields beneath it in an hour. In many valleys, therefore, the water is managed by a council of the farmers themselves, which fixes the order in which fields are flooded, settles disputes, and calls out every household to repair walls before the rains. Households that fail to take part may find their share of water reduced. Where such councils have weakened, as young people have left for the towns, the walls have often been the first things to fail.</p>
+<p>Terraces do more than grow rice. The standing water holds back the soil, and a terraced hill loses far less of it in a heavy rain than a sloping field of any other crop. Many farmers also keep fish or ducks in the flooded fields, which feed on insects and weeds and fertilise the water, so that a single field gives rice, protein and manure. Because the walls need constant care, a terraced hillside is among the most labour-hungry kinds of farming, and the crop on it is seldom cheap to grow. Yields per field are modest, although the yield for each litre of water is high.</p>
+<p>When a terrace is abandoned, the damage is quick. The walls, no longer patched, crumble in the first heavy rains, and the water that was once led gently from field to field runs straight down the slope, cutting gullies and carrying soil into the valley. A field that took a century to build can be ruined in a season, and rebuilding it costs far more than keeping it up would have done.</p>` },
+  items: [
+    it('lsat-rcd-34057', 2, 'detail', 'According to the passage, the water that floods the highest terrace comes from',
+      ['a spring or stream near the top of the hill', 'a pump at the bottom of the valley', 'the rain alone', 'a council office', 'the fish kept in the fields'],
+      '<p>The first paragraph says the water “is led from a spring or stream near the top of the hill into the highest field”, and “is not pumped”. {A}.</p>'),
+    it('lsat-rcd-34058', 2, 'detail', 'According to the passage, the councils of farmers do all of the following EXCEPT',
+      ['pay for the walls to be rebuilt by hired workers', 'fix the order in which fields are flooded', 'settle disputes', 'call out every household to repair walls before the rains', 'reduce the water share of households that do not take part'],
+      '<p>The second paragraph lists the order of flooding ({B}), settling disputes ({C}), calling out households ({D}) and reducing the share of those who fail to take part ({E}). It says nothing of hired workers: {A}.</p>'),
+    it('lsat-rcd-34059', 3, 'inference', 'The passage most strongly suggests that a farmer at the top of a terraced slope could harm farmers below by',
+      ['taking more water than a fair share', 'planting a different crop', 'keeping ducks in the fields', 'repairing the walls before the rains', 'using less water than the council allows'],
+      '<p>The second paragraph says the farmer at the top “could take more than a fair share, leaving those below with dry fields”. {A}. Using less water ({E}) would leave more for those below.</p>'),
+    it('lsat-rcd-34060', 3, 'inference', 'It can be inferred from the passage that, compared with a sloping field of another crop, a terraced field',
+      ['loses less soil in a heavy rain', 'needs less labour', 'gives a higher yield for each field', 'needs no walls', 'uses more water for each unit of rice'],
+      '<p>The third paragraph says a terraced hill “loses far less” soil in heavy rain than a sloping field of any other crop. {A}. It needs more labour ({B}), and the water yield is high ({E} is the reverse).</p>'),
+    it('lsat-rcd-34061', 4, 'inference', 'The passage most strongly suggests that the weakening of farmers’ councils in some valleys is a threat to terraces because',
+      ['the walls are no longer reliably repaired and the water is no longer fairly shared', 'young people prefer to grow other crops', 'ducks and fish need the council’s permission', 'rice cannot grow without a council', 'the councils used to pay for the water'],
+      '<p>The councils fix the order of flooding and call out households for repairs; where they weaken, “the walls have often been the first things to fail”. {A}. Nothing is said of other crops ({B}) or of payment for water ({E}).</p>'),
+    it('lsat-rcd-34062', 4, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['Keeping a terrace in repair is likely to cost less than rebuilding one after it has been left to decay.', 'Terraced rice is the cheapest rice to grow.', 'A terraced hillside needs little labour once it has been built.', 'Fish kept in terraces reduce the yield of rice.', 'Terraces can be built only where there is no stream.'],
+      '<p>The last paragraph says that rebuilding “costs far more than keeping it up would have done”. {A}. The crop “is seldom cheap to grow” ({B}), and the labour is constant ({C}).</p>'),
+    it('lsat-rcd-34063', 5, 'application', 'Which one of the following farming arrangements is most analogous to the water system of the terraces as the passage describes it?',
+      ['Households on a slope sharing a single irrigation channel, each taking its turn in an order that a village council sets and checks', 'Each household drilling its own well for its own use', 'A large company buying all the water in a valley and selling it by the litre', 'A government pumping water to every field from a central lake', 'Farmers on a plain taking turns to use one tractor'],
+      '<p>The passage describes one supply that serves many fields in turn, managed by the farmers’ own council, which fixes the order. {A}. In {B} and {D} the supply is not shared or managed by farmers. {C} is a sale. {E} shares a machine, not a water supply.</p>'),
+  ],
+};
+})();

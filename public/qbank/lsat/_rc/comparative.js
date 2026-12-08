@@ -3897,3 +3897,39 @@ return {
   ],
 };
 })();
+
+// ---- cr-night-noise ----
+export const cr_night_noise = (() => {
+// LSAT RC comparative passages (urban policy): limits on night noise and the design of soundscapes. Original, written for fibub.
+const it = rc('p4102');
+return {
+  group: 'p4102',
+  passage: { title: 'Comparative reading: Passage A and Passage B on city noise at night', passage: `<p><b>Passage A</b></p>
+<p>Sleep research gives city councils a firmer footing than they usually have in matters of public comfort. Experiments in which volunteers slept in laboratories with recorded traffic show that sound above about forty decibels at the bedside disturbs sleep even when the sleeper does not wake: the heart speeds up, and the deep sleep that restores the body is cut short. People who live with such noise for years show higher rates of high blood pressure. A harm that can be measured should be limited by a rule that can be measured. A council should set a ceiling for night-time sound at the bedroom window, install monitors in the worst streets, and fine the owners of bars, depots and roads that exceed it. A number applies to everyone alike, can be checked by anyone with a meter, and cannot be talked away by those who profit from the noise. The cost is modest, since a monitor costs far less than the years of hospital care that it may spare. Rules that speak of "quality of life" or "harmony" invite argument and are rarely enforced.</p>
+<p><b>Passage B</b></p>
+<p>A ceiling in decibels has the appeal of simplicity, but it measures the wrong thing. Surveys find that two streets with the same average level can differ greatly in how much their residents are bothered. People are much less annoyed by sound that they expect, can control or like, such as running water, a distant church bell or children at play, than by a thin, irregular noise, such as a dripping tap or a motorbike in the next street. Residents who can see trees from their windows report less annoyance at the same level than those who cannot. A strict ceiling can push owners towards walls and sealed windows, which lower the number but leave streets lifeless and are used up in the first hot summer, when people open the windows again. A better course is to attack the sources, with quieter road surfaces and rules on deliveries, and then to add what people want to hear. Cities that have tried both approaches report that complaints fell further after planting and resurfacing than after fines. A limit in decibels may serve as a floor below which no one should be asked to sleep, but it should not be the aim.</p>` },
+  items: [
+    it('lsat-rcc-34064', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage A?',
+      ['Because noise above a measurable level harms sleep, councils should set and enforce a numerical ceiling on night-time sound.', 'People who live with night-time noise always wake up.', 'Bars and depots should be moved out of cities.', 'Rules that speak of “quality of life” are better than rules based on numbers.', 'Sleep laboratories are the best places to study city noise.'],
+      '<p>Passage A moves from the findings on sleep to the recommendation that a council “should set a ceiling for night-time sound at the bedroom window”. {A}. Passage A says that disturbance occurs even without waking ({B}), and it dislikes vague rules ({D}).</p>'),
+    it('lsat-rcc-34065', 2, 'detail', 'According to Passage B, residents who can see trees from their windows',
+      ['report less annoyance at the same level of noise than residents who cannot', 'sleep better because trees absorb all sound', 'are bothered more by dripping taps', 'prefer sealed windows', 'live on streets with a lower average level of noise'],
+      '<p>Passage B says: “Residents who can see trees from their windows report less annoyance at the same level than those who cannot.” {A}. The passage does not say that trees absorb all sound ({B}).</p>'),
+    it('lsat-rcc-34066', 3, 'relationship', 'Which one of the following best describes the relationship between the two passages?',
+      ['Passage B rejects the measure of noise on which Passage A relies as the proper aim of policy, while allowing it a limited use.', 'Passage B shows that the experiments described in Passage A were carried out wrongly.', 'Passage B and Passage A both argue that noise should not be regulated.', 'Passage B restates Passage A with new examples.', 'Passage B shows that noise does not harm sleep.'],
+      '<p>Passage A makes a decibel ceiling its remedy. Passage B says a ceiling “measures the wrong thing” and “should not be the aim”, but grants that it may serve as “a floor”. {A}. Passage B does not question the experiments ({B}) or deny harm to sleep ({E}).</p>'),
+    it('lsat-rcc-34067', 3, 'inference', 'The author of Passage B would most likely say that a council which applied the ceiling proposed in Passage A and nothing else',
+      ['might lower measured noise without making the street more pleasant to live in', 'would end all complaints about noise', 'would make the streets livelier', 'would have to remove all trees', 'would need no monitors'],
+      '<p>Passage B warns that a strict ceiling can push owners to walls and sealed windows, which “lower the number but leave streets lifeless”. {A}. It does not promise an end to complaints ({B}).</p>'),
+    it('lsat-rcc-34068', 4, 'function', 'The author of Passage B mentions the dripping tap and the motorbike primarily in order to',
+      ['give examples of sounds that annoy people more than their loudness would suggest', 'show that quiet sounds cannot be measured', 'argue that taps should be banned', 'give examples of sounds that people like', 'prove that decibel meters are inaccurate'],
+      '<p>The two are offered as examples of “a thin, irregular noise”, which bothers people more than expected from its level. {A}. The sounds that people like are the water, the bell and the children ({D}).</p>'),
+    it('lsat-rcc-34069', 4, 'attitude', 'Which one of the following most accurately describes the attitude of the author of Passage B toward a decibel limit?',
+      ['It is of some use as a lower limit but mistaken as the main goal of policy.', 'It is useless in every respect.', 'It is the best possible tool.', 'It is acceptable only for bars and depots.', 'It is a matter of no importance.'],
+      '<p>The author says that a limit “may serve as a floor” but “should not be the aim”. {A}. The author does not call it useless ({B}).</p>'),
+    it('lsat-rcc-34070', 5, 'application', 'Which one of the following findings, if true, would most support the position of Passage A over that of Passage B?',
+      ['In streets that were fined for exceeding a ceiling, residents’ blood pressure and sleep improved even where the streets had no trees or running water', 'Residents who like their street are less annoyed by noise', 'Some bars are quiet', 'Many residents open their windows in summer', 'Quieter road surfaces cost more than ordinary ones'],
+      '<p>Passage A claims that a limit on the level of sound is what protects health. A finding that health improved where only the level was cut, even without the features Passage B values, supports it: {A}. {B} and {D} fit Passage B’s case. {C} and {E} do not bear on the dispute.</p>'),
+  ],
+};
+})();
