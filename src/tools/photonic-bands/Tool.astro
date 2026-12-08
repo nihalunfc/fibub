@@ -1,0 +1,273 @@
+---
+// #T1387 Photonic bands: plane-wave expansion band structures of 2D photonic crystals and 1D Bragg stacks, in a Web Worker.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax pbn">
+  <div class="ax-card">
+    <h2>Structure</h2>
+    <div class="ax-grid">
+      <label>Example <select class="pb-pre">
+        <option value="alumina">Square lattice of alumina rods in air (TM gap)</option>
+        <option value="holes">Triangular lattice of air holes in silicon (TE gap)</option>
+        <option value="siliconrods">Square lattice of silicon rods</option>
+        <option value="uniform">Uniform medium (light lines)</option>
+        <option value="bragg">1D Bragg stack (compare with the exact result)</option>
+      </select></label>
+      <label>Lattice <select class="pb-lat"><option value="square">Square</option><option value="triangular">Triangular</option><option value="bragg">1D stack</option></select></label>
+      <label class="pb-2d">Radius r (units of a) <input class="pb-r" inputmode="decimal" value="0.2" /></label>
+      <label class="pb-2d"><span class="pb-lin">ε inside the discs</span> <input class="pb-ein" inputmode="decimal" value="8.9" /></label>
+      <label class="pb-2d"><span class="pb-lout">ε outside (background)</span> <input class="pb-eout" inputmode="decimal" value="1" /></label>
+      <label class="pb-1d" hidden>ε of layer 1 <input class="pb-e1" inputmode="decimal" value="12" /></label>
+      <label class="pb-1d" hidden>ε of layer 2 <input class="pb-e2" inputmode="decimal" value="2" /></label>
+      <label class="pb-1d" hidden>Width of layer 1 (fraction of a) <input class="pb-f" inputmode="decimal" value="0.3" /></label>
+    </div>
+    <p class="ax-help pb-2d">Discs of radius r sit on the lattice (a = lattice constant). For rods put the high ε inside; for air holes put 1 inside and the high ε outside. Frequencies are in units of c/a, which is ωa/2πc.</p>
+    <p class="ax-help pb-1d" hidden>A stack of two layers repeating with period a; light travels along the stack.</p>
+    <p class="ax-err pb-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Calculation</h2>
+    <div class="ax-grid">
+      <label class="pb-2d">Polarisation <select class="pb-pol"><option value="both">TM and TE</option><option value="TM">TM (E along the rods)</option><option value="TE">TE (H along the rods)</option></select></label>
+      <label>Plane waves: N <input class="pb-n" inputmode="numeric" value="6" /></label>
+      <label>Bands <input class="pb-nb" inputmode="numeric" value="8" /></label>
+      <label>k points per leg <input class="pb-nk" inputmode="numeric" value="16" /></label>
+      <label class="pb-2d">TE: 1/ε by <select class="pb-inv"><option value="matrix">Inverse of the ε matrix (fast converging)</option><option value="fourier">Fourier series of 1/ε</option></select></label>
+      <label>Lattice constant a (nm, optional) <input class="pb-a" inputmode="decimal" placeholder="e.g. 500" /></label>
+    </div>
+    <p class="ax-help pb-nhelp"></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small pb-run">Compute</button><progress class="pb-prog" max="100" value="0" hidden></progress><span class="ax-help pb-status" style="margin:0" aria-live="polite"></span></div>
+  </div>
+
+  <div class="ax-card pb-out" hidden>
+    <h2>Band structure</h2>
+    <dl class="ax-facts pb-facts"></dl>
+    <canvas class="ax-fig pb-f1" style="margin-top:12px"></canvas>
+    <p class="ax-help pb-bhelp"></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small pb-copy">Copy result</button><button type="button" class="btn secondary small pb-csv">Download bands (CSV)</button></div>
+    <Downloads />
+  </div>
+
+  <div class="ax-card pb-2d pb-gcard">
+    <h2>Gap map: gaps against radius</h2>
+    <p class="ax-help" style="margin-top:0">Repeats the calculation for many radii and shades the complete gaps. Uses fewer k points, so it takes a few seconds.</p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small pb-gap">Make the gap map</button><span class="ax-help pb-gstatus" style="margin:0" aria-live="polite"></span></div>
+    <canvas class="ax-fig pb-f2" hidden style="margin-top:12px"></canvas>
+  </div>
+
+  <div class="ax-card pb-2d pb-fcard">
+    <h2>Field pattern of one mode</h2>
+    <div class="ax-grid">
+      <label>Wave vector <select class="pb-fk"></select></label>
+      <label>Band number <input class="pb-fb" inputmode="numeric" value="1" /></label>
+      <label>Polarisation <select class="pb-fpol"><option value="TM">TM (shows Ez)</option><option value="TE">TE (shows Hz)</option></select></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small pb-field">Show field</button><span class="ax-help pb-fstatus" style="margin:0" aria-live="polite"></span></div>
+    <canvas class="ax-fig pb-f3" hidden style="margin-top:12px"></canvas>
+    <p class="ax-help pb-fhelp" hidden>Red and blue are opposite signs of the field (real part), drawn over 2 × 2 unit cells; circles mark the discs. Where two bands share a frequency at a symmetry point (degenerate modes), the solver returns an arbitrary mix of them.</p>
+  </div>
+</div>
+
+<script>
+  import { chartFigure, drawChart, canvasPainter, niceTicks, OKABE_ITO } from '../../lib/sci/plot';
+  import { sig, num, csv } from '../../lib/sci/num';
+  import { kPath, vectors, type Spec, type Gap, type BandPath } from '../../lib/sci/photonic-bands';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.pbn')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const qa = (c: string) => Array.from(root.querySelectorAll<HTMLElement>(c));
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+
+  let worker: Worker | null = null, runId = 0;
+  let figs: Figure[] = [], report: Section[] = [], csvText = '', copyText = '';
+  let last: { res: any[]; spec: Spec; mode: '2d' | '1d' } | null = null;
+  let mapFig: Figure | null = null, fieldFig: Figure | null = null;
+
+  const PRE: Record<string, { lat: string; r: number; ein: number; eout: number; pol: string; n: number; lin: string; lout: string }> = {
+    alumina: { lat: 'square', r: 0.2, ein: 8.9, eout: 1, pol: 'both', n: 6, lin: 'ε of the rods', lout: 'ε of the background' },
+    holes: { lat: 'triangular', r: 0.4, ein: 1, eout: 12, pol: 'both', n: 6, lin: 'ε of the holes', lout: 'ε of the background' },
+    siliconrods: { lat: 'square', r: 0.18, ein: 12, eout: 1, pol: 'both', n: 6, lin: 'ε of the rods', lout: 'ε of the background' },
+    uniform: { lat: 'square', r: 0.3, ein: 4, eout: 4, pol: 'both', n: 5, lin: 'ε inside the discs', lout: 'ε outside' },
+  };
+  const is1d = () => sel('.pb-lat').value === 'bragg';
+  function layout() {
+    const d1 = is1d();
+    qa('.pb-2d').forEach((e) => { e.hidden = d1; }); qa('.pb-1d').forEach((e) => { e.hidden = !d1; });
+  }
+  function setPreset(id: string) {
+    if (id === 'bragg') { sel('.pb-lat').value = 'bragg'; inp('.pb-n').value = '30'; inp('.pb-nk').value = '40'; inp('.pb-nb').value = '5'; layout(); return; }
+    const p = PRE[id]; sel('.pb-lat').value = p.lat; inp('.pb-r').value = String(p.r); inp('.pb-ein').value = String(p.ein); inp('.pb-eout').value = String(p.eout); sel('.pb-pol').value = p.pol; inp('.pb-n').value = String(p.n); inp('.pb-nb').value = '8'; inp('.pb-nk').value = '16';
+    q('.pb-lin').textContent = p.lin; q('.pb-lout').textContent = p.lout; layout();
+  }
+  const err = (m: string) => { q('.pb-err').textContent = m; q('.pb-err').hidden = !m; return !!m; };
+  function read(): { specs: Spec[]; nb: number; nk: number; N: number } | null {
+    const N = Math.round(num(inp('.pb-n').value)), nb = Math.round(num(inp('.pb-nb').value)), nk = Math.round(num(inp('.pb-nk').value));
+    if (!Number.isFinite(N) || N < (is1d() ? 5 : 2) || N > (is1d() ? 200 : 12)) { err(is1d() ? 'Plane waves N: a whole number from 5 to 200.' : 'Plane waves N: a whole number from 2 to 12 (the matrix has (2N+1)² rows).'); return null; }
+    if (!Number.isFinite(nb) || nb < 2 || nb > 16) { err('Bands: a whole number from 2 to 16.'); return null; }
+    if (!Number.isFinite(nk) || nk < 4 || nk > 100) { err('k points per leg: a whole number from 4 to 100.'); return null; }
+    if (is1d()) {
+      const e1 = num(inp('.pb-e1').value), e2 = num(inp('.pb-e2').value), f = num(inp('.pb-f').value);
+      if (!(e1 > 0 && e2 > 0)) { err('Both ε values must be numbers above 0.'); return null; }
+      if (!(f > 0 && f < 1)) { err('The width of layer 1 must be between 0 and 1 (a fraction of the period).'); return null; }
+      if (nb * 2 > 2 * N + 1) { err('Use more plane waves than bands.'); return null; }
+      err(''); return { specs: [], nb, nk, N };
+    }
+    const r = num(inp('.pb-r').value), ein = num(inp('.pb-ein').value), eout = num(inp('.pb-eout').value);
+    if (!(r >= 0 && r <= 0.5)) { err('Radius: a number from 0 to 0.5 (in units of the lattice constant a).'); return null; }
+    if (!(ein > 0 && eout > 0)) { err('Both ε values must be numbers above 0.'); return null; }
+    if (nb > (2 * N + 1) ** 2 / 2) { err('Use more plane waves, or fewer bands.'); return null; }
+    err('');
+    const lattice = sel('.pb-lat').value as 'square' | 'triangular', pol = sel('.pb-pol').value, inverse = sel('.pb-inv').value as 'matrix' | 'fourier';
+    const mk = (p: 'TM' | 'TE'): Spec => ({ lattice, r, epsIn: ein, epsOut: eout, pol: p, N, inverse });
+    return { specs: pol === 'both' ? [mk('TM'), mk('TE')] : [mk(pol as 'TM' | 'TE')], nb, nk, N };
+  }
+  function start(): Worker {
+    worker?.terminate(); worker = new Worker(new URL('../../lib/sci/photonic-bands.worker.ts', import.meta.url), { type: 'module' }); return worker;
+  }
+  function run() {
+    const p = read(); if (!p) return;
+    const id = ++runId, w = start();
+    q('.pb-run').setAttribute('disabled', ''); const pr = q<HTMLProgressElement>('.pb-prog'); pr.hidden = false; pr.value = 0; q('.pb-status').textContent = 'Computing…';
+    w.onmessage = (e) => {
+      const m = e.data; if (m.id !== undefined && m.id !== id) return;
+      if (m.type === 'progress') pr.value = m.f * 100;
+      else if (m.type === 'error') { q('.pb-run').removeAttribute('disabled'); pr.hidden = true; q('.pb-status').textContent = ''; err(m.message); }
+      else if (m.type === 'bands') { q('.pb-run').removeAttribute('disabled'); pr.hidden = true; q('.pb-status').textContent = 'Done.'; last = { res: m.out, spec: p.specs[0], mode: '2d' }; show2d(p.nb); }
+      else if (m.type === 'bragg') { q('.pb-run').removeAttribute('disabled'); pr.hidden = true; q('.pb-status').textContent = 'Done.'; show1d(m.r, p.nb); }
+    };
+    w.onerror = () => { q('.pb-run').removeAttribute('disabled'); pr.hidden = true; err('The calculation could not start in this browser.'); };
+    if (is1d()) w.postMessage({ type: 'bragg', id, b: { eps1: num(inp('.pb-e1').value), eps2: num(inp('.pb-e2').value), f: num(inp('.pb-f').value) }, N: p.N, nb: p.nb, nk: p.nk + 1 });
+    else w.postMessage({ type: 'bands', id, specs: p.specs, nb: p.nb, perSeg: p.nk });
+  }
+  const aNm = () => { const a = num(inp('.pb-a').value); return Number.isFinite(a) && a > 0 ? a : 0; };
+  const colour = (pol: string) => (pol === 'TM' ? OKABE_ITO[0] : OKABE_ITO[1]);
+  function show2d(nb: number) {
+    if (!last) return; const res = last.res, a = aNm();
+    q('.pb-out').hidden = false;
+    const series: any[] = [], marks: any[] = [];
+    res.forEach((r) => r.path.bands.forEach((b: number[], j: number) => series.push({ name: j === 0 ? r.pol : '', x: r.path.x, y: b, mode: 'line', color: colour(r.pol) })));
+    const lab = res[0].path.labels; lab.forEach((l: any) => marks.push({ kind: 'vline', at: l.x, color: '#888888', dash: [3, 3] }));
+    const facts: [string, string, string][] = [], lines: string[] = [];
+    res.forEach((r) => {
+      if (!r.gaps.length) { facts.push([`${r.pol} gap`, 'none', `no complete ${r.pol} gap in the first ${nb} bands`]); lines.push(`${r.pol}: no complete gap`); }
+      r.gaps.forEach((g: Gap) => {
+        const t = a ? `; wavelengths ${sig(a / g.max, 4)} to ${sig(a / g.min, 4)} nm` : '';
+        facts.push([`${r.pol} gap, bands ${g.lower}–${g.upper}`, `${sig(g.min, 4)} to ${sig(g.max, 4)}`, `midgap ${sig(g.mid, 4)}, Δω/ω = ${sig(g.ratio * 100, 3)} %${t}`]);
+        lines.push(`${r.pol} gap ${g.lower}-${g.upper}: ${sig(g.min, 5)} to ${sig(g.max, 5)} (c/a), midgap ${sig(g.mid, 5)}, ratio ${sig(g.ratio * 100, 4)} %${t}`);
+        if (g.ratio > 0.02) series.push({ name: '', x: [0, res[0].path.x[res[0].path.x.length - 1]], y: [g.min, g.min], mode: 'line', color: colour(r.pol), dash: [5, 4], width: 1 });
+        if (g.ratio > 0.02) series.push({ name: '', x: [0, res[0].path.x[res[0].path.x.length - 1]], y: [g.max, g.max], mode: 'line', color: colour(r.pol), dash: [5, 4], width: 1 });
+      });
+    });
+    const xmax = res[0].path.x[res[0].path.x.length - 1];
+    const f1 = chartFigure({ w: 720, h: 420, xLabel: `wave vector along ${lab.map((l: any) => l.label).join(' → ')}`, yLabel: 'Frequency ωa / 2πc', series, marks, xMin: 0, xMax: xmax, yMin: 0, legend: 'inside' }, 'Photonic band structure with the complete gaps marked by dashed lines');
+    paintFig(0, f1);
+    q('.pb-facts').replaceChildren(...facts.map(([k, v, sm]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; }));
+    q('.pb-bhelp').textContent = `Dashed vertical lines mark the symmetry points ${lab.map((l: any) => l.label).join(', ')}; dashed horizontal lines mark complete gaps wider than 2 % (smaller ones are only listed above), where no mode of that polarisation exists at any wave vector on the path. Frequencies are in units of c/a.`;
+    q('.pb-nhelp').textContent = `${(2 * Math.round(num(inp('.pb-n').value)) + 1) ** 2} plane waves per k point. Raise N until the gap edges stop moving in the fourth digit.`;
+    const header = ['k_distance', ...res.flatMap((r) => r.path.bands.map((_: any, j: number) => `${r.pol}_band${j + 1}`))];
+    csvText = csv([header, ...res[0].path.x.map((x: number, i: number) => [x, ...res.flatMap((r) => r.path.bands.map((b: number[]) => b[i]))])]);
+    copyText = `Photonic bands (${last.spec.lattice} lattice, r = ${last.spec.r} a, ε ${last.spec.epsIn} in ${last.spec.epsOut}, N = ${last.spec.N})\n` + lines.join('\n');
+    report = [{ title: 'Structure', text: [copyText.split('\n')[0]] }, { title: 'Band gaps', facts: facts.map((f) => [f[0], `${f[1]} (${f[2]})`] as [string, string]) }, { title: 'Band structure', figure: f1 }];
+    fillK();
+  }
+  function paintFig(i: number, f: Figure) { figs[i] = f; paint(q<HTMLCanvasElement>('.pb-f1'), f); }
+  function show1d(r: { K: number[]; bands: number[][]; exact: number[][] }, nb: number) {
+    q('.pb-out').hidden = false;
+    const series: any[] = [];
+    r.bands.forEach((b, j) => series.push({ name: j === 0 ? 'plane waves' : '', x: r.K, y: b, mode: 'line', color: OKABE_ITO[0] }));
+    r.exact.forEach((b, j) => series.push({ name: j === 0 ? 'exact' : '', x: r.K, y: b, mode: 'points', marker: 'open-circle', size: 3, color: OKABE_ITO[1] }));
+    const f1 = chartFigure({ w: 720, h: 420, xLabel: 'Bloch wave number K (units of 2π/a)', yLabel: 'Frequency ωa / 2πc', series, yMin: 0, xMin: 0, xMax: 0.5, legend: 'inside' }, 'Bands of a 1D Bragg stack with the exact result');
+    paintFig(0, f1);
+    const gaps: string[] = []; const facts: [string, string, string][] = [];
+    for (let j = 0; j + 1 < nb; j++) { const top = Math.max(...r.bands[j]), bot = Math.min(...r.bands[j + 1]); if (bot - top > 1e-3 * (top + bot) / 2) { const mid = (top + bot) / 2, ratio = (bot - top) / mid; facts.push([`Gap ${j + 1}–${j + 2}`, `${sig(top, 4)} to ${sig(bot, 4)}`, `midgap ${sig(mid, 4)}, Δω/ω = ${sig(ratio * 100, 3)} %`]); gaps.push(`gap ${j + 1}-${j + 2}: ${sig(top, 5)} to ${sig(bot, 5)}, ratio ${sig(ratio * 100, 4)} %`); } }
+    const dev = Math.max(...r.bands.flatMap((b, j) => b.map((v, i) => Math.abs(v - r.exact[j][i])).filter(Number.isFinite)));
+    facts.push(['Largest difference from exact', sig(dev, 2), 'plane waves against the exact dispersion relation; shrinks as N grows']);
+    q('.pb-facts').replaceChildren(...facts.map(([k, v, sm]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; }));
+    q('.pb-bhelp').textContent = 'Lines: plane-wave bands. Circles: exact roots of cos(2πK) = cos p₁ cos p₂ − ½(n₁/n₂ + n₂/n₁) sin p₁ sin p₂ with p = 2π n d ω.';
+    csvText = csv([['K', ...r.bands.map((_, j) => `band${j + 1}`), ...r.exact.map((_, j) => `exact${j + 1}`)], ...r.K.map((k, i) => [k, ...r.bands.map((b) => b[i]), ...r.exact.map((b) => b[i])])]);
+    copyText = `1D Bragg stack, ε ${inp('.pb-e1').value} and ${inp('.pb-e2').value}, layer 1 fraction ${inp('.pb-f').value}\n` + (gaps.join('\n') || 'no gaps');
+    report = [{ title: 'Structure', text: [copyText.split('\n')[0]] }, { title: 'Gaps', facts: facts.map((f) => [f[0], `${f[1]} (${f[2]})`] as [string, string]) }, { title: 'Bands', figure: f1 }];
+  }
+  function fillK() {
+    const s = sel('.pb-fk'); const old = s.value; s.replaceChildren();
+    const pts = kPath(sel('.pb-lat').value as any); const seen = new Set<string>();
+    pts.forEach((p, i) => { if (seen.has(p.label)) return; seen.add(p.label); const o = document.createElement('option'); o.value = String(i); o.textContent = `${p.label} (${p.k.map((v) => sig(v, 3)).join(', ')})`; s.append(o); });
+    if (old && Array.from(s.options).some((o) => o.value === old)) s.value = old;
+  }
+
+  // gap map
+  function gapMap() {
+    const p = read(); if (!p || is1d()) return;
+    const id = ++runId, w = start(); q('.pb-gstatus').textContent = 'Working…';
+    const rs: number[] = []; for (let r = 0.04; r <= 0.4801; r += 0.02) rs.push(+r.toFixed(3));
+    w.onmessage = (e) => {
+      const m = e.data; if (m.id !== undefined && m.id !== id) return;
+      if (m.type === 'progress') q('.pb-gstatus').textContent = `Working… ${Math.round(m.f * 100)} %`;
+      if (m.type === 'error') { q('.pb-gstatus').textContent = ''; err(m.message); }
+      if (m.type === 'gapmap') {
+        q('.pb-gstatus').textContent = 'Done.'; const c = q<HTMLCanvasElement>('.pb-f2'); c.hidden = false;
+        const fig = mapFigure(m.out, rs); mapFig = fig; paint(c, fig);
+      }
+    };
+    w.postMessage({ type: 'gapmap', id, specs: p.specs, rs, nb: Math.min(p.nb, 8), perSeg: Math.max(4, Math.min(8, p.nk)) });
+  }
+  function mapFigure(out: { pol: string; rows: { r: number; gaps: Gap[] }[] }[], rs: number[]): Figure {
+    let ymax = 0; out.forEach((o) => o.rows.forEach((row) => row.gaps.forEach((g) => { ymax = Math.max(ymax, g.max); })));
+    ymax = Math.max(0.6, Math.min(1.2, Math.ceil(ymax * 10 + 1) / 10));
+    return { w: 720, h: 380, alt: 'Gap map: complete photonic band gaps against the radius of the discs', draw: (ctx, W, H, pal) => {
+      const L = 58, R = 12, T = 12, B = 46, X = (r: number) => L + ((W - L - R) * (r - 0.04)) / 0.44, Y = (v: number) => H - B - ((H - T - B) * v) / ymax;
+      ctx.font = '12px system-ui, sans-serif'; ctx.fillStyle = pal.ink; ctx.strokeStyle = pal.line; ctx.lineWidth = 1;
+      niceTicks(0, ymax, 6).forEach((v) => { ctx.strokeStyle = pal.grid; ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(W - R, Y(v)); ctx.stroke(); ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(String(+v.toFixed(2)), L - 6, Y(v)); });
+      niceTicks(0.05, 0.45, 5).forEach((v) => { ctx.fillStyle = pal.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(String(+v.toFixed(2)), X(v), H - B + 6); });
+      const cols = pal.bg === '#ffffff' ? [OKABE_ITO[0], OKABE_ITO[1]] : ['#56B4E9', '#E69F00'];
+      out.forEach((o, oi) => o.rows.forEach((row, i) => { const half = ((W - L - R) * 0.01) / 0.44; row.gaps.forEach((g) => { ctx.globalAlpha = 0.55; ctx.fillStyle = cols[o.pol === 'TM' ? 0 : 1]; ctx.fillRect(X(row.r) - half, Y(g.max), 2 * half, Y(g.min) - Y(g.max)); ctx.globalAlpha = 1; }); void i; void oi; }));
+      ctx.strokeStyle = pal.ink; ctx.strokeRect(L, T, W - L - R, H - T - B);
+      ctx.fillStyle = pal.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('radius r / a', (L + W - R) / 2, H - 6);
+      ctx.save(); ctx.translate(14, (T + H - B) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'top'; ctx.fillText('frequency ωa / 2πc', 0, 0); ctx.restore();
+      let lx = L + 10; out.forEach((o) => { ctx.globalAlpha = 0.55; ctx.fillStyle = cols[o.pol === 'TM' ? 0 : 1]; ctx.fillRect(lx, T + 8, 14, 10); ctx.globalAlpha = 1; ctx.fillStyle = pal.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(o.pol + ' gap', lx + 18, T + 6); lx += 80; });
+    } };
+  }
+
+  // field
+  function field() {
+    const p = read(); if (!p || is1d()) return;
+    const band = Math.round(num(inp('.pb-fb').value)) - 1; if (!(band >= 0 && band < (2 * p.N + 1) ** 2)) return err('Band number: a whole number from 1 up.') as any;
+    const pts = kPath(sel('.pb-lat').value as any), kp = pts[+sel('.pb-fk').value || 0].k, pol = sel('.pb-fpol').value as 'TM' | 'TE';
+    const spec = { ...p.specs[0], pol }; const id = ++runId, w = start(); q('.pb-fstatus').textContent = 'Working…';
+    w.onmessage = (e) => { const m = e.data; if (m.id !== id) return; if (m.type === 'error') { q('.pb-fstatus').textContent = ''; err(m.message); } if (m.type === 'field') { q('.pb-fstatus').textContent = ''; const c = q<HTMLCanvasElement>('.pb-f3'); c.hidden = false; q('.pb-fhelp').hidden = false; fieldFig = fieldFigure(m.f, spec); paint(c, fieldFig); } };
+    w.postMessage({ type: 'field', id, spec, k: kp, band, nx: 120, L: 1 });
+  }
+  function fieldFigure(f: { values: Float64Array; nx: number; L: number }, spec: Spec): Figure {
+    return { w: 460, h: 460, alt: 'Field pattern of the chosen mode over 2 by 2 unit cells', draw: (ctx, W, H, pal) => {
+      const n = f.nx, cell = W / n, red = pal.red;
+      for (let iy = 0; iy < n; iy++) for (let ix = 0; ix < n; ix++) { const v = f.values[iy * n + ix], t = Math.abs(v); const dark = pal.bg !== '#ffffff';
+        const base = dark ? 20 : 255, c = (a: number) => Math.round(base + (a - base) * t);
+        ctx.fillStyle = v >= 0 ? `rgb(${c(red ? 163 : 213)},${c(red ? 0 : 94)},${c(red ? 0 : 0)})` : `rgb(${c(red ? 90 : 0)},${c(red ? 0 : 114)},${c(red ? 0 : 178)})`;
+        ctx.fillRect(ix * cell, (n - 1 - iy) * cell, cell + 1, cell + 1); }
+      const { a } = vectors(spec.lattice), toPx = (x: number, y: number): [number, number] => [((x + f.L) / (2 * f.L)) * W, H - ((y + f.L) / (2 * f.L)) * H];
+      ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.5;
+      for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const x = i * a[0][0] + j * a[1][0], y = i * a[0][1] + j * a[1][1]; if (Math.abs(x) > f.L + 0.5 || Math.abs(y) > f.L + 0.5) continue; const [px, py] = toPx(x, y); ctx.beginPath(); ctx.arc(px, py, (spec.r / (2 * f.L)) * W, 0, 2 * Math.PI); ctx.stroke(); }
+    } };
+  }
+
+  q('.pb-run').addEventListener('click', run); q('.pb-gap').addEventListener('click', gapMap); q('.pb-field').addEventListener('click', field);
+  sel('.pb-pre').addEventListener('change', () => { setPreset(sel('.pb-pre').value); q('.pb-f2').hidden = true; q('.pb-f3').hidden = true; q('.pb-fhelp').hidden = true; fillK(); run(); });
+  sel('.pb-lat').addEventListener('change', () => { layout(); fillK(); });
+  let timer = 0; ['.pb-r', '.pb-ein', '.pb-eout', '.pb-e1', '.pb-e2', '.pb-f', '.pb-n', '.pb-nb', '.pb-nk'].forEach((c) => inp(c).addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(run, 600); }));
+  ['.pb-pol', '.pb-inv'].forEach((c) => sel(c).addEventListener('change', run));
+  inp('.pb-a').addEventListener('input', () => { if (last && !is1d()) show2d(Math.round(num(inp('.pb-nb').value))); });
+  q('.pb-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'photonic-bands.csv', 'text/csv'));
+  q('.pb-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.pb-copy').textContent = 'Copied'; } catch { q('.pb-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.pb-copy').textContent = 'Copy result'; }, 1500); });
+  document.addEventListener('fibub:theme', () => { if (figs[0] && !q('.pb-out').hidden) paint(q<HTMLCanvasElement>('.pb-f1'), figs[0]); if (mapFig && !q('.pb-f2').hidden) paint(q<HTMLCanvasElement>('.pb-f2'), mapFig); if (fieldFig && !q('.pb-f3').hidden) paint(q<HTMLCanvasElement>('.pb-f3'), fieldFig); });
+  wireDownloads(q('.dl'), () => ({ title: 'Photonic bands', subtitle: copyText.split('\n')[0] ?? '', file: 'photonic-bands', sections: report }));
+  void drawChart; void canvasPainter; void (null as unknown as BandPath);
+  setPreset('alumina'); layout(); fillK(); run();
+</script>
+
+<style is:inline>
+  .pbn .pb-prog { width: 120px; accent-color: var(--accent); }
+  .pbn .pb-facts dd { font-size: 16px; }
+</style>
