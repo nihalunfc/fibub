@@ -1,0 +1,119 @@
+---
+// #T1586 Maze generator
+---
+<div class="tool-ui mz">
+  <section class="panel">
+    <div class="mz-row">
+      <label>Level <select class="mz-level"><option value="easy">Easy (10 x 10)</option><option value="medium" selected>Medium (20 x 20)</option><option value="hard">Hard (35 x 35)</option><option value="expert">Expert (50 x 50)</option><option value="custom">Custom size</option></select></label>
+      <label>Width (cells) <input class="mz-w" type="number" min="3" max="80" value="20" inputmode="numeric" /></label>
+      <label>Height (cells) <input class="mz-h" type="number" min="3" max="80" value="20" inputmode="numeric" /></label>
+      <label>Method <select class="mz-algo"><option value="backtracker">Long winding paths (backtracker)</option><option value="prim">Many short dead ends (Prim)</option></select></label>
+      <label>Seed <input class="mz-seed" autocomplete="off" spellcheck="false" /></label>
+    </div>
+    <p class="mz-help">The seed decides the maze. Type the same seed, size and method to get the same maze again. Press New maze for a fresh random seed.</p>
+    <div class="mz-btns">
+      <button type="button" class="mz-new">New maze</button>
+      <label class="mz-ck"><input type="checkbox" class="mz-sol" /> Show solution</label>
+      <button type="button" class="mz-png">Download PNG</button>
+      <button type="button" class="mz-print">Print</button>
+    </div>
+  </section>
+  <section class="panel mz-print-area">
+    <div class="mz-box"><canvas class="mz-canvas" role="img" aria-label="The maze. Start is at the top left and the finish is at the bottom right."></canvas></div>
+    <p class="mz-info" aria-live="polite"></p>
+  </section>
+  <p class="mz-fine">Start at the green dot (top left) and reach the red square (bottom right). Every maze has exactly one route. Nothing leaves this page.</p>
+</div>
+
+<style is:inline>
+  .mz { display: grid; gap: 14px; margin-bottom: 32px; }
+  .mz .panel { padding: 16px; display: grid; gap: 12px; }
+  .mz-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+  .mz label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .mz .mz-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); min-height: 44px; }
+  .mz input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }
+  .mz input:not([type="checkbox"]), .mz select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .mz input:focus, .mz select:focus { border-color: var(--accent); outline: none; }
+  .mz-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .mz button { font: inherit; font-size: 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .mz .mz-new { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .mz-box { overflow-x: auto; }
+  .mz-canvas { display: block; width: 100%; max-width: 640px; height: auto; margin: 0 auto; background: #fff; border: 1px solid var(--line); }
+  .mz-help, .mz-fine, .mz-info { color: var(--muted); font-size: 13px; margin: 0; }
+  @media print {
+    body * { visibility: hidden !important; }
+    .mz-print-area, .mz-print-area * { visibility: visible !important; }
+    .mz-print-area { position: absolute; left: 0; top: 0; width: 100%; border: 0 !important; padding: 0 !important; }
+    .mz-canvas { max-width: 100%; border: 0; margin: 0 auto; }
+    .mz-info { display: none; }
+  }
+</style>
+
+<script>
+  import { generate, solve, randomSeed, PRESETS } from '../../lib/gaps/maze-generator';
+  import type { Algo, Maze } from '../../lib/gaps/maze-generator';
+  const root = document.querySelector('.mz') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const level = q<HTMLSelectElement>('.mz-level'), wIn = q<HTMLInputElement>('.mz-w'), hIn = q<HTMLInputElement>('.mz-h');
+  const algoSel = q<HTMLSelectElement>('.mz-algo'), seedIn = q<HTMLInputElement>('.mz-seed'), sol = q<HTMLInputElement>('.mz-sol');
+  const canvas = q<HTMLCanvasElement>('.mz-canvas'), info = q<HTMLElement>('.mz-info');
+  const rng = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+  let maze: Maze | null = null;
+  const clamp = (v: number) => Math.max(3, Math.min(80, Math.floor(v) || 3));
+
+  const draw = () => {
+    if (!maze) return;
+    const { w, h, walls } = maze;
+    const cell = Math.max(8, Math.min(40, Math.floor(1600 / Math.max(w, h)))), pad = 10;
+    canvas.width = w * cell + pad * 2; canvas.height = h * cell + pad * 2;
+    const g = canvas.getContext('2d') as CanvasRenderingContext2D;
+    g.fillStyle = '#fff'; g.fillRect(0, 0, canvas.width, canvas.height);
+    const cx = (c: number) => pad + (c % w) * cell + cell / 2, cy = (c: number) => pad + Math.floor(c / w) * cell + cell / 2;
+    if (sol.checked) {
+      const p = solve(maze);
+      g.strokeStyle = '#d33'; g.lineWidth = Math.max(2, cell / 4); g.lineJoin = 'round'; g.lineCap = 'round';
+      g.beginPath(); p.forEach((c, i) => (i ? g.lineTo(cx(c), cy(c)) : g.moveTo(cx(c), cy(c)))); g.stroke();
+    }
+    g.fillStyle = '#1a7f37'; g.beginPath(); g.arc(cx(maze.start), cy(maze.start), cell / 3, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#d33'; g.fillRect(cx(maze.end) - cell / 3, cy(maze.end) - cell / 3, (cell * 2) / 3, (cell * 2) / 3);
+    g.strokeStyle = '#000'; g.lineWidth = Math.max(2, cell / 8); g.lineCap = 'square';
+    g.beginPath();
+    for (let c = 0; c < w * h; c++) {
+      const x = pad + (c % w) * cell, y = pad + Math.floor(c / w) * cell, m = walls[c];
+      if (m & 1) { g.moveTo(x, y); g.lineTo(x + cell, y); }
+      if (m & 2) { g.moveTo(x + cell, y); g.lineTo(x + cell, y + cell); }
+      if (m & 4) { g.moveTo(x, y + cell); g.lineTo(x + cell, y + cell); }
+      if (m & 8) { g.moveTo(x, y); g.lineTo(x, y + cell); }
+    }
+    g.stroke();
+    info.textContent = `${w} x ${h} cells, seed "${maze.seed}", ${maze.algo === 'prim' ? 'Prim' : 'backtracker'} method. The shortest route is ${solve(maze).length - 1} steps.`;
+  };
+
+  const make = () => {
+    maze = generate(clamp(Number(wIn.value)), clamp(Number(hIn.value)), algoSel.value as Algo, seedIn.value.trim() || 'maze');
+    draw();
+  };
+  const applyLevel = () => {
+    const p = PRESETS[level.value];
+    if (p) { wIn.value = String(p.w); hIn.value = String(p.h); algoSel.value = p.algo; }
+  };
+
+  level.addEventListener('change', () => { applyLevel(); make(); });
+  [wIn, hIn].forEach((i) => i.addEventListener('input', () => { level.value = 'custom'; make(); }));
+  algoSel.addEventListener('change', make);
+  seedIn.addEventListener('input', make);
+  sol.addEventListener('change', draw);
+  q('.mz-new').addEventListener('click', () => { seedIn.value = randomSeed(rng); make(); });
+  q('.mz-print').addEventListener('click', () => window.print());
+  q('.mz-png').addEventListener('click', () => {
+    canvas.toBlob((b) => {
+      if (!b) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b); a.download = 'maze-' + (maze ? maze.seed : 'maze') + '.png';
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }, 'image/png');
+  });
+  seedIn.value = randomSeed(rng);
+  applyLevel();
+  make();
+</script>
