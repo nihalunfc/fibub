@@ -1,0 +1,167 @@
+---
+// #T1512 Pregnancy weight gain
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax pwg">
+  <div class="ax-card">
+    <h2>1. Before pregnancy</h2>
+    <div class="ax-grid">
+      <label>Units <select class="pwg-u"><option value="metric">Metric (cm, kg)</option><option value="imp">Imperial (ft, in, lb)</option></select></label>
+      <label class="pwg-m">Height (cm) <input class="pwg-h" type="number" inputmode="decimal" min="120" max="220" step="any" value="165" /></label>
+      <label class="pwg-i" hidden>Height (feet) <input class="pwg-ft" type="number" inputmode="numeric" min="3" max="7" value="5" /></label>
+      <label class="pwg-i" hidden>and inches <input class="pwg-in" type="number" inputmode="decimal" min="0" max="11.9" step="any" value="5" /></label>
+      <label>Weight before pregnancy (<span class="pwg-wu">kg</span>) <input class="pwg-w" type="number" inputmode="decimal" min="30" max="250" step="any" value="60" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><label class="ax-check"><input type="checkbox" class="pwg-tw" /> Expecting twins</label></div>
+    <p class="ax-help">Use your weight from before you were pregnant, or from your first visit in early pregnancy. The ranges are for adults.</p>
+    <p class="ax-err pwg-err" hidden></p>
+  </div>
+
+  <div class="ax-card" aria-live="polite">
+    <h2>2. Your recommended gain</h2>
+    <p class="ax-big pwg-head"></p>
+    <dl class="ax-facts pwg-facts"></dl>
+    <p class="ax-help pwg-note"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>3. Track your weight</h2>
+    <div class="ax-grid" style="align-items:end">
+      <label>Week of pregnancy <input class="pwg-wk" type="number" inputmode="decimal" min="0" max="42" step="any" value="20" /></label>
+      <label>Your weight then (<span class="pwg-wu2">kg</span>) <input class="pwg-cw" type="number" inputmode="decimal" min="30" max="300" step="any" placeholder="e.g. 66" /></label>
+      <button type="button" class="btn small pwg-add">Add to chart</button>
+    </div>
+    <p class="pwg-status" aria-live="polite" style="margin:10px 0 0;font-size:15px"></p>
+    <figure style="margin:12px 0 0"><canvas class="ax-fig pwg-canvas" width="720" height="380" role="img" aria-label="Recommended weight gain band by week with your entries"></canvas></figure>
+    <div class="ax-legend"><span><i class="pwg-k1"></i>Recommended range</span><span><i class="pwg-k2"></i>Your entries</span></div>
+    <ul class="pwg-list" style="padding-left:20px;margin:10px 0 0;font-size:14px"></ul>
+    <div class="ax-row" style="margin-top:10px">
+      <label class="ax-check"><input type="checkbox" class="pwg-keep" /> Keep my entries on this device</label>
+      <button type="button" class="btn secondary small pwg-clear">Clear entries</button>
+    </div>
+    <p class="ax-help pwg-keephelp">Off by default: entries disappear when you close or reload this page. If you tick the box they are saved in this browser only, never sent anywhere, until you press Clear.</p>
+  </div>
+
+  <div class="note warn"><b>Talk to your midwife or doctor.</b> These are general ranges for groups of women, not a personal target. Your own plan may differ, for example with a health condition, a very low or high starting weight, or a multiple pregnancy. Do not try to lose weight or restrict food in pregnancy without advice from your care team. Tell them about sudden swelling or a very fast gain.</div>
+  <p class="ax-help">Source: Institute of Medicine (US) and National Research Council, Weight Gain During Pregnancy: Reexamining the Guidelines (2009), used by ACOG and the CDC. Twin ranges are provisional. Check the official source and your own country's guidance. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .pwg [hidden] { display: none; }
+  .pwg .pwg-k1 { background: var(--good-soft); border: 1px solid var(--good); }
+  .pwg .pwg-k2 { background: var(--accent); border-radius: 50%; }
+  .pwg .pwg-list button { font: inherit; font-size: 13px; padding: 4px 8px; margin-left: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 32px; }
+</style>
+
+<script>
+  import { bmi, category, CAT_NAMES, recommended, band, status, kgToLb, toKg, heightCm, LB } from '../../lib/gaps/pregnancy-weight-gain';
+  const root = document.querySelector('.pwg') as HTMLElement;
+  const q = <T extends HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const mk = (tag: string, text = '') => { const e = document.createElement(tag); if (text) e.textContent = text; return e; };
+  const KEY = 'fibub-pwg-v1';
+  type E = { week: number; kg: number };
+  let entries: E[] = [];
+  try { const s = localStorage.getItem(KEY); if (s) { entries = JSON.parse(s); inp('.pwg-keep').checked = true; } } catch { /* storage blocked */ }
+  const imp = () => q<HTMLSelectElement>('.pwg-u').value === 'imp';
+  const save = () => { try { if (inp('.pwg-keep').checked) localStorage.setItem(KEY, JSON.stringify(entries)); else localStorage.removeItem(KEY); } catch { /* ignore */ } };
+  const f1 = (n: number) => String(+n.toFixed(1));
+  const both = (kg: number) => `${f1(kg)} kg (${f1(kgToLb(kg))} lb)`;
+  const wkRange = (a: number, b: number) => `${f1(a)} to ${f1(b)} kg (${f1(kgToLb(a))} to ${f1(kgToLb(b))} lb)`;
+
+  const state = () => {
+    const i = imp(), kg = toKg(Number(inp('.pwg-w').value), i), cm = heightCm(i ? Number(inp('.pwg-ft').value) : Number(inp('.pwg-h').value), Number(inp('.pwg-in').value), i);
+    if (!(kg >= 30 && kg <= 250 && cm >= 120 && cm <= 220)) return null;
+    const b = bmi(kg, cm), c = category(b);
+    return { kg, cm, b, c, rec: recommended(c, inp('.pwg-tw').checked) };
+  };
+
+  const draw = (st: ReturnType<typeof state>) => {
+    const cv = q<HTMLCanvasElement>('.pwg-canvas'), g = cv.getContext('2d')!, cs = getComputedStyle(root);
+    const ink = cs.getPropertyValue('--ink').trim() || '#000', muted = cs.getPropertyValue('--muted').trim() || '#666', line = cs.getPropertyValue('--line').trim() || '#ccc';
+    const good = cs.getPropertyValue('--good').trim() || '#146c34', goodSoft = cs.getPropertyValue('--good-soft').trim() || '#e8f5ec', acc = cs.getPropertyValue('--accent').trim() || '#06c';
+    const W = cv.width, H = cv.height, L = 50, R = 14, T = 14, B = 40;
+    g.clearRect(0, 0, W, H);
+    const k = imp() ? 1 / LB : 1, unit = imp() ? 'lb' : 'kg';
+    const pts = entries.map((e) => ({ w: e.week, y: (e.kg - (st?.kg ?? 0)) * k }));
+    const top = st?.rec ? band(st.rec, 40).high * k : 20 * k;
+    const ymax = Math.ceil(Math.max(top, ...pts.map((p) => p.y), 0) * 1.1 / 5) * 5 || 5, ymin = Math.min(0, Math.floor(Math.min(...pts.map((p) => p.y), 0) / 5) * 5);
+    const X = (w: number) => L + (w / 42) * (W - L - R), Y = (v: number) => T + (1 - (v - ymin) / (ymax - ymin)) * (H - T - B);
+    g.font = '13px system-ui, sans-serif'; g.lineWidth = 1;
+    g.strokeStyle = line; g.fillStyle = muted; g.textBaseline = 'middle'; g.textAlign = 'right';
+    const step = (ymax - ymin) > 30 ? 10 : 5;
+    for (let v = ymin; v <= ymax; v += step) { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - R, Y(v)); g.stroke(); g.fillText(String(v), L - 6, Y(v)); }
+    g.textAlign = 'center'; g.textBaseline = 'top';
+    for (let w = 0; w <= 40; w += 4) g.fillText(String(w), X(w), H - B + 6);
+    g.fillText('Week of pregnancy', (L + W - R) / 2, H - 18);
+    g.save(); g.translate(12, (T + H - B) / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText(`Gain (${unit})`, 0, -4); g.restore();
+    if (st?.rec) {
+      g.beginPath(); for (let w = 0; w <= 40; w += 1) { const y = band(st.rec, w).high * k; w ? g.lineTo(X(w), Y(y)) : g.moveTo(X(w), Y(y)); }
+      for (let w = 40; w >= 0; w -= 1) g.lineTo(X(w), Y(band(st.rec, w).low * k));
+      g.closePath(); g.fillStyle = goodSoft; g.fill(); g.strokeStyle = good; g.lineWidth = 2; g.stroke();
+    }
+    const sorted = pts.slice().sort((a, b) => a.w - b.w);
+    g.strokeStyle = acc; g.fillStyle = acc; g.lineWidth = 2; g.beginPath();
+    sorted.forEach((p, i) => (i ? g.lineTo(X(p.w), Y(p.y)) : g.moveTo(X(p.w), Y(p.y)))); g.stroke();
+    for (const p of sorted) { g.beginPath(); g.arc(X(p.w), Y(p.y), 5, 0, 7); g.fill(); }
+    cv.setAttribute('aria-label', 'Recommended weight gain by week' + (sorted.length ? '. Your entries: ' + sorted.map((p) => `week ${f1(p.w)}, ${f1(p.y)} ${unit}`).join('; ') : ''));
+  };
+
+  const update = () => {
+    const i = imp();
+    root.querySelectorAll<HTMLElement>('.pwg-m').forEach((e) => (e.hidden = i)); root.querySelectorAll<HTMLElement>('.pwg-i').forEach((e) => (e.hidden = !i));
+    q('.pwg-wu').textContent = q('.pwg-wu2').textContent = i ? 'lb' : 'kg';
+    const st = state(), err = q('.pwg-err'), facts = q('.pwg-facts'); facts.innerHTML = '';
+    err.textContent = st ? '' : 'Enter a height between 120 and 220 cm (3 ft 11 in to 7 ft 3 in) and a weight between 30 and 250 kg (66 to 550 lb).'; err.hidden = !!st;
+    const f = (k: string, v: string, sub = '') => { const d = mk('div'), dd = mk('dd', v); if (sub) dd.append(mk('small', sub)); d.append(mk('dt', k), dd); facts.append(d); };
+    const head = q('.pwg-head'), note = q('.pwg-note'), s = q('.pwg-status');
+    s.textContent = '';
+    if (!st) { head.textContent = ''; note.textContent = ''; draw(null); drawList(null); return; }
+    f('BMI before pregnancy', f1(st.b), CAT_NAMES[st.c]);
+    if (st.rec) {
+      head.textContent = `About ${wkRange(st.rec.low, st.rec.high)} over the whole pregnancy`;
+      f('Total gain', wkRange(st.rec.low, st.rec.high), inp('.pwg-tw').checked ? 'twins (provisional)' : 'one baby');
+      f('First trimester', wkRange(0.5, 2), 'to about week 13');
+      if (st.rec.rateLow !== null) f('Per week, 2nd and 3rd trimester', `${st.rec.rateLow.toFixed(2)} to ${st.rec.rateHigh!.toFixed(2)} kg`, `${f1(kgToLb(st.rec.rateLow))} to ${f1(kgToLb(st.rec.rateHigh!))} lb`);
+      note.textContent = inp('.pwg-tw').checked ? 'For twins the IOM gave only total ranges (provisional) and no weekly rate. Your care team will guide you.' : 'The weekly rate is an average from about week 14 to the end of pregnancy. Gain is rarely perfectly steady.';
+    } else {
+      head.textContent = 'No standard range for twins when underweight';
+      note.textContent = 'The IOM did not give a range for twin pregnancies when the starting BMI is under 18.5. Please ask your midwife or doctor for your own target.';
+    }
+    const last = entries.slice().sort((a, b) => b.week - a.week)[0];
+    if (last && st.rec) {
+      const gain = last.kg - st.kg, b = band(st.rec, last.week), res = status(st.rec, last.week, gain);
+      s.textContent = `Week ${f1(last.week)}: up ${f1(gain)} kg (${f1(kgToLb(gain))} lb). The range at this week is ${f1(b.low)} to ${f1(b.high)} kg, so you are ${res === 'within' ? 'within it' : res === 'below' ? 'below it' : 'above it'}. ${res === 'within' ? '' : 'This is a guide only: mention it at your next check-up.'}`;
+    }
+    draw(st); drawList(st);
+  };
+
+  const drawList = (st: ReturnType<typeof state>) => {
+    const ul = q('.pwg-list'); ul.innerHTML = '';
+    entries.slice().sort((a, b) => a.week - b.week).forEach((e) => {
+      const gain = st ? e.kg - st.kg : 0;
+      const li = mk('li', `Week ${f1(e.week)}: ${imp() ? f1(kgToLb(e.kg)) + ' lb' : f1(e.kg) + ' kg'}${st ? ` (gain ${f1(imp() ? kgToLb(gain) : gain)} ${imp() ? 'lb' : 'kg'})` : ''}`);
+      const b = mk('button', 'Remove') as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-label', `Remove week ${f1(e.week)} entry`);
+      b.addEventListener('click', () => { entries.splice(entries.indexOf(e), 1); save(); update(); });
+      li.append(b); ul.append(li);
+    });
+  };
+
+  q('.pwg-add').addEventListener('click', () => {
+    const w = Number(inp('.pwg-wk').value), v = Number(inp('.pwg-cw').value);
+    if (!(w >= 0 && w <= 42) || !(v >= 30 && v <= 300)) { const s = q('.pwg-status'); s.textContent = 'Enter a week from 0 to 42 and your weight.'; return; }
+    entries = entries.filter((e) => e.week !== w); entries.push({ week: w, kg: toKg(v, imp()) });
+    inp('.pwg-cw').value = ''; save(); update();
+  });
+  q('.pwg-clear').addEventListener('click', () => { entries = []; try { localStorage.removeItem(KEY); } catch { /* ignore */ } inp('.pwg-keep').checked = false; update(); });
+  inp('.pwg-keep').addEventListener('change', save);
+  q('.pwg-u').addEventListener('change', (e) => {
+    const toImp = (e.target as HTMLSelectElement).value === 'imp', w = inp('.pwg-w'), cm = Number(inp('.pwg-h').value), wv = Number(w.value);
+    if (wv > 0) w.value = f1(toImp ? wv / LB : wv * LB);
+    if (toImp && cm > 0) { const tin = cm / 2.54; inp('.pwg-ft').value = String(Math.floor(tin / 12)); inp('.pwg-in').value = f1(tin % 12); }
+    if (!toImp) { const t = Number(inp('.pwg-ft').value) * 12 + Number(inp('.pwg-in').value); if (t > 0) inp('.pwg-h').value = String(Math.round(t * 2.54)); }
+    update();
+  });
+  for (const c of ['.pwg-h', '.pwg-ft', '.pwg-in', '.pwg-w', '.pwg-tw']) q(c).addEventListener('input', update);
+  update();
+</script>

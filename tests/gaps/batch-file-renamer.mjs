@@ -1,0 +1,16 @@
+import { eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/batch-file-renamer.ts';
+const items = [{ name: 'IMG_001.JPG', date: new Date(2026, 2, 5, 14, 7, 9) }, { name: 'IMG_002.JPG', date: new Date(2026, 11, 25) }, { name: 'notes.final.txt' }];
+const o = (rules, k = true) => L.applyRules(items, rules, k).map((x) => x.out);
+eq(o([{ type: 'replace', find: 'IMG_', with: 'Holiday ' }]), ['Holiday 001.JPG', 'Holiday 002.JPG', 'notes.final.txt'], 'find and replace keeps extension');
+eq(o([{ type: 'replace', find: '\\d+', with: '#', regex: true }]), ['IMG_#.JPG', 'IMG_#.JPG', 'notes.final.txt'], 'regex replace');
+eq(o([{ type: 'number', start: 5, step: 5, pad: 3, where: 'end', sep: '_' }])[1], 'IMG_002_010.JPG', 'numbering start 5 step 5 pad 3');
+eq(o([{ type: 'case', mode: 'lower' }, { type: 'prefix', text: 'a-' }]), ['a-img_001.JPG', 'a-img_002.JPG', 'a-notes.final.txt'], 'rules apply in order');
+eq(o([{ type: 'date', where: 'start', format: 'YYYY-MM-DD', sep: '_' }]), ['2026-03-05_IMG_001.JPG', '2026-12-25_IMG_002.JPG', 'notes.final.txt'], 'date prefix; no date leaves name');
+eq(L.formatDate(items[0].date, 'YYYYMMDD-HHmmss'), '20260305-140709', 'date format');
+eq(o([{ type: 'suffix', text: '_x' }], false)[0], 'IMG_001.JPG_x', 'extension not kept when switched off');
+eq(L.changeCase('hello big world', 'title'), 'Hello Big World', 'title case');
+eq(o([{ type: 'replace', find: 'IMG_001', with: 'a/b' }])[0], 'a_b.JPG', 'bad characters replaced');
+eq([...L.findClashes(['a.txt', 'A.txt', 'b.txt'])], [0, 1], 'clashes found ignoring case');
+ok(L.applyRules(items, [{ type: 'replace', find: '(', with: '', regex: true }])[0].error, 'invalid regex reported');
+eq(L.applyRules([{ name: 'IMG_001.JPG' }, { name: 'IMG_002.JPG' }], [{ type: 'replace', find: 'IMG_', with: 'Holiday ' }, { type: 'number', start: 1, step: 1, pad: 3, where: 'end', sep: '_' }]).map((x) => x.out), ['Holiday 001_001.JPG', 'Holiday 002_002.JPG'], 'guide worked example');
