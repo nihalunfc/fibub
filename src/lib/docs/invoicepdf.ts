@@ -15,7 +15,10 @@ function dataUrlBytes(u: string): { bytes: Uint8Array; png: boolean } | null {
   return { bytes, png: m[1] === 'png' };
 }
 
-export async function invoicePdf(inv: Inv): Promise<{ bytes: Uint8Array; lost: string[] }> {
+/** Optional wording for other documents built on the same layout (e.g. a credit note). */
+export type PdfOpts = { title?: string; numLabel?: string; meta?: [string, string][]; totalLabel?: string; buyerLabel?: string; sections?: [string, string][] };
+
+export async function invoicePdf(inv: Inv, opts: PdfOpts = {}): Promise<{ bytes: Uint8Array; lost: string[] }> {
   const doc = await PDFDocument.create();
   const reg = await doc.embedFont(StandardFonts.Helvetica), bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const [W, H] = inv.cur === 'USD' || inv.cur === 'CAD' ? [612, 792] : [595.28, 841.89];
@@ -47,7 +50,7 @@ export async function invoicePdf(inv: Inv): Promise<{ bytes: Uint8Array; lost: s
   };
   const rule = () => { need(8); page.drawLine({ start: { x: M, y: y - 3 }, end: { x: W - M, y: y - 3 }, thickness: 0.6, color: line }); y -= 8; };
 
-  const title = docTitle(inv).toUpperCase();
+  const title = (opts.title ?? docTitle(inv)).toUpperCase();
 
   if (inv.mode === 'rent') {
     const rs = rentReceipts(inv);
@@ -95,7 +98,7 @@ export async function invoicePdf(inv: Inv): Promise<{ bytes: Uint8Array; lost: s
   leftBottom = y;
   y = top;
   text(title, W - M, 22, bold, ink, 'r'); y -= 30;
-  const meta: [string, string][] = [[inv.mode === 'quote' ? 'Quote no.' : inv.mode === 'receipt' ? 'Receipt no.' : 'Invoice no.', inv.number], ['Date', fmtDate(inv.date)]];
+  const meta: [string, string][] = [[opts.numLabel ?? (inv.mode === 'quote' ? 'Quote no.' : inv.mode === 'receipt' ? 'Receipt no.' : 'Invoice no.'), inv.number], ['Date', fmtDate(inv.date)], ...(opts.meta ?? [])];
   if (inv.due && inv.mode !== 'receipt') meta.push([inv.mode === 'quote' ? 'Valid until' : 'Due date', fmtDate(inv.due)]);
   if (inv.po) meta.push(['PO / reference', inv.po]);
   if (inv.mode === 'receipt' && inv.pay) meta.push(['Paid by', inv.pay]);
@@ -104,7 +107,7 @@ export async function invoicePdf(inv: Inv): Promise<{ bytes: Uint8Array; lost: s
   rule();
   y -= 4;
   if (inv.buyer.name.trim() || inv.buyer.addr.trim()) {
-    text(inv.mode === 'quote' ? 'PREPARED FOR' : inv.mode === 'receipt' ? 'RECEIVED FROM' : 'BILL TO', M, 8.5, bold, muted); y -= 13;
+    text(opts.buyerLabel ?? (inv.mode === 'quote' ? 'PREPARED FOR' : inv.mode === 'receipt' ? 'RECEIVED FROM' : 'BILL TO'), M, 8.5, bold, muted); y -= 13;
     if (inv.buyer.name.trim()) { text(inv.buyer.name.trim(), M, 11, bold); y -= 15; }
     for (const s of [inv.buyer.addr, inv.buyer.taxId && `${inv.taxMode === 'india' ? 'GSTIN' : 'Tax no.'}: ${inv.buyer.taxId.trim()}`, inv.buyer.contact].filter(Boolean) as string[]) para(s, M, width * 0.6, 9.5, reg, muted);
     y -= 8;
@@ -148,11 +151,12 @@ export async function invoicePdf(inv: Inv): Promise<{ bytes: Uint8Array; lost: s
   if (c.round) row('Round off', fmt(c.round, inv.cur));
   page.drawLine({ start: { x: colRate - 110, y: y + 2 }, end: { x: W - M, y: y + 2 }, thickness: 0.8, color: ink });
   y -= 4;
-  row(inv.mode === 'receipt' ? 'Total paid' : 'Total', fmt(c.total, inv.cur), true);
+  row(opts.totalLabel ?? (inv.mode === 'receipt' ? 'Total paid' : 'Total'), fmt(c.total, inv.cur), true);
   y -= 6;
   if (c.words) { para(`Amount in words: ${c.words}`, M, width, 10, bold); y -= 4; }
+  for (const [k, v] of opts.sections ?? []) if (v.trim()) { need(40); y -= 6; text(k, M, 8.5, bold, muted); y -= 13; para(v.trim(), M, width, 9.5); }
   if (inv.bank.trim()) { y -= 6; text('PAYMENT DETAILS', M, 8.5, bold, muted); y -= 13; para(inv.bank.trim(), M, width, 9.5); }
   if (inv.notes.trim()) { y -= 6; text('NOTES', M, 8.5, bold, muted); y -= 13; para(inv.notes.trim(), M, width, 9.5); }
-  doc.setTitle(`${docTitle(inv)} ${inv.number}`.trim());
+  doc.setTitle(`${opts.title ?? docTitle(inv)} ${inv.number}`.trim());
   return { bytes: await doc.save(), lost: [...lost] };
 }

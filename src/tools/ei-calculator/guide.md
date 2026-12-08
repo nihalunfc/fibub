@@ -14,7 +14,7 @@ order: 1973
 icon: calculator
 works: offline
 updated: 2026-11-16
-related: [canada-income-tax, hourly-salary, budget-calculator, cpp-oas-age, tax-residency-days, gst-hst-credit-calculator]
+related: [canada-income-tax, hourly-salary, budget-calculator, cpp-oas-age, tax-residency-days, gst-hst-credit-calculator, severance-pay-calculator]
 sources:
   - "Hours needed by regional unemployment rate, qualifying period, job-separation reasons and violation table: ESDC, EI regular benefits: Do you qualify, https://www.canada.ca/en/services/benefits/ei/ei-regular-benefit/eligibility.html (page modified 2026-10-15, checked 2026-11-10)"
   - "Benefit rate 55%, maximum insurable earnings $68,900 and maximum weekly benefit $729 for 2026, best weeks (14 to 22), Family Supplement: ESDC, EI regular benefits: How much you could receive, https://www.canada.ca/en/services/benefits/ei/ei-regular-benefit/benefit-amount.html (page modified 2026-10-19, checked 2026-11-10)"
