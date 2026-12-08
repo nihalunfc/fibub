@@ -3263,7 +3263,7 @@ return {
       '<p>The second paragraph says small contradictions are something such an investigator “will read as lying”. {A}.</p>'),
     it('lsat-rca-33005', 4, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
       ['The privilege against self-incrimination is justified because it protects innocent people and disciplines investigators, even though it sometimes lets a guilty person go free.', 'The privilege should be abolished because it protects only the guilty.', 'Innocent people never contradict themselves under questioning.', 'Investigators should be allowed to compel answers if they also require proof.', 'The privilege is a technicality that has no effect on trials.'],
-      '<p>The passage answers the objection, gives two arguments and concedes a cost. {A}. The author calls the “compel and still demand proof” system possible but does not recommend it ({D}).</p>'),
+      '<p>The passage answers the objection, gives two arguments and concedes a cost. {A}. The author calls the “compel answers and still demand proof” system possible but does not recommend it ({D}).</p>'),
     it('lsat-rca-33006', 4, 'attitude', 'The author’s attitude toward the argument that the privilege disciplines investigators is best described as',
       ['regarding it as worthy of more attention than it receives, though not conclusive', 'regarding it as conclusive', 'regarding it as groundless', 'unwilling to say whether it is relevant', 'amused by those who offer it'],
       '<p>The author says it “is not decisive” but “deserves more attention than it gets”. {A}.</p>'),
@@ -3306,6 +3306,258 @@ return {
     it('lsat-rca-33014', 5, 'application', 'Which one of the following would the author be most likely to regard as an example of confusing popularity with proof?',
       ['Concluding that a diet is healthy because many people have taken it up', 'Concluding that a seed is productive because farmers who tried it harvested more', 'Observing that a new phone has spread quickly through a country', 'Noting that adoption of a medicine rose after neighbours saw it help', 'Recording how many schools have adopted a method'],
       '<p>The final sentence warns of “mistaking popularity for proof”. {A} infers merit from spread. The other options only describe or measure spread, or base the judgement on results.</p>')
+  ],
+};
+})();
+
+// ---- aa-commuting-time ----
+export const aa_commuting_time = (() => {
+// LSAT RC passage (social science, author attitude): whether long journeys to work lower satisfaction. Original, written for fibub.
+const it = rc('p3607');
+return {
+  group: 'p3607',
+  passage: { title: 'Passage: the price of the long way to work', passage: `<p>Economists have an elegant theory about commuting. A household that takes a house far from work is paying with time and gets something in return: a larger house, a quieter street or lower rent. In a market where people choose freely, the theory says, the extra time should be compensated so exactly that, on average, those who commute far and those who live nearby are equally satisfied with their lives. The theory has the appeal of tidiness, and it explains a good deal about how and where cities grow, since suburbs and rail lines can be read as the result of people trading time for space.</p>
+<p>Surveys, however, tell a different story. In several countries, people with long journeys to work report slightly lower satisfaction than those with short ones, and the gap is largest among those who drive in heavy traffic. Some economists have taken this as proof that people misjudge their choices, underestimating how much a daily journey will wear them down while expecting a bigger house to please them for years. The evidence for such a view is not negligible. People do adapt quickly to a larger house, and a long drive in traffic is unpleasant in a fresh way each morning.</p>
+<p>Yet it would be hasty to conclude that the theory has failed. Surveys compare different people, not the same people in different circumstances, and those who accept long commutes may differ in ways that bear on their satisfaction: perhaps they hold more demanding jobs, have younger children or have less choice about where to live. A study that followed the same workers before and after a move found a smaller effect than the cross-sectional surveys did. The question of whether commutes are a hidden cost therefore remains open, and the confidence with which some commentators say that it is settled is not warranted by the data.</p>
+<p>This is not a reason for indifference. Even a small, steady loss of satisfaction, repeated over millions of journeys, is worth taking seriously, and employers who allow flexible hours or remote days may be giving their staff something real. But a sound policy must be based on what is known, and what is known is that long commutes are associated with lower satisfaction, not that they cause it. Planners who ignore the question altogether risk paying for roads that bring little relief, while those who assume the answer risk paying for remedies to a problem smaller than it seems.</p>` },
+  items: [
+    it('lsat-rca-34001', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The evidence shows that long commutes go with lower satisfaction but does not yet show that they cause it, though the possibility deserves to be taken seriously.', 'The economists’ theory of commuting has been shown to be false.', 'Long commutes make everyone unhappy.', 'Employers should end all remote working.', 'People never adapt to larger houses.'],
+      '<p>The third and fourth paragraphs separate association from cause and say that the question “remains open” while urging seriousness. {A}. The author calls the claim that the theory has failed “hasty” ({B}).</p>', 'Reading the survey result as the author’s conclusion instead of the author’s starting point.'),
+    it('lsat-rca-34002', 2, 'detail', 'According to the passage, a study that followed the same workers before and after a move found that',
+      ['the effect on satisfaction was smaller than the surveys had suggested', 'satisfaction rose sharply after every move', 'no workers moved house', 'the effect was larger than the surveys had suggested', 'the workers had no opinion of their commutes'],
+      '<p>The third paragraph says the study “found a smaller effect than the cross-sectional surveys did”. {A}.</p>'),
+    it('lsat-rca-34003', 3, 'attitude', 'The author’s attitude toward the economists who see the survey results as proof that people misjudge their choices is best described as',
+      ['respectful of their evidence but unwilling to accept that it settles the question', 'scornful of their methods', 'enthusiastic in their support', 'indifferent to what they say', 'puzzled by what they mean'],
+      '<p>The author says that “The evidence for such a view is not negligible” and then that it would be “hasty” to conclude the theory has failed. {A}. There is no scorn in the passage ({B}).</p>'),
+    it('lsat-rca-34004', 3, 'function', 'The author’s observation that people “adapt quickly to a larger house” serves primarily to',
+      ['show that the view that people misjudge their choices is not without support', 'argue that large houses are a mistake', 'explain why surveys are inaccurate', 'prove that commuting makes people happier', 'support the economists’ original theory'],
+      '<p>It is part of the evidence the author grants to the view that people underestimate the wear of a daily journey and overestimate the pleasure of a larger house. {A}. It does not support the original theory ({E}).</p>'),
+    it('lsat-rca-34005', 4, 'inference', 'The passage most strongly suggests that the author would agree that',
+      ['a comparison of different people cannot by itself show that long commutes cause lower satisfaction', 'surveys of satisfaction are always worthless', 'people who commute far are always more demanding at work', 'the economists’ theory is wholly correct', 'remote working lowers satisfaction'],
+      '<p>The author notes that surveys “compare different people, not the same people in different circumstances”, which leaves room for other differences. {A}. The author does not call surveys worthless ({B}).</p>'),
+    it('lsat-rca-34006', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A theory is presented, evidence against it is described, the weakness of that evidence is pointed out, and a cautious practical conclusion is drawn.', 'A theory is presented, proved and applied.', 'Two surveys are compared and the better one is chosen.', 'A history of cities is followed by a forecast.', 'A problem is stated and left unresolved.'],
+      '<p>Paragraph 1 gives the theory; 2 the surveys that seem to refute it; 3 the doubts about them; 4 the practical lesson. {A}.</p>'),
+    it('lsat-rca-34007', 5, 'application', 'Which one of the following findings would most weaken the author’s caution about the surveys?',
+      ['A study following many workers who moved from short to long commutes, with their jobs and families otherwise unchanged, finds that their satisfaction fell and stayed lower', 'A survey finds that people with large houses are happier than those with small ones', 'A study finds that people who commute far have more demanding jobs', 'A survey finds that commuters by train report higher satisfaction than drivers', 'A study finds that many people say they enjoy their journeys'],
+      '<p>The author’s caution rests on the possibility that long-distance commuters differ from others. A study that follows the same people and holds other circumstances steady removes that possibility and points to cause. {A}. The other options leave the question of cause as open as before.</p>')
+  ],
+};
+})();
+
+// ---- aa-paint-tubes ----
+export const aa_paint_tubes = (() => {
+// LSAT RC passage (humanities, author attitude): how far a new tool explains a new style of painting. Original, written for fibub.
+const it = rc('p3608');
+return {
+  group: 'p3608',
+  passage: { title: 'Passage: did a tube of paint make a movement?', passage: `<p>A remark attributed to one of the Impressionist painters holds that without the collapsible metal tube for oil paint, invented in the 1840s, there would have been no Impressionism. The claim has been repeated so often, in books and on museum walls, that it has the ring of settled history. Before the tube, painters ground their pigments and stored the paint in small bladders tied with string, which dried quickly and were awkward to carry, and colours often had to be mixed fresh each morning, sometimes by an assistant. Paint in tubes could be bought ready-made, kept for months and taken to a field or a riverbank. A painter who wished to catch a light that changed within the hour could now work out of doors.</p>
+<p>There is something in this. Painting outdoors was not new, but it had been a matter of making sketches that were finished later in a studio. The Impressionists’ finished canvases, some painted in a single session before the scene changed, depended on a supply of portable colour, and the range of bright synthetic pigments, which came in tubes, gave them hues that earlier painters had not had. A historian who dismissed the tube as a mere convenience would overlook how much it widened what could be attempted.</p>
+<p>But the remark claims too much. Landscape painters in Britain and France had worked outdoors in oils before the tube was common, using small boxes of prepared colours, and the Impressionists’ distinctive methods were as much about a change of mind as of materials: a decision to paint a passing impression and not a finished scene, to leave brushwork visible, and to accept a sketch-like canvas as complete. Those decisions were argued over in cafés and in the press, and they met resistance from exhibition juries who objected to the unfinished look, not to the paint. A painter equipped with tubes who held conventional ideas would have produced conventional pictures.</p>
+<p>The fair statement is that the tube made the new way of painting easier to practise, not that it made it possible, much less that it caused it. The temptation to credit an invention with a movement is understandable, for objects are easier to point to than ideas. But a history of art that explains changes in style mainly by changes in equipment, however neat, tells only half the story: the tools were available to every painter, and only some chose to use them in this way.</p>` },
+  items: [
+    it('lsat-rca-34008', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The paint tube made Impressionist methods easier to practise, but it does not by itself explain the movement, which also required a change in ideas about painting.', 'The paint tube caused Impressionism.', 'Impressionist painters did not paint outdoors.', 'The paint tube had no influence on painting.', 'Exhibition juries were the main cause of the movement.'],
+      '<p>The last paragraph states it: the tube made the new way “easier to practise, not … possible, much less … caused it”. {A}. The author grants that the tube “widened what could be attempted” ({D}).</p>', 'Taking the claim that the author criticises as the author’s own.'),
+    it('lsat-rca-34009', 2, 'detail', 'According to the passage, before the invention of the tube, painters usually kept their paint',
+      ['in small bladders tied with string, which dried quickly', 'in sealed glass jars that could be carried easily', 'in the studio only, ready-mixed for a year', 'in metal tubes of a different kind', 'in boxes that were never used outdoors'],
+      '<p>The first paragraph says so. {A}. Boxes of prepared colours were used by some landscape painters before the tube became common ({E} overstates this).</p>'),
+    it('lsat-rca-34010', 3, 'attitude', 'The author’s attitude toward the remark about the paint tube is best described as',
+      ['acceptance of what is true in it combined with criticism of its overstatement', 'complete agreement', 'contempt for those who repeat it', 'confusion about its meaning', 'indifference to its truth'],
+      '<p>The author says “There is something in this” and then “the remark claims too much”. {A}. The author does not agree entirely ({B}).</p>'),
+    it('lsat-rca-34011', 3, 'function', 'The second paragraph serves primarily to',
+      ['grant that the tube contributed something real before the author qualifies the claim', 'show that earlier painters never worked outdoors', 'argue that synthetic pigments were harmful', 'introduce a new theory of colour', 'conclude the author’s argument'],
+      '<p>The paragraph credits the tube with portable colour and new hues and warns against dismissing it. The next paragraph begins “But the remark claims too much”. {A}. It is not the conclusion ({E}).</p>'),
+    it('lsat-rca-34012', 4, 'function', 'The author mentions that exhibition juries objected to “the unfinished look, not to the paint” primarily in order to',
+      ['show that the dispute concerned ideas about what a finished picture should be', 'argue that juries disliked synthetic pigments', 'suggest that the tube was unpopular', 'show that the Impressionists never exhibited', 'support the claim that the tube caused the movement'],
+      '<p>The detail is evidence that the controversy was about ideas, which the author uses to argue that the change of mind mattered as much as the change of materials. {A}.</p>'),
+    it('lsat-rca-34013', 4, 'inference', 'The passage most strongly suggests that the author would regard a history of art that explains a change of style only by a change of equipment as',
+      ['incomplete, because it leaves out the choices that painters made', 'wholly mistaken about the equipment used', 'impossible to write', 'more accurate than a history of ideas', 'a useful guide to every movement'],
+      '<p>The last paragraph says such a history “tells only half the story”, since “the tools were available to every painter, and only some chose to use them in this way”. {A}. The author does not say that the account of equipment is false ({B}).</p>'),
+    it('lsat-rca-34014', 5, 'application', 'Which one of the following claims is most similar in its reasoning to the position the author takes about the paint tube?',
+      ['Cameras on telephones made casual photography of everyday scenes easier, but the habit of sharing such pictures came from a change in what people thought worth photographing', 'Cameras on telephones are the only reason that anyone takes photographs', 'Cameras on telephones have no effect on photography', 'Photography began when telephones were invented', 'The price of telephones is the main reason for the quality of photographs'],
+      '<p>The author credits the tool with making a new practice easier, while holding that a change of ideas was needed for the practice to arise. {A} does the same. The other options give either all or none of the credit to the tool.</p>')
+  ],
+};
+})();
+
+// ---- aa-natural-indigo ----
+export const aa_natural_indigo = (() => {
+// LSAT RC passage (social science, author attitude): the revival of plant-based indigo dye and what can honestly be claimed for it. Original, written for fibub.
+const it = rc('p3705');
+return {
+  group: 'p3705',
+  passage: { title: 'Passage: the blue that came back', passage: `<p>For most of the nineteenth century, the blue of work clothes and uniforms came from plants. Indigo was grown across India, West Africa, Central America and Japan; the leaves were steeped, beaten with air and settled into a paste that could be dissolved in a vat and used to dye cloth. In 1897 a German company began selling a synthetic form made from coal-tar chemicals, and within two decades the plant dye had almost vanished from the market. Today a few small workshops are bringing it back.</p>
+<p>Their case is usually made in the language of the environment: natural indigo, it is said, is gentler on the planet than the synthetic kind. The claim is appealing, but it is hard to sustain as stated. Synthetic indigo is made in factories that can be cleaned and regulated, and the dyeing needs a strong chemical reducing agent that pollutes rivers when used carelessly. A plant vat, however, needs large fields, fresh leaves in a short season and a good deal of water, and the amount of dye in each leaf is small. To dye as much cloth as one factory does would take land that could grow food. A comparison made by one research group found that the natural process used less energy in some stages and more in others, with no clear winner. Those who sell natural indigo as the green choice are, to put it gently, running ahead of the evidence.</p>
+<p>That does not make the revival foolish. The better argument is a different one. Natural indigo gives a blue that many dyers find deeper and more varied, because the dye carries traces of other plant substances. It gives farmers in dry regions a crop that fixes nitrogen in the soil and can be grown between food crops. It also keeps alive a body of skill, from judging the ripeness of a leaf to reading a vat by the colour of its froth, that would otherwise be lost within a generation. None of these gains depends on proving that the dye is cleaner.</p>
+<p>Advocates would do their craft a service by saying so. A tradition defended on grounds that cannot bear scrutiny invites buyers to doubt everything it says, while one defended on what it actually offers, in colour, livelihood and skill, stands on firm ground. Natural indigo does not need to be the greener choice to be worth keeping. It needs only to be what it is, honestly described.</p>` },
+  items: [
+    it('lsat-rca-34015', 2, 'detail', 'According to the passage, the plant dye had almost vanished from the market',
+      ['within two decades of the sale of a synthetic form', 'before the nineteenth century began', 'because farmers stopped growing food', 'only after the research group reported its findings', 'in India alone'],
+      '<p>The first paragraph says that after the synthetic form was sold in 1897, “within two decades the plant dye had almost vanished”. {A}.</p>'),
+    it('lsat-rca-34016', 2, 'attitude', 'The author’s attitude toward the claim that natural indigo is gentler on the planet than the synthetic kind is best described as',
+      ['doubtful, since the evidence does not support it as stated', 'enthusiastic agreement', 'complete indifference', 'anger at those who made the comparison', 'certainty that the opposite is true'],
+      '<p>The author calls the claim “hard to sustain as stated” and says its makers are “running ahead of the evidence”. {A}. The author does not say that synthetic indigo is clearly the greener ({E}); the comparison showed “no clear winner”.</p>', 'Taking doubt about one argument for the revival as opposition to the revival.'),
+    it('lsat-rca-34017', 3, 'function', 'The author mentions the comparison made by one research group primarily in order to',
+      ['support the view that neither process is clearly better for the environment', 'show that natural indigo is much cheaper', 'prove that synthetic indigo pollutes rivers', 'describe how cloth is dyed in a vat', 'argue that farmers should grow only food'],
+      '<p>The comparison “found that the natural process used less energy in some stages and more in others, with no clear winner”. It supports the author’s doubt about the green claim. {A}.</p>'),
+    it('lsat-rca-34018', 3, 'inference', 'The passage most strongly suggests that the author would regard a workshop that advertised its natural indigo as plainly better for the environment as',
+      ['making a claim that goes further than the evidence supports', 'telling the truth without exaggeration', 'copying a method used in factories', 'harming farmers in dry regions', 'ignoring the value of skill'],
+      '<p>The author says that those who sell natural indigo as the green choice are “running ahead of the evidence”. {A}. The author does not say that such a workshop harms farmers ({D}).</p>'),
+    it('lsat-rca-34019', 4, 'attitude', 'The author’s attitude toward the revival of natural indigo is best described as',
+      ['sympathetic, but insistent that it be defended on the grounds that actually hold', 'hostile, since it wastes land', 'neutral, with no view on its worth', 'amused by those who take part', 'convinced that it will replace synthetic indigo'],
+      '<p>The third and fourth paragraphs list real gains and say the revival is “worth keeping”, while the second paragraph criticises one argument for it. {A}. The author does not predict that it will replace the synthetic dye ({E}).</p>'),
+    it('lsat-rca-34020', 4, 'tone', 'The phrase “to put it gently” in the second paragraph most strongly suggests that the author',
+      ['regards the criticism as stronger than the mild wording of it suggests', 'is joking about the dye', 'agrees with the sellers', 'is unsure of the evidence', 'is quoting an earlier writer'],
+      '<p>“Running ahead of the evidence” is a restrained way of saying that the claim goes beyond the facts, and the phrase “to put it gently” signals that the author could have said it more sharply. {A}.</p>'),
+    it('lsat-rca-34021', 5, 'application', 'Which one of the following advertisements would the author be most likely to approve?',
+      ['Indigo grown by farmers in a dry district between their food crops and dyed by hand, for a depth of blue that many dyers prize', 'Indigo that is the green choice for the planet because it comes from a plant', 'Indigo that is better than any factory dye in every way, for every use', 'Indigo that saves the world’s rivers from pollution', 'Indigo that has no effect on land or water'],
+      '<p>The author approves of defending the dye on “colour, livelihood and skill”. {A} does that and makes no claim about environmental superiority. The other options make claims that the evidence does not support.</p>')
+  ],
+};
+})();
+
+// ---- aa-bonsai-collecting ----
+export const aa_bonsai_collecting = (() => {
+// LSAT RC passage (arts and ethics, author attitude): the charge of cruelty to bonsai trees and the stronger objection to collecting old trees. Original, written for fibub.
+const it = rc('p3706');
+return {
+  group: 'p3706',
+  passage: { title: 'Passage: the tree in the shallow pot', passage: `<p>A bonsai is a tree kept small by its keeper: roots trimmed every few years, shoots pinched, branches wired into a chosen shape. Visitors to a bonsai show often ask whether this is cruel. The question deserves a plain answer, and the plain answer is that it is hard to see why it should be. A tree has no brain and no nerves, and nothing in its biology suggests that pruning is felt as a cut is felt by an animal. Gardeners have pruned fruit trees, hedges and vines for thousands of years without anyone supposing that they were inflicting pain.</p>
+<p>A better question is whether the tree is being kept well. Here the evidence goes against the casual picture of a miniature that is stunted and starved. A bonsai in good health is fed and watered more carefully than most garden trees, repotted on a schedule and protected from frost; some in Japan have outlived several generations of their keepers, and a few are said to be more than four hundred years old. A tree neglected in a pot, by contrast, dies within a season. In that sense the craft demands more care than gardening, not less, and its best practitioners are strict about it.</p>
+<p>There is, however, a real objection, and it is aimed at the right target. Some of the most prized bonsai are not grown from seed or cutting but dug from mountains and cliffs, where wind and poor soil have already shaped them over decades. A collector who pays a high price for such a tree makes it worth a thief’s time to take it, and in several regions old pines and junipers have been stripped from slopes without permission or record. The harm there is not to the tree but to the place it came from, which loses a plant that cannot be replaced within a lifetime. A show that displays a collected tree without asking where it came from helps to keep the trade going.</p>
+<p>Enthusiasts should therefore spend less effort answering the charge of cruelty to trees, which is weak, and more on a stronger charge: that the pleasure of owning a tree of great age is not a reason to remove it from where it grew. Clubs can help by asking for a source for every old specimen, and by giving their prizes to trees grown from seed, whose beauty is the keeper’s own work.</p>` },
+  items: [
+    it('lsat-rca-34022', 2, 'detail', 'According to the passage, a bonsai in good health is',
+      ['fed and watered more carefully than most garden trees', 'left to find its own water', 'kept in a pot for one season only', 'always dug from a cliff', 'allowed to grow to full size'],
+      '<p>The second paragraph says so. {A}. A neglected tree dies within a season ({B} and {C} are the opposite of the care described).</p>'),
+    it('lsat-rca-34023', 2, 'attitude', 'The author’s attitude toward the charge that bonsai is cruel to trees is best described as',
+      ['unconvinced, because trees seem unable to feel pain as animals do', 'fully convinced', 'unsure whether trees exist', 'angry with the visitors who ask', 'amused by the keepers'],
+      '<p>The author says it is “hard to see why” the practice should be cruel, noting that a tree “has no brain and no nerves”, and later calls the charge “weak”. {A}. The author does not blame the visitors for asking, since the question “deserves a plain answer” ({D}).</p>'),
+    it('lsat-rca-34024', 3, 'function', 'The author mentions bonsai that have outlived several generations of their keepers primarily in order to',
+      ['show that careful keeping can sustain a tree for a very long time', 'argue that keepers are cruel', 'prove that all bonsai are collected from mountains', 'explain how wiring is done', 'suggest that Japan has the oldest trees'],
+      '<p>The detail is part of the evidence that a well-kept bonsai is not “stunted and starved”. {A}.</p>'),
+    it('lsat-rca-34025', 3, 'inference', 'The passage most strongly suggests that a collected old pine displayed at a show without any record of its source',
+      ['may have been taken from its slope without permission', 'was certainly grown from a cutting', 'must have been grown from seed by the keeper', 'is worthless', 'will die within a season'],
+      '<p>The third paragraph says that in several regions old pines and junipers “have been stripped from slopes without permission or record”, and that a show that displays such a tree without asking where it came from “helps to keep the trade going”. {A}. It does not say that every collected tree was stolen, but that this one may have been.</p>'),
+    it('lsat-rca-34026', 4, 'attitude', 'The author’s attitude toward collectors who pay high prices for trees dug from mountains is best described as',
+      ['critical, since the demand makes it worth taking old trees from where they grew', 'admiring, since the trees are well kept', 'indifferent', 'doubtful that such collectors exist', 'puzzled about the price of seed'],
+      '<p>The author says that the high price “makes it worth a thief’s time” and that the harm falls on “the place it came from”. {A}. The author’s praise of care in the second paragraph refers to the keeping of trees in general, not to collectors ({B}).</p>'),
+    it('lsat-rca-34027', 4, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The charge that bonsai is cruel to trees is weak, and the stronger objection to the craft concerns the removal of old trees from the places where they grew.', 'Bonsai is cruel because trees feel pain when pruned.', 'Bonsai trees should never be kept in pots.', 'Only trees grown from seed can live for four hundred years.', 'Clubs should stop holding shows.'],
+      '<p>The last paragraph states it: spend less effort on the weak charge of cruelty and more on the stronger one about removal. {A}. The author does not say the trees feel pain ({B}) and asks only that shows ask for a source ({E}).</p>'),
+    it('lsat-rca-34028', 5, 'application', 'Which one of the following rules for a bonsai club would the author be most likely to support?',
+      ['Every tree entered in a show that is more than fifty years old must be accompanied by a note of where it came from', 'No tree may be pruned', 'Only trees collected from mountains may win prizes', 'No tree may be shown more than once', 'Trees must be repotted every day'],
+      '<p>The author recommends that clubs ask for “a source for every old specimen” and favour trees grown from seed. {A} is closest. {C} would encourage the trade that the author criticises.</p>')
+  ],
+};
+})();
+
+// ---- aa-quipu-writing ----
+export const aa_quipu_writing = (() => {
+// LSAT RC passage (history of writing, author attitude): whether knotted cords were a writing system. Original, written for fibub.
+const it = rc('p3805');
+return {
+  group: 'p3805',
+  passage: { title: 'Passage: the cord and the word', passage: `<p>The Inca state, which governed millions of people across the Andes without any alphabet or script that we can read, kept its records on knotted cords called quipus. A quipu hangs a set of cords from a thick one, and each cord carries knots of several kinds in several positions. Scholars have shown that the knots record numbers: the position of a knot on a cord gives its place in a decimal count, and the type of knot gives its digit. A clerk could therefore store a census, a tally of storehouse goods or a schedule of labour in a form that another clerk could read. Many hundreds of these cords survive.</p>
+<p>Some researchers go further and say that a quipu was also a form of writing: that colour, the twist of the strands and the way cords were joined carried words and not only numbers. The claim is tempting, because Spanish chroniclers describe keepers who could recite histories and laws with a cord in the hand. But the chroniclers do not tell us what the cord did and what the keeper’s memory did. A reciter who needs a cord to remember a story has not therefore stored the story in the cord, any more than a speaker who holds notes has stored the speech on a card. Until a cord is read, in whole or in part, by someone who has not been told its content in advance, the claim remains a hope.</p>
+<p>That is not a reason to dismiss it. The numerical quipus show that the cord could hold information of a rigorous kind, and a few cords contain features, such as unusual colour patterns in places where the numbers do not need them, that no one has yet explained. Work on a growing database of measured cords is now comparing those features across hundreds of examples, which is the kind of patient work that might one day settle the matter. A careful reader would neither announce that the quipu has been deciphered nor insist that it never could be.</p>
+<p>The question deserves to be kept open, and, more importantly, to be kept honest. A claim that a cord “says” something should come with a method that others can repeat on another cord, and with the evidence of failures as well as successes. If the quipu does turn out to be more than a counting device, the discovery will be worth more for having been made carefully.</p>` },
+  items: [
+    it('lsat-rca-34029', 2, 'detail', 'According to the passage, scholars have shown that the knots of a quipu record',
+      ['numbers, with the position of a knot giving its place in a decimal count', 'the full text of Inca laws', 'the names of all the chroniclers', 'the colours of the strands', 'words in the Spanish language'],
+      '<p>The first paragraph says that “the knots record numbers: the position of a knot on a cord gives its place in a decimal count”. {A}. The claim about words is the one that the second paragraph calls unproven ({B}).</p>'),
+    it('lsat-rca-34030', 2, 'attitude', 'The author’s attitude toward the claim that quipus were a form of writing is best described as',
+      ['open-minded but cautious, since the claim is unproven yet worth pursuing', 'complete acceptance, since the chroniclers describe it', 'scorn for those who make the claim', 'indifference to whether it is true', 'certainty that it has been disproved'],
+      '<p>The author calls the claim “tempting” and “a hope” until a cord is read independently, but adds that “that is not a reason to dismiss it”. {A}. The author does not say it has been disproved ({E}).</p>', 'Taking caution about a claim as rejection of it.'),
+    it('lsat-rca-34031', 3, 'function', 'The author mentions a speaker who holds notes in the second paragraph primarily in order to',
+      ['show that a reciter’s use of a cord does not prove that the cord stored the story', 'argue that speakers should never use notes', 'prove that the chroniclers were dishonest', 'explain how knots are tied', 'suggest that the Inca had no memory'],
+      '<p>The comparison is that a reciter who needs a cord “has not therefore stored the story in the cord, any more than a speaker who holds notes has stored the speech on a card”. {A}. It questions what the chroniclers’ report proves, but does not accuse them of dishonesty ({C}).</p>'),
+    it('lsat-rca-34032', 3, 'inference', 'The passage most strongly suggests that the author would be satisfied that a quipu carries words if',
+      ['someone who had not been told its content in advance read it, in whole or in part, by a method that others could repeat', 'a chronicler said that a keeper could recite from it', 'its knots were counted and found to be decimal', 'it was found in the same place as a number cord', 'a scholar announced that it had been deciphered'],
+      '<p>The second paragraph says the claim remains a hope “until a cord is read, in whole or in part, by someone who has not been told its content in advance”, and the last paragraph asks for a method “that others can repeat on another cord”. {A}. The chroniclers’ report and the decimal count are already in hand and do not settle it ({B}, {C}).</p>'),
+    it('lsat-rca-34033', 4, 'tone', 'The author’s description of the claim as “a hope” is best understood as',
+      ['a mild way of saying that the claim lacks proof, without suggesting that it is foolish', 'a sneer at the researchers', 'a statement that the claim is certainly true', 'a quotation from a chronicler', 'an admission that the author has changed sides'],
+      '<p>The author says the claim “remains a hope” until a cord is read independently, and then adds that this “is not a reason to dismiss it”. The word marks a lack of proof, with goodwill. {A}.</p>'),
+    it('lsat-rca-34034', 4, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The claim that quipus recorded words is unproven but not to be dismissed, and it should be pursued by careful methods that others can repeat.', 'The quipu has been deciphered and records Inca histories.', 'Quipus were used only for counting and can never have recorded anything else.', 'The Spanish chroniclers invented the quipu.', 'Scholars should stop studying quipus.'],
+      '<p>The first paragraph establishes numbers; the second says the claim about words is unproven; the third and fourth say that it should be kept open and pursued carefully. {A}. The author does not say that it has been deciphered ({B}) or that it never could be ({C}).</p>'),
+    it('lsat-rca-34035', 5, 'application', 'Which one of the following reports would the author be most likely to approve as a way of advancing the claim that quipus carried words?',
+      ['A team shows that its method read an unfamiliar cord correctly, publishes the steps, and lists the cords on which the method failed', 'A scholar announces that every cord has been deciphered and gives no method', 'A museum states that its cords tell histories because the chroniclers said so', 'A writer says that cords cannot carry words because they are made of wool', 'A traveller says a keeper recited a story while holding a cord'],
+      '<p>The author asks for “a method that others can repeat on another cord, and with the evidence of failures as well as successes”. {A} does that. {B} announces a result without a method, which the author warns against.</p>')
+  ],
+};
+})();
+
+// ---- aa-barcode-agreement ----
+export const aa_barcode_agreement = (() => {
+// LSAT RC passage (business and technology, author attitude): the unglamorous agreement behind the barcode. Original, written for fibub.
+const it = rc('p3806');
+return {
+  group: 'p3806',
+  passage: { title: 'Passage: stripes by agreement', passage: `<p>The first barcode design, patented in 1952, was not a set of stripes at all but a bull’s-eye of concentric rings, and the machine that was meant to read it was the size of a desk. Its inventors had shown that a pattern could be read by light, which was a fine discovery and a useless one for decades. A scanner of that period needed a powerful lamp, a slow mechanism and a great deal of power, and no shop could have afforded one. The idea waited for a cheaper way of reading it, and the cheaper way came with the laser and the small computer.</p>
+<p>Yet the story is usually told as if the laser settled the matter. It did not. A shop that bought a scanner would gain nothing unless the products on its shelves already carried a code, and no maker would print a code until the shops could read it. Each side had a reason to wait for the other. The deadlock was broken in the early 1970s, not by an invention but by a committee: grocers, makers and their suppliers sat down and agreed on one pattern of stripes and one numbering scheme that every product would use. The first product ever scanned at a till, in 1974, was a pack of chewing gum, and, as far as anyone has recorded, no crowd gathered to watch.</p>
+<p>It is easy to find this a little deflating. We like to think that progress comes in flashes, and a committee that spent months settling the width of a margin does not look like a flash. But the agreement was the harder achievement. A machine can be improved by one firm working alone; a standard cannot be made by anyone alone, since its whole value lies in being shared. Today a code that cost nothing to invent in one sense, since the stripes are only a convention, lets a bottle made in one country be sold in another and counted at the till without a word of explanation.</p>
+<p>If there is a moral, it is that the quiet, dull work of agreeing on a convention deserves more credit than it usually gets. The inventors of the first design are remembered, and rightly. The people who argued over where to put the digits are not, and the stripes would still be on a drawing board without them.</p>` },
+  items: [
+    it('lsat-rca-34036', 2, 'detail', 'According to the passage, the first barcode design patented in 1952 was',
+      ['a bull’s-eye of concentric rings', 'a set of stripes printed on gum', 'read by a laser in every shop', 'agreed on by a committee of grocers', 'too small to see'],
+      '<p>The first paragraph says it “was not a set of stripes at all but a bull’s-eye of concentric rings”. {A}. The committee came in the early 1970s ({D}).</p>'),
+    it('lsat-rca-34037', 2, 'attitude', 'The author’s attitude toward the committee that agreed on one pattern and one numbering scheme is best described as',
+      ['appreciative, since the agreement was the harder achievement', 'scornful, since committees achieve nothing', 'indifferent to what the committee did', 'puzzled about why anyone met', 'hostile, since the committee delayed the laser'],
+      '<p>The third paragraph says that “the agreement was the harder achievement”, and the last says that the quiet work of agreeing “deserves more credit than it usually gets”. {A}. The laser was not delayed; the deadlock lay between shops and makers ({E}).</p>', 'Choosing a tone that matches the common view that the author sets out to correct.'),
+    it('lsat-rca-34038', 3, 'function', 'The author mentions that no crowd gathered to watch the first product scanned at a till primarily in order to',
+      ['add a note of gentle humour about how unremarkable the moment looked', 'prove that the scanner failed', 'show that gum was an expensive product', 'argue that the barcode was not needed', 'explain how the laser works'],
+      '<p>The remark follows the claim that the story is told as if a flash settled the matter, and “no crowd gathered to watch” is a dry way of showing how plain the moment was. {A}. It does not say that the scan failed ({B}).</p>'),
+    it('lsat-rca-34039', 3, 'inference', 'The passage most strongly suggests that, without the agreement of the early 1970s,',
+      ['shops and makers would probably have gone on waiting for one another', 'the laser would never have been invented', 'the bull’s-eye would have become the standard', 'every maker would have printed the same stripes by chance', 'chewing gum would have been the first product scanned in any case'],
+      '<p>The second paragraph says that each side “had a reason to wait for the other” and that the deadlock was broken by the committee. {A}. The laser was already available, so {B} is not supported.</p>'),
+    it('lsat-rca-34040', 4, 'tone', 'The phrase “a little deflating” in the third paragraph most strongly suggests that the author',
+      ['understands why people find the committee story less exciting than a flash of invention, while holding that it matters more', 'finds the story of the barcode disappointing and untrue', 'regrets that the stripes were ever adopted', 'is angry with the inventors of the first design', 'believes that committees should never meet'],
+      '<p>The author says it is “easy to find this a little deflating” and then argues that the agreement “was the harder achievement”. The phrase grants a natural feeling and answers it. {A}.</p>'),
+    it('lsat-rca-34041', 4, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The barcode came into use mainly through an agreement on a shared convention, whose quiet work deserves more credit than it receives.', 'The laser alone made the barcode a success.', 'The bull’s-eye design was better than stripes and should have been kept.', 'Committees are the only source of progress.', 'Chewing gum made the barcode popular.'],
+      '<p>The second and third paragraphs show that the laser did not settle the matter and the agreement did; the last states the moral. {A}. The author says the laser did not settle it ({B}) and does not say that every advance comes from committees ({D}).</p>'),
+    it('lsat-rca-34042', 5, 'application', 'Which one of the following would the author be most likely to regard as a further example of the point made in the last paragraph?',
+      ['The agreement among railway companies on one width of track, without which trains of one company could not run on another’s lines', 'A single inventor improving a lamp in a private workshop', 'A shop painting its sign a different colour each week', 'A writer composing a poem that no one reads', 'A scientist measuring the speed of light alone'],
+      '<p>The point is that agreeing on a shared convention is quiet work that deserves credit because the value lies in being shared. {A} is such a convention. The other options describe work that one person or firm can do alone, which is the contrast the author draws.</p>')
+  ],
+};
+})();
+
+// ---- aa-mushroom-apps ----
+export const aa_mushroom_apps = (() => {
+// LSAT RC passage (technology and judgement, author attitude): identification apps as an aid and not a verdict. Original, written for fibub.
+const it = rc('p3903');
+return {
+  group: 'p3903',
+  passage: { title: 'Passage: the app in the autumn wood', passage: `<p>A walker in an autumn wood can now point a phone at a mushroom and be told, within seconds, what it is. The apps that do this are trained on hundreds of thousands of photographs, and in the best tests they name the right species far more often than a beginner with a field guide. It is easy to see their appeal, and tempting to conclude that a skill that once took years of apprenticeship has been made obsolete.</p>
+<p>The conclusion is premature. A photograph shows the cap and perhaps the stem, but the features that separate an edible species from a deadly one are often elsewhere: the colour of the spores, which must be collected overnight on paper; the smell of the flesh when it is cut; the cup at the base of the stem, which lies below the soil and is lost when a mushroom is carelessly pulled up. An experienced collector looks for these things because experience has taught what the photograph hides. An app, however clever, can judge only the picture it is given, and it will give an answer, with a confident percentage, even when the picture is the wrong one to have taken.</p>
+<p>None of this makes the apps useless, and it would be a mistake to scorn them. Used as a way of finding out what a mushroom might be, they are a quick teacher: they point a beginner towards the right pages of a book and the right questions to ask. The danger lies in the last step, in which a number on a screen is treated as a verdict. A wise forager treats the app’s answer as one clue, checks it against the mushroom in the hand, and, if there is any doubt, throws the mushroom away. Several of the apps now say as much in small print, advising users never to eat anything on the strength of a result, but few people read it.</p>
+<p>There is a lesson here beyond mushrooms. Tools that give fast answers are valuable when their users keep the habit of asking how the answer was reached. The collectors who will use the apps best are those who have learned, from slow work, what a good identification requires. A tool that makes the easy part of a job faster does not make the hard part disappear. Those skills are not made unnecessary by the apps; they are what make the apps safe to use.</p>` },
+  items: [
+    it('lsat-rca-34043', 2, 'attitude', 'The author’s attitude toward identification apps is best described as',
+      ['qualified approval: useful as an aid, dangerous when treated as a final answer', 'complete trust in their accuracy', 'scorn for all who use them', 'indifference to whether they are used', 'certainty that they will be replaced by field guides'],
+      '<p>The author says it would be a mistake “to scorn them” and calls them “a quick teacher”, but warns against treating “a number on a screen” as “a verdict”. {A}. The author does not trust the apps completely ({B}).</p>'),
+    it('lsat-rca-34044', 2, 'detail', 'According to the passage, a photograph may be insufficient to identify a mushroom because',
+      ['features such as spore colour, smell and the base of the stem are often not visible in it', 'mushrooms change colour in the light of a phone', 'the apps are trained on very few photographs', 'beginners cannot hold a phone steady', 'field guides contain no pictures'],
+      '<p>The second paragraph lists “the colour of the spores”, “the smell of the flesh” and “the cup at the base of the stem” as features that may be elsewhere than in the picture. {A}. The passage says the apps are trained on hundreds of thousands of photographs ({C}).</p>'),
+    it('lsat-rca-34045', 3, 'function', 'The author mentions that spores must be collected overnight on paper primarily in order to',
+      ['give an example of a feature that an identification may need and a photograph cannot show', 'describe how the apps are trained', 'argue that mushrooms should not be eaten', 'show that experienced collectors work slowly for no reason', 'explain how the percentage is worked out'],
+      '<p>The sentence lists spore colour as one of the features “often elsewhere” than in the photograph and notes that it takes a night to collect. {A}. The author does not argue against eating mushrooms ({C}).</p>'),
+    it('lsat-rca-34046', 3, 'inference', 'The passage most strongly suggests that an app that reports a high percentage for a species',
+      ['may still be wrong if the photograph leaves out a feature that separates that species from a similar one', 'is certain to be correct', 'has been trained on photographs of poisonous species only', 'cannot be used by a beginner', 'always picks the same species'],
+      '<p>The second paragraph says the app “will give an answer, with a confident percentage, even when the picture is the wrong one to have taken”. {A}. A high percentage is therefore not a guarantee ({B}).</p>'),
+    it('lsat-rca-34047', 4, 'tone', 'The phrase “a number on a screen is treated as a verdict” most strongly suggests that the author believes that some users',
+      ['give a figure more authority than it deserves', 'are annoyed by the screen', 'prefer words to numbers', 'would like the apps to be cheaper', 'mistake one mushroom for another by choice'],
+      '<p>A “verdict” is a final judgement, and the author calls it “the danger” to treat a percentage as one. {A}. The phrase is about trust, not about the cost or the look of the screen.</p>'),
+    it('lsat-rca-34048', 4, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Identification apps are useful aids for those who keep the habit of checking how an answer was reached, but they do not replace the skills of the experienced collector.', 'Apps should never be used by anyone.', 'Experienced collectors are always better than apps at naming mushrooms.', 'Photographs of mushrooms are impossible to take well.', 'Field guides are out of date.'],
+      '<p>The last paragraph says the collectors’ skills “are not made unnecessary by the apps; they are what make the apps safe to use”. {A}. The author does not say that apps should never be used ({B}).</p>'),
+    it('lsat-rca-34049', 5, 'application', 'Which one of the following people would the author be most likely to regard as using an identification app wisely?',
+      ['A beginner who uses the app to narrow the possibilities, reads the guide’s description, checks the base of the stem, and discards the mushroom when unsure', 'A beginner who eats any mushroom for which the app reports more than 90 percent', 'A beginner who deletes the app and picks mushrooms by colour', 'A collector who uses the app only after the meal', 'A collector who trusts the app over the mushroom in the hand'],
+      '<p>The author advises treating the answer as “one clue”, checking it against the mushroom in the hand, and throwing the mushroom away if in doubt. {A} does all three. The others trust the number as a verdict or ignore the app’s help.</p>'),
   ],
 };
 })();

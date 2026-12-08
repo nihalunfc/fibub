@@ -11,6 +11,7 @@ import Downloads from '../../components/Downloads.astro';
       <label>Spin <select class="sc-S"><option value="0.5">1/2</option><option value="1">1</option></select></label>
       <label>Sites L <input class="sc-L" inputmode="numeric" value="14" /></label>
       <label title="Spin operators S (default), or Pauli matrices sigma = 2S as most spin-1/2 papers write them">Couplings in <select class="sc-unit"><option value="S">spin operators S</option><option value="sigma">Pauli matrices σ (spin 1/2)</option></select></label>
+      <p class="sc-unitnote" style="grid-column:1/-1;margin:2px 0 0;font-size:13px;color:var(--muted)"></p>
       <label>Ends <select class="sc-bc"><option value="1">Periodic (ring)</option><option value="0">Open</option></select></label>
     </div>
     <div class="ax-grid" style="margin-top:10px">
@@ -113,10 +114,10 @@ import Downloads from '../../components/Downloads.astro';
   function setUnit(u: 'S' | 'sigma') {
     if (u === unit) return; const f = (k: (typeof KEYS)[number]) => S.SIGMA_FACTOR[k];
     for (const k of KEYS) { const v = num(pin(k).value); if (pin(k).value.trim() !== '' && Number.isFinite(v)) pin(k).value = String(+(u === 'sigma' ? v / f(k) : v * f(k)).toPrecision(12)); }
-    unit = u; sel('.sc-unit').value = u;
+    unit = u; sel('.sc-unit').value = u; unitNote();
   }
   function loadPreset(i: number) {
-    if (S.PRESETS[i].S === 1 && unit === 'sigma') { unit = 'S'; sel('.sc-unit').value = 'S'; }
+    if (S.PRESETS[i].S === 1 && unit === 'sigma') { unit = 'S'; sel('.sc-unit').value = 'S'; unitNote(); }
     const p = S.PRESETS[i], m = S.modelFrom(p.S, p.L, p.periodic, p.p);
     sel('.sc-S').value = String(p.S); inp('.sc-L').value = String(p.L); sel('.sc-bc').value = p.periodic ? '1' : '0';
     const md = unit === 'sigma' ? S.toSigma(m) : m; for (const k of KEYS) pin(k).value = String(+md[k].toPrecision(12));
@@ -178,6 +179,10 @@ import Downloads from '../../components/Downloads.astro';
     const f: [string, string, string?][] = [
       ['Space used', `${a.dim} states`, a.sector],
       ['Method', a.method, a.converged ? 'converged' : 'not fully converged: result may be slightly off'],
+      // The convention is a row of its own so it travels with the downloaded report: J read in Pauli
+      // units is four times the same number read as a spin operator, which is the easiest way to be
+      // out by a factor of four against a paper.
+      ['Couplings read as', unit === 'sigma' ? 'Pauli matrices σ = 2S' : 'spin operators S', unit === 'sigma' ? 'J and D are 4× and the fields 2× the same number in S units' : 'a paper written in σ has J four times smaller and fields twice smaller than this'],
       ['Ground-state energy', fmt(a.e0, 8), 'lowest eigenvalue of H in this sector'],
       ['Energy per site', fmt(a.e0PerSite, 7)],
       ['Gap to the next level', fmt(a.gap, 6), a.method.startsWith('Lanczos') ? 'next distinct level in the sector' : 'next level in the sector'],
@@ -268,7 +273,14 @@ import Downloads from '../../components/Downloads.astro';
 
   let timer = 0;
   const schedule = () => { clearTimeout(timer); timer = window.setTimeout(run, 500); };
-  sel('.sc-unit').addEventListener('change', () => { setUnit(sel('.sc-unit').value as 'S' | 'sigma'); schedule(); });
+  function unitNote() {
+    const e = q('.sc-unitnote');
+    e.innerHTML = unit === 'sigma'
+      ? 'Reading the boxes as <b>Pauli matrices</b>, the way most spin-1/2 papers are written: H = \u03a3 J \u03c3\u03c3 + h \u03a3 \u03c3. Inside, \u03c3 = 2S, so each J and D is multiplied by <b>4</b> and each field by <b>2</b> before solving (J2, a ratio, is unchanged). The Hamiltonian is the same operator either way, so the energies below are the same numbers in both conventions \u2014 what changes is the meaning of the numbers you type.'
+      : 'Reading the boxes as <b>spin operators</b>: H = \u03a3 J SS + h \u03a3 S. A paper that writes its chain with Pauli matrices (\u03c3 = 2S) states a J <b>four times smaller</b> and a field twice smaller than the value that belongs here, so switch to \u03c3 above rather than typing the paper\u2019s numbers into these boxes. Switching converts whatever is already typed.';
+  }
+  sel('.sc-unit').addEventListener('change', () => { setUnit(sel('.sc-unit').value as 'S' | 'sigma'); unitNote(); schedule(); });
+  unitNote();
   pre.addEventListener('change', () => { if (pre.value !== 'own') { loadPreset(Number(pre.value)); schedule(); } });
   for (const el of root.querySelectorAll<HTMLElement>('.ax-card:first-child input, .ax-card:first-child select')) if (el !== pre) el.addEventListener('input', () => { if (el.classList.contains('sc-site') || el.classList.contains('sc-sec') || el.classList.contains('sc-k') || el.classList.contains('sc-L') || el.classList.contains('sc-p') || el.tagName === 'SELECT' || el.getAttribute('type') === 'checkbox') pre.value = 'own'; });
   q('.sc-run').addEventListener('click', run);

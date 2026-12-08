@@ -1,0 +1,135 @@
+---
+// #T2193 Carpool cost split
+import { FUELS } from '../../lib/everyday/carpool-cost-split';
+---
+<div class="tool-ui ccs">
+  <section class="panel">
+    <h3>The trip</h3>
+    <div class="ccs-row">
+      <label>Car runs on
+        <select data-k="fuel">{FUELS.map((f) => <option value={f.id}>{f.name}</option>)}</select>
+      </label>
+      <label><span class="ccs-dl">Trip distance (km)</span> <input data-k="dist" inputmode="decimal" value="30" /></label>
+      <label><span class="ccs-el">Litres per 100 km</span> <input data-k="eff" inputmode="decimal" value="7" /></label>
+      <label><span class="ccs-pl">Price per litre</span> <input data-k="price" inputmode="decimal" value="1.80" /></label>
+      <label>Tolls for the trip <input data-k="tolls" inputmode="decimal" value="3" /></label>
+      <label>Parking for the trip <input data-k="park" inputmode="decimal" value="5" /></label>
+      <label><span class="ccs-wl">Wear per km (tyres, servicing)</span> <input data-k="wear" inputmode="decimal" placeholder="0" /></label>
+    </div>
+  </section>
+  <section class="panel">
+    <h3>Who rides?</h3>
+    <div class="ccs-rd"></div>
+    <button type="button" class="ccs-add">+ Add a rider</button>
+    <div class="ccs-row">
+      <label>Split <select data-k="mode"><option value="eq">Equally among everyone</option><option value="dist">By how far each person rides</option></select></label>
+      <label>Does the driver pay a share? <select data-k="dp"><option value="1">Yes, the driver pays too</option><option value="0">No, the riders pay it all</option></select></label>
+      <label>One-way trips a week <input data-k="trips" inputmode="numeric" value="10" /></label>
+    </div>
+  </section>
+  <section class="panel ccs-res" aria-live="polite">
+    <p class="ccs-big"></p>
+    <p class="ccs-say"></p>
+    <div class="ccs-tw"><table class="ccs-tbl"><thead><tr><th>Person</th><th>Each trip</th><th>A week</th><th>A month</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <div class="ccs-btns"><button type="button" class="ccs-copy">Copy result</button> <button type="button" class="ccs-reset">Reset</button></div>
+  <p class="ccs-fine">Amounts are in whatever currency you type. Fuel or charging cost per km is efficiency times price. Wear is your own figure (some people use a cost-per-mile rate from the tax authority or a motoring club: check the official source). By-distance splitting shares each stretch of road among the people in the car on it; tolls and parking are always shared equally. A month is 52 / 12 weeks. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ccs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ccs .panel { padding: 16px; }
+  .ccs h3 { font-size: 16px; margin: 0 0 10px; }
+  .ccs-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; margin-top: 10px; }
+  .ccs-row:first-of-type { margin-top: 0; }
+  .ccs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ccs input, .ccs select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ccs input:focus, .ccs select:focus { border-color: var(--accent); outline: none; }
+  .ccs-rd { display: grid; gap: 8px; margin-bottom: 8px; }
+  .ccs-r { display: grid; grid-template-columns: minmax(0, 1fr) 96px 44px; gap: 8px; align-items: center; }
+  .ccs-r.hide-d { grid-template-columns: minmax(0, 1fr) 44px; }
+  .ccs-r.hide-d .ccs-rdist { display: none; }
+  .ccs-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .ccs-big { font-size: 22px; font-weight: 700; }
+  .ccs-say, .ccs-fine { color: var(--muted); font-size: 13px; }
+  .ccs-fine { margin: 0; }
+  .ccs-tw { overflow-x: auto; margin-top: 10px; }
+  .ccs-tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .ccs-tbl th, .ccs-tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .ccs button { font: inherit; font-size: 14px; padding: 8px 12px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { FUELS, energyPerUnit, splitCost, WEEKS_PER_MONTH, money } from '../../lib/everyday/carpool-cost-split';
+  const root = document.querySelector('.ccs') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const rd = out('ccs-rd');
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  let last = '';
+  const addRider = (name = '', dist = '') => {
+    const d = document.createElement('div');
+    d.className = 'ccs-r';
+    d.innerHTML = `<input class="ccs-rname" aria-label="Rider name" placeholder="Name" value="${esc(name)}" /><input class="ccs-rdist" aria-label="Distance this rider travels" inputmode="decimal" placeholder="whole trip" value="${esc(dist)}" /><button type="button" class="ccs-rm" aria-label="Remove rider">×</button>`;
+    rd.appendChild(d);
+  };
+  const reset = () => {
+    const v: Record<string, string> = { fuel: 'l100', dist: '30', eff: '7', price: '1.80', tolls: '3', park: '5', wear: '', mode: 'eq', dp: '1', trips: '10' };
+    for (const k in v) el(k).value = v[k];
+    rd.innerHTML = ''; addRider('Sam'); addRider('Alex');
+  };
+  const num = (s: string, d = NaN) => (s.trim() === '' ? d : Number(s));
+
+  const calc = () => {
+    const f = FUELS.find((x) => x.id === el('fuel').value)!;
+    out('ccs-dl').textContent = `Trip distance (${f.unit})`;
+    out('ccs-el').textContent = f.effLabel; out('ccs-pl').textContent = f.priceLabel;
+    out('ccs-wl').textContent = `Wear per ${f.unit} (tyres, servicing)`;
+    const byDist = el('mode').value === 'dist';
+    rd.querySelectorAll('.ccs-r').forEach((r) => r.classList.toggle('hide-d', !byDist));
+    const tb = root.querySelector('.ccs-tbl tbody') as HTMLElement;
+    const clear = (m: string) => { out('ccs-big').textContent = ''; tb.innerHTML = ''; out('ccs-say').textContent = m; last = ''; };
+    const D = num(el('dist').value);
+    if (!(D > 0)) return clear('Type the trip distance (a number more than 0).');
+    const per = energyPerUnit(f.id, num(el('eff').value), num(el('price').value));
+    if (!Number.isFinite(per)) return clear(`Type the ${f.effLabel.toLowerCase()} (more than 0) and the ${f.priceLabel.toLowerCase()} (0 or more).`);
+    const wear = num(el('wear').value, 0), tolls = num(el('tolls').value, 0), park = num(el('park').value, 0), trips = num(el('trips').value, 0);
+    if (!(wear >= 0) || !(tolls >= 0) || !(park >= 0)) return clear('Wear, tolls and parking must be 0 or more.');
+    if (!(trips >= 0)) return clear('Trips a week must be 0 or more.');
+    const rows = [...rd.querySelectorAll('.ccs-r')].map((r, i) => ({
+      name: (r.querySelector('.ccs-rname') as HTMLInputElement).value.trim() || `Rider ${i + 1}`,
+      dist: byDist ? num((r.querySelector('.ccs-rdist') as HTMLInputElement).value, D) : D,
+    }));
+    if (rows.some((r) => !(r.dist >= 0))) return clear('Each rider distance must be a number, 0 or more, or empty for the whole trip.');
+    const dp = el('dp').value === '1';
+    if (!dp && rows.length === 0) return clear('Add at least one rider, or let the driver pay a share.');
+    const s = splitCost({ dist: D, perUnit: per + wear, tolls, parking: park, riders: rows.map((r) => r.dist), driverPays: dp, byDistance: byDist });
+    const people = [...(dp || s.driver > 0.005 ? [{ name: dp ? 'Driver' : 'Driver (covers the rest)', v: s.driver }] : []), ...rows.map((r, i) => ({ name: r.name, v: s.riders[i] }))];
+    out('ccs-big').textContent = `Trip costs ${money(s.total)}`;
+    out('ccs-say').textContent = `Running cost ${money(per + wear)} per ${f.unit} × ${D} ${f.unit} = ${money(s.running)}, plus tolls and parking ${money(s.fixed)}. ${byDist ? 'Each stretch of road is shared by the people in the car on it.' : `Split equally among ${people.length} ${people.length === 1 ? 'person' : 'people'}.`}`;
+    tb.innerHTML = people.map((p) => `<tr><td>${esc(p.name)}</td><td>${money(p.v)}</td><td>${money(p.v * trips)}</td><td>${money(p.v * trips * WEEKS_PER_MONTH)}</td></tr>`).join('');
+    last = `Carpool split, ${D} ${f.unit}, trip total ${money(s.total)}\n` + people.map((p) => `${p.name}: ${money(p.v)} a trip, ${money(p.v * trips)} a week, ${money(p.v * trips * WEEKS_PER_MONTH)} a month`).join('\n');
+  };
+  root.addEventListener('input', calc);
+  root.addEventListener('change', calc);
+  root.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.classList.contains('ccs-rm')) { t.closest('.ccs-r')!.remove(); calc(); }
+    else if (t.classList.contains('ccs-add')) { addRider(); calc(); }
+  });
+  el('fuel').addEventListener('change', () => {
+    const f = el('fuel').value;
+    const d: Record<string, [string, string]> = { l100: ['7', '1.80'], mpg: ['30', '3.60'], kwh100: ['18', '0.30'], mikwh: ['3.5', '0.30'] };
+    [el('eff').value, el('price').value] = d[f]; el('dist').value = f === 'mpg' || f === 'mikwh' ? '20' : '30';
+    calc();
+  });
+  (root.querySelector('.ccs-reset') as HTMLElement).addEventListener('click', () => { reset(); calc(); });
+  const copyBtn = root.querySelector('.ccs-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  reset();
+  calc();
+</script>

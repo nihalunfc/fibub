@@ -14,5 +14,5 @@ Always check the top `code:` on origin/main as well, and re-run `node scripts/ch
 | T2070-T2081 | 4370-4381 | Maths/physics research batch 11 (tight-binding ... nuclear-burning) | 2026-12-08 12:40 | PR #382 |
 | T2030-T2039, T2022-T2023 | 4330-4341 | Maths/physics research batch 12 (rydberg-atoms ... plasmonics; josephson-junctions T2022, plasmonics T2023 to avoid T2040-T2041) | 2026-12-08 13:30 | PR #382 |
 | T2130-T2161 | 4430-4461 | Everyday tools lists N and O (thread "Build everyday fibub tools list M") | 2026-12-08 13:35 | building (PR #385) |
-| T2190-T2205 | 4490-4505 | Everyday tools list P (thread "Build everyday fibub tools list P") | 2026-12-08 14:05 | building |
-| T2110-T2121 | 4410-4421 | Research tools batch 13 (maths/physics: cmb-acoustic-peaks ... optical-lattices) | 2026-12-08 13:20 | building |
+| T2190-T2205 | 4490-4505 | Everyday tools list P (thread "Build everyday fibub tools list P") | 2026-12-08 14:05 | PR open |
+| T2110-T2121 | 4410-4421 | Research tools batch 13 (maths/physics: cmb-acoustic-peaks ... optical-lattices) | 2026-12-08 13:20 | PR #394 |

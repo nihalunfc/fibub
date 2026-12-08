@@ -1,0 +1,92 @@
+---
+// #T2201 Reading goal
+---
+<div class="tool-ui rgc">
+  <section class="panel">
+    <h3>Your goal</h3>
+    <div class="rgc-row">
+      <label>Goal in
+        <select data-k="kind"><option value="books">Books for the year</option><option value="pages">Pages for the year</option></select>
+      </label>
+      <label><span class="rgc-gl">Books</span> <input data-k="goal" inputmode="decimal" value="24" /></label>
+      <label>Pages in an average book <input data-k="ppb" inputmode="decimal" value="300" /></label>
+      <label>Reading speed (pages per hour) <input data-k="pph" inputmode="decimal" value="40" /></label>
+    </div>
+    <p class="rgc-small">Not sure of your speed? Most adults read roughly 30 to 60 pages an hour of an ordinary novel. Time yourself for ten minutes and edit this.</p>
+  </section>
+  <section class="panel">
+    <h3>Where you are today</h3>
+    <div class="rgc-row">
+      <label>Today's date <input data-k="date" type="date" /></label>
+      <label>Books finished this year <input data-k="db" inputmode="decimal" value="0" /></label>
+      <label>Extra pages (a book in progress) <input data-k="dp" inputmode="decimal" value="0" /></label>
+    </div>
+  </section>
+  <section class="panel rgc-res" aria-live="polite">
+    <p class="rgc-big rgc-day"></p>
+    <p class="rgc-time"></p>
+    <p class="rgc-more"></p>
+    <p class="rgc-status"></p>
+    <p class="rgc-need"></p>
+    <div class="rgc-bar" role="img" aria-label="Progress toward the goal"><span class="rgc-fill"></span><span class="rgc-mark"></span></div>
+    <p class="rgc-small rgc-legend"></p>
+    <div class="rgc-btns"><button type="button" class="rgc-copy">Copy result</button><span class="rgc-ok" aria-live="polite"></span></div>
+  </section>
+  <p class="rgc-fine">Plain arithmetic: the goal spread evenly over the days of the calendar year. The date and numbers stay on this page and are not saved.</p>
+</div>
+
+<style is:inline>
+  .rgc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .rgc .panel { padding: 16px; }
+  .rgc h3 { font-size: 16px; margin: 0 0 10px; }
+  .rgc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .rgc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .rgc input, .rgc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .rgc input:focus, .rgc select:focus { border-color: var(--accent); outline: none; }
+  .rgc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .rgc-big { font-size: 22px; font-weight: 700; }
+  .rgc-small, .rgc-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .rgc-bar { position: relative; height: 16px; border: 1px solid var(--line); border-radius: 8px; margin-top: 12px; overflow: hidden; background: var(--bg); }
+  .rgc-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); width: 0; }
+  .rgc-mark { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--ink); left: 0; }
+  .rgc button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--accent); border-radius: 10px; background: var(--accent); color: #fff; cursor: pointer; }
+  .rgc-ok { margin-left: 10px; font-size: 13px; color: var(--muted); }
+</style>
+
+<script>
+  import { pace } from '../../lib/everyday/reading-goal-calculator';
+  const root = document.querySelector('.rgc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const n = (v: number, d = 0) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const mins = (m: number) => (m >= 90 ? `${n(m / 60, 1)} hours` : `${n(m)} minutes`);
+  let text = '';
+  const today = new Date();
+  el('date').value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const calc = () => {
+    const [y, m, d] = el('date').value.split('-').map(Number);
+    const books = el('kind').value === 'books';
+    out('rgc-gl').textContent = books ? 'Books' : 'Pages';
+    const r = pace({ goalKind: books ? 'books' : 'pages', goal: num(el('goal').value), pagesPerBook: num(el('ppb').value), year: y, month: m, day: d, doneBooks: num(el('db').value) || 0, donePages: num(el('dp').value) || 0, pagesPerHour: num(el('pph').value) });
+    for (const c of ['rgc-day', 'rgc-time', 'rgc-more', 'rgc-status', 'rgc-need', 'rgc-legend']) out(c).textContent = '';
+    (out('rgc-fill') as HTMLElement).style.width = '0'; (out('rgc-mark') as HTMLElement).style.left = '0';
+    if (!r.ok) { out('rgc-day').textContent = r.msg; text = ''; return; }
+    out('rgc-day').textContent = `${n(r.perDay, 1)} pages a day`;
+    out('rgc-time').textContent = `About ${mins(r.minPerDay)} a day at ${n(num(el('pph').value))} pages an hour.`;
+    out('rgc-more').textContent = `${n(r.targetPages)} pages in all${books ? '' : `, about ${n(r.targetBooks, 1)} books of ${n(num(el('ppb').value))} pages`}; ${n(r.perWeek)} a week, ${n(r.perMonth)} a month.`;
+    const a = r.aheadPages;
+    out('rgc-status').textContent = r.finished ? 'Goal reached. Well done.' : Math.abs(a) < 0.5 ? 'Exactly on pace.' : a > 0 ? `You are ahead: ${n(a)} pages (about ${n(r.aheadDays, 1)} days) more than the even pace.` : `You are behind: ${n(-a)} pages (about ${n(-r.aheadDays, 1)} days) short of the even pace.`;
+    out('rgc-need').textContent = r.finished ? '' : `To finish by 31 December: ${n(r.needPerDay, 1)} pages a day for the next ${r.daysLeft} days, about ${mins(r.needMinPerDay)} a day.`;
+    const pct = Math.min(100, (r.done / r.targetPages) * 100), mk = Math.min(100, (r.expected / r.targetPages) * 100);
+    (out('rgc-fill') as HTMLElement).style.width = pct + '%'; (out('rgc-mark') as HTMLElement).style.left = `calc(${mk}% - 1px)`;
+    out('rgc-legend').textContent = `Bar: ${n(r.done)} pages read (${n(pct)}%). Black line: where an even pace would put you today (${n(mk)}%).`;
+    text = [out('rgc-day').textContent, out('rgc-time').textContent, out('rgc-status').textContent, out('rgc-need').textContent].filter(Boolean).join(' ');
+  };
+  root.querySelectorAll('input, select').forEach((e) => e.addEventListener('input', calc));
+  el('kind').addEventListener('change', calc);
+  (root.querySelector('.rgc-copy') as HTMLElement).addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(text); out('rgc-ok').textContent = 'Copied.'; } catch { out('rgc-ok').textContent = 'Could not copy; select the text instead.'; }
+  });
+  calc();
+</script>

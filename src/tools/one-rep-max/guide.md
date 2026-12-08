@@ -12,7 +12,7 @@ order: 2031
 icon: chart
 works: offline
 updated: 2026-11-16
-related: [pace-calculator, calorie-calculator, heart-rate-zones, workout-log, powerlifting-score, barbell-plate-calculator]
+related: [pace-calculator, calorie-calculator, heart-rate-zones, workout-log, powerlifting-score, barbell-plate-calculator, climbing-grade-converter]
 sources:
   - "Epley B (1985). Poundage chart. Boyd Epley Workout. Lincoln, NE: Body Enterprises (1RM = w × (1 + r/30))."
   - "Brzycki M (1993). Strength testing: predicting a one-rep max from reps-to-fatigue. Journal of Physical Education, Recreation & Dance 64(1): 88–90 (1RM = w × 36 / (37 − r))."

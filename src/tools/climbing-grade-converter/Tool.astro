@@ -1,0 +1,110 @@
+---
+// #T2194 Climbing grade converter
+---
+<div class="tool-ui cg">
+  <section class="panel">
+    <div class="cg-row">
+      <label>Kind of climbing
+        <select data-k="kind"><option value="route">Rope climbing (sport and trad)</option><option value="boulder">Bouldering</option></select>
+      </label>
+      <label>Grade system
+        <select data-k="sys"></select>
+      </label>
+      <label>Grade
+        <select data-k="grade"></select>
+      </label>
+    </div>
+    <p class="cg-small">Pick the system you know, then the grade. Every other system shows below.</p>
+  </section>
+  <section class="panel cg-res" aria-live="polite">
+    <p class="cg-big cg-main"></p>
+    <ul class="cg-list"></ul>
+    <p class="cg-say"></p>
+    <div class="cg-btns"><button type="button" class="cg-copy">Copy result</button></div>
+  </section>
+  <details class="panel">
+    <summary>The whole chart</summary>
+    <div class="cg-wrap"><table class="cg-tbl"><thead></thead><tbody></tbody></table></div>
+  </details>
+  <p class="cg-fine">Grade conversions are approximate: climbs are graded by people in different countries and on different rock, so one system's grade can be a step easier or harder than another's. Use this as a guide, not a rule, and trust the grade of the route you are on. The table follows the widely printed comparison charts (such as the grade comparison tables on Wikipedia and UKClimbing); it was not re-opened on 2026-12-08, so check a current chart. British grades are two-part (adjectival and technical), so the British column is only a rough match. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .cg { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cg .panel { padding: 16px; }
+  .cg-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .cg label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cg select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .cg select:focus { border-color: var(--accent); outline: none; }
+  .cg-big { font-size: 24px; font-weight: 700; margin: 0 0 6px; }
+  .cg-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .cg-list li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .cg-list li span:first-child { color: var(--muted); }
+  .cg-say, .cg-small, .cg-fine { color: var(--muted); font-size: 13px; }
+  .cg-small { margin: 10px 0 0; }
+  .cg-fine { margin: 0; }
+  .cg-btns { margin-top: 10px; }
+  .cg button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .cg summary { cursor: pointer; font-size: 14px; }
+  .cg-wrap { overflow-x: auto; margin-top: 10px; }
+  .cg-tbl { border-collapse: collapse; font-size: 13px; width: 100%; }
+  .cg-tbl th, .cg-tbl td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .cg-tbl tr.now td { font-weight: 700; background: var(--accent-soft); }
+</style>
+
+<script>
+  import { ROUTES, BOULDERS, findRoutes, findBoulders, span } from '../../lib/everyday/climbing-grade-converter';
+  import type { RouteSystem, BoulderSystem } from '../../lib/everyday/climbing-grade-converter';
+  const root = document.querySelector('.cg') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLSelectElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const R_SYS: [RouteSystem, string][] = [['yds', 'YDS (USA, 5.x)'], ['french', 'French (sport)'], ['uiaa', 'UIAA'], ['ewbank', 'Ewbank (Australia, NZ, South Africa)'], ['british', 'British (E grade, rough)']];
+  const B_SYS: [BoulderSystem, string][] = [['font', 'Fontainebleau (Font)'], ['v', 'V-scale (USA)']];
+  let last = '';
+
+  const fillGrades = () => {
+    const sys = el('sys').value, boulder = el('kind').value === 'boulder';
+    const vals: string[] = [];
+    if (boulder) for (const b of BOULDERS) { const v = sys === 'font' ? b.font : b.v; if (!vals.includes(v)) vals.push(v); }
+    else for (const r of ROUTES) { const v = String((r as any)[sys]); if (!vals.includes(v)) vals.push(v); }
+    const keep = el('grade').value;
+    el('grade').innerHTML = vals.map((v) => `<option>${v}</option>`).join('');
+    el('grade').value = vals.includes(keep) ? keep : vals[boulder ? 7 : 12] ?? vals[0];
+  };
+  const fillSystems = () => {
+    const boulder = el('kind').value === 'boulder';
+    el('sys').innerHTML = (boulder ? B_SYS : R_SYS).map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
+    fillGrades();
+  };
+
+  const table = (boulder: boolean, rows: unknown[]) => {
+    const head = root.querySelector('.cg-tbl thead') as HTMLElement, body = root.querySelector('.cg-tbl tbody') as HTMLElement;
+    const cols = boulder ? ['Font', 'V-scale'] : ['YDS', 'French', 'UIAA', 'Ewbank', 'British'];
+    head.innerHTML = '<tr>' + cols.map((c) => `<th>${c}</th>`).join('') + '</tr>';
+    const data = boulder ? BOULDERS.map((b) => [b.font, b.v]) : ROUTES.map((r) => [r.yds, r.french, r.uiaa, String(r.ewbank), r.british]);
+    const src = boulder ? BOULDERS : ROUTES;
+    body.innerHTML = data.map((d, i) => `<tr class="${rows.includes(src[i]) ? 'now' : ''}">` + d.map((c) => `<td>${c}</td>`).join('') + '</tr>').join('');
+  };
+
+  const calc = () => {
+    const boulder = el('kind').value === 'boulder', sys = el('sys').value, g = el('grade').value;
+    const rows = boulder ? findBoulders(sys as BoulderSystem, g) : findRoutes(sys as RouteSystem, g);
+    const main = out('cg-main'), list = out('cg-list');
+    if (!rows.length) { main.textContent = ''; list.innerHTML = ''; out('cg-say').textContent = 'Pick a grade from the list.'; last = ''; table(boulder, []); return; }
+    const items: [string, string][] = boulder
+      ? [['Fontainebleau', span(rows as any[], (r) => r.font)], ['V-scale', span(rows as any[], (r) => r.v)]]
+      : [['YDS', span(rows as any[], (r) => r.yds)], ['French', span(rows as any[], (r) => r.french)], ['UIAA', span(rows as any[], (r) => r.uiaa)], ['Ewbank', span(rows as any[], (r) => r.ewbank)], ['British (rough)', span(rows as any[], (r) => r.british)]];
+    const label = (boulder ? B_SYS : R_SYS).find(([v]) => v === sys)![1].replace(/ \(.*/, '');
+    main.textContent = `${label} ${g}`;
+    list.innerHTML = items.map(([a, b]) => `<li><span>${a}</span><strong>${b}</strong></li>`).join('');
+    out('cg-say').textContent = 'Approximate: expect the real grade to differ by about one step either way. A range such as "9a to 9a+" means the grade you picked sits across more than one grade in that system. Trust the grade written for the route you are on.';
+    last = `${label} ${g} is about ` + items.map(([a, b]) => `${a} ${b}`).join(', ') + ' (approximate).';
+    table(boulder, rows);
+  };
+
+  el('kind').addEventListener('change', () => { fillSystems(); calc(); });
+  el('sys').addEventListener('change', () => { fillGrades(); calc(); });
+  el('grade').addEventListener('change', calc);
+  (root.querySelector('.cg-copy') as HTMLElement).addEventListener('click', async (e) => { if (last) { try { await navigator.clipboard.writeText(last); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* ignore */ } } });
+  fillSystems(); el('sys').value = 'french'; fillGrades(); el('grade').value = '6b'; calc();
+</script>

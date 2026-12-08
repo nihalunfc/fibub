@@ -12,7 +12,7 @@ order: 3202
 icon: sliders
 works: offline
 updated: 2026-12-05
-related: [mortgage-calculator, rent-vs-buy, fhsa-calculator, canada-income-tax, property-tax-calculator]
+related: [mortgage-calculator, rent-vs-buy, fhsa-calculator, canada-income-tax, property-tax-calculator, closing-costs-calculator]
 seoTitle: "Land transfer tax calculator Ontario, Toronto, BC"
 sources:
   - "Ontario rates (0.5%, 1%, 1.5%, 2%, and 2.5% over $2 million for one or two single-family homes): Ontario Ministry of Finance, Calculating land transfer tax, https://www.ontario.ca/document/land-transfer-tax/calculating-land-transfer-tax (checked 2026-12-05)"

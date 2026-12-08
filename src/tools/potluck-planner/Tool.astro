@@ -1,0 +1,143 @@
+---
+// #T2203 Potluck planner
+import { COURSES } from '../../lib/everyday/potluck-planner';
+---
+<div class="tool-ui pp">
+  <section class="panel">
+    <h3>The party</h3>
+    <div class="pp-grid">
+      <label>Name of the potluck <input data-k="title" maxlength="60" placeholder="Saturday lunch" /></label>
+      <label>Guests (how many people eat) <input data-k="guests" inputmode="numeric" value="20" /></label>
+      <label>Servings in one dish <input data-k="perDish" inputmode="decimal" value="8" /></label>
+    </div>
+    <p class="pp-note">Servings each guest eats: mains 1, sides 1.5, desserts 1, drinks 1.5. A dish usually feeds about 8. Change either if your crowd eats more or less.</p>
+  </section>
+  <section class="panel pp-res" aria-live="polite">
+    <p class="pp-big"></p>
+    <table class="pp-tbl"><thead><tr><th>Course</th><th>Dishes to ask for</th><th>Signed up</th><th>Still needed</th></tr></thead><tbody></tbody></table>
+    <p class="pp-diet"></p>
+  </section>
+  <div class="pp-sheet">
+    <h3 class="pp-title">Sign-up sheet</h3>
+    <div class="pp-rows"></div>
+  </div>
+  <div class="pp-btns">
+    <button type="button" class="pp-add">Add a dish</button>
+    <button type="button" class="pp-print">Print the sheet</button>
+    <button type="button" class="pp-copy">Copy as text</button>
+  </div>
+  <section class="panel">
+    <label class="pp-chk"><input type="checkbox" data-k="keep" /> Keep this sheet on this device so it is here next visit. It is saved only in this browser and never sent anywhere.</label>
+    <button type="button" class="pp-clear">Clear the sheet and anything kept</button>
+  </section>
+  <p class="pp-fine">Serving sizes are common planning estimates by fibub, not official figures: change them to suit your guests. Always ask guests about allergies, and label dishes with nuts. Check food-safety rules for keeping food hot or cold.</p>
+</div>
+
+<style is:inline>
+  .pp { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pp .panel { padding: 16px; }
+  .pp h3 { font-size: 16px; margin: 0 0 10px; }
+  .pp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .pp label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .pp input:not([type=checkbox]), .pp select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .pp input:focus, .pp select:focus { border-color: var(--accent); outline: none; }
+  .pp-note, .pp-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .pp-big { font-size: 20px; font-weight: 700; margin: 0 0 8px; }
+  .pp-tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .pp-tbl th, .pp-tbl td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line); }
+  .pp-diet { font-size: 14px; margin: 8px 0 0; }
+  .pp-rows { display: grid; gap: 10px; }
+  .pp-row { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); }
+  .pp-row details { grid-column: 1 / -1; font-size: 14px; }
+  .pp-tags { display: flex; flex-wrap: wrap; gap: 6px 14px; padding-top: 6px; }
+  .pp-tags label { display: flex; gap: 6px; align-items: center; color: var(--ink); }
+  .pp-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pp-chk { display: flex !important; gap: 8px; align-items: flex-start; margin-bottom: 10px; }
+  .pp button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  @media print {
+    body * { visibility: hidden; }
+    .pp-sheet, .pp-sheet *, .pp-printonly, .pp-printonly * { visibility: visible; }
+    .pp-sheet { position: absolute; left: 0; top: 0; width: 100%; }
+    .pp-rm { display: none; }
+  }
+</style>
+
+<script>
+  import { COURSES, TAGS, summary, tagCounts, sheetText } from '../../lib/everyday/potluck-planner';
+  import type { Row, CourseId } from '../../lib/everyday/potluck-planner';
+  const KEY = 'fibub-potluck-v1';
+  const root = document.querySelector('.pp') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const rowsBox = q('pp-rows');
+  let last = '';
+
+  const addRow = (r?: Partial<Row>) => {
+    const d = document.createElement('div'); d.className = 'pp-row';
+    d.innerHTML = `<label>Who <input data-r="who" maxlength="40" /></label>
+      <label>Course <select data-r="course">${COURSES.map((c) => `<option value="${c.id}">${c.name}</option>`).join('')}</select></label>
+      <label>Dish <input data-r="dish" maxlength="60" /></label>
+      <label>Servings <input data-r="servings" inputmode="numeric" value="8" /></label>
+      <details><summary>Dietary tags</summary><div class="pp-tags">${TAGS.map((t) => `<label><input type="checkbox" data-t="${t}" /> ${t}</label>`).join('')}</div></details>
+      <button type="button" class="pp-rm">Remove</button>`;
+    const set = (k: string, v: string) => ((d.querySelector(`[data-r="${k}"]`) as HTMLInputElement).value = v);
+    if (r) { set('who', r.who ?? ''); set('course', r.course ?? 'main'); set('dish', r.dish ?? ''); set('servings', String(r.servings ?? 8)); (r.tags ?? []).forEach((t) => { const c = d.querySelector(`[data-t="${t}"]`) as HTMLInputElement | null; if (c) c.checked = true; }); }
+    (d.querySelector('.pp-rm') as HTMLElement).addEventListener('click', () => { d.remove(); run(); });
+    rowsBox.appendChild(d);
+  };
+  const readRows = (): Row[] => Array.from(rowsBox.children).map((d) => {
+    const g = (k: string) => (d.querySelector(`[data-r="${k}"]`) as HTMLInputElement).value;
+    return { who: g('who').trim(), course: g('course') as CourseId, dish: g('dish').trim(), servings: Number(g('servings')), tags: Array.from(d.querySelectorAll('[data-t]')).filter((c) => (c as HTMLInputElement).checked).map((c) => (c as HTMLElement).dataset.t!) };
+  });
+  const save = () => {
+    try {
+      if (el('keep').checked) localStorage.setItem(KEY, JSON.stringify({ title: el('title').value, guests: el('guests').value, perDish: el('perDish').value, rows: readRows() }));
+      else localStorage.removeItem(KEY);
+    } catch { /* storage blocked: nothing kept */ }
+  };
+  const run = () => {
+    const guests = Number(el('guests').value), perDish = Number(el('perDish').value);
+    const big = q('pp-big'), tb = q('pp-tbl').querySelector('tbody')!;
+    tb.innerHTML = ''; q('pp-diet').textContent = ''; last = '';
+    q('pp-title').textContent = el('title').value.trim() ? `Sign-up sheet: ${el('title').value.trim()}` : 'Sign-up sheet';
+    if (!Number.isInteger(guests) || guests < 1 || guests > 2000) { big.textContent = 'Type how many guests are coming (a whole number from 1 to 2,000).'; return; }
+    if (!(perDish > 0) || perDish > 500) { big.textContent = 'Type how many servings one dish gives (a number more than 0).'; return; }
+    const rows = readRows();
+    if (rows.some((r) => !(r.servings >= 0) || !Number.isFinite(r.servings))) { big.textContent = 'Each dish needs a servings number (0 or more).'; return; }
+    const s = summary(rows, guests, perDish);
+    const totalSlots = s.reduce((a, c) => a + c.slots, 0), open = s.reduce((a, c) => a + c.openSlots, 0);
+    big.textContent = open === 0 ? `Every course is covered for ${guests} guests.` : `Ask for about ${totalSlots} dishes for ${guests} guests; ${open} still to fill.`;
+    for (const c of s) {
+      const tr = document.createElement('tr');
+      for (const t of [c.name, String(c.slots), `${c.dishes} dishes, ${c.have} servings`, c.gap ? `${c.gap} servings (${c.openSlots} dishes)` : 'Covered']) { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); }
+      tb.appendChild(tr);
+    }
+    const tc = tagCounts(rows);
+    q('pp-diet').textContent = 'Dishes by tag: ' + Object.entries(tc).map(([t, n]) => `${t} ${n}`).join(', ') + '. Make sure vegetarian and allergy-friendly dishes exist for guests who need them.';
+    last = sheetText(el('title').value.trim(), rows, guests, perDish);
+    save();
+  };
+  q('pp-add').addEventListener('click', () => { addRow(); run(); });
+  q('pp-print').addEventListener('click', () => window.print());
+  q('pp-clear').addEventListener('click', () => {
+    try { localStorage.removeItem(KEY); } catch { /* ignore */ }
+    el('keep').checked = false; el('title').value = ''; el('guests').value = '20'; el('perDish').value = '8';
+    rowsBox.innerHTML = ''; addRow(); addRow(); run();
+  });
+  const copyBtn = q('pp-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy as text'; }, 1500);
+  });
+  root.addEventListener('input', run);
+  root.addEventListener('change', run);
+  // Load a kept sheet only if the visitor opted in earlier.
+  let kept: any = null;
+  try { kept = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { kept = null; }
+  if (kept && Array.isArray(kept.rows)) {
+    el('keep').checked = true; el('title').value = kept.title ?? ''; el('guests').value = kept.guests ?? '20'; el('perDish').value = kept.perDish ?? '8';
+    kept.rows.forEach((r: Row) => addRow(r));
+  } else { addRow(); addRow(); }
+  run();
+</script>

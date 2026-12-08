@@ -3588,7 +3588,7 @@ return {
       '<p>The third paragraph says that at midday “rising warm air scatters” the sound, while a layer of cool air in the morning or evening traps it. {A}.</p>'),
     it('lsat-rcd-29012', 4, 'inference', 'The passage most strongly supports which one of the following statements about the claim that elephants listen through the ground?',
       ['It rests on less evidence than the claim about airborne calls because the effects of ground and air are hard to separate.', 'It has been proved by experiments on elephants’ feet.', 'It has been disproved by playback experiments.', 'It was the first claim about elephant calls to be tested.', 'It is supported by the observation that elephants rumble at midday.'],
-      '<p>The last paragraph says the evidence “is thinner” because ground and air effects are difficult to separate, and calls the claim a good idea “not yet established”. {A}.</p>'),
+      '<p>The last paragraph says the evidence “is thinner” because ground and air effects are difficult to separate, and calls the claim a good idea “not yet been established”. {A}.</p>'),
     it('lsat-rcd-29013', 4, 'inference', 'The author’s statement that elephants rumble most often in the early morning and evening is presented as',
       ['an observation whose explanation is disputed', 'proof that elephants have learned the best hours for calling', 'a result that contradicts the playback experiments', 'evidence that elephants cannot hear at midday', 'an example of ground-borne sound'],
       '<p>Some researchers argue that the animals have learned the best hours; others say those hours are also times of other activity, and “the question is unsettled”. {A}.</p>'),
@@ -3663,7 +3663,7 @@ return {
       '<p>The example illustrates the limit stated in the last paragraph: the numbers are “a summary of what has already been counted”. {A}.</p>'),
     it('lsat-rcd-30013', 4, 'inference', 'It can be inferred from the passage that a partnership which relied on clear books would be',
       ['able to grow beyond a group of relatives who trusted each other on sight', 'unable to raise money from a lender', 'protected against every kind of error', 'forced to employ only relatives', 'less open to audit than one without books'],
-      '<p>The third paragraph says books let “partnerships grow beyond groups of relatives who trusted one another on sight”. {A}. The method does not protect against every error, as the second paragraph shows.</p>'),
+      '<p>The third paragraph says books let “partnerships could grow beyond groups of relatives who trusted one another on sight”. {A}. The method does not protect against every error, as the second paragraph shows.</p>'),
     it('lsat-rcd-30014', 5, 'inference', 'Which one of the following is most strongly supported by the passage?',
       ['The value of double entry lies more in the way it makes a business visible as a connected whole than in its power to catch errors.', 'Double entry catches every mistake a clerk can make.', 'Capitalism could not have developed without double entry.', 'Merchants who used double entry could predict the future of their trade.', 'The books of a trading house show everything about its customers’ goodwill.'],
       '<p>The author calls the connected-whole benefit “a more significant advantage” than accuracy, which is “limited”. {A}. The remaining options contradict the passage’s statements about errors, causes of capitalism, forecasting and goodwill.</p>')
@@ -3840,7 +3840,7 @@ return {
       '<p>The standard fixes what is protected as what ordinary use needs, so that an owner’s unusual preferences do not widen it. {A}.</p>'),
     it('lsat-rcd-32012', 4, 'inference', 'The practice of developers paying for a release of the right before they build most strongly suggests that developers',
       ['regard the possibility of being stopped by an affected owner as a real risk to their projects', 'believe that the right to light does not exist', 'prefer buildings that block light', 'have never been refused permission to build', 'think owners will not demand large sums'],
-      '<p>The third paragraph says developers “treat the price as a cost of the project”, which they would do only if the right could hinder them. {A}. The passage says that owners may demand large sums ({E}).</p>'),
+      '<p>The third paragraph says developers are described as “treating the price as a cost of the project”, which they would do only if the right could hinder them. {A}. The passage says that owners may demand large sums ({E}).</p>'),
     it('lsat-rcd-32013', 4, 'inference', 'The passage suggests that the early rule was replaced because',
       ['under it, almost any new building in a growing town could be blocked by some owner whose light it reduced', 'it gave too little protection to owners', 'it was applied only to views', 'it required owners to pay for light', 'courts had no power to grant injunctions'],
       '<p>The second paragraph says courts “found this too severe, since in a growing town almost any new construction would cut some light from somebody”. {A}.</p>'),
@@ -3991,6 +3991,258 @@ return {
     it('lsat-rcd-33021', 5, 'inference', 'Which one of the following is most strongly supported by the passage?',
       ['Some expressions in current use about animals have a distant connection with the habit of reading animals for their meanings.', 'The bestiary was the first book of zoology.', 'The pelican in the bestiary is a real observation.', 'Every bestiary was written by a single author.', 'The proverbs about the fox originated in the margins of copies.'],
       '<p>The last paragraph says the idea “left a legacy in the many proverbs and expressions ... that we still use without remembering where they came from”. {A}. The passage says the bestiary is not a manual of zoology ({B}) and that the pelican was a sign of sacrifice, not a real observation ({C}).</p>')
+  ],
+};
+})();
+
+// ---- di-treason-definition ----
+export const di_treason_definition = (() => {
+// LSAT RC passage (law, detail and inference): why treason is defined narrowly. Original, written for fibub.
+const it = rc('p3609');
+return {
+  group: 'p3609',
+  passage: { title: 'Passage: the crime that had to be defined', passage: `<p>Treason is the most serious crime a state can charge, and for much of history it was also the vaguest. Before the fourteenth century, English kings could treat almost any act that displeased them as a betrayal. A man might be accused of treason for a hostile remark, for a quarrel with an officer or for no more than a rumour that he wished the king ill. The charge carried the confiscation of land and a cruel death, and it was a convenient weapon against rivals, since a successful prosecution gave the Crown the property of the condemned.</p>
+<p>In 1351 a statute listed the acts that would count: among them, plotting the death of the king, making war against him in his realm, and aiding his enemies, and it left other wrongs, such as a quarrel with an officer, to be dealt with as lesser offences. The statute did not remove the danger entirely, since courts later stretched its words, and the phrase about “imagining” the king’s death was applied to people who had done nothing more than speak. Yet a principle had been established: a crime against the state must be defined in advance, and in words that ordinary people can read.</p>
+<p>The writers of later constitutions took the lesson further. Some adopted the old list and added two rules intended to make a conviction hard to obtain on weak evidence: a person may be convicted only on the testimony of two witnesses to the same open act, or on a confession in open court. The rules were meant to prevent a charge from resting on a single informer’s story, which a ruler might buy or invent. The rule about an open act also prevents the punishment of thoughts, since one cannot witness a wish. Critics have objected that these rules make treason almost impossible to prove, and that real betrayals may escape punishment.</p>
+<p>The objection misses the purpose. Governments have other ways to punish spying, sabotage and violence, and ordinary criminal charges for those acts are subject to less demanding rules. What the narrow definition does is to deny the state a charge so weighty that, once it is made, people hesitate to defend the accused. Nations that have allowed their treason laws to grow wider have often found that the charge was used first against opponents and only later, if at all, against traitors, and that a fear of the charge made ordinary citizens cautious in public.</p>` },
+  items: [
+    it('lsat-rcd-34001', 2, 'detail', 'According to the passage, before the fourteenth century an English king could treat as treason',
+      ['almost any act that displeased him, even a rumour that a man wished him ill', 'only an open war against his realm', 'only an act witnessed by two people', 'nothing that was said, only what was done', 'only the plotting of a foreign army'],
+      '<p>The first paragraph says kings “could treat almost any act that displeased them as a betrayal”, including “no more than a rumour”. {A}. Two witnesses to an open act were required only later ({C}).</p>'),
+    it('lsat-rcd-34002', 2, 'detail', 'According to the passage, the statute of 1351',
+      ['listed the acts that would count as treason', 'abolished the crime of treason', 'required two witnesses to every act', 'made all speech a crime', 'ended the confiscation of land'],
+      '<p>The second paragraph says the statute “listed the acts that would count”. {A}. The two-witness rule came from later constitutions ({C}).</p>'),
+    it('lsat-rcd-34003', 3, 'inference', 'The passage most strongly suggests that treason was a convenient weapon against rivals because',
+      ['a successful prosecution gave the Crown the property of the condemned', 'rivals were always guilty of plotting', 'the charge required no trial', 'two witnesses were easy to find', 'the statute of 1351 allowed it'],
+      '<p>The first paragraph says “a successful prosecution gave the Crown the property of the condemned”. {A}. The statute came later and was meant to limit the charge ({E}).</p>'),
+    it('lsat-rcd-34004', 3, 'inference', 'Under the later rules described in the passage, which one of the following would be enough to convict a person of treason?',
+      ['A confession by the person in open court', 'The report of one informer who says that the person wished the ruler ill', 'The testimony of one witness to an open act', 'A rumour repeated by two neighbours', 'The testimony of two witnesses to different acts'],
+      '<p>The passage gives two routes: the testimony of two witnesses to the same open act, or a confession in open court. {A}. The other options fall short of both: one informer, one witness, a rumour, or two witnesses to different acts.</p>'),
+    it('lsat-rcd-34005', 4, 'inference', 'The passage most strongly suggests that the author would agree that',
+      ['a person who commits sabotage can be punished even if treason cannot be proved', 'treason should be defined as broadly as possible', 'the statute of 1351 ended the misuse of the charge', 'a charge of treason makes people more eager to defend the accused', 'a wish to harm a ruler should be punished as treason'],
+      '<p>The last paragraph says that governments “have other ways to punish spying, sabotage and violence”. {A}. The author says that courts later stretched the statute’s words ({C}).</p>'),
+    it('lsat-rcd-34006', 4, 'detail', 'The author replies to the critics who say that the rules make treason almost impossible to prove by pointing out that',
+      ['other charges, subject to less demanding rules, can be used to punish spying, sabotage and violence', 'real betrayals never occur', 'the rules apply only to kings', 'a single informer is always reliable', 'treason carries no penalty'],
+      '<p>The reply is in the last paragraph: “Governments have other ways to punish spying, sabotage and violence”. {A}.</p>'),
+    it('lsat-rcd-34007', 5, 'application', 'Which one of the following laws would the author be most likely to criticise on the grounds given in the passage?',
+      ['A law making it a capital offence to wish harm to the head of state, provable on the report of a single informer', 'A law requiring two witnesses to the same open act before anyone may be convicted of aiding an enemy in war', 'A law listing the acts that count as treason and publishing the list', 'A law allowing a confession in open court to support a conviction', 'A law that punishes spying under the ordinary criminal code'],
+      '<p>The law in {A} punishes a wish, which cannot be witnessed, and rests on a single informer. It breaks both principles of the later rules. The other options follow the definition in advance, the open-act rule or the use of ordinary charges that the author approves.</p>')
+  ],
+};
+})();
+
+// ---- di-desert-water-economy ----
+export const di_desert_water_economy = (() => {
+// LSAT RC passage (natural science, detail and inference): how kangaroo rats live without drinking. Original, written for fibub.
+const it = rc('p3610');
+return {
+  group: 'p3610',
+  passage: { title: 'Passage: the animal that does not drink', passage: `<p>In the deserts of North America live small rodents called kangaroo rats that are rarely if ever seen to drink. They live in dry scrub and sandy flats where rain may not fall for many months, and their long back legs, which give them their name, carry them in leaps across open ground. Their food is mostly dry seeds, which hold very little water, and yet in laboratory trials the animals have been kept alive and healthy for months on dried barley with no water to drink. How they manage it is a lesson in the many small economies that together make a large one.</p>
+<p>The first is a source of water inside the body. When an animal breaks down food for energy, water is one of the products, and in a kangaroo rat this metabolic water supplies much of what the animal needs. But making water this way is not enough on its own. The animal also loses water in breathing, in its droppings and in its urine, and in a desert those losses could easily exceed the gain.</p>
+<p>The second set of economies prevents the losses. The animals’ kidneys produce urine far more concentrated than that of humans, and their droppings are very dry. Their nasal passages are cooler than their lungs, so that moisture in each exhaled breath condenses on the lining of the nose and is taken back and not lost to the air. They are active at night, when the desert air is cooler, and spend the day in a burrow, where the air is more humid than outside, and where the opening is often plugged with soil. Some store seeds in the burrow, where the seeds absorb a little moisture from the humid air, so that an animal eating them takes in somewhat more water than the dry seeds would otherwise provide.</p>
+<p>None of these economies is remarkable by itself. Each is a modest saving, and a rodent of another kind may have one or two of them, and a mammal of its size without any would be in trouble. Together, however, they allow a kangaroo rat to keep its water in balance on a diet that would leave most mammals of its size dangerously dry. The importance of the humid burrow has been shown in the laboratory: animals that are fed the same seeds, but kept in very dry air, lose weight and fare much worse than those kept in moderately humid air.</p>` },
+  items: [
+    it('lsat-rcd-34008', 2, 'detail', 'According to the passage, in laboratory trials kangaroo rats have been kept healthy for months',
+      ['on dried barley with no water to drink', 'on fresh fruit and a pond', 'only in the open desert', 'with their nasal passages removed', 'in air so dry that they lost weight'],
+      '<p>The first paragraph says so. {A}. Weight loss came with the very dry air in the last paragraph, not in the barley trials ({E}).</p>'),
+    it('lsat-rcd-34009', 2, 'detail', 'According to the passage, moisture in a kangaroo rat’s exhaled breath is partly recovered because',
+      ['the nasal passages are cooler than the lungs, so moisture condenses there and is taken back', 'the animal breathes only at night', 'the burrow is plugged with soil', 'the kidneys filter the air', 'seeds absorb the moisture from the breath'],
+      '<p>The third paragraph says the nasal passages are cooler than the lungs, so moisture “condenses on the lining of the nose and is taken back”. {A}.</p>'),
+    it('lsat-rcd-34010', 3, 'inference', 'The passage suggests that metabolic water alone would not keep a kangaroo rat’s water in balance because',
+      ['in a desert the animal’s losses of water could exceed what it gains', 'the animal makes no metabolic water', 'seeds contain too much water', 'the animal drinks too often', 'the desert air is humid'],
+      '<p>The second paragraph says that the losses in breathing, droppings and urine “could easily exceed the gain”. {A}. The passage says the animal makes metabolic water in useful amounts ({B}).</p>'),
+    it('lsat-rcd-34011', 3, 'inference', 'The passage most strongly suggests that a kangaroo rat spends the day in a burrow partly because',
+      ['the air there is more humid than outside, which helps it to save water', 'it cannot see in the sunlight', 'seeds grow in burrows', 'it must drink there', 'it is too cold outside at midday'],
+      '<p>The third paragraph says that the burrow air “is more humid than outside” and the last paragraph shows that humid air helps the animals. {A}. The passage says night is cooler, not the day ({E}).</p>'),
+    it('lsat-rcd-34012', 4, 'inference', 'The passage most strongly supports which one of the following?',
+      ['A kangaroo rat fed the same seeds would probably keep its water in balance less well in very dry air than in moderately humid air.', 'A kangaroo rat cannot survive without access to water to drink.', 'Every rodent has all the economies that kangaroo rats have.', 'Kangaroo rats produce urine that is more dilute than human urine.', 'Seeds stored in a burrow lose moisture to the air.'],
+      '<p>The last paragraph reports that animals fed the same seeds do “much worse” in very dry air. {A}. The animals have been kept without water for months ({B}), and their urine is more concentrated ({D}).</p>'),
+    it('lsat-rcd-34013', 4, 'detail', 'Each of the following is mentioned in the passage as a way in which kangaroo rats save water EXCEPT',
+      ['licking dew from the leaves of desert plants at dawn', 'producing very concentrated urine', 'passing very dry droppings', 'recovering moisture from exhaled breath', 'being active at night'],
+      '<p>The passage mentions concentrated urine, dry droppings, moisture recovered in the nose and night activity. {A}, licking dew, is not mentioned.</p>'),
+    it('lsat-rcd-34014', 5, 'application', 'Which one of the following findings, if true, would most weaken the passage’s explanation of how kangaroo rats save water?',
+      ['Measurements show that the air breathed out by kangaroo rats is as moist as that breathed out by other rodents of the same size', 'Kangaroo rats are active mainly at night', 'Kangaroo rats store seeds in their burrows', 'The urine of kangaroo rats is more concentrated than that of humans', 'Burrow air is more humid than the air outside'],
+      '<p>The explanation says that the cool nasal passages recover moisture from each breath. If the exhaled air is as moist as that of other rodents, this economy is not operating. {A}. The other options restate parts of the explanation.</p>')
+  ],
+};
+})();
+
+// ---- di-ballast-water ----
+export const di_ballast_water = (() => {
+// LSAT RC passage (natural science and policy, detail and inference): how ships move organisms between seas in ballast water. Original, written for fibub.
+const it = rc('p3707');
+return {
+  group: 'p3707',
+  passage: { title: 'Passage: the water in the hull', passage: `<p>A large cargo ship that has unloaded its cargo rides high in the water and is unstable in rough seas. To correct this, ships have for more than a century taken in water at the port they leave and carried it as ballast, pumping it out again when they load at the next port. A single large ship can carry tens of thousands of tonnes. The practice was safe and cheap, and for a long time it attracted no attention.</p>
+<p>The trouble is that the water is not empty. A litre of harbour water holds thousands of small organisms, from plankton and larvae to bacteria, and a ship that takes in water in one sea and pours it out in another moves them across oceans in a few weeks, faster than any current could. Most do not survive the journey or find the new waters unsuitable. A small share survive and a still smaller share establish themselves, but a small share of a very large number of voyages is enough. Biologists have counted hundreds of species that have reached new coasts this way. A comb jelly carried from the western Atlantic to the Black Sea in the 1980s multiplied until it was thought to have helped the collapse of local fisheries, since it eats the same plankton and fish eggs that young fish need.</p>
+<p>Rules were slow to follow. In 2004 an international convention set standards requiring ships to treat their ballast water before releasing it, though it came into force only in 2017. Treatment is not simple. Systems that kill organisms with filters, ultraviolet light or chemicals must handle thousands of tonnes an hour, and they work less well in cloudy water, which is common in harbours. Ships also differ: a vessel that loads in a river mouth takes in water full of silt that clogs filters, and one that trades between ports of similar temperature and salt content carries organisms that are likely to survive on arrival.</p>
+<p>Some argue that a simpler remedy is to exchange the water in the open ocean, where coastal organisms cannot live, before arriving. This helps, but it is not a cure: the exchange can leave part of the original water in the tank, and in rough weather it may not be safe to carry out. It is best seen as a measure for ships that have not yet been fitted with treatment, not as a replacement for it.</p>` },
+  items: [
+    it('lsat-rcd-34015', 2, 'detail', 'According to the passage, ships take in ballast water because a ship that has unloaded its cargo',
+      ['rides high in the water and is unstable in rough seas', 'cannot be loaded at the next port', 'needs water to feed its crew', 'would otherwise be too heavy to leave the harbour', 'must cool its engines'],
+      '<p>The first paragraph says that such a ship “rides high in the water and is unstable in rough seas”. {A}.</p>'),
+    it('lsat-rcd-34016', 2, 'detail', 'According to the passage, the comb jelly was thought to have helped the collapse of local fisheries in the Black Sea because it',
+      ['eats the same plankton and fish eggs that young fish need', 'was fished in large numbers', 'carries bacteria that kill fish', 'was treated with chemicals', 'blocked the filters of ships'],
+      '<p>The second paragraph says so. {A}.</p>'),
+    it('lsat-rcd-34017', 3, 'inference', 'The passage most strongly suggests that, even if the chance that any one voyage will bring a lasting new species is very small,',
+      ['a very large number of voyages can still bring many new species', 'no species could ever be moved by a ship', 'treatment systems would be unnecessary', 'the risk can be ignored', 'ships would take in less water'],
+      '<p>The second paragraph says that “a small share of a very large number of voyages is enough”. {A}. It adds that hundreds of species have been counted ({B} is contradicted).</p>'),
+    it('lsat-rcd-34018', 3, 'inference', 'The passage most strongly suggests that a ship that loads in a harbour with very cloudy water would be most likely to find that',
+      ['its treatment system worked less well than it would in clearer water', 'it could carry no ballast at all', 'its ballast water contained no organisms', 'it need not treat its ballast water', 'its tanks held less than usual'],
+      '<p>The third paragraph says that treatment systems “work less well in cloudy water, which is common in harbours”. {A}. Nothing in the passage excuses such ships from treatment ({D}).</p>'),
+    it('lsat-rcd-34019', 4, 'inference', 'The passage most strongly suggests that exchanging ballast water in the open ocean is less reliable than treatment because',
+      ['part of the original water may remain in the tank, and the exchange may not be safe in rough weather', 'open ocean water is always full of coastal organisms', 'exchange needs more chemicals than treatment does', 'ships cannot reach the open ocean', 'exchange makes ships unstable'],
+      '<p>The last paragraph gives both reasons. {A}. The open ocean is where “coastal organisms cannot live” ({B}).</p>'),
+    it('lsat-rcd-34020', 4, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['A ship that sails between ports of similar water temperature and salt content is more likely to bring a surviving organism than one that sails between very different waters.', 'Every organism in ballast water survives the voyage.', 'Ships that load in river mouths never need to treat their ballast.', 'The convention of 2004 was in force by 2005.', 'Treatment systems handle only a few tonnes an hour.'],
+      '<p>The third paragraph says that ships that trade between ports of similar temperature and salt content carry organisms “likely to survive on arrival”. {A}. Most organisms do not survive ({B}), and the convention came into force only in 2017 ({D}).</p>'),
+    it('lsat-rcd-34021', 5, 'application', 'A ship that loads in a river mouth takes in water full of silt. Based on the passage, which one of the following is the most likely result if its treatment system relies on filters?',
+      ['The filters will be more likely to clog than they would in clear water.', 'The filters will work better than in clear water.', 'The ship will not need to carry ballast.', 'The silt will kill every organism in the water.', 'The ship will become more stable than other ships.'],
+      '<p>The passage says that a vessel that loads in a river mouth “takes in water full of silt that clogs filters”. {A}.</p>')
+  ],
+};
+})();
+
+// ---- di-windmill-design ----
+export const di_windmill_design = (() => {
+// LSAT RC passage (history of technology, detail and inference): how windmills were made to face the wind. Original, written for fibub.
+const it = rc('p3708');
+return {
+  group: 'p3708',
+  passage: { title: 'Passage: turning the mill to the wind', passage: `<p>The earliest windmills of western Europe, built from the twelfth century onward, were post mills: a wooden box holding the millstones and machinery was carried on a single massive post, so that the whole body could be turned by hand to face the wind. A miller who woke to find that the wind had shifted went out and pushed the mill round on its post by a long beam at the back. The design was simple and cheap, and it spread across the flat lands of England, the Low Countries and northern Germany, where the wind blew steadily and rivers with enough fall to drive a water mill were scarce.</p>
+<p>Its weakness was that the whole mill had to be turned, and the heavier the machinery, the harder this became. A post mill was also at risk in a storm, since a gust that caught the sails while the mill was turned the wrong way could tip it over. Millers answered by building the body on a fixed round tower of brick or stone and making only the cap, the top that carried the sails, turn. The tower mill could be taller and carry larger sails, which caught stronger wind higher above the ground and gave more power. In the Low Countries, where the wind was used not only to grind grain but to pump water from land below the sea, tower mills of this kind drained whole districts.</p>
+<p>Turning the cap by hand remained a chore. In 1745 an English blacksmith patented a small fan set at right angles to the main sails at the back of the cap. When the wind changed direction the fan was struck from the side and turned, and through a train of gears it moved the cap round until the main sails faced the wind again and the fan stopped. The fantail, as it was called, made a mill keep itself facing the wind for the first time and let a single miller tend several mills, which in turn made it practical to build them in exposed places that had been too windy to work by hand.</p>
+<p>None of this ended the matter. A mill that faces the wind does not control its speed; in a gale the sails could spin so fast that the stones overheated and sometimes set fire to the mill. Later millers learned to reduce the area of cloth on the sails by hand, and later still to fit shutters that opened and closed automatically. Each improvement solved the problem left by the one before it.</p>` },
+  items: [
+    it('lsat-rcd-34022', 2, 'detail', 'According to the passage, in a post mill the part that was turned to face the wind was',
+      ['the whole body of the mill', 'only the sails', 'only the millstones', 'a fan at the back', 'only the cap of a tower'],
+      '<p>The first paragraph says that “the whole body could be turned by hand to face the wind”. {A}. Only the cap turned in a tower mill ({E}).</p>'),
+    it('lsat-rcd-34023', 2, 'detail', 'According to the passage, the fantail turned the cap when the wind changed direction because the fan',
+      ['was struck from the side by the new wind and so began to turn', 'was pushed by the miller', 'was driven by the millstones', 'was heated by the sun', 'was moved by water from a river'],
+      '<p>The third paragraph says that “the fan was struck from the side and turned”, and that through gears it moved the cap. {A}.</p>'),
+    it('lsat-rcd-34024', 3, 'inference', 'The passage most strongly suggests that tower mills could carry larger sails than post mills because',
+      ['only the cap, not the whole body, had to be turned to face the wind', 'brick is lighter than wood', 'the Low Countries had stronger winds than England', 'tower mills were cheaper to build', 'post mills had no sails'],
+      '<p>The second paragraph says that making “only the cap … turn” let the mill be taller and carry larger sails, because a heavy body no longer had to be moved. {A}. The passage does not say that tower mills were cheaper ({D}); the post mill was the “simple and cheap” design.</p>'),
+    it('lsat-rcd-34025', 3, 'inference', 'The passage most strongly suggests that a post mill might be tipped over in a storm if',
+      ['a gust caught its sails while the mill was turned the wrong way', 'its millstones were too small', 'its fan turned too slowly', 'it stood on a tower of stone', 'its miller was asleep'],
+      '<p>The second paragraph says exactly this. {A}.</p>'),
+    it('lsat-rcd-34026', 4, 'inference', 'The passage most strongly suggests that before the fantail was invented, a miller who looked after several mills would have had difficulty because',
+      ['each mill would have to be turned by hand whenever the wind changed', 'the mills would have no sails', 'the stones would never turn', 'each mill would need its own tower', 'the wind would never change'],
+      '<p>The third paragraph says the fantail “let a single miller tend several mills” because mills no longer needed to be turned by hand. {A}.</p>'),
+    it('lsat-rcd-34027', 4, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['Each of the main changes in windmill design addressed a limitation of the design before it.', 'The earliest windmills were built in the Low Countries.', 'The fantail controlled the speed of the sails.', 'Post mills could not be turned by hand.', 'Water mills were more common than windmills in the Low Countries.'],
+      '<p>The last sentence says “Each improvement solved the problem left by the one before it”. {A}. The fantail only kept the sails facing the wind and did not control their speed ({C}); the last paragraph says a mill that faces the wind “does not control its speed”.</p>'),
+    it('lsat-rcd-34028', 5, 'application', 'A miller fits a fantail to his tower mill but adds no means of reducing the area of the sails. Based on the passage, which one of the following is most likely to be true?',
+      ['In a gale the sails could still spin fast enough to overheat the stones.', 'The mill will no longer need a cap.', 'The mill will always face away from the wind.', 'The mill will never catch fire.', 'The mill cannot be built in an exposed place.'],
+      '<p>The fantail keeps the mill facing the wind, but the last paragraph says that such a mill “does not control its speed”, so in a gale the sails could spin so fast that the stones overheated. {A}. {D} is therefore wrong.</p>')
+  ],
+};
+})();
+
+// ---- di-paper-watermarks ----
+export const di_paper_watermarks = (() => {
+// LSAT RC passage (history of craft, detail and inference): how watermarks are made and what they tell historians. Original, written for fibub.
+const it = rc('p3807');
+return {
+  group: 'p3807',
+  passage: { title: 'Passage: the mark inside the sheet', passage: `<p>Hold an old sheet of handmade paper up to a window and a faint design may appear: a crown, a bunch of grapes, a pair of initials. It is not printed on the paper but formed within it. A papermaker lifted each sheet from a vat of pulp on a mould, a wooden frame covered with a screen of fine wires, and a small figure of bent wire was stitched to the screen. Where the figure lay, less pulp settled, so the finished sheet was thinner there, and light passes through the thin place more readily than through the rest. The first marks of this kind appeared in Italy in the late thirteenth century, and mills soon adopted them as a way of saying whose paper it was.</p>
+<p>For historians, the marks have proved far more useful than their makers intended. A mill used one mould for a limited time, since the wire wore out or broke, and the shape of the figure changed slightly as the wire bent. Two sheets from the same mould carry marks that match closely, and a sheet from a later period of the same mill shows a mark with small differences. By comparing marks, a scholar can often tell that a letter and an undated manuscript were written on paper from the same mould, and therefore at about the same time. A date known for one can be lent to the other.</p>
+<p>The method has limits. Paper was often stored for years before use, so a sheet could be written on long after it was made, and a mark gives the earliest date for the writing, not the exact one. Mills in different places copied one another’s designs, and a mark may be shared by several that cannot be told apart without further evidence. Paper also travelled: a ream made in one country could be written on in another. A date from a watermark is therefore a clue to be weighed along with the handwriting, the ink and the contents of the text.</p>
+<p>Modern banknotes still carry a watermark, though for a different reason. The design is no longer a signature but a safeguard, since a forger who prints on ordinary paper cannot easily reproduce a picture formed within the sheet. The idea is the one the old mills used, and what once said whose paper it was now says that the note is real.</p>` },
+  items: [
+    it('lsat-rcd-34029', 2, 'detail', 'According to the passage, the finished sheet of handmade paper is thinner where the wire figure lay because',
+      ['less pulp settled there', 'the wire was pressed through the sheet', 'the ink did not reach it', 'the mould was made of wood', 'the vat was warmer in that place'],
+      '<p>The first paragraph says: “Where the figure lay, less pulp settled, so the finished sheet was thinner there”. {A}.</p>'),
+    it('lsat-rcd-34030', 2, 'detail', 'According to the passage, the first watermarks were used by mills mainly as',
+      ['a way of saying whose paper it was', 'a guard against forgery', 'a means of dating the writing on a sheet', 'a decoration for banknotes', 'a signal that the paper was imported'],
+      '<p>The first paragraph says that mills adopted them “as a way of saying whose paper it was”. {A}. Protection against forgery is the later use on banknotes ({B}), and dating is the historians’ use ({C}).</p>'),
+    it('lsat-rcd-34031', 3, 'inference', 'The passage most strongly suggests that two sheets of paper whose watermarks match closely were most probably',
+      ['made on the same mould', 'written on in the same year', 'made in different countries', 'printed by the same press', 'made from different pulp'],
+      '<p>The second paragraph says that “two sheets from the same mould carry marks that match closely”. The third adds that a sheet may be written on long after it was made, so the writing need not be of the same year. {A}, not {B}.</p>'),
+    it('lsat-rcd-34032', 3, 'inference', 'The passage most strongly suggests that a mark whose wire has bent slightly compared with another mark of the same design',
+      ['comes from a later period of the same mill’s use of the mould', 'was made before the wire was bent', 'cannot have been made by the same mill', 'proves that the paper was forged', 'shows that the sheet is older'],
+      '<p>The second paragraph says that “the shape of the figure changed slightly as the wire bent”, and that a later sheet from the same mill shows small differences. {A}. A bent wire is a sign of use over time, not of forgery ({D}).</p>'),
+    it('lsat-rcd-34033', 4, 'inference', 'The passage most strongly suggests that a manuscript written on paper with a watermark known to date from 1450',
+      ['was probably written in 1450 or later', 'was certainly written in 1450', 'was written before 1450', 'must have been written in Italy', 'cannot be dated at all'],
+      '<p>The third paragraph says that a mark “gives the earliest date for the writing, not the exact one”. {A}. It does not say that the writing was done in the year of the paper, because paper was stored ({B}).</p>'),
+    it('lsat-rcd-34034', 4, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['A date taken from a watermark is more reliable when it agrees with other evidence, such as handwriting and ink.', 'Watermarks make every undated manuscript easy to date.', 'Mills in different places never copied one another.', 'Banknote watermarks were invented before those of the mills.', 'Paper never travelled from one country to another.'],
+      '<p>The third paragraph says the date is “a clue to be weighed along with the handwriting, the ink and the contents of the text”. {A}. The passage says mills copied designs ({C}) and that paper travelled ({E}).</p>'),
+    it('lsat-rcd-34035', 5, 'application', 'A scholar finds two undated letters on paper with matching marks. The first is known to have been written in 1523. Based on the passage, which one of the following is the most reasonable conclusion about the second?',
+      ['It was probably written at about the same time, but this should be checked against other evidence because paper could be stored before use.', 'It was certainly written on the same day as the first.', 'It was certainly written in another country.', 'It was written before the paper was made.', 'It tells the scholar nothing about the first letter.'],
+      '<p>The passage says matching marks suggest the same mould and “therefore at about the same time”, with the date lent from one to the other, but it also warns that paper was stored and that a mark gives only the earliest date. {A}. The others claim more than the passage supports or deny what it says.</p>')
+  ],
+};
+})();
+
+// ---- di-avalanche-forecasting ----
+export const di_avalanche_forecasting = (() => {
+// LSAT RC passage (earth science and risk, detail and inference): how avalanche forecasters judge a snowpack. Original, written for fibub.
+const it = rc('p3808');
+return {
+  group: 'p3808',
+  passage: { title: 'Passage: reading the snowpack', passage: `<p>A mountain snowpack is not a single mass but a stack of layers, each laid down by a different storm or a different spell of weather. Some layers are dense and well bonded; others are loose, with crystals shaped like cups or feathers that grow when cold, clear nights draw heat out of the snow. A layer of that kind is weak, and when later storms bury it under a slab of stronger snow, the slab rests on a base that can fail. If something disturbs it, the slab may break away and slide. Such weak layers can lie hidden for weeks, and a hillside that looks calm may be only waiting.</p>
+<p>Forecasters try to find these layers before anyone else does. They dig pits in the snow, measure the depth and temperature of each layer, and cut small columns to see how easily a block shears free when it is tapped or loaded. They also record the weather, since a sudden rise in temperature, heavy new snow or strong wind that moves snow onto lee slopes can all increase the load. The results are condensed into a rating on a five-point scale, from low to extreme, for each region and each height on the mountain.</p>
+<p>The rating is easily misread. It describes the likelihood and size of avalanches across a region, not the safety of a particular slope, and a slope marked “moderate” may still hold a dangerous slab on one aspect and none on the next. The great majority of people caught in avalanches have triggered the slide themselves, often on a slope that looked no different from its neighbours. A forecaster can say that conditions favour slides; no one can say that a given step will be safe.</p>
+<p>For this reason forecasters stress that a rating is the start of a decision and not the end of one. A traveller who reads the forecast, checks the weather, chooses a gentler route when the rating is high, and tests the snow on small, safe slopes before committing to a large one is using it as intended. Those who treat a low rating as a licence are making the opposite mistake: confidence given by a number that was never meant to carry it.</p>` },
+  items: [
+    it('lsat-rcd-34036', 2, 'detail', 'According to the passage, weak layers of the kind described in the first paragraph often form when',
+      ['cold, clear nights draw heat out of the snow', 'warm rain falls on a hillside', 'forecasters cut small columns', 'wind builds a slab on a lee slope', 'a traveller tests a slope'],
+      '<p>The first paragraph says the cup- or feather-shaped crystals “grow when cold, clear nights draw heat out of the snow”. {A}. Wind loading and column tests are mentioned in the second paragraph in other roles ({D}, {C}).</p>'),
+    it('lsat-rcd-34037', 2, 'detail', 'According to the passage, most people caught in avalanches',
+      ['have triggered the slide themselves', 'were warned by a rating of extreme', 'were caught on slopes marked low', 'were digging pits in the snow', 'were far from any slope'],
+      '<p>The third paragraph says that “the great majority of people caught in avalanches have triggered the slide themselves”. {A}.</p>'),
+    it('lsat-rcd-34038', 3, 'inference', 'The passage most strongly suggests that a hillside that looks calm after a storm',
+      ['may still hold a buried weak layer that has not yet failed', 'is certain to avalanche within a day', 'has no snow on it', 'must be rated extreme', 'cannot have a slab on it'],
+      '<p>The first paragraph says that weak layers “can lie hidden for weeks, and a hillside that looks calm may be only waiting”. {A}. It does not say that a slide is certain or that the rating must be high ({B}, {D}).</p>'),
+    it('lsat-rcd-34039', 3, 'inference', 'The passage most strongly suggests that a rating of moderate for a region means that',
+      ['avalanches are possible there, but some slopes may be far less dangerous than others', 'every slope in the region is safe', 'every slope in the region is dangerous', 'no weak layer exists in the region', 'the forecasters did not dig any pits'],
+      '<p>The third paragraph says that a rating describes the likelihood and size of avalanches across a region and that “a slope marked ‘moderate’ may still hold a dangerous slab on one aspect and none on the next”. {A}. It is not a guarantee of safety ({B}).</p>'),
+    it('lsat-rcd-34040', 4, 'inference', 'The passage most strongly suggests that a traveller who treats a low rating as a licence to go onto any slope',
+      ['is placing more confidence in the number than it can support', 'is following the advice of forecasters', 'is certain to be caught in a slide', 'has understood the scale correctly', 'cannot trigger an avalanche'],
+      '<p>The last paragraph calls this “confidence given by a number that was never meant to carry it”. {A}. The passage does not say that the traveller is certain to be caught ({C}).</p>'),
+    it('lsat-rcd-34041', 4, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['A forecast can say that conditions favour slides without being able to say that a particular step is safe.', 'A forecast can predict exactly which slope will slide.', 'The scale has ten points.', 'Wind never affects the load on a slope.', 'Forecasters avoid digging pits.'],
+      '<p>The third paragraph says: “A forecaster can say that conditions favour slides; no one can say that a given step will be safe.” {A}. The scale has five points ({C}), and wind is one of the things that can increase the load ({D}).</p>'),
+    it('lsat-rcd-34042', 5, 'application', 'Which one of the following travellers is using the forecast in the way the passage describes as intended?',
+      ['A traveller who sees a high rating, picks a gentler route, and tests the snow on a small safe slope before trying anything larger', 'A traveller who sees a low rating and ignores the weather', 'A traveller who chooses the steepest slope because the rating is moderate', 'A traveller who believes the rating describes one slope exactly', 'A traveller who never reads the forecast but trusts a calm look'],
+      '<p>The last paragraph describes someone who “reads the forecast, checks the weather, chooses a gentler route when the rating is high, and tests the snow on small, safe slopes before committing to a large one”. {A} does so. The others either treat the rating as a licence or as an exact guide, or ignore it.</p>')
+  ],
+};
+})();
+
+// ---- di-cork-harvest ----
+export const di_cork_harvest = (() => {
+// LSAT RC passage (forestry, detail and inference): cork oak harvesting and the woods that depend on it. Original, written for fibub.
+const it = rc('p3904');
+return {
+  group: 'p3904',
+  passage: { title: 'Passage: bark that grows back', passage: `<p>Cork comes from the bark of the cork oak, <i>Quercus suber</i>, a tree of the western Mediterranean. Unlike most trees, it can lose its outer bark without dying. A harvester strips the bark from the trunk with an axe, taking care not to cut the living layer beneath, and the tree grows a new layer that is ready for stripping again in about nine years. The first bark a tree produces is rough and uneven and of little use for bottle stoppers. Only the bark of the third stripping, taken when the tree is more than forty years old, has the quality sought for the best stoppers.</p>
+<p>The work is done by hand and in summer, when the tree is growing and the bark comes away most easily from the trunk. Skilled harvesters cut the bark in planks and paint the last digit of the year of stripping in white on each trunk, so that no one strips the tree again too soon. The bare trunk shows a red-brown surface, which darkens over the following year. A tree stripped too early or too deeply may yield poorer cork afterwards, and may die. A single harvester may strip several trees in a day, but the whole wood is worked in rotation over a decade or more.</p>
+<p>The cork oak woods are valued for more than their bark. They are sparse and open, with grazing for pigs and sheep beneath the trees, and they shelter a wide range of wildlife, including birds of prey and, in places, the Iberian lynx. The thick bark also protects the trees from fires that kill other species. But the woods stay standing only so long as cork is worth gathering. When plastic and metal stoppers took a large share of the wine trade, the price of cork fell, owners spent less on the care of their trees, and some turned the land to other crops.</p>
+<p>Wine producers who return to natural stoppers therefore do more than please their customers: they give owners a reason to keep the woods. Natural stoppers also have a quality that their rivals lack, since they allow a very slow exchange of air, which some wine-makers believe helps wine to age. Whether it does is still argued, but the effect of the trade on the woodland is not in dispute.</p>` },
+  items: [
+    it('lsat-rcd-34043', 2, 'detail', 'According to the passage, a harvester who strips a cork oak takes care not to',
+      ['cut the living layer beneath the bark', 'strip the tree in summer', 'use an axe on the trunk', 'paint the trunk white', 'strip more than one tree in a day'],
+      '<p>The first paragraph says that the harvester takes “care not to cut the living layer beneath”. {A}. Stripping in summer and using an axe are the normal practice ({B}, {C}).</p>'),
+    it('lsat-rcd-34044', 2, 'detail', 'According to the passage, the work of stripping is done in summer because',
+      ['the tree is growing and the bark comes away most easily', 'the trunk is red-brown in summer', 'wine producers demand it', 'fires have passed through the woods', 'pigs and sheep graze beneath the trees'],
+      '<p>The second paragraph says the work is done “in summer, when the tree is growing and the bark comes away most easily from the trunk”. {A}. Nothing links the timing to fire, to grazing or to the wine trade.</p>'),
+    it('lsat-rcd-34045', 3, 'inference', 'The passage most strongly suggests that the last digit of the year painted on each trunk helps harvesters to',
+      ['avoid stripping a tree again before its bark has had time to grow back', 'tell the age of the tree in years', 'count the number of stoppers a tree will yield', 'identify trees that are about to die', 'keep animals away from the trunk'],
+      '<p>The second paragraph says the paint is there “so that no one strips the tree again too soon”. {A}. The single digit does not give the age of the tree ({B}).</p>'),
+    it('lsat-rcd-34046', 3, 'inference', 'The passage most strongly suggests that an owner who replaces an open cork oak wood with a field of crops will',
+      ['reduce the shelter that the wood gave to the wildlife that depend on it', 'raise the price of cork', 'protect the land from fire', 'produce better stoppers', 'increase the number of lynx'],
+      '<p>The third paragraph says the open woods shelter wildlife, and that owners turned land to other crops when cork lost value. Clearing the trees would remove that shelter: {A}. The passage says the trees protect against fire, so clearing them would not protect the land ({C}).</p>'),
+    it('lsat-rcd-34047', 4, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['Cork taken at the first stripping is less valuable for the best stoppers than cork taken after the third.', 'A cork oak dies each time it is stripped.', 'Natural stoppers are certain to help wine to age.', 'Cork oaks grow only in the western Mediterranean and nowhere else.', 'Fires are the main reason why owners abandon cork woods.'],
+      '<p>The first paragraph says that the first bark is “of little use for bottle stoppers” and that only “the bark of the third stripping” has the quality sought for the best stoppers. {A}. The passage says the tree does not die from stripping ({B}), and that whether stoppers help wine age “is still argued” ({C}).</p>'),
+    it('lsat-rcd-34048', 4, 'inference', 'The author’s remark that the effect of the trade on the woodland “is not in dispute” most strongly suggests that the author',
+      ['takes no side on whether natural stoppers help wine to age but regards their effect on the woods as settled', 'believes that natural stoppers help wine to age', 'believes that natural stoppers harm wine', 'doubts that the woods are worth keeping', 'has not studied the effect on the woods'],
+      '<p>The sentence says that whether cork helps wine age “is still argued, but the effect of the trade on the woodland is not in dispute”. The author leaves the first question open and treats the second as settled: {A}. {B} and {C} take a side that the author leaves open.</p>'),
+    it('lsat-rcd-34049', 5, 'application', 'Which one of the following developments would, on the passage’s account, be most likely to help preserve the cork oak woods?',
+      ['A rise in demand for wine sealed with natural stoppers, which raised the price paid for cork bark', 'A wider use of plastic stoppers in the wine trade', 'A fall in the price of cork bark', 'A change to stripping the trees every year', 'A decision by owners to clear the woods for crops'],
+      '<p>The woods survive only while cork is worth gathering. Higher demand for natural stoppers would raise the price and give owners a reason to care for the trees: {A}. A wider use of plastic stoppers or a lower price would do the opposite ({B}, {C}), and stripping every year would harm the trees ({D}).</p>'),
   ],
 };
 })();

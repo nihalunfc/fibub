@@ -3237,3 +3237,255 @@ return {
   ],
 };
 })();
+
+// ---- sf-tax-compliance ----
+export const sf_tax_compliance = (() => {
+// LSAT RC passage (social science, structure and function): why people pay their taxes. Original, written for fibub.
+const it = rc('p3611');
+return {
+  group: 'p3611',
+  passage: { title: 'Passage: why people pay what they owe', passage: `<p>Why do people pay their taxes? The simplest answer, that they fear being caught, fits badly with the figures. In most countries the chance that a particular return will be examined is small and the penalty for an error is modest, yet the great majority of citizens report most of what they earn. If fear were the only reason, evasion would be far higher than it is. Something else must be at work, and economists who once treated taxpayers as calculators of risk have had to look beyond their models and ask what else moves an ordinary person who fills in a form at the kitchen table.</p>
+<p>One candidate is the belief that other people are paying. Studies suggest that willingness to comply depends on how fair the system seems and on what taxpayers think their neighbours do; people also seem more willing to pay when public money appears to be spent honestly, whatever the chance of an audit. In one field experiment, a tax authority sent letters to people who were late with a payment. Some letters carried the standard reminder; others added that most people in the recipient’s area had already paid on time. The second group paid more often. The difference was small, but the extra sentence cost almost nothing, and across a whole country small differences add up to a considerable sum.</p>
+<p>The finding has limits, and the authors of the experiment were careful to note them. A message about what others do works only when it is true. Where most people in fact pay late, the same words would be recognised as false, and might even suggest to honest taxpayers that they are fools. A related risk arises when the message describes a minority: a campaign that warns that thousands are evading tax tells those who are tempted that evasion is common, and so may do harm where it was meant to do good.</p>
+<p>Neither fear nor example is therefore the whole story. A tax authority that relied on audits alone would need a very large staff to produce honesty from fear, and one that relied on messages alone would see its effect fade at the first sign that others were cheating. The sensible course is to use both: enough checking to make evasion a real risk, and a record of fairness and honest dealing that makes paying seem to be what ordinary people do. The first works mainly on those who are tempted, the second mainly on those who are not.</p>` },
+  items: [
+    it('lsat-rcs-34001', 2, 'function of a paragraph', 'The primary function of the first paragraph is to',
+      ['raise a puzzle that the fear of being caught does not explain', 'prove that most people evade taxes', 'describe a field experiment', 'argue that audits should be abolished', 'recommend a new tax'],
+      '<p>The paragraph says that fear “fits badly with the figures” and ends by saying that something else must be at work. {A}. The experiment appears in the second paragraph ({C}).</p>'),
+    it('lsat-rcs-34002', 2, 'function of a paragraph', 'The second paragraph serves primarily to',
+      ['offer evidence that beliefs about what others do can affect whether people pay', 'show that letters are the best way to collect tax', 'argue that fairness is irrelevant', 'describe the penalties for late payment', 'criticise the authors of the experiment'],
+      '<p>The paragraph introduces the belief that others are paying and describes an experiment in which that belief raised payment. {A}. It treats fairness as relevant ({B}).</p>'),
+    it('lsat-rcs-34003', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A common explanation is found wanting, an alternative is supported by an experiment, the limits of the alternative are noted, and a combined approach is recommended.', 'A theory is stated and then proved by an experiment.', 'Two experiments are compared and the better one is chosen.', 'A history of taxation is followed by a prediction.', 'A single claim is repeated in each paragraph.'],
+      '<p>Paragraph 1 finds fear wanting; 2 supports the belief about others with an experiment; 3 gives the limits; 4 recommends using both. {A}.</p>'),
+    it('lsat-rcs-34004', 3, 'function', 'The author says that the difference between the two groups of letters “was small, but the extra sentence cost almost nothing” primarily in order to',
+      ['explain why a small effect can still be worth having', 'argue that the experiment was a failure', 'show that the second group paid less often', 'suggest that letters are expensive', 'introduce the problem of evasion'],
+      '<p>The sentence goes on to say that across a whole country small differences “add up to a considerable sum”. {A}. The second group paid more, not less ({C}).</p>'),
+    it('lsat-rcs-34005', 4, 'function', 'The author mentions a campaign that “warns that thousands are evading tax” primarily in order to',
+      ['give an example of how a message meant to discourage evasion could encourage it', 'show that thousands of people do evade tax', 'argue that campaigns should never be run', 'support the claim that audits are unnecessary', 'describe the penalty for evasion'],
+      '<p>The campaign is offered as a “related risk”: it tells those who are tempted that evasion is common. {A}. The author does not say that campaigns should never be run ({C}).</p>'),
+    it('lsat-rcs-34006', 4, 'function of a paragraph', 'The last paragraph serves primarily to',
+      ['conclude that fear and example are each incomplete and recommend using both', 'show that audits alone are enough', 'show that messages alone are enough', 'introduce a new experiment', 'argue that taxes should be lowered'],
+      '<p>The paragraph begins “Neither fear nor example is therefore the whole story” and ends by recommending both checking and a record of fairness. {A}.</p>'),
+    it('lsat-rcs-34007', 5, 'application', 'Which one of the following situations is most similar to the one that the author says would lead a message about what others do to fail?',
+      ['A council tells residents that nearly everyone sorts their rubbish correctly, although residents can see that most bins are full of mixed waste', 'A council sends a thank-you note to residents who sort their rubbish correctly', 'A council fines residents who sort their rubbish incorrectly', 'A council opens a new recycling centre', 'A council publishes the cost of collecting rubbish'],
+      '<p>The author says that a message about what others do works only when it is true, and that where most people in fact behave otherwise the words “would be recognised as false”. {A} describes such a case. The other options do not rest on a claim about what most people do.</p>')
+  ],
+};
+})();
+
+// ---- sf-tornado-warnings ----
+export const sf_tornado_warnings = (() => {
+// LSAT RC passage (natural science, structure and function): the trade-off in issuing tornado warnings. Original, written for fibub.
+const it = rc('p3612');
+return {
+  group: 'p3612',
+  passage: { title: 'Passage: eight minutes to reach the cellar', passage: `<p>A tornado is among the most violent of storms and among the hardest to predict. Forecasters can say a day ahead that conditions favour tornadoes over a broad region, but they cannot say which town will be struck. A tornado is also small and short-lived: the path of a typical one is a few hundred metres across, and it may stay on the ground for only a few minutes. The warning that matters most is the one issued minutes before, and every minute counts: a family that is told eight minutes ahead can reach a basement, while one that is told two cannot.</p>
+<p>Until the 1980s, most warnings relied wholly on people. Trained spotters watched the sky and reported funnels, and officials sent a warning once a funnel had been seen. This method was accurate, since few of its warnings were false, but it was slow, and a tornado at night or inside heavy rain might not be seen at all; spotters were also few in thinly settled districts. Doppler radar changed matters, because it detects the motion of raindrops toward and away from the radar and so reveals rotation within a storm before any funnel has formed.</p>
+<p>The new power brought a new problem. Rotation in a storm does not always produce a tornado; many storms rotate, and only a minority drop one. A warning issued on rotation alone therefore warns of some tornadoes that never come. Forecasters face a choice of threshold. A low threshold gives longer lead times and catches nearly every tornado, but more of the warnings will be false. A high one is accurate, but late. Studies of public response suggest that false alarms are costly in their own right, for people who have been warned repeatedly and seen nothing may be slow to act on the next warning.</p>
+<p>Authorities have not settled the choice on accuracy alone. Some warn smaller areas, shaped around a storm’s expected path, so that fewer people are warned falsely, although the warning must then be more precise. Others improve the messages themselves by saying how confident the forecasters are. The best balance between early warning and public trust remains a matter of debate, and it may differ from one community to another, according to how people have responded in the past. Researchers are also looking at ways of sending warnings straight to telephones, since a warning that is not noticed is no better than one that is not sent.</p>` },
+  items: [
+    it('lsat-rcs-34008', 2, 'function of a paragraph', 'The primary function of the first paragraph is to',
+      ['explain why the timing of a tornado warning matters so much', 'argue that tornadoes can be predicted a year in advance', 'describe how Doppler radar works', 'compare spotters with forecasters', 'discuss the cost of false alarms'],
+      '<p>The paragraph explains that forecasters can name only a broad region and that the warning that matters comes minutes before, when each minute counts. {A}. Radar is described in the second paragraph ({C}).</p>'),
+    it('lsat-rcs-34009', 2, 'function of a paragraph', 'The second paragraph serves primarily to',
+      ['contrast an older, person-based method of warning with one based on radar', 'argue that spotters should be replaced by officials', 'show that radar is always accurate', 'describe the effects of tornadoes on towns', 'introduce the choice of a threshold'],
+      '<p>The paragraph describes spotters, then explains that Doppler radar “changed matters”. {A}. The threshold appears in the third paragraph ({E}).</p>'),
+    it('lsat-rcs-34010', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A difficulty is described, two methods of meeting it are contrasted, a problem raised by the newer method is explained, and ways of dealing with the problem are noted.', 'A theory is stated and then rejected.', 'Two towns are compared in each paragraph.', 'A history of storms is given in order of date.', 'A conclusion is stated first and proved in each paragraph.'],
+      '<p>Paragraph 1 gives the difficulty; 2 contrasts spotters with radar; 3 explains the problem of false alarms; 4 describes responses and the debate. {A}.</p>'),
+    it('lsat-rcs-34011', 3, 'function', 'The comparison between a family told “eight minutes ahead” and one told two minutes ahead serves primarily to',
+      ['illustrate why a few minutes of lead time can make a difference', 'show that families never reach a basement', 'argue that warnings should be issued a day ahead', 'explain how radar detects rotation', 'suggest that false alarms are harmless'],
+      '<p>The example shows that eight minutes allows a family to reach a basement and two do not. {A}.</p>'),
+    it('lsat-rcs-34012', 4, 'function of a paragraph', 'The third paragraph serves primarily to',
+      ['explain how a gain in lead time from radar creates a trade-off between early warning and false alarms', 'argue that rotation never leads to a tornado', 'show that high thresholds are always best', 'describe how spotters are trained', 'criticise the public’s response to warnings'],
+      '<p>The paragraph begins “The new power brought a new problem” and sets out the choice of threshold. {A}. Many storms rotate and only a minority drop a tornado, so rotation does not always lead to one ({B}).</p>'),
+    it('lsat-rcs-34013', 4, 'function', 'The author mentions that people who have been warned repeatedly and seen nothing “may be slow to act on the next warning” primarily in order to',
+      ['give a reason for not simply setting the threshold low', 'argue that tornadoes are rare', 'show that spotters are more reliable than radar', 'explain how warning areas are drawn', 'support the claim that warnings should be abolished'],
+      '<p>The sentence is the author’s evidence that false alarms are “costly in their own right”, which counts against catching every tornado with a low threshold. {A}.</p>'),
+    it('lsat-rcs-34014', 5, 'application', 'Which one of the following situations is most similar to the choice of threshold that the passage describes?',
+      ['A hospital’s heart monitor sounds at the slightest irregularity, so that it catches nearly every real emergency but often sounds for harmless blips, and staff have grown slow to answer it', 'A school bell rings at the same time every day', 'A shop lowers its prices after the holiday season', 'A farmer plants earlier in the year to avoid summer heat', 'A library extends its opening hours on Saturdays'],
+      '<p>The choice is between earlier, more complete warning and fewer false alarms, with the cost that repeated false alarms make people slow to respond. {A} has the same structure. The other options involve no trade-off between sensitivity and false alarms.</p>')
+  ],
+};
+})();
+
+// ---- sf-tide-mills ----
+export const sf_tide_mills = (() => {
+// LSAT RC passage (history of technology, structure and function): the tide mill, its timetable and its decline. Original, written for fibub.
+const it = rc('p3709');
+return {
+  group: 'p3709',
+  passage: { title: 'Passage: the mill that ran on the moon', passage: `<p>A tide mill is a mill that works by the rise and fall of the sea, and it looks like any other water mill except for the pond. At high tide the incoming sea pushes open gates in a bank and fills the pond; as the tide turns the gates swing shut, and the miller lets the trapped water out through a channel that turns the wheel. Tide mills stood on the coasts of Britain, Spain, the Netherlands and eastern North America from at least the seventh century, and some ground grain until the twentieth.</p>
+<p>Their virtue was reliability. A river mill stops when the river freezes in winter or falls in summer, and a windmill stops when the wind drops. A tide mill, in contrast, ran on a timetable that could be printed in advance, since the tides depend mainly on the moon and the sun and not on the weather. The miller knew weeks ahead when work could be done, and farmers planned the carriage of their grain to match.</p>
+<p>The same timetable was also their limit. A mill driven by one tide could work for only a few hours on either side of low water, and since the tides advance by about fifty minutes a day, the working hours shifted around the clock; a miller might have to start at three in the morning one week and at midday the next. The pond held only so much water, and the output of a tide mill was therefore small beside that of a large river mill, which could run all day. For this reason tide mills were often built where no other power was available, in flat country with no fast streams, rather than where they could compete.</p>
+<p>Why, then, were any built at all? Because a small and steady supply of flour at a known time can be worth more to a village than a large and unpredictable one. Their decline came not from any defect in the design but from the arrival of steam engines and cheap coal, which could grind at any hour and in any place. A few have been restored as museums, and engineers have looked again at the same idea on a much greater scale: barrages across estuaries that trap the tide behind gates and release it through turbines. The old pond and gate, in short, were an early version of a method that is still being tried.</p>` },
+  items: [
+    it('lsat-rcs-34015', 2, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to explain how tide mills worked, why they were valued and limited, and why they declined', 'to argue that tide mills should replace all other mills', 'to describe the history of steam engines', 'to prove that the moon causes the tides', 'to compare the cost of flour in different countries'],
+      '<p>The passage describes the mechanism (paragraph 1), the advantage (2), the limit (3), and the reasons for their use and decline (4). {A}. The author does not argue for replacement ({B}).</p>'),
+    it('lsat-rcs-34016', 2, 'function', 'The first paragraph serves primarily to',
+      ['explain how a tide mill works and where such mills were found', 'argue that water mills are better than windmills', 'show why tide mills declined', 'describe the work of a miller each day', 'introduce the problem of the freezing of rivers'],
+      '<p>The paragraph describes the pond, the gates and the wheel and says where tide mills stood. {A}. The reasons for decline come in the last paragraph ({C}).</p>'),
+    it('lsat-rcs-34017', 3, 'function', 'The author mentions that a river mill stops when the river freezes and a windmill when the wind drops primarily in order to',
+      ['contrast the unreliability of other mills with the dependability of the tide mill', 'show that rivers freeze in the same weeks as the tide turns', 'argue that windmills are better than tide mills', 'explain why tide mills were built in the seventh century', 'describe how a pond is filled'],
+      '<p>The paragraph opens with “Their virtue was reliability” and uses the other mills as the contrast. {A}.</p>'),
+    it('lsat-rcs-34018', 3, 'function', 'The author mentions that a miller might start at three in the morning one week and at midday the next in order to',
+      ['illustrate how the tides moved the working hours around the clock', 'show that millers were lazy', 'prove that river mills ran all day', 'argue that tide mills were more powerful than river mills', 'explain why barrages were built'],
+      '<p>The example follows the statement that “the working hours shifted around the clock”. {A}.</p>'),
+    it('lsat-rcs-34019', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A device is described, its advantage and then its limit are explained, a question about its use is answered, and a modern descendant is noted.', 'A theory is stated and defended against four objections.', 'Two kinds of mill are compared in equal detail and one is chosen.', 'A series of dates is given in order and then summed up.', 'A problem is posed and shown to have no solution.'],
+      '<p>Paragraph 1 describes the mill; 2 gives its advantage; 3 its limit; 4 answers “Why, then, were any built at all?”, gives the cause of decline and notes the modern barrage. {A}.</p>'),
+    it('lsat-rcs-34020', 4, 'function', 'The author mentions barrages across estuaries in the last paragraph primarily in order to',
+      ['show that the principle of the tide mill is still being used on a larger scale', 'argue that barrages are cheaper than steam engines', 'explain why the tide mill was abandoned', 'suggest that museums should close', 'prove that the tides are predictable'],
+      '<p>The author ends by saying that the old pond and gate “were an early version of a method that is still being tried”. {A}.</p>'),
+    it('lsat-rcs-34021', 5, 'function', 'The question “Why, then, were any built at all?” in the last paragraph serves primarily to',
+      ['turn from the limits described in the third paragraph to the reason the mills were nevertheless valued', 'show that the author doubts the facts of the first paragraph', 'introduce a new objection to tide mills', 'ask the reader to choose between the mills', 'change the subject to steam engines'],
+      '<p>The third paragraph ends with limits: small output and awkward hours. The question then prompts the answer that “a small and steady supply of flour at a known time” could be worth more to a village. {A}. The author does not turn to steam engines until after the answer ({E}).</p>')
+  ],
+};
+})();
+
+// ---- sf-levee-effect ----
+export const sf_levee_effect = (() => {
+// LSAT RC passage (natural hazards and policy, structure and function): why flood walls can raise the size of later losses. Original, written for fibub.
+const it = rc('p3710');
+return {
+  group: 'p3710',
+  passage: { title: 'Passage: the wall that invites the water', passage: `<p>After a great flood, a river town usually asks for a wall. The levee, an embankment built along the river to hold its water within the channel, is one of the oldest forms of flood defence, and where it is high enough it works. A family behind a well-built levee may not see the river overflow for decades, and the land near it, once too risky to build on, becomes valuable.</p>
+<p>The difficulty lies in what follows. Because the flooding seems to be over, people build houses, shops and factories on the land the levee protects, and the value of what is behind it rises year after year. When, at last, a flood larger than the levee was built for arrives, as sooner or later it will, the water that breaks through meets more property than it would have met before the wall existed. Researchers who have studied the history of flood losses in several countries have found cases in which the damage from a single great flood after levees were raised exceeded the total of the smaller floods that the levees had prevented. The pattern has been given a name, the levee effect, and it is an instance of a more general problem: a protection that reduces the frequency of harm can increase its size.</p>
+<p>It would be wrong to conclude that levees should not be built. In many places they have saved lives and allowed cities to exist where they could not otherwise have done so. The more modest conclusion is that a levee should be treated as a part of a plan and not the whole of it. A town that builds one should also decide where building is allowed behind it, keep an area of land that can flood safely and so take pressure off the wall, and warn residents that protection is not the same as safety.</p>
+<p>Several countries have started to act on this advice. Some have bought farmland behind their levees and given it back to the river, where the water can spread in a flood; some have set rules that limit building in the zone behind the wall; and some have placed the levee farther from the river’s edge to give the stream room. Such steps are not cheap, but they cost less than a flood that finds a town grown larger and more confident than its defences.</p>` },
+  items: [
+    it('lsat-rcs-34022', 2, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to explain how flood walls can raise the size of later losses and to recommend that they be part of a wider plan', 'to argue that levees should never be built', 'to describe the history of every river town', 'to prove that floods are growing larger each year', 'to compare the cost of levees in several countries'],
+      '<p>The passage explains the levee effect (paragraph 2) and says a levee should be “a part of a plan and not the whole of it” (paragraph 3). {A}. The author says it would be “wrong” to conclude that levees should not be built ({B}).</p>'),
+    it('lsat-rcs-34023', 2, 'function', 'The statement in the first paragraph that the land near a levee “becomes valuable” serves primarily to',
+      ['prepare for the later point that more property is placed behind the wall', 'show that levees never work', 'argue that land should be cheap', 'describe how a levee is built', 'suggest that families should leave the river'],
+      '<p>The rising value of land leads to building behind the wall, which is the basis of the levee effect in the second paragraph. {A}.</p>'),
+    it('lsat-rcs-34024', 3, 'function', 'The author mentions the researchers who have studied flood losses in several countries primarily in order to',
+      ['offer evidence that the levee effect has occurred in real cases', 'show that levees are always harmful', 'argue that floods are no longer a danger', 'explain how levees are built', 'describe a plan for farmland'],
+      '<p>The researchers found cases in which one great flood after levees were raised did more damage than all the smaller floods that the levees had prevented. That is evidence for the effect. {A}. The author does not say that levees are always harmful ({B}).</p>'),
+    it('lsat-rcs-34025', 3, 'function', 'The sentence “It would be wrong to conclude that levees should not be built” serves primarily to',
+      ['guard against a conclusion that the preceding discussion might seem to support', 'introduce a new objection to levees', 'repeat the point of the first paragraph', 'show that the author doubts the researchers', 'change the topic to farmland'],
+      '<p>The second paragraph describes a harm from levees; this sentence stops the reader from over-reading it, and the author goes on to say levees have saved lives. {A}.</p>'),
+    it('lsat-rcs-34026', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A defence is introduced, a hidden cost of it is explained and supported, a limited conclusion is drawn, and examples of acting on it are given.', 'A rule is stated and tested against four cases.', 'Two defences are compared and one is chosen.', 'A history of floods is given in order of date.', 'A series of objections to levees is answered one by one.'],
+      '<p>Paragraph 1 introduces the levee; 2 explains and supports the levee effect; 3 draws a modest conclusion; 4 gives examples of countries acting on it. {A}.</p>'),
+    it('lsat-rcs-34027', 4, 'function', 'The statement that “a protection that reduces the frequency of harm can increase its size” serves primarily to',
+      ['place the levee effect within a more general pattern', 'show that levees reduce the size of floods', 'contradict the first paragraph', 'argue that no protection works', 'introduce the list of countries'],
+      '<p>The sentence says that the pattern is “an instance of a more general problem”, and so widens the point beyond levees. {A}. The author does not say that no protection works ({D}).</p>'),
+    it('lsat-rcs-34028', 5, 'function', 'The last paragraph relates to the third paragraph primarily in that it',
+      ['gives examples of steps that match the advice given in the third paragraph', 'questions the advice given in the third paragraph', 'repeats the evidence of the second paragraph', 'argues that the advice has failed in every country', 'introduces a different subject'],
+      '<p>The third paragraph advises deciding where building is allowed, keeping land that can flood safely and warning residents. The last paragraph begins “Several countries have started to act on this advice” and lists steps that match it. {A}.</p>')
+  ],
+};
+})();
+
+// ---- sf-semaphore-towers ----
+export const sf_semaphore_towers = (() => {
+// LSAT RC passage (history of communication, structure and function): the optical telegraph. Original, written for fibub.
+const it = rc('p3809');
+return {
+  group: 'p3809',
+  passage: { title: 'Passage: the telegraph that needed daylight', passage: `<p>In the 1790s the French government built a chain of towers across the country, each topped with a tall post and a set of movable arms. An operator in one tower moved the arms into a pattern, and the operator in the next tower, who watched through a telescope some ten or fifteen kilometres away, copied the pattern and passed it on. A message could cross the country in a few minutes, at a time when a rider needed days. The towers were called semaphores, from words meaning to carry a signal, and within a few decades similar lines had been built in Sweden, Britain, Russia and elsewhere.</p>
+<p>It is tempting to treat the system as a clumsy ancestor of the electric telegraph, and in a sense it was. But that view hides how much ingenuity went into making the lines work. Each position of the arms stood for a letter, a number or a code word, and a code book assigned whole phrases to a single signal, so that a short sequence of movements could carry a long command. Operators were trained to copy a signal exactly and never to guess at one they could not read, since an error in one tower would be repeated by every tower after it. Inspectors checked the lines for speed and accuracy, and the best crews were rewarded.</p>
+<p>The limits were as plain as the strengths. A semaphore could not work at night, in fog, in heavy rain or in a snowstorm, and in some seasons the line was idle for days. Messages were also public in the sense that anyone with a telescope could see the arms, which made the code a necessity for secrets. In the 1830s two bankers managed to learn the news from the stock exchange by bribing an operator to add a hidden sign to an ordinary message, a trick that cost the system its reputation for being above suspicion.</p>
+<p>When the electric telegraph arrived, it needed only a wire, worked in any weather and could be sent in secret, and the towers fell out of use within a few years. Yet the older system had shown what a nation could do with a network of relays and a shared code. The wires that replaced it ran, in many places, along the same routes.</p>` },
+  items: [
+    it('lsat-rcs-34029', 2, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to describe how a system of signal towers worked, what its strengths and limits were, and why it was replaced', 'to argue that the electric telegraph was never an improvement', 'to prove that semaphores were invented in Britain', 'to explain how a telescope is made', 'to compare the cost of towers in several countries'],
+      '<p>Paragraph 1 describes the towers; 2 their ingenuity; 3 their limits; 4 their replacement. {A}. The passage says the electric telegraph replaced the towers because it needed only a wire and worked in any weather ({B}).</p>'),
+    it('lsat-rcs-34030', 2, 'function', 'The first paragraph serves primarily to',
+      ['describe how the towers passed a message and how fast they did so', 'argue that riders were better than semaphores', 'explain why the towers fell out of use', 'describe the bribery of an operator', 'introduce the code book'],
+      '<p>The paragraph describes the arms, the telescope and the speed. {A}. The decline and the bribery come in the third and fourth paragraphs ({C}, {D}).</p>'),
+    it('lsat-rcs-34031', 3, 'function', 'The author mentions that an error in one tower would be repeated by every tower after it primarily in order to',
+      ['explain why operators were trained never to guess at a signal they could not read', 'argue that the system was too unreliable to use', 'show that operators were careless', 'prove that the system worked at night', 'describe how the code book was written'],
+      '<p>The sentence gives the reason for the training rule just before it: operators must never guess “since an error in one tower would be repeated by every tower after it”. {A}.</p>'),
+    it('lsat-rcs-34032', 3, 'function', 'The author mentions the two bankers in the third paragraph primarily in order to',
+      ['give an example of how a public system could be abused, to its loss of reputation', 'show that the telegraph could be sent in secret', 'argue that operators were all honest', 'describe the speed of the line', 'explain why the towers were built'],
+      '<p>The bankers’ trick is a case of the point just made, that the arms could be seen by anyone, and it “cost the system its reputation for being above suspicion”. {A}.</p>'),
+    it('lsat-rcs-34033', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A system is described, a common view of it is qualified, its limits are given with an example, and its replacement is noted together with what it left behind.', 'A theory is stated and tested against three countries.', 'A history of France is given in order of date.', 'Two systems are compared and one is preferred.', 'A series of questions is posed and answered one by one.'],
+      '<p>Paragraph 1 describes the system; 2 qualifies the view of it as a clumsy ancestor; 3 gives the limits and the example of the bankers; 4 notes the replacement and the legacy. {A}.</p>'),
+    it('lsat-rcs-34034', 4, 'function', 'The author’s statement that the electric wires “ran, in many places, along the same routes” serves primarily to',
+      ['suggest a continuity between the older system and its replacement', 'argue that the towers should have been kept', 'explain why the towers could not work at night', 'show that wires were cheaper than towers', 'introduce a new objection to the telegraph'],
+      '<p>The last paragraph says the older system had shown what a nation could do with a network of relays, and the closing sentence adds that the wires followed the same routes. {A}. The author does not argue that the towers should have been kept ({B}).</p>'),
+    it('lsat-rcs-34035', 5, 'function', 'The second paragraph’s opening claim that “it is tempting to treat the system as a clumsy ancestor” is used by the author primarily to',
+      ['introduce a view that the paragraph then qualifies by describing the ingenuity of the system', 'show that the author agrees that the towers were clumsy', 'begin a comparison of two telegraphs', 'explain why the towers were built in France', 'announce that the passage will end with a prediction'],
+      '<p>The paragraph grants that “in a sense it was” an ancestor, then adds “but that view hides how much ingenuity went into making the lines work”, and goes on to give the code book and the training. {A}. The author does not simply agree that the towers were clumsy ({B}).</p>')
+  ],
+};
+})();
+
+// ---- sf-carillon-bells ----
+export const sf_carillon_bells = (() => {
+// LSAT RC passage (music and craft, structure and function): how a carillon works and why it came to be tuned. Original, written for fibub.
+const it = rc('p3810');
+return {
+  group: 'p3810',
+  passage: { title: 'Passage: the keyboard in the tower', passage: `<p>A carillon is a set of at least twenty-three bells hung in a tower and played from a keyboard. The player sits at a console of wooden batons, which are struck with the sides of the closed fists, and a row of pedals that sound the largest bells with the feet. Each baton is joined by wire to a clapper inside a bell, so that the player can strike a single bell hard or soft and so shape a tune. The instrument grew up in the towns of the Low Countries in the sixteenth and seventeenth centuries, where bell-ringers had long chimed the hours on a few bells and now wanted something that could play a tune.</p>
+<p>The early carillons sounded poorly. A single bell does not give a pure note but a mixture of tones, some of which are not in harmony with each other, and when several bells were rung together, the clash was often unpleasant. For a church bell that rang alone it hardly mattered, but for a carillon it was a defect that no skill at the keyboard could remove. The remedy was found in the seventeenth century by two brothers who were bell-founders. They learned to shape the inside of a bell by turning away metal, so that its main tones were in tune with one another, and then to tune a whole set so that the notes of one bell agreed with those of the next.</p>
+<p>The result was an instrument that could play chords and music of some richness, but one with a particular character. A bell’s tone dies away slowly, and notes played in quick succession overlap, so the music that suits it is slow or built from simple melodies. A player cannot make a note louder after striking it, as a singer or violinist can, and so the expression lies in how hard a note is struck at the beginning. Skilled players have learned to turn these limits to advantage, and a tune that is simple on paper can acquire a depth that no other instrument gives it.</p>
+<p>Because a carillon is heard outdoors, over rooftops, its audience is not seated in front of it. People pass on a street, hear a few bars and go on. In that sense the player addresses a town and not a hall, and the best of them choose their music with the passing listener in mind.</p>` },
+  items: [
+    it('lsat-rcs-34036', 2, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to explain how a carillon is played, how its bells came to be tuned, and what kind of music suits it', 'to argue that the carillon is better than the organ', 'to describe the history of the Low Countries', 'to prove that a bell cannot sound in tune', 'to instruct the reader in how to cast a bell'],
+      '<p>Paragraph 1 describes the instrument; 2 explains the tuning; 3 describes its character; 4 the way it is heard. {A}. The passage does not compare it with the organ ({B}).</p>'),
+    it('lsat-rcs-34037', 2, 'function', 'The first paragraph serves primarily to',
+      ['describe the parts of a carillon and where the instrument began', 'argue that bell-ringers were poor musicians', 'explain how the tuning problem was solved', 'describe the audience of the player', 'compare a carillon with a church bell'],
+      '<p>The paragraph describes the bells, batons, pedals and wires, and says where the instrument grew up. {A}. The tuning is the subject of the second paragraph ({C}).</p>'),
+    it('lsat-rcs-34038', 3, 'function', 'The author mentions the church bell that rang alone in the second paragraph primarily in order to',
+      ['show that the clash of tones mattered little for a single bell but a great deal for a carillon', 'argue that church bells are better than carillons', 'explain how clappers are joined to batons', 'prove that bells cannot be tuned', 'describe the work of the two brothers'],
+      '<p>The sentence says that “for a church bell that rang alone it hardly mattered, but for a carillon it was a defect”. {A}.</p>'),
+    it('lsat-rcs-34039', 3, 'function', 'The author mentions that a player cannot make a note louder after striking it primarily in order to',
+      ['explain why expression must lie in how hard each note is struck at the start', 'argue that carillons are inferior to violins', 'show that a carillon cannot play chords', 'describe how pedals are used', 'prove that bells die away quickly'],
+      '<p>The sentence goes on, “and so the expression lies in how hard a note is struck at the beginning”. {A}. The author says the limit can be turned to advantage, so {B} misses the tone of the paragraph.</p>'),
+    it('lsat-rcs-34040', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['An instrument is described, a defect in its early form is explained together with the remedy, the character of the resulting music is discussed, and a note on its audience is added.', 'A theory of sound is stated and tested on several bells.', 'Two instruments are compared and one is chosen.', 'A history is given in order of date, with no discussion.', 'A problem is posed and shown to have no remedy.'],
+      '<p>Paragraph 1 describes the carillon; 2 gives the defect and the remedy; 3 the character of the music; 4 the audience. {A}.</p>'),
+    it('lsat-rcs-34041', 4, 'function', 'The author’s statement that a simple tune can acquire “a depth that no other instrument gives it” serves primarily to',
+      ['show that the limits of the instrument can become sources of its particular strength', 'argue that carillons should play only simple tunes', 'suggest that bells are easy to play', 'explain why the Low Countries built towers', 'introduce a new objection to the tuning of bells'],
+      '<p>The sentence follows the account of the limits and says that “skilled players have learned to turn these limits to advantage”. {A}. The author does not say that carillons should play only simple tunes, only that the music that suits them is slow or built from simple melodies ({B}).</p>'),
+    it('lsat-rcs-34042', 5, 'function', 'The final paragraph, which says that the player addresses “a town and not a hall”, functions primarily to',
+      ['draw a consequence of the instrument’s outdoor setting for the player’s choice of music', 'return to the problem of tuning', 'describe the console of the carillon', 'give an example of a famous player', 'argue that concert halls should be closed'],
+      '<p>The paragraph begins with the fact that a carillon is heard outdoors and ends with the point that the best players “choose their music with the passing listener in mind”. {A}. The tuning problem belongs to the second paragraph ({B}).</p>')
+  ],
+};
+})();
+
+// ---- sf-heliograph ----
+export const sf_heliograph = (() => {
+// LSAT RC passage (technology history, structure and function): the heliograph and its limits. Original, written for fibub.
+const it = rc('p3905');
+return {
+  group: 'p3905',
+  passage: { title: 'Passage: messages carried by sunlight', passage: `<p>Before the telephone and the radio, an army in rough country had a problem of distance. A general on one hill could not speak to a column ten or fifty kilometres away, and a rider could take a day to carry a message that the moment required in an hour. One answer, used by several armies from the late nineteenth century, was the heliograph, an instrument that sends messages by flashes of sunlight.</p>
+<p>The device is simple: a mirror on a tripod that catches the sun and throws a beam towards a distant station, and a key or shutter that lets the operator break the beam into short and long flashes. These are read as the dots and dashes of the Morse code. The beam of a good mirror can be seen from a hundred kilometres or more in clear air, far beyond the range of a flag or a lamp, and a trained operator can send a message of some length in a few minutes. Two stations could answer each other, one flashing while the other watched through a small telescope.</p>
+<p>The heliograph had limits, and they shaped how it was used. It needed sunshine, so it was useless at night and in cloud. It needed a clear line of sight, which in broken country could be had only from a few high points. And the operator had to know where the other station was, since a beam that missed it would be seen by no one. For this reason, signal officers surveyed their lines beforehand and sent small parties to occupy the summits, a task that was dangerous in country held by an enemy. Weather could also defeat a careful plan, since a line that had worked for weeks might be lost to a single hazy day.</p>
+<p>The beam’s range raised a further problem. Anyone in the line of its path could see it, so a message sent in plain code might be read by an enemy, and a station that sent flashes could be located by the flashes themselves. Operators therefore used cipher for anything of importance and, when they could, signalled from the shade of a rock to hide the apparatus. Yet the cost of these precautions was small beside the benefit: for the first time, commanders had quick news from posts that had been out of reach. In many campaigns the heliograph was the fastest link between the front and the rear, until the radio replaced it.</p>` },
+  items: [
+    it('lsat-rcs-34043', 2, 'function', 'The first paragraph serves primarily to',
+      ['introduce a problem of distance and the device used to meet it', 'describe the parts of the heliograph in detail', 'argue that the radio was a poor invention', 'explain how Morse code works', 'compare armies of different countries'],
+      '<p>The first paragraph sets out the problem of distance in rough country and names the heliograph as “one answer”. {A}. The parts of the device are described in the second paragraph ({B}).</p>'),
+    it('lsat-rcs-34044', 2, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to explain how the heliograph worked and how its strengths and limits shaped its use', 'to argue that signalling by sunlight was better than the radio', 'to describe the history of the Morse code', 'to prove that mirrors cannot be used in cloud', 'to instruct readers in how to build a mirror'],
+      '<p>The passage names the problem, describes the device, explains its limits and their effects, and weighs the benefit. {A}. It does not argue that the heliograph beat the radio ({B}), and the Morse code is only mentioned.</p>'),
+    it('lsat-rcs-34045', 3, 'function', 'The author mentions the range of “a flag or a lamp” primarily in order to',
+      ['show how far beyond other means of signalling the beam of a mirror could reach', 'argue that flags are better than mirrors', 'explain why operators used cipher', 'describe how a lamp is lit', 'suggest that the heliograph could work at night'],
+      '<p>The sentence says that the beam can be seen from a hundred kilometres or more, “far beyond the range of a flag or a lamp”. {A}. The heliograph could not work at night ({E}).</p>'),
+    it('lsat-rcs-34046', 3, 'function', 'The third paragraph serves primarily to',
+      ['explain how the limits of the instrument determined the way it was used', 'argue that signal officers were careless', 'show that the heliograph could be used only by day and so was useless', 'describe the work of the enemy', 'introduce the problem of distance'],
+      '<p>The paragraph begins, “The heliograph had limits, and they shaped how it was used”, and goes on to say why officers surveyed lines and occupied summits. {A}. The author does not call the instrument useless ({C}); the next paragraph says the benefit outweighed the costs.</p>'),
+    it('lsat-rcs-34047', 4, 'function', 'The author mentions the use of cipher and of signalling from the shade of a rock primarily in order to',
+      ['give examples of precautions taken because the beam could be seen by others', 'show that the heliograph worked best in the shade', 'argue that messages were never read by the enemy', 'explain how the mirror caught the sun', 'describe the training of operators'],
+      '<p>The fourth paragraph says that anyone in the path could see the beam, and that operators “therefore” used cipher and shade. {A}. The shade was for hiding the apparatus, not for helping the mirror ({B}).</p>'),
+    it('lsat-rcs-34048', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A problem is introduced, the device that answered it is described, its limits and their effects are explained, and a further problem and its remedy are given.', 'A theory is stated and tested on several devices.', 'Two instruments are compared and the better one is chosen.', 'A history is given in order of date with no discussion.', 'A problem is posed and shown to have no remedy.'],
+      '<p>Paragraph 1 introduces the problem and the device; 2 describes it; 3 explains its limits; 4 gives the further problem of visibility and the precautions. {A}.</p>'),
+    it('lsat-rcs-34049', 5, 'function', 'The final sentence of the passage, which says that the heliograph was the fastest link “until the radio replaced it”, serves primarily to',
+      ['place the instrument in time and indicate that its usefulness ended with a better means of signalling', 'argue that the radio was less reliable', 'suggest that armies stopped using signals', 'restate the problem of distance', 'explain how the mirror was aimed'],
+      '<p>The sentence says that the heliograph was the fastest link in many campaigns, and that the radio later replaced it. This sets the device in its period and gives the reason its use ended. {A}. Nothing in the passage says the radio was less reliable ({B}).</p>'),
+  ],
+};
+})();
