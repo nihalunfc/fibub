@@ -1,0 +1,243 @@
+---
+// #T2100 FM synthesis: carrier, modulator and index, the Bessel sidebands, Carson's rule, folding and aliasing, and a sound you start yourself.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax fm">
+  <div class="ax-card">
+    <label>Ready-made example <select class="fm-ex" aria-label="Ready-made example"></select></label>
+    <p class="ax-help fm-exnote"></p>
+    <div class="ax-seg" role="group" aria-label="Kind of modulation" style="margin-top:10px"><button type="button" class="fm-mode" data-m="fm" aria-pressed="true">FM</button><button type="button" class="fm-mode" data-m="am" aria-pressed="false">AM</button><button type="button" class="fm-mode" data-m="ring" aria-pressed="false">Ring</button></div>
+    <div class="fm-grid">
+      <label>Carrier fc (Hz) <input class="fm-fc" type="number" inputmode="decimal" min="1" max="20000" step="any" value="440" /></label>
+      <label>Modulator fm (Hz) <input class="fm-fmod" type="number" inputmode="decimal" min="0.1" max="20000" step="any" value="110" /></label>
+      <label class="fm-bl"><span class="fm-blab">Index &beta;</span> <input class="fm-beta" type="number" inputmode="decimal" min="0" max="30" step="any" value="2" /></label>
+      <label>Ratio fc : fm <select class="fm-ratio" aria-label="Ratio of carrier to modulator"><option value="">custom</option><option value="1:1">1 : 1</option><option value="1:2">1 : 2</option><option value="2:1">2 : 1</option><option value="3:2">3 : 2</option><option value="2:3">2 : 3</option><option value="1:1.4">1 : 1.4 (bell)</option><option value="1:3.5">1 : 3.5</option></select></label>
+    </div>
+    <input class="fm-betar" type="range" min="0" max="30" step="0.05" value="2" aria-label="Index beta" style="width:100%;margin-top:6px" />
+    <div class="fm-grid">
+      <label>Index envelope <select class="fm-env" aria-label="How the index changes over the note"><option value="steady">steady</option><option value="decay">decay (bell)</option><option value="pluck">fast pluck</option><option value="swell">swell (brass)</option><option value="adsr">attack and sustain</option></select></label>
+      <label>Sample rate <select class="fm-fs" aria-label="Sample rate"><option value="8000">8,000 Hz</option><option value="22050">22,050 Hz</option><option value="44100" selected>44,100 Hz</option><option value="48000">48,000 Hz</option></select></label>
+    </div>
+    <label class="fm-momentl" style="display:block;margin-top:8px">Moment in the 2-second note: <b class="fm-moment-v">start</b> <input class="fm-moment" type="range" min="0" max="100" step="1" value="0" aria-label="Moment in the note" style="width:100%" /></label>
+    <p class="ax-err fm-err" hidden></p>
+    <p class="ax-help fm-facts" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>The waveform</h2>
+    <canvas class="fm-cv-w" aria-label="Waveform of the tone" style="width:100%;display:block"></canvas>
+    <p class="ax-help fm-wnote"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>The spectrum</h2>
+    <p class="ax-help">Each line is a pure tone. Up is a positive amplitude, down is negative (upside down). Orange lines have been folded back: a sideband below 0 Hz reflects with its sign flipped, and one above half the sample rate wraps round as an alias. Dashed grey lines show where the maths put them before folding; the shaded band is what a sample rate can hold, ending at the red line.</p>
+    <canvas class="fm-cv-s" aria-label="Spectrum of the tone" style="width:100%;display:block"></canvas>
+    <div class="ax-scroll"><table class="fm-tbl"></table></div>
+    <p class="ax-help fm-foldnote"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary fm-png">PNG</button><button type="button" class="btn secondary fm-csv">CSV</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>How the index moves through the note</h2>
+    <p class="ax-help">Time runs across, frequency up. A line is bright where a sideband is strong. With a decaying index the tone starts bright and mellows, which is how FM makes bells and plucks. The vertical line is the moment chosen above.</p>
+    <canvas class="fm-cv-g" aria-label="Spectrogram of the note" style="width:100%;display:block"></canvas>
+  </div>
+
+  <div class="ax-card">
+    <h2>Hear it</h2>
+    <p class="ax-help">Nothing plays until you tap the button. The volume starts low: turn your device down first, then raise it. The note is made on your device from the same numbers and sample rate shown above, so aliasing is real.</p>
+    <div class="ax-row"><button type="button" class="btn fm-play">Play 2-second note</button><button type="button" class="btn secondary fm-stop" disabled>Stop</button></div>
+    <label style="display:block;margin-top:8px">Volume <input class="fm-vol" type="range" min="0" max="100" step="1" value="20" aria-label="Volume" style="width:100%" /></label>
+    <p class="fm-snd" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>FM against AM and ring modulation</h2>
+    <p class="ax-help">The same carrier and modulator, three ways. Amplitude modulation (AM) makes just three lines. Ring modulation drops the carrier and leaves two. FM makes as many lines as the index calls for, with strengths from Bessel functions.</p>
+    <div class="ax-scroll"><table class="fm-cmp"></table></div>
+  </div>
+</div>
+
+<style is:inline>
+  .fm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .fm-grid label { display: block; font-size: 14px; }
+  .fm-grid input, .fm-grid select { width: 100%; min-height: 40px; box-sizing: border-box; }
+  .fm-mode { min-height: 40px; }
+  .fm-tbl, .fm-cmp { margin-top: 8px; }
+  .fm-tbl td, .fm-tbl th, .fm-cmp td, .fm-cmp th { padding: 3px 5px; font-size: 12.5px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .fm-cmp td:first-child, .fm-cmp th:first-child { text-align: left; }
+  .fm-tbl .fold td { color: var(--accent2, #c26a00); font-weight: 700; }
+  .fm-snd { margin: 8px 0 0; }
+  .fm-facts { margin: 8px 0 0; overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import * as F from '../../lib/sci/fm-synthesis';
+  import { drawChart, canvasPainter, niceTicks } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+
+  const root = document.querySelector('.fm') as HTMLElement;
+  const q = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as E;
+  const fcIn = q<HTMLInputElement>('.fm-fc'), fmIn = q<HTMLInputElement>('.fm-fmod'), bIn = q<HTMLInputElement>('.fm-beta'), bR = q<HTMLInputElement>('.fm-betar'), envS = q<HTMLSelectElement>('.fm-env'), fsS = q<HTMLSelectElement>('.fm-fs'), momS = q<HTMLInputElement>('.fm-moment'), ratioS = q<HTMLSelectElement>('.fm-ratio'), vol = q<HTMLInputElement>('.fm-vol');
+  const DUR = 2;
+  let mode: F.Mode = 'fm', P: F.Params = { fc: 440, fm: 110, beta: 2, mode: 'fm', env: 'steady', depth: 0.8 }, fs = 44100, u = 0, bNow = 2, comps: F.Comp[] = [], ok = true;
+  const fmt = (n: number, d = 4) => (Number.isFinite(n) ? String(+n.toPrecision(d)) : '-');
+  const hz = (n: number) => (Math.abs(n) >= 1000 ? (n / 1000).toFixed(2).replace(/\.?0+$/, '') + ' kHz' : fmt(n, 5) + ' Hz');
+
+  function read() {
+    const fc = parseFloat(fcIn.value), fm = parseFloat(fmIn.value), b = parseFloat(bIn.value), err = q('.fm-err');
+    let msg = '';
+    if (!(fc >= 1 && fc <= 20000)) msg = 'The carrier must be a number from 1 to 20,000 Hz.';
+    else if (!(fm >= 0.1 && fm <= 20000)) msg = 'The modulator must be a number from 0.1 to 20,000 Hz.';
+    else if (!(b >= 0 && b <= 30)) msg = mode === 'am' ? 'The depth must be from 0 to 1.' : 'The index must be a number from 0 to 30.';
+    if (mode === 'am' && b > 1 && !msg) msg = 'AM depth must be from 0 to 1 (above 1 the tone is over-modulated).';
+    ok = !msg; err.textContent = msg; err.hidden = ok;
+    if (ok) { P = { fc, fm, beta: mode === 'fm' ? b : 0, mode, env: envS.value as F.Env, depth: mode === 'am' ? b : 0 }; fs = +fsS.value; }
+    return ok;
+  }
+  const bAt = () => (P.mode === 'fm' ? P.beta * F.envelope(P.env, u) : P.mode === 'am' ? P.depth * F.envelope(P.env, u) : 0);
+  const compsAt = (): F.Comp[] => (P.mode === 'fm' ? F.fmComponents(P.fc, P.fm, bNow, fs, 5e-4) : P.mode === 'am' ? F.amComponents(P.fc, P.fm, bNow, fs) : F.ringComponents(P.fc, P.fm, fs));
+
+  function fit(cv: HTMLCanvasElement, ratio: number) {
+    const w = Math.max(280, Math.min(760, cv.clientWidth || 340)), h = Math.round(Math.max(200, w * ratio)), dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.aspectRatio = `${w} / ${h}`;
+    const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h); return { ctx, w, h };
+  }
+  function facts() {
+    const f = F.fundamental(P.fc, P.fm), r = F.ratioOf(P.fc / P.fm);
+    const bits: string[] = [`fc : fm = ${fmt(P.fc / P.fm, 4)} : 1${r ? ` (${r[0]} : ${r[1]})` : ''}.`];
+    if (P.mode === 'fm') {
+      const B = F.carson(P.fm, bNow), J0 = F.besselJ(0, bNow);
+      bits.push(`Peak deviation Δf = β fm = ${hz(bNow * P.fm)}. Carson's rule: bandwidth ≈ 2(Δf + fm) = ${hz(B)}, which holds ${(100 * F.powerFraction(bNow, F.carsonOrders(bNow))).toFixed(1)}% of the power (sidebands up to ±${F.carsonOrders(bNow)}).`);
+      bits.push(`Carrier strength J₀(β) = ${J0.toFixed(3)}${Math.abs(J0) < 0.02 ? ': the carrier has all but vanished' : ''}. It is zero at β = 2.405, 5.520, 8.654 and so on.`);
+    } else if (P.mode === 'am') bits.push(`AM: ${hz(P.fc)} with sidebands at ${hz(P.fc - P.fm)} and ${hz(P.fc + P.fm)}; bandwidth 2 fm = ${hz(2 * P.fm)}.`);
+    else bits.push(`Ring modulation: only ${hz(Math.abs(P.fc - P.fm))} and ${hz(P.fc + P.fm)}; the carrier is gone.`);
+    bits.push(f.f0 && f.ratio && f.ratio[0] <= 4 ? `Every line is a multiple of ${hz(f.f0)}: it sounds like one pitch.` : f.f0 ? `The lines fall on multiples of ${hz(f.f0)}, a note so low (or so close to a pile of lines) that you hear no clear pitch: it sounds inharmonic.` : 'The ratio is not a simple fraction, so the lines are not harmonics: it sounds like a bell or clang.');
+    if (P.fc > fs / 2) bits.push(`The carrier itself is above half the sample rate (${hz(fs / 2)}) and aliases.`);
+    q('.fm-facts').textContent = bits.join(' ');
+  }
+  function waveform() {
+    const cv = q<HTMLCanvasElement>('.fm-cv-w'), { ctx, w, h } = fit(cv, 0.55), pal = pagePalette();
+    const T = Math.min(2 / P.fm, 0.5), nS = Math.min(4000, Math.max(50, Math.round(T * fs))), t0 = u * DUR, xs: number[] = [], ys: number[] = [];
+    const sampled = T * fs <= 4000;
+    for (let i = 0; i < nS; i++) { const t = sampled ? i / fs : (i / nS) * T; xs.push(t * 1000); ys.push(F.sample(P, t0 + t, DUR)); }
+    drawChart(canvasPainter(ctx), { w, h, xLabel: 'Time (ms)', yLabel: 'Amplitude', yMin: -1.1, yMax: 1.1, legend: 'none', ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: [pal.accent], series: [{ name: 'tone', x: xs, y: ys, mode: sampled && nS < 160 ? 'both' : 'line', color: pal.accent, width: 1.4, marker: 'circle', size: 2 }] });
+    const cyc = P.fc * T;
+    q('.fm-wnote').textContent = `Two cycles of the modulator (${fmt(T * 1000, 3)} ms) containing ${fmt(cyc, 3)} cycles of the carrier.${sampled ? '' : ' Drawn from the exact formula rather than sample by sample, so aliasing is only visible in the spectrum and in the sound.'}${cyc > 150 ? ' The waveform is dense; lower the carrier to see its shape.' : ''}`;
+  }
+  type Stem = { x: number; a: number; col: string; hollow?: boolean };
+  function spectrumDraw(P2: { w: number; h: number; ctx: CanvasRenderingContext2D; pal: ReturnType<typeof pagePalette>; title?: string }) {
+    const { w, h, ctx, pal } = P2, painter = canvasPainter(ctx), L = 46, R = 10, Tp = 16, B = 40, pw = w - L - R, ph = h - Tp - B;
+    const raw = comps.map((c) => c.f), top = Math.max(...raw, ...comps.map((c) => c.f2), P.fc * 1.2, 50), xmin = Math.min(0, ...raw) * 1.05, xmax = top * 1.08, nyq = Math.min(fs / 2, xmax);
+    const X = (f: number) => L + ((f - xmin) / (xmax - xmin)) * pw, Y = (a: number) => Tp + ph / 2 - (a * ph) / 2 / 1.05;
+    // valid band 0 .. fs/2
+    painter.poly([[X(0), Tp], [X(nyq), Tp], [X(nyq), Tp + ph], [X(0), Tp + ph]], pal.grid, null);
+    niceTicks(xmin, xmax, Math.max(3, Math.round(pw / 90))).forEach((t) => { if (t < xmin || t > xmax) return; painter.line([[X(t), Tp + ph], [X(t), Tp + ph + 4]], pal.muted, 1); painter.text(X(t), Tp + ph + 6, Math.abs(t) >= 1000 ? fmt(t / 1000, 4) + 'k' : fmt(t, 4), 11, pal.muted, 'middle', 'top'); });
+    [-1, -0.5, 0, 0.5, 1].forEach((a) => { painter.line([[L, Y(a)], [L + pw, Y(a)]], a === 0 ? pal.ink : pal.grid, a === 0 ? 1.2 : 1); painter.text(L - 6, Y(a), String(a), 11, pal.muted, 'end', 'middle'); });
+    painter.text(L + pw / 2, h - 6, 'Frequency (Hz)', 12, pal.muted, 'middle', 'bottom');
+    painter.text(10, Tp + ph / 2, 'Amplitude', 12, pal.muted, 'middle', 'bottom', -90);
+    const folded = new Map<number, { a: number; col: string }>();
+    comps.forEach((c) => {
+      const moved = c.fold !== 'none';
+      if (moved) painter.line([[X(c.f), Y(0)], [X(c.f), Y(c.a)]], pal.muted, 1.5, [3, 3]);
+      const k = Math.round(c.f2 * 1000) / 1000, prev = folded.get(k);
+      folded.set(k, { a: (prev ? prev.a : 0) + c.a2, col: moved || prev?.col === pal.accent2 ? pal.accent2 : pal.accent });
+    });
+    folded.forEach((v, f) => { painter.line([[X(f), Y(0)], [X(f), Y(v.a)]], v.col, 2.4); painter.circle(X(f), Y(v.a), 3, v.col, null); });
+    if (fs / 2 <= xmax) { painter.line([[X(fs / 2), Tp], [X(fs / 2), Tp + ph]], pal.bad, 1, [4, 3]); painter.text(X(fs / 2) - 3, Tp + 2, 'half the sample rate', 10, pal.bad, 'end', 'top'); }
+  }
+  function spectrum() {
+    const cv = q<HTMLCanvasElement>('.fm-cv-s'), { ctx, w, h } = fit(cv, 0.62); spectrumDraw({ w, h, ctx, pal: pagePalette() });
+    const rows = comps.filter((c) => Math.abs(c.a) >= 0.01).slice(0, 40);
+    const lab = P.mode === 'fm' ? 'J\u2099(\u03b2)' : 'strength';
+    q('.fm-tbl').innerHTML = `<tr><th>n</th><th>Line (Hz)</th><th>${lab}</th><th>Lands (Hz)</th><th>Then</th></tr>` + rows.map((c) => `<tr class="${c.fold !== 'none' ? 'fold' : ''}" title="${c.fold === 'negative' ? 'below 0 Hz: reflected' : c.fold === 'alias' ? 'above half the sample rate: aliased' : ''}"><td>${c.n}</td><td>${fmt(c.f, 6)}</td><td>${c.a.toFixed(4)}</td><td>${c.fold === 'none' ? '' : fmt(c.f2, 6)}</td><td>${c.fold === 'none' ? '' : c.a2.toFixed(4)}</td></tr>`).join('') || '<tr><td>none</td></tr>';
+    q('.fm-foldnote').textContent = comps.some((c) => c.fold !== 'none') ? 'Orange rows were folded: a line below 0 Hz reflects, a line above half the sample rate wraps round as an alias. Both come back with the sign flipped, shown in the last two columns (the strength after folding is "Then").' : '';
+  }
+  function gram() {
+    const cv = q<HTMLCanvasElement>('.fm-cv-g'), { ctx, w, h } = fit(cv, 0.5), pal = pagePalette(), p = canvasPainter(ctx), L = 46, B = 28, Tp = 6, R = 8, pw = w - L - R, ph = h - B - Tp, cols = 120;
+    const bmax = P.mode === 'fm' ? P.beta : 1, fmax = Math.min(fs / 2, Math.max(P.fc + (P.mode === 'fm' ? Math.ceil(bmax) + 3 : 2) * P.fm, 2 * P.fc, 100));
+    for (let c = 0; c < cols; c++) {
+      const uu = (c + 0.5) / cols, b = P.mode === 'fm' ? P.beta * F.envelope(P.env, uu) : P.mode === 'am' ? P.depth * F.envelope(P.env, uu) : 0;
+      const cc = P.mode === 'fm' ? F.fmComponents(P.fc, P.fm, b, fs, 0.02) : P.mode === 'am' ? F.amComponents(P.fc, P.fm, b, fs) : F.ringComponents(P.fc, P.fm, fs);
+      cc.forEach((k) => { if (k.f2 > fmax) return; ctx.globalAlpha = Math.min(1, Math.sqrt(Math.abs(k.a)) * 1.1); ctx.fillStyle = k.fold !== 'none' ? pal.accent2 : pal.accent; ctx.fillRect(L + (c / cols) * pw, Tp + ph - (k.f2 / fmax) * ph - 1, pw / cols + 0.6, 2.4); });
+    }
+    ctx.globalAlpha = 1;
+    p.line([[L, Tp], [L, Tp + ph], [L + pw, Tp + ph]], pal.muted, 1);
+    niceTicks(0, fmax, 4).forEach((t) => { if (t > fmax) return; p.text(L - 5, Tp + ph - (t / fmax) * ph, t >= 1000 ? fmt(t / 1000, 3) + 'k' : fmt(t, 4), 10, pal.muted, 'end', 'middle'); });
+    [0, 0.5, 1].forEach((t) => p.text(L + t * pw, h - 4, `${fmt(t * DUR, 2)} s`, 10, pal.muted, t === 0 ? 'start' : t === 1 ? 'end' : 'middle', 'bottom'));
+    p.line([[L + u * pw, Tp], [L + u * pw, Tp + ph]], pal.ink, 1.2, [4, 3]);
+  }
+  function compare() {
+    const bw = (c: F.Comp[]) => { const f = c.map((k) => k.f); return Math.max(...f) - Math.min(...f); };
+    const A = F.amComponents(P.fc, P.fm, P.mode === 'am' ? P.depth : 0.8, fs), Rg = F.ringComponents(P.fc, P.fm, fs), Fm = F.fmComponents(P.fc, P.fm, P.mode === 'fm' ? bNow : Math.max(bNow, 2), fs, 0.01);
+    const row = (n: string, c: F.Comp[]) => `<tr><td>${n}</td><td>${c.length}</td><td>${hz(bw(c))}</td><td>${c.some((k) => k.n === 0) ? fmt(Math.abs(c.find((k) => k.n === 0)!.a), 3) : 'none'}</td></tr>`;
+    q('.fm-cmp').innerHTML = `<tr><th>Kind</th><th>Lines</th><th>Spread</th><th>Carrier</th></tr>` + row(`AM, depth ${fmt(P.mode === 'am' ? P.depth : 0.8, 2)}`, A) + row('Ring', Rg) + row(`FM, β ${fmt(P.mode === 'fm' ? bNow : Math.max(bNow, 2), 3)} (lines above 0.01)`, Fm);
+  }
+  function all() {
+    if (!read()) return; u = +momS.value / 100; bNow = bAt();
+    q('.fm-moment-v').textContent = P.env === 'steady' ? 'steady, no change' : `${fmt(u * DUR, 2)} s (index ${fmt(bNow, 3)})`; momS.disabled = P.env === 'steady';
+    q('.fm-blab').textContent = mode === 'am' ? 'Depth (0 to 1)' : 'Index β'; bIn.max = mode === 'am' ? '1' : '30'; bR.max = mode === 'am' ? '1' : '30'; bR.step = mode === 'am' ? '0.01' : '0.05';
+    q('.fm-ratio').closest('label')!.toggleAttribute('hidden', false);
+    comps = compsAt(); facts(); waveform(); spectrum(); gram(); compare();
+    const want = P.fc / P.fm; ratioS.value = ''; Array.from(ratioS.options).forEach((o) => { if (!o.value) return; const [a, b] = o.value.split(':').map(Number); if (Math.abs(a / b - want) < 1e-6 * Math.max(1, want)) ratioS.value = o.value; });
+  }
+  // inputs
+  fcIn.addEventListener('input', all); fmIn.addEventListener('input', all); envS.addEventListener('change', all); fsS.addEventListener('change', all); momS.addEventListener('input', all);
+  bIn.addEventListener('input', () => { bR.value = bIn.value; all(); }); bR.addEventListener('input', () => { bIn.value = bR.value; all(); });
+  ratioS.addEventListener('change', () => { if (!ratioS.value) return; const [a, b] = ratioS.value.split(':').map(Number); const fc = parseFloat(fcIn.value); if (fc > 0) { fmIn.value = String(+(fc * (b / a)).toPrecision(6)); all(); } });
+  root.querySelectorAll<HTMLButtonElement>('.fm-mode').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.m as F.Mode; root.querySelectorAll('.fm-mode').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); if (mode === 'am' && +bIn.value > 1) { bIn.value = '0.8'; bR.value = '0.8'; } all(); }));
+  window.addEventListener('resize', all);
+  new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  // downloads
+  q('.fm-csv').addEventListener('click', () => { if (!ok) return; const lines = ['n,line_hz,amplitude,lands_hz,landed_amplitude,fold'].concat(comps.map((c) => [c.n, c.f, c.a.toFixed(6), c.f2, c.a2.toFixed(6), c.fold].join(','))); save(new Blob([lines.join('\n') + '\n'], { type: 'text/csv' }), 'fm-synthesis-spectrum.csv', 'text/csv'); });
+  q('.fm-png').addEventListener('click', () => { if (!ok) return; const w = 900, h = 560, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
+    const pal = { ...pagePalette(), ink: '#0a0a0a', muted: '#555555', grid: '#ececec', accent: '#1f5fae', accent2: '#c26a00', bad: '#b3261e', bg: '#fff' };
+    x.fillStyle = '#0a0a0a'; x.font = 'bold 22px system-ui, sans-serif'; x.fillText(`${P.mode === 'fm' ? 'FM' : P.mode.toUpperCase()}: fc ${fmt(P.fc)} Hz, fm ${fmt(P.fm)} Hz${P.mode === 'fm' ? `, β ${fmt(bNow, 3)}` : ''}`, 16, 32);
+    x.save(); x.translate(0, 44); spectrumDraw({ w, h: h - 44, ctx: x, pal }); x.restore(); x.fillStyle = '#5c5c5c'; x.font = '13px system-ui, sans-serif'; x.fillText('fibub.com', w - 90, h - 6);
+    c.toBlob((b) => { if (b) save(b, 'fm-synthesis.png', 'image/png'); }); });
+  // sound (only after a tap)
+  let actx: AudioContext | null = null, src: AudioBufferSourceNode | null = null, master: GainNode | null = null, stopTimer = 0;
+  const volGain = () => 0.5 * Math.pow(+vol.value / 100, 1.5);
+  function stopSound(msg = '') { if (stopTimer) clearTimeout(stopTimer); stopTimer = 0; try { src?.stop(); } catch { /* already stopped */ } src = null; q<HTMLButtonElement>('.fm-stop').disabled = true; q<HTMLButtonElement>('.fm-play').disabled = false; q('.fm-snd').textContent = msg; }
+  q('.fm-play').addEventListener('click', async () => {
+    if (!read()) return; stopSound();
+    const AC = (window as any).AudioContext || (window as any).webkitAudioContext; if (!AC) { q('.fm-snd').textContent = 'This browser cannot play sound from a page.'; return; }
+    try {
+      actx = actx || new AC(); if (actx!.state === 'suspended') await actx!.resume();
+      const rate = Math.min(96000, Math.max(8000, fs)), n = Math.round(rate * DUR), data = F.render(P, rate, n, DUR);
+      for (let i = 0; i < n; i++) data[i] *= F.loudness(i / n);
+      const buf = actx!.createBuffer(1, n, rate); buf.copyToChannel(data, 0);
+      master = actx!.createGain(); master.gain.value = volGain(); master.connect(actx!.destination);
+      src = actx!.createBufferSource(); src.buffer = buf; src.connect(master); src.start();
+      q<HTMLButtonElement>('.fm-stop').disabled = false; q<HTMLButtonElement>('.fm-play').disabled = true; q('.fm-snd').textContent = 'Playing the 2-second note. Use Stop to end it early.';
+      stopTimer = window.setTimeout(() => stopSound('Finished. Tap Play to hear it again.'), DUR * 1000 + 150);
+    } catch (e) { stopSound('The browser would not start sound here.'); }
+  });
+  q('.fm-stop').addEventListener('click', () => stopSound('Stopped.'));
+  vol.addEventListener('input', () => { if (master) master.gain.value = volGain(); });
+  // examples
+  type Ex = { name: string; note: string; m?: F.Mode; fc: number; fm: number; b: number; env?: F.Env; fs?: number; moment?: number };
+  const EX: Ex[] = [
+    { name: 'A pure tone (index 0)', note: 'With index 0 there is no modulation: one line at the carrier. Raise the index to grow sidebands.', fc: 440, fm: 110, b: 0 },
+    { name: 'Brass-like: 1 : 1 with a swelling index', note: 'Chowning (1973) used fc : fm = 1 : 1, so every sideband is a harmonic of 440 Hz, and made the index swell and settle, as the brightness of a brass note does.', fc: 440, fm: 440, b: 4, env: 'swell', moment: 25 },
+    { name: 'Bell: 1 : 1.4 with a decaying index', note: 'The ratio 1 : 1.4 (5 : 7) puts the lines on multiples of fc/5 (here 40 Hz), a fundamental much lower than the 200 Hz carrier and with the lines spread over it, so no one pitch stands out and the sound is clangy and inharmonic. The index decays, so the bell starts bright and rings down.', fc: 200, fm: 280, b: 6, env: 'decay' },
+    { name: 'Hollow tone: 1 : 2 ratio', note: 'With fm twice the carrier, sidebands at fc + n fm land on odd harmonics of fc (and negative ones fold back on top), giving a hollow, reed-like sound.', fc: 300, fm: 600, b: 3 },
+    { name: 'Vibrato: a slow modulator', note: 'With fm at 6 Hz the sidebands crowd round the carrier and you hear the pitch wobble instead: vibrato is FM at a slow rate.', fc: 440, fm: 6, b: 3 },
+    { name: 'The carrier vanishes at beta = 2.405', note: 'The carrier has strength J0(beta), which crosses zero at 2.405: at this index there is nothing at 440 Hz at all, only sidebands. It happens again at 5.520 and 8.654.', fc: 440, fm: 110, b: 2.404825557695773 },
+    { name: "Carson's rule: bandwidth 2(Δf + fm)", note: 'Index 5 and fm 100 Hz give a peak deviation of 500 Hz and a bandwidth of 1,200 Hz; the lines of order 6 and beyond are weak. The page prints the share of power inside.', fc: 2000, fm: 100, b: 5 },
+    { name: 'AM for comparison', note: 'Amplitude modulation: the carrier and just two sidebands, at fc ± fm, each of strength depth/2.', m: 'am', fc: 440, fm: 110, b: 0.8 },
+    { name: 'Ring modulation', note: 'Multiplying two sines leaves only the sum and difference: no carrier. This is the metallic robot-voice effect.', m: 'ring', fc: 440, fm: 110, b: 0 },
+    { name: 'Broken: sidebands below 0 Hz fold back', note: 'With fc = 200 and fm = 150 the sidebands n = -2, -3 ... fall at -100 Hz, -250 Hz ...; there are no negative frequencies, so they reflect upside down and add to the lines already there, changing the tone you hear.', fc: 200, fm: 150, b: 4 },
+    { name: 'Broken: aliasing above half the sample rate', note: 'At 8,000 samples a second nothing above 4,000 Hz can exist. Sidebands from 4,400 Hz up wrap round (4,400 becomes 3,600, 5,100 becomes 2,900, and so on), upside down, landing between the true lines as harsh inharmonic whistles.', fc: 3000, fm: 700, b: 4, fs: 8000 },
+    { name: 'Broken: very high index smears the sound', note: 'At index 25 the energy is spread over dozens of sidebands, each weaker than a quarter of the carrier amplitude, so the sound becomes a noisy buzz with no clear pitch.', fc: 440, fm: 110, b: 25 },
+  ];
+  const sel = q<HTMLSelectElement>('.fm-ex'); EX.forEach((e, i) => sel.add(new Option(e.name, String(i))));
+  function load(i: number) {
+    const e = EX[i]; stopSound(); mode = e.m || 'fm'; root.querySelectorAll('.fm-mode').forEach((x) => x.setAttribute('aria-pressed', String((x as HTMLElement).dataset.m === mode)));
+    fcIn.value = String(e.fc); fmIn.value = String(e.fm); bIn.value = String(e.b); bR.value = String(e.b); envS.value = e.env || 'steady'; fsS.value = String(e.fs || 44100); momS.value = String(e.moment ?? 0);
+    q('.fm-exnote').textContent = e.note; all();
+  }
+  sel.addEventListener('change', () => load(+sel.value)); load(1);
+  (window as any).__fm = { get comps() { return comps; }, get P() { return P; }, get bNow() { return bNow; }, get playing() { return !!src; } };
+</script>
