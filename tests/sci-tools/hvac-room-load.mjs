@@ -4,7 +4,7 @@
 // the enthalpy difference.
 import { roomLoad, W_TO_BTUH, W_PER_TON } from '../../src/lib/sci/hvacload.ts';
 import { air } from '../../src/lib/sci/psychro.ts';
-export default async (check) => {
+export default async (check, h) => {
   const near = (a, b, rel) => Math.abs(a - b) <= rel * Math.max(Math.abs(b), 1e-300);
   const base = { elements: [{ name: 'External wall', area: 10.5, U: 0.35, extraDT: 5 }, { name: 'Window', area: 3, U: 1.6, shgc: 0.4, sun: 400 }, { name: 'Roof', area: 20, U: 0.2, extraDT: 10 }], volume: 54, ach: 0.5, ventLps: 20, p: 101325, tiH: 21, toH: -10, rhoH: 0.8, tiC: 24, rhiC: 0.5, toC: 32, rhoC: 0.4, people: 2, perSens: 75, perLat: 55, lightW: 200, equipW: 300, creditHeating: false, margin: 0.1 };
   const r = roomLoad(base);
@@ -35,5 +35,21 @@ export default async (check) => {
     });
     check('hvac: cleanroom article, sensible, latent and the sensible heat ratio', near(room.sens * W_TO_BTUH, 11354.585916921542, 1e-9)
       && near(room.lat * W_TO_BTUH, 19364.362540632097, 1e-9) && near(room.shr, 0.3696280793143329, 1e-9));
+  }
+  // From src/blog/discoveries/campus-roof-rttv-index-leaves-out-its-own-absorptance.md: the envelope heat-gain
+  // indices of Halim et al. (2025), doi:10.48084/etasr.10859. One surface, no air and no gains, the whole
+  // temperature difference carried by extraDT, so the sensible load is exactly U x A x dTeq.
+  {
+    const only = (area, U, dTeq) => roomLoad({
+      elements: [{ name: 'Surface', area, U, extraDT: dTeq }], volume: 0, ach: 0, ventLps: 0, p: 101325,
+      tiH: 28.8, toH: 28.8, rhoH: 0.5, tiC: 28.8, rhiC: 0.5, toC: 28.8, rhoC: 0.5,
+      people: 0, perSens: 0, perLat: 0, lightW: 0, equipW: 0, creditHeating: false, margin: 0,
+    });
+    h.near('hvac: campus article, roof index is U x dTeq (3.18 x 20)', only(1, 3.18, 20).sens, 3.18 * 20, 1e-12);
+    h.near('hvac: campus article, roof index with the printed absorptance (0.26 x 3.18 x 20)', only(1, 0.26 * 3.18, 20).sens, 0.26 * 3.18 * 20, 1e-12);
+    h.rel('hvac: campus article, the two roof readings differ by exactly 1/0.26', only(1, 3.18, 20).sens / only(1, 0.26 * 3.18, 20).sens, 1 / 0.26, 1e-12);
+    h.near('hvac: campus article, the 495 m2 OEED roof is 495 x 63.6 W', only(495, 3.18, 20).sens, 495 * 3.18 * 20, 1e-9);
+    h.near('hvac: campus article, the windowless wall with alpha (0.86 x 3.58 x 10)', only(1, 0.86 * 3.58, 10).sens, 0.86 * 3.58 * 10, 1e-12);
+    check('hvac: campus article, a single surface carries no latent load', only(495, 3.18, 20).lat === 0);
   }
 };
