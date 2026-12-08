@@ -13,7 +13,7 @@ order: 3436
 icon: curve
 works: offline
 updated: 2026-12-07
-related: [ode-solver, function-grapher, numerical-methods, pde-explorer, slope-field, equation-atlas, derivative-slope, minimal-surfaces, dynamical-billiards]
+related: [ode-solver, function-grapher, numerical-methods, pde-explorer, slope-field, equation-atlas, derivative-slope, minimal-surfaces, dynamical-billiards, lagrange-multipliers]
 sources:
   - "Euler–Lagrange equation d/dx(∂L/∂y′) − ∂L/∂y = 0; Legendre condition L_pp > 0 for a minimum (any calculus of variations text, e.g. Gelfand and Fomin, Calculus of Variations, 1963)."
   - "Brachistochrone: Johann Bernoulli (1696). The cycloid x = a(θ − sin θ), y = a(1 − cos θ) takes time θ√(a/g); to its lowest point that is π√(a/g)."

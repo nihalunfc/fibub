@@ -1,0 +1,394 @@
+---
+// #T1392 Graph spectra: eigenvalues of a graph's adjacency and Laplacian matrices, the Fiedler cut, Cheeger bounds and diffusion.
+import '../../styles/astro.css';
+---
+<div class="ax gs">
+  <div class="ax-card">
+    <div class="ax-row gs-top">
+      <label class="gs-w">Pick a graph <select class="gs-ex"></select></label>
+      <label class="gs-sz">Size <input class="gs-size" type="number" min="2" max="40" step="1" value="7" inputmode="numeric" /></label>
+      <button type="button" class="btn secondary small gs-new" hidden>New random graph</button>
+    </div>
+    <p class="gs-why" aria-live="polite"></p>
+    <div class="ax-row gs-twinrow" hidden>
+      <button type="button" class="btn secondary small gs-twin">Show the twin graph</button>
+      <span class="gs-twinnote"></span>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <div class="ax-row gs-modes">
+      <div class="ax-seg" role="group" aria-label="What a tap does">
+        <button type="button" class="gs-mode" data-m="move" aria-pressed="true">Move vertices</button>
+        <button type="button" class="gs-mode" data-m="edge" aria-pressed="false">Add or remove edges</button>
+      </div>
+      <button type="button" class="btn secondary small gs-addv">Add a vertex</button>
+      <button type="button" class="btn secondary small gs-delv">Remove last vertex</button>
+    </div>
+    <canvas class="gs-cv gs-graph" role="img" aria-label="The graph, with vertices coloured by the chosen eigenvector"></canvas>
+    <p class="ax-help gs-hint"></p>
+    <div class="ax-row gs-ctl">
+      <label>Colour vertices by
+        <select class="gs-col">
+          <option value="fiedler">Fiedler vector (2nd Laplacian eigenvector)</option>
+          <option value="lap">Laplacian eigenvector number k</option>
+          <option value="adj">Adjacency eigenvector number k (largest first)</option>
+          <option value="diff">Diffusion from a start vertex</option>
+        </select>
+      </label>
+      <label class="gs-kl">k <input class="gs-k" type="number" min="1" max="40" step="1" value="2" inputmode="numeric" /></label>
+      <label class="ax-check"><input type="checkbox" class="gs-showcut" checked /> Mark the spectral cut</label>
+    </div>
+    <div class="ax-row gs-ctl">
+      <button type="button" class="btn secondary small gs-circle">Circle layout</button>
+      <button type="button" class="btn secondary small gs-spec">Spectral layout</button>
+    </div>
+    <p class="ax-help gs-legend"></p>
+  </div>
+
+  <div class="ax-card gs-diffcard" hidden>
+    <h2>Diffusion</h2>
+    <div class="ax-row gs-ctl">
+      <button type="button" class="btn small gs-play">Pause</button>
+      <button type="button" class="btn secondary small gs-restart">Restart</button>
+      <label>Spreads like
+        <select class="gs-kind"><option value="heat">Heat (continuous time)</option><option value="walk">A lazy random walker</option></select>
+      </label>
+      <label>Start at vertex <select class="gs-start"></select></label>
+    </div>
+    <p class="gs-diffread" aria-live="polite"></p>
+    <canvas class="gs-cv gs-curve" role="img" aria-label="Distance from the long-run state over time"></canvas>
+  </div>
+
+  <div class="ax-card">
+    <h2>Edge list</h2>
+    <label>One edge per line, or separated by commas: 1-2, 2-3. A name on its own is a vertex with no edges.
+      <textarea class="gs-text" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    </label>
+    <p class="ax-err gs-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Numbers</h2>
+    <p class="gs-status"></p>
+    <dl class="ax-facts gs-facts"></dl>
+    <p class="gs-cheeger"></p>
+    <p class="gs-note"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>The spectra</h2>
+    <canvas class="gs-cv gs-spectrum" role="img" aria-label="Adjacency and Laplacian eigenvalues on two number lines"></canvas>
+    <p class="ax-help">Each dot is an eigenvalue; a number beside a dot means it repeats that many times. The Laplacian line starts at 0 (always), and the number of 0s is the number of separate pieces.</p>
+    <p class="gs-vals"></p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary gs-png">PNG</button>
+      <button type="button" class="btn secondary gs-csv">CSV of eigenvalues</button>
+      <button type="button" class="btn secondary gs-copy">Copy summary</button>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .gs-top { align-items: end; }
+  .gs-w { flex: 1 1 220px; max-width: 360px; }
+  .gs-sz { width: 90px; }
+  .gs-kl { width: 80px; }
+  .gs-ctl { margin-top: 10px; align-items: end; }
+  .gs-ctl label { flex: 1 1 200px; }
+  .gs-ctl .gs-kl { flex: 0 0 80px; }
+  .gs-ctl .ax-check { flex: 0 0 auto; }
+  .gs-cv { display: block; width: 100%; max-width: 640px; margin: 8px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .gs-graph { touch-action: none; cursor: grab; }
+  .gs-why, .gs-note, .gs-cheeger { margin: 10px 0 0; font-size: 15px; }
+  .gs-why:empty, .gs-note:empty, .gs-cheeger:empty { display: none; }
+  .gs-status { margin: 0 0 10px; }
+  .gs-vals { margin: 8px 0 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .gs-diffread { margin: 8px 0 0; font-variant-numeric: tabular-nums; font-size: 15px; }
+  .gs-twinnote { font-size: 14px; color: var(--muted); }
+  .gs-twinrow { margin-top: 10px; }
+  .gs .gs-text { width: 100%; box-sizing: border-box; }
+  .gs-modes { margin-bottom: 4px; }
+</style>
+
+<script>
+  import * as G from '../../lib/sci/graph-spectra';
+  import { pagePalette, save } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+  import { parseEq, fillBox } from '../../lib/eq-param';
+
+  const root = document.querySelector('.gs') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cvG = $<HTMLCanvasElement>('.gs-graph'), cvS = $<HTMLCanvasElement>('.gs-spectrum'), cvC = $<HTMLCanvasElement>('.gs-curve');
+
+  type Kind = 'path' | 'cycle' | 'complete' | 'star' | 'grid' | 'petersen' | 'barbell' | 'random' | 'twoTriangles' | 'cospec5' | 'cospec6' | 'custom';
+  type Ex = { id: string; label: string; kind: Kind; size: number; why: string; broken?: boolean };
+  const EX: Ex[] = [
+    { id: 'path', label: 'Path (a line of vertices)', kind: 'path', size: 7, why: 'A path is the easiest graph to cut: one edge in the middle splits it in half, so its algebraic connectivity is small and falls as it gets longer.' },
+    { id: 'cycle', label: 'Cycle (a ring)', kind: 'cycle', size: 8, why: 'A ring has a double second eigenvalue: you can cut it in two places and the cut can start anywhere, so the Fiedler vector is not unique (any mix of two waves).' },
+    { id: 'complete', label: 'Complete graph (everyone linked)', kind: 'complete', size: 6, why: 'Every vertex is linked to every other, so there is no good place to cut: the Laplacian eigenvalues are 0 and then n, repeated.' },
+    { id: 'star', label: 'Star (one hub)', kind: 'star', size: 8, why: 'The hub touches every leaf. Its Laplacian eigenvalues are 0, 1 (repeated) and n.' },
+    { id: 'grid', label: 'Grid (a mesh)', kind: 'grid', size: 4, why: 'A grid is two paths multiplied together, so its Laplacian eigenvalues are sums of path eigenvalues.' },
+    { id: 'petersen', label: 'Petersen graph', kind: 'petersen', size: 10, why: 'Very symmetric: adjacency eigenvalues 3, 1 (five times) and -2 (four times), and exactly 2000 spanning trees.' },
+    { id: 'barbell', label: 'Barbell (two cliques and a bridge)', kind: 'barbell', size: 5, why: 'Two tightly knit groups joined by a single edge. The Fiedler vector has one sign on each side, and the spectral cut finds the bridge.' },
+    { id: 'random', label: 'Random graph', kind: 'random', size: 12, why: 'Each pair of vertices is linked with probability 0.25. The Fiedler vector often points to a loosely attached group.' },
+    { id: 'two', label: 'Broken: two separate triangles (disconnected)', kind: 'twoTriangles', size: 6, broken: true, why: 'Nothing joins the two triangles, so the Laplacian has eigenvalue 0 twice: the algebraic connectivity λ2 is 0 and the graph has no spanning tree. The Fiedler "vector" is then not unique, it just says which piece each vertex is in.' },
+    { id: 'cospec5', label: 'Broken: a star and a square give the same spectrum', kind: 'cospec5', size: 5, broken: true, why: 'The star K1,4 and the 4-cycle with a lone extra vertex have the same adjacency eigenvalues (-2, 0, 0, 0, 2) but are different graphs, so the adjacency spectrum cannot always tell graphs apart. The Laplacian spectrum does tell these two apart.' },
+    { id: 'cospec6', label: 'Broken: two connected graphs, same spectrum', kind: 'cospec6', size: 6, broken: true, why: 'Both graphs have 6 vertices, 7 edges, one connected piece, and exactly the same adjacency eigenvalues, yet they are not the same shape (one has a vertex of degree 5, the other has none). The Laplacian eigenvalues differ.' },
+    { id: 'custom', label: 'My own edge list (type below)', kind: 'custom', size: 0, why: '' },
+  ];
+
+  let ex: Ex = EX[0];
+  let g: G.Graph = G.pathGraph(7);
+  let twin: G.Graph | null = null; let showTwin = false;
+  let pos: [number, number][] = G.circleLayout(7);
+  let an: G.Analysis = G.analyse(g);
+  let seed = 11; let mode: 'move' | 'edge' = 'move'; let pick = -1; let drag = -1;
+  // diffusion
+  let playing = true, tt = 0, start = 0, lastNow = 0, raf = 0, walkP: number[] = [], walkN = 0;
+
+  const mkGraph = (kind: Kind, size: number): G.Graph => {
+    switch (kind) {
+      case 'path': return G.pathGraph(size); case 'cycle': return G.cycleGraph(Math.max(3, size)); case 'complete': return G.completeGraph(size); case 'star': return G.starGraph(size);
+      case 'grid': return G.gridGraph(size, size); case 'petersen': return G.petersenGraph(); case 'barbell': return G.barbellGraph(Math.max(2, size));
+      case 'random': return G.randomGraph(size, 0.25, seed); case 'twoTriangles': return G.disjointUnion(G.completeGraph(3), G.completeGraph(3));
+      case 'cospec5': return G.COSPECTRAL_A(); case 'cospec6': return G.COSPECTRAL6_A(); default: return g;
+    }
+  };
+  const layoutFor = (kind: Kind, gr: G.Graph): [number, number][] => {
+    const n = gr.n;
+    if (kind === 'grid') { const s = Math.round(Math.sqrt(n)); return Array.from({ length: n }, (_, i) => [((i % s) - (s - 1) / 2) / ((s - 1) / 2 || 1), (Math.floor(i / s) - (s - 1) / 2) / ((s - 1) / 2 || 1)] as [number, number]); }
+    if (kind === 'path') return Array.from({ length: n }, (_, i) => [n > 1 ? -1 + (2 * i) / (n - 1) : 0, 0.15 * Math.sin(i * 0.9)] as [number, number]);
+    if (kind === 'star' || kind === 'cospec5') { const c = G.circleLayout(n - 1); return [[0, 0], ...c]; }
+    if (kind === 'petersen') return Array.from({ length: 10 }, (_, i) => { const a = (2 * Math.PI * (i % 5)) / 5 - Math.PI / 2; const r = i < 5 ? 1 : 0.5; return [r * Math.cos(a), r * Math.sin(a)] as [number, number]; });
+    if (kind === 'twoTriangles') return [[-0.8, -0.4], [-0.3, -0.4], [-0.55, 0.15], [0.3, -0.4], [0.8, -0.4], [0.55, 0.15]];
+    if (kind === 'barbell') { const k = n / 2; return Array.from({ length: n }, (_, i) => { const side = i < k ? -1 : 1, a = (2 * Math.PI * (i % k)) / k - Math.PI / 2; return [side * 0.55 + 0.42 * Math.cos(a), 0.8 * Math.sin(a)] as [number, number]; }); }
+    return G.circleLayout(n);
+  };
+
+  // ----- colours -----
+  const BLUE = [0, 114, 178], ORANGE = [213, 94, 0];
+  const mix = (a: number[], b: number[], t: number) => `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * t)).join(',')})`;
+  const hexRgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const VIR = [[68, 1, 84], [59, 82, 139], [33, 144, 140], [93, 200, 99], [253, 231, 37]];
+  const viridis = (t: number) => { t = Math.max(0, Math.min(1, t)); const x = t * (VIR.length - 1), i = Math.min(VIR.length - 2, Math.floor(x)); return mix(VIR[i], VIR[i + 1], x - i); };
+  const lum = (rgb: string) => { const m = rgb.match(/\d+/g)!.map(Number); return (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) / 255; };
+
+  // ----- status -----
+  const cur = () => (showTwin && twin ? twin : g);
+  function setGraph(ng: G.Graph, p?: [number, number][]) {
+    g = ng; pos = p && p.length === ng.n ? p : G.circleLayout(ng.n);
+    an = G.analyse(g); pick = -1; start = Math.min(start, g.n - 1); restartDiff();
+  }
+  function textFromGraph() { $<HTMLTextAreaElement>('.gs-text').value = G.edgesToText(g); }
+  function choose(id: string, keepSize = false) {
+    ex = EX.find((e) => e.id === id) || EX[0]; $<HTMLSelectElement>('.gs-ex').value = ex.id;
+    twin = null; showTwin = false;
+    if (ex.kind !== 'custom') {
+      if (!keepSize) $<HTMLInputElement>('.gs-size').value = String(ex.size);
+      const sz = Math.max(2, Math.min(40, Math.round(+$<HTMLInputElement>('.gs-size').value) || ex.size));
+      const ng = mkGraph(ex.kind, sz);
+      if (ex.kind === 'cospec5') twin = G.COSPECTRAL_B(); if (ex.kind === 'cospec6') twin = G.COSPECTRAL6_B();
+      setGraph(ng, layoutFor(ex.kind, ng));
+      if (twin) twinPos = layoutFor(ex.kind === 'cospec5' ? 'cospec5' : 'custom', twin);
+      textFromGraph();
+    }
+    const parametric = ['path', 'cycle', 'complete', 'star', 'grid', 'barbell', 'random'].includes(ex.kind);
+    $<HTMLElement>('.gs-sz').hidden = !parametric; $<HTMLElement>('.gs-new').hidden = ex.kind !== 'random';
+    $<HTMLInputElement>('.gs-size').max = ex.kind === 'grid' ? '7' : '40';
+    $<HTMLElement>('.gs-twinrow').hidden = !twin;
+    refresh();
+  }
+  let twinPos: [number, number][] = [];
+  function refresh() {
+    const gr = cur(); const a = showTwin && twin ? G.analyse(twin) : an; const aOther = twin ? G.analyse(showTwin ? g : twin) : null;
+    // the twin may be drawn at its own positions
+    $<HTMLElement>('.gs-why').textContent = ex.why + (ex.kind === 'random' ? '' : '');
+    $<HTMLElement>('.gs-why').style.color = '';
+    const n = gr.n;
+    $<HTMLInputElement>('.gs-k').max = String(n);
+    const st = $<HTMLSelectElement>('.gs-start'); const prev = st.value; st.innerHTML = gr.names.map((nm, i) => `<option value="${i}">${nm}</option>`).join(''); st.value = String(Math.min(start, n - 1)); void prev;
+    // facts
+    const tr = a.spanningTrees;
+    const facts: [string, string, string?][] = [
+      ['Vertices', String(a.n)], ['Edges', String(a.m)], ['Separate pieces', String(a.comps), a.comps > 1 ? 'the Laplacian has this many eigenvalues equal to 0' : 'connected'],
+      ['Algebraic connectivity λ2', fmt(a.lambda2), a.comps > 1 ? 'zero: the graph is in pieces' : 'second-smallest Laplacian eigenvalue'],
+      ['Largest Laplacian eigenvalue', fmt(a.lapVals[a.n - 1])], ['Largest adjacency eigenvalue', fmt(a.adjVals[a.n - 1]), 'between the average and the largest degree'],
+      ['Spanning trees', tr === null ? 'none' : String(tr), 'by the matrix-tree theorem'], ['Highest degree', String(a.dmax)],
+    ];
+    $<HTMLElement>('.gs-facts').innerHTML = facts.map(([k, v, s]) => `<div><dt>${k}</dt><dd>${v}${s ? `<small>${s}</small>` : ''}</dd></div>`).join('');
+    const c = a.cheeger;
+    const ex_ = c.exact === null ? 'too many vertices to test every cut (more than 20)' : fmt(c.exact);
+    $<HTMLElement>('.gs-cheeger').innerHTML = `<b>Cheeger check:</b> ${fmt(c.lower)} ≤ h ≤ ${fmt(c.upper)}. Here h is the best cut ratio (edges cut ÷ size of the smaller side). Exact h: ${ex_}. The Fiedler sweep cut found ${fmt(c.sweep)} (it cuts ${c.cut} edge${c.cut === 1 ? '' : 's'}, ${c.set.length} vs ${a.n - c.set.length} vertices).` + (c.exact !== null && c.lower <= c.exact + 1e-9 && c.exact <= c.upper + 1e-9 ? ' The bounds hold.' : '');
+    const bits: string[] = [];
+    if (a.comps > 1) bits.push('Disconnected: λ2 = 0.');
+    if (twin && aOther) { const sa = G.sameSpectrum(a.adjVals, aOther.adjVals), sl = G.sameSpectrum(a.lapVals, aOther.lapVals); bits.push(`Same adjacency eigenvalues as its twin: ${sa ? 'yes' : 'no'}. Same Laplacian eigenvalues: ${sl ? 'yes' : 'no'}. Same shape: ${G.isIsomorphic(g, twin) ? 'yes' : 'no'}.`); $<HTMLElement>('.gs-twinnote').textContent = showTwin ? 'Showing the twin.' : 'Showing the first graph.'; $<HTMLElement>('.gs-twin').textContent = showTwin ? 'Show the first graph' : 'Show the twin graph'; }
+    if (a.lapVals[1] !== undefined && a.comps === 1 && a.lapVals.length > 2 && Math.abs(a.lapVals[2] - a.lapVals[1]) < 1e-8) bits.push('λ2 repeats, so the Fiedler vector is not unique: the colours shown are one of many equally good choices.');
+    $<HTMLElement>('.gs-status').innerHTML = a.comps > 1 ? '<span class="ax-pill warn">Disconnected</span>' : '<span class="ax-pill good">Connected</span>';
+    $<HTMLElement>('.gs-note').textContent = bits.join(' ');
+    $<HTMLElement>('.gs-vals').innerHTML = `Adjacency: ${eigenText(a.adjVals)}<br>Laplacian: ${eigenText(a.lapVals)}`;
+    $<HTMLElement>('.gs-diffcard').hidden = $<HTMLSelectElement>('.gs-col').value !== 'diff';
+    draw();
+  }
+  const eigenText = (vals: number[]) => clusters(vals).map(({ v, c }) => (c > 1 ? `${fmt(v)} ×${c}` : fmt(v))).join(',  ');
+  const fmt = (x: number) => sig(Math.abs(x) < 1e-9 ? 0 : x, 4);
+
+  // ----- drawing -----
+  function fit(cv: HTMLCanvasElement, ratio: number) {
+    const w = Math.max(240, Math.min(640, Math.round(cv.clientWidth || cv.parentElement!.clientWidth || 320))), h = Math.round(w * ratio), dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    cv.style.aspectRatio = `${w} / ${h}`;
+    const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { ctx, w, h };
+  }
+  const R = 14;
+  const toPx = (p: [number, number], w: number, h: number): [number, number] => [R + 6 + ((p[0] + 1) / 2) * (w - 2 * R - 12), R + 6 + ((p[1] + 1) / 2) * (h - 2 * R - 12)];
+  function values(): { v: number[]; kind: 'div' | 'seq'; text: string } {
+    const n = cur().n; const a = showTwin && twin ? G.analyse(twin) : an; const sel = $<HTMLSelectElement>('.gs-col').value; const k = Math.max(1, Math.min(n, Math.round(+$<HTMLInputElement>('.gs-k').value) || 1));
+    const norm = (v: number[]) => { const m = Math.max(1e-12, ...v.map(Math.abs)); return v.map((x) => x / m); };
+    if (sel === 'fiedler') return { v: norm(a.fiedler), kind: 'div', text: 'Blue and orange are the two signs of the Fiedler vector, white is near zero. Vertices of one colour tend to be tightly linked to each other; the cut sits where the colour changes.' };
+    if (sel === 'lap') return { v: norm(a.lapVecs[k - 1]), kind: 'div', text: `Laplacian eigenvector ${k} (eigenvalue ${fmt(a.lapVals[k - 1])}). The higher the number, the faster the colours alternate between neighbours.` };
+    if (sel === 'adj') return { v: norm(a.adjVecs[n - k]), kind: 'div', text: `Adjacency eigenvector ${k} (eigenvalue ${fmt(a.adjVals[n - k])}). Number 1 is the Perron vector, one colour everywhere: it ranks how central each vertex is.` };
+    const p = diffValues(); const m = Math.max(1e-12, ...p); return { v: p.map((x) => x / m), kind: 'seq', text: `Darker means less, yellow means the most (${sig(m, 3)} of the total at the busiest vertex).` };
+  }
+  function draw() {
+    const gr = cur(); const pal = pagePalette(); const { ctx, w, h } = fit(cvG, 0.82);
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const P = (showTwin && twin ? twinPos.length === twin.n ? twinPos : G.circleLayout(twin.n) : pos).map((p) => toPx(p, w, h));
+    const a = showTwin && twin ? G.analyse(twin) : an; const val = values();
+    const inCut = new Set(a.cheeger.set); const showCut = $<HTMLInputElement>('.gs-showcut').checked;
+    ctx.lineCap = 'round';
+    for (const [x, y] of gr.edges) {
+      const cut = showCut && inCut.has(x) !== inCut.has(y);
+      ctx.strokeStyle = cut ? pal.bad : pal.muted; ctx.lineWidth = cut ? 2.4 : 1.4; ctx.setLineDash(cut ? [6, 4] : []);
+      ctx.beginPath(); ctx.moveTo(P[x][0], P[x][1]); ctx.lineTo(P[y][0], P[y][1]); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    const dark = pal.bg !== '#ffffff'; const mid = dark ? [60, 60, 60] : [245, 245, 245];
+    ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let i = 0; i < gr.n; i++) {
+      const v = val.v[i] ?? 0;
+      const fill = val.kind === 'div' ? (v >= 0 ? mix(mid, BLUE, Math.min(1, v)) : mix(mid, ORANGE, Math.min(1, -v))) : viridis(v);
+      ctx.beginPath(); ctx.arc(P[i][0], P[i][1], R, 0, 6.2832); ctx.fillStyle = fill; ctx.fill();
+      ctx.lineWidth = i === pick ? 3.5 : showCut && inCut.has(i) ? 2.4 : 1.4; ctx.strokeStyle = i === pick ? pal.accent : showCut && inCut.has(i) ? pal.ink : pal.muted; ctx.stroke();
+      ctx.fillStyle = lum(fill) > 0.55 ? '#0a0a0a' : '#ffffff'; ctx.fillText(gr.names[i].slice(0, 3), P[i][0], P[i][1] + 0.5);
+    }
+    $<HTMLElement>('.gs-legend').textContent = val.text + (showCut ? ' Dashed red edges and the dark ring mark the Fiedler sweep cut.' : '');
+    $<HTMLElement>('.gs-hint').textContent = mode === 'move' ? 'Drag a vertex to move it. Tap "Add or remove edges", then tap two vertices to link or unlink them.' : pick < 0 ? 'Tap the first vertex of the edge.' : `Tap another vertex to link or unlink ${gr.names[pick]} with it (tap it again to cancel).`;
+    drawSpectrum(a, pal);
+    drawCurve(pal);
+  }
+  function clusters(vals: number[]) { const out: { v: number; c: number }[] = []; for (const x of vals) { const last = out[out.length - 1]; if (last && Math.abs(last.v - x) < 1e-7) last.c++; else out.push({ v: x, c: 1 }); } return out; }
+  function drawSpectrum(a: G.Analysis, pal: ReturnType<typeof pagePalette>) {
+    const { ctx, w, h } = fit(cvS, 0.5); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const rows: [string, number[], string][] = [['Adjacency', a.adjVals, pal.accent], ['Laplacian', a.lapVals, pal.accent2]];
+    const ml = 8, mr = 14; ctx.font = '12px system-ui, sans-serif';
+    rows.forEach(([name, vals, col], r) => {
+      const y = h * (r === 0 ? 0.36 : 0.8) - 6; const lo = Math.min(0, vals[0]) - 0.3, hi = Math.max(0, vals[vals.length - 1]) + 0.3;
+      const X = (v: number) => ml + ((v - lo) / (hi - lo)) * (w - ml - mr);
+      ctx.fillStyle = pal.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText(name + ' eigenvalues', ml, y - 38);
+      ctx.strokeStyle = pal.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(ml, y); ctx.lineTo(w - mr, y); ctx.stroke();
+      // ticks
+      const span = hi - lo, step = span > 12 ? 2 : span > 6 ? 1 : 0.5; ctx.fillStyle = pal.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9; t += step) { const x = X(t); ctx.strokeStyle = pal.grid; ctx.beginPath(); ctx.moveTo(x, y - 4); ctx.lineTo(x, y + 4); ctx.stroke(); ctx.fillText(sig(t, 3), x, y + 6); }
+      const cl = clusters(vals);
+      for (const { v, c } of cl) {
+        const x = X(v); const rad = Math.min(6, Math.max(3, 160 / vals.length));
+        for (let j = 0; j < Math.min(c, 6); j++) { ctx.beginPath(); ctx.arc(x, y - 10 - j * (rad * 1.7), rad, 0, 6.2832); ctx.fillStyle = col; ctx.fill(); }
+        if (c > 1) { ctx.fillStyle = pal.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('×' + c, x, y - 12 - Math.min(c, 6) * rad * 1.7); }
+      }
+    });
+  }
+
+  // ----- diffusion -----
+  const hist: [number, number][] = [];
+  function restartDiff() { tt = 0; hist.length = 0; walkN = 0; const p = new Array(g.n).fill(0); p[Math.min(start, g.n - 1)] = 1; walkP = p; lastNow = 0; kick(); }
+  function diffValues(): number[] {
+    const gr = cur(); const a = showTwin && twin ? G.analyse(twin) : an; const u0 = new Array(gr.n).fill(0); u0[Math.min(start, gr.n - 1)] = 1;
+    if ($<HTMLSelectElement>('.gs-kind').value === 'heat') return G.heat(a.lapVals, a.lapVecs, u0, tt).map((x) => Math.max(0, x));
+    const want = Math.floor(tt * 5); while (walkN < want) { walkP = G.walkStep(gr, walkP); walkN++; } return walkP;
+  }
+  function distance(p: number[]): number {
+    const gr = cur(); const a = showTwin && twin ? G.analyse(twin) : an; const s = Math.min(start, gr.n - 1);
+    if ($<HTMLSelectElement>('.gs-kind').value === 'walk') return G.walkDistance(gr, p, s, a.comp);
+    let size = 0; for (let i = 0; i < gr.n; i++) if (a.comp[i] === a.comp[s]) size++;
+    let tv = 0; for (let i = 0; i < gr.n; i++) tv += Math.abs(p[i] - (a.comp[i] === a.comp[s] ? 1 / size : 0)); return tv / 2;
+  }
+  function drawCurve(pal: ReturnType<typeof pagePalette>) {
+    if ($<HTMLElement>('.gs-diffcard').hidden) return;
+    const d = distance(diffValues());
+    if (!hist.length || hist[hist.length - 1][0] < tt) hist.push([tt, d]);
+    const { ctx, w, h } = fit(cvC, 0.4); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const m = { l: 34, r: 8, t: 8, b: 22 }; const pw = w - m.l - m.r, ph = h - m.t - m.b; const T = Math.max(4, tt * 1.05);
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (const v of [0, 0.5, 1]) { const y = m.t + (1 - v) * ph; ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(w - m.r, y); ctx.stroke(); ctx.fillText(String(v), m.l - 4, y); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('time ' + sig(T, 3), w / 2, h - 14);
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 2; ctx.beginPath();
+    hist.forEach(([t, v], i) => { const x = m.l + (t / T) * pw, y = m.t + (1 - Math.min(1, v)) * ph; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
+    const walk = $<HTMLSelectElement>('.gs-kind').value === 'walk';
+    $<HTMLElement>('.gs-diffread').textContent = `${walk ? 'Step ' + walkN : 't = ' + sig(tt, 3)}. Distance from the long-run state: ${sig(d, 3)}` + (d < 0.01 ? ' (spread out evenly)' : '') + '. The curve falls at a rate set by λ2.';
+  }
+  function frame(now: number) {
+    raf = 0; if (!playing || $<HTMLElement>('.gs-diffcard').hidden) return;
+    const dt = lastNow ? Math.min(0.1, (now - lastNow) / 1000) : 0.016; lastNow = now;
+    tt += dt * ($<HTMLSelectElement>('.gs-kind').value === 'heat' ? 0.8 : 1); draw();
+    if (tt < 60 && hist.length < 3000 && (hist.length < 2 || hist[hist.length - 1][1] > 0.002)) kick(); 
+  }
+  function kick() { if (!raf && playing && !$<HTMLElement>('.gs-diffcard').hidden) { lastNow = 0; raf = requestAnimationFrame(frame); } }
+
+  // ----- events -----
+  const exSel = $<HTMLSelectElement>('.gs-ex'); exSel.innerHTML = EX.map((e) => `<option value="${e.id}">${e.label}</option>`).join('');
+  exSel.addEventListener('change', () => choose(exSel.value));
+  $<HTMLInputElement>('.gs-size').addEventListener('input', () => { if (ex.kind !== 'custom') choose(ex.id, true); });
+  $<HTMLElement>('.gs-new').addEventListener('click', () => { seed = (seed * 7 + 13) % 99991; choose(ex.id, true); });
+  $<HTMLElement>('.gs-twin').addEventListener('click', () => { showTwin = !showTwin; restartDiff(); refresh(); });
+  $<HTMLTextAreaElement>('.gs-text').addEventListener('input', () => {
+    const r = G.parseEdgeList($<HTMLTextAreaElement>('.gs-text').value); const er = $<HTMLElement>('.gs-err');
+    if (!r.graph) { er.hidden = false; er.textContent = r.error; return; }
+    er.hidden = true; ex = EX[EX.length - 1]; exSel.value = 'custom'; twin = null; showTwin = false;
+    $<HTMLElement>('.gs-sz').hidden = true; $<HTMLElement>('.gs-new').hidden = true; $<HTMLElement>('.gs-twinrow').hidden = true;
+    const old = pos.length; const keep = r.graph.n === old ? pos : r.graph.n > old ? [...pos, ...G.circleLayout(r.graph.n).slice(old)] : pos.slice(0, r.graph.n);
+    setGraph(r.graph, r.graph.n === old || r.graph.n > old ? keep : G.circleLayout(r.graph.n)); ex.why = ''; refresh();
+  });
+  root.querySelectorAll<HTMLElement>('.gs-mode').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.m as 'move' | 'edge'; pick = -1; root.querySelectorAll('.gs-mode').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); draw(); }));
+  const edited = () => { ex = EX[EX.length - 1]; exSel.value = 'custom'; twin = null; showTwin = false; $<HTMLElement>('.gs-twinrow').hidden = true; $<HTMLElement>('.gs-sz').hidden = true; $<HTMLElement>('.gs-new').hidden = true; ex.why = ''; an = G.analyse(g); textFromGraph(); refresh(); };
+  $<HTMLElement>('.gs-addv').addEventListener('click', () => { if (g.n >= G.MAX_N) return; const ng = { n: g.n + 1, edges: g.edges.slice(), names: [...g.names, String(g.names.length + 1)] }; g = ng; pos = [...pos, [Math.random() * 0.6 - 0.3, Math.random() * 0.6 - 0.3]]; edited(); });
+  $<HTMLElement>('.gs-delv').addEventListener('click', () => { if (g.n <= 2) return; const k = g.n - 1; g = { n: k, edges: g.edges.filter(([a, b]) => a < k && b < k), names: g.names.slice(0, k) }; pos = pos.slice(0, k); pick = -1; edited(); });
+  $<HTMLElement>('.gs-circle').addEventListener('click', () => { if (showTwin && twin) twinPos = G.circleLayout(twin.n); else pos = G.circleLayout(g.n); draw(); });
+  $<HTMLElement>('.gs-spec').addEventListener('click', () => { if (showTwin && twin) twinPos = G.spectralLayout(G.analyse(twin)); else pos = G.spectralLayout(an); draw(); });
+  for (const sel of ['.gs-col', '.gs-k', '.gs-showcut']) $<HTMLElement>(sel).addEventListener('input', () => { $<HTMLElement>('.gs-diffcard').hidden = $<HTMLSelectElement>('.gs-col').value !== 'diff'; if (!$<HTMLElement>('.gs-diffcard').hidden) restartDiff(); draw(); });
+  $<HTMLSelectElement>('.gs-kind').addEventListener('change', restartDiff);
+  $<HTMLSelectElement>('.gs-start').addEventListener('change', () => { start = +$<HTMLSelectElement>('.gs-start').value; restartDiff(); });
+  $<HTMLElement>('.gs-play').addEventListener('click', () => { playing = !playing; $<HTMLElement>('.gs-play').textContent = playing ? 'Pause' : 'Play'; if (playing) kick(); });
+  $<HTMLElement>('.gs-restart').addEventListener('click', () => { playing = true; $<HTMLElement>('.gs-play').textContent = 'Pause'; restartDiff(); });
+
+  function hit(e: PointerEvent): number {
+    const r = cvG.getBoundingClientRect(); const x = e.clientX - r.left, y = e.clientY - r.top; const P = (showTwin && twin ? (twinPos.length === twin.n ? twinPos : G.circleLayout(twin.n)) : pos).map((p) => toPx(p, r.width, r.height));
+    let best = -1, bd = (R + 8) ** 2; P.forEach((q, i) => { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2; if (d < bd) { bd = d; best = i; } }); return best;
+  }
+  cvG.addEventListener('pointerdown', (e) => {
+    const i = hit(e); if (i < 0) { pick = -1; draw(); return; }
+    if (showTwin) return;
+    if (mode === 'move') { drag = i; cvG.setPointerCapture(e.pointerId); cvG.style.cursor = 'grabbing'; }
+    else if (pick < 0) { pick = i; draw(); }
+    else if (pick === i) { pick = -1; draw(); }
+    else { const a = Math.min(pick, i), b = Math.max(pick, i); const k = g.edges.findIndex(([x, y]) => x === a && y === b); const edges = g.edges.slice(); if (k >= 0) edges.splice(k, 1); else edges.push([a, b]); g = { ...g, edges }; pick = -1; edited(); }
+  });
+  cvG.addEventListener('pointermove', (e) => {
+    if (drag < 0) return; const r = cvG.getBoundingClientRect();
+    const nx = Math.max(-1, Math.min(1, ((e.clientX - r.left - R - 6) / (r.width - 2 * R - 12)) * 2 - 1)), ny = Math.max(-1, Math.min(1, ((e.clientY - r.top - R - 6) / (r.height - 2 * R - 12)) * 2 - 1));
+    pos[drag] = [nx, ny]; draw();
+  });
+  const up = () => { drag = -1; cvG.style.cursor = ''; }; cvG.addEventListener('pointerup', up); cvG.addEventListener('pointercancel', up);
+  window.addEventListener('resize', () => draw());
+
+  // ----- downloads -----
+  const summary = () => { const a = showTwin && twin ? G.analyse(twin) : an; return `Graph with ${a.n} vertices and ${a.m} edges (${a.comps} piece${a.comps === 1 ? '' : 's'}). Algebraic connectivity ${fmt(a.lambda2)}. Adjacency eigenvalues: ${eigenText(a.adjVals)}. Laplacian eigenvalues: ${eigenText(a.lapVals)}. Edges: ${G.edgesToText(cur())}`; };
+  $<HTMLElement>('.gs-png').addEventListener('click', () => { const c = document.createElement('canvas'); const W = cvG.width, H1 = cvG.height, H2 = cvS.height; c.width = Math.max(W, cvS.width); c.height = H1 + H2; const x = c.getContext('2d')!; x.fillStyle = pagePalette().bg; x.fillRect(0, 0, c.width, c.height); x.drawImage(cvG, 0, 0); x.drawImage(cvS, 0, H1); c.toBlob((b) => b && save(b, 'graph-spectra.png', 'image/png')); });
+  $<HTMLElement>('.gs-csv').addEventListener('click', () => { const a = showTwin && twin ? G.analyse(twin) : an; const rows: (string | number)[][] = [['index', 'adjacency (largest first)', 'laplacian (smallest first)']]; for (let i = 0; i < a.n; i++) rows.push([i + 1, a.adjVals[a.n - 1 - i], a.lapVals[i]]); save(new Blob([csv(rows)], { type: 'text/csv' }), 'graph-spectra.csv', 'text/csv'); });
+  $<HTMLElement>('.gs-copy').addEventListener('click', () => { navigator.clipboard?.writeText(summary()).catch(() => {}); const b = $<HTMLElement>('.gs-copy'); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy summary'), 1200); });
+
+  choose('path');
+  { const e = parseEq(location.search, 1)[0]; if (e) fillBox($<HTMLTextAreaElement>('.gs-text') as unknown as HTMLInputElement, e); }
+  (window as any).__gs = { get an() { return an; }, get g() { return g; }, choose };
+</script>
