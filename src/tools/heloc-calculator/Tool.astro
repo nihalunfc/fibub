@@ -1,0 +1,77 @@
+---
+// #T2003 HELOC calculator
+---
+<div class="tool-ui hc">
+  <section class="panel">
+    <label class="hc-pick">Rules to start from
+      <select data-k="preset"><option value="us">United States (typical lender: 80% combined)</option><option value="us85">United States (85% combined)</option><option value="ca">Canada (65% HELOC, 80% combined)</option><option value="custom">My own limits</option></select>
+    </label>
+    <div class="hc-grid">
+      <label>Home value <input data-k="value" inputmode="decimal" value="600000" /></label>
+      <label>Mortgage balance <input data-k="mort" inputmode="decimal" value="300000" /></label>
+      <label>Most you can owe in total (% of value) <input data-k="cltv" inputmode="decimal" value="80" /></label>
+      <label>Most the HELOC alone can be (% of value) <input data-k="hmax" inputmode="decimal" placeholder="none" /></label>
+      <label>Amount you plan to draw <input data-k="draw" inputmode="decimal" placeholder="blank = the full limit" /></label>
+      <label>HELOC rate a year (%) <input data-k="rate" inputmode="decimal" value="8" /></label>
+      <label>Repay over (years) after the draw period <input data-k="yrs" inputmode="decimal" value="20" /></label>
+    </div>
+    <p class="hc-fine">Lenders set their own limits, rates (usually prime plus a margin, so they move) and rules, and also look at your income and credit. The percents above are only starting points: change them to match your lender's offer.</p>
+  </section>
+  <section class="panel hc-out" aria-live="polite">
+    <p class="hc-big"></p>
+    <dl class="hc-rows"></dl>
+    <p class="hc-warn" role="alert"></p>
+    <button type="button" class="btn secondary hc-copy">Copy result</button>
+  </section>
+  <details class="panel"><summary>Show the working</summary><div class="hc-work"></div></details>
+  <p class="hc-fine">Not financial advice. A HELOC is secured by your home: if you cannot pay, you can lose it. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .hc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .hc .panel { padding: 16px; }
+  .hc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; margin-top: 12px; }
+  .hc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .hc input, .hc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .hc input:focus, .hc select:focus { border-color: var(--accent); outline: none; }
+  .hc-big { font-size: 24px; font-weight: 700; margin: 0 0 10px; }
+  .hc-rows { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0; }
+  .hc-rows dt { color: var(--muted); } .hc-rows dd { margin: 0; text-align: right; font-weight: 600; }
+  .hc-warn { color: var(--bad); margin: 10px 0 0; } .hc-warn:empty { display: none; }
+  .hc-fine { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .hc summary { cursor: pointer; } .hc-work p { margin: 6px 0; font-size: 14px; }
+</style>
+
+<script>
+  import { heloc } from '../../lib/everyday/heloc-calculator';
+  const root = document.querySelector('.hc') as HTMLElement;
+  const q = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const $ = (s: string) => root.querySelector(s) as HTMLElement;
+  const num = (k: string) => parseFloat(q(k).value.replace(/,/g, ''));
+  const m0 = (v: number) => Math.round(v).toLocaleString('en-US');
+  const m2 = (v: number) => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  let text = '';
+  const PRE: Record<string, [string, string]> = { us: ['80', ''], us85: ['85', ''], ca: ['80', '65'] };
+  q('preset').addEventListener('change', () => { const p = PRE[q('preset').value]; if (p) { q('cltv').value = p[0]; q('hmax').value = p[1]; } calc(); });
+  const calc = () => {
+    const hm = q('hmax').value.trim();
+    const r = heloc({ value: num('value'), mortgage: isNaN(num('mort')) ? 0 : num('mort'), maxCombinedPct: num('cltv'), maxHelocPct: hm === '' ? null : num('hmax'), draw: num('draw'), ratePct: num('rate'), repayYears: num('yrs') });
+    const big = $('.hc-big'), rows = $('.hc-rows'), warn = $('.hc-warn'), work = $('.hc-work');
+    if (!r.ok) { big.textContent = ''; rows.innerHTML = ''; work.innerHTML = ''; warn.textContent = r.why; text = ''; return; }
+    big.textContent = r.limit > 0 ? `You could borrow up to about ${m0(r.limit)}` : 'There is no room for a HELOC at these limits';
+    const line = (a: string, b: string) => `<dt>${a}</dt><dd>${b}</dd>`;
+    let h = line('Equity in the home', m0(r.equity)) + line('Mortgage as % of value', r.ltvPct.toFixed(1) + '%') + line('Room under the combined limit', m0(r.byCombined));
+    if (hm !== '') h += line('Room under the HELOC-only limit', m0(r.byHeloc));
+    h += line('Limit applied', r.binding === 'heloc' ? 'HELOC-only limit' : r.binding === 'combined' ? 'combined limit' : 'none left');
+    h += line(`Amount drawn${isNaN(num('draw')) || num('draw') <= 0 ? ' (full limit)' : ''}`, m0(r.drawUsed));
+    h += line('Interest-only payment a month', m2(r.interestOnly)) + line(`Payment if repaid over ${num('yrs') || 0} years`, r.repayment ? m2(r.repayment) : 'n/a');
+    rows.innerHTML = h;
+    warn.textContent = r.overLimit ? `The amount you plan to draw is more than the limit of ${m0(r.limit)}.` : '';
+    work.innerHTML = `<p>Room under combined limit = ${m0(r.byCombined + 0)} = value × ${num('cltv')}% − mortgage = ${m0(num('value') * num('cltv') / 100)} − ${m0(num('mort') || 0)}.</p>` + (hm !== '' ? `<p>HELOC-only limit = value × ${num('hmax')}% = ${m0(r.byHeloc)}.</p>` : '') + `<p>Limit = the smaller of the two (never below 0) = ${m0(r.limit)}.</p><p>Interest-only = amount × rate ÷ 12 = ${m0(r.drawUsed)} × ${num('rate') || 0}% ÷ 12 = ${m2(r.interestOnly)}.</p>`;
+    text = `${big.textContent}. Drawing ${m0(r.drawUsed)} at ${num('rate') || 0}% costs about ${m2(r.interestOnly)} a month interest-only.`;
+  };
+  $('.hc-copy').addEventListener('click', () => { if (text) navigator.clipboard?.writeText(text); ($('.hc-copy') as HTMLElement).textContent = 'Copied'; setTimeout(() => (($('.hc-copy') as HTMLElement).textContent = 'Copy result'), 1500); });
+  root.addEventListener('input', (e) => { if ((e.target as HTMLElement).dataset.k === 'cltv' || (e.target as HTMLElement).dataset.k === 'hmax') q('preset').value = 'custom'; calc(); });
+  root.addEventListener('change', calc);
+  calc();
+</script>
