@@ -12,7 +12,7 @@ order: 628
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [period-finder, plot-maker, data-cleaner, digital-filter-designer, aliasing-demo, wavelet-viewer, fourier-visualiser, audio-spectrum-analyser, oscilloscope-viewer, notch-filter-psd]
+related: [period-finder, plot-maker, data-cleaner, digital-filter-designer, aliasing-demo, wavelet-viewer, fourier-visualiser, audio-spectrum-analyser, oscilloscope-viewer, notch-filter-psd, allan-deviation, lock-in-amplifier]
 sources:
   - "Discrete Fourier transform (radix-2 FFT and Bluestein's chirp-z method for other lengths) and the Hann, Hamming and Blackman windows: standard textbook definitions, for example Oppenheim and Schafer, Discrete-Time Signal Processing; Harris (1978), Proceedings of the IEEE 66, 51 to 83."
   - "Checked against numpy.fft (fft, rfft, irfft) and scipy.signal (periodogram, get_window), used only for testing; no code copied."

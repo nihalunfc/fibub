@@ -1,0 +1,222 @@
+---
+// #T1673 Quantum scattering: partial-wave phase shifts and cross sections for a central potential, in the browser.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import { KINDS } from '../../lib/sci/quantum-scattering';
+const PRESETS = [
+  ['wsres', 'Woods-Saxon well with an l = 3 resonance'], ['well', 'Square well (s-wave scattering length)'], ['barrier', 'Square barrier'], ['hard', 'Hard sphere'], ['yukawa', 'Yukawa potential'],
+  ['born', 'Weak Yukawa (Born approximation works)'], ['gauss', 'Gaussian well'], ['lj', 'Lennard-Jones (reduced units)'], ['nuc', 'Neutron on a nucleus (Woods-Saxon, MeV and fm)'],
+];
+---
+<div class="ax qsc">
+  <div class="ax-card">
+    <h2>Potential and energy</h2>
+    <div class="ax-grid">
+      <label>Example <select class="qs-pre">{PRESETS.map(([v, l]) => <option value={v}>{l}</option>)}<option value="own">My own settings</option></select></label>
+      <label>Potential <select class="qs-kind">{KINDS.map((k) => <option value={k.id}>{k.name}</option>)}</select></label>
+      <label>Units <select class="qs-units"><option value="reduced">Reduced: ħ²/2μ = 1</option><option value="atomic">Atomic units (μ in electron masses)</option><option value="nuclear">MeV and fm (μ in atomic mass units)</option></select></label>
+      <label class="qs-mul">Reduced mass μ <input class="qs-mu" type="number" min="0" step="any" value="1" /></label>
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Strength V0 <input class="qs-V0" type="number" step="any" value="-6" /></label>
+      <label>Range a <input class="qs-a" type="number" min="0" step="any" value="2" /></label>
+      <label class="qs-dl">Diffuseness d <input class="qs-d" type="number" min="0" step="any" value="0.4" /></label>
+      <label>Scattering energy E <input class="qs-E" type="number" min="0" step="any" value="1.3" /></label>
+      <label>Highest l (blank = automatic) <input class="qs-lmax" type="number" min="0" max="40" step="1" placeholder="auto" /></label>
+    </div>
+    <label class="qs-fl" style="margin-top:10px">V(r) = <input class="qs-f" type="text" spellcheck="false" autocomplete="off" value="V0*exp(-r/a)/(r/a)" /></label>
+    <p class="ax-help qs-note"></p>
+    <h3>Energy scan</h3>
+    <div class="ax-grid">
+      <label>From E <input class="qs-e0" type="number" min="0" step="any" value="0.02" /></label>
+      <label>To E <input class="qs-e1" type="number" min="0" step="any" value="10" /></label>
+      <label>Points <input class="qs-n" type="number" min="10" max="400" step="1" value="150" /></label>
+      <label>Spacing <select class="qs-sp"><option value="lin">Linear</option><option value="log">Logarithmic</option></select></label>
+    </div>
+    <p class="ax-help">Equation: u″ = [l(l+1)/r² + V/(ħ²/2μ) − k²] u with E = (ħ²/2μ) k². The radial equation is integrated by Numerov from the origin outwards and matched to spherical Bessel functions at two radii beyond the range. Nothing leaves your device.</p>
+    <p class="ax-err qs-err" hidden></p>
+  </div>
+
+  <div class="ax-card qs-out">
+    <h2>Result</h2>
+    <p class="ax-big qs-big"></p>
+    <dl class="ax-facts qs-facts"></dl>
+    <p class="ax-help qs-lowe"></p>
+    <div class="qs-figs">
+      <canvas class="ax-fig qs-f1"></canvas><canvas class="ax-fig qs-f2"></canvas><canvas class="ax-fig qs-f3"></canvas><canvas class="ax-fig qs-f4"></canvas>
+    </div>
+    <label class="ax-check" style="margin-top:8px"><input type="checkbox" class="qs-logy" checked /> Log scale for dσ/dΩ</label>
+    <label class="ax-check" style="margin-left:14px"><input type="checkbox" class="qs-logx" /> Log scale for E in the scan plots</label>
+    <h3>Partial waves at this energy</h3>
+    <div class="ax-scroll"><table class="qs-tab"></table></div>
+    <h3>Resonances</h3>
+    <div class="ax-scroll"><table class="qs-res"></table></div>
+    <p class="ax-help qs-resn"></p>
+    <h3>Bound states and Levinson's theorem</h3>
+    <div class="ax-scroll"><table class="qs-bnd"></table></div>
+    <p class="ax-help qs-bndn"></p>
+    <div class="ax-row" style="margin-top:12px"><button type="button" class="btn secondary small qs-copy">Copy result</button><button type="button" class="btn secondary small qs-csv">Download energy scan (CSV)</button><button type="button" class="btn secondary small qs-csv2">Download dσ/dΩ (CSV)</button></div>
+    <p class="ax-help">Next steps: compare Rutherford scattering from a Coulomb field in <a href="/science/rutherford-scattering/">Rutherford scattering</a>, solve the bound states directly in the <a href="/science/schrodinger-solver/">Schrödinger solver</a>, or find nuclear levels in <a href="/science/nuclear-levels/">nuclear levels</a>. A pure Coulomb tail (1/r) has no finite scattering length: the partial-wave sum does not converge and the Rutherford formula applies instead.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as Q from '../../lib/sci/quantum-scattering';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.qsc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const num = (c: string) => parseFloat(inp(c).value);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+  type P = Record<string, string>;
+  const PRE: Record<string, P> = {
+    wsres: { kind: 'ws', V0: '-6', a: '2', d: '0.4', units: 'reduced', E: '1.3', e0: '0.02', e1: '10', sp: 'lin' },
+    well: { kind: 'well', V0: '-5', a: '1', units: 'reduced', E: '0.2', e0: '0.005', e1: '20', sp: 'log' },
+    barrier: { kind: 'well', V0: '4', a: '1', units: 'reduced', E: '2', e0: '0.01', e1: '12', sp: 'lin' },
+    hard: { kind: 'hard', V0: '0', a: '1', units: 'reduced', E: '1', e0: '0.01', e1: '20', sp: 'log' },
+    yukawa: { kind: 'yukawa', V0: '-3', a: '1', units: 'reduced', E: '1', e0: '0.01', e1: '20', sp: 'log' },
+    born: { kind: 'yukawa', V0: '-0.05', a: '1', units: 'reduced', E: '1.5', e0: '0.05', e1: '20', sp: 'log' },
+    gauss: { kind: 'gauss', V0: '-4', a: '1.2', units: 'reduced', E: '1', e0: '0.01', e1: '15', sp: 'log' },
+    lj: { kind: 'lj', V0: '1', a: '1', units: 'reduced', E: '0.3', e0: '0.01', e1: '8', sp: 'log' },
+    nuc: { kind: 'ws', V0: '-45', a: '2.9', d: '0.65', units: 'nuclear', mu: '0.92', E: '2', e0: '0.2', e1: '30', sp: 'lin' },
+  };
+  const FIELDS: Record<string, string> = { kind: '.qs-kind', V0: '.qs-V0', a: '.qs-a', d: '.qs-d', units: '.qs-units', mu: '.qs-mu', E: '.qs-E', e0: '.qs-e0', e1: '.qs-e1', sp: '.qs-sp', lmax: '.qs-lmax' };
+  const setP = (p: P) => { const full: P = { d: '0.5', mu: '1', lmax: '', n: '150', ...p }; for (const k in FIELDS) (q(FIELDS[k]) as HTMLInputElement).value = full[k] ?? ''; show(); };
+  function show() {
+    const k = (q('.qs-kind') as HTMLSelectElement).value, u = (q('.qs-units') as HTMLSelectElement).value;
+    q('.qs-dl').hidden = !['ws', 'typed'].includes(k); q('.qs-fl').hidden = k !== 'typed'; q('.qs-mul').hidden = u === 'reduced';
+    const kk = Q.KINDS.find((x) => x.id === k)!; const T = Q.UNIT_TEXT[u as Q.Units];
+    q('.qs-note').textContent = `${kk.note}. Energies in ${T.E}, lengths in ${T.L}, cross sections in ${T.sigma}.`;
+  }
+  let figs: Figure[] = [], report: Section[] = [], scanCsv: (string | number)[][] = [], dcsCsv: (string | number)[][] = [], summary = '';
+  let cache: { key: string; sc: Q.Scan; res: Q.Resonance[] } | null = null;
+  const fail = (m: string) => { const e = q('.qs-err'); e.textContent = m; e.hidden = false; q('.qs-out').hidden = true; report = []; };
+  const sw = (x: number, n = 4) => (Number.isFinite(x) ? (Math.abs(x) < 1e-14 ? '0' : sig(x, n)) : 'n/a');
+
+  function calc() {
+    const kind = (q('.qs-kind') as HTMLSelectElement).value as Q.Kind, units = (q('.qs-units') as HTMLSelectElement).value as Q.Units;
+    const V0 = num('.qs-V0'), a = num('.qs-a'), d = num('.qs-d'), E = num('.qs-E'), mu = num('.qs-mu');
+    if (![V0, a, E].every(Number.isFinite)) return fail('Type numbers for V0, a and the energy.');
+    if (!(a > 0)) return fail('The range a must be greater than 0.');
+    if (!(E > 0)) return fail('The scattering energy must be greater than 0.');
+    if (units !== 'reduced' && !(mu > 0)) return fail('The reduced mass must be greater than 0.');
+    if (['ws', 'typed'].includes(kind) && !(d > 0) && kind === 'ws') return fail('The diffuseness d must be greater than 0.');
+    const h2m = Q.h2mOf(units, mu), T = Q.UNIT_TEXT[units];
+    const pot = Q.makePot({ kind, V0, a, d: Number.isFinite(d) && d > 0 ? d : a / 5, formula: inp('.qs-f').value });
+    if (pot.error) return fail(`Formula: ${pot.error}.`);
+    const probe = [0.3 * a, a, 2 * a].map((r) => pot.V(r));
+    if (probe.some((v) => !Number.isFinite(v))) return fail('The formula gives a value that is not a number (for example a division by zero or a negative root) near r = a. Check it.');
+    const k = Q.kOfE(E, h2m);
+    const lmUser = parseInt(inp('.qs-lmax').value), lmax = Number.isFinite(lmUser) ? Math.max(0, Math.min(40, lmUser)) : Q.autoLmax(pot, k);
+    const deltas: number[] = [];
+    try { for (let l = 0; l <= lmax; l++) deltas.push(Q.phaseShift(pot, h2m, k, l)); } catch (e) { return fail(`The integration failed: ${(e as Error).message}.`); }
+    if (deltas.some((x) => !Number.isFinite(x))) return fail('The integration gave no finite phase shift. Try a larger range a, a smaller strength or a different energy.');
+    q('.qs-err').hidden = true; q('.qs-out').hidden = false;
+    const part = Q.partialSigmas(deltas, k), sigma = part.reduce((x, y) => x + y, 0), sOpt = Q.sigmaOptical(deltas, k);
+    q('.qs-big').textContent = `σ = ${sw(sigma, 4)} ${T.sigma} at E = ${sw(E, 4)} ${T.E} (k = ${sw(k, 4)} per ${T.L})`;
+    // low-energy parameters
+    let low: { a: number; re: number } | null = null;
+    try { low = Q.lowEnergy(pot, h2m); if (!Number.isFinite(low.a) || !Number.isFinite(low.re)) low = null; } catch { low = null; }
+    q('.qs-lowe').textContent = low ? `Low-energy s-wave expansion: k cot δ₀ = −1/a_s + r_e k²/2 with scattering length a_s = ${sw(low.a, 4)} ${T.L} and effective range r_e = ${sw(low.re, 4)} ${T.L}; at very low energy σ → 4π a_s² = ${sw(4 * Math.PI * low.a * low.a, 4)} ${T.sigma}.` : 'The low-energy expansion could not be fitted for this potential.';
+    // Born
+    let born: number | null = null, bornNote = '';
+    if (pot.hard) bornNote = 'The Born approximation does not exist for an infinitely hard core.';
+    else try { born = Q.bornSigma(pot, h2m, k); if (!Number.isFinite(born)) born = null; } catch { born = null; }
+    if (kind === 'lj') bornNote = 'The Born approximation fails for a strongly repulsive core; the number is shown for comparison only.';
+    // scan (cached on everything except the single energy)
+    const e0 = num('.qs-e0'), e1 = num('.qs-e1'), npts = Math.round(num('.qs-n') || num('.qs-n') === 0 ? num('.qs-n') : 150) || 150, sp = (q('.qs-sp') as HTMLSelectElement).value;
+    let scanOk = Number.isFinite(e0) && Number.isFinite(e1) && e0 > 0 && e1 > e0;
+    let sc: Q.Scan | null = null, res: Q.Resonance[] = [];
+    if (scanOk) {
+      const key = JSON.stringify([kind, V0, a, d, units, mu, inp('.qs-f').value, e0, e1, npts, sp]);
+      if (cache && cache.key === key) { sc = cache.sc; res = cache.res; }
+      else {
+        const n = Math.max(10, Math.min(400, npts)), Es = Array.from({ length: n }, (_, i) => (sp === 'log' ? e0 * Math.pow(e1 / e0, i / (n - 1)) : e0 + ((e1 - e0) * i) / (n - 1)));
+        sc = Q.scan(pot, h2m, Es, Math.min(4, Math.max(2, lmax)));
+        res = Q.findResonances(sc); cache = { key, sc, res };
+      }
+    }
+    const facts = [
+      fact('Total cross section σ', `${sw(sigma, 5)} ${T.sigma}`, `partial-wave sum over l = 0 to ${lmax}`),
+      fact('Optical theorem', `${sw(sOpt, 5)} ${T.sigma}`, '(4π/k) Im f(0): equals the sum above when the partial waves are complete'),
+      fact('Wavelength 2π/k', `${sw((2 * Math.PI) / k, 4)} ${T.L}`, 'compare with the range a to judge how many partial waves matter'),
+      fact('Dominant partial wave', `l = ${part.indexOf(Math.max(...part))}`, `carries ${sw((100 * Math.max(...part)) / sigma, 3)} % of σ`),
+      ...(low ? [fact('Scattering length a_s', `${sw(low.a, 4)} ${T.L}`, 'δ₀ ≈ −k a_s at low energy; positive for a hard sphere'), fact('Effective range r_e', `${sw(low.re, 4)} ${T.L}`, 'the k² correction to k cot δ₀')] : []),
+      ...(born !== null ? [fact('Born approximation σ_B', `${sw(born, 4)} ${T.sigma}`, `exact ÷ Born = ${sw(sigma / born, 3)}; near 1 only for weak potentials or fast particles`)] : []),
+    ];
+    q('.qs-facts').replaceChildren(...facts);
+    if (bornNote) q('.qs-lowe').textContent += ' ' + bornNote;
+    // table
+    const tab = q<HTMLTableElement>('.qs-tab'); tab.innerHTML = `<thead><tr><th>l</th><th class="r">δ_l (rad)</th><th class="r">δ_l / π</th><th class="r">σ_l (${T.sigma})</th><th class="r">Share</th>${born !== null ? '<th class="r">Born δ_l</th>' : ''}</tr></thead><tbody></tbody>`;
+    deltas.forEach((dl, l) => { const tr = tab.tBodies[0].insertRow(); const cells = [String(l), sw(dl, 5), sw(dl / Math.PI, 4), sw(part[l], 4), `${sw((100 * part[l]) / sigma, 3)} %`]; if (born !== null) cells.push(sw(Q.bornDelta(pot, h2m, k, l), 4)); cells.forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j) td.className = 'r'; }); });
+    // figures
+    const thetas = Array.from({ length: 181 }, (_, i) => (Math.PI * i) / 180), dsig = thetas.map((t) => Q.dcs(deltas, k, t));
+    const logy = inp('.qs-logy').checked, logx = inp('.qs-logx').checked;
+    const bornCurve = born !== null && kind !== 'lj' ? thetas.map((t) => Q.bornDcs(pot, h2m, k, t)) : null;
+    const f2 = chartFigure({ w: 400, h: 300, title: 'Differential cross section', xLabel: 'angle θ (degrees)', yLabel: `dσ/dΩ (${T.sigma}/sr)`, yLog: logy && dsig.every((v) => v > 0), legend: 'below', series: [
+      { name: 'Partial waves', x: thetas.map((t) => (t * 180) / Math.PI), y: dsig, mode: 'line', width: 2 },
+      ...(bornCurve && bornCurve.every((v) => Number.isFinite(v) && v > 0) ? [{ name: 'Born', x: thetas.map((t) => (t * 180) / Math.PI), y: bornCurve, mode: 'line' as const, dash: [6, 4], width: 2 }] : []),
+    ] }, 'Differential cross section against scattering angle');
+    // potential and effective potentials
+    const rmax = Math.max(3 * a, Math.min(pot.Reff * 1.2, 8 * a)), rs = Array.from({ length: 300 }, (_, i) => (pot.hard ? a : Math.max(0.02 * a, pot.spec.kind === 'lj' ? pot.r0 : 0.02 * a)) + ((rmax - (pot.hard ? a : 0.02 * a)) * i) / 299);
+    let vmin = 0, vmaxv = 0; rs.forEach((r) => { const v = pot.V(r); if (Number.isFinite(v)) { vmin = Math.min(vmin, v); vmaxv = Math.max(vmaxv, v); } });
+    const span = Math.max(Math.abs(vmin), Math.abs(vmaxv)) || 1, lo = Math.max(vmin, -1.6 * span / (kind === 'lj' ? 1 : 1)), hi = Math.min(vmaxv, kind === 'lj' ? 3 * Math.abs(vmin || 1) : 1.6 * span);
+    const f1 = chartFigure({ w: 400, h: 300, title: 'Potential and energy', xLabel: `r (${T.L})`, yLabel: `energy (${T.E})`, legend: 'below', yMin: Math.min(lo, -0.05 * hi), yMax: Math.max(hi * 1.1, E * 1.2), series: [
+      { name: 'V(r)', x: rs, y: rs.map((r) => Math.max(-1e9, Math.min(1e9, pot.V(r)))), mode: 'line', width: 2 },
+      { name: 'V + l(l+1)ħ²/2μr², l = 3', x: rs, y: rs.map((r) => Math.max(-1e9, Math.min(1e9, pot.V(r) + (12 * h2m) / (r * r)))), mode: 'line', width: 1.5, dash: [5, 4] },
+      { name: 'E', x: [rs[0], rs[rs.length - 1]], y: [E, E], mode: 'line', width: 1.5, dash: [2, 3] },
+    ] }, 'Potential, a centrifugal barrier and the scattering energy');
+    let f3: Figure, f4: Figure;
+    if (sc) {
+      const S = sc;
+      f3 = chartFigure({ w: 400, h: 300, title: 'Cross section against energy', xLabel: `E (${T.E})`, yLabel: `σ (${T.sigma})`, xLog: logx, yLog: S.sigma.every((v) => v > 0), legend: 'below', series: [
+        { name: 'Total', x: S.E, y: S.sigma, mode: 'line', width: 2.5, color: '#000000' },
+        ...S.partial.map((p, l) => ({ name: `l = ${l}`, x: S.E, y: p, mode: 'line' as const, width: 1.3 })),
+        ...(res.length ? [{ name: `Breit-Wigner, l = ${res[0].l}`, x: S.E, y: S.E.map((e) => Q.breitWigner(e, res[0].E, res[0].width, res[0].l, h2m)), mode: 'line' as const, dash: [6, 4], width: 1.5 }] : []),
+      ] }, 'Total and partial cross sections against energy');
+      f4 = chartFigure({ w: 400, h: 300, title: 'Phase shifts', xLabel: `E (${T.E})`, yLabel: 'δ_l / π', xLog: logx, legend: 'below', series: S.delta.map((dd, l) => ({ name: `l = ${l}`, x: S.E, y: dd.map((v) => v / Math.PI), mode: 'line' as const, width: 2 })) }, 'Phase shifts against energy');
+      paint(q<HTMLCanvasElement>('.qs-f3'), f3); paint(q<HTMLCanvasElement>('.qs-f4'), f4); q<HTMLCanvasElement>('.qs-f3').hidden = false; q<HTMLCanvasElement>('.qs-f4').hidden = false;
+    } else { f3 = f4 = f1; q<HTMLCanvasElement>('.qs-f3').hidden = true; q<HTMLCanvasElement>('.qs-f4').hidden = true; }
+    figs = [f1, f2, f3, f4]; paint(q<HTMLCanvasElement>('.qs-f1'), f1); paint(q<HTMLCanvasElement>('.qs-f2'), f2);
+    // resonances
+    const rt = q<HTMLTableElement>('.qs-res'); rt.innerHTML = `<thead><tr><th>l</th><th class="r">E_r (${T.E})</th><th class="r">Width Γ (${T.E})</th><th class="r">Peak σ_l (${T.sigma})</th></tr></thead><tbody></tbody>`;
+    res.forEach((r) => { const tr = rt.tBodies[0].insertRow(); [String(r.l), sw(r.E, 5), sw(r.width, 4), sw(r.peak, 4)].forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j) td.className = 'r'; }); });
+    q('.qs-resn').textContent = !sc ? 'Set an energy range above to scan for resonances.' : res.length ? 'A resonance is where δ_l rises through π/2 (mod π); the width is Γ = 2/(dδ/dE) there, and the dashed Breit-Wigner curve in the cross-section plot uses the first one.' : 'No resonance in this energy range (no partial wave rises steeply through π/2).';
+    // bound states
+    const bt = q<HTMLTableElement>('.qs-bnd'); bt.innerHTML = `<thead><tr><th>l</th><th class="r">Bound states</th><th class="r">Energies (${T.E})</th><th class="r">δ_l(low E)/π</th></tr></thead><tbody></tbody>`;
+    let lev: ReturnType<typeof Q.levinson> = [];
+    try { lev = Q.levinson(pot, h2m, Math.min(3, lmax), Math.max(e1 || 10 * E, 50 * Math.abs(pot.Vmin || E)), Math.min(E, e0 || E) * 0.01); } catch { lev = []; }
+    lev.forEach((v) => { const e = pot.hard ? [] : Q.boundStates(pot, h2m, v.l, 6); const tr = bt.tBodies[0].insertRow(); [String(v.l), String(v.bound), e.length ? e.map((x) => sw(x, 4)).join(', ') : 'none', sw(v.deltaOverPi, 4)].forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j) td.className = 'r'; }); });
+    q('.qs-bndn').textContent = pot.hard ? 'A hard sphere has no bound states.' : "Levinson's theorem: δ_l at zero energy equals π times the number of bound states with that l (up to the usual correction for a state at exactly zero energy). Bound-state counts come from the nodes of the zero-energy solution; the energies are found by bisection on that count.";
+    // CSV and report
+    scanCsv = sc ? [['E', 'k', 'sigma_total', ...sc.delta.map((_, l) => `delta_${l}`), ...sc.partial.map((_, l) => `sigma_${l}`)], ...sc.E.map((e, i) => [+e.toPrecision(8), +sc!.k[i].toPrecision(8), +sc!.sigma[i].toPrecision(8), ...sc!.delta.map((dd) => +dd[i].toPrecision(8)), ...sc!.partial.map((pp) => +pp[i].toPrecision(8))])] : [];
+    dcsCsv = [['theta_deg', 'dsigma_dOmega', ...(bornCurve ? ['born'] : [])], ...thetas.map((t, i) => [+((t * 180) / Math.PI).toFixed(3), +dsig[i].toPrecision(8), ...(bornCurve ? [+bornCurve[i].toPrecision(8)] : [])])];
+    const fr = facts.map((dd) => [dd.querySelector('dt')!.textContent!, dd.querySelector('dd')!.childNodes[0].textContent!] as [string, string]);
+    summary = `Partial-wave scattering, ${Q.KINDS.find((x) => x.id === kind)!.name}, V0 = ${V0}, a = ${a}, E = ${E} ${T.E}: ` + fr.map(([x, y]) => `${x} = ${y}`).join('; ') + '.';
+    report = [{ title: q('.qs-big').textContent!, text: [`${Q.KINDS.find((x) => x.id === kind)!.name}; V0 = ${V0}, a = ${a}; ħ²/2μ = ${sw(h2m, 5)}.`], facts: fr, figure: f1 }, { title: 'Differential cross section', figure: f2 }, ...(sc ? [{ title: 'Cross section against energy', figure: f3 }, { title: 'Phase shifts', figure: f4 }] : []),
+      { title: 'Partial waves', table: { head: ['l', 'δ_l (rad)', 'δ_l/π', `σ_l (${T.sigma})`], rows: deltas.map((dl, l) => [String(l), sw(dl, 5), sw(dl / Math.PI, 4), sw(part[l], 4)]), align: ['l', 'r', 'r', 'r'] } }];
+  }
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(() => { try { calc(); } catch (e) { fail(`Could not compute this case: ${(e as Error).message}`); } }, 200); };
+  const own = () => { (q('.qs-pre') as HTMLSelectElement).value = 'own'; show(); later(); };
+  q('.qs-pre').addEventListener('change', (e) => { const v = (e.target as HTMLSelectElement).value; if (PRE[v]) { setP(PRE[v]); later(); } });
+  Object.values(FIELDS).concat(['.qs-f', '.qs-n']).forEach((c) => q(c).addEventListener('input', own));
+  ['.qs-logy', '.qs-logx'].forEach((c) => q(c).addEventListener('change', later));
+  q('.qs-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); q('.qs-copy').textContent = 'Copied'; setTimeout(() => (q('.qs-copy').textContent = 'Copy result'), 1500); } catch { q('.qs-bndn').textContent += ' Copy did not work here; select the numbers by hand.'; } });
+  q('.qs-csv').addEventListener('click', () => { if (scanCsv.length) save(new Blob([csv(scanCsv)], { type: 'text/csv' }), 'scattering-energy-scan.csv', 'text/csv'); });
+  q('.qs-csv2').addEventListener('click', () => { if (dcsCsv.length) save(new Blob([csv(dcsCsv)], { type: 'text/csv' }), 'scattering-dcs.csv', 'text/csv'); });
+  document.addEventListener('fibub:theme', () => { if (!q('.qs-out').hidden) ['.qs-f1', '.qs-f2', '.qs-f3', '.qs-f4'].forEach((c, i) => { if (figs[i] && !q(c).hidden) paint(q<HTMLCanvasElement>(c), figs[i]); }); });
+  setP(PRE.wsres); calc();
+  wireDownloads(q('.dl'), () => ({ title: 'Quantum scattering', subtitle: q('.qs-big').textContent ?? '', file: 'quantum-scattering', sections: report }));
+</script>
+
+<style is:inline>
+  .qsc h3 { margin: 18px 0 8px; font-size: 15px; }
+  .qsc .qs-out a { color: var(--accent); }
+  .qsc [hidden] { display: none !important; }
+  .qsc .qs-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; margin-top: 12px; }
+  .qsc td { white-space: nowrap; }
+</style>

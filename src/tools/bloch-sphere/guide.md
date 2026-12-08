@@ -12,7 +12,7 @@ order: 4
 icon: orbit
 works: offline
 updated: 2026-11-09
-related: [hydrogen-orbitals, schrodinger-solver, plot-maker, quantum-circuit, operator-algebra, mri-bloch-simulator, polarisation-calculator, quantum-dynamics]
+related: [hydrogen-orbitals, schrodinger-solver, plot-maker, quantum-circuit, operator-algebra, mri-bloch-simulator, polarisation-calculator, quantum-dynamics, wigner-function]
 sources:
   - "Bloch sphere representation, single-qubit gates as SU(2) rotations, the Rabi formula and the optical Bloch equations with T1 and T2 (Torrey steady state): standard textbook results, for example Nielsen, M. A. and Chuang, I. L., Quantum Computation and Quantum Information, and Allen, L. and Eberly, J. H., Optical Resonance and Two-Level Atoms."
   - "Checked against NumPy/SciPy (scipy.linalg.expm of the Pauli matrices and scipy.integrate.solve_ivp of the Bloch equations) written for the tests."

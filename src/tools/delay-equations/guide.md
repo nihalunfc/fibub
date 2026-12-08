@@ -13,7 +13,7 @@ order: 3347
 icon: wave
 works: offline
 updated: 2026-12-07
-related: [ode-solver, chaos-explorer, slope-field, special-functions, numerical-methods, equation-atlas, fractional-derivatives, sde-simulator]
+related: [ode-solver, chaos-explorer, slope-field, special-functions, numerical-methods, equation-atlas, fractional-derivatives, sde-simulator, continuation-solver]
 sources:
   - "Mackey and Glass, 'Oscillation and chaos in physiological control systems', Science 197 (1977), 287–289; Gurney, Blythe and Nisbet, 'Nicholson's blowflies revisited', Nature 287 (1980); Hutchinson (1948) delayed logistic equation; Hayes (1950) for the stability of y' = a y + b y(t − τ) through the Lambert W function (see also Corless et al., 'On the Lambert W function', 1996)."
   - "Method of steps with fixed-step RK4 and cubic Hermite interpolation of the history (Bellen and Zennaro, Numerical Methods for Delay Differential Equations, 2003)."
