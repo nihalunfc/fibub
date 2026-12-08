@@ -1,7 +1,7 @@
 // Markov chains: discrete-time (transition matrix P) and continuous-time (generator Q). Exact fractions (BigInt) for classes,
 // stationary distributions, absorption, first-passage times and P^n; floating point for exp(Qt), long simulations and plots.
 // Plain TypeScript, no DOM. Checked against numpy and scipy (linalg.expm) in tests/research2/markov-chains.mjs.
-import { Q, parseMatrix, qMul, qIdentity, solve, type QM } from './matrix.ts';
+import { Q, parseQ, parseMatrix, qMul, qIdentity, solve, type QM } from './matrix.ts';
 
 export class MarkovError extends Error {}
 export type Chain = { names: string[]; P: QM; continuous: boolean };
@@ -265,3 +265,47 @@ export const PRESETS: Preset[] = [
   { id: 'pagerank', name: 'PageRank-style (4 pages, damping 0.85)', states: 'Page1, Page2, Page3, Page4', matrix: pagerank(), continuous: false, x0: '1/4, 1/4, 1/4, 1/4', blurb: 'Surfing 4 web pages: follow a link with chance 0.85, jump anywhere with chance 0.15. The stationary distribution is the PageRank.' },
   { id: 'queue', name: 'Queue birth-death (continuous time)', states: '0, 1, 2, 3, 4', matrix: queue(), continuous: true, x0: '1, 0, 0, 0, 0', blurb: 'A queue holding up to 4 customers: arrivals at rate 1, service at rate 2. The matrix is the generator Q.' },
 ];
+
+// ---------- Kemeny's constant ----------
+/**
+ * Kemeny's constant K = sum over j != i of pi_j m_ij, the same for every start i: the mean time to reach a stationary-random target (m_ij = mean first-passage time, m_ii = 0).
+ * Equivalent forms: K = trace(Z) - 1 with Z = (I - P + 1 pi)^-1, and K = sum over the other eigenvalues of 1/(1 - lambda) (discrete) or 1/(-lambda) (continuous time).
+ * Only defined when one closed class holds every state (an irreducible chain); returns null otherwise.
+ */
+export function kemenyConstant(c: Chain, stat: Stationary[], pass: (Q | null)[][]): Q | null {
+  const n = c.P.length;
+  if (n < 2 || stat.length !== 1 || stat[0].states.length !== n) return null;
+  const pi = stat[0].pi; let K = Q.ZERO;
+  for (let j = 1; j < n; j++) { const m = pass[0][j]; if (m === null) return null; K = K.add(pi[j].mul(m)); }
+  return K;
+}
+
+// ---------- a chain from a graph ----------
+/**
+ * A random walk on a graph. Each line is an edge: two node names and an optional positive weight ("A B" or "A, B, 2" or "A -> B 3"). Undirected edges go both ways
+ * (a loop A A counts once); directed edges only from the first to the second. From a node the walk follows an edge with probability weight / total weight. `lazy` keeps
+ * the walk in place with probability 1/2 (P = (I + P)/2), which makes a bipartite graph aperiodic.
+ */
+export function chainFromGraph(text: string, o: { directed?: boolean; lazy?: boolean } = {}): { names: string[]; matrix: string } {
+  const names: string[] = [], idx = new Map<string, number>(), edgesL: [number, number, Q][] = [];
+  const node = (t: string) => { if (!idx.has(t)) { idx.set(t, names.length); names.push(t); } return idx.get(t)!; };
+  const lines = text.split(/\n/).map((l) => l.replace(/#.*$/, '').trim()).filter(Boolean);
+  if (!lines.length) throw new MarkovError('Type the edges of the graph, one per line, like "A B" or "A B 2" (the number is the weight).');
+  lines.forEach((l, k) => {
+    const t = l.split(/[\s,;]+/).filter((x) => x && !/^(-+>?|<-+>?|→|↔|—|–)$/.test(x));
+    if (t.length < 2 || t.length > 3) throw new MarkovError(`Line ${k + 1} ("${l}") should have two node names and an optional weight.`);
+    let w = Q.ONE;
+    if (t.length === 3) { try { w = parseQ(t[2]); } catch { throw new MarkovError(`Line ${k + 1}: the weight "${t[2]}" is not a number.`); } if (w.sign() <= 0) throw new MarkovError(`Line ${k + 1}: a weight must be above 0.`); }
+    edgesL.push([node(t[0]), node(t[1]), w]);
+  });
+  const n = names.length;
+  if (n > 30) throw new MarkovError(`This tool takes up to 30 states; the graph has ${n} nodes.`);
+  const W: Q[][] = Array.from({ length: n }, () => Array.from({ length: n }, () => Q.ZERO));
+  for (const [a, b, w] of edgesL) { W[a][b] = W[a][b].add(w); if (!o.directed && a !== b) W[b][a] = W[b][a].add(w); }
+  const rows = W.map((r, i) => {
+    const tot = r.reduce((s, x) => s.add(x), Q.ZERO);
+    if (tot.isZero()) throw new MarkovError(`${names[i]} has no edge leading out of it, so the walk would be stuck there. Add an edge from ${names[i]}.`);
+    return r.map((x, j) => { let p = x.div(tot); if (o.lazy) p = p.div(new Q(2n)).add(i === j ? new Q(1n, 2n) : Q.ZERO); return qText(p); }).join(' ');
+  });
+  return { names, matrix: rows.join('\n') };
+}

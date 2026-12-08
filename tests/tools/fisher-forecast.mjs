@@ -10,6 +10,12 @@ export default async ({ page, check, BASE, OUT, readFileSync }) => {
   check((await t('.ff-big')).startsWith('A = 5 ± ') && (await t('.ff-big')).includes('tau = 3 ± '), `fisher-forecast: decay preset (${await t('.ff-big')})`);
   await page.selectOption('.fff .ff-pre', 'sn'); await page.waitForTimeout(1200);
   check((await t('.ff-big')).includes('Om = 0.3') && (await t('.ff-tab')).includes('Marginalised'), 'fisher-forecast: supernova preset with three parameters');
+  await page.selectOption('.fff .ff-pre', 'snx'); await page.waitForTimeout(2000);
+  check((await t('.ff-big')).includes('Om = 0.3') && (await t('.ff-big')).includes('w = −1') && !(await t('.ff-err')).length, `fisher-forecast: exact-integral supernova preset gives errors (${(await t('.ff-big')).slice(0, 90)})`);
+  await page.selectOption('.fff .ff-pre', 'drift'); await page.waitForTimeout(1500);
+  check((await t('.ff-big')).includes('h = 0.7') && (await t('.ff-big')).includes('w = −1') && !(await t('.ff-err')).length, `fisher-forecast: redshift-drift preset with a where helper (${(await t('.ff-big')).slice(0, 90)})`);
+  await page.fill('.fff .ff-f', 'integral(x, 1)'); await page.waitForTimeout(900);
+  check((await t('.ff-err')).includes('integral'), 'fisher-forecast: a malformed integral gives a plain message');
   await page.selectOption('.fff .ff-pre', 'line'); await page.waitForTimeout(800);
   await page.fill('.fff .ff-f', 'a + b*x + c*x'); await page.waitForTimeout(900);
   check((await t('.ff-err')).includes('cannot be inverted'), 'fisher-forecast: degenerate parameters give a plain message');

@@ -73,4 +73,22 @@ const g = loop('1', 's(s+1)(s+2)');
   const r = m.parseRoots('-1, -2 +- 3j, 0'); ok(r.length === 4 && r[2].im === -3, 'roots typed with +- give conjugate pairs');
   ok(JSON.stringify(m.parsePoly('(s+1)(s+2)')) === '[1,3,2]' && JSON.stringify(m.parsePoly('[2 0 3]')) === '[2,0,3]', 'polynomial typed as factors or as coefficients');
 }
+// 11 PI / PID controller (reference: numpy.roots of the closed-loop polynomial and scipy.signal.step; G = 1/((s+1)(s+2)(s+3)), C = kp + ki/s + kd s/(tf s + 1))
+{
+  const R = {"all": [[-10.278539864495464, 0.0], [-2.0000000000000764, 0.0], [-1.6387721170324747, 0.0], [-1.0413440092360022, -0.5013733582515745], [-1.0413440092360022, 0.5013733582515745]], "kd": [[-10.224606142291918, 0.0], [-2.4076900210025056, -1.1502275853870172], [-2.4076900210025056, 1.1502275853870172], [-0.6360846028247433, 0.0], [-0.3239292128783214, 0.0]], "kp": [[-10.09728423184442, 0.0], [-3.3357637811831924, 0.0], [-1.1904150374311206, -0.9877464632585562], [-1.1904150374311206, 0.9877464632585562], [-0.18612191211014065, 0.0]], "ki": [[-10.09693485967394, 0.0], [-2.848664211048912, 0.0], [-1.476419601808011, -0.46525574318586893], [-1.476419601808011, 0.46525574318586893], [-0.10156172566112383, 0.0]], "kpcrit": 61.6557215578075, "step": {"os": 3.486199647188671, "final": 1.000004456666337, "peak_t": 5.045, "ts": 6.66}, "pi": [[-3.3832729770616066, 0.0], [-1.2435656180135441, -0.5273717843757298], [-1.2435656180135441, 0.5273717843757298], [-0.1295957869113067, 0.0]]};
+  const G = { num: [1], den: m.parsePoly('(s+1)(s+2)(s+3)') }, H = { num: [1], den: [1] }, srt = (a) => a.map((z) => [z.re, z.im]).sort((x, y) => Math.round((x[0] - y[0]) * 1e6) || x[1] - y[1]);
+  const close = (a, b) => a.length === b.length && a.every((v, i) => Math.abs(v[0] - b[i][0]) < 1e-6 && Math.abs(v[1] - b[i][1]) < 1e-6);
+  const base = { kp: 2, ki: 1.5, kd: 0.5, tf: 0.1 };
+  { const L = m.pidLoops(base, 'all', G, H); const r = L.at(3); ok(close(srt(m.closedLoopPoles(r.loop, r.K)), R.all), 'PID: whole controller times K = 3, closed-loop poles equal numpy'); }
+  { const L = m.pidLoops(base, 'kd', G, H); ok(close(srt(m.closedLoopPoles(L.locus, 1.2)), R.kd), 'PID: locus over kd at kd = 1.2 equals numpy'); const r = L.at(1.2); ok(close(srt(m.closedLoopPoles(r.loop, r.K)), R.kd), 'PID: real loop at kd = 1.2 has the same poles'); }
+  { const L = m.pidLoops(base, 'kp', G, H); ok(close(srt(m.closedLoopPoles(L.locus, 4)), R.kp), 'PID: locus over kp at kp = 4 equals numpy'); }
+  { const L = m.pidLoops(base, 'ki', G, H); ok(close(srt(m.closedLoopPoles(L.locus, 0.7)), R.ki), 'PID: locus over ki at ki = 0.7 equals numpy'); }
+  { const L = m.pidLoops({ ...base, ki: 1 }, 'kp', G, H), c = m.jwCrossings(L.locus, 500); near(c[0].K, R.kpcrit, 1e-6, 'PID: critical kp where the locus crosses the imaginary axis'); }
+  { const L = m.pidLoops({ kp: 1.5, ki: 0.8, kd: 0, tf: 0 }, 'all', G, H), r = L.at(1); ok(close(srt(m.closedLoopPoles(r.loop, r.K)), R.pi), 'PI without filter equals numpy'); }
+  { const L = m.pidLoops({ kp: 6, ki: 5, kd: 3, tf: 0.05 }, 'all', G, H), r = L.at(1), T = m.closedLoopTF(r.loop, r.K), resp = m.timeResponse(T, 20, 'step', 4000), mt = m.stepMetrics(resp, 1, true);
+    near(mt.overshoot, R.step.os, 5e-3, 'PID step overshoot vs scipy.signal.step'); near(mt.settling, R.step.ts, 2e-2, 'PID 2 % settling time vs scipy'); }
+  const tfp = m.pidTF({ kp: 2, ki: 1, kd: 0.5, tf: 0.1 }); ok(JSON.stringify(tfp.num.map((v) => +v.toFixed(9))) === '[0.7,2.1,1]' && JSON.stringify(tfp.den.map((v) => +v.toFixed(9))) === '[0.1,1,0]', 'pidTF coefficients: (0.7 s^2 + 2.1 s + 1)/(0.1 s^2 + s)');
+  let e = ''; try { m.pidTF({ kp: 1, ki: 0, kd: 1, tf: 0 }); } catch (x) { e = x.message; } ok(e.includes('filter time'), 'PID: derivative without a filter gives a friendly message');
+  e = ''; try { m.pidTF({ kp: 0, ki: 0, kd: 0, tf: 0.1 }); } catch (x) { e = x.message; } ok(e.includes('does nothing'), 'PID: all-zero gains give a friendly message');
+}
 console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);

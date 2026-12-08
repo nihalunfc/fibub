@@ -163,7 +163,8 @@ export function semiSmallSignal(p: Semi, I: number) {
   const h0 = Math.hypot(...H(0));
   const mag = (f: number) => Math.hypot(...H(f)) / h0;
   let f3 = NaN; if (st.above && omega > 0) { let lo = 0, hi = omega / (2 * Math.PI) * 6; for (let i = 0; i < 80; i++) { const m = 0.5 * (lo + hi); if (mag(m) > Math.SQRT1_2) lo = m; else hi = m; } f3 = 0.5 * (lo + hi); }
-  return { ...st, fR: omega / (2 * Math.PI), dampingRate: gamma, mag, f3dB: f3, ratio3: f3 / (omega / (2 * Math.PI)), jac: [[J11, J12], [J21, J22]] };
+  const fN = det > 0 ? Math.sqrt(det) / (2 * Math.PI) : 0; // undamped natural frequency sqrt(det J), the f_R many papers quote
+  return { ...st, fR: omega / (2 * Math.PI), fN, dampingRate: gamma, mag, f3dB: f3, ratio3: f3 / (omega / (2 * Math.PI)), jac: [[J11, J12], [J21, J22]] };
 }
 /** Simple closed-form relaxation frequency without compression: fR = (1/2pi) sqrt(vg a S0 Gamma / (tauP ... )) -> omega_R^2 = Gamma vg a S0 / tauP (with Gamma folded: omega^2 = vg a S / tauP * ...). */
 export const semiFrDirect = (p: Semi, S0: number) => Math.sqrt((p.vg * p.a * S0) / p.tauP) / (2 * Math.PI);

@@ -589,3 +589,49 @@ export function nyquist(l: Loop, K: number, w0?: number, w1?: number, n = 2000):
   const warn = onAxis ? 'The loop has poles on the imaginary axis away from the origin; the encirclement count ignores their indentations.' : l.delay > 0 ? 'With a delay the count uses the exact delay and ends at the highest frequency shown.' : null;
   return { re, im, encirclements: N, P, Z: N + P, origin: k, warn };
 }
+
+// ---------------------------------------------------------------- PI / PID controller
+/** PID with a first-order derivative filter: C(s) = kp + ki/s + kd s / (tf s + 1). tf is the filter time constant in seconds (0 = no filter, allowed only when kd = 0). */
+export type PID = { kp: number; ki: number; kd: number; tf: number };
+/** Which gain the locus is drawn over: 'all' scales the whole controller (K C(s) G(s)); 'kp', 'ki' or 'kd' sweeps that one gain from 0 with the others fixed. */
+export type PidVary = 'all' | 'kp' | 'ki' | 'kd';
+const tfSum = (parts: TF[]): TF => {
+  let num: Poly = [0], den: Poly = [1];
+  for (const p of parts) { num = padd(pmul(num, p.den), pmul(p.num, den)); den = pmul(den, p.den); }
+  return { num: trim(num), den: trim(den) };
+};
+const pidParts = (p: PID, skip?: PidVary): TF[] => {
+  if (![p.kp, p.ki, p.kd, p.tf].every(Number.isFinite) || p.tf < 0) throw new Error('Type numbers for kp, ki, kd and the filter time (0 or more).');
+  const out: TF[] = [];
+  if (p.kp !== 0 && skip !== 'kp') out.push({ num: [p.kp], den: [1] });
+  if (p.ki !== 0 && skip !== 'ki') out.push({ num: [p.ki], den: [1, 0] });
+  if (p.kd !== 0 && skip !== 'kd') { if (!(p.tf > 0)) throw new Error('A derivative term needs a filter time above 0 (try 0.1 times kd/kp), or set kd to 0.'); out.push({ num: [p.kd, 0], den: [p.tf, 1] }); }
+  return out;
+};
+/** The controller C(s) as one fraction (kp + ki/s + kd s/(tf s + 1) put over a common denominator). */
+export function pidTF(p: PID): TF {
+  const parts = pidParts(p);
+  if (!parts.length) throw new Error('All three gains are zero, so the controller does nothing. Give kp, ki or kd a value.');
+  return tfSum(parts);
+}
+const one = (v: PidVary, p: PID): TF => (v === 'kp' ? { num: [1], den: [1] } : v === 'ki' ? { num: [1], den: [1, 0] } : (pidParts({ ...p, kd: 1 }), { num: [1, 0], den: [p.tf, 1] }));
+/**
+ * Loops for a PID on the plant G with feedback H and a delay.
+ *  - `locus`: the loop to hand to locus(), routh(), breakpoints() ...: its closed-loop poles at gain K are those of the real loop with the swept gain equal to K.
+ *    For 'all' it is C(s) G(s) with K as an overall factor; for one gain it is C1 G H P / (1 + C0 G H P) over a common denominator (C0 the other terms, C1 the swept term, P the Pade delay).
+ *  - `at(K)`: the real loop and gain to use for Bode, Nyquist, margins and the step response (the actual C(s) G(s), delay kept exact).
+ */
+export function pidLoops(p: PID, vary: PidVary, g: TF, h: TF, delay = 0, padeOrder = 3) {
+  const build = (c: TF) => makeLoop({ num: pmul(c.num, g.num), den: pmul(c.den, g.den) }, h, delay, padeOrder);
+  if (vary === 'all') { const l = build(pidTF(p)); return { locus: l, at: (K: number) => ({ loop: l, K }) }; }
+  const parts = pidParts(p, vary), c0 = parts.length ? tfSum(parts) : null, c1 = one(vary, p);
+  const A = rationalLoop(makeLoop(g, h, delay, padeOrder));
+  const c0n = c0 ? c0.num : [0], c0d = c0 ? c0.den : [1];
+  const num = pmul(pmul(c1.num, A.num), c0d), den = pmul(c1.den, padd(pmul(c0d, A.den), pmul(c0n, A.num)));
+  const locus = makeLoop({ num, den }, { num: [1], den: [1] }, 0, 1);
+  const at = (K: number) => {
+    const c = tfSum([...parts, { num: pscale(c1.num, K), den: c1.den }]);
+    return { loop: build(c), K: 1 };
+  };
+  return { locus, at };
+}

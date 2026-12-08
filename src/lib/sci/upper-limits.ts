@@ -388,3 +388,23 @@ export function scanPoint(method: MethodId, kind: NuisKind, p: ScanPoint, CL: nu
   const exp = expectedLimits(method, nu, CL);
   return { x: p.x, exp, eff: p.eff, obs: p.n === undefined ? undefined : upperLimit(method, Math.round(p.n), nu, CL) };
 }
+
+// ---------------------------------------------------------------- from events to a branching ratio or cross-section
+/**
+ * 'ses': you know the single-event sensitivity SES (the branching ratio that gives one expected signal event, = 1 / (N_parent x efficiency)).
+ * 'parent': you know the number of parent decays N and the signal efficiency x acceptance eps, so SES = 1 / (N eps).
+ * 'xsec': a production cross-section from the efficiency x acceptance eps and the integrated luminosity L, so one event is sigma = 1 / (eps L) (units of 1 / L).
+ * `sys` is the relative systematic on that normalisation (0.09 = 9 %). It is folded in the way many papers do: the limit is multiplied by (1 + sys), a slightly conservative shortcut for the Gaussian smearing of the normalisation.
+ */
+export type NormIn = { mode: 'ses' | 'parent' | 'xsec'; ses?: number; nParent?: number; eff?: number; lumi?: number; sys?: number };
+export function normPerEvent(i: NormIn): { perEvent: number; factor: number } {
+  const pos = (v: number | undefined, what: string) => { if (!(typeof v === 'number' && Number.isFinite(v) && v > 0)) throw new Error(`Type a ${what} above 0.`); return v; };
+  const sys = i.sys ?? 0; if (!(Number.isFinite(sys) && sys >= 0 && sys < 10)) throw new Error('Type the systematic as a fraction from 0 up (0.09 means 9 %).');
+  let per: number;
+  if (i.mode === 'ses') per = pos(i.ses, 'single-event sensitivity');
+  else if (i.mode === 'parent') { const e = pos(i.eff, 'efficiency'); if (e > 1) throw new Error('The efficiency is a fraction from 0 to 1.'); per = 1 / (pos(i.nParent, 'number of parent decays') * e); }
+  else per = 1 / (pos(i.eff, 'efficiency') * pos(i.lumi, 'luminosity'));
+  return { perEvent: per, factor: 1 + sys };
+}
+/** The limit in events turned into a limit on the branching ratio (or cross-section): N_up x per-event value x (1 + sys). */
+export function limitInUnits(nUp: number, i: NormIn): number { const p = normPerEvent(i); return nUp * p.perEvent * p.factor; }

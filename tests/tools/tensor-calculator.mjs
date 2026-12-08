@@ -15,6 +15,10 @@ export default async ({ page, check, OUT, BASE, readFileSync }) => {
   check((await t('.tc-riem')).includes('flat') && (await t('.tc-notes')).includes('flat'), 'tensor: polar plane is flat');
   await page.selectOption('.tcc .tc-preset', 'desitter'); await done();
   check((await t('.tc-notes')).includes('Einstein space'), 'tensor: de Sitter is an Einstein space');
+  await page.selectOption('.tcc .tc-preset', 'regular'); await done();
+  check(await page.isHidden('.tcc .tc-err') && (await t('.tc-sc')).includes('7') && (await t('.tc-check')).startsWith('Checked numerically'), 'tensor: fractional powers M^(2/3) give the Ricci scalar of the regular black hole');
+  await page.fill('.tcc .tc-coords', 'x, y'); await page.fill('.tcc .tc-metric', '1, x^(1/17)'); await done();
+  check((await t('.tc-err')).includes('denominator up to 12'), 'tensor: an unsupported fractional power gives a plain message');
   await page.fill('.tcc .tc-coords', 'x, y'); await page.fill('.tcc .tc-metric', '1, 1/0'); await done();
   check(await page.isVisible('.tcc .tc-err') && (await t('.tc-err')).includes('Division by zero'), 'tensor: friendly message for 1/0');
   await page.fill('.tcc .tc-metric', '1, foo(r)'); await page.fill('.tcc .tc-coords', 'x, y'); await done();

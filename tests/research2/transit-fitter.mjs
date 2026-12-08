@@ -91,5 +91,35 @@ ok(B.best.depth > 0.004 && B.best.depth < 0.009, `BLS depth (${(B.best.depth * 1
   ok(lc.t.length === 10 && Math.abs(lc.t[0] - 1500) < 1e-9 && lc.y[0] === 1000 && lc.e[0] === 2, 'FITS table: reads TIME, PDCSAP_FLUX and errors, drops NaN and flagged rows');
   let threw = false; try { readLightCurveFits(new TextEncoder().encode(prim)); } catch { threw = true; } ok(threw, 'FITS without a light-curve table gives an error'); }
 
+// ---- eccentric orbits (upgrade 2026-12): Winn (2010) durations computed independently in numpy; orbit geometry from scipy brentq ----
+{
+  const { readFileSync } = await import('node:fs');
+  const T = await import('../../src/lib/sci/transit-fitter.ts');
+  const K = JSON.parse(readFileSync(new URL('./transit-fitter.ecc.ref.json', import.meta.url), 'utf8'));
+  for (const c of K) {
+    const d = T.durations(c.P, c.k, c.aR, c.b, c.e, c.w);
+    near(d.T14, c.T14, 1e-10, `eccentric T14 (e=${c.e}, w=${c.w}) vs Winn 2010 in numpy`); near(d.T23, c.T23, 1e-10, `eccentric T23 (e=${c.e}, w=${c.w})`);
+    near(T.derive({ t0: 0, P: c.P, k: c.k, aR: c.aR, b: c.b, u1: 0.3, u2: 0.2, f0: 1, e: c.e, w: c.w }).inc, c.inc, 1e-8, `inclination for e=${c.e}, w=${c.w}`);
+    for (const [t, z] of c.seps) near(T.separationEcc(t, 0, c.P, c.aR, c.b, c.e, c.w), z, 1e-9, `sky separation at t=${t.toFixed(4)} d (e=${c.e}, w=${c.w}) vs scipy orbit`);
+    // the exact contact-to-contact time of the model agrees with the closed-form T14 to the accuracy of that formula
+    let a = null, z = null; const h = c.T14 * 1.6, n = 40000;
+    for (let i = 0; i <= n; i++) { const t = -h + (2 * h * i) / n; if (T.separationEcc(t, 0, c.P, c.aR, c.b, c.e, c.w) < 1 + c.k) { if (a === null) a = t; z = t; } }
+    near((z - a) / c.T14, 1, 0.01, `T14 measured on the model light curve is within 1 % of the formula (e=${c.e})`);
+    near((z - a - c.T14num) / c.T14, 0, 2e-4, `contact times of the model equal scipy's (e=${c.e})`);
+  }
+  near(T.durations(5, 0.1, 12, 0.3).T14, T.durations(5, 0.1, 12, 0.3, 0, 77).T14, 1e-12, 'e = 0 gives the circular duration whatever w is');
+  near(T.derive({ t0: 0, P: 5, k: 0.1, aR: 12, b: 0.3, u1: 0.3, u2: 0.2, f0: 1, e: 0.4, w: 60 }).depth, T.derive({ t0: 0, P: 5, k: 0.1, aR: 12, b: 0.3, u1: 0.3, u2: 0.2, f0: 1 }).depth, 1e-12, 'mid-transit depth depends on b only, not on e');
+  const ec = T.eccFromSqrt(0.3, -0.4); near(ec.e, 0.25, 1e-12, 'e from sqrt(e)cos w and sqrt(e)sin w'); near(ec.w, 360 - (Math.atan(4 / 3) * 180) / Math.PI, 1e-9, 'w from sqrt(e)cos w and sqrt(e)sin w');
+  // a noise-free eccentric light curve is fitted back, including the shape parameters sqrt(e) cos w and sqrt(e) sin w
+  const p = { t0: 0, P: 5, k: 0.08, aR: 12, b: 0.35, u1: 0.3, u2: 0.2, f0: 1, e: 0.3, w: 70 };
+  const t = Array.from({ length: 1200 }, (_, i) => -0.25 + (0.5 * i) / 1199), y = T.transitCurve(t, p), e = t.map(() => 5e-5);
+  const q = T.uToQ(0.3, 0.2), eq = T.eccFromSqrt(0.3 * Math.cos((70 * Math.PI) / 180) * 0 + Math.sqrt(0.3) * Math.cos((70 * Math.PI) / 180), Math.sqrt(0.3) * Math.sin((70 * Math.PI) / 180));
+  near(eq.e, 0.3, 1e-12, 'e round trip');
+  const start = { t0: 0.001, P: 5, k: 0.085, aR: 11, rho: 1, b: 0.3, q1: q[0], q2: q[1], f0: 1, slope: 0, secw: 0.15, sesw: 0.45 };
+  const f = T.fitTransit({ t, y, e }, start, { free: ['t0', 'k', 'aR', 'b', 'secw', 'sesw'], useRho: false });
+  near(f.state.k, 0.08, 5e-4, 'eccentric fit recovers k'); near(f.state.t0, 0, 2e-4, 'eccentric fit recovers t0');
+  const dd = T.derive(T.stateToParams(f.state, false)); near(dd.T14, T.derive(p).T14, 2e-4, 'eccentric fit reproduces the true T14 (the shape parameters are partly degenerate with a/R* and b)');
+}
+
 console.log(fails ? `${fails} FAILED` : 'ALL PASS');
 process.exit(fails ? 1 : 0);

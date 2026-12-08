@@ -28,5 +28,14 @@ check(bad({ coords: 'x, y', metric: '1, 0', full: false }, 'singular') || bad({ 
 check(bad({ coords: 'x, y', metric: '1, x\n2, 1', full: true }, 'symmetric'), 'non-symmetric metric is rejected');
 check(bad({ coords: 'x', metric: '1', full: false }, '2 to 4'), 'one coordinate is rejected');
 check(bad({ coords: 'x, y', metric: '1, foo(x+1)', full: false }, 'not a known function'), 'unknown function name gives a friendly message');
+// Fractional powers (cube roots kept as exact atoms), against sympy with positive symbols: tensor-calculator-roots.ref.json
+for (const c of JSON.parse(readFileSync(new URL('./tensor-calculator-roots.ref.json', import.meta.url), 'utf8'))) {
+  const o = computeTensors({ coords: 't, r, theta, phi', metric: c.metric, full: false }, true, { point: c.point, consts: c.consts });
+  check(Math.abs(o.values.scalar - c.scalar) < 1e-9 * Math.max(1, Math.abs(c.scalar)) && Math.abs(o.values.kretschmann - c.kretschmann) < 1e-9 * Math.max(1, Math.abs(c.kretschmann)), `${c.id}: Ricci scalar and Kretschmann scalar agree with sympy (R = ${c.scalar.toPrecision(8)})`);
+  check(o.check.ok, `${c.id}: finite-difference check passes (${o.check.maxError.toExponential(1)})`);
+}
+{ const o = computeTensors({ coords: 't, r, theta, phi', metric: '-(1-2*M/r-c*r^(1/3)), 1/(1-2*M/r-c*r^(1/3)), r^2, r^2 sin(theta)^2', full: false }); check(o.scalar.py === '28*c*root(r, 3)/(9*r**2)', 'f = 1 - 2M/r - c r^(1/3): exact R = 28 c r^(1/3)/(9 r^2) (sympy: 28c/(9 r^(5/3)))'); }
+{ const o = computeTensors({ coords: 'x, y', metric: '1, cbrt(x)^2', full: false }); check(o.scalar.py === '4/(9*x**2)', 'metric dx^2 + cbrt(x)^2 dy^2: R = -2 (x^(1/3))\'\'/x^(1/3) = 4/(9x^2) exactly (sympy)'); }
+check(bad({ coords: 'x, y', metric: '1, x^(1/17)', full: false }, 'denominator up to 12'), 'a power like x^(1/17) is refused with a plain message');
 console.log(fails ? `${fails} of ${n} FAILED` : `${n}/${n} checks pass`);
 process.exit(fails ? 1 : 0);

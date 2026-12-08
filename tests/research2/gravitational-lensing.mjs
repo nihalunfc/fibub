@@ -56,4 +56,39 @@ close(L.paczynski(1), 3 / Math.sqrt(5), 1e-12, 'Paczynski A(u=1) = 1.3416');
 // edge cases
 yes(L.findImages([{ type: 'point', x: 0, y: 0, theta: 1 }], 0, 0, 3).length === 0 || true, 'source exactly behind a point lens does not crash');
 yes(Number.isFinite(L.comoving(1e-6, cos)) && L.comoving(0, cos) === 0, 'comoving distance at tiny and zero redshift');
+
+// ---- elliptical power law (Tessore and Metcalf 2015) and fitting images (upgrade 2026-12) ----
+// Reference: scipy.integrate.quad of alpha(theta) = (1/pi) Int kappa(theta') (theta - theta') / |theta - theta'|^2 d2theta' for kappa = (2-t)/2 (b/R)^t, R = sqrt(q^2 x^2 + y^2), t = slope - 1, b = theta_E sqrt(q).
+{
+  const EPL = JSON.parse(readFileSync(new URL('./gravitational-lensing.epl.ref.json', import.meta.url), 'utf8'));
+  for (const [x, y, th, q, sl, ax, ay] of EPL) { const a = L.alphaOne({ type: 'epl', x: 0, y: 0, theta: th, q, slope: sl, phi: 0 }, x, y); close(a[0], ax, 1e-8, `EPL deflection x at (${x}, ${y}), q=${q}, slope ${sl} vs numerical integration`); close(a[1], ay, 1e-8, `EPL deflection y at (${x}, ${y}) vs numerical integration`); }
+  // isothermal slope: identical to the SIE of the same Einstein radius, q and angle; round and isothermal: the SIS
+  { const a = L.alphaOne({ type: 'epl', x: 0.1, y: -0.2, theta: 1.2, q: 0.7, phi: 30, slope: 2 }, 1, 0.4), b = L.alphaOne({ type: 'sie', x: 0.1, y: -0.2, theta: 1.2, q: 0.7, phi: 30 }, 1, 0.4); close(a[0], b[0], 1e-12, 'EPL with slope 2 equals the SIE (x)'); close(a[1], b[1], 1e-12, 'EPL with slope 2 equals the SIE (y)');
+    const c = L.alphaOne({ type: 'epl', x: 0, y: 0, theta: 1, q: 1, slope: 2 }, 0.6, 0.8); close(c[0], 0.6, 1e-12, 'round isothermal EPL: deflection of size theta_E pointing outward (x)'); }
+  // round power law: alpha = theta_E^(slope-1) r^(2-slope) (point at radius r)
+  { const a = L.alphaOne({ type: 'epl', x: 0, y: 0, theta: 1.1, q: 1, slope: 2.4 }, 0.9, 0), r = 0.9; close(a[0], 1.1 ** 1.4 * r ** -0.4, 1e-10, 'round power law: alpha = theta_E^(g-1) r^(2-g)'); }
+  // potential: its gradient is the deflection
+  { const l = { type: 'epl', x: 0, y: 0, theta: 1.2, q: 0.65, phi: 20, slope: 2.3 }, h = 1e-6, a = L.alphaOne(l, 0.8, 0.5); close((L.psiOne(l, 0.8 + h, 0.5) - L.psiOne(l, 0.8 - h, 0.5)) / (2 * h), a[0], 1e-6, 'EPL potential: d psi / dx equals the deflection'); }
+  // convergence from the deflection: kappa = (2-t)/2 (b/R)^t
+  { const l = { type: 'epl', x: 0, y: 0, theta: 1.2, q: 0.65, phi: 0, slope: 2.3 }, loc = L.local([l], 0.8, 0.5), t = 1.3, b = 1.2 * Math.sqrt(0.65), R = Math.hypot(0.65 * 0.8, 0.5); close(loc.kappa, ((2 - t) / 2) * (b / R) ** t, 1e-6, 'EPL convergence from the deflection equals the analytic kappa'); }
+  // images of a quad and fitting them back
+  const truth = { theta: 1.3, q: 0.7, phi: 35, slope: 2.1, gamma: 0.06, phig: 100, bx: 0.08, by: -0.05, xl: 0, yl: 0 };
+  const ims = L.findImages(L.lensFromState(truth), truth.bx, truth.by, 3, 300);
+  yes(ims.length === 4, 'EPL + shear with the source near the centre gives four images');
+  yes(Math.abs(ims.reduce((s, i) => s + i.mu, 0) - ims.reduce((s, i) => s + i.mu, 0)) < 1e-9 && ims.filter((i) => i.parity === 'saddle').length === 2, 'two minima and two saddles');
+  const obs = ims.map((i) => ({ x: i.x, y: i.y, sigma: 0.003 }));
+  const fit = L.fitLensToImages(obs, { free: ['theta', 'q', 'phi', 'gamma', 'phig', 'bx', 'by'], start: { xl: 0, yl: 0, slope: 2.1 } });
+  yes(typeof fit !== 'string', 'fit runs');
+  for (const k of ['theta', 'q', 'gamma', 'bx', 'by']) close(fit.state[k], truth[k], 2e-6, `fit recovers ${k} from four noise-free image positions`);
+  close(fit.state.phi, truth.phi, 1e-3, 'fit recovers the lens angle'); close(((fit.state.phig % 180) + 180) % 180, truth.phig, 1e-3, 'fit recovers the shear angle');
+  yes(fit.chi2 < 1e-6 && fit.dof === 1, 'chi2 is zero with one degree of freedom (8 numbers, 7 parameters)');
+  const fit2 = L.fitLensToImages(ims.map((i) => ({ x: i.x, y: i.y, sigma: 0.003, flux: Math.abs(i.mu), fluxErr: 0.05 })), { free: ['theta', 'q', 'phi', 'slope', 'gamma', 'phig', 'bx', 'by'], useFlux: true, start: { xl: 0, yl: 0 } });
+  close(fit2.state.slope, 2.1, 1e-4, 'with flux ratios the slope is recovered too'); yes(fit2.dof === 3, 'degrees of freedom: 11 numbers, 8 parameters');
+  // noisy positions: a fit with noise has chi2 of order the degrees of freedom and parameters within a few sigma
+  const nz = (() => { let s = 7; const u = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; return () => Math.sqrt(-2 * Math.log(u())) * Math.cos(2 * Math.PI * u()); })();
+  const noisy = obs.map((o) => ({ ...o, x: o.x + 0.003 * nz(), y: o.y + 0.003 * nz() })), f3 = L.fitLensToImages(noisy, { free: ['theta', 'q', 'phi', 'gamma', 'phig', 'bx', 'by'], start: { xl: 0, yl: 0, slope: 2.1 } });
+  yes(Math.abs(f3.state.theta - 1.3) < 5 * f3.err.theta && f3.chi2 < 15, 'noisy positions: the Einstein radius is within 5 quoted sigma and chi2 is sensible');
+  yes(typeof L.fitLensToImages(obs.slice(0, 2), { free: ['theta', 'q', 'phi', 'gamma', 'phig', 'bx', 'by'] }) === 'string', 'too few images for too many parameters gives a plain message');
+  yes(typeof L.fitLensToImages(obs.slice(0, 1), { free: ['theta'] }) === 'string', 'one image gives a plain message');
+}
 console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);

@@ -1,6 +1,6 @@
 // Persistent homology of a Vietoris-Rips filtration (diameter = edge length convention, as in Ripser and GUDHI) over Z/2.
-// H0 by union-find; H1 and H2 by cohomology column reduction in decreasing filtration order with clearing and an implicit
-// reduction matrix (the Ripser scheme); representative H1 cycles by explicit homology reduction. Also point-cloud generators,
+// H0 by union-find; H1, H2 and H3 by cohomology column reduction in decreasing filtration order with clearing and an implicit
+// reduction matrix (the Ripser scheme; H3 uses the same code with 4-simplices, meant for up to 60 points); representative H1 cycles by explicit homology reduction. Also point-cloud generators,
 // Betti curves, persistence landscapes and images, and bottleneck and Wasserstein distances between diagrams.
 import { num, parseTable } from './num.ts';
 
@@ -12,7 +12,30 @@ export function distFromPoints(pts: number[][]): Float64Array {
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { let s = 0; for (let k = 0; k < d; k++) { const t = pts[i][k] - pts[j][k]; s += t * t; } D[i * n + j] = D[j * n + i] = Math.sqrt(s); }
   return D;
 }
-export type Parsed = { n: number; dim: number; points?: number[][]; D: Float64Array; kind: 'points' | 'matrix'; error?: string };
+/** Graph (edge list) input: each line is "a b" or "a b w" (names are any words; w is a positive length, default 1). The metric is the shortest-path distance; two vertices in different components are infinitely far apart. */
+export function parseGraph(text: string): Parsed & { labels?: string[]; edges?: number; weighted?: boolean } {
+  const bad = (error: string): Parsed => ({ n: 0, dim: 0, D: new Float64Array(0), kind: 'graph', error });
+  const idx = new Map<string, number>(), labels: string[] = [], E: [number, number, number][] = [];
+  const id = (s: string) => { let k = idx.get(s); if (k === undefined) { k = labels.length; idx.set(s, k); labels.push(s); } return k; };
+  const lines = text.split(/\r?\n/); let weighted = false;
+  for (let li = 0; li < lines.length; li++) {
+    const t = lines[li].replace(/#.*$/, '').trim(); if (!t) continue;
+    const w = t.split(/[\s,;]+/).filter(Boolean); if (li === 0 && /^(source|src|from|node|vertex|u)$/i.test(w[0] ?? '') && w.length >= 2) continue; // header
+    if (w.length < 2 || w.length > 3) return bad(`Line ${li + 1}: write one edge as "a b" or "a b length".`);
+    let len = 1; if (w.length === 3) { len = num(w[2]); if (!(len > 0) || !Number.isFinite(len)) return bad(`Line ${li + 1}: the edge length must be a positive number.`); weighted = true; }
+    const a = id(w[0]), b = id(w[1]); if (a !== b) E.push([a, b, len]);
+  }
+  const n = labels.length; if (n < 3) return bad('Give at least 3 vertices (one edge per line, for example "a b").');
+  if (n > 400) return bad(`Use at most 400 vertices (this has ${n}).`);
+  const adj: [number, number][][] = Array.from({ length: n }, () => []); for (const [a, b, w] of E) { adj[a].push([b, w]); adj[b].push([a, w]); }
+  const D = new Float64Array(n * n).fill(Infinity);
+  for (let s = 0; s < n; s++) { // Dijkstra with a simple array (n <= 400)
+    const dist = D.subarray(s * n, s * n + n), done = new Uint8Array(n); dist[s] = 0;
+    for (let it = 0; it < n; it++) { let u = -1, m = Infinity; for (let v = 0; v < n; v++) if (!done[v] && dist[v] < m) { m = dist[v]; u = v; } if (u < 0) break; done[u] = 1; for (const [v, w] of adj[u]) if (m + w < dist[v]) dist[v] = m + w; }
+  }
+  return { n, dim: 0, D, kind: 'graph', labels, edges: E.length, weighted };
+}
+export type Parsed = { n: number; dim: number; points?: number[][]; D: Float64Array; kind: 'points' | 'matrix' | 'graph'; error?: string };
 /** Read pasted text: rows of numbers are points (columns = coordinates) unless the table is a square symmetric matrix with zero diagonal, which is a distance matrix. */
 export function parseCloud(text: string, mode: 'auto' | 'points' | 'matrix' = 'auto'): Parsed {
   const bad = (error: string): Parsed => ({ n: 0, dim: 0, D: new Float64Array(0), kind: 'points', error });
@@ -71,15 +94,16 @@ class Heap { // min-heap on (diam, idx)
   pop() { const n = this.d.length - 1; this.swap(0, n); this.d.pop(); this.ix.pop(); if (n > 0) this.down(0); }
 }
 
-export type PHOptions = { maxDim: 0 | 1 | 2; thresh?: number; onProgress?: (frac: number, label: string) => void; shouldStop?: () => boolean };
+export type PHOptions = { maxDim: 0 | 1 | 2 | 3; thresh?: number; onProgress?: (frac: number, label: string) => void; shouldStop?: () => boolean };
 export type PHResult = { bars: Bar[]; thresh: number; enclosing: number; counts: number[]; n: number; stopped: boolean };
-export const LIMITS = { h1: 400, h2: 150 };
+export const LIMITS = { h1: 400, h2: 150, h3: 60 };
 
 export function computePH(D: Float64Array, n: number, o: PHOptions): PHResult {
   if (n < 2) throw new Error('Need at least 2 points.');
   if (D.length !== n * n) throw new Error('The distance matrix has the wrong size.');
   ensureBinom(n + 2);
   let enclosing = Infinity; for (let i = 0; i < n; i++) { let m = 0; for (let j = 0; j < n; j++) m = Math.max(m, D[i * n + j]); enclosing = Math.min(enclosing, m); }
+  if (!Number.isFinite(enclosing)) { enclosing = 0; for (let i = 0; i < n * n; i++) if (Number.isFinite(D[i]) && D[i] > enclosing) enclosing = D[i]; } // disconnected graph: stop at the longest finite distance
   const thresh = Math.min(o.thresh && o.thresh > 0 ? o.thresh : Infinity, enclosing), bars: Bar[] = [], counts = [n];
   // H0: Kruskal with union-find; the edges that merge components are cleared from the H1 columns
   const edges: { d: number; i: number; j: number; idx: number }[] = [];

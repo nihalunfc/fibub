@@ -15,6 +15,10 @@ export default async ({ page, check, BASE, OUT, readFileSync }) => {
   check((await t('.os-big')).includes('f = 6') && !(await page.isVisible('.osv .os-fig1')), 'optimiser: box design gives the cube with surface 6 (3 variables, no contour map)');
   await page.selectOption('.osv .os-pre', 'lsq'); await wait();
   check((await t('.os-big')).includes('a = 3.0421') && (await t('.os-big')).includes('b = 0.7148'), 'optimiser: least-squares exponential fit matches scipy');
+  await page.selectOption('.osv .os-pre', 'rosen20'); await wait(); await page.waitForTimeout(800);
+  check((await page.$$('.osv .os-xt tbody tr')).length === 20 && /x20 = (1[;,]|0\.99999|1\.0000)/.test(await t('.os-big')), `optimiser: sum(i,1,19,...) 20-variable Rosenbrock reaches all ones (${(await t('.os-big')).slice(-40)})`);
+  await page.selectOption('.osv .os-m', 'nelder-mead'); await wait(); await page.waitForTimeout(2500);
+  check((await t('.os-msg')).includes('Nelder-Mead with 20 variables'), 'optimiser: Nelder-Mead warns above 12 variables');
   await page.fill('.osv .os-obj', '(x'); await wait();
   check(((await t('.os-err')).length > 3) && !(await page.isVisible('.osv .os-out')), 'optimiser: bad formula gives a plain message');
   await page.selectOption('.osv .os-pre', 'con'); await wait(); await page.selectOption('.osv .os-m', 'bfgs'); await wait();
