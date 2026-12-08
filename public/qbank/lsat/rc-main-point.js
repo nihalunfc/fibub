@@ -36,7 +36,12 @@ import mp_airspace_ownership from './_rc/mp-airspace-ownership.js';
 import mp_deep_sea_light from './_rc/mp-deep-sea-light.js';
 import mp_force_majeure from './_rc/mp-force-majeure.js';
 import mp_seed_dormancy from './_rc/mp-seed-dormancy.js';
-const extra = [mp_adverse_possession, mp_fruit_fly_sleep, mp_translator, mp_duty_to_rescue, mp_coral_symbionts, mp_thin_skull, mp_whale_falls, mp_counter_monuments, mp_mailbox_rule, mp_bird_compass, mp_serial_novels, mp_gift_economies, mp_cuneiform_letters, mp_lunar_calendars, mp_plain_meaning_rule, mp_genericide, mp_weekend, mp_oxygenation, mp_limitation_periods, mp_lake_turnover, mp_river_personhood, mp_orbital_cycles, mp_found_property, mp_sea_salt_balance, mp_buzz_pollination, mp_punctuation, mp_promissory_estoppel, mp_sealed_cave_life, mp_kelp_otters, mp_used_car_markets, mp_ozone_recovery, mp_recipe_books, mp_airspace_ownership, mp_deep_sea_light, mp_force_majeure, mp_seed_dormancy]; // more original passages, one per file in _rc/
+import mp_nominal_damages from './_rc/mp-nominal-damages.js';
+import mp_bacterial_persisters from './_rc/mp-bacterial-persisters.js';
+import mp_unconscionable_contracts from './_rc/mp-unconscionable-contracts.js';
+import mp_plant_signals from './_rc/mp-plant-signals.js';
+import mp_survey_wording from './_rc/mp-survey-wording.js';
+const extra = [mp_adverse_possession, mp_fruit_fly_sleep, mp_translator, mp_duty_to_rescue, mp_coral_symbionts, mp_thin_skull, mp_whale_falls, mp_counter_monuments, mp_mailbox_rule, mp_bird_compass, mp_serial_novels, mp_gift_economies, mp_cuneiform_letters, mp_lunar_calendars, mp_plain_meaning_rule, mp_genericide, mp_weekend, mp_oxygenation, mp_limitation_periods, mp_lake_turnover, mp_river_personhood, mp_orbital_cycles, mp_found_property, mp_sea_salt_balance, mp_buzz_pollination, mp_punctuation, mp_promissory_estoppel, mp_sealed_cave_life, mp_kelp_otters, mp_used_car_markets, mp_ozone_recovery, mp_recipe_books, mp_airspace_ownership, mp_deep_sea_light, mp_force_majeure, mp_seed_dormancy, mp_nominal_damages, mp_bacterial_persisters, mp_unconscionable_contracts, mp_plant_signals, mp_survey_wording]; // more original passages, one per file in _rc/
 const F = { section: 'rc', qtype: 'rc' };
 const it = (id, level, sub, q, options, sol, trap) => place({ id, type: 'mcq', marks: 1, level, exams: ['lsat'], sub, facets: F, format: 'passage', group: 'p1', q: `<p>${q}</p>`, options, answer: 0, sol, trap });
 export default {
