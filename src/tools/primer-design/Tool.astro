@@ -1,0 +1,212 @@
+---
+// #T1760 Primer design: Primer3-style search for PCR and qPCR primer pairs with nearest-neighbour Tm.
+// The example template is random made-up sequence.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+let seed = 20261208;
+const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+const body = Array.from({ length: 1200 }, () => 'ACGT'[Math.floor(rnd() * 4)]).join('');
+const tpl = '>example made-up template (random sequence)\n' + body.match(/.{1,60}/g)!.join('\n');
+---
+<div class="ax pdz">
+  <div class="ax-card">
+    <h2>1. Template and target</h2>
+    <label>DNA to design primers on (FASTA or plain letters; the first record is used)
+      <textarea class="pd-tpl" rows="6" spellcheck="false">{tpl}</textarea></label>
+    <DataFile target=".pd-tpl" maxCols={5} maxRows={200000} label="Open a FASTA file" />
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Target starts at base <input class="pd-ts" inputmode="numeric" value="560" /></label>
+      <label>Target ends at base <input class="pd-te" inputmode="numeric" value="640" /></label>
+    </div>
+    <p class="ax-help">The target is the stretch the product must contain (a gene piece, an SNP, an exon). Count from 1. You can also mark it inside the sequence with square brackets, like ACGT[TTTT]ACGT; the numbers then follow. Forward primers sit left of the target and reverse primers right of it. Only A, C, G and T are read, up to 200,000 bases.</p>
+    <p class="ax-err pd-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. What you want</h2>
+    <div class="ax-seg" role="group" aria-label="Mode"><button type="button" class="pd-mode" data-m="pcr" aria-pressed="true">Standard PCR</button><button type="button" class="pd-mode" data-m="qpcr" aria-pressed="false">qPCR (short amplicon)</button></div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Product size, smallest (bp) <input class="pd-k" data-k="minSize" inputmode="numeric" /></label>
+      <label>Product size, largest (bp) <input class="pd-k" data-k="maxSize" inputmode="numeric" /></label>
+      <label>Primer length, shortest <input class="pd-k" data-k="minLen" inputmode="numeric" /></label>
+      <label>Primer length, longest <input class="pd-k" data-k="maxLen" inputmode="numeric" /></label>
+      <label>Tm, lowest (°C) <input class="pd-k" data-k="minTm" inputmode="decimal" /></label>
+      <label>Tm, best (°C) <input class="pd-k" data-k="optTm" inputmode="decimal" /></label>
+      <label>Tm, highest (°C) <input class="pd-k" data-k="maxTm" inputmode="decimal" /></label>
+      <label>Largest Tm gap in a pair (°C) <input class="pd-k" data-k="maxPairTmDiff" inputmode="decimal" /></label>
+      <label>GC, lowest (%) <input class="pd-k" data-k="minGC" inputmode="numeric" /></label>
+      <label>GC, highest (%) <input class="pd-k" data-k="maxGC" inputmode="numeric" /></label>
+      <label>Longest run of one base <input class="pd-k" data-k="maxRun" inputmode="numeric" /></label>
+      <label>Pairs to show <select class="pd-top"><option>5</option><option selected>10</option><option>20</option></select></label>
+    </div>
+    <p class="ax-help pd-modehelp"></p>
+    <h3>Salt and primer concentration (for Tm)</h3>
+    <div class="ax-grid">
+      <label>Monovalent ions, Na⁺ + K⁺ (mM) <input class="pd-s" data-k="mono" inputmode="decimal" value="50" /></label>
+      <label>Mg²⁺ (mM) <input class="pd-s" data-k="mg" inputmode="decimal" value="1.5" /></label>
+      <label>dNTPs (mM) <input class="pd-s" data-k="dntp" inputmode="decimal" value="0.2" /></label>
+      <label>Primer (nM) <input class="pd-s" data-k="primer" inputmode="decimal" value="250" /></label>
+      <label>Salt correction <select class="pd-salt"><option value="owczarzy2008" selected>Owczarzy 2008 (with Mg²⁺)</option><option value="santalucia1998">SantaLucia 1998 (sodium equivalent)</option></select></label>
+    </div>
+    <p class="ax-help">Tm is the temperature at which half the primer is bound, from nearest-neighbour stacking energies (SantaLucia 1998). Salt, Mg²⁺ and dNTPs change it, so match your buffer: a typical Taq buffer is 50 mM K⁺ and 1.5 mM Mg²⁺. Real annealing temperatures depend on the polymerase, so check its supplier's calculator for the final setting.</p>
+  </div>
+
+  <div class="ax-card pd-out" hidden>
+    <h2>3. Primer pairs</h2>
+    <p class="ax-big pd-big" aria-live="polite"></p>
+    <p class="ax-help pd-note"></p>
+    <div class="ax-scroll"><table class="pd-tab"><thead></thead><tbody></tbody></table></div>
+    <p class="ax-help">Click a row to see that pair. Penalty adds up Tm distance from the best value, length, GC, a missing GC clamp, self-dimers, hairpins, other binding sites and Tm gap: lower is better.</p>
+    <h3 class="pd-sel"></h3>
+    <canvas class="ax-fig pd-fig" role="img" aria-label="Map of the primers on the template"></canvas>
+    <div class="ax-scroll"><table class="pd-det"><thead></thead><tbody></tbody></table></div>
+    <pre class="pd-amp"></pre>
+    <details class="pd-work"><summary>Show the working</summary><div class="pd-wk"></div></details>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small pd-copy">Copy this pair</button>
+      <button type="button" class="btn secondary small pd-csv">Download all pairs (CSV)</button>
+      <button type="button" class="btn secondary small pd-svg">Map as SVG</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .pdz h3 { margin: 14px 0 6px; font-size: 15px; }
+  .pdz .pd-tpl, .pdz .pd-amp { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .pdz .pd-amp { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+  .pdz .pd-amp .f { background: #cfe3f7; color: #0a0a0a; } .pdz .pd-amp .r { background: #f7dcc2; color: #0a0a0a; }
+  .pdz .pd-amp .t { text-decoration: underline; }
+  .pdz canvas.ax-fig { width: 100%; max-width: 760px; background: #fff; border: 1px solid var(--line); }
+  html[data-theme=dark] .pdz canvas.ax-fig, html.red-mode .pdz canvas.ax-fig { background: transparent; }
+  .pdz table td, .pdz table th { white-space: nowrap; }
+  .pdz td.seq { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; }
+  .pdz tbody tr.pd-row { cursor: pointer; } .pdz tbody tr.pd-row[aria-selected=true] { background: var(--surface, #f3f3f3); font-weight: 600; }
+  .pdz details { margin-top: 12px; } .pdz summary { cursor: pointer; padding: 4px 0; }
+  .pdz .pd-wk p { margin: 8px 0 0; font-size: 14px; }
+</style>
+
+<script>
+  import { csv, sig } from '../../lib/sci/num';
+  import * as D from '../../lib/sci/primer-design';
+  import { circularMap, linearMap, toSvg, drawMap, type MapOut } from '../../lib/sci/plasmidmap';
+  import { save, paint, wireDownloads, LIGHT, type Section, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.pdz')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const box = q<HTMLTextAreaElement>('.pd-tpl');
+  let mode: 'pcr' | 'qpcr' = 'pcr';
+  const keys = ['minSize', 'maxSize', 'minLen', 'maxLen', 'minTm', 'optTm', 'maxTm', 'maxPairTmDiff', 'minGC', 'maxGC', 'maxRun'] as const;
+  const inK = (k: string) => q<HTMLInputElement>(`.pd-k[data-k="${k}"]`);
+  const HELP = { pcr: 'Standard PCR: products of 100 to 500 bp, primers 18 to 27 bases, Tm 57 to 63 °C. Good for cloning fragments, colony PCR and genotyping.', qpcr: 'qPCR: short products of 70 to 150 bp, primers 18 to 25 bases, Tm 58 to 62 °C within 2 °C of each other, no run longer than 3 of one base. Short products amplify with near-perfect efficiency, which the quantification needs. Check the primers on a melt curve or gel before relying on them.' };
+  function setMode(m: 'pcr' | 'qpcr') {
+    mode = m; const L = m === 'pcr' ? D.DEFAULTS : D.QPCR;
+    for (const k of keys) inK(k).value = String(L[k]);
+    root.querySelectorAll('.pd-mode').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.m === m)));
+    q('.pd-modehelp').textContent = HELP[m];
+  }
+  setMode('pcr');
+  // 3 pairs of this example: target 560-640
+  let pairs: D.Pair[] = [], tplSeq = '', tplName = '', sel = 0, last: { csv: string; sections: Section[]; copy: string } = { csv: '', sections: [], copy: '' };
+  let mapOut: MapOut | null = null;
+  const f1 = (x: number) => (Number.isFinite(x) ? x.toFixed(1) : '–');
+  function fillTable(tbl: HTMLElement, head: string[], rows: string[][], seqCols: number[] = []) {
+    const th = tbl.querySelector('thead') as HTMLTableSectionElement, tb = tbl.querySelector('tbody') as HTMLTableSectionElement; th.replaceChildren(); tb.replaceChildren();
+    const hr = th.insertRow(); head.forEach((h) => { const c = document.createElement('th'); c.textContent = h; hr.append(c); });
+    rows.forEach((r) => { const tr = tb.insertRow(); r.forEach((s, i) => { const c = tr.insertCell(); c.textContent = s; if (seqCols.includes(i)) c.className = 'seq'; }); });
+    return tb;
+  }
+  function fail(msg: string) { const e = q('.pd-err'); e.textContent = msg; e.hidden = false; q('.pd-out').hidden = true; last = { csv: '', sections: [], copy: '' }; }
+
+  function run() {
+    q('.pd-err').hidden = true;
+    try {
+      let raw = box.value; const br = D.bracketTarget(raw);
+      const tm = Object.fromEntries(Array.from(root.querySelectorAll<HTMLInputElement>('.pd-s')).map((i) => [i.dataset.k!, Number(i.value)]));
+      for (const [k, v] of Object.entries(tm)) if (!Number.isFinite(v) || v < 0) throw new Error('Check the salt and concentration boxes: each needs a number of 0 or more.');
+      if (!(tm.primer > 0) || !(tm.mono > 0)) throw new Error('Monovalent ions and primer concentration must be above zero.');
+      const tmo: D.TmOpts = { mono: tm.mono, mg: tm.mg, dntp: tm.dntp, primer: tm.primer, template: 0, salt: q<HTMLSelectElement>('.pd-salt').value as D.TmOpts['salt'] };
+      let rec: { name: string; seq: string; dropped: number };
+      let ts: number, te: number;
+      if (br) { rec = { name: 'template', seq: br.seq, dropped: 0 }; ts = br.start; te = br.end; q<HTMLInputElement>('.pd-ts').value = String(ts + 1); q<HTMLInputElement>('.pd-te').value = String(te); }
+      else { rec = D.readTemplate(raw); ts = Number(q<HTMLInputElement>('.pd-ts').value) - 1; te = Number(q<HTMLInputElement>('.pd-te').value); }
+      if (rec.seq.length < 60) throw new Error('Paste a template of at least 60 bases (A, C, G, T).');
+      if (rec.seq.length > 200000) throw new Error('Templates up to 200,000 bases are supported here. Paste the region around your target.');
+      if (!Number.isInteger(ts) || !Number.isInteger(te) || ts < 0 || te > rec.seq.length || te <= ts) throw new Error(`Give the target as two whole numbers between 1 and ${rec.seq.length}, start first.`);
+      const L = { ...(mode === 'pcr' ? D.DEFAULTS : D.QPCR) } as D.Limits;
+      for (const k of keys) { const v = Number(inK(k).value); if (!Number.isFinite(v) || v < 0) throw new Error('Check the limits: every box needs a number.'); (L as any)[k] = v; }
+      L.optLen = Math.round((L.minLen + L.maxLen) / 2);
+      const res = D.search(rec.seq, { start: ts, end: te }, L, tmo, Number(q<HTMLSelectElement>('.pd-top').value));
+      tplSeq = rec.seq; tplName = rec.name; pairs = res.pairs; sel = 0;
+      q('.pd-out').hidden = false;
+      q('.pd-big').textContent = pairs.length ? `${pairs.length} primer pair${pairs.length > 1 ? 's' : ''} for bases ${ts + 1} to ${te} of ${rec.seq.length}. Best: ${pairs[0].size} bp product, Tm ${f1(pairs[0].f.tm)} and ${f1(pairs[0].r.tm)} °C.` : 'No primer pair found.';
+      q('.pd-note').textContent = (res.note || `Looked at ${res.nF} forward and ${res.nR} reverse primers that pass the limits; the best ${res.tested.f} and ${res.tested.r} were checked for other binding sites and paired.`) + (rec.dropped ? ` ${rec.dropped} character${rec.dropped > 1 ? 's' : ''} other than A, C, G, T left out.` : '');
+      const head = ['#', 'Forward (5′→3′)', 'Reverse (5′→3′)', 'Tm F / R', 'GC % F / R', 'Product', 'Penalty', 'Warnings'];
+      const rows = pairs.map((p, i) => [String(i + 1), p.f.seq, p.r.seq, `${f1(p.f.tm)} / ${f1(p.r.tm)}`, `${Math.round(p.f.gc)} / ${Math.round(p.r.gc)}`, `${p.size} bp`, f1(p.penalty), p.flags.length ? p.flags.join('; ') : 'none']);
+      const tb = fillTable(q('.pd-tab'), head, rows, [1, 2]);
+      Array.from(tb.rows).forEach((tr, i) => { tr.classList.add('pd-row'); tr.tabIndex = 0; tr.addEventListener('click', () => show(i)); tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(i); } }); });
+      last.csv = csv([['rank', 'forward_5to3', 'reverse_5to3', 'tm_forward', 'tm_reverse', 'gc_forward', 'gc_reverse', 'product_bp', 'forward_start', 'reverse_end', 'penalty', 'warnings'], ...pairs.map((p, i) => [i + 1, p.f.seq, p.r.seq, f1(p.f.tm), f1(p.r.tm), p.f.gc.toFixed(1), p.r.gc.toFixed(1), p.size, p.f.start + 1, p.r.end, p.penalty.toFixed(2), p.flags.join('; ')])]);
+      (q('.pd-work') as HTMLDetailsElement).dataset.tm = JSON.stringify(tmo);
+      if (pairs.length) show(0); else { q('.pd-sel').textContent = ''; q('.pd-det').querySelector('tbody')!.replaceChildren(); q('.pd-amp').textContent = ''; mapOut = null; last.sections = [{ title: 'Primer design', text: [q('.pd-big').textContent!, q('.pd-note').textContent!] }]; paint(q<HTMLCanvasElement>('.pd-fig'), { w: 10, h: 10, alt: '', draw() {} }); }
+    } catch (e) { fail((e as Error).message); }
+  }
+
+  function show(i: number) {
+    sel = i; const p = pairs[i], tmo = JSON.parse((q('.pd-work') as HTMLElement).dataset.tm!) as D.TmOpts;
+    q('.pd-tab').querySelectorAll('tbody tr').forEach((tr, k) => tr.setAttribute('aria-selected', String(k === i)));
+    q('.pd-sel').textContent = `Pair ${i + 1}: ${p.size} bp product, bases ${p.f.start + 1} to ${p.r.end}`;
+    const dh = ['', 'Forward', 'Reverse'];
+    const row = (k: string, a: string, b: string) => [k, a, b];
+    const mw = (s: string) => D.molWeight(s).toFixed(0);
+    const rows = [
+      row('Sequence 5′→3′', p.f.seq, p.r.seq), row('Binds bases', `${p.f.start + 1}–${p.f.end}`, `${p.r.start + 1}–${p.r.end} (bottom strand)`),
+      row('Length', `${p.f.len} nt`, `${p.r.len} nt`), row('Tm (°C)', f1(p.f.tm), f1(p.r.tm)), row('GC', `${p.f.gc.toFixed(0)} %`, `${p.r.gc.toFixed(0)} %`),
+      row('G/C in last 5 bases', String(p.f.clamp), String(p.r.clamp)), row('Longest run of one base', String(p.f.run), String(p.r.run)),
+      row('Hairpin (longest stem)', p.f.hairpinStem >= 3 ? `${p.f.hairpinStem} bp, ΔG ${p.f.hairpinDG.toFixed(1)} kcal/mol` : 'none over 2 bp', p.r.hairpinStem >= 3 ? `${p.r.hairpinStem} bp, ΔG ${p.r.hairpinDG.toFixed(1)} kcal/mol` : 'none over 2 bp'),
+      row('Self-dimer (longest, 3′ end)', `${p.f.selfLen} bp, ${p.f.self3} at 3′`, `${p.r.selfLen} bp, ${p.r.self3} at 3′`),
+      row('Other binding sites in template', String(p.f.repeats), String(p.r.repeats)), row('Mass (g/mol)', mw(p.f.seq), mw(p.r.seq)),
+    ];
+    fillTable(q('.pd-det'), dh, rows, []);
+    q('.pd-det').querySelectorAll('tbody tr:first-child td').forEach((c, k) => { if (k) c.className = 'seq'; });
+    // amplicon with primers highlighted
+    const amp = p.amplicon, fl = p.f.len, rl = p.r.len, mid = amp.slice(fl, amp.length - rl);
+    const el = q('.pd-amp'); el.replaceChildren();
+    const span = (t: string, c?: string) => { const s = document.createElement('span'); if (c) s.className = c; s.textContent = t; return s; };
+    el.append(span(amp.slice(0, fl), 'f'), span(mid.length > 400 ? mid.slice(0, 180) + ` … (${mid.length - 360} bases) … ` + mid.slice(-180) : mid), span(amp.slice(amp.length - rl), 'r'));
+    // map
+    const tsv = Number(q<HTMLInputElement>('.pd-ts').value), tev = Number(q<HTMLInputElement>('.pd-te').value);
+    const n = tplSeq.length, lo = Math.max(1, p.f.start + 1 - Math.round((p.r.end - p.f.start) * 0.15)), hi = Math.min(n, p.r.end + Math.round((p.r.end - p.f.start) * 0.15));
+    const o = lo - 1;
+    const feats = [
+      { label: 'target', parts: [{ start: tsv - o, end: tev - o }], strand: 0 as const, color: '#009E73' },
+      { label: 'F', parts: [{ start: p.f.start + 1 - o, end: p.f.end - o }], strand: 1 as const, color: '#0072B2' },
+      { label: 'R', parts: [{ start: p.r.start + 1 - o, end: p.r.end - o }], strand: -1 as const, color: '#D55E00' },
+    ];
+    const m = linearMap(`Bases ${lo} to ${hi} of ${n} (ruler counts from ${lo})`, hi - lo + 1, feats, []); mapOut = m;
+    const fig: Figure = { w: m.w, h: m.h, alt: `Map of pair ${i + 1}: forward primer at ${p.f.start + 1}, reverse primer ending at ${p.r.end}, product ${p.size} bp`, draw(ctx, W, H, pal) { ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); drawMap(ctx, m, W, { bg: pal.bg, ink: pal.ink, muted: pal.muted, line: pal.line }); } };
+    paint(q<HTMLCanvasElement>('.pd-fig'), fig);
+    q('.pd-wk').replaceChildren(...[
+      `Tm uses the SantaLucia (1998) unified nearest-neighbour stacks (ΔH and ΔS summed over each neighbouring pair, plus initiation for the end pairs): Tm = ΔH / (ΔS + R ln k), k = primer concentration (${tmo.primer} nM, template taken as much lower), R = 1.987 cal/(K mol). ${tmo.salt === 'owczarzy2008' ? 'The salt effect is the Owczarzy et al. (2008) correction of 1/Tm for monovalent ions, free Mg²⁺ (dNTPs bind Mg²⁺) and GC fraction.' : 'The salt effect is the SantaLucia (1998) entropy correction using a sodium-equivalent concentration (Mg²⁺ counted as 120 × √(Mg − dNTP) mM).'}`,
+      `Single primers are dropped if GC or Tm is outside your limits, a base runs longer than your limit, 4 or 5 of the last 5 bases are G/C, or the 3′ end pairs with itself over 5 bases. Penalty = |Tm − best| + 0.2 × |length − middle length| + 0.1 × |GC − 50| (+2 if no G/C in the last 5; + for self-dimer, 3′ self-dimer and hairpin stems; +3 per other binding site found with at most one mismatch and an exact 3′ end).`,
+      `Pairs add 0.8 × the Tm gap, 0.004 × the distance of the product size from the middle of your range, and penalties for primer-dimer stretches (any over 4 bp, or 3 bp or more at a 3′ end). Pairs with 5 or more bases pairing at a 3′ end are dropped. Hairpin and dimer ΔG are rough stack sums, not a full folding calculation.`,
+    ].map((t) => { const e = document.createElement('p'); e.textContent = t; return e; }));
+    last.copy = `Forward\t${p.f.seq}\tTm ${f1(p.f.tm)}\nReverse\t${p.r.seq}\tTm ${f1(p.r.tm)}\nProduct\t${p.size} bp\nPenalty\t${f1(p.penalty)}`;
+    last.sections = [
+      { title: 'Primer design', text: [q('.pd-big').textContent!, `Pair ${i + 1} selected. Target bases ${tsv} to ${tev}. Tm: nearest-neighbour (SantaLucia 1998), ${tmo.salt === 'owczarzy2008' ? 'Owczarzy 2008 salt correction' : 'SantaLucia 1998 salt correction'}, ${tmo.mono} mM monovalent, ${tmo.mg} mM Mg, ${tmo.dntp} mM dNTP, ${tmo.primer} nM primer.`] },
+      { title: 'All pairs', table: { head: ['#', 'Forward', 'Reverse', 'Tm F/R', 'Product', 'Penalty'], rows: pairs.map((x, k) => [String(k + 1), x.f.seq, x.r.seq, `${f1(x.f.tm)} / ${f1(x.r.tm)}`, `${x.size} bp`, f1(x.penalty)]), align: ['l', 'l', 'l', 'r', 'r', 'r'] } },
+      { title: `Pair ${i + 1}`, table: { head: dh, rows, align: ['l', 'l', 'l'] }, figure: fig },
+    ];
+  }
+
+  root.querySelectorAll<HTMLButtonElement>('.pd-mode').forEach((b) => b.addEventListener('click', () => { setMode(b.dataset.m as 'pcr' | 'qpcr'); run(); }));
+  let tmr = 0;
+  root.addEventListener('input', () => { clearTimeout(tmr); tmr = window.setTimeout(run, 500); });
+  root.addEventListener('change', () => { clearTimeout(tmr); tmr = window.setTimeout(run, 50); });
+  new MutationObserver(() => { if (!q('.pd-out').hidden && pairs.length) show(sel); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  q('.pd-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement, old = b.textContent; try { await navigator.clipboard.writeText(last.copy); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = old), 1500); });
+  q('.pd-csv').addEventListener('click', () => { if (last.csv) save(new TextEncoder().encode(last.csv), 'primer-pairs.csv', 'text/csv'); });
+  q('.pd-svg').addEventListener('click', () => { if (mapOut) save(new Blob([toSvg(mapOut, { bg: LIGHT.bg, ink: LIGHT.ink, muted: LIGHT.muted, line: LIGHT.line })], { type: 'image/svg+xml' }), 'primer-map.svg', 'image/svg+xml'); });
+  wireDownloads(q('.dl'), () => ({ title: 'Primer design', subtitle: q('.pd-big').textContent ?? '', file: 'primer-design', sections: last.sections }));
+  run();
+</script>
