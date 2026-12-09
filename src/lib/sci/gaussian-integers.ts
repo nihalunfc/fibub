@@ -82,7 +82,9 @@ export function splitting(R: Ring, p: number): Split {
 
 /** A prime element of norm p (p split or ramified), first-sector form. */
 export function primeAbove(R: Ring, p: number): El | null {
-  const lim = Math.ceil(Math.sqrt(p)) + 2;
+  // The Eisenstein norm a^2 - ab + b^2 is as small as 3a^2/4 (at b = a/2), so a can reach 2 sqrt(p/3), well above
+  // sqrt(p). Searching only to sqrt(p) + 2 missed every split prime from 397 up (fixed 2026-12-08).
+  const lim = Math.ceil(2 * Math.sqrt(p / 3)) + 2;
   for (let a = 0; a <= lim; a++) for (let b = 0; b <= lim; b++) if (norm(R, [a, b]) === p) return normalise(R, [a, b]);
   return null;
 }
