@@ -26,4 +26,14 @@ export default async (check, hh) => {
       hh.rel(`plasma-waves: ... and the electron cyclotron resonance there is f/2`, P.characteristics(sp, B2).find((c) => /electron cyclotron/.test(c.name)).w / TP, f / 2, 1e-12);
     }
   }
+  // added 2026-12-10 with the article on Solar Orbiter O6+ temperatures (Rivera et al. 2025, ApJL 990, L60,
+  // doi:10.3847/2041-8213/adfa97): at 5 nT, protons gyrate at 0.0762 Hz and O6+ (15.9916 u, Z 6) at 0.0288 Hz;
+  // a temperature ratio of 16 gives O6+ a thermal speed 1.004 times the proton's (exact mass ratio 15.88).
+  {
+    const sp = P.makePlasma(5e6, [{ A: 1.007276, Z: 1, frac: 0.99 }, { A: 15.9916, Z: 6, frac: 0.01 }], 10, 10);
+    const cy = P.characteristics(sp, 5e-9).filter((c) => c.kind === 'cyclotron').map((c) => c.w / (2 * Math.PI)).sort((a, b) => a - b);
+    check(`plasma-waves: O6+ and proton cyclotron frequencies at 5 nT ${cy[0].toFixed(4)} and ${cy[1].toFixed(4)} Hz (O6+ article)`, Math.abs(cy[0] - 0.028808) < 2e-6 && Math.abs(cy[1] - 0.076226) < 2e-6);
+    const o = { ...sp[2], T: 16 * sp[1].T };
+    check(`plasma-waves: thermal speed ratio O6+/p at T ratio 16 is ${(P.vth(o) / P.vth(sp[1])).toFixed(4)} (O6+ article)`, Math.abs(P.vth(o) / P.vth(sp[1]) - 1.0039) < 2e-4);
+  }
 };
