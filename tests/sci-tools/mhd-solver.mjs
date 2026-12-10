@@ -12,4 +12,11 @@ export default async (check) => {
   for (const n of [64, 128]) { const res = H.simulateMhd(H.alfvenSetup(A, n, 1, 'hll', 'vanleer', 0.3)); let s = 0, sa = 0; res.x.forEach((x, i) => { const ex = H.alfvenState(A, x, res.t); s += Math.abs(res.By[i] - ex.By) + Math.abs(res.Bz[i] - ex.Bz); sa += Math.abs(ex.By) + Math.abs(ex.Bz); }); e.push(s / sa); }
   const order = Math.log2(e[0] / e[1]); check(`mhd-solver: Alfven wave convergence order ${order.toFixed(2)} for HLL + van Leer + RK2 from 64 to 128 cells (paper: about 2.4 for PLM + RK2 + HLLE)`, order > 2.1 && order < 2.7);
   { const L = bw.L, R = bw.R, wl = H.waveSpeeds(L, bw.Bx, bw.gamma), wr = H.waveSpeeds(R, bw.Bx, bw.gamma); check(`mhd-solver: Brio-Wu outer speeds ${(L.u - wl.cf).toFixed(4)} and ${(R.u + wr.cf).toFixed(4)} from S = V -/+ c_f`, Math.abs(L.u - wl.cf + 1.7923) < 1e-4 && Math.abs(R.u + wr.cf - 3.6837) < 1e-4); }
+  // added 2026-12-10 with the article on the 2024-eclipse solar wind energy budget (Rivera et al. 2026, ApJ 1013, 87,
+  // doi:10.3847/1538-4357/aeb260): corona at 1.05 solar radii, vA 387.90 km/s, cs 175.70 km/s, run in km/s units
+  // (rho 1, field = vA, p = cs^2 / gamma). Across B: cf = sqrt(vA^2 + cs^2); at 45 degrees: 409.2, 274.3 and 117.8 km/s.
+  { const g = 1.6667, p = 18522, s90 = { rho: 1, u: 0, v: 0, w: 0, By: 387.9, Bz: 0, p }, w90 = H.waveSpeeds(s90, 0, g);
+    const b = 387.9 / Math.SQRT2, w45 = H.waveSpeeds({ ...s90, By: b }, b, g), bt = H.plasmaBeta(s90, 0);
+    check(`mhd-solver: coronal fast speed across B ${w90.cf.toFixed(1)} km/s, beta ${bt.toFixed(3)} (eclipse 2024 article)`, Math.abs(w90.cf - 425.84) < 0.05 && Math.abs(bt - 0.2462) < 5e-4);
+    check(`mhd-solver: coronal speeds at 45 deg ${w45.cf.toFixed(1)}, ${w45.ca.toFixed(1)}, ${w45.cs.toFixed(1)} km/s (eclipse 2024 article)`, Math.abs(w45.cf - 409.23) < 0.05 && Math.abs(w45.ca - 274.29) < 0.05 && Math.abs(w45.cs - 117.76) < 0.05); }
 };
