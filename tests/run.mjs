@@ -3542,22 +3542,20 @@ try {
     check(JSON.parse(counterNotes.at(-1).body).p === '/about/' && JSON.parse(counterNotes.at(-1).body).t === undefined, 'counters: other pages send only their address');
   }
 
-  // Bots: a headless or automated browser still sees the numbers but adds nothing, even when it works the tool.
+  // Bots: a headless or automated browser asks the counter for nothing (no view, no use, and not the
+  // whole list of counts, which once used up the counter's free daily reads), so the numbers stay hidden.
   {
     const bc = await browser.newContext({ serviceWorkers: 'block' });
     const sent = [];
     await bc.route(BASE + '/api/**', (route) => {
-      const path = new URL(route.request().url()).pathname;
-      if (path === '/api/counts') return route.fulfill({ json: { site: 500, pages: { '/money/loan-payoff-planner/': 77 }, uses: {} } });
-      sent.push(path);
+      sent.push(new URL(route.request().url()).pathname);
       return route.fulfill({ json: { site: 1, v: 1, u: 1 } });
     });
     const bp = await bc.newPage();
     await bp.goto(BASE + '/money/loan-payoff-planner/');
-    await bp.waitForSelector('.tool-counts:not([hidden])');
     await bp.locator('.tool-ui input[type=number], .tool-ui input:not([type])').first().fill('999');
-    await bp.waitForTimeout(300);
-    check(sent.length === 0 && /^77 views$/.test((await bp.innerText('.tool-counts')).trim()), `counters: a headless browser adds no view or use but sees the count (${sent.join(', ') || 'nothing sent'})`);
+    await bp.waitForTimeout(500);
+    check(sent.length === 0 && (await bp.locator('.tool-counts').getAttribute('hidden')) !== null, `counters: a headless browser asks the counter for nothing and the count stays hidden (${sent.join(', ') || 'nothing sent'})`);
     await bc.close();
   }
 
