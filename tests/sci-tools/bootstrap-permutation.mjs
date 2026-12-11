@@ -68,4 +68,8 @@ export default async (check) => {
     check('boot: the paper’s Table 4 S/N of -3.36210 dB and Table 7 sums of squares 4.124879 of 5.500985 are reproduced from Table 1',
       abs(sn, -3.362100, 5e-6) && abs(ton, 4.124879, 5e-6) && abs(total, 5.500985, 5e-6));
   }
+  // BOWIE-ALIGN colours (Kirk et al. 2026, MNRAS 554, stag1933, Table 1): CO2-L of 4 misaligned vs 3 aligned hot Jupiters.
+  const mis = [1.953, -0.221, 0.746, 1.137], ali = [0.405, 0.418, 0.108];
+  const b2 = S.permutation('diff-mean', mis, ali, 9999, 'two-sided'), b1 = S.permutation('diff-mean', mis, ali, 9999, 'greater');
+  check('perm: BOWIE-ALIGN CO2 colours, 35 exact splits, p = 6/35 one-sided and 12/35 two-sided', b2.exact && b2.count === 35 && Math.abs(b1.p - 6 / 35) < 1e-12 && Math.abs(b2.p - 12 / 35) < 1e-12 && Math.abs(b2.est - 0.5934166666666667) < 1e-12);
 };
