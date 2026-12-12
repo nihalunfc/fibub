@@ -16,4 +16,7 @@ export default async (check) => {
   check('uvcover: the track reaches 17.88 kilowavelengths in u and 15.71 in v', near(Math.max(...tr.u.map(Math.abs)) / 1000, 17.88, 0.01) && near(Math.max(...tr.v.map(Math.abs)) / 1000, 15.71, 0.02));
   const bw = beamWidth(dirtyBeam(tr.u, tr.v, 256));
   check('uvcover: the fringe pattern that coverage makes measures about 5.45 by 6.39 arcsec', near(bw.ew, 5.45, 0.1) && near(bw.ns, 6.39, 0.1));
+  // Andriantsaralaza et al. (2026), A&A 716, A25 (ALMA on Mira A): resolution <= 60 mas. At ~225 GHz (Band 6) that needs
+  // a longest baseline of about 4.58 km; at 666.24 GHz (Band 9) about 1.55 km.
+  check('uvcover: 60 mas at 225 GHz needs a 4.58 km baseline, at 666.24 GHz a 1.55 km one', near(scales(225e9, 15, 4580, 12).resolution * 1000, 60.0, 0.05) && near(scales(666.24e9, 15, 1547, 12).resolution * 1000, 60.0, 0.05));
 };
