@@ -14,4 +14,8 @@ export default async (check) => {
   const c = e(0.8, 1e6, 1e8), n = e(0.001, 1e7, 1e8);
   check(`magnetic-reconnection: constant-psi tearing scales as S^${c.toFixed(3)} (paper: eta^3/5)`, Math.abs(c + 0.6) < 0.01);
   check(`magnetic-reconnection: long-wavelength tearing scales as S^${n.toFixed(3)} (paper: eta^1/3)`, Math.abs(n + 1 / 3) < 0.01);
+  // Vlemmings et al. (2026), A&A 716, A26 (Mira A's magnetic eruption): B >= 0.7 G and n(H2) > 2e9 cm^-3 give an
+  // Alfvén speed of at least about 23 km/s. With 2.33 u per particle the tool gives 22.45 km/s; with 2 u, 24.2 km/s.
+  const mira = (A) => R.sheet({ B: 7e-5, n: 2e15, Te: 0.2, Ti: 0.2, L: 2.244e11, A }).vA / 1e3;
+  check(`magnetic-reconnection: Mira's eruption at 0.7 G and 2e9 cm^-3 has v_A = ${mira(2.33).toFixed(2)} (2.33 u) to ${mira(2).toFixed(2)} km/s (2 u); paper about 23`, Math.abs(mira(2.33) - 22.45) < 0.01 && Math.abs(mira(2) - 24.23) < 0.01);
 };
