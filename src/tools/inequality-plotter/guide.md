@@ -12,7 +12,7 @@ order: 3305
 icon: curve
 works: offline
 updated: 2026-12-06
-related: [function-grapher, lp-solver, symbolic-algebra, slope-field, limit-zoom, inequality-shader, broken-functions, equation-atlas]
+related: [function-grapher, lp-solver, symbolic-algebra, slope-field, limit-zoom, inequality-shader, broken-functions, equation-atlas, signed-distance-fields]
 sources:
   - "Standard methods: half-plane clipping of a convex polygon for linear systems, marching squares for curved boundaries, and sign analysis with bisection for inequalities in one variable. The drawings are fibub's own."
   - "Checked in tests/sci.mjs: the factory example x + y ≤ 4, 2x + y ≤ 6, x, y ≥ 0 has corners (0,0), (3,0), (2,2), (0,4), area 7 and best value 3x + 2y = 10 at (2, 2); x² − 3x + 2 < 0 gives (1, 2); (x − 1)/(x + 2) ≥ 0 gives (−∞, −2) ∪ [1, ∞); x² < 2 gives (−√2, √2)."

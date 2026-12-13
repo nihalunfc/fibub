@@ -13,7 +13,7 @@ order: 3983
 icon: curve
 works: offline
 updated: 2026-12-08
-related: [number-patterns, recurrence-explorer, integer-partitions, sequence-explorer, series-lab]
+related: [number-patterns, recurrence-explorer, integer-partitions, sequence-explorer, series-lab, polyominoes]
 sources:
   - "Catalan numbers: OEIS A000108; Stanley, R. P. (2015), Catalan Numbers (Cambridge University Press), which lists over 200 families counted by them. Euler's 1751 count of triangulations and Catalan's 1838 count of bracketings are the historical sources."
   - "The asymptotic C(n) ~ 4^n / (n^(3/2) sqrt(pi)) and the expansion 1 - 9/(8n) + 145/(128 n^2): Flajolet, P. and Sedgewick, R. (2009), Analytic Combinatorics, section VI.1. The ballot formula (a - b)/(a + b) x C(a + b, a): Bertrand (1887)."

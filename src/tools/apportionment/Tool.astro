@@ -1,0 +1,277 @@
+---
+// #T2101 Apportionment: share seats among states or parties by five methods, with the quota line, the divisor view and the paradoxes.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax ap">
+  <div class="ax-card">
+    <label>Ready-made example <select class="ap-ex" aria-label="Ready-made example"></select></label>
+    <p class="ax-help ap-exnote"></p>
+    <div class="ax-row" style="margin-top:10px">
+      <div class="ax-seg" role="group" aria-label="What is shared"><button type="button" class="ap-mode" data-m="states" aria-pressed="true">States</button><button type="button" class="ap-mode" data-m="party" aria-pressed="false">Party list</button></div>
+      <label class="ap-hl"><span class="ap-hlab">Seats to share</span> <input class="ap-h" type="number" inputmode="numeric" min="1" max="1000" step="1" value="10" aria-label="Seats to share" /></label>
+    </div>
+    <div class="ap-rows" role="group" aria-label="Populations"></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small ap-add">Add a row</button><span class="ax-help ap-total"></span></div>
+    <p class="ax-err ap-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Who gets how many seats</h2>
+    <label>Method shown in the charts and the divisor view <select class="ap-msel" aria-label="Method"></select></label>
+    <p class="ax-help ap-methodhelp">Columns: Ham = Hamilton, Jef = Jefferson, Web = Webster, Ada = Adams, H-H = Huntington-Hill. Tap a column heading to choose it too.</p>
+    <div class="ax-scroll"><table class="ap-tbl"></table></div>
+    <p class="ap-say" aria-live="polite"></p>
+    <p class="ax-help">A quota is population × seats ÷ total population: the exact fair share, with decimals. The quota rule says a state should get its quota rounded down or up. ▼ marks a state that got less than its quota rounded down, ▲ more than its quota rounded up.</p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary ap-csv">CSV</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>The quota line</h2>
+    <p class="ax-help">Each dot is a state: across is its exact quota, up is the seats the chosen method gave it. A fair method keeps every dot between the two staircases (its quota rounded down and rounded up). A cross outside them breaks the quota rule.</p>
+    <canvas class="ap-cv" aria-label="Seats against quota for each state" style="width:100%;display:block"></canvas>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary ap-png">PNG</button></div>
+  </div>
+
+  <div class="ax-card ap-divcard">
+    <h2>The divisor view</h2>
+    <p class="ax-help ap-divhelp"></p>
+    <label style="display:block">Divisor <input class="ap-lam" type="range" min="0" max="1000" value="500" aria-label="Divisor" style="width:100%" /></label>
+    <p class="ap-lamsay" aria-live="polite"></p>
+    <div class="ax-row"><button type="button" class="btn secondary small ap-fit">Set to a divisor that works</button></div>
+    <div class="ax-scroll"><table class="ap-dtbl"></table></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>The three classic paradoxes</h2>
+    <p class="ax-help">Each test below uses your numbers. "Yes" means a paradox was found for that method; "n/a" means the test needs more input (a "Later count" column, or a new-state size).</p>
+    <div class="ax-scroll"><table class="ap-par"></table></div>
+    <label class="ap-nl">New state with <input class="ap-newpop" type="number" inputmode="numeric" min="1" step="1" value="1000" aria-label="Population of the new state" /> people joins, with the seats it is owed</label>
+    <div class="ap-pdet" aria-live="polite"></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Why no method is perfect</h2>
+    <p class="ap-by"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .ap-hl { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+  .ap-h { width: 6.5em; min-height: 40px; }
+  .ap-mode { min-height: 40px; }
+  .ap-rows { margin-top: 10px; display: grid; gap: 6px; }
+  .ap-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) 40px; gap: 6px; align-items: center; }
+  .ap-row input { min-height: 40px; width: 100%; min-width: 0; box-sizing: border-box; }
+  .ap-row .ap-x { min-height: 40px; padding: 0; }
+  .ap-head { font-size: 12px; color: var(--muted); }
+  .ap-tbl td, .ap-tbl th, .ap-dtbl td, .ap-dtbl th, .ap-par td, .ap-par th { padding: 4px 8px; font-size: 13px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ap-tbl td:first-child, .ap-tbl th:first-child, .ap-dtbl td:first-child, .ap-dtbl th:first-child, .ap-par td:first-child, .ap-par th:first-child { text-align: left; }
+  .ap-par { width: 100%; }
+  .ap-par td, .ap-par th { white-space: normal; text-align: left; padding: 4px 3px; font-size: 12.5px; }
+  .ap-tbl th button { background: none; border: 0; color: var(--accent); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 6px 0; min-height: 36px; }
+  .ap-tbl { width: 100%; }
+  .ap-tbl td.nm { max-width: 4.2em; overflow: hidden; text-overflow: ellipsis; }
+  .ap-tbl td, .ap-tbl th { padding: 4px 3px; font-size: 12.5px; }
+  .ap-tbl th button { font-size: 12.5px; }
+  .ap-tbl .sel { background: var(--grid, #eee); font-weight: 700; }
+  .ap-tbl .bad, .ap-par .yes { color: var(--bad, #b3261e); font-weight: 700; }
+  .ap-tbl .tot td { border-top: 2px solid var(--line); font-weight: 700; }
+  .ap-say, .ap-lamsay, .ap-by { margin: 8px 0 0; overflow-wrap: anywhere; }
+  .ap-nl { display: block; margin-top: 10px; font-size: 14px; }
+  .ap-newpop { width: 7em; min-height: 40px; }
+  .ap-pdet p { margin: 8px 0 0; overflow-wrap: anywhere; font-size: 14px; }
+</style>
+
+<script>
+  import * as Z from '../../lib/sci/apportionment';
+  import { drawChart, canvasPainter, svgPainter } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+
+  const root = document.querySelector('.ap') as HTMLElement;
+  const q = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as E;
+  const hIn = q<HTMLInputElement>('.ap-h'), lam = q<HTMLInputElement>('.ap-lam'), newPop = q<HTMLInputElement>('.ap-newpop');
+  type Row = { name: string; pop: string; later: string };
+  let rows: Row[] = [], mode: 'states' | 'party' = 'states', method: Z.MethodId = 'hamilton', lamTouched = false;
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const num = (s: string) => { const t = s.replace(/[,\s]/g, ''); return t === '' ? NaN : Number(t); };
+  const fmt = (n: number) => (Number.isFinite(n) ? (Math.abs(n) >= 1000 ? Math.round(n).toLocaleString('en') : String(+n.toPrecision(4))) : '-');
+  const W = () => (mode === 'party' ? { one: 'party', many: 'parties', pop: 'Votes', seats: 'seats', Name: 'Party' } : { one: 'state', many: 'states', pop: 'Population', seats: 'seats', Name: 'State' });
+  const label = (m: { name: string; alias: string; id: string }) => (mode === 'party' && m.id === 'hamilton' ? 'Hamilton (largest remainder)' : mode === 'party' && m.id === 'jefferson' ? "Jefferson (D'Hondt)" : mode === 'party' && m.id === 'webster' ? 'Webster (Sainte-Laguë)' : m.name);
+
+  type Model = { names: string[]; p: number[]; p2: number[] | null; h: number; err: string; minHouse: number };
+  function model(): Model {
+    const names: string[] = [], p: number[] = [], p2: number[] = [];
+    let err = '', later = false;
+    rows.forEach((r, i) => {
+      const v = num(r.pop); if (r.pop.trim() === '' && r.name.trim() === '') return;
+      if (!Number.isFinite(v) || v < 0) { err = err || `Row ${i + 1}: ${W().pop.toLowerCase()} must be a number, 0 or more.`; return; }
+      names.push(r.name.trim() || `${W().Name} ${i + 1}`); p.push(v);
+      const l = num(r.later); if (Number.isFinite(l) && l >= 0 && r.later.trim() !== '') { p2.push(l); if (l !== v) later = true; } else p2.push(v);
+    });
+    const h = Math.floor(num(hIn.value)); const pos = p.filter((x) => x > 0).length;
+    if (!err && pos < 2) err = `Enter at least two ${W().many} with more than 0 ${W().pop.toLowerCase()}.`;
+    if (!err && !(h >= 1 && h <= 1000)) err = 'Seats to share must be a whole number from 1 to 1000.';
+    if (!err && p.length > 60) err = 'This tool handles up to 60 rows.';
+    return { names, p, p2: later ? p2 : null, h, err, minHouse: pos };
+  }
+  const usable = (m: Z.MethodId, M: Model) => !((m === 'adams' || m === 'hill') && M.h < M.minHouse);
+  let M: Model, R: Record<string, Z.Result | null> = {};
+
+  function renderRows() {
+    const w = W();
+    q('.ap-rows').innerHTML = `<div class="ap-row ap-head"><span>${w.Name}</span><span>${w.pop}</span><span title="Optional: a later count, for the population paradox test">Later count</span><span></span></div>` +
+      rows.map((r, i) => `<div class="ap-row"><input data-i="${i}" data-f="name" value="${esc(r.name)}" aria-label="${w.Name} ${i + 1} name" maxlength="24" /><input data-i="${i}" data-f="pop" inputmode="decimal" value="${esc(r.pop)}" aria-label="${w.Name} ${i + 1} ${w.pop.toLowerCase()}" /><input data-i="${i}" data-f="later" inputmode="decimal" value="${esc(r.later)}" placeholder="same" aria-label="${w.Name} ${i + 1} later count" /><button type="button" class="btn secondary ap-x" data-i="${i}" aria-label="Remove ${w.Name} ${i + 1}">&times;</button></div>`).join('');
+    q('.ap-hlab').textContent = 'Seats to share';
+  }
+  function compute() {
+    M = model(); fillSel(); const err = q('.ap-err'); err.textContent = M.err; err.hidden = !M.err;
+    R = {};
+    if (!M.err) for (const m of Z.METHODS) R[m.id] = usable(m.id, M) ? Z.apportion(M.p, M.h, m.id) : null;
+    q('.ap-total').textContent = M.err ? '' : `Total ${W().pop.toLowerCase()}: ${fmt(Z.total(M.p))}`;
+    table(); chart(); divisor(); paradoxes(); by();
+  }
+  function table() {
+    const t = q('.ap-tbl'), w = W();
+    if (M.err) { t.innerHTML = ''; q('.ap-say').textContent = ''; return; }
+    const ab: Record<string, string> = { hamilton: 'Ham', jefferson: 'Jef', webster: 'Web', adams: 'Ada', hill: 'H-H' };
+    const head = `<tr><th>${w.Name}</th><th>Quota</th>${Z.METHODS.map((m) => `<th class="${m.id === method ? 'sel' : ''}"><button type="button" data-m="${m.id}" title="${label(m)}" aria-label="${label(m)}" aria-pressed="${m.id === method}">${ab[m.id]}</button></th>`).join('')}</tr>`;
+    const flags: Record<string, Z.Flags> = {}; for (const m of Z.METHODS) if (R[m.id]) flags[m.id] = Z.quotaFlags(R[m.id]!.seats, R[m.id]!.quotas);
+    const body = M.names.map((n, i) => `<tr><td class="nm">${esc(n)}</td><td>${(R.hamilton!.quotas[i]).toFixed(2)}</td>${Z.METHODS.map((m) => { const r = R[m.id]; if (!r) return `<td class="${m.id === method ? 'sel' : ''}">-</td>`; const f = flags[m.id][i]; return `<td class="${m.id === method ? 'sel' : ''} ${f.low || f.high ? 'bad' : ''}">${r.seats[i]}${f.low ? ' ▼' : f.high ? ' ▲' : ''}</td>`; }).join('')}</tr>`).join('');
+    const tot = `<tr class="tot"><td>Total</td><td>${M.h}</td>${Z.METHODS.map((m) => `<td class="${m.id === method ? 'sel' : ''}">${R[m.id] ? R[m.id]!.seats.reduce((a, b) => a + b, 0) : '-'}</td>`).join('')}</tr>`;
+    const qv = `<tr><td>Breaks quota?</td><td></td>${Z.METHODS.map((m) => `<td class="${m.id === method ? 'sel' : ''} ${R[m.id] && Z.breaksQuota(R[m.id]!.seats, R[m.id]!.quotas) ? 'bad' : ''}">${R[m.id] ? (Z.breaksQuota(R[m.id]!.seats, R[m.id]!.quotas) ? 'yes' : 'no') : '-'}</td>`).join('')}</tr>`;
+    t.innerHTML = head + body + tot + qv;
+    t.querySelectorAll<HTMLButtonElement>('th button').forEach((b) => b.addEventListener('click', () => { method = b.dataset.m as Z.MethodId; msel.value = method; lamTouched = false; table(); chart(); divisor(); by(); }));
+    const mm = Z.METHODS.find((m) => m.id === method)!, r = R[method];
+    if (!r) { q('.ap-say').textContent = `${mm.name} gives every ${w.one} at least one seat, so it needs at least ${M.minHouse} seats to share. With ${M.h} seats it cannot start.`; return; }
+    const bits = M.names.map((n, i) => `${esc(n)} ${r.seats[i]}`).join(', ');
+    const fl = Z.quotaFlags(r.seats, r.quotas), broke = fl.map((f, i) => (f.low || f.high ? `${M.names[i]} got ${r.seats[i]} against a quota of ${r.quotas[i].toFixed(2)}` : '')).filter(Boolean);
+    q('.ap-say').innerHTML = `<b>${esc(label(mm))}</b> (${mm.alias}): ${bits}. ${broke.length ? `It breaks the quota rule: ${esc(broke.join('; '))}.` : 'It keeps every state within its quota rounded down or up.'}${r.tie ? ` There is an exact tie for the last seat; this tool gave it to the ${w.one} listed first.` : ''}`;
+  }
+  const msel = q<HTMLSelectElement>('.ap-msel');
+  function fillSel() { msel.innerHTML = Z.METHODS.map((m) => `<option value="${m.id}">${label(m)}</option>`).join(''); msel.value = method; }
+  msel.addEventListener('change', () => { method = msel.value as Z.MethodId; lamTouched = false; table(); chart(); divisor(); by(); });
+  // ---------------- chart ----------------
+  function chartSpec(w: number, h: number, pal = pagePalette(), bgNull = true) {
+    const r = R[method]; if (!r || M.err) return null;
+    const maxq = Math.max(...r.quotas, ...r.seats) + 1, K = Math.min(Math.ceil(maxq), 1200);
+    const fx: number[] = [], fy: number[] = [], cx: number[] = [], cy: number[] = [];
+    for (let k = 0; k <= K; k++) { fx.push(k, k + 1); fy.push(k, k); cx.push(k, k + 1); cy.push(k + 1, k + 1); }
+    const fl = Z.quotaFlags(r.seats, r.quotas), ok: number[] = [], okY: number[] = [], bx: number[] = [], by: number[] = [];
+    r.quotas.forEach((x, i) => { if (fl[i].low || fl[i].high) { bx.push(x); by.push(r.seats[i]); } else { ok.push(x); okY.push(r.seats[i]); } });
+    return { w, h, xLabel: 'Quota (exact fair share)', yLabel: 'Seats given', xMin: 0, yMin: 0, xMax: Math.ceil(maxq), yMax: Math.ceil(maxq), legend: 'below' as const, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: bgNull ? null : pal.bg, colors: [pal.muted, pal.muted, pal.accent, pal.bad],
+      series: [
+        { name: 'quota rounded down', x: fx, y: fy, mode: 'line' as const, color: pal.muted, dash: [5, 4], width: 1.5 },
+        { name: 'quota rounded up', x: cx, y: cy, mode: 'line' as const, color: pal.accent2, dash: [2, 3], width: 1.5 },
+        { name: 'within quota', x: ok.length ? ok : [NaN], y: ok.length ? okY : [NaN], mode: 'points' as const, color: pal.accent, marker: 'circle' as const, size: 5 },
+        { name: 'breaks the quota rule', x: bx.length ? bx : [NaN], y: bx.length ? by : [NaN], mode: 'points' as const, color: pal.bad, marker: 'cross' as const, size: 7 },
+      ] };
+  }
+  function chart() {
+    const cv = q<HTMLCanvasElement>('.ap-cv'), w = Math.max(280, Math.min(720, cv.clientWidth || 340)), h = Math.round(Math.max(240, w * 0.8));
+    const spec = chartSpec(w, h); const dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.aspectRatio = `${w} / ${h}`;
+    const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    if (spec) drawChart(canvasPainter(ctx), spec);
+    cv.dataset.state = spec ? `${R[method]!.seats.join(',')}` : '';
+  }
+  // ---------------- divisor ----------------
+  const lamOf = () => { const r = R[method]!, l0 = Z.total(M.p) / M.h; return l0 * Math.pow(6, (+lam.value - 500) / 500); };
+  function setLam(v: number) { const l0 = Z.total(M.p) / M.h; lam.value = String(Math.max(0, Math.min(1000, Math.round(500 + 500 * Math.log(v / l0) / Math.log(6))))); }
+  function divisor() {
+    const card = q('.ap-divcard'), m = Z.METHODS.find((x) => x.id === method)!, w = W();
+    if (M.err) { card.hidden = true; return; } card.hidden = false;
+    const t = q('.ap-dtbl'), say = q('.ap-lamsay'), help = q('.ap-divhelp');
+    if (method === 'hamilton') { help.textContent = 'Hamilton is not a divisor method: it hands out the rounded-down seats and then gives the leftover seats to the biggest remainders, so no single divisor reproduces it. Pick another method to try a divisor.'; t.innerHTML = ''; say.textContent = ''; lam.disabled = true; q<HTMLButtonElement>('.ap-fit').disabled = true; return; }
+    lam.disabled = false; q<HTMLButtonElement>('.ap-fit').disabled = false;
+    const rule = { jefferson: 'rounds every quotient down', webster: 'rounds to the nearest whole number', adams: 'rounds every quotient up', hill: 'rounds at the geometric mean: up from n to n+1 when the quotient reaches the square root of n(n+1) (and never below 1 seat)' }[method as 'jefferson'];
+    help.textContent = `A divisor method divides each ${w.pop.toLowerCase()} by one common number (the divisor) and ${rule}. Slide the divisor until the seats add up to ${M.h}. Too big a divisor gives too few seats; too small, too many.`;
+    const r = R[method]; if (!r) { t.innerHTML = ''; say.textContent = 'Not enough seats for this method (see the table above).'; return; }
+    if (!lamTouched) setLam(Math.sqrt(Math.max(r.lo!, 1e-12) * (Number.isFinite(r.hi!) ? r.hi! : r.lo! * 2)) || Z.total(M.p) / M.h);
+    const L = lamOf(); const s = M.p.map((x) => Z.seatsAtDivisor(x, method as 'jefferson', L)); const sum = s.reduce((a, b) => a + b, 0);
+    t.innerHTML = `<tr><th>${w.Name}</th><th>${w.pop} ÷ divisor</th><th>Seats</th></tr>` + M.names.map((n, i) => `<tr><td>${esc(n)}</td><td>${(M.p[i] / L).toFixed(3)}</td><td>${s[i]}</td></tr>`).join('') + `<tr class="tot"><td>Total</td><td></td><td>${sum}</td></tr>`;
+    const rng = r.tie ? `Only the single divisor ${fmt(r.lo!)} gets there, and it ties two ${w.many} for the last seat.` : `Any divisor above ${fmt(r.lo!)} and up to ${Number.isFinite(r.hi!) ? fmt(r.hi!) : 'any size'} gives exactly ${M.h} seats.`;
+    say.textContent = `Divisor ${fmt(L)} gives ${sum} seats: ${sum === M.h ? 'exactly the right number.' : sum > M.h ? `${sum - M.h} too many, so raise the divisor.` : `${M.h - sum} too few, so lower the divisor.`} ${rng}`;
+    (lam as any).dataset.sum = String(sum);
+  }
+  lam.addEventListener('input', () => { lamTouched = true; divisor(); });
+  q('.ap-fit').addEventListener('click', () => { lamTouched = false; divisor(); });
+  // ---------------- paradoxes ----------------
+  function paradoxes() {
+    const t = q('.ap-par'), d = q('.ap-pdet'), w = W();
+    if (M.err) { t.innerHTML = ''; d.innerHTML = ''; return; }
+    const np = num(newPop.value), to = Math.min(2 * M.h + 10, 600);
+    const rows = Z.METHODS.map((m) => {
+      if (!usable(m.id, M)) return { m, ala: null as any, pop: null as any, ns: null as any, na: true };
+      const from = (m.id === 'adams' || m.id === 'hill') ? Math.max(1, M.minHouse) : 1;
+      const ala = Z.alabamaScan(M.p, m.id, Math.min(from, M.h), to);
+      const pop = M.p2 ? Z.populationParadox(M.p, M.p2, M.h, m.id) : null;
+      const ns = np > 0 ? Z.newStateEffect(M.p, M.h, m.id, np) : null;
+      return { m, ala, pop, ns, na: false };
+    });
+    t.innerHTML = `<tr><th>Method</th><th>Alabama</th><th>Popul.</th><th>New state</th></tr>` + rows.map(({ m, ala, pop, ns, na }) => na ? `<tr><td>${label(m)}</td><td colspan="3">needs more seats</td></tr>` :
+      `<tr><td>${label(m)}</td><td class="${ala.length ? 'yes' : ''}">${ala.length ? `Yes: ${ala.length} case${ala.length > 1 ? 's' : ''}` : 'No'}</td><td class="${pop && pop.length ? 'yes' : ''}">${pop === null ? 'n/a' : pop.length ? 'Yes' : 'No'}</td><td class="${ns && ns.paradox ? 'yes' : ''}">${ns === null ? 'n/a' : ns.paradox ? 'Yes' : 'No'}</td></tr>`).join('');
+    const cur = rows.find((x) => x.m.id === method)!, out: string[] = [];
+    if (!cur.na) {
+      const a = cur.ala as Z.Alabama[];
+      out.push(a.length ? `<p><b>Alabama paradox.</b> ${a.slice(0, 3).map((e) => `With ${e.h} seats ${esc(M.names[e.state])} gets ${e.before}; with ${e.h + 1} seats it gets ${e.after}`).join('. ')}${a.length > 3 ? `. (${a.length - 3} more)` : ''}. Nobody's population changed; only the house grew.</p>` : `<p><b>Alabama paradox.</b> Not found for house sizes up to ${to}. ${method === 'hamilton' ? 'Hamilton can do it with other numbers.' : 'Divisor methods cannot do it: each new seat is just the next-highest bid, so seats are only ever added.'}</p>`);
+      const pp = cur.pop as Z.PopPair[] | null;
+      out.push(pp === null ? '<p><b>Population paradox.</b> Type different numbers in "Later count" for some rows to test it: a state that grows faster should not lose a seat to one that grows slower.</p>' : pp.length ? `<p><b>Population paradox.</b> ${pp.slice(0, 2).map((e) => `${esc(M.names[e.lose])} grew ${(100 * e.loseGrowth).toFixed(1)}% yet lost a seat, while ${esc(M.names[e.gain])} grew ${(100 * e.gainGrowth).toFixed(1)}% and gained one`).join('. ')}.</p>` : '<p><b>Population paradox.</b> Not found between your two counts.</p>');
+      const ns = cur.ns as Z.NewState | null;
+      out.push(!ns ? '<p><b>New-states paradox.</b> Enter a population for the new state.</p>' : `<p><b>New-states paradox.</b> The new ${w.one} is owed ${ns.extra} seat${ns.extra > 1 ? 's' : ''}, so the house goes from ${M.h} to ${M.h + ns.extra}. It gets ${ns.newSeats}. ${ns.changed.length ? `The old ones change: ${ns.changed.map((c) => `${esc(M.names[c.state])} ${c.before} to ${c.after}`).join(', ')}.${ns.paradox ? ' Nothing about them changed, yet seats moved between them.' : ''}` : 'The old ones keep exactly their seats.'}</p>`);
+    }
+    d.innerHTML = out.join('');
+  }
+  newPop.addEventListener('input', paradoxes);
+  // ---------------- explanation ----------------
+  function by() {
+    q('.ap-by').innerHTML = `Michel Balinski and Peyton Young proved that no apportionment method can both keep every ${W().one} within its quota and be free of paradoxes such as Alabama's. Hamilton always keeps the quota rule but can lose a seat when the house grows. The divisor methods (Jefferson, Webster, Adams, Huntington-Hill) never have the Alabama or population paradoxes, but each can break the quota rule: Jefferson tends to hand extra seats to big ${W().many}, Adams to small ones, Webster and Huntington-Hill land in between and rarely break it. So choosing a method is choosing which fairness to give up.`;
+  }
+  // ---------------- downloads ----------------
+  q('.ap-csv').addEventListener('click', () => {
+    if (M.err) return; const w = W(); const head = [w.Name, w.pop, 'Quota', ...Z.METHODS.map((m) => m.name)];
+    const lines = [head.join(',')].concat(M.names.map((n, i) => [`"${n.replace(/"/g, '""')}"`, M.p[i], R.hamilton!.quotas[i].toFixed(4), ...Z.METHODS.map((m) => (R[m.id] ? R[m.id]!.seats[i] : ''))].join(',')));
+    save(new Blob([lines.join('\n') + '\n'], { type: 'text/csv' }), 'apportionment.csv', 'text/csv');
+  });
+  q('.ap-png').addEventListener('click', () => {
+    const spec = chartSpec(900, 720, { ...pagePalette(), bg: '#ffffff', ink: '#0a0a0a', muted: '#555555', grid: '#e6e6e6', accent: '#1f5fae', accent2: '#c26a00', bad: '#b3261e' } as any, false); if (!spec) return;
+    const c = document.createElement('canvas'); c.width = 900; c.height = 720; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, 900, 720);
+    drawChart(canvasPainter(x), { ...spec, title: `${Z.METHODS.find((m) => m.id === method)!.name}: ${M.h} seats among ${M.p.length}` } as any);
+    x.fillStyle = '#5c5c5c'; x.font = '14px system-ui, sans-serif'; x.fillText('fibub.com', 800, 705);
+    c.toBlob((b) => { if (b) save(b, 'apportionment.png', 'image/png'); });
+  });
+  void svgPainter;
+  // ---------------- input events ----------------
+  q('.ap-rows').addEventListener('input', (e) => { const el = e.target as HTMLInputElement; const i = +(el.dataset.i ?? -1); if (i < 0) return; (rows[i] as any)[el.dataset.f!] = el.value; compute(); });
+  q('.ap-rows').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('.ap-x') as HTMLElement | null; if (!b) return; rows.splice(+b.dataset.i!, 1); renderRows(); compute(); });
+  q('.ap-add').addEventListener('click', () => { if (rows.length >= 60) return; rows.push({ name: `${W().Name} ${rows.length + 1}`, pop: '', later: '' }); renderRows(); compute(); });
+  hIn.addEventListener('input', () => { lamTouched = false; compute(); });
+  root.querySelectorAll<HTMLButtonElement>('.ap-mode').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.m as any; root.querySelectorAll('.ap-mode').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); renderRows(); compute(); }));
+  window.addEventListener('resize', () => chart());
+  new MutationObserver(() => chart()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  // ---------------- examples ----------------
+  const R3 = (n: string[], p: number[], l?: number[]) => n.map((x, i) => ({ name: x, pop: String(p[i]), later: l ? String(l[i]) : '' }));
+  const nm = (k: number, base = 'State') => Array.from({ length: k }, (_, i) => `${base} ${String.fromCharCode(65 + i)}`);
+  type Ex = { name: string; note: string; mode: 'states' | 'party'; h: number; rows: Row[]; method: Z.MethodId; np?: number };
+  const EX: Ex[] = [
+    { name: 'Three states, 10 seats: the Alabama paradox', mode: 'states', h: 10, method: 'hamilton', rows: R3(['Ash', 'Birch', 'Cedar'], [6040, 5810, 1980]), note: 'Hamilton gives Cedar 2 seats out of 10. Change the seats to 11 and Cedar drops to 1, though nobody moved. The paradoxes table below finds it for every house size.' },
+    { name: 'Ten made-up states, 40 seats: the methods compared', mode: 'states', h: 40, method: 'webster', rows: R3(nm(10), [57300, 41100, 34600, 28200, 22900, 17400, 12800, 9300, 6100, 4200]), note: 'Jefferson favours the biggest state and drops the smallest to 0 seats; Webster, Adams and Huntington-Hill are closer to each other. Compare the columns.' },
+    { name: 'Equal states: no method can split it fairly', mode: 'states', h: 10, method: 'hamilton', rows: R3(nm(4), [100, 100, 100, 100]), note: 'Four equal states and 10 seats: two must get 3 and two must get 2, and nothing in the numbers says which. The tool breaks the tie by list order and says so.' },
+    { name: 'Broken: Jefferson gives the big state more than its upper quota', mode: 'states', h: 9, method: 'jefferson', rows: R3(['Large', 'Small A', 'Small B', 'Small C', 'Small D', 'Small E'], [17070, 630, 690, 970, 630, 930]), note: 'Large has a quota of 7.34 yet gets all 9 seats under Jefferson (the quota rule allows 8 at most). Divisor methods trade the quota rule for never having a seat taken away.' },
+    { name: 'Broken: Adams breaks the lower quota', mode: 'states', h: 23, method: 'adams', rows: R3(['Large', 'Small A', 'Small B', 'Small C', 'Small D'], [17060, 50, 690, 930, 550]), note: 'Adams rounds up, so every state gets a seat and the big one pays: Large has a quota of 20.35 but gets 19, under its lower quota of 20.' },
+    { name: 'Broken: Webster breaks the upper quota', mode: 'states', h: 10, method: 'webster', rows: R3(['Large', 'Small A', 'Small B', 'Small C'], [17120, 650, 810, 630]), note: 'A state with a quota of 8.91 gets all 10 seats, because the three small states each fall under the half-seat rounding point. Rare, but legal under Webster.' },
+    { name: 'Broken: Huntington-Hill breaks the lower quota', mode: 'states', h: 6, method: 'hill', rows: R3(['Large', 'Small A', 'Small B'], [5900, 440, 480]), note: 'Huntington-Hill gives every state at least one seat, so Large with a quota of 5.19 gets 4. The US Constitution also guarantees each state a seat, so the rule is in the system.' },
+    { name: 'Tiny state: one seat at least', mode: 'states', h: 20, method: 'hill', rows: R3(['Big', 'Medium', 'Small', 'Tiny'], [9000, 3100, 1700, 40]), note: 'Tiny has a quota of 0.06 yet Adams and Huntington-Hill give it a whole seat; Hamilton, Jefferson and Webster give it none.' },
+    { name: 'Population paradox (Hamilton)', mode: 'states', h: 15, method: 'hamilton', rows: R3(['Ash', 'Birch', 'Cedar', 'Dune'], [880, 160, 330, 710], [980, 160, 370, 720]), note: 'Between two counts, Cedar grows 12.1% and Ash 11.4%, yet Cedar loses a seat to Ash. The "Later count" column holds the second count.' },
+    { name: 'New-states paradox (Hamilton)', mode: 'states', h: 33, method: 'hamilton', np: 120, rows: R3(['Ash', 'Birch', 'Cedar'], [430, 1060, 1110]), note: 'A small new state joins with its own 2 seats added to the house. The old states should be unchanged, yet Birch gains a seat from Ash. This happened in the US in 1907 when Oklahoma joined.' },
+    { name: 'Party list: D\'Hondt against Sainte-Laguë', mode: 'party', h: 10, method: 'jefferson', rows: R3(['Party A', 'Party B', 'Party C', 'Party D', 'Party E', 'Party F'], [47000, 16000, 15800, 12000, 6100, 3100]), note: 'Votes among six made-up parties for 10 seats. D\'Hondt (Jefferson) gives the biggest party an extra seat at the cost of a small one; Sainte-Laguë (Webster) is more even.' },
+  ];
+  const sel = q<HTMLSelectElement>('.ap-ex'); EX.forEach((e, i) => sel.add(new Option(e.name, String(i))));
+  function load(i: number) {
+    const e = EX[i]; mode = e.mode; root.querySelectorAll('.ap-mode').forEach((x) => x.setAttribute('aria-pressed', String((x as HTMLElement).dataset.m === mode)));
+    rows = e.rows.map((r) => ({ ...r })); hIn.value = String(e.h); method = e.method; lamTouched = false; newPop.value = String(e.np ?? Math.max(1, Math.round(rows.reduce((a, r) => a + (+r.pop || 0), 0) / e.h * 2)));
+    q('.ap-exnote').textContent = e.note; renderRows(); compute();
+  }
+  sel.addEventListener('change', () => load(+sel.value));
+  load(0);
+  (window as any).__ap = { get R() { return R; }, get M() { return M; }, get method() { return method; } };
+</script>
