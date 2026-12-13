@@ -1,3 +1,3 @@
-2026-12-12
-src/blog/discoveries/jwst-misaligned-hot-jupiters-stronger-co2-colour-3-7-sigma-permutation-test-seven-planets.md
-src/blog/discoveries/jwst-seven-hot-jupiters-bowie-align-metallicity-0-5-to-30-times-solar-scale-heights-checked.md
+2026-12-13
+src/blog/discoveries/mira-giant-magnetic-eruption-alfven-speed-and-energy-budget-checked.md
+src/blog/discoveries/mira-alma-hotspots-brightness-temperature-and-spectral-index-checked.md
