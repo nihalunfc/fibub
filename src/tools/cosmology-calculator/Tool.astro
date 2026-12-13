@@ -111,8 +111,12 @@ const dflt = ['lcdm', 'wcdm', 'cpl', 'desi2-y5'];
   const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
   const inp = (c: string) => q<HTMLInputElement>(c);
   let fig: Figure | null = null, report: Section[] = [], cmpFigs: Figure[] = [];
-  /** Every chart carries a small "fibub.com" mark at half opacity in the top right corner, clear of the data. */
-  const wm = (f: Figure): Figure => ({ ...f, draw: (ctx, W, H, pal) => { f.draw(ctx, W, H, pal); ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = pal.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText('fibub.com', W - 6, 4); ctx.restore(); } });
+  /** Every chart carries a small "fibub.com" mark at half opacity in a strip of its own above the chart, clear of the data. */
+  const WM = 18;
+  const wm = (f: Figure): Figure => ({ ...f, h: f.h + WM, draw: (ctx, W, H, pal) => {
+    ctx.save(); ctx.translate(0, WM); f.draw(ctx, W, H - WM, pal); ctx.restore();
+    ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = pal.muted; ctx.font = '13px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText('fibub.com', W - 6, 3); ctx.restore();
+  } });
   const gyr = (x: number) => `${x.toFixed(x < 1 ? 4 : 3)} Gyr`;
   const mpc = (x: number) => {
     const u = q<HTMLSelectElement>('.cz-unit').value;
@@ -225,12 +229,12 @@ const dflt = ['lcdm', 'wcdm', 'cpl', 'desi2-y5'];
       return { name: r.name, x: zs, y, mode: 'line' as const, width: r.width };
     });
     const marks = zSel > 0 && zSel <= range ? [{ kind: 'vline' as const, at: zSel, label: `z = ${sig(zSel, 4)}` }] : [];
-    const base = { h: 320, xLog: logX, xLabel: 'Redshift z', legend: 'below' as const, marks };
+    const base = { w: 520, h: 400, xLog: logX, xLabel: 'Redshift z', legend: 'below' as const, marks };
     const wS = ser((cc, z) => wAt(cc, z)).map((s) => ({ ...s, y: s.y.map((v) => (v < -3 || v > 1.5 ? NaN : v)) }));
     cmpFigs = [
       wm(chartFigure({ ...base, yLabel: 'w(z) = p/ρc²', series: wS, marks: [...marks, { kind: 'hline', at: -1, label: 'Λ: w = −1' }] }, 'Equation of state w against redshift')),
-      wm(chartFigure({ ...base, yLog: true, yLabel: 'ρ_DE(z) / ρ_DE today', series: ser((cc, z) => rhoRatio(cc, z)) }, 'Dark energy density against redshift, relative to today')),
-      wm(chartFigure({ ...base, yLog: logX, yLabel: 'H(z) (km/s/Mpc)', series: ser((cc, z) => cc.H0 * E(cc, z)) }, 'Hubble rate H(z) against redshift')),
+      wm(chartFigure({ ...base, yLog: logX, yLabel: 'ρ_DE(z) / ρ_DE today', series: ser((cc, z) => rhoRatio(cc, z)) }, 'Dark energy density against redshift, relative to today')),
+      wm(chartFigure({ ...base, yLabel: 'H(z) ÷ H(z) for ΛCDM', series: ser((cc, z) => E(cc, z) / E(lcdm, z)), marks: [...marks, { kind: 'hline', at: 1 }] }, 'Hubble rate H(z) relative to ΛCDM with the same H0 and Ωm')),
       wm(chartFigure({ ...base, xMin: logX ? undefined : range / n, yLabel: 'μ − μ(ΛCDM) (mag)', series: ser((cc, z, i) => (z > 0 ? distModAt(cc, z) - mu0[i] : NaN)), marks: [...marks, { kind: 'hline', at: 0 }] }, 'Distance modulus difference from ΛCDM (same H0 and Ωm)')),
     ];
     ['.cz-fw', '.cz-fr', '.cz-fh', '.cz-fm'].forEach((k, i) => paint(q<HTMLCanvasElement>(k), cmpFigs[i]));

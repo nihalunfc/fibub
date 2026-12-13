@@ -40,7 +40,7 @@ To turn a velocity or a spectral line into a redshift first, use the [[redshift-
 5. **Include radiation** adds photons and neutrinos (CMB at 2.7255 K, Neff = 3.046). It matters at high redshift and makes the ages match those published by Planck.
 6. Pick the **distance unit** you like: Mpc, Gpc, million light years or billion light years. Every distance and the table follow it.
 7. Under the chart, open **Angular size and physical size** to turn a size in kpc into an angle on the sky (or an angle in arcseconds into a size), the **table of common redshifts** (0.1 to 1100) or **Show the working** for the Hubble distance, E(z) and the formulas used. **BAO distance ratios** gives D_M/r_d, D_H/r_d and D_V/r_d at your redshift, the numbers galaxy surveys such as DESI publish.
-8. Under **Compare dark energy models**, tick any models to draw them together: the equation of state w(z), the dark energy density against today, the Hubble rate H(z), and how much brighter or fainter a supernova would look than in ΛCDM (μ − μ_ΛCDM). Choose a range from z = 3 (supernovae and BAO) to z = 1100 (the CMB).
+8. Under **Compare dark energy models**, tick any models to draw them together: the equation of state w(z), the dark energy density against today, the Hubble rate H(z) as a ratio to ΛCDM (so a few per cent shows; the value itself is in the results above), and how much brighter or fainter a supernova would look than in ΛCDM (μ − μ_ΛCDM). Choose a range from z = 3 (supernovae and BAO) to z = 1100 (the CMB).
 9. Download the results with all the charts as PNG, PDF or Word.
 
 ## What each number means
