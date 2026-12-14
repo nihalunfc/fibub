@@ -29,4 +29,14 @@ export default async (check) => {
     const rows = RG.containerPressures(h2, 288.15, 5000 / h2.M, 0.128);
     return rows.every((r, i) => Math.abs(r.P / 1e6 - want[i]) < 0.005);
   })());
+  // Pinned by the blog article on the Challenger Deep explosive eruptions
+  // (src/blog/discoveries/challenger-deep-explosive-eruption-6000-m-supercritical-water-volume-at-600-bar-checked.md).
+  const h2o = RG.GASES.find((g) => g.id === 'h2o');
+  check('real gas: water at 600 C and 600 bar, Peng-Robinson 0.0941 L/mol, below the ideal 0.121', (() => {
+    const pr = RG.solveTP('pr', h2o, 873.15, 600e5).V * 1e3, id = RG.solveTP('ideal', h2o, 873.15, 600e5).V * 1e3;
+    return Math.abs(pr - 0.09405) < 5e-5 && Math.abs(id - 0.1210) < 5e-5 && pr < id;
+  })());
+  check('real gas: water at 600 C and 80 bar, Peng-Robinson 0.867 L/mol', Math.abs(RG.solveTP('pr', h2o, 873.15, 80e5).V * 1e3 - 0.8666) < 5e-4);
+  // Pinned by the blog article on Venus calcite and SO2: CO2 at 460 C and 93 bar is nearly ideal (Peng-Robinson Z = 1.008).
+  check('real gas: CO2 at 733.15 K and 93 bar, Peng-Robinson Z = 1.0083', Math.abs(RG.solveTP('pr', co2, 733.15, 93e5).Z - 1.0083) < 5e-4);
 };
