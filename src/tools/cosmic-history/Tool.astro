@@ -1,0 +1,514 @@
+---
+// #T2222 Cosmic history: an animated history of the universe, from the Big Bang to its far future, for every dark
+// energy model in the Cosmology calculator (src/lib/sci/darkenergy.ts). The physics is in src/lib/sci/cosmic-history.ts.
+import '../../styles/astro.css';
+import { DE_MODELS } from '../../lib/sci/darkenergy';
+const byYear = (k: 'model' | 'fit') => DE_MODELS.filter((m) => m.kind === k).sort((a, b) => a.year - b.year);
+const models = byYear('model'), fits = byYear('fit');
+const dflt = ['lcdm', 'planck18-w', 'desi2-y5', 'desi2-cmb'];
+---
+<div class="tool-ui ax ch">
+  <div class="ax-card">
+    <h2>Pick a universe</h2>
+    <div class="ax-grid">
+      <label>Dark energy model <select class="ch-de">
+        <optgroup label="Ways to write w(z), oldest first">{models.map((m) => <option value={m.id} selected={m.id === 'lcdm'}>{m.year}: {m.name}</option>)}</optgroup>
+        <optgroup label="Measured best fits">{fits.map((m) => <option value={m.id}>{m.year}: {m.name}</option>)}</optgroup>
+      </select></label>
+      <label class="ch-pw" hidden><span class="ch-pl">w0</span> <input class="ch-p0" inputmode="decimal" /></label>
+      <label class="ch-pw" hidden><span class="ch-pl">wa</span> <input class="ch-p1" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help ch-deh"></p>
+    <details class="ch-more"><summary>Hubble constant, matter and curvature</summary>
+      <div class="ax-grid" style="margin-top:8px">
+        <label>H0 (km/s/Mpc) <input class="ch-h0" inputmode="decimal" value="67.66" /></label>
+        <label>Ωm (matter) <input class="ch-om" inputmode="decimal" value="0.3111" /></label>
+        <label>Ω_DE (dark energy) <input class="ch-ol" inputmode="decimal" disabled /></label>
+        <label>Follow a universe that never ends to <select class="ch-win"><option value="50">50 billion years</option><option value="150" selected>150 billion years</option><option value="500">500 billion years</option><option value="2000">2 trillion years</option></select></label>
+      </div>
+      <label class="ax-check" style="margin-top:8px"><input type="checkbox" class="ch-flat" checked /> Flat universe (Ω_DE = 1 − Ωm − Ωr)</label>
+      <p class="ax-help">Planck 2018 values to start; radiation (photons and neutrinos, Ωr ≈ 9 × 10⁻⁵) is always included. Untick "Flat" and raise Ωm above 1 with little dark energy to watch a universe collapse in a Big Crunch.</p>
+    </details>
+    <p class="ax-err ch-warn" hidden></p>
+    <p class="ax-err ch-err" hidden></p>
+  </div>
+
+  <div class="ax-card ch-stage">
+    <h2 class="ch-fate"></h2>
+    <div class="ch-cvw"><canvas class="ch-cv" role="img" aria-label="Animation of the universe"></canvas></div>
+    <div class="ch-ctl">
+      <button type="button" class="btn ch-play" aria-pressed="false">Play</button>
+      <button type="button" class="btn secondary small ch-back" aria-label="Previous chapter">◀</button>
+      <button type="button" class="btn secondary small ch-next" aria-label="Next chapter">▶</button>
+      <label class="ch-spd">Speed <select class="ch-speed"><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+    </div>
+    <input type="range" class="ch-seek" min="0" max="10" step="0.001" value="0" aria-label="Time: drag through the history" />
+    <div class="ch-chips"></div>
+    <p class="ch-now" aria-live="polite"><b class="ch-chn"></b> <span class="ch-cht"></span></p>
+    <dl class="ax-facts ch-facts"></dl>
+    <details class="ch-more" open><summary>Milestones in this universe</summary>
+      <p class="ax-help">Tap one to jump there. <span class="ax-pill good">computed</span> from this model's expansion; <span class="ax-pill">standard</span> textbook value, the same in every model; <span class="ax-pill warn">schematic</span> an idea or rough value, not computed here; <span class="ax-pill">local</span> our own Sun and galaxy.</p>
+      <ol class="ch-ev"></ol>
+    </details>
+  </div>
+
+  <div class="ax-card">
+    <h2>Compare universes</h2>
+    <p class="ax-help">Tick models to draw them together. Each uses its own w values with your H0 and Ωm; your current choice is the thick line and the dashed line follows the animation.</p>
+    <div class="ch-cmpl">
+      {[...models, ...fits].map((m) => <label class="ax-check"><input type="checkbox" class="ch-cmp" value={m.id} checked={dflt.includes(m.id)} /> {m.year} {m.short}</label>)}
+    </div>
+    <p style="margin:8px 0 0"><button type="button" class="btn secondary small ch-all">Tick all 13</button></p>
+    <canvas class="ax-fig ch-fa" style="margin-top:12px"></canvas>
+    <canvas class="ax-fig ch-fq" style="margin-top:12px"></canvas>
+    <canvas class="ax-fig ch-fm" style="margin-top:12px"></canvas>
+    <div class="ax-scroll" style="margin-top:12px"><table class="ch-tab"></table></div>
+  </div>
+</div>
+
+<style is:inline>
+  .ch .ch-cvw { position: relative; border-radius: 12px; overflow: hidden; background: #05070c; }
+  .ch .ch-cv { display: block; width: 100%; touch-action: pan-y; }
+  .ch .ch-ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+  .ch .ch-ctl .btn { padding: 9px 16px; }
+  .ch .ch-ctl .ch-play { min-width: 92px; }
+  .ch .ch-spd { display: flex; gap: 6px; align-items: center; margin-left: auto; font-size: 14px; }
+  .ch .ch-spd select { width: auto; }
+  .ch .ch-seek { width: 100%; margin: 10px 0 4px; accent-color: var(--accent); }
+  .ch .ch-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .ch .ch-chips button { font: inherit; font-size: 12px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+  .ch .ch-chips button[aria-current=true] { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+  .ch .ch-now { margin: 10px 0 6px; font-size: 15px; min-height: 3em; }
+  .ch .ch-fate { font-size: 17px; }
+  .ch .ch-ev { padding-left: 0; list-style: none; margin: 6px 0 0; }
+  .ch .ch-ev li { margin: 0; border-top: 1px solid var(--line); }
+  .ch .ch-ev button { all: unset; display: block; width: 100%; cursor: pointer; padding: 7px 2px; font-size: 14px; box-sizing: border-box; }
+  .ch .ch-ev button:focus-visible { outline: 2px solid var(--accent); }
+  .ch .ch-ev small { display: block; color: var(--muted); font-size: 13px; }
+  .ch .ch-ev .ax-pill { margin-left: 4px; }
+  .ch .ch-cmpl { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .ch .ch-more { margin-top: 10px; }
+  .ch .ch-more summary { cursor: pointer; font-weight: 600; }
+  @media (max-width: 640px) { .ch .ch-now { font-size: 14px; } .ch .ch-ctl .btn { padding: 8px 12px; } }
+</style>
+
+<script>
+  import { num, sig } from '../../lib/sci/num';
+  import { omegaR, type Cosmo } from '../../lib/sci/cosmo';
+  import { DE_BY_ID, DE_MODELS, checkDE, type DE } from '../../lib/sci/darkenergy';
+  import { history, timeAt, progressAt, fmtDur, sci, type Story, type State } from '../../lib/sci/cosmic-history';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, pagePalette, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.ch')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const cv = q<HTMLCanvasElement>('.ch-cv'), seek = inp('.ch-seek');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let story: Story | null = null, prog = 0, playing = false, last = 0, chIdx = -1;
+  const cache = new Map<string, Story>();
+
+  // ---------- Model and parameters ----------
+  function bg() {
+    const H0 = num(inp('.ch-h0').value), Om = num(inp('.ch-om').value);
+    if (!(H0 > 0 && H0 < 1000)) throw new Error('Type a Hubble constant H0 in km/s/Mpc, such as 67.66.');
+    if (!(Om >= 0 && Om <= 5)) throw new Error('Ωm is the matter density as a fraction, such as 0.31.');
+    const Or = omegaR(H0);
+    let OL: number;
+    if (inp('.ch-flat').checked) { OL = 1 - Om - Or; inp('.ch-ol').value = OL.toFixed(4); }
+    else { OL = num(inp('.ch-ol').value); if (!(OL >= 0 && OL <= 5)) throw new Error('Type Ω_DE between 0 and 5, or tick "Flat universe".'); }
+    return { H0, Om, Or, OL };
+  }
+  function cosmoOf(id: string, own: boolean): Cosmo {
+    const b = bg(), m = DE_BY_ID[id];
+    let de: DE | undefined;
+    if (id !== 'lcdm') {
+      de = { model: m.uses ?? m.id, p: m.params.map((p, i) => (own ? num(inp(`.ch-p${i}`).value) : p.def)) };
+      checkDE(de, inp('.ch-flat').checked);
+    }
+    return { ...b, de };
+  }
+  const win = () => Number(q<HTMLSelectElement>('.ch-win').value);
+  function storyOf(c: Cosmo) {
+    const key = JSON.stringify([c, win()]);
+    let s = cache.get(key);
+    if (!s) { s = history(c, { window: win() }); if (cache.size > 40) cache.clear(); cache.set(key, s); }
+    return s;
+  }
+
+  // ---------- Drawing helpers ----------
+  const isRed = () => document.documentElement.classList.contains('red-mode');
+  /** Colour, turned into dim pure red in red night mode. */
+  function col(r: number, g: number, b: number, a = 1) {
+    if (isRed()) { const l = Math.round(Math.min(255, 0.3 * r + 0.59 * g + 0.11 * b) * 0.7); return `rgba(${l},0,0,${a})`; }
+    return `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${a})`;
+  }
+  /** Approximate colour of a blackbody at temperature T (K), for the glowing early universe. */
+  function bb(T: number): [number, number, number] {
+    const t = Math.min(6600, Math.max(1000, T)) / 100;
+    const r = t <= 66 ? 255 : 329.7 * (t - 60) ** -0.1332;
+    const g = t <= 66 ? 99.47 * Math.log(t) - 161.1 : 288.1 * (t - 60) ** -0.0755;
+    const b = t >= 66 ? 255 : t <= 19 ? 0 : 138.5 * Math.log(t - 10) - 305;
+    const k = (v: number) => Math.max(0, Math.min(255, v));
+    return [k(r), k(g), k(b)];
+  }
+  // Seeded random numbers, so every play looks the same.
+  let seed = 12345;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  type Dot = { x: number; y: number; nx: number; ny: number; ph: number; s: number; kind: number };
+  let dots: Dot[] = [], parts: Dot[] = [];
+  function makeDots(span: number) {
+    seed = 12345; dots = [];
+    const nodes: [number, number][] = [];
+    const nSpan = Math.ceil(span / 0.32);
+    for (let i = -nSpan; i <= nSpan; i++) for (let j = -nSpan; j <= nSpan; j++) nodes.push([i * 0.32 + (rnd() - 0.5) * 0.22, j * 0.32 + (rnd() - 0.5) * 0.22]);
+    const step = 0.095;
+    for (let x = -span; x <= span; x += step) for (let y = -span; y <= span; y += step) {
+      const px = x + (rnd() - 0.5) * step, py = y + (rnd() - 0.5) * step;
+      let best = nodes[0], bd = Infinity;
+      for (const n of nodes) { const d = (n[0] - px) ** 2 + (n[1] - py) ** 2; if (d < bd) { bd = d; best = n; } }
+      dots.push({ x: px, y: py, nx: best[0], ny: best[1], ph: rnd(), s: rnd(), kind: 0 });
+    }
+    // The central galaxy (ours) sits exactly at the centre.
+    dots.push({ x: 0, y: 0, nx: 0, ny: 0, ph: 0.5, s: 1, kind: 9 });
+    seed = 777; parts = [];
+    for (let i = 0; i < 170; i++) parts.push({ x: rnd() * 2 - 1, y: rnd() * 2 - 1, nx: rnd() * 2 - 1, ny: rnd() * 2 - 1, ph: rnd() * 6.283, s: rnd(), kind: Math.floor(rnd() * 3) });
+  }
+
+  /** How far apart things are drawn: follows a(t) within a chapter, then the camera pulls back. */
+  function spread(s: Story, t: number, st: State) {
+    const i = Math.min(s.chapters.length - 1, Math.floor(prog)), ch = s.chapters[i], f = prog - i;
+    const a0 = s.at(ch.t0).a, a1 = s.at(ch.id === 'crunch' ? (ch.t0 + 1e-9) : ch.t1).a;
+    if (ch.id === 'crunch') { const aE = s.at(ch.t1 - (ch.t1 - ch.t0) * 1e-6).a, p = Math.min(1, Math.log(3) / Math.max(1e-9, Math.log(a0 / aE))); return (st.a / a0) ** p; }
+    const p = Math.min(1, Math.log(2.2) / Math.max(1e-9, Math.log(Math.max(a1, a0 * 1.0001) / a0)));
+    let S = (st.a / a0) ** p;
+    if (i > 0 && f < 0.08 && s.chapters[i - 1].id !== 'crunch') { const k = f / 0.08, e = k * k * (3 - 2 * k); S = 2.2 * (1 - e) + S * e; }
+    void t;
+    return S;
+  }
+  const LUNIT = 30; // comoving Mpc across half the view at the start of a chapter
+
+  function fmtLen(mpc: number) {
+    const ly = mpc * 3.2616e6;
+    if (ly >= 1e9) return `${sig(ly / 1e9, 3)} billion light years`;
+    if (ly >= 1e6) return `${sig(ly / 1e6, 3)} million light years`;
+    if (ly >= 1e3) return `${sig(ly / 1e3, 3)} thousand light years`;
+    if (ly >= 0.05) return `${sig(ly, 3)} light years`;
+    const m = ly * 9.4607e15;
+    if (m >= 1.496e11 * 0.5) return `${sig(m / 1.496e11, 3)} times the Earth–Sun distance`;
+    if (m >= 1000) return `${sig(m / 1000, 3)} km`;
+    if (m >= 1) return `${sig(m, 3)} m`;
+    return `${sci(m)} m`;
+  }
+
+  function draw() {
+    const s = story; if (!s) return;
+    const W = cv.clientWidth || 340, H = Math.round(Math.min(460, Math.max(230, W * 0.66)));
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px'; }
+    const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const t = timeAt(s, prog), st = s.at(t), i = Math.min(s.chapters.length - 1, Math.floor(prog)), ch = s.chapters[i], f = prog - i;
+    const id = ch.id, S = spread(s, t, st), cx = W / 2, cy = (H - 28) / 2, R = W / 2;
+    const tsec = t * 3.15576e16;
+    // Temperature: from the CMB scaling after about a second; a rough 10¹⁰ K/√t before.
+    const T = tsec < 1 && !st.collapsing ? 1.0e10 / Math.sqrt(Math.max(tsec, 1e-60)) : st.T;
+    // Background: glowing while T > 3,000 K (opaque plasma), dark after.
+    const glow = Math.max(0, Math.min(1, (Math.log10(T) - Math.log10(2600)) / (Math.log10(4000) - Math.log10(2600))));
+    const [br, bgc, bb2] = bb(T);
+    const bright = Math.min(1, 0.6 + 0.4 * Math.min(1, (Math.log10(T) - 3.4) / 2));
+    ctx.fillStyle = col(5, 7, 12); ctx.fillRect(0, 0, W, H);
+    if (glow > 0) { ctx.fillStyle = col(br * bright, bgc * bright, bb2 * bright, glow); ctx.fillRect(0, 0, W, H - 28); }
+    const ink = (a: number) => (glow > 0.5 ? col(20, 20, 30, a) : col(235, 238, 245, a));
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H - 28); ctx.clip();
+    const P = (x: number, y: number, k = S): [number, number] => [cx + x * k * R, cy + y * k * R];
+    const tm = performance.now() / 1000;
+    if (id === 'bang') {
+      // A flash that fills space (everywhere at once, not from a point).
+      const k = f;
+      ctx.fillStyle = col(255, 255, 255, 1 - 0.3 * k); ctx.fillRect(0, 0, W, H);
+      for (let j = 0; j < 40; j++) { const p = parts[j]; const [x, y] = P(p.x, p.y, 0.2 + 1.6 * k); ctx.fillStyle = col(255, 210, 140, 0.5); ctx.beginPath(); ctx.arc(x, y, 1.5 + 6 * (1 - k), 0, 7); ctx.fill(); }
+    } else if (id === 'soup' || id === 'hadrons' || id === 'nuclei' || id === 'plasma') {
+      const qc: [number, number, number][] = [[200, 40, 40], [30, 140, 60], [30, 80, 200]];
+      parts.forEach((p, j) => {
+        const jit = 0.02 * Math.sin(tm * 6 + p.ph * 9);
+        const [x, y] = P(p.x + jit, p.y + jit * 0.7, S);
+        if (id === 'soup') { const c = qc[p.kind]; ctx.fillStyle = col(c[0], c[1], c[2], 0.9); ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 7); ctx.fill(); return; }
+        // Protons (red) and neutrons (grey); helium nuclei after nucleosynthesis.
+        const he = (id === 'nuclei' && p.s < 0.07 * Math.min(1, f * 1.4)) || ((id === 'plasma') && p.s < 0.07);
+        if (j % 7 === 0 && id !== 'hadrons') { // electrons
+          ctx.fillStyle = col(30, 60, 160, 0.9); ctx.beginPath(); ctx.arc(x, y, 1.2, 0, 7); ctx.fill(); return;
+        }
+        if (he) { for (let k2 = 0; k2 < 4; k2++) { ctx.fillStyle = k2 % 2 ? col(110, 110, 110) : col(190, 40, 40); ctx.beginPath(); ctx.arc(x + (k2 % 2) * 3.4 - 1.7, y + (k2 > 1 ? 3.4 : 0) - 1.7, 2, 0, 7); ctx.fill(); } return; }
+        const neutron = p.kind === 0 && p.s > 0.5;
+        ctx.fillStyle = neutron ? col(110, 110, 110) : col(190, 40, 40); ctx.beginPath(); ctx.arc(x, y, 2.1, 0, 7); ctx.fill();
+      });
+      // Photons as short wiggles bouncing around (the fog).
+      if (id === 'plasma' || id === 'nuclei') {
+        ctx.strokeStyle = col(255, 255, 255, 0.55); ctx.lineWidth = 1;
+        for (let j = 0; j < 60; j++) { const p = parts[j]; const a = p.ph + Math.floor(tm * 2 + p.s * 5) * 2.1; const [x, y] = P(p.nx, p.ny, S); ctx.beginPath(); for (let u = 0; u <= 8; u++) { const d = u * 1.6; ctx.lineTo(x + Math.cos(a) * d - Math.sin(a) * Math.sin(u * 1.6) * 1.5, y + Math.sin(a) * d + Math.cos(a) * Math.sin(u * 1.6) * 1.5); } ctx.stroke(); }
+      }
+    } else {
+      // From the CMB on: matter that clumps as the growth factor D(a) rises; stars and galaxies light up.
+      const late = ['galaxies', 'de', 'future', 'phantom', 'rip', 'slow', 'crunch'].includes(id);
+      const aStars = 1 / 26, aReion = 1 / 7, Dn = Math.min(1.6, st.D);
+      let clump = 0.55 * (1 - Math.exp(-2.2 * Dn));
+      let ripOut = 0;
+      if (id === 'rip') { ripOut = Math.max(0, f); clump *= 1 - Math.min(1, f * 1.6); }
+      const lit = st.collapsing ? 1 : Math.max(0, Math.min(1, (Math.log(st.a) - Math.log(aStars)) / (Math.log(aReion) - Math.log(aStars))));
+      const ehScr = Number.isFinite(st.dEH) ? (st.dEH / LUNIT) * S * R : Infinity;
+      // Reionization bubbles.
+      if (id === 'dawn') {
+        for (const d of dots) { if (d.s > lit * 0.9 || d.ph > 0.25) continue; const [x, y] = P(d.x + (d.nx - d.x) * clump, d.y + (d.ny - d.y) * clump); ctx.fillStyle = col(120, 160, 255, 0.07); ctx.beginPath(); ctx.arc(x, y, 6 + 30 * lit * lit, 0, 7); ctx.fill(); }
+      }
+      // Light from the CMB streaming away, fading over the dark ages.
+      if (id === 'dark' && f < 0.5) { ctx.strokeStyle = col(255, 200, 150, 0.5 * (1 - f * 2)); ctx.lineWidth = 1; for (let j = 0; j < 50; j++) { const p = parts[j]; const a = p.ph; const [x, y] = P(p.nx, p.ny, S); const L = 10 + 300 * f; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * L * 0.6, y + Math.sin(a) * L * 0.6); ctx.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); ctx.stroke(); } }
+      for (const d of glow > 0.6 ? [] : dots) {
+        let gx = d.x + (d.nx - d.x) * clump, gy = d.y + (d.ny - d.y) * clump;
+        if (ripOut > 0) { const ang = d.ph * 6.283; gx += Math.cos(ang) * ripOut * 0.15; gy += Math.sin(ang) * ripOut * 0.15; }
+        const [x, y] = P(gx, gy);
+        if (x < -10 || x > W + 10 || y < -10 || y > H) continue;
+        const rr = Math.hypot(x - cx, y - cy);
+        // Beyond the event horizon: fade and redden.
+        let vis = 1;
+        if (d.kind !== 9 && ehScr < Infinity) vis = Math.max(0, Math.min(1, (ehScr - rr) / 30 + 0.15));
+        if (vis <= 0) continue;
+        if (d.kind === 9 && late) { ctx.fillStyle = col(255, 240, 210, 0.95); ctx.beginPath(); ctx.ellipse(x, y, 5, 3, 0.5, 0, 7); ctx.fill(); continue; }
+        const isLit = d.s < lit;
+        if (!isLit) { ctx.fillStyle = col(120, 120, 140, 0.55 * vis); ctx.beginPath(); ctx.arc(x, y, 1.4, 0, 7); ctx.fill(); continue; }
+        // Galaxy colour: blue while stars form fast, redder after cosmic noon and in the far future.
+        const age = Math.max(0, Math.min(1, (Math.log(st.a) + 1.1) / 2.2)), redd = Math.max(0, Math.min(1, 1 - vis));
+        const c0: [number, number, number] = [170 + 85 * age, 190 + 30 * age - 60 * redd, 255 - 110 * age - 100 * redd];
+        const size = late ? 1.6 + 1.6 * clump : 1.4;
+        ctx.fillStyle = col(c0[0], c0[1], c0[2], 0.9 * vis); ctx.beginPath(); ctx.arc(x, y, size, 0, 7); ctx.fill();
+      }
+      if (ehScr < Math.hypot(W, H) && ehScr > 4) { ctx.setLineDash([5, 5]); ctx.strokeStyle = col(255, 150, 120, 0.75); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx, cy, ehScr, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = col(255, 170, 140, 0.9); ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('event horizon', cx, Math.max(14, cy - ehScr - 4)); }
+      if (id === 'rip') {
+        // Zoom in on our own galaxy: a spiral of stars that is pulled apart once the Rip reaches galaxy scales.
+        ctx.fillStyle = col(5, 7, 12); ctx.fillRect(0, 0, W, H);
+        const tMW = s.events.find((e) => e.id === 'rip-mw')?.t ?? s.tEnd, tSol = s.events.find((e) => e.id === 'rip-solar')?.t ?? s.tEnd;
+        const go = (tt: number) => Math.log(Math.max(1e-30, s.tEnd - tt));
+        const torn = t > tMW ? Math.min(3.5, (go(tMW) - go(t)) * 0.16) : 0;
+        for (let j = 0; j < parts.length; j++) {
+          const p = parts[j], arm = j % 2, rr0 = 0.06 + 0.55 * p.s, ang = rr0 * 7 + arm * Math.PI + p.ph * 0.35;
+          const rr = rr0 * Math.exp(torn) ;
+          const [x, y] = [cx + Math.cos(ang) * rr * R * 0.8, cy + Math.sin(ang) * rr * R * 0.45];
+          ctx.fillStyle = col(255, 235, 200, 0.85); ctx.beginPath(); ctx.arc(x, y, 1.4, 0, 7); ctx.fill();
+        }
+        if (t < tSol) { ctx.fillStyle = col(255, 245, 225, 0.9); ctx.beginPath(); ctx.ellipse(cx, cy, 7, 4, 0, 0, 7); ctx.fill(); }
+        const done = s.events.filter((e) => e.id.startsWith('rip') && e.t <= t).pop();
+        if (done) { ctx.fillStyle = col(255, 170, 140, 0.95); ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(done.name, cx, H - 40); }
+      }
+      if (id === 'rip' && f > 0.97) { ctx.fillStyle = col(255, 255, 255, (f - 0.97) / 0.03); ctx.fillRect(0, 0, W, H); }
+    }
+    ctx.restore();
+    // Bottom strip: a light wave that stretches with space (cosmological redshift).
+    ctx.fillStyle = col(5, 7, 12); ctx.fillRect(0, H - 28, W, 28);
+    const lam = Math.max(4, Math.min(W, 9 * S));
+    ctx.strokeStyle = col(150, 190, 255, 0.85); ctx.lineWidth = 1.4; ctx.beginPath();
+    for (let x = 8; x <= W * 0.3; x += 1) ctx.lineTo(x, H - 14 + 6 * Math.sin(((x - 8) / lam) * 6.283));
+    ctx.stroke();
+    const peak = 2.8978e-3 / T; // Wien, metres
+    const pk = st.a > 1e12 ? 'stretched beyond measure' : peak >= 1e-3 ? `${sig(peak * 1000, 3)} mm` : peak >= 1e-6 ? `${sig(peak * 1e6, 3)} µm` : peak >= 1e-9 ? `${sig(peak * 1e9, 3)} nm` : `${sci(peak)} m`;
+    ctx.fillStyle = col(200, 210, 230); ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(st.a > 1e12 ? `light ${pk}` : `light peaks at ${pk}`, W - 6, H - 10);
+    // Top labels: time and the width shown.
+    ctx.font = '600 13px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = ink(0.95);
+    ctx.fillText(timeLabel(t, s), 8, 18);
+    const width = (2 * LUNIT * st.a) / S;
+    ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = ink(0.75);
+    if (id === 'rip') ctx.fillText('Zoomed in on our own galaxy', 8, 34);
+    else if (id !== 'bang' && id !== 'soup' && id !== 'hadrons' && st.a < 1e12) ctx.fillText(`Width shown ≈ ${fmtLen(width)}`, 8, 34);
+    ctx.textAlign = 'right'; ctx.globalAlpha = 0.5; ctx.fillStyle = ink(1); ctx.fillText('fibub.com', W - 6, 16); ctx.globalAlpha = 1;
+  }
+
+  function timeLabel(t: number, s: Story) {
+    if (s.fate === 'rip' && t > s.t0 && s.tEnd - t < s.tEnd * 0.05) return `${fmtDur(s.tEnd - t)} before the Big Rip`;
+    if (s.fate === 'crunch' && t > s.t0 && s.tEnd - t < (s.tEnd - s.t0) * 0.2) return `${fmtDur(s.tEnd - t)} before the Big Crunch`;
+    return `${fmtDur(t)} after the Big Bang`;
+  }
+
+  // ---------- Readouts ----------
+  function facts(st: State, s: Story) {
+    const t = st.t, tsec = t * 3.15576e16, early = tsec < 1;
+    const T = early ? 1.0e10 / Math.sqrt(Math.max(tsec, 1e-60)) : st.T;
+    const pct = (v: number) => (v >= 0.9995 ? '100%' : v < 0.0005 ? (v > 0 ? '<0.1%' : '0%') : `${(v * 100).toFixed(v < 0.1 ? 1 : 0)}%`);
+    const rows: [string, string][] = [
+      ['Time', `${timeLabel(t, s)}${t < s.t0 ? ` (${fmtDur(s.t0 - t)} ago)` : t > s.t0 ? ` (${fmtDur(t - s.t0)} from now)` : ''}`],
+      ['Size compared with today', st.a < 1e-3 || st.a > 1e3 ? `a = ${sci(st.a, 3)}` : `a = ${sig(st.a, 4)}${st.a < 1 ? ` (${sig(1 / st.a, 4)} times smaller)` : st.a > 1 ? ` (${sig(st.a, 4)} times larger)` : ''}`],
+      ['Temperature of the background light', `${T >= 1e5 ? sci(T, 3) : sig(T, 4)} K${early ? ' (rough: before 1 s the particle mix changes)' : ''}`],
+      ['Expansion rate H', `${Math.abs(st.H) >= 1e5 ? sci(Math.abs(st.H), 3) : sig(Math.abs(st.H), 4)} km/s/Mpc${st.collapsing ? ', shrinking' : ''}`],
+      ['Made of', `radiation ${pct(st.r)}, matter ${pct(st.m)}, dark energy ${pct(st.de)}${Math.abs(st.k) > 5e-4 ? `, curvature ${pct(Math.abs(st.k))}` : ''}`],
+      ['Dark energy w', `${sig(st.w, 4)}${st.w < -1 ? ' (phantom: it grows denser)' : st.w > -1 / 3 ? ' (does not accelerate)' : ''}`],
+      ['Expansion is', st.collapsing ? 'collapsing' : st.q < 0 ? `speeding up (q = ${sig(st.q, 3)})` : `slowing down (q = ${sig(st.q, 3)})`],
+      ['Edge of what we could see (particle horizon)', fmtLen(st.dPH * st.a) + ' away now (physical)'],
+      ['Event horizon', Number.isFinite(st.dEH) ? `${fmtLen(st.dEH * st.a)}: light sent now never reaches anything further` : 'none: given time, light reaches everything'],
+    ];
+    if (st.a > 1e-3 && !early) rows.splice(2, 0, ['Redshift of this moment, seen from today', st.a <= 1 ? `z = ${st.z >= 1e4 ? sci(st.z, 3) : sig(st.z, 4)}` : 'in the future']);
+    return rows;
+  }
+  let lastFacts = 0;
+  function readouts(force = false) {
+    const s = story; if (!s) return;
+    const now = performance.now();
+    if (!force && now - lastFacts < 120) return;
+    lastFacts = now;
+    const st = s.at(timeAt(s, prog));
+    q('.ch-facts').replaceChildren(...facts(st, s).map(([k, v]) => { const d = document.createElement('div'); const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; d.append(dt, dd); return d; }));
+    const i = Math.min(s.chapters.length - 1, Math.floor(prog));
+    if (i !== chIdx || force) {
+      chIdx = i; const ch = s.chapters[i];
+      q('.ch-chn').textContent = `${i + 1}. ${ch.name}.`; q('.ch-cht').textContent = ch.text;
+      q('.ch-chips').querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-current', String(k === i)));
+    }
+    seek.value = String(prog);
+  }
+
+  // ---------- Charts ----------
+  const WM = 18;
+  const wm = (f: Figure): Figure => ({ ...f, h: f.h + WM, draw: (ctx, W, H, pal) => {
+    ctx.save(); ctx.translate(0, WM); f.draw(ctx, W, H - WM, pal); ctx.restore();
+    ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = pal.muted; ctx.font = '13px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText('fibub.com', W - 6, 3); ctx.restore();
+  } });
+  let runs: { name: string; s: Story; width: number }[] = [];
+  function compareRuns() {
+    const cur = q<HTMLSelectElement>('.ch-de').value;
+    const ids = [...root.querySelectorAll<HTMLInputElement>('.ch-cmp:checked')].map((b) => b.value).filter((x) => x !== cur);
+    runs = [{ name: `Your choice: ${DE_BY_ID[cur].short}`, s: story!, width: 3.2 }];
+    for (const id of ids) { try { runs.push({ name: `${DE_BY_ID[id].year} ${DE_BY_ID[id].short}`, s: storyOf(cosmoOf(id, false)), width: 1.6 }); } catch { /* a model that cannot run with these values is left out */ } }
+  }
+  function charts() {
+    if (!story) return;
+    const s = story, tNow = timeAt(s, prog);
+    const tMax = Math.max(...runs.map((r) => (Number.isFinite(r.s.tEnd) ? r.s.tEnd : r.s.winEnd)));
+    const N = 160, xs = Array.from({ length: N + 1 }, (_, i) => (tMax * i) / N);
+    const ser = (f: (st: State, r: { s: Story }) => number) => runs.map((r) => ({ name: r.name, x: xs, y: xs.map((t) => { if (t <= 0 || (Number.isFinite(r.s.tEnd) && t >= r.s.tEnd)) return NaN; const v = f(r.s.at(t), r); return Number.isFinite(v) ? v : NaN; }), mode: 'line' as const, width: r.width }));
+    const marks = [{ kind: 'vline' as const, at: s.t0, label: 'today' }, ...(tNow > 0.05 * tMax ? [{ kind: 'vline' as const, at: tNow, dash: [4, 4] }] : [])];
+    const base = { w: 520, h: 360, xLabel: 'Billion years after the Big Bang', legend: 'below' as const, marks, xMin: 0, xMax: tMax };
+    const fa = wm(chartFigure({ ...base, yLog: true, yLabel: 'Size compared with today, a', series: ser((st) => (st.a > 1e4 ? NaN : st.a)) }, 'Size of the universe against time, for each model'));
+    const fq = wm(chartFigure({ ...base, yLabel: 'Deceleration q (below 0 = speeding up)', yMin: -1.5, yMax: 1, series: ser((st) => Math.max(-1.5, Math.min(1, st.q))), marks: [...marks, { kind: 'hline', at: 0 }] }, 'Whether the expansion is speeding up or slowing down, for each model'));
+    // Mix of the universe for the current model, against log time.
+    const lt0 = Math.log10(1 / 3.15576e16), lt1 = Math.log10(Number.isFinite(s.tEnd) ? s.tEnd : s.winEnd), M = 200;
+    const lx = Array.from({ length: M + 1 }, (_, i) => 10 ** (lt0 + ((lt1 - lt0) * i) / M));
+    const st = lx.map((t) => s.at(Number.isFinite(s.tEnd) ? Math.min(t, s.tEnd * (1 - 1e-12)) : t));
+    const fm = wm(chartFigure({ w: 520, h: 340, xLog: true, xLabel: 'Billion years after the Big Bang (log)', yLabel: 'Share of the total', yMin: 0, yMax: 1, legend: 'below', series: [
+      { name: 'Radiation', x: lx, y: st.map((v) => v.r), mode: 'line' }, { name: 'Matter', x: lx, y: st.map((v) => v.m), mode: 'line' }, { name: 'Dark energy', x: lx, y: st.map((v) => v.de), mode: 'line' },
+      ...(st.some((v) => Math.abs(v.k) > 0.01) ? [{ name: 'Curvature', x: lx, y: st.map((v) => v.k), mode: 'line' as const }] : []),
+    ], marks: [{ kind: 'vline', at: s.t0, label: 'today' }, ...(tNow > lx[0] ? [{ kind: 'vline' as const, at: tNow, dash: [4, 4] }] : [])] }, `What the universe is made of over time: ${DE_BY_ID[q<HTMLSelectElement>('.ch-de').value].short}`));
+    paint(q<HTMLCanvasElement>('.ch-fa'), fa); paint(q<HTMLCanvasElement>('.ch-fq'), fq); paint(q<HTMLCanvasElement>('.ch-fm'), fm);
+  }
+  function table() {
+    const tb = q<HTMLTableElement>('.ch-tab'); tb.innerHTML = '';
+    const head = ['Model', 'Age today', 'Started speeding up', 'Fate'];
+    const hr = tb.createTHead().insertRow(); head.forEach((h) => { const e = document.createElement('th'); e.textContent = h; hr.append(e); });
+    const bd = tb.createTBody();
+    for (const r of runs) {
+      const s = r.s, acc = s.events.find((e) => e.id === 'acc');
+      const tr = bd.insertRow();
+      [r.name, `${s.t0.toFixed(2)} Gyr`, acc ? `${(s.t0 - acc.t).toFixed(2)} Gyr ago (z = ${acc.z!.toFixed(2)})` : 'never', fateText(s)].forEach((v) => { tr.insertCell().textContent = v; });
+    }
+  }
+  function fateText(s: Story) {
+    const e = (id: string) => s.events.find((x) => x.id === id);
+    if (s.fate === 'rip') return `Big Rip in ${fmtDur(s.tEnd - s.t0)}`;
+    if (s.fate === 'crunch') return `Big Crunch in ${fmtDur(s.tEnd - s.t0)}`;
+    if (s.fate === 'coast') { const ae = e('acc-end'); return `Expands forever, slowing down${ae ? ae.t > s.t0 ? `; acceleration ends in ${fmtDur(ae.t - s.t0)}` : `; acceleration ended ${fmtDur(s.t0 - ae.t)} ago` : ''}`; }
+    return 'Big Freeze: expands and speeds up forever';
+  }
+
+  // ---------- Building a universe ----------
+  function events() {
+    const s = story!; const ol = q('.ch-ev'); ol.replaceChildren();
+    const pill: Record<string, [string, string]> = { computed: ['computed', 'good'], standard: ['standard', ''], schematic: ['schematic', 'warn'], local: ['local', ''] };
+    for (const e of s.events) {
+      if (Number.isFinite(s.tEnd) && e.t > s.tEnd) continue;
+      if (!Number.isFinite(s.tEnd) && e.t > s.winEnd) continue;
+      const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button';
+      const strong = document.createElement('b'); strong.textContent = e.name;
+      const p = document.createElement('span'); p.className = `ax-pill ${pill[e.how][1]}`; p.textContent = pill[e.how][0];
+      const when = document.createElement('small'); when.textContent = `${fmtDur(e.t)} after the Big Bang${e.z !== undefined && e.z > 0.01 && e.z < 1e12 ? `, z = ${e.z >= 1e4 ? sci(e.z, 3) : sig(e.z, 4)}` : ''}. ${e.text}`;
+      b.append(strong, ' ', p, when); b.addEventListener('click', () => { stop(); prog = Math.min(s.chapters.length - 1e-6, progressAt(s, e.t)); frame(true); q('.ch-cvw').scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' }); });
+      li.append(b); ol.append(li);
+    }
+  }
+  function chips() {
+    const s = story!; const box = q('.ch-chips'); box.replaceChildren();
+    s.chapters.forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = `${i + 1}. ${c.name}`; b.addEventListener('click', () => { prog = i + 0.0001; frame(true); }); box.append(b); });
+    seek.max = String(s.chapters.length - 1e-6);
+  }
+  function build(keep = true) {
+    const err = q('.ch-err');
+    try {
+      const id = q<HTMLSelectElement>('.ch-de').value;
+      const oldT = story && keep ? timeAt(story, prog) : 0;
+      story = storyOf(cosmoOf(id, true));
+      const s = story;
+      makeDots(s.fate === 'crunch' ? 3.4 : 1.25);
+      err.hidden = true; q('.ch-stage').hidden = false;
+      q('.ch-fate').textContent = `This universe: ${fateText(s)}. Age today ${s.t0.toFixed(2)} billion years.`;
+      const w = q('.ch-warn'); w.hidden = !s.warn.length; w.textContent = s.warn.join(' ');
+      chips(); events(); compareRuns(); table();
+      prog = keep && oldT > 0 ? Math.min(s.chapters.length - 1e-6, progressAt(s, Math.min(oldT, (Number.isFinite(s.tEnd) ? s.tEnd : s.winEnd) * 0.999))) : 0;
+      chIdx = -1; frame(true);
+      const u = new URL(location.href); u.searchParams.set('de', id); history_replace(u);
+    } catch (e) { err.textContent = (e as Error).message.replace(/([^.])$/, '$1.'); err.hidden = false; stop(); }
+  }
+  function history_replace(u: URL) { try { window.history.replaceState(null, '', u); } catch { /* ignore */ } }
+
+  // ---------- Playing ----------
+  let lastChart = 0;
+  function frame(force = false) {
+    draw(); readouts(force);
+    const now = performance.now();
+    if (force || now - lastChart > 400) { lastChart = now; charts(); }
+  }
+  function tick(now: number) {
+    if (!playing || !story) return;
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    const speed = Number(q<HTMLSelectElement>('.ch-speed').value);
+    prog += (dt * speed) / 6; // six seconds a chapter at 1×
+    const end = story.chapters.length - 1e-6;
+    if (prog >= end) { prog = end; frame(true); stop(); return; }
+    frame();
+    requestAnimationFrame(tick);
+  }
+  function play() { if (!story) return; if (prog >= story.chapters.length - 1e-3) prog = 0; playing = true; last = performance.now(); const b = q('.ch-play'); b.textContent = 'Pause'; b.setAttribute('aria-pressed', 'true'); requestAnimationFrame(tick); }
+  function stop() { playing = false; const b = q('.ch-play'); b.textContent = 'Play'; b.setAttribute('aria-pressed', 'false'); }
+  q('.ch-play').addEventListener('click', () => (playing ? stop() : play()));
+  q('.ch-back').addEventListener('click', () => { if (!story) return; const i = Math.floor(prog); prog = Math.max(0, prog - i < 0.15 ? i - 1 : i) + 0.0001; frame(true); });
+  q('.ch-next').addEventListener('click', () => { if (!story) return; prog = Math.min(story.chapters.length - 1e-6, Math.floor(prog) + 1.0001); frame(true); });
+  seek.addEventListener('input', () => { prog = Number(seek.value); frame(); });
+  seek.addEventListener('change', () => frame(true));
+
+  // ---------- Model controls ----------
+  function deUi(fill: boolean) {
+    const m = DE_BY_ID[q<HTMLSelectElement>('.ch-de').value];
+    root.querySelectorAll<HTMLElement>('.ch-pw').forEach((w, i) => {
+      const p = m.params[i]; w.hidden = !p;
+      if (!p) return;
+      w.querySelector('.ch-pl')!.textContent = p.label;
+      const box = w.querySelector('input')!; box.title = p.help;
+      if (fill) box.value = String(p.def);
+    });
+    const link = `/science/cosmology-calculator/?de=${m.id}`;
+    const h = q('.ch-deh'); h.textContent = `${m.formula}. ${m.year}, ${m.by}. ${m.params.map((p) => `${p.label}: ${p.help}`).join(' ')} `;
+    const a = document.createElement('a'); a.href = link; a.textContent = 'Its history, sources and distances in the Cosmology calculator.'; h.append(a);
+  }
+  q('.ch-de').addEventListener('change', () => { deUi(true); build(); });
+  q('.ch-win').addEventListener('change', () => build());
+  root.addEventListener('input', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.matches('.ch-p0, .ch-p1, .ch-h0, .ch-om, .ch-ol')) build();
+  });
+  q('.ch-flat').addEventListener('change', () => { inp('.ch-ol').disabled = inp('.ch-flat').checked; build(); });
+  root.querySelectorAll<HTMLInputElement>('.ch-cmp').forEach((b) => b.addEventListener('change', () => { compareRuns(); table(); charts(); }));
+  q('.ch-all').addEventListener('click', () => { root.querySelectorAll<HTMLInputElement>('.ch-cmp').forEach((b) => (b.checked = true)); compareRuns(); table(); charts(); });
+  document.addEventListener('fibub:theme', () => frame(true));
+  addEventListener('resize', () => frame(true));
+
+  const deq = new URLSearchParams(location.search).get('de');
+  if (deq && DE_BY_ID[deq]) q<HTMLSelectElement>('.ch-de').value = deq;
+  deUi(true);
+  build(false);
+  void DE_MODELS; void pagePalette;
+</script>

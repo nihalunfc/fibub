@@ -41,6 +41,7 @@ const dflt = ['lcdm', 'wcdm', 'cpl', 'desi2-y5'];
       <label class="cz-pw" hidden><span class="cz-pl">wa</span> <input class="cz-p1" inputmode="decimal" /></label>
     </div>
     <p class="ax-help cz-deh"></p>
+    <p class="ax-help"><a class="cz-watch" href="/science/cosmic-history/">Watch this universe from the Big Bang to its end, animated →</a></p>
     <details class="cz-more cz-hist" open><summary>Where this model comes from</summary><div class="cz-histb"></div></details>
     <p class="ax-err cz-err" hidden></p>
   </div>
@@ -254,6 +255,7 @@ const dflt = ['lcdm', 'wcdm', 'cpl', 'desi2-y5'];
     const h = q('.cz-histb'); h.replaceChildren();
     const head = document.createElement('p'); head.innerHTML = '<b></b>'; head.querySelector('b')!.textContent = `${m.year}, ${m.by}.`; head.append(' ', m.history); h.append(head);
     m.cites.forEach((t) => { const e = document.createElement('span'); e.className = 'cz-cite'; e.textContent = t; h.append(e); });
+    q<HTMLAnchorElement>('.cz-watch').href = `/science/cosmic-history/?de=${m.id}`;
   }
   function timeline() {
     q('.cz-tl').replaceChildren(...[...DE_MODELS].sort((a, b) => a.year - b.year).map((m) => {
