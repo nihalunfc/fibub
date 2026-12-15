@@ -1,5 +1,6 @@
 // Paper checks for src/lib/sci/gravitational-lensing.ts (tested 2026-12-08, paper-tests/gravitational-lensing.md).
 import * as L from '../../src/lib/sci/gravitational-lensing.ts';
+import { cosmology } from '../../src/lib/sci/cosmo.ts';
 export default async (check, h) => {
   const hh = (name, got, want, tol) => (h && h.near ? h.near(name, got, want, tol) : check(`${name} (got ${got})`, Math.abs(got - want) < tol));
   // Euclid Einstein ring in NGC 6505, arXiv 2502.06505: theta_E = 2.500", zl = 0.042, zs = 0.406, H0 = 67.8, Om = 0.308: M(<theta_E) = 1.53e11 Msun, 2.1 kpc.
@@ -26,4 +27,11 @@ export default async (check, h) => {
     const ds = EV.map(([M, DL, thE]) => { let lo = DL * 1.0001, hi = 60; for (let k = 0; k < 80; k++) { const m = (lo + hi) / 2; (L.einsteinPoint(M, { Dl: DL / 1e3, Ds: m / 1e3, Dls: (m - DL) / 1e3 }) * 1e3 < thE) ? (lo = m) : (hi = m); } return (lo + hi) / 2; });
     check(`gl: all six microlens source distances land in the bulge, ${Math.min(...ds).toFixed(2)} to ${Math.max(...ds).toFixed(2)} kpc`, ds.every((d) => d > 7 && d < 9));
     hh('gl: KMT-2024-BLG-1518 implies a source at 8.04 kpc', ds[3], 8.04, 0.01); }
+
+  // New with /blog/discoveries/mg-b2016-112-dual-black-holes-175-pc-apart-at-z-3-273-scale-flux-and-lens-checked/
+  // (ApJ, doi:10.3847/1538-4357/aeaed4, CC BY 4.0): Planck 2020, source z = 3.273, lens z = 1.01, 175 pc = 0.022 arcsec.
+  { const c = cosmology({ H0: 67.4, Om: 0.315, OL: 0.685, Or: 0 }, 3.273);
+    hh('gl: 175 pc at z = 3.273 spans 22.8 mas (Planck 2020)', 175 / c.kpcPerArcsec, 22.82, 0.05);
+    const d = L.distances(1.01, 3.273, { H0: 67.4, Om: 0.315 });
+    hh('gl: MG B2016+112 SIS with sigma 346 km/s gives theta_E 1.70 arcsec', L.einsteinSIS(346, d), 1.70, 0.01); }
 };
