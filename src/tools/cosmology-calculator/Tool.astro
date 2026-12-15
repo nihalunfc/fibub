@@ -2,6 +2,10 @@
 // Cosmology calculator: ages, lookback time and distances for a redshift and a chosen cosmology.
 import '../../styles/astro.css';
 import Downloads from '../../components/Downloads.astro';
+import { DE_MODELS } from '../../lib/sci/darkenergy';
+const byYear = (k: 'model' | 'fit') => DE_MODELS.filter((m) => m.kind === k).sort((a, b) => a.year - b.year);
+const models = byYear('model'), fits = byYear('fit');
+const dflt = ['lcdm', 'wcdm', 'cpl', 'desi2-y5'];
 ---
 <div class="ax cz">
   <div class="ax-card">
@@ -27,6 +31,17 @@ import Downloads from '../../components/Downloads.astro';
       <label class="ax-check"><input type="checkbox" class="cz-rad" checked /> Include radiation</label>
     </div>
     <p class="ax-help cz-note"></p>
+    <h3 class="cz-h3">Dark energy</h3>
+    <div class="ax-grid">
+      <label>Dark energy model <select class="cz-de">
+        <optgroup label="Ways to write w(z), oldest first">{models.map((m) => <option value={m.id} selected={m.id === 'lcdm'}>{m.year}: {m.name}</option>)}</optgroup>
+        <optgroup label="Measured best fits">{fits.map((m) => <option value={m.id}>{m.year}: {m.name}</option>)}</optgroup>
+      </select></label>
+      <label class="cz-pw" hidden><span class="cz-pl">w0</span> <input class="cz-p0" inputmode="decimal" /></label>
+      <label class="cz-pw" hidden><span class="cz-pl">wa</span> <input class="cz-p1" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help cz-deh"></p>
+    <details class="cz-more cz-hist" open><summary>Where this model comes from</summary><div class="cz-histb"></div></details>
     <p class="ax-err cz-err" hidden></p>
   </div>
 
@@ -42,6 +57,12 @@ import Downloads from '../../components/Downloads.astro';
       </div>
       <p class="ax-help cz-ang" aria-live="polite">Type a size to get its angle at this redshift, or an angle to get the size. Uses the angular diameter distance above.</p>
     </details>
+    <details class="cz-more"><summary>BAO distance ratios (for DESI-style checks)</summary>
+      <div class="ax-grid" style="margin-top:8px">
+        <label>Sound horizon r_d (Mpc) <input class="cz-rd" inputmode="decimal" value="147.09" /></label>
+      </div>
+      <p class="ax-help cz-bao" aria-live="polite"></p>
+    </details>
     <details class="cz-more"><summary>Table of common redshifts</summary>
       <div class="ax-scroll"><table class="cz-tab"></table></div>
       <p class="ax-help">Same cosmology as above. The row you typed is not added; use the box at the top for any other value.</p>
@@ -51,23 +72,51 @@ import Downloads from '../../components/Downloads.astro';
     </details>
     <Downloads />
   </div>
+
+  <div class="ax-card cz-cmpc" hidden>
+    <h2>Compare dark energy models</h2>
+    <p class="ax-help">Tick models to draw them together. Each uses its own w values with your H0, Ωm, curvature and radiation from above; your current choice is the thick line. Oldest ideas first, so the list reads as a timeline.</p>
+    <div class="cz-cmpl">
+      {[...models, ...fits].map((m) => <label class="ax-check"><input type="checkbox" class="cz-cmp" value={m.id} checked={dflt.includes(m.id)} /> {m.year} {m.short}</label>)}
+    </div>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Redshift range <select class="cz-zr"><option value="3" selected>0 to 3 (supernovae, BAO)</option><option value="10">0 to 10</option><option value="1100">0.01 to 1100 (to the CMB), log</option></select></label>
+    </div>
+    <canvas class="ax-fig cz-fw" style="margin-top:12px"></canvas>
+    <canvas class="ax-fig cz-fr" style="margin-top:12px"></canvas>
+    <canvas class="ax-fig cz-fh" style="margin-top:12px"></canvas>
+    <canvas class="ax-fig cz-fm" style="margin-top:12px"></canvas>
+    <details class="cz-more"><summary>Timeline of dark energy models</summary><ol class="cz-tl"></ol></details>
+  </div>
 </div>
 
 <style is:inline>
   .cz .cz-olw { display: grid; gap: 6px; }
   .cz .cz-olw label { font-size: 14px; color: var(--muted); }
+  .cz .cz-h3 { font-size: 16px; margin: 14px 0 8px; }
+  .cz .cz-cmpl { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .cz .cz-histb p, .cz .cz-tl li { margin: 6px 0; font-size: 14px; }
+  .cz .cz-histb .cz-cite, .cz .cz-tl small { color: var(--muted); font-size: 13px; display: block; }
+  .cz .cz-tl { padding-left: 20px; }
 </style>
 
 <script>
   import { num, sig } from '../../lib/sci/num';
-  import { cosmology, omegaR, presets, redshiftFrom, arcsecFromSize, sizeFromArcsec, DIST_UNITS, C_KMS, E } from '../../lib/sci/cosmo';
+  import { cosmology, omegaR, presets, redshiftFrom, arcsecFromSize, sizeFromArcsec, DIST_UNITS, C_KMS, E, distModAt, baoRatios, type Cosmo } from '../../lib/sci/cosmo';
+  import { DE_MODELS, DE_BY_ID, wAt, rhoRatio, checkDE, type DE } from '../../lib/sci/darkenergy';
   import { chartFigure } from '../../lib/sci/plot';
   import { paint, wireDownloads, type Section, type Figure } from '../../lib/report';
 
   const root = document.querySelector<HTMLElement>('.cz')!;
   const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
   const inp = (c: string) => q<HTMLInputElement>(c);
-  let fig: Figure | null = null, report: Section[] = [];
+  let fig: Figure | null = null, report: Section[] = [], cmpFigs: Figure[] = [];
+  /** Every chart carries a small "fibub.com" mark at half opacity in a strip of its own above the chart, clear of the data. */
+  const WM = 18;
+  const wm = (f: Figure): Figure => ({ ...f, h: f.h + WM, draw: (ctx, W, H, pal) => {
+    ctx.save(); ctx.translate(0, WM); f.draw(ctx, W, H - WM, pal); ctx.restore();
+    ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = pal.muted; ctx.font = '13px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText('fibub.com', W - 6, 3); ctx.restore();
+  } });
   const gyr = (x: number) => `${x.toFixed(x < 1 ? 4 : 3)} Gyr`;
   const mpc = (x: number) => {
     const u = q<HTMLSelectElement>('.cz-unit').value;
@@ -83,7 +132,13 @@ import Downloads from '../../components/Downloads.astro';
     let OL: number;
     if (inp('.cz-flat').checked) { OL = 1 - Om - Or; inp('.cz-ol').value = OL.toFixed(4); }
     else { OL = num(inp('.cz-ol').value); if (!Number.isFinite(OL)) throw new Error('Type ΩΛ, or tick "Flat universe".'); }
-    return { H0, Om, OL, Or };
+    const id = q<HTMLSelectElement>('.cz-de').value, m = DE_BY_ID[id];
+    let de: DE | undefined;
+    if (id !== 'lcdm') {
+      de = { model: m.uses ?? m.id, p: m.params.map((_, i) => num(inp(`.cz-p${i}`).value)) };
+      checkDE(de, inp('.cz-flat').checked);
+    }
+    return { H0, Om, OL, Or, de } as Cosmo;
   }
 
   function calc() {
@@ -116,7 +171,8 @@ import Downloads from '../../components/Downloads.astro';
         ['Hubble rate H(z)', `${sig(r.Hz, 5)} km/s/Mpc`],
         ['CMB temperature then', `${sig(r.T, 5)} K`],
         ['Recession velocity', `${Math.round(r.vCz).toLocaleString('en')} km/s as cz; ${Math.round(r.vRel).toLocaleString('en')} km/s as a special-relativity Doppler shift`, 'only cz is meaningful at small z'],
-        ['Densities', `Ωm ${c.Om.toFixed(4)}, ΩΛ ${c.OL.toFixed(4)}, Ωr ${c.Or.toExponential(2)}, Ωk ${Math.abs(r.Ok) < 1e-9 ? '0' : r.Ok.toFixed(4)}`],
+        ['Dark energy', `${DE_BY_ID[q<HTMLSelectElement>('.cz-de').value].name}${c.de ? `: w = ${sig(wAt(c, 0), 4)} today, ${sig(wAt(c, z), 4)} at z; density ${sig(rhoRatio(c, z), 4)} × today's` : ': w = −1, density the same at every redshift'}`],
+        ['Densities', `Ωm ${c.Om.toFixed(4)}, Ω_DE ${c.OL.toFixed(4)}, Ωr ${c.Or.toExponential(2)}, Ωk ${Math.abs(r.Ok) < 1e-9 ? '0' : r.Ok.toFixed(4)}`],
       ];
       q('.cz-facts').replaceChildren(...facts.map(([k, v, s]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (s) { const m = document.createElement('small'); m.textContent = s; d.querySelector('dd')!.append(m); } return d; }));
       // Table of common redshifts.
@@ -128,7 +184,8 @@ import Downloads from '../../components/Downloads.astro';
       const bd = tb.createTBody(); trows.forEach((rw) => { const tr = bd.insertRow(); rw.forEach((v, i) => { const td = tr.insertCell(); td.textContent = v; if (i) td.className = 'r'; }); });
       // The working.
       const DH = C_KMS / c.H0;
-      q('.cz-work').textContent = `Hubble distance c/H0 = ${sig(DH, 5)} Mpc and Hubble time 1/H0 = ${sig(977.792 / c.H0, 5)} Gyr (c = 299,792.458 km/s). E(z) = √(Ωr(1+z)⁴ + Ωm(1+z)³ + Ωk(1+z)² + ΩΛ) = ${sig(E(c, z), 6)} at z = ${sig(z, 6)}. Comoving distance = (c/H0) ∫ dz/E(z) from 0 to z = ${sig(r.dc, 6)} Mpc; luminosity distance = (1+z) × comoving = ${sig(r.dl, 6)} Mpc; angular diameter distance = comoving/(1+z) = ${sig(r.da, 6)} Mpc. Lookback time = (1/H0) ∫ dz/((1+z)E(z)).`;
+      q('.cz-work').textContent = `Hubble distance c/H0 = ${sig(DH, 5)} Mpc and Hubble time 1/H0 = ${sig(977.792 / c.H0, 5)} Gyr (c = 299,792.458 km/s). E(z) = √(Ωr(1+z)⁴ + Ωm(1+z)³ + Ωk(1+z)² + Ω_DE f(z)) = ${sig(E(c, z), 6)} at z = ${sig(z, 6)}. Comoving distance = (c/H0) ∫ dz/E(z) from 0 to z = ${sig(r.dc, 6)} Mpc; luminosity distance = (1+z) × comoving = ${sig(r.dl, 6)} Mpc; angular diameter distance = comoving/(1+z) = ${sig(r.da, 6)} Mpc. Lookback time = (1/H0) ∫ dz/((1+z)E(z)). Here f(z) = ρ_DE(z)/ρ_DE0 = exp(3∫ (1 + w)/(1 + z′) dz′ from 0 to z) = ${sig(rhoRatio(c, z), 6)}${c.de ? '' : ' (a cosmological constant, so 1)'}.`;
+      bao(c, z);
       angular(r.da);
       // Distances against redshift, on a log axis from z = 0.01 to past the chosen z.
       const zMax = Math.max(10, z * 1.5), xs: number[] = [];
@@ -139,9 +196,71 @@ import Downloads from '../../components/Downloads.astro';
         { name: 'Comoving', x: xs, y: rs.map((v) => v.dm), mode: 'line' },
         { name: 'Angular diameter', x: xs, y: rs.map((v) => v.da), mode: 'line' },
       ], marks: z > 0 ? [{ kind: 'vline', at: z, label: `z = ${sig(z, 4)}` }] : [] }, 'Cosmological distances against redshift');
+      fig = wm(fig);
       paint(q<HTMLCanvasElement>('.cz-fig'), fig);
-      report = [{ title: `Redshift z = ${sig(z, 6)}`, facts: [['Cosmology', `H0 = ${c.H0}, Ωm = ${c.Om}, ΩΛ = ${c.OL.toFixed(4)}${c.Or ? `, Ωr = ${c.Or.toExponential(2)}` : ''}`], ...facts.map(([k, v]) => [k, v] as [string, string])] }, { title: 'Distances against redshift', figure: fig }];
-    } catch (e) { err.textContent = (e as Error).message.replace(/([^.])$/, '$1.'); err.hidden = false; q('.cz-out').hidden = true; report = []; }
+      compare(c, z);
+      report = [{ title: `Redshift z = ${sig(z, 6)}`, facts: [['Cosmology', `H0 = ${c.H0}, Ωm = ${c.Om}, ΩΛ = ${c.OL.toFixed(4)}${c.Or ? `, Ωr = ${c.Or.toExponential(2)}` : ''}`], ...facts.map(([k, v]) => [k, v] as [string, string])] }, { title: 'Distances against redshift', figure: fig }, ...cmpFigs.map((f) => ({ title: f.alt, figure: f }))];
+    } catch (e) { err.textContent = (e as Error).message.replace(/([^.])$/, '$1.'); err.hidden = false; q('.cz-out').hidden = true; q('.cz-cmpc').hidden = true; report = []; }
+  }
+
+  function bao(c: Cosmo, z: number) {
+    const rd = num(inp('.cz-rd').value), out = q('.cz-bao');
+    if (!(z > 0)) { out.textContent = 'BAO ratios need a redshift above 0.'; return; }
+    if (!(rd > 0)) { out.textContent = 'Type the sound horizon r_d in Mpc (Planck 2018: 147.09).'; return; }
+    const b = baoRatios(c, z, rd);
+    out.textContent = `At z = ${sig(z, 5)}: D_M/r_d = ${b.DM.toFixed(3)}, D_H/r_d = ${b.DH.toFixed(3)}, D_V/r_d = ${b.DV.toFixed(3)}. D_M is the transverse comoving distance, D_H = c/H(z), D_V = (z D_M² D_H)^⅓. Compare these with a survey's published ratios; r_d = 147.09 Mpc is Planck 2018's sound horizon at the drag epoch.`;
+  }
+
+  /** The overlay charts: w(z), dark energy density, H(z) and the distance modulus against ΛCDM, for every ticked model. */
+  function compare(c: Cosmo, zSel: number) {
+    const range = Number(q<HTMLSelectElement>('.cz-zr').value), logX = range > 100, n = logX ? 90 : 60;
+    const zs: number[] = [];
+    for (let i = 0; i <= n; i++) zs.push(logX ? 10 ** (-2 + (Math.log10(range) + 2) * (i / n)) : (range * i) / n);
+    const cur = q<HTMLSelectElement>('.cz-de').value;
+    const ids = [...root.querySelectorAll<HTMLInputElement>('.cz-cmp:checked')].map((b) => b.value).filter((id) => id !== cur);
+    const lcdm: Cosmo = { ...c, de: undefined };
+    const mu0 = zs.map((z) => distModAt(lcdm, z));
+    const runs = [{ name: `Your choice: ${DE_BY_ID[cur].short}`, c, width: 3.2 }, ...ids.map((id) => {
+      const m = DE_BY_ID[id];
+      return { name: `${m.year} ${m.short}`, c: { ...c, de: id === 'lcdm' ? undefined : { model: m.uses ?? m.id, p: m.params.map((p) => p.def) } } as Cosmo, width: 1.6 };
+    })];
+    const ser = (f: (cc: Cosmo, z: number, i: number) => number) => runs.map((r) => {
+      const y = zs.map((z, i) => { try { const v = f(r.c, z, i); return Number.isFinite(v) ? v : NaN; } catch { return NaN; } });
+      return { name: r.name, x: zs, y, mode: 'line' as const, width: r.width };
+    });
+    const marks = zSel > 0 && zSel <= range ? [{ kind: 'vline' as const, at: zSel, label: `z = ${sig(zSel, 4)}` }] : [];
+    const base = { w: 520, h: 400, xLog: logX, xLabel: 'Redshift z', legend: 'below' as const, marks };
+    const wS = ser((cc, z) => wAt(cc, z)).map((s) => ({ ...s, y: s.y.map((v) => (v < -3 || v > 1.5 ? NaN : v)) }));
+    cmpFigs = [
+      wm(chartFigure({ ...base, yLabel: 'w(z) = p/ρc²', series: wS, marks: [...marks, { kind: 'hline', at: -1, label: 'Λ: w = −1' }] }, 'Equation of state w against redshift')),
+      wm(chartFigure({ ...base, yLog: logX, yLabel: 'ρ_DE(z) / ρ_DE today', series: ser((cc, z) => rhoRatio(cc, z)) }, 'Dark energy density against redshift, relative to today')),
+      wm(chartFigure({ ...base, yLabel: 'H(z) ÷ H(z) for ΛCDM', series: ser((cc, z) => E(cc, z) / E(lcdm, z)), marks: [...marks, { kind: 'hline', at: 1 }] }, 'Hubble rate H(z) relative to ΛCDM with the same H0 and Ωm')),
+      wm(chartFigure({ ...base, xMin: logX ? undefined : range / n, yLabel: 'μ − μ(ΛCDM) (mag)', series: ser((cc, z, i) => (z > 0 ? distModAt(cc, z) - mu0[i] : NaN)), marks: [...marks, { kind: 'hline', at: 0 }] }, 'Distance modulus difference from ΛCDM (same H0 and Ωm)')),
+    ];
+    ['.cz-fw', '.cz-fr', '.cz-fh', '.cz-fm'].forEach((k, i) => paint(q<HTMLCanvasElement>(k), cmpFigs[i]));
+    q('.cz-cmpc').hidden = false;
+  }
+
+  function deUi(fill: boolean) {
+    const m = DE_BY_ID[q<HTMLSelectElement>('.cz-de').value];
+    root.querySelectorAll<HTMLElement>('.cz-pw').forEach((w, i) => {
+      const p = m.params[i]; w.hidden = !p;
+      if (!p) return;
+      w.querySelector('.cz-pl')!.textContent = p.label;
+      const box = w.querySelector('input')!; box.title = p.help;
+      if (fill) box.value = String(p.def);
+    });
+    q('.cz-deh').textContent = `${m.formula}. ${m.params.map((p) => `${p.label}: ${p.help}`).join(' ')}${m.kind === 'model' && m.params.length ? ' Starting values are only examples; change them, or pick a measured fit.' : ''}`;
+    const h = q('.cz-histb'); h.replaceChildren();
+    const head = document.createElement('p'); head.innerHTML = '<b></b>'; head.querySelector('b')!.textContent = `${m.year}, ${m.by}.`; head.append(' ', m.history); h.append(head);
+    m.cites.forEach((t) => { const e = document.createElement('span'); e.className = 'cz-cite'; e.textContent = t; h.append(e); });
+  }
+  function timeline() {
+    q('.cz-tl').replaceChildren(...[...DE_MODELS].sort((a, b) => a.year - b.year).map((m) => {
+      const li = document.createElement('li'); li.innerHTML = '<b></b> <small></small>';
+      li.querySelector('b')!.textContent = `${m.year}: ${m.name}`; li.querySelector('b')!.after(` (${m.formula}), ${m.by}.`);
+      li.querySelector('small')!.textContent = m.cites[0]; return li;
+    }));
   }
 
   let daNow = NaN;
@@ -167,8 +286,11 @@ import Downloads from '../../components/Downloads.astro';
     calc();
   });
   q('.cz-unit').addEventListener('change', calc);
+  q('.cz-de').addEventListener('change', () => { deUi(true); calc(); });
+  q('.cz-zr').addEventListener('change', calc);
   root.addEventListener('input', (e) => {
     const t = e.target as HTMLElement;
+    if (t.matches('.cz-de, .cz-zr, .cz-cmp')) return;
     if (t.matches('.cz-kpc')) inp('.cz-arc').value = '';
     if (t.matches('.cz-arc')) inp('.cz-kpc').value = '';
     if (t.matches('.cz-h0, .cz-om, .cz-ol')) q<HTMLSelectElement>('.cz-pre').value = 'custom';
@@ -177,7 +299,10 @@ import Downloads from '../../components/Downloads.astro';
     calc();
   });
   root.addEventListener('change', (e) => { if ((e.target as HTMLElement).matches('input[type=checkbox]')) { sync(); calc(); } });
-  document.addEventListener('fibub:theme', () => fig && paint(q<HTMLCanvasElement>('.cz-fig'), fig));
+  document.addEventListener('fibub:theme', () => { if (fig) paint(q<HTMLCanvasElement>('.cz-fig'), fig); ['.cz-fw', '.cz-fr', '.cz-fh', '.cz-fm'].forEach((k, i) => cmpFigs[i] && paint(q<HTMLCanvasElement>(k), cmpFigs[i])); });
+  const deq = new URLSearchParams(location.search).get('de');
+  if (deq && DE_BY_ID[deq]) q<HTMLSelectElement>('.cz-de').value = deq;
+  deUi(true); timeline();
   preset();
   wireDownloads(q('.dl'), () => ({ title: 'Cosmology calculator', file: 'cosmology', sections: report }));
 </script>
