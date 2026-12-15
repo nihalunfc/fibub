@@ -17,3 +17,4 @@ Always check the top `code:` on origin/main as well, and re-run `node scripts/ch
 | T2190-T2205 | 4490-4505 | Everyday tools list P (thread "Build everyday fibub tools list P") | 2026-12-08 14:05 | PR open |
 | T2110-T2121 | 4410-4421 | Research tools batch 13 (maths/physics: cmb-acoustic-peaks ... optical-lattices) | 2026-12-08 13:20 | merged (PR #394) |
 | T2210-T2221 | 4510-4521 | Research tools batch 14 (maths/physics: dmft-solver ... pade-summation ... sedov-taylor) | 2026-12-08 16:45 | building |
+| T2222 | 4522 | cosmic-history (thread "Animate the universe's birth and evolution") | 2026-12-15 | building |
