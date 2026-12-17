@@ -1,3 +1,3 @@
-2026-12-16
-src/blog/discoveries/global-carbon-budget-2026-fossil-co2-falls-0-4-percent-budget-and-ppm-checked.md
-src/blog/discoveries/mg-b2016-112-dual-black-holes-175-pc-apart-at-z-3-273-scale-flux-and-lens-checked.md
+2026-12-17
+src/blog/discoveries/planet-x2-earth-mass-planet-beyond-neptune-orbit-brightness-and-kozai-checked.md
+src/blog/discoveries/primordial-black-hole-dark-matter-fine-tuning-relic-hawking-and-collapse-checked.md
