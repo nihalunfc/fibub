@@ -1,3 +1,3 @@
-2026-12-17
-src/blog/discoveries/planet-x2-earth-mass-planet-beyond-neptune-orbit-brightness-and-kozai-checked.md
-src/blog/discoveries/primordial-black-hole-dark-matter-fine-tuning-relic-hawking-and-collapse-checked.md
+2026-12-18
+src/blog/discoveries/roman-coronagraph-dark-hole-raw-contrast-3e-8-airy-rings-and-planet-brightness-checked.md
+src/blog/discoveries/orion-nebula-disks-jwst-nircam-radius-grows-with-distance-ionisation-front-and-pressure-checked.md
