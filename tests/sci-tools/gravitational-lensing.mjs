@@ -34,4 +34,13 @@ export default async (check, h) => {
     hh('gl: 175 pc at z = 3.273 spans 22.8 mas (Planck 2020)', 175 / c.kpcPerArcsec, 22.82, 0.05);
     const d = L.distances(1.01, 3.273, { H0: 67.4, Om: 0.315 });
     hh('gl: MG B2016+112 SIS with sigma 346 km/s gives theta_E 1.70 arcsec', L.einsteinSIS(346, d), 1.70, 0.01); }
+
+  // New with /blog/discoveries/roman-microlensing-survey-lens-masses-einstein-radius-parallax-and-cadence-checked/
+  // (AJ 171, 212, doi:10.3847/1538-3881/ae43e6, CC BY 4.0): OGLE-2003-BLG-235, 0.56 Msun at 5.26 kpc, source 8.57 kpc (Table 5).
+  { const th = L.einsteinPoint(0.56, { Dl: 5.26e-3, Ds: 8.57e-3, Dls: 3.31e-3 }) * 1e3, prel = 1 / 5.26 - 1 / 8.57, piE = prel / th;
+    hh('gl: OGLE-2003-BLG-235 theta_E 0.579 mas', th, 0.5787, 5e-4);
+    hh('gl: M = theta_E / (kappa pi_E) gives back 0.56 Msun', th / (8.1439 * piE), 0.56, 1e-3);
+    hh('gl: 1/D_L = theta_E pi_E + 1/D_S gives back 5.26 kpc', 1 / (th * piE + 1 / 8.57), 5.26, 1e-3);
+    const d = L.distances(0.0000012282, 0.0000020011, { H0: 70, Om: 0.3 });
+    hh('gl: Galactic distances typed as tiny redshifts give the same theta_E', L.einsteinPoint(0.56, d) * 1e3, th, 1e-3); }
 };
