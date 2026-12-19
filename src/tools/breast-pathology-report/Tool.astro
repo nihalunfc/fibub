@@ -1,0 +1,135 @@
+---
+// #T2227 Breast pathology report explainer: receptors, HER2, Ki-67, grade, size and nodes in plain words.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax bpr">
+  <div class="ax-card">
+    <h2>Copy these from the report</h2>
+    <p class="bpr-med">For study and to prepare questions, not medical advice. Your care team reads the full report with you.</p>
+    <h3>Receptors</h3>
+    <div class="ax-grid">
+      <label>ER: cells staining (%) <input class="bpr-er" inputmode="decimal" value="90" /></label>
+      <label>PR: cells staining (%) <input class="bpr-pr" inputmode="decimal" value="40" /></label>
+      <label>HER2 by IHC <select class="bpr-ihc"><option value="0">0 (no staining)</option><option value="ultralow">0 with faint staining (ultralow)</option><option value="1+" selected>1+</option><option value="2+">2+ (equivocal)</option><option value="3+">3+</option></select></label>
+      <label>HER2 ISH (FISH) done? <select class="bpr-ish"><option value="no" selected>No</option><option value="yes">Yes</option></select></label>
+      <label class="bpr-ishf" hidden>HER2/CEP17 ratio <input class="bpr-ratio" inputmode="decimal" value="1.4" /></label>
+      <label class="bpr-ishf" hidden>Mean HER2 copies per cell <input class="bpr-copies" inputmode="decimal" value="3.2" /></label>
+      <label>Ki-67 (%) <input class="bpr-ki" inputmode="decimal" value="12" placeholder="not reported" /></label>
+      <label>Ki-67 "high" from <select class="bpr-kicut"><option value="20" selected>20 % (St Gallen 2013)</option><option value="14">14 %</option><option value="30">30 % (Ki67 Working Group)</option></select></label>
+    </div>
+    <h3>Tumour</h3>
+    <div class="ax-grid">
+      <label>Type <select class="bpr-type"><option value="nst" selected>Invasive ductal / no special type (NST)</option><option value="lobular">Invasive lobular</option><option value="mixed">Mixed ductal and lobular</option><option value="tubular">Tubular</option><option value="mucinous">Mucinous</option><option value="other">Other special type</option></select></label>
+      <label>Grade <select class="bpr-grade"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="parts">Give the 3 scores</option></select></label>
+      <label class="bpr-gp" hidden>Tubules (1-3) <input class="bpr-g1" inputmode="numeric" value="3" /></label>
+      <label class="bpr-gp" hidden>Nuclear pleomorphism (1-3) <input class="bpr-g2" inputmode="numeric" value="2" /></label>
+      <label class="bpr-gp" hidden>Mitoses (1-3) <input class="bpr-g3" inputmode="numeric" value="1" /></label>
+      <label>Invasive size (mm) <input class="bpr-size" inputmode="decimal" value="18" /></label>
+      <label>Lymph nodes with cancer <input class="bpr-pos" inputmode="numeric" value="0" /></label>
+      <label>Lymph nodes examined <input class="bpr-ex" inputmode="numeric" value="2" /></label>
+      <label>Lymphovascular invasion <select class="bpr-lvi"><option value="no" selected>Not seen</option><option value="yes">Present</option><option value="na">Not reported</option></select></label>
+      <label>Margins <select class="bpr-marg"><option value="clear" selected>Clear</option><option value="close">Close</option><option value="involved">Involved (positive)</option><option value="na">Not reported</option></select></label>
+    </div>
+    <p class="ax-err bpr-err" hidden></p>
+  </div>
+
+  <div class="ax-card bpr-out" hidden>
+    <h2>In plain words</h2>
+    <p class="ax-big bpr-big" aria-live="polite"></p>
+    <p class="bpr-plain"></p>
+    <div class="ax-scroll"><table class="bpr-tab"><thead><tr><th>Report says</th><th>What it means</th></tr></thead><tbody></tbody></table></div>
+    <h3>Questions you could ask</h3>
+    <ul class="bpr-qs"></ul>
+    <p class="ax-help">Next: the stage from size and nodes in the <a href="/science/breast-cancer-staging/">staging tool</a>, the <a href="/science/nottingham-prognostic-index/">Nottingham Prognostic Index</a>, and a list of <a href="/documents/oncology-questions/">questions for your doctor</a>.</p>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .bpr .bpr-med { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+  .bpr h3 { font-size: 15px; margin: 14px 0 8px; }
+  .bpr table { border-collapse: collapse; font-size: 14px; width: 100%; }
+  .bpr th, .bpr td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  .bpr td:first-child { font-weight: 600; white-space: nowrap; }
+  .bpr .bpr-qs { margin: 0; padding-left: 20px; }
+  .bpr .bpr-qs li { margin: 4px 0; }
+</style>
+
+<script>
+  import { num } from '../../lib/sci/num';
+  import { erStatus, prStatus, her2, subtype, nottinghamGrade, allredProportion, type Ihc } from '../../lib/sci/breast';
+  import { wireDownloads, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.bpr')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const v = (c: string) => num(q<HTMLInputElement>(c).value);
+  const s = (c: string) => q<HTMLSelectElement>(c).value;
+  let report: Section[] = [];
+  const TYPES: Record<string, string> = {
+    nst: 'The most common type (about 7 in 10). "Ductal" or "no special type" just means it does not fit a special pattern.',
+    lobular: 'About 1 in 10. Cells grow in single lines, so it can be harder to see on a mammogram; usually ER-positive.',
+    mixed: 'Has areas of both ductal and lobular patterns.',
+    tubular: 'A special type that usually grows slowly and has a very good outlook.',
+    mucinous: 'A special type with cells floating in mucus; usually slow growing.',
+    other: 'A less common pattern; ask what it means for treatment.',
+  };
+
+  function calc() {
+    const err = q('.bpr-err');
+    root.querySelectorAll<HTMLElement>('.bpr-gp').forEach((e) => (e.hidden = s('.bpr-grade') !== 'parts'));
+    root.querySelectorAll<HTMLElement>('.bpr-ishf').forEach((e) => (e.hidden = s('.bpr-ish') !== 'yes'));
+    try {
+      const er = v('.bpr-er'), pr = v('.bpr-pr');
+      if (!(er >= 0 && er <= 100) || !(pr >= 0 && pr <= 100)) throw new Error('ER and PR are percentages from 0 to 100. If the report gives only "positive" or an Allred score, ask for the percentage.');
+      const ihc = s('.bpr-ihc') as Ihc, ish = s('.bpr-ish') === 'yes' ? { ratio: v('.bpr-ratio'), copies: v('.bpr-copies') } : undefined;
+      if (ish && !(ish.ratio > 0 && ish.copies > 0)) throw new Error('Give the HER2/CEP17 ratio and the mean copies per cell from the ISH result.');
+      const kiRaw = q<HTMLInputElement>('.bpr-ki').value.trim(), ki = kiRaw ? num(kiRaw) : null;
+      if (ki !== null && !(ki >= 0 && ki <= 100)) throw new Error('Ki-67 is a percentage from 0 to 100, or leave it empty.');
+      let grade: number, gTxt = '';
+      if (s('.bpr-grade') === 'parts') {
+        const parts = [v('.bpr-g1'), v('.bpr-g2'), v('.bpr-g3')];
+        if (!parts.every((p) => [1, 2, 3].includes(p))) throw new Error('Each grade score is 1, 2 or 3.');
+        const g = nottinghamGrade(parts[0], parts[1], parts[2]); grade = g.grade; gTxt = ` (scores add up to ${g.score})`;
+      } else grade = Number(s('.bpr-grade'));
+      const size = v('.bpr-size'), pos = v('.bpr-pos'), ex = v('.bpr-ex');
+      if (!(size >= 0)) throw new Error('Give the invasive size in millimetres (cm × 10).');
+      if (!(pos >= 0 && Number.isInteger(pos)) || !(ex >= pos)) throw new Error('Nodes with cancer must be a whole number, no more than the nodes examined.');
+      const h = her2(ihc, ish), st = subtype(er, pr, h.status, ki, Number(s('.bpr-kicut'))), ers = erStatus(er), prs = prStatus(pr);
+      q('.bpr-big').textContent = st.name;
+      q('.bpr-plain').textContent = st.plain;
+      const rows: [string, string][] = [
+        [`ER ${er} %`, ers === 'positive' ? `Oestrogen receptor positive: the cancer uses oestrogen to grow, so hormone (endocrine) therapy such as tamoxifen or an aromatase inhibitor is likely to help. Allred proportion score ${allredProportion(er)} of 5.` : ers === 'low' ? 'ER-low positive (1 to 10 %): only a few cells have the receptor. Benefit from hormone therapy is uncertain, and these cancers often behave like triple negative ones.' : 'Oestrogen receptor negative: hormone therapy will not help.'],
+        [`PR ${pr} %`, prs === 'positive' ? `Progesterone receptor positive.${pr < 20 && ers !== 'negative' ? ' Below 20 % counts as "low PR", which points to a faster-growing (Luminal B-like) cancer.' : ''}` : 'Progesterone receptor negative.'],
+        [`HER2 IHC ${ihc === 'ultralow' ? '0 (faint)' : ihc}${ish ? `, ISH ratio ${ish.ratio}, ${ish.copies} copies` : ''}`, `${h.status === 'positive' ? 'HER2-positive: drugs that target HER2 (such as trastuzumab) are used.' : h.status === 'equivocal' ? 'Not decided yet: a second test (ISH) decides.' : 'HER2-negative: standard HER2 drugs do not apply.'} ${h.why}${h.low === 'HER2-low' || h.low === 'HER2-ultralow' ? ` In advanced (metastatic) disease, ${h.low} cancers may be treated with trastuzumab deruxtecan; ask whether that matters for you.` : ''}`],
+        ...(ki !== null ? [[`Ki-67 ${ki} %`, `The share of cells that are dividing. ${ki < Number(s('.bpr-kicut')) ? 'Lower than the chosen cut-off: slower growth.' : 'At or above the chosen cut-off: faster growth.'} Labs measure Ki-67 differently, so cut-offs vary.`] as [string, string]] : []),
+        [`Grade ${grade}${gTxt}`, grade === 1 ? 'Grade 1: cells look fairly like normal cells and grow slowly.' : grade === 2 ? 'Grade 2: in between.' : 'Grade 3: cells look very different from normal cells and tend to grow faster.'],
+        ['Type', TYPES[s('.bpr-type')]],
+        [`Size ${size} mm`, `${(size / 10).toFixed(1)} cm of invasive cancer. ${size <= 20 ? 'Up to 2 cm is T1.' : size <= 50 ? 'Between 2 and 5 cm is T2.' : 'Over 5 cm is T3.'}`],
+        [`Nodes ${pos} of ${ex}`, pos === 0 ? 'No cancer found in the lymph nodes taken: node negative.' : `Cancer in ${pos} lymph node${pos > 1 ? 's' : ''}: node positive. The number changes the stage and often the treatment.`],
+        ['Lymphovascular invasion', s('.bpr-lvi') === 'yes' ? 'Cancer cells were seen inside small blood or lymph vessels near the tumour. It raises the chance of spread a little and can affect treatment choices.' : s('.bpr-lvi') === 'no' ? 'No cancer cells seen in nearby vessels.' : 'Not in the report; you can ask.'],
+        ['Margins', s('.bpr-marg') === 'clear' ? 'Clear: no cancer at the edge of the removed tissue.' : s('.bpr-marg') === 'close' ? 'Close: cancer near the edge. Your team will say whether more surgery is advised.' : s('.bpr-marg') === 'involved' ? 'Involved: cancer reaches the edge, so more surgery is often advised.' : 'Not in the report; ask if it was a biopsy or surgery sample.'],
+      ];
+      const tb = q('.bpr-tab tbody'); tb.replaceChildren(...rows.map(([a, b]) => { const tr = document.createElement('tr'); const x = document.createElement('td'), y = document.createElement('td'); x.textContent = a; y.textContent = b; tr.append(x, y); return tr; }));
+      const qs = [
+        'Which treatments are planned, and in what order (surgery, chemotherapy, radiotherapy, hormone or targeted therapy)?',
+        ...(st.id === 'luma' || st.id === 'lumb' || st.id === 'luminal' ? ['Would a gene expression test (such as Oncotype DX or MammaPrint) help decide about chemotherapy?', 'How long would hormone therapy last, and what side effects should I expect?'] : []),
+        ...(h.status === 'positive' ? ['Which HER2-targeted drugs are planned, and for how long? Will my heart be checked?'] : []),
+        ...(h.status === 'equivocal' ? ['When will the ISH result be ready?'] : []),
+        ...(st.id === 'tn' || st.id === 'erlow' ? ['Is chemotherapy before surgery (neoadjuvant) an option? Is immunotherapy suitable?', 'Should I have genetic testing for BRCA1 or BRCA2?'] : []),
+        ...(pos > 0 ? ['Do I need more lymph node surgery or radiotherapy to the nodes?'] : []),
+        ...(s('.bpr-marg') !== 'clear' ? ['Do the margins mean more surgery?'] : []),
+        'What is my stage, and what does it mean for my outlook?',
+        'Is there a clinical trial that would suit me?',
+      ];
+      q('.bpr-qs').replaceChildren(...qs.map((t) => { const li = document.createElement('li'); li.textContent = t; return li; }));
+      report = [{ title: st.name, text: [st.plain], table: { head: ['Report says', 'What it means'], rows: rows.map((r) => [...r]) } }, { title: 'Questions you could ask', text: qs, note: 'For study and to prepare questions, not medical advice. Your care team reads the full report with you.' }];
+      err.hidden = true; q('.bpr-out').hidden = false;
+    } catch (e) { err.textContent = (e as Error).message; err.hidden = false; q('.bpr-out').hidden = true; report = []; }
+  }
+  let tm = 0;
+  root.addEventListener('input', () => { clearTimeout(tm); tm = window.setTimeout(calc, 200); });
+  root.addEventListener('change', (e) => { if ((e.target as HTMLElement).matches('select')) calc(); });
+  calc();
+  wireDownloads(q('.dl'), () => ({ title: 'My pathology report in plain words', file: 'pathology-report', sections: report }));
+</script>
