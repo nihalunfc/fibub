@@ -1,0 +1,63 @@
+---
+// #T2229 Nottingham Prognostic Index from size, grade and lymph nodes.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax npi">
+  <div class="ax-card">
+    <h2>From the pathology report</h2>
+    <p class="npi-med">For study and teaching, not medical advice. Check with a qualified professional.</p>
+    <div class="ax-grid">
+      <label>Invasive size (mm) <input class="npi-size" inputmode="decimal" value="22" /></label>
+      <label>Grade <select class="npi-grade"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></label>
+      <label>Lymph nodes with cancer <input class="npi-nodes" inputmode="numeric" value="1" /></label>
+    </div>
+    <p class="ax-help">Use the size of the invasive cancer (not including DCIS) and the Nottingham (Elston-Ellis) grade.</p>
+    <p class="ax-err npi-err" hidden></p>
+  </div>
+  <div class="ax-card npi-out" hidden>
+    <h2>Nottingham Prognostic Index</h2>
+    <p class="ax-big npi-big" aria-live="polite"></p>
+    <p class="npi-plain"></p>
+    <div class="npi-scale" aria-hidden="true"></div>
+    <dl class="ax-facts npi-facts" style="margin-top:14px"></dl>
+    <p class="ax-help">The index was built in Nottingham in the 1980s and its groups have been checked in later patients. Survival in every group has improved since, as treatment has improved, so the groups rank outlook; they do not give today's survival figures.</p>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .npi .npi-med { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+  .npi .npi-scale { position: relative; display: grid; grid-template-columns: 0.6fr 1fr 1fr 1fr 1.4fr; margin-top: 14px; font-size: 12px; }
+  .npi .npi-scale span { border: 1px solid var(--line); padding: 6px 2px; text-align: center; color: var(--muted); }
+  .npi .npi-scale span.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+</style>
+
+<script>
+  import { num } from '../../lib/sci/num';
+  import { npi, NPI_GROUPS } from '../../lib/sci/breast';
+  import { wireDownloads, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.npi')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  let report: Section[] = [];
+  const RANGE: Record<string, string> = { EPG: '2.4 or less', GPG: '2.41 to 3.4', MPG1: '3.41 to 4.4', MPG2: '4.41 to 5.4', PPG: 'above 5.4' };
+  function calc() {
+    const err = q('.npi-err');
+    try {
+      const size = num(q<HTMLInputElement>('.npi-size').value), grade = Number(q<HTMLSelectElement>('.npi-grade').value), nodes = num(q<HTMLInputElement>('.npi-nodes').value);
+      if (!(size > 0 && size < 300)) throw new Error('Give the invasive size in millimetres (1 cm = 10 mm).');
+      if (!(nodes >= 0 && Number.isInteger(nodes))) throw new Error('Nodes with cancer must be a whole number, 0 or more.');
+      const r = npi(size, grade, nodes);
+      q('.npi-big').textContent = `NPI ${r.score.toFixed(2)}: ${r.group.name} prognostic group`;
+      q('.npi-plain').textContent = `0.2 × ${(size / 10).toFixed(1)} cm + grade ${grade} + node score ${r.nodeScore} = ${r.score.toFixed(2)}. Lower is better: the index runs from about 2 to about 7.`;
+      q('.npi-scale').replaceChildren(...NPI_GROUPS.map((g) => { const sp = document.createElement('span'); sp.textContent = g.id; sp.title = `${g.name}: ${RANGE[g.id]}`; if (g.id === r.group.id) sp.className = 'on'; return sp; }));
+      const fl: [string, string][] = [['Size part (0.2 × cm)', (0.2 * size / 10).toFixed(2)], ['Grade', String(grade)], ['Node score', `${r.nodeScore} (${nodes === 0 ? 'no nodes' : nodes <= 3 ? '1 to 3 nodes' : '4 or more nodes'})`], ['Group', `${r.group.name} (${r.group.id}, NPI ${RANGE[r.group.id]})`]];
+      const dl = q('.npi-facts'); dl.replaceChildren(...fl.map(([k, x]) => { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = x; d.append(dt, dd); return d; }));
+      report = [{ title: q('.npi-big').textContent!, text: [q('.npi-plain').textContent!], facts: fl, note: 'For study and teaching, not medical advice.' }];
+      err.hidden = true; q('.npi-out').hidden = false;
+    } catch (e) { err.textContent = (e as Error).message; err.hidden = false; q('.npi-out').hidden = true; report = []; }
+  }
+  root.addEventListener('input', calc); root.addEventListener('change', calc); calc();
+  wireDownloads(q('.dl'), () => ({ title: 'Nottingham Prognostic Index', file: 'npi', sections: report }));
+</script>

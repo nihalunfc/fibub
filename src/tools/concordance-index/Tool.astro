@@ -1,0 +1,149 @@
+---
+// #T2223 C-index calculator: Harrell's and Uno's concordance for survival predictions, with bootstrap intervals.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax ci">
+  <div class="ax-card">
+    <h2>Your data</h2>
+    <p class="ax-help" style="margin-top:0">Paste one row per person: <strong>time</strong>, <strong>event</strong> (1 = the event happened, 0 = censored) and a <strong>risk score</strong> from your model. Add a fourth column to compare a second score. A header row is fine. The example is made up.</p>
+    <textarea class="ci-data" rows="9" spellcheck="false" aria-label="Time, event and score">time	event	score
+2	1	0.9
+4	1	0.7
+5	0	0.8
+6	1	0.4
+8	0	0.5
+9	1	0.2
+10	0	0.3
+12	0	0.1</textarea>
+    <div class="ax-grid" style="margin-top:12px">
+      <label>A higher score means <select class="ci-dir"><option value="risk" selected>higher risk (event sooner)</option><option value="time">longer survival</option></select></label>
+      <label>Uno's C up to time (tau) <input class="ci-tau" inputmode="decimal" placeholder="last event time" /></label>
+      <label>Bootstrap resamples <select class="ci-boot"><option value="0">none</option><option value="200" selected>200</option><option value="1000">1000</option></select></label>
+    </div>
+    <p class="ax-help">Risk scores (Cox linear predictors, hazard ratios, model probabilities of the event) go with "higher risk". Predicted survival times or survival probabilities go with "longer survival". Uno's C weights pairs to undo heavy censoring; choose tau below the time where few people are still followed.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small ci-sim">Load a simulated study (300 people)</button></div>
+    <p class="ax-err ci-err" hidden></p>
+  </div>
+
+  <div class="ax-card ci-out" hidden>
+    <h2>Concordance</h2>
+    <p class="ax-big ci-big" aria-live="polite"></p>
+    <p class="ci-plain"></p>
+    <dl class="ax-facts ci-facts" style="margin-top:12px"></dl>
+    <div class="ci-cmp" hidden>
+      <h3 style="margin:16px 0 8px;font-size:16px">Second score</h3>
+      <dl class="ax-facts ci-facts2"></dl>
+    </div>
+    <canvas class="ax-fig ci-fig" style="margin-top:14px"></canvas>
+    <p class="ax-help">Each dot is a person: filled dots had the event, open dots were censored. With a good score, people with high scores sit to the left (early events).</p>
+    <details style="margin-top:8px"><summary>How the pairs were counted</summary><div class="ci-wk"></div></details>
+    <div class="ax-row" style="margin-top:12px"><button type="button" class="btn secondary small ci-csv">Results (CSV)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .ci .ci-data { min-height: 180px; }
+  .ci .ci-plain { margin: 6px 0 0; }
+  .ci .ci-wk p { margin: 6px 0; font-size: 14px; }
+</style>
+
+<script>
+  import { parseTable, num, sig, csv } from '../../lib/sci/num';
+  import { harrell, uno, bootstrap, percentile, rng, type CRow } from '../../lib/sci/cindex';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, pagePalette, save, wireDownloads, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.ci')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  let fig: Figure | null = null, report: Section[] = [], rowsOut: string[][] = [];
+  const f3 = (x: number) => (Number.isFinite(x) ? x.toFixed(3) : '–');
+
+  function facts(sel: string, list: [string, string][]) {
+    const dl = q(sel); dl.replaceChildren();
+    for (const [k, v] of list) { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; d.append(dt, dd); dl.append(d); }
+  }
+  function read(): { a: CRow[]; b: CRow[] | null; skipped: number } {
+    const rows = parseTable(q<HTMLTextAreaElement>('.ci-data').value);
+    const body = rows.length && Number.isNaN(num(rows[0][0])) ? rows.slice(1) : rows;
+    const a: CRow[] = [], b: CRow[] = [];
+    let skipped = 0, two = body.some((r) => r.length >= 4 && Number.isFinite(num(r[3])));
+    for (const r of body) {
+      const t = num(r[0]), e = num(r[1]), s = num(r[2]), s2 = num(r[3]);
+      if (!(t >= 0) || !(e === 0 || e === 1) || !Number.isFinite(s) || (two && !Number.isFinite(s2))) { skipped++; continue; }
+      a.push({ t, e: e as 0 | 1, s }); if (two) b.push({ t, e: e as 0 | 1, s: s2 });
+    }
+    return { a, b: two ? b : null, skipped };
+  }
+  function calc() {
+    const err = q('.ci-err');
+    try {
+      const { a, b, skipped } = read();
+      if (a.length < 2) throw new Error('Paste at least two rows of time, event (0 or 1) and score.');
+      if (!a.some((r) => r.e)) throw new Error('There are no events (1s in the event column), so no pairs can be compared.');
+      const longer = q<HTMLSelectElement>('.ci-dir').value === 'time';
+      const tauIn = num(q<HTMLInputElement>('.ci-tau').value);
+      const lastEv = Math.max(...a.filter((r) => r.e).map((r) => r.t));
+      const tau = Number.isFinite(tauIn) && tauIn > 0 ? tauIn : lastEv + 1e-9;
+      const h = harrell(a, longer), u = uno(a, tau, longer);
+      if (!h.comparable) throw new Error('No pair can be compared: every event happens at or after every other time.');
+      const reps = Number(q<HTMLSelectElement>('.ci-boot').value);
+      let lo = NaN, hi = NaN, dLo = NaN, dHi = NaN, h2 = null as ReturnType<typeof harrell> | null;
+      if (reps) {
+        const bs = bootstrap(a.length, (idx) => harrell(idx.map((i) => a[i]), longer).c, reps, 11);
+        lo = percentile(bs, 0.025); hi = percentile(bs, 0.975);
+      }
+      if (b) {
+        h2 = harrell(b, longer);
+        if (reps) { const bd = bootstrap(a.length, (idx) => harrell(idx.map((i) => b[i]), longer).c - harrell(idx.map((i) => a[i]), longer).c, reps, 12); dLo = percentile(bd, 0.025); dHi = percentile(bd, 0.975); }
+      }
+      q('.ci-big').textContent = `C = ${f3(h.c)}`;
+      const word = h.c >= 0.8 ? 'strong' : h.c >= 0.7 ? 'good' : h.c >= 0.6 ? 'modest' : h.c > 0.5 ? 'weak' : 'no better than chance (or reversed)';
+      q('.ci-plain').textContent = `In ${Math.round(h.c * 100)} of every 100 pairs that can be compared, the person who had the event first had the higher predicted risk. That is ${word} discrimination; 0.5 is a coin toss and 1 is perfect ordering.`;
+      const fl: [string, string][] = [
+        ["Harrell's C", f3(h.c) + (reps ? ` (95 % CI ${f3(lo)} to ${f3(hi)})` : '')],
+        [`Uno's C (tau ${sig(tau, 4)})`, f3(u.c)],
+        ["Somers' D (2C − 1)", f3(h.somersD)],
+        ['Comparable pairs', String(h.comparable)],
+        ['Concordant', String(h.concordant)],
+        ['Discordant', String(h.discordant)],
+        ['Tied scores (count ½)', String(h.tiedRisk)],
+        ['People used', `${a.length} (${a.filter((r) => r.e).length} events)` + (skipped ? `, ${skipped} rows skipped` : '')],
+      ];
+      facts('.ci-facts', fl);
+      const fl2: [string, string][] = h2 ? [["Harrell's C, second score", f3(h2.c)], ['Difference (second − first)', `${f3(h2.c - h.c)}` + (reps ? ` (95 % CI ${f3(dLo)} to ${f3(dHi)})` : '')], ['Verdict', !reps ? 'turn on the bootstrap for an interval' : dLo > 0 ? 'second score ranks better' : dHi < 0 ? 'first score ranks better' : 'no clear difference']] : [];
+      q('.ci-cmp').hidden = !h2; if (h2) facts('.ci-facts2', fl2);
+      const ev = a.filter((r) => r.e), ce = a.filter((r) => !r.e);
+      fig = chartFigure({ h: 300, xLabel: 'time', yLabel: 'score', series: [{ name: 'event', x: ev.map((r) => r.t), y: ev.map((r) => r.s), mode: 'points', marker: 'circle' }, { name: 'censored', x: ce.map((r) => r.t), y: ce.map((r) => r.s), mode: 'points', marker: 'open-circle' }] }, 'Risk score against follow-up time');
+      paint(q<HTMLCanvasElement>('.ci-fig'), fig, pagePalette());
+      const wk = [
+        'A pair is comparable when the person with the shorter time had the event (if both times are equal, only when one is an event and the other censored).',
+        `Concordant: the earlier event has the higher risk score. C = (concordant + ½ × tied) ÷ comparable = (${h.concordant} + ½ × ${h.tiedRisk}) ÷ ${h.comparable} = ${f3(h.c)}.`,
+        `Uno's C gives each comparable pair the weight 1 ÷ G(t)², where G is the Kaplan-Meier chance of still being followed at the earlier time, and keeps only pairs whose earlier time is before tau.`,
+        reps ? `The interval comes from ${reps} bootstrap resamples of people (percentile method, fixed seed so it repeats).` : 'No bootstrap interval was asked for.',
+      ];
+      q('.ci-wk').replaceChildren(...wk.map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+      rowsOut = [['Measure', 'Value', 'Lower 95 %', 'Upper 95 %'], ["Harrell's C", String(h.c), String(lo), String(hi)], ["Uno's C", String(u.c), '', ''], ['tau', String(tau), '', ''], ["Somers' D", String(h.somersD), '', ''], ['Comparable pairs', String(h.comparable), '', ''], ['Concordant', String(h.concordant), '', ''], ['Discordant', String(h.discordant), '', ''], ['Tied scores', String(h.tiedRisk), '', '']];
+      if (h2) rowsOut.push(["Harrell's C, second score", String(h2.c), '', ''], ['Difference', String(h2.c - h.c), String(dLo), String(dHi)]);
+      report = [{ title: q('.ci-big').textContent!, text: [q('.ci-plain').textContent!], facts: [...fl, ...fl2], figure: fig }];
+      err.hidden = true; q('.ci-out').hidden = false;
+    } catch (e) { err.textContent = (e as Error).message; err.hidden = false; q('.ci-out').hidden = true; report = []; }
+  }
+  q('.ci-sim').addEventListener('click', () => {
+    // Made-up study: risk score = true log hazard + noise; exponential times; uniform censoring.
+    const R = rng(2026), lines = ['time\tevent\tscore\tscore_with_noise'];
+    for (let i = 0; i < 300; i++) {
+      const x = R() * 2 - 1, haz = 0.1 * Math.exp(1.2 * x), t = -Math.log(1 - R()) / haz, c = 2 + R() * 20, tt = Math.min(t, c);
+      lines.push(`${tt.toFixed(2)}\t${t <= c ? 1 : 0}\t${x.toFixed(3)}\t${(x + (R() - 0.5) * 2).toFixed(3)}`);
+    }
+    q<HTMLTextAreaElement>('.ci-data').value = lines.join('\n'); calc();
+  });
+  let tm = 0;
+  root.addEventListener('input', () => { clearTimeout(tm); tm = window.setTimeout(calc, 300); });
+  root.addEventListener('change', (e) => { if ((e.target as HTMLElement).matches('select')) calc(); });
+  document.addEventListener('fibub:theme', () => { if (fig) paint(q<HTMLCanvasElement>('.ci-fig'), fig, pagePalette()); });
+  q('.ci-csv').addEventListener('click', () => save(new TextEncoder().encode(csv(rowsOut)), 'c-index.csv', 'text/csv'));
+  calc();
+  wireDownloads(q('.dl'), () => ({ title: 'C-index (concordance)', file: 'c-index', sections: report }));
+</script>

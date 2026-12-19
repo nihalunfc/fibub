@@ -212,6 +212,7 @@ export const SECTIONS: Record<string, Section[]> = {
     { id: 'pharmacology', subject: 'health', name: 'Pharmacology' },
     { id: 'toxicology', subject: 'health', name: 'Toxicology' },
     { id: 'clinical-calculators', subject: 'health', name: 'Clinical calculators' },
+    { id: 'oncology', subject: 'health', name: 'Breast cancer and oncology' },
     { id: 'referrals-admin', subject: 'health', name: 'Referrals and appointments' },
     { id: 'medical-imaging', subject: 'health', name: 'Medical imaging' },
     { id: 'nutrition-and-dietetics', subject: 'health', name: 'Nutrition and dietetics' },

@@ -1,0 +1,77 @@
+---
+// #T2237 Questions for your cancer doctor: pick from a question bank, add your own, print with space for answers.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import { QUESTIONS } from '../../lib/health/oncq';
+---
+<div class="ax oq">
+  <div class="ax-card">
+    <h2>Pick your questions</h2>
+    <p class="ax-help" style="margin-top:0">Tick the questions you want to ask. Most people pick 5 to 10 for one appointment; the most important go first.</p>
+    {QUESTIONS.map((g) => (
+      <details class="oq-g" open={g.id === 'diagnosis' || g.id === 'plan'}>
+        <summary>{g.name} <span class="oq-n" data-g={g.id}></span></summary>
+        <div class="oq-list">{g.qs.map((x, i) => <label class="ax-check"><input type="checkbox" data-q={`${g.id}-${i}`} /> {x}</label>)}</div>
+      </details>
+    ))}
+    <label style="margin-top:12px">Add your own questions, one per line <textarea class="oq-own" rows="3" maxlength="2000"></textarea></label>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Appointment with (optional) <input class="oq-who" maxlength="60" placeholder="e.g. oncologist" /></label>
+      <label>Date (optional) <input class="oq-date" type="date" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:12px">
+      <label class="ax-check"><input type="checkbox" class="oq-keep" /> Remember my list on this device</label>
+      <button type="button" class="btn secondary small oq-forget">Clear remembered list</button>
+    </div>
+  </div>
+  <div class="ax-card oq-out">
+    <h2>My list</h2>
+    <p class="ax-big oq-big" aria-live="polite"></p>
+    <ol class="oq-sel"></ol>
+    <div class="ax-row" style="margin-top:12px"><button type="button" class="btn secondary small oq-copy">Copy as text</button><span class="ax-help oq-msg" style="margin:0" aria-live="polite"></span></div>
+    <p class="ax-help">The PDF and Word downloads leave space under each question to write the answer. Bringing someone with you to take notes also helps.</p>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .oq .oq-g { border-top: 1px solid var(--line); padding: 8px 0; }
+  .oq .oq-g summary { cursor: pointer; font-weight: 650; }
+  .oq .oq-n { font-weight: 400; color: var(--muted); font-size: 13px; }
+  .oq .oq-list { display: grid; gap: 8px; margin-top: 8px; }
+  .oq .oq-list .ax-check { align-items: flex-start; }
+  .oq .oq-list input { flex: none; margin-top: 2px; }
+  .oq .oq-sel { margin: 8px 0 0; padding-left: 22px; }
+  .oq .oq-sel li { margin: 6px 0; }
+</style>
+
+<script>
+  import { QUESTIONS } from '../../lib/health/oncq';
+  import { wireDownloads, type Section } from '../../lib/report';
+
+  const KEY = 'fibub-oncology-questions-v1';
+  const root = document.querySelector<HTMLElement>('.oq')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const boxes = [...root.querySelectorAll<HTMLInputElement>('input[data-q]')];
+  try { const s = localStorage.getItem(KEY); if (s) { const v = JSON.parse(s); boxes.forEach((b) => (b.checked = (v.ids ?? []).includes(b.dataset.q))); q<HTMLTextAreaElement>('.oq-own').value = v.own ?? ''; q<HTMLInputElement>('.oq-keep').checked = true; } } catch {}
+  const keep = () => { if (q<HTMLInputElement>('.oq-keep').checked) try { localStorage.setItem(KEY, JSON.stringify({ ids: boxes.filter((b) => b.checked).map((b) => b.dataset.q), own: q<HTMLTextAreaElement>('.oq-own').value })); } catch {} };
+  function chosen() {
+    const groups = QUESTIONS.map((g) => ({ name: g.name, qs: g.qs.filter((_, i) => boxes.find((b) => b.dataset.q === `${g.id}-${i}`)?.checked) })).filter((g) => g.qs.length);
+    const own = q<HTMLTextAreaElement>('.oq-own').value.split('\n').map((s) => s.trim()).filter(Boolean);
+    if (own.length) groups.unshift({ name: 'My own questions', qs: own });
+    return groups;
+  }
+  function render() {
+    const groups = chosen(), all = groups.flatMap((g) => g.qs);
+    QUESTIONS.forEach((g) => { const n = boxes.filter((b) => b.dataset.q!.startsWith(g.id + '-') && b.checked).length; q(`.oq-n[data-g="${g.id}"]`).textContent = n ? `(${n} ticked)` : ''; });
+    q('.oq-big').textContent = all.length ? `${all.length} question${all.length > 1 ? 's' : ''}` : 'Tick a question to start your list';
+    q('.oq-sel').replaceChildren(...all.map((t) => { const li = document.createElement('li'); li.textContent = t; return li; }));
+    keep();
+  }
+  const title = () => { const who = q<HTMLInputElement>('.oq-who').value.trim(), d = q<HTMLInputElement>('.oq-date').value; return `Questions for my appointment${who ? ` with ${who}` : ''}${d ? ` on ${d}` : ''}`; };
+  q('.oq-copy').addEventListener('click', async () => { const text = [title(), '', ...chosen().flatMap((g) => [g.name, ...g.qs.map((x) => `- ${x}`), ''])].join('\n'); try { await navigator.clipboard.writeText(text); q('.oq-msg').textContent = 'Copied.'; } catch { q('.oq-msg').textContent = 'Copy did not work in this browser; use the PDF instead.'; } });
+  q('.oq-keep').addEventListener('change', () => { if (q<HTMLInputElement>('.oq-keep').checked) keep(); else try { localStorage.removeItem(KEY); } catch {} });
+  q('.oq-forget').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} q<HTMLInputElement>('.oq-keep').checked = false; });
+  root.addEventListener('input', render); root.addEventListener('change', render); render();
+  wireDownloads(q('.dl'), () => ({ title: title(), file: 'questions-for-my-doctor', sections: chosen().map((g) => ({ title: g.name, table: { head: ['Question', 'Answer'], rows: g.qs.map((x) => [x, '\n\n']) } })) }));
+</script>
