@@ -32,7 +32,7 @@ export const MODELS: Record<ModelId, ModelInfo> = {
   'selfie-multi': { id: 'selfie-multi', name: 'Person, hair, skin and clothes', files: [MP + 'selfie_multiclass_256x256.tflite'], bytes: 16371837, licence: 'Apache-2.0', credit: 'MediaPipe Selfie Multiclass Segmenter by Google' },
   'face-detect': { id: 'face-detect', name: 'Face finder', files: [MP + 'blaze_face_short_range.tflite'], bytes: 229746, licence: 'Apache-2.0', credit: 'MediaPipe BlazeFace (short range) by Google' },
   'face-mesh': { id: 'face-mesh', name: 'Face points', files: [MP + 'face_landmarker.task'], bytes: 3758596, licence: 'Apache-2.0', credit: 'MediaPipe Face Landmarker by Google' },
-  'magic-touch': { id: 'magic-touch', name: 'Tap to select an object', files: [MP + 'magic_touch.tflite'], bytes: 6227884, licence: 'Apache-2.0', credit: 'MediaPipe Interactive Segmenter (MagicTouch) by Google' },
+  'magic-touch': { id: 'magic-touch', name: 'Tap to select an object', files: [MP + 'interactive_segmentation.task.part0', MP + 'interactive_segmentation.task.part1'], bytes: 30525312, licence: 'Apache-2.0', credit: 'MediaPipe Interactive Segmenter v2 (MagicTouch, int8) by Google' },
   pose: { id: 'pose', name: 'Body points', files: [MP + 'pose_landmarker_lite.task'], bytes: 5777746, licence: 'Apache-2.0', credit: 'MediaPipe Pose Landmarker (lite) by Google' },
   deeplab: { id: 'deeplab', name: 'Everyday objects', files: [MP + 'deeplab_v3.tflite'], bytes: 2780176, licence: 'Apache-2.0', credit: 'DeepLab v3 (MediaPipe build) by Google' },
 };

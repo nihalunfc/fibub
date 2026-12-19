@@ -27,10 +27,13 @@ export default async ({ page, check, BASE }) => {
   check(erased[3] < 40, `ai-background-remover: erase brush removes a spot (alpha ${erased[3]})`);
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click(R + ' .abr-png')]);
   check(dl.suggestedFilename() === 'cutout.png', 'ai-background-remover: PNG downloads');
-  // Tap mode needs the 30 MB interactive-segmentation bundle (see the report); run it with TAP_TEST=1 where that model is installed.
-  if (process.env.TAP_TEST) {
-    await page.click(R + ' [data-mode=tap]'); await page.waitForTimeout(300);
-    await page.mouse.click(box[0] + box[2] * 0.5, box[1] + box[3] * 0.5);
+  // Tap mode: the interactive segmenter (30 MB, in two parts) cuts out what was tapped.
+  {
+    await page.click(R + ' [data-mode=tap]'); await page.click(R + ' [data-tm=add]'); await page.waitForTimeout(300);
+    // Tap the middle of the picture (scrolled into view first: a mouse click doesn't scroll).
+    await page.$eval(R + ' [data-sp-view]', (c) => c.scrollIntoView({ block: 'center' })); await page.waitForTimeout(200);
+    const tb = await page.$eval(R + ' [data-sp-view]', (c) => { const r = c.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; });
+    await page.mouse.click(tb[0] + tb[2] * 0.5, tb[1] + tb[3] * 0.45);
     await page.waitForFunction((r) => /Tap more/.test(document.querySelector(r + ' [data-sp-say]').textContent), R, { timeout: 90000 });
     check(true, 'ai-background-remover: tapping an object makes a cut-out');
   }

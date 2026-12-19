@@ -114,18 +114,34 @@ export async function facePoints(onProgress?: (p: number) => void, video = false
   };
 }
 
-/** Tap (or several taps) on an object to cut it out. Points are 0 to 1 across and down the picture. */
+/**
+ * Tap (or several taps) on an object to cut it out. Points are 0 to 1 across and down the picture. The model looks at
+ * the picture once (setImage, the slow part), then each set of taps is quick. `add: false` marks a part to leave out.
+ */
 export async function tapSelector(onProgress?: (p: number) => void) {
   const [buf] = await prepare(['magic-touch'], onProgress);
   const { InteractiveSegmenter } = await mp();
-  const seg = await make((delegate) => InteractiveSegmenter.createFromOptions(FILESET, { baseOptions: { modelAssetBuffer: buf, delegate }, outputConfidenceMasks: true, outputCategoryMask: false }));
+  const POSITIVE = 1, NEGATIVE = 2; // BrushMode in vision.d.ts (not exported as a value by the bundle)
+  const seg = await make((delegate) => InteractiveSegmenter.createFromOptions(FILESET, { baseOptions: { modelAssetBuffer: buf, delegate } }));
+  let seen: Src | null = null;
+  const look = (src: Src) => { if (src !== seen) { seg.setImage(src as never); seen = src; } };
+  const run = (points: { x: number; y: number; add?: boolean }[]): Mask => {
+    const strokes = points.map((p) => ({ brushMode: p.add === false ? NEGATIVE : POSITIVE, point: [{ x: p.x, y: p.y }], isCompleted: true }));
+    const m = seg.segment(strokes as never) as unknown as { width: number; height: number; hasFloat32Array?(): boolean; getAsFloat32Array(): Float32Array; getAsUint8Array(): Uint8Array; close(): void };
+    let data: Float32Array;
+    try { data = m.getAsFloat32Array().slice(); }
+    catch { const u = m.getAsUint8Array(); data = new Float32Array(u.length); for (let i = 0; i < u.length; i++) data[i] = u[i] > 1 ? u[i] / 255 : u[i]; }
+    const out = { data, width: m.width, height: m.height };
+    m.close?.();
+    return out;
+  };
   return {
-    select(src: Src, point: { x: number; y: number }): Mask {
-      const r = seg.segment(src as never, { keypoint: point });
-      const m = maskOf(r.confidenceMasks![0]);
-      r.close();
-      return m;
-    },
+    /** Cut-out for one tap on `src`. */
+    select(src: Src, point: { x: number; y: number }): Mask { look(src); return run([point]); },
+    /** Cut-out for several taps at once (keep and leave-out points). */
+    selectMany(src: Src, points: { x: number; y: number; add?: boolean }[]): Mask { look(src); return run(points); },
+    /** Forget the picture (call when a new one is opened into the same canvas). */
+    reset() { seen = null; },
     close: () => seg.close(),
   };
 }

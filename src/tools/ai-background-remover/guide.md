@@ -33,7 +33,7 @@ Then clean up with the brush, pick what goes behind (see-through, white, a colou
 
 ## How to use it
 
-1. Press **Download the AI model** (about 36 MB the first time, kept afterwards).
+1. Press **Download the AI model** (about 60 MB the first time, kept afterwards).
 2. Press **Open a photo**. The cut-out is found in a second or two. Red shows what will be removed.
 3. For a person, leave **People (automatic)**. For anything else press **Tap an object** and tap it.
 4. Use **Brush: keep** to paint back missing parts and **Brush: erase** to remove leftovers. Each stroke can be undone.

@@ -110,7 +110,7 @@ The AVIF converter encodes AVIF in the browser with @jsquash/avif (Apache Licens
 MediaPipe Tasks Vision 1.5.0 (https://github.com/google-ai-edge/mediapipe), Copyright The MediaPipe Authors,
 Apache License 2.0. Its runtime (public/models/mediapipe/) and these models, also Apache-2.0, are served by fibub
 and run on the visitor's device: Selfie Segmenter, Selfie Multiclass Segmenter, BlazeFace short range, Face
-Landmarker, Interactive Segmenter (MagicTouch), Pose Landmarker lite and DeepLab v3 (public/models/mp/v1/).
+Landmarker, Interactive Segmenter v2 (MagicTouch), Pose Landmarker lite and DeepLab v3 (public/models/mp/v1/).
 
 RNNoise (https://gitlab.xiph.org/xiph/rnnoise), Copyright (c) 2017-2018 Mozilla, 2005-2017 Xiph.Org Foundation,
 Jean-Marc Valin and contributors, BSD 3-Clause License, used for the AI noise removal tool (#T2366). It is compiled to
