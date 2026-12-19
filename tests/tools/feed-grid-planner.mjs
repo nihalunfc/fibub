@@ -1,6 +1,9 @@
 // #T2356 Feed planner
 export const path = '/everyday/feed-grid-planner/';
 export default async ({ page, check, BASE }) => {
+  // Phone-sized, as the checks below expect; the page's old size comes back at the end.
+  const oldSize = page.viewportSize(); await page.setViewportSize({ width: 375, height: 812 });
+  try {
   await page.goto(`${BASE}/everyday/feed-grid-planner/`); await page.waitForTimeout(600);
   const mk = async (col, w, h) => ({ name: col.slice(1) + '.png', mimeType: 'image/png', buffer: Buffer.from(await page.evaluate(([c, w, h]) => { const e = document.createElement('canvas'); e.width = w; e.height = h; const x = e.getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.fillRect(w / 2 - 10, h / 2 - 10, 20, 20); return e.toDataURL('image/png').split(',')[1]; }, [col, w, h]), 'base64') });
   await page.setInputFiles('.fg .fg-file', [await mk('#ff0000', 400, 300), await mk('#00ff00', 300, 400), await mk('#0000ff', 300, 300), await mk('#ffff00', 600, 300)]);
@@ -37,4 +40,5 @@ export default async ({ page, check, BASE }) => {
   check(await page.locator('.fg .fg-tile').count() === 0 && !(await page.isChecked('.fg .fg-store')), 'feed-grid-planner: Clear removes the photos and unticks the box');
   await page.reload(); await page.waitForTimeout(800);
   check(await page.locator('.fg .fg-tile').count() === 0, 'feed-grid-planner: nothing comes back after Clear');
+  } finally { if (oldSize) await page.setViewportSize(oldSize); }
 };
