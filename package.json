@@ -17,6 +17,7 @@
     "@breezystack/lamejs": "1.2.7",
     "@jsquash/avif": "^2.1.1",
     "@mediapipe/tasks-vision": "^1.5.0",
+    "@shiguredo/rnnoise-wasm": "^2025.1.5",
     "astro": "5.18.2",
     "astronomy-engine": "2.1.19",
     "bcryptjs": "^3.0.3",

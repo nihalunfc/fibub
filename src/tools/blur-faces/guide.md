@@ -13,7 +13,7 @@ order: 3158
 icon: eye
 works: offline
 updated: 2026-12-05
-related: [metadata-cleaner, redact-pdf, image-resizer, passport-photo, photo-watermark, portrait-blur]
+related: [metadata-cleaner, redact-pdf, image-resizer, passport-photo, photo-watermark, portrait-blur, blur-faces-video]
 flow:
   - { icon: image, label: "Add photo" }
   - { icon: target, label: "Draw boxes" }

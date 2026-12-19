@@ -13,7 +13,7 @@ order: 4605
 icon: phone
 works: offline
 updated: 2026-12-19
-related: [crop-video, social-image-resizer, video-compressor]
+related: [crop-video, social-image-resizer, video-compressor, auto-reframe]
 sources:
   - "Reading and writing video with Mediabunny (MPL-2.0, credited in NOTICE) and the browser's own WebCodecs encoder (W3C). The blur, fitting and drawing are fibub's own. Nothing is uploaded."
 flow:
