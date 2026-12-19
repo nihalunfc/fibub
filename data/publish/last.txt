@@ -1,3 +1,3 @@
-2026-12-18
-src/blog/discoveries/roman-coronagraph-dark-hole-raw-contrast-3e-8-airy-rings-and-planet-brightness-checked.md
-src/blog/discoveries/orion-nebula-disks-jwst-nircam-radius-grows-with-distance-ionisation-front-and-pressure-checked.md
+2026-12-19
+src/blog/discoveries/roman-microlensing-survey-lens-masses-einstein-radius-parallax-and-cadence-checked.md
+src/blog/discoveries/lmc-cepheids-period-wesenheit-metallicity-distance-moduli-and-period-recovery-checked.md
