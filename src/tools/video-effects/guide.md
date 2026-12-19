@@ -13,7 +13,7 @@ order: 4615
 icon: wave
 works: offline
 updated: 2026-12-19
-related: [photo-editor, video-trimmer, video-compressor]
+related: [photo-editor, video-trimmer, video-compressor, zoom-video]
 sources:
   - "Reading and writing video with Mediabunny (MPL-2.0, credited in NOTICE) and the browser's own WebCodecs encoder (W3C). Drawing and effects are fibub's own. Nothing is uploaded."
 flow:

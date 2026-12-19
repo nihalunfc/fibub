@@ -1,0 +1,167 @@
+---
+// #T2313 Speed ramp: speed keyframes on a timeline (0.25x to 4x) with smooth ramps, presets and freeze frames; the sound
+// follows (time-stretched) or is muted. Shared page: src/components/video/FrameJob.astro; maths src/lib/creator/speed-ramp.ts.
+import FrameJob from '../../components/video/FrameJob.astro';
+import { PRESETS } from '../../lib/creator/speed-ramp.ts';
+---
+<FrameJob cls="spr" go="Make the speed ramp" inputs={[{ key: 'v', label: 'Open a video', kind: 'video' }]}>
+  <div class="wide spr-tl">
+    <canvas class="spr-canvas" width="720" height="280" aria-label="Speed along the clip. Tap to add a speed point, drag a point to move it."></canvas>
+    <p class="spr-cap">Along the bottom: the original clip's time. Up is faster, down is slower. Tap to add a point, drag to move it, tap a point twice quickly to remove it.</p>
+  </div>
+  <label>Start from a preset
+    <select class="spr-preset">{Object.entries(PRESETS).map(([k, v]) => <option value={k} selected={k === 'slowmid'}>{v.label}</option>)}</select>
+  </label>
+  <label>Beats per minute (for "Hit the beat")
+    <input type="number" class="spr-bpm" value="120" min="40" max="240" step="1" inputmode="numeric" />
+  </label>
+  <label>First beat at (seconds)
+    <input type="number" class="spr-first" value="0.5" min="0" step="0.05" inputmode="decimal" />
+  </label>
+  <div class="fj-row wide">
+    <button type="button" class="btn secondary spr-apply">Use this preset</button>
+    <button type="button" class="btn secondary spr-reset">Back to normal speed</button>
+  </div>
+  <p class="wide spr-hint"></p>
+  <label>Ramp length (seconds)
+    <input type="range" data-k="ramp" min="0.1" max="2" step="0.05" value="0.5" />
+    <span class="spr-hint spr-rv"></span>
+  </label>
+  <label>Sound
+    <select data-k="sound">
+      <option value="keep-pitch" selected>Follows the speed, voices keep their pitch</option>
+      <option value="tape">Follows the speed, pitch changes like a record</option>
+      <option value="none">No sound</option>
+    </select>
+  </label>
+  <div class="wide">
+    <p class="spr-cap">Speed points (source seconds, speed from 0.25x to 4x)</p>
+    <ul class="spr-keys"></ul>
+  </div>
+  <div class="wide">
+    <p class="spr-cap">Freeze frames: hold the picture, with optional text</p>
+    <ul class="spr-frz"></ul>
+    <button type="button" class="btn secondary spr-addf">Freeze at the preview time</button>
+  </div>
+</FrameJob>
+
+<style is:inline>
+  .spr .spr-canvas { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); touch-action: none; display: block; }
+  .spr .spr-cap, .spr .spr-hint { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+  .spr ul { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 8px; }
+  .spr li { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 90px), 1fr)); gap: 8px; align-items: end; border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+  .spr li button { min-height: 44px; }
+</style>
+
+<script>
+  import { setupFrameJob } from '../../lib/video/framejob.ts';
+  import { sizeOf } from '../../lib/video/frames.ts';
+  import { buildTable, srcAt, freezeShowing, presetKeys, rampAudio, speedAt, clampSpeed, PRESETS, type Key, type Freeze } from '../../lib/creator/speed-ramp.ts';
+  import { drawText, PRESETS as TEXT } from '../../lib/video/textfx.ts';
+  const root = document.querySelector('.spr') as HTMLElement;
+  const canvas = root.querySelector('.spr-canvas') as HTMLCanvasElement, cx = canvas.getContext('2d')!;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  let keys: Key[] = [{ t: 0, s: 1 }], frz: Freeze[] = [], dur = 10;
+  const ramp = () => +(q<HTMLInputElement>('[data-k=ramp]').value) || 0.5;
+  const sort = () => keys.sort((a, b) => a.t - b.t);
+  const fire = (el: HTMLElement) => el.dispatchEvent(new Event('input', { bubbles: true }));
+  const num = (v: string, d: number) => { const x = parseFloat(v); return Number.isFinite(x) ? x : d; };
+
+  // Speed (log scale) to height and back.
+  const LO = Math.log(0.25), HI = Math.log(4);
+  const yOf = (s: number) => canvas.height - 18 - ((Math.log(clampSpeed(s)) - LO) / (HI - LO)) * (canvas.height - 36);
+  const sOf = (y: number) => clampSpeed(Math.exp(LO + ((canvas.height - 18 - y) / (canvas.height - 36)) * (HI - LO)));
+  const xOf = (t: number) => 14 + (t / dur) * (canvas.width - 28);
+  const tOf = (x: number) => Math.max(0, Math.min(dur, ((x - 14) / (canvas.width - 28)) * dur));
+
+  function paint() {
+    const W = canvas.width, H = canvas.height, st = getComputedStyle(root), ink = st.getPropertyValue('--ink').trim() || '#111', acc = st.getPropertyValue('--accent').trim() || '#06c', line = st.getPropertyValue('--line').trim() || '#ccc';
+    cx.clearRect(0, 0, W, H); cx.font = '12px system-ui, sans-serif'; cx.textBaseline = 'middle';
+    for (const s of [0.25, 0.5, 1, 2, 4]) { cx.strokeStyle = s === 1 ? ink : line; cx.lineWidth = s === 1 ? 1.5 : 1; cx.beginPath(); cx.moveTo(14, yOf(s)); cx.lineTo(W - 14, yOf(s)); cx.stroke(); cx.fillStyle = ink; cx.fillText(s + 'x', 16, yOf(s) - 8); }
+    cx.strokeStyle = acc; cx.lineWidth = 3; cx.beginPath();
+    for (let x = 14; x <= W - 14; x += 2) { const y = yOf(speedAt(keys, tOf(x), ramp())); x === 14 ? cx.moveTo(x, y) : cx.lineTo(x, y); }
+    cx.stroke();
+    for (const f of frz) { cx.strokeStyle = '#d22'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(xOf(f.t), 6); cx.lineTo(xOf(f.t), H - 6); cx.stroke(); }
+    keys.forEach((k) => { cx.fillStyle = acc; cx.beginPath(); cx.arc(xOf(k.t), yOf(k.s), 9, 0, 7); cx.fill(); cx.strokeStyle = '#fff'; cx.lineWidth = 2; cx.stroke(); });
+  }
+  function rows() {
+    const kl = q('.spr-keys'), fl = q('.spr-frz');
+    kl.textContent = ''; fl.textContent = '';
+    const mk = (label: string, value: number, step: string, on: (v: number) => void) => {
+      const l = document.createElement('label'), i = document.createElement('input');
+      i.type = 'number'; i.value = String(+value.toFixed(2)); i.step = step; i.inputMode = 'decimal'; i.setAttribute('aria-label', label);
+      i.addEventListener('input', () => { const v = parseFloat(i.value); if (Number.isFinite(v)) { on(v); paint(); } });
+      l.append(label, i); return l;
+    };
+    keys.forEach((k, i) => {
+      const li = document.createElement('li'), b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn secondary'; b.textContent = 'Remove'; b.disabled = keys.length < 2;
+      b.addEventListener('click', () => { keys.splice(i, 1); rows(); paint(); fire(b); });
+      li.append(mk('At (s)', k.t, '0.05', (v) => (k.t = Math.max(0, Math.min(dur, v)))), mk('Speed (x)', k.s, '0.05', (v) => (k.s = clampSpeed(v))), b); kl.append(li);
+    });
+    frz.forEach((f, i) => {
+      const li = document.createElement('li'), b = document.createElement('button'), tx = document.createElement('input'), tl = document.createElement('label');
+      b.type = 'button'; b.className = 'btn secondary'; b.textContent = 'Remove';
+      b.addEventListener('click', () => { frz.splice(i, 1); rows(); paint(); fire(b); });
+      tx.type = 'text'; tx.value = f.text; tx.maxLength = 60; tx.placeholder = 'Text (optional)'; tx.addEventListener('input', () => (f.text = tx.value));
+      tl.append('Text', tx);
+      li.append(mk('At (s)', f.t, '0.05', (v) => (f.t = Math.max(0, Math.min(dur, v)))), mk('Hold (s)', f.hold, '0.1', (v) => (f.hold = Math.max(0.1, Math.min(10, v)))), tl, b); fl.append(li);
+    });
+    q('.spr-rv').textContent = ramp().toFixed(2) + ' s';
+  }
+  // Pointer: drag a point, or add one.
+  let drag = -1, lastTap = { i: -1, at: 0 };
+  const pt = (e: PointerEvent) => { const r = canvas.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * canvas.width, y: ((e.clientY - r.top) / r.height) * canvas.height }; };
+  canvas.addEventListener('pointerdown', (e) => {
+    const p = pt(e); let hit = -1, best = 22;
+    keys.forEach((k, i) => { const d = Math.hypot(xOf(k.t) - p.x, yOf(k.s) - p.y); if (d < best) { best = d; hit = i; } });
+    if (hit >= 0 && lastTap.i === hit && e.timeStamp - lastTap.at < 450 && keys.length > 1) { keys.splice(hit, 1); drag = -1; lastTap = { i: -1, at: 0 }; }
+    else if (hit >= 0) { drag = hit; lastTap = { i: hit, at: e.timeStamp }; canvas.setPointerCapture(e.pointerId); }
+    else { keys.push({ t: tOf(p.x), s: sOf(p.y) }); sort(); drag = -1; }
+    rows(); paint(); fire(canvas);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (drag < 0) return; const p = pt(e), k = keys[drag];
+    k.t = tOf(p.x); k.s = Math.round(sOf(p.y) * 20) / 20; paint(); rows(); fire(canvas);
+  });
+  canvas.addEventListener('pointerup', () => { if (drag >= 0) { sort(); rows(); } drag = -1; });
+  q('.spr-apply').addEventListener('click', () => {
+    keys = presetKeys((q<HTMLSelectElement>('.spr-preset')).value, dur, num((q<HTMLInputElement>('.spr-bpm')).value, 120), num((q<HTMLInputElement>('.spr-first')).value, 0)); if (!keys.length) keys = [{ t: 0, s: 1 }];
+    rows(); paint(); fire(canvas);
+  });
+  q('.spr-reset').addEventListener('click', () => { keys = [{ t: 0, s: 1 }]; frz = []; rows(); paint(); fire(canvas); });
+  const preset = q<HTMLSelectElement>('.spr-preset');
+  const hint = () => (q('.spr-hint') as HTMLElement).textContent = (PRESETS[preset.value]?.hint ?? '');
+  preset.addEventListener('change', hint); hint();
+  q('[data-k=ramp]').addEventListener('input', () => { rows(); paint(); });
+
+  const job = setupFrameJob(root, {
+    inputs: [{ key: 'v', label: 'Open a video', kind: 'video' }],
+    suffix: 'speed-ramp',
+    onOpen: (s) => { dur = s.videos.v!.duration; keys = presetKeys('slowmid', dur); frz = []; rows(); paint(); },
+    plan: (s) => {
+      const v = s.videos.v!, k = Math.min(1, 1920 / Math.max(v.videoWidth, v.videoHeight));
+      const width = Math.round(v.videoWidth * k / 2) * 2, height = Math.round(v.videoHeight * k / 2) * 2;
+      dur = v.duration;
+      const kk = sort() && keys, tb = buildTable(kk, frz, dur, ramp());
+      const mode = s.v.sound as 'keep-pitch' | 'tape' | 'none';
+      return {
+        width, height, duration: Math.max(0.1, tb.duration), sources: [{ key: 'v', time: (t) => srcAt(tb, t) }],
+        audio: mode === 'none' ? 'none' : { keep: 0 }, audioFx: (pcm, rate) => rampAudio(pcm, rate, tb, mode === 'tape' ? 'tape' : 'keep-pitch'),
+        draw: (ctx, [f], t) => {
+          if (f) { const { w, h } = sizeOf(f); ctx.drawImage(f, 0, 0, w, h, 0, 0, width, height); }
+          const fz = freezeShowing(tb, t);
+          if (fz?.text) drawText(ctx, fz.text, { ...TEXT.bold.style, size: Math.max(12, Math.min(width, height * 0.75) * 0.08) }, { x: width * 0.07, w: width * 0.86, y: height * 0.5, anchor: 'middle' }, 'pop', t - fz.at, fz.hold);
+        },
+      };
+    },
+    describe: (s, p) => { if (!p) return ''; const d = dur; const diff = p.duration - d; return `${d.toFixed(1)} s becomes ${p.duration.toFixed(1)} s (${diff >= 0 ? '+' : ''}${diff.toFixed(1)} s). ${s.v.sound === 'none' ? 'No sound.' : 'The sound follows the speed.'}`; },
+  });
+  q('.spr-addf').addEventListener('click', () => {
+    const p = job.state; const out = +(q<HTMLInputElement>('.fj-scrub').value);
+    // The preview time is output time: find the source time shown now.
+    const tb = buildTable(keys, frz, dur, ramp());
+    frz.push({ t: +srcAt(tb, out).toFixed(2), hold: 1.5, text: '' }); frz.sort((a, b) => a.t - b.t); rows(); paint(); fire(canvas);
+  });
+  rows(); paint();
+</script>

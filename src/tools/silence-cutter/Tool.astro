@@ -1,0 +1,122 @@
+---
+// #T2302 Silence cutter: find pauses in a talking video by loudness, show them on the waveform, untick any cut, join
+// the rest with small sound crossfades. Shared page: src/components/video/FrameJob.astro; maths
+// src/lib/creator/silence-cutter.ts. Nothing is uploaded.
+import FrameJob from '../../components/video/FrameJob.astro';
+---
+<FrameJob cls="slc" go="Cut the pauses" inputs={[{ key: 'v', label: 'Open a talking video', kind: 'video' }]}>
+  <div class="wide slc-wave">
+    <canvas class="slc-canvas" width="720" height="110" aria-label="Sound wave of the video. Red parts will be cut. Tap a red part to keep it."></canvas>
+    <p class="slc-sum" aria-live="polite"></p>
+  </div>
+  <label>A pause is quieter than the speech by (dB)
+    <input type="range" data-k="below" min="12" max="50" step="1" value="28" />
+    <span class="slc-val" data-show="below"></span>
+  </label>
+  <label>Shortest pause to cut (seconds)
+    <input type="range" data-k="minp" min="0.15" max="2" step="0.05" value="0.4" />
+    <span class="slc-val" data-show="minp"></span>
+  </label>
+  <label>Keep this much pause on each side (seconds)
+    <input type="range" data-k="keep" min="0" max="0.5" step="0.02" value="0.12" />
+    <span class="slc-val" data-show="keep"></span>
+  </label>
+  <div class="wide">
+    <p class="slc-cap">Pauses found. Untick any you want to keep.</p>
+    <ul class="slc-list"></ul>
+  </div>
+</FrameJob>
+
+<style is:inline>
+  .slc .slc-wave { display: grid; gap: 6px; }
+  .slc .slc-canvas { width: 100%; height: 110px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); touch-action: manipulation; cursor: pointer; }
+  .slc .slc-sum, .slc .slc-cap, .slc .slc-val { margin: 0; color: var(--muted); font-size: 14px; }
+  .slc .slc-sum { color: var(--ink); font-weight: 600; }
+  .slc .slc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 260px; overflow: auto; }
+  .slc .slc-list label { display: flex; align-items: center; gap: 10px; color: var(--ink); padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; min-height: 44px; }
+  .slc .slc-list input { width: 22px; height: 22px; flex: none; }
+</style>
+
+<script>
+  import { setupFrameJob } from '../../lib/video/framejob.ts';
+  import { sizeOf } from '../../lib/video/frames.ts';
+  import { levelsDb, speechLevel, findCuts, keptSegs, segsLength, sourceAt, joinSegs, peaks, clock, type Cut } from '../../lib/creator/silence-cutter.ts';
+  import { toMono } from '../../lib/audio/pcm.ts';
+  const root = document.querySelector('.slc') as HTMLElement;
+  const canvas = root.querySelector('.slc-canvas') as HTMLCanvasElement, cx = canvas.getContext('2d')!;
+  const list = root.querySelector('.slc-list') as HTMLElement, sum = root.querySelector('.slc-sum') as HTMLElement;
+  const WIN = 0.02;
+  let mono: Float32Array | null = null, db: Float32Array | null = null, speech = -30, dur = 0, wave: Float32Array | null = null;
+  let cuts: Cut[] = [], on: boolean[] = [], noSound = false;
+  const val = (k: string) => +(root.querySelector(`[data-k=${k}]`) as HTMLInputElement).value;
+  const kept = () => { const s = keptSegs(cuts, on, dur); return s.length ? s : [{ start: 0, end: dur }]; };
+
+  function paint() {
+    const W = canvas.width, H = canvas.height, css = getComputedStyle(root);
+    cx.clearRect(0, 0, W, H);
+    if (!wave || !dur) return;
+    cuts.forEach((c, i) => {
+      cx.fillStyle = on[i] ? 'rgba(210,40,40,0.28)' : 'rgba(120,120,120,0.12)';
+      cx.fillRect((c.start / dur) * W, 0, ((c.end - c.start) / dur) * W, H);
+    });
+    cx.fillStyle = css.getPropertyValue('--ink').trim() || '#111';
+    for (let x = 0; x < wave.length; x++) { const h = Math.max(1, wave[x] * H * 0.95); cx.fillRect(x, (H - h) / 2, 1, h); }
+  }
+  function summary() {
+    const k = segsLength(kept()), n = on.filter(Boolean).length;
+    if (noSound) { sum.textContent = 'This video has no sound that this browser can read, so there are no pauses to find.'; return; }
+    sum.textContent = n ? `${n} pause${n === 1 ? '' : 's'} cut: ${clock(dur)} becomes ${clock(k)}, saving ${(dur - k).toFixed(1)} s (${Math.round(((dur - k) / dur) * 100)}%).` : 'No pauses found with these settings. Try a shorter pause or a smaller gap.';
+    if (on.some(Boolean) && k < 0.2) sum.textContent += ' Everything would be cut, so the whole video is kept.';
+  }
+  function rebuildList() {
+    list.textContent = '';
+    cuts.forEach((c, i) => {
+      const li = document.createElement('li'), lab = document.createElement('label'), cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = on[i];
+      cb.addEventListener('change', () => { on[i] = cb.checked; paint(); summary(); cb.dispatchEvent(new Event('input', { bubbles: true })); });
+      lab.append(cb, document.createTextNode(` Cut ${clock(c.start)} to ${clock(c.end)} (${(c.end - c.start).toFixed(1)} s)`));
+      li.append(lab); list.append(li);
+    });
+  }
+  function analyse() {
+    root.querySelectorAll<HTMLElement>('[data-show]').forEach((e) => { const k = e.dataset.show!; e.textContent = k === 'below' ? `${val(k)} dB below` : `${val(k)} s`; });
+    if (!db) { cuts = []; on = []; rebuildList(); paint(); summary(); return; }
+    cuts = findCuts(db, WIN, speech, val('below'), val('minp'), val('keep'), dur);
+    on = cuts.map(() => true);
+    rebuildList(); paint(); summary();
+  }
+  canvas.addEventListener('click', (e) => {
+    const r = canvas.getBoundingClientRect(), t = ((e.clientX - r.left) / r.width) * dur;
+    const i = cuts.findIndex((c) => t >= c.start && t <= c.end);
+    if (i < 0) return;
+    on[i] = !on[i]; (list.querySelectorAll('input')[i] as HTMLInputElement).checked = on[i]; paint(); summary();
+    canvas.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  root.querySelectorAll('[data-k]').forEach((el) => el.addEventListener('input', analyse));
+
+  setupFrameJob(root, {
+    inputs: [{ key: 'v', label: 'Open a talking video', kind: 'video' }],
+    suffix: 'no-pauses',
+    onOpen: async (s) => {
+      dur = s.videos.v!.duration; mono = null; db = null; wave = null; noSound = false;
+      try {
+        const { decodeFile } = await import('../../lib/audio/browser.ts');
+        const snd = await decodeFile(s.files.v!);
+        mono = toMono(snd.chans); db = levelsDb(mono, snd.rate, WIN); speech = speechLevel(db);
+        dur = Math.min(dur, mono.length / snd.rate) || dur; wave = peaks(mono, canvas.width);
+      } catch { noSound = true; }
+      analyse();
+    },
+    plan: (s) => {
+      const v = s.videos.v!, k = Math.min(1, 1920 / Math.max(v.videoWidth, v.videoHeight));
+      const width = Math.round(v.videoWidth * k / 2) * 2, height = Math.round(v.videoHeight * k / 2) * 2;
+      const segs = kept();
+      return {
+        width, height, duration: segsLength(segs), sources: [{ key: 'v', time: (t) => sourceAt(segs, t) }],
+        audio: { keep: 0 }, audioFx: (pcm, rate) => joinSegs(pcm, rate, segs, 0.012),
+        draw: (ctx, [f]) => { if (f) { const { w, h } = sizeOf(f); ctx.drawImage(f, 0, 0, w, h, 0, 0, width, height); } },
+      };
+    },
+    describe: (s, p) => p ? `${p.duration.toFixed(1)} s after the cuts, ${p.width} × ${p.height}. Small crossfades hide the joins in the sound.` : '',
+  });
+</script>

@@ -1,0 +1,97 @@
+---
+// #T2301 Caption styler: burn a subtitle file (SRT/VTT, or pasted) into a video as styled captions: bold pop, karaoke
+// word highlight, boxed, outline, typewriter. Shared page: src/components/video/FrameJob.astro; text drawing
+// src/lib/video/textfx.ts; maths src/lib/creator/caption-styler.ts. Nothing is uploaded.
+import FrameJob from '../../components/video/FrameJob.astro';
+import { LOOKS } from '../../lib/creator/caption-styler.ts';
+import { FONTS } from '../../lib/video/textfx.ts';
+const example = '1\n00:00:00,000 --> 00:00:02,400\nThis is how your captions will look\n\n2\n00:00:02,400 --> 00:00:05,200\nReplace this with your own subtitles\n\n3\n00:00:05,200 --> 00:00:08,000\nOr open an SRT or VTT file above';
+const PLACE = { top: 'Top', middle: 'Middle', lower: 'Lower middle (clear of app buttons)', bottom: 'Bottom' };
+const FONT = { sans: 'Clean sans-serif', impact: 'Heavy (Impact)', round: 'Rounded', serif: 'Serif', mono: 'Typewriter mono' };
+---
+<FrameJob cls="cps" go="Burn in the captions" inputs={[{ key: 'v', label: 'Open a video', kind: 'video' }]}>
+  <div class="wide cps-src">
+    <label>Captions (SRT or WebVTT: paste them here, or open a file)
+      <textarea data-k="srt" rows="6" spellcheck="false">{example}</textarea></label>
+    <div class="fj-row">
+      <button type="button" class="btn secondary cps-file">Open an SRT or VTT file</button>
+      <input type="file" class="cps-in" accept=".srt,.vtt,.txt,text/vtt,text/plain" hidden />
+      <span class="cps-n" aria-live="polite"></span>
+    </div>
+  </div>
+  <label>Style
+    <select data-k="look">{Object.entries(LOOKS).map(([k, v]) => <option value={k} selected={k === 'karaoke'}>{v.label}</option>)}</select>
+  </label>
+  <p class="wide cps-hint" aria-live="polite"></p>
+  <label>Position
+    <select data-k="place">{Object.entries(PLACE).map(([k, v]) => <option value={k} selected={k === 'lower'}>{v}</option>)}</select>
+  </label>
+  <label>Words per line
+    <input type="number" data-k="maxw" value="4" min="1" max="12" step="1" inputmode="numeric" />
+  </label>
+  <label>Size <input type="range" data-k="size" min="3" max="12" step="0.5" value="7" /></label>
+  <label>Font
+    <select data-k="font">{Object.entries(FONT).map(([k, v]) => <option value={k} selected={k === 'impact'}>{v}</option>)}</select>
+  </label>
+  <label>Text colour <input type="color" data-k="c1" value="#ffffff" /></label>
+  <label>Highlight colour <input type="color" data-k="c2" value="#ffd400" /></label>
+  <label>Outline colour <input type="color" data-k="c3" value="#000000" /></label>
+  <label>Box colour (boxed style) <input type="color" data-k="c4" value="#000000" /></label>
+  <label>Move all captions by (seconds) <input type="number" data-k="shift" value="0" step="0.1" inputmode="decimal" /></label>
+  <label class="check"><input type="checkbox" data-k="upper" checked /> CAPITAL LETTERS</label>
+</FrameJob>
+
+<style is:inline>
+  .cps .cps-src { display: grid; gap: 8px; }
+  .cps textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .cps .cps-hint, .cps .cps-n { color: var(--muted); font-size: 14px; margin: 0; }
+</style>
+
+<script>
+  import { setupFrameJob } from '../../lib/video/framejob.ts';
+  import { sizeOf } from '../../lib/video/frames.ts';
+  import { drawText, FONTS, ANIMS } from '../../lib/video/textfx.ts';
+  import { makePieces, piecesAt, styleOf, LOOKS, PLACES } from '../../lib/creator/caption-styler.ts';
+  const root = document.querySelector('.cps') as HTMLElement;
+  let memoKey = '', memo: ReturnType<typeof makePieces> = [];
+  const pieces = (srt: string, maxw: number) => { const k = maxw + '|' + srt; if (k !== memoKey) { memoKey = k; memo = makePieces(srt, maxw); } return memo; };
+  const job = setupFrameJob(root, {
+    inputs: [{ key: 'v', label: 'Open a video', kind: 'video' }],
+    suffix: 'captions',
+    plan: (s) => {
+      const v = s.videos.v!, k = Math.min(1, 1920 / Math.max(v.videoWidth, v.videoHeight));
+      const width = Math.round(v.videoWidth * k / 2) * 2, height = Math.round(v.videoHeight * k / 2) * 2;
+      const list = pieces(s.v.srt || '', Math.max(1, Math.min(12, Math.round(+s.v.maxw) || 4)));
+      const shift = +s.v.shift || 0, look = s.v.look in LOOKS ? s.v.look : 'pop';
+      const size = Math.max(10, (+s.v.size / 100) * Math.min(width, height * 0.75));
+      const style = styleOf(look, { size, colour: s.v.c1, highlight: s.v.c2, outlineColour: s.v.c3, box: s.v.c4 ? hexA(s.v.c4, 0.78) : undefined, font: FONTS[s.v.font], upper: !!s.checked.upper });
+      const place = PLACES[s.v.place as keyof typeof PLACES] ?? PLACES.lower, anim = LOOKS[look].anim;
+      return {
+        width, height, duration: v.duration, sources: [{ key: 'v' }], audio: { keep: 0 },
+        draw: (ctx, [f], t) => {
+          if (f) { const { w, h } = sizeOf(f); ctx.drawImage(f, 0, 0, w, h, 0, 0, width, height); }
+          for (const p of piecesAt(list, t - shift)) {
+            drawText(ctx, p.text, style, { x: width * 0.07, w: width * 0.86, y: place[0] * height, anchor: place[1] }, anim, t - shift - p.start, p.end - p.start, p.words);
+          }
+        },
+      };
+    },
+    describe: (s, p) => {
+      const n = pieces(s.v.srt || '', Math.max(1, Math.round(+s.v.maxw) || 4)).length;
+      return p ? `${n} caption${n === 1 ? '' : 's'} on a ${p.width} × ${p.height}, ${p.duration.toFixed(1)} s video. The sound is kept.` : '';
+    },
+  });
+  const hexA = (h: string, a: number) => `rgba(${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)},${a})`;
+  const ta = root.querySelector('[data-k=srt]') as HTMLTextAreaElement, file = root.querySelector('.cps-in') as HTMLInputElement, n = root.querySelector('.cps-n') as HTMLElement;
+  const hint = root.querySelector('.cps-hint') as HTMLElement, look = root.querySelector('[data-k=look]') as HTMLSelectElement;
+  const info = () => { hint.textContent = LOOKS[look.value]?.hint + ' (' + ANIMS[LOOKS[look.value].anim] + ')'; const c = makePieces(ta.value, 99).length; n.textContent = c ? `${c} caption${c === 1 ? '' : 's'} found.` : 'No captions found: each one needs a time line like 00:00:01,000 --> 00:00:03,000.'; };
+  root.querySelector('.cps-file')!.addEventListener('click', () => file.click());
+  file.addEventListener('change', async () => {
+    const f = file.files?.[0]; if (!f) return;
+    if (f.size > 5e6) { n.textContent = 'That file is too big for a subtitle file.'; return; }
+    ta.value = await f.text(); info(); ta.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  root.addEventListener('input', info);
+  info();
+  (window as any).__cps = job;
+</script>
