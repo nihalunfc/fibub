@@ -1,0 +1,230 @@
+---
+// #T2346 Face retouch: skin smoothing that keeps texture, tap-to-heal blemishes, teeth whitening and eye brightening on a
+// photo. On-device MediaPipe models (face points + hair/skin segmenter, Apache-2.0) find the skin; the pixel maths is in
+// src/lib/creator/face-retouch.ts. Natural defaults (a light touch). Nothing is uploaded.
+import ModelGate from '../../components/ai/ModelGate.astro';
+---
+<div class="tool-ui fr">
+  <ModelGate models={['selfie-multi', 'face-mesh']} />
+  <section class="panel fr-files">
+    <div class="fr-drop">
+      <button type="button" class="btn fr-open">Open a photo of a face</button>
+      <input type="file" class="fr-file" accept="image/*" hidden />
+      <span class="fr-name">Or drop it here. JPG, PNG or WebP. It stays on this device.</span>
+    </div>
+    <p class="note bad fr-err" hidden></p>
+  </section>
+  <section class="panel fr-work" hidden>
+    <div class="fr-stage"><canvas class="fr-cv" aria-label="Your photo with the retouch"></canvas></div>
+    <label class="fr-cmp">Compare: slide to see the original on the left
+      <input type="range" class="fr-split" min="0" max="100" step="1" value="0" />
+    </label>
+    <p class="fr-status" aria-live="polite"></p>
+    <div class="fr-ctl">
+      <label>Smooth skin <output data-o="skin">35</output><input type="range" data-k="skin" min="0" max="100" value="35" /></label>
+      <label>Keep skin texture <output data-o="tex">50</output><input type="range" data-k="tex" min="0" max="100" value="50" /></label>
+      <label>Whiten teeth <output data-o="teeth">30</output><input type="range" data-k="teeth" min="0" max="100" value="30" /></label>
+      <label>Brighten eyes <output data-o="eyes">25</output><input type="range" data-k="eyes" min="0" max="100" value="25" /></label>
+    </div>
+    <div class="fr-heal">
+      <button type="button" class="btn secondary fr-healb" aria-pressed="false">Tap to heal a spot</button>
+      <label>Spot size <input type="range" data-k="spot" min="2" max="14" value="5" /></label>
+      <button type="button" class="btn secondary fr-undo" disabled>Undo last spot</button>
+    </div>
+    <div class="fr-row">
+      <label>Save as <select class="fr-fmt"><option value="png">PNG (best quality)</option><option value="jpg" selected>JPG (smaller)</option><option value="webp">WebP</option></select></label>
+      <button type="button" class="btn fr-dl" disabled>Download</button>
+      <button type="button" class="btn secondary fr-reset">Reset all</button>
+    </div>
+  </section>
+  <p class="fr-fine">Your browser does all the work on this device. Nothing is uploaded, and no watermark is added. A light touch looks most natural: try the sliders under 50 first.</p>
+</div>
+
+<style is:inline>
+  .fr { display: grid; gap: 14px; margin-bottom: 32px; }
+  .fr .panel { display: grid; gap: 12px; padding: 16px; min-width: 0; }
+  .fr [hidden] { display: none !important; }
+  .fr-drop { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; border: 2px dashed var(--line); border-radius: 12px; padding: 14px; }
+  .fr-drop.over { border-color: var(--accent); }
+  .fr-name, .fr-fine, .fr-status { color: var(--muted); font-size: 14px; margin: 0; }
+  .fr-stage { display: flex; justify-content: center; background: #111; border-radius: 10px; padding: 8px; }
+  .fr-cv { max-width: 100%; max-height: 65vh; width: auto; height: auto; display: block; }
+  .fr.healing .fr-cv { cursor: crosshair; touch-action: none; }
+  .fr-ctl { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .fr label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .fr input[type=range] { width: 100%; }
+  .fr select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; }
+  .fr-heal, .fr-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; }
+  .fr-heal label { flex: 1 1 140px; }
+  .fr-row label { flex: 1 1 160px; }
+  .fr .btn[aria-pressed=true] { outline: 3px solid var(--accent); }
+</style>
+
+<script>
+  import { setupGate } from '../../lib/ai/gate.ts';
+  import { personSegmenter, facePoints, type PersonSegmenter } from '../../lib/ai/vision.ts';
+  import { resizeMask, boxBlur, type Mask } from '../../lib/ai/mask.ts';
+  import { saveBytes, baseName } from '../../lib/audio/browser.ts';
+  import { OVAL, LEFT_EYE, RIGHT_EYE, LIPS_OUTER, LIPS_INNER, BROW_LEFT, BROW_RIGHT, polygonMask, smoothSkin, healSpot, whitenTeeth, brightenEyes } from '../../lib/creator/face-retouch.ts';
+  const root = document.querySelector('.fr') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const gate = setupGate(root);
+  let seg: PersonSegmenter | null = null, fp: Awaited<ReturnType<typeof facePoints>> | null = null;
+  let bmp: ImageBitmap | null = null, file: File | null = null;
+  type Pt = { x: number; y: number };
+  let faces: Pt[][] = [], skinModel: Mask | null = null;
+  let spots: { x: number; y: number; r: number }[] = [];
+  const cv = $<HTMLCanvasElement>('.fr-cv'), ctx = cv.getContext('2d')!, status = $<HTMLElement>('.fr-status'), err = $<HTMLElement>('.fr-err');
+  const split = $<HTMLInputElement>('.fr-split'), dl = $<HTMLButtonElement>('.fr-dl'), undo = $<HTMLButtonElement>('.fr-undo'), healB = $<HTMLButtonElement>('.fr-healb');
+  const val = (k: string) => +$<HTMLInputElement>(`[data-k=${k}]`).value;
+  const orig = document.createElement('canvas'), res = document.createElement('canvas');
+  let busy = false, again = false, healing = false;
+
+  type Layers = { skin: Float32Array; mouth: Float32Array; iris: Float32Array; white: Float32Array; radius: number };
+  const poly = (f: Pt[], ids: number[], w: number, h: number) => polygonMask(ids.map((i) => f[i]), w, h);
+  const faceWidth = (f: Pt[], W: number) => Math.hypot(f[234].x - f[454].x, f[234].y - f[454].y) * W;
+  const disc = (cx: number, cy: number, r: number, w: number, h: number) => {
+    const out = new Float32Array(w * h);
+    for (let y = Math.max(0, Math.floor(cy - r - 2)); y <= Math.min(h - 1, Math.ceil(cy + r + 2)); y++) for (let x = Math.max(0, Math.floor(cx - r - 2)); x <= Math.min(w - 1, Math.ceil(cx + r + 2)); x++) {
+      const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy); out[y * w + x] = Math.max(0, Math.min(1, (r + 1 - d) / 2));
+    }
+    return out;
+  };
+  const cache = new Map<string, Layers>();
+  function layers(W: number, H: number): Layers {
+    const key = W + 'x' + H; const c = cache.get(key); if (c) return c;
+    const n = W * H, skin = new Float32Array(n), mouth = new Float32Array(n), iris = new Float32Array(n), white = new Float32Array(n);
+    const model = skinModel ? resizeMask(skinModel, W, H) : null;
+    let radius = 3;
+    for (const f of faces) {
+      const fw = faceWidth(f, W), fr = Math.max(2, fw / 70); radius = Math.max(radius, fr);
+      const feather = Math.max(1, Math.round(fw / 90));
+      let oval = boxBlur(poly(f, OVAL, W, H), W, H, feather * 2);
+      // Where the model sees skin, trust it; if it finds very little (a small face), the oval alone is used.
+      if (model) {
+        let inside = 0, cnt = 0; for (let i = 0; i < n; i++) if (oval[i] > 0.99) { inside += model.data[i]; cnt++; }
+        if (cnt && inside / cnt > 0.3) for (let i = 0; i < n; i++) { const m = model.data[i], s = Math.max(0, Math.min(1, (m - 0.15) / 0.5)); oval[i] *= 0.25 + 0.75 * s * s * (3 - 2 * s); }
+      }
+      const feat = new Float32Array(n);
+      for (const ids of [LEFT_EYE, RIGHT_EYE, LIPS_OUTER, BROW_LEFT, BROW_RIGHT]) { const p = poly(f, ids, W, H); for (let i = 0; i < n; i++) if (p[i] > feat[i]) feat[i] = p[i]; }
+      const grown = boxBlur(feat, W, H, Math.max(1, Math.round(fw / 50)));
+      for (let i = 0; i < n; i++) { const s = oval[i] * (1 - Math.min(1, grown[i] * 2.2)); if (s > skin[i]) skin[i] = s; }
+      const m = boxBlur(poly(f, LIPS_INNER, W, H), W, H, 1); for (let i = 0; i < n; i++) if (m[i] > mouth[i]) mouth[i] = m[i];
+      if (f.length > 477) for (const [ids, eye] of [[[468, 469, 470, 471, 472], LEFT_EYE], [[473, 474, 475, 476, 477], RIGHT_EYE]] as [number[], number[]][]) {
+        const c0 = f[ids[0]], ir = (Math.hypot(f[ids[1]].x - f[ids[3]].x, f[ids[1]].y - f[ids[3]].y) * W) / 2;
+        const d = disc(c0.x * W, c0.y * H, Math.max(2, ir), W, H), lid = boxBlur(poly(f, eye, W, H), W, H, 1);
+        for (let i = 0; i < n; i++) { const v = d[i] * lid[i]; if (v > iris[i]) iris[i] = v; const wv = lid[i] * (1 - Math.min(1, d[i] * 1.5)); if (wv > white[i]) white[i] = wv; }
+      }
+    }
+    const L = { skin, mouth, iris, white, radius };
+    cache.clear(); cache.set(key, L); return L;
+  }
+
+  const refWidth = (W: number) => (faces.length ? faceWidth(faces[0], W) : Math.min(W, 1000) * 0.4);
+  function process(W: number, H: number): ImageData {
+    const c = new OffscreenCanvas(W, H), x = c.getContext('2d', { willReadFrequently: true })!;
+    x.drawImage(bmp!, 0, 0, W, H);
+    const img = x.getImageData(0, 0, W, H), L = layers(W, H);
+    for (const s of spots) healSpot(img, s.x * W, s.y * H, s.r * W);
+    smoothSkin(img, L.skin, { amount: val('skin') / 100, texture: val('tex') / 100, radius: L.radius });
+    whitenTeeth(img, L.mouth, val('teeth') / 100);
+    brightenEyes(img, L.iris, L.white, val('eyes') / 100);
+    return img;
+  }
+  const previewSize = () => { const k = Math.min(1, 1400 / Math.max(bmp!.width, bmp!.height)); return { W: Math.round(bmp!.width * k), H: Math.round(bmp!.height * k) }; };
+
+  function show() {
+    if (!bmp) return;
+    const { W, H } = previewSize();
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    ctx.drawImage(res, 0, 0);
+    const p = +split.value / 100;
+    if (p > 0) {
+      const sx = Math.round(W * p);
+      ctx.drawImage(orig, 0, 0, sx, H, 0, 0, sx, H);
+      ctx.fillStyle = '#fff'; ctx.fillRect(sx - 1, 0, 2, H);
+    }
+  }
+  async function refresh() {
+    if (!bmp) return;
+    if (busy) { again = true; return; }
+    busy = true;
+    await new Promise((r) => setTimeout(r));
+    try {
+      const { W, H } = previewSize();
+      if (orig.width !== W) { orig.width = W; orig.height = H; orig.getContext('2d')!.drawImage(bmp, 0, 0, W, H); }
+      res.width = W; res.height = H;
+      res.getContext('2d')!.putImageData(process(W, H), 0, 0);
+      show();
+    } catch (e) { console.warn(e); err.hidden = false; err.textContent = 'Something went wrong while retouching. Try a smaller photo.'; }
+    busy = false; if (again) { again = false; refresh(); }
+  }
+
+  async function analyse() {
+    if (!bmp || !seg || !fp) return;
+    status.textContent = 'Looking for faces…';
+    await new Promise((r) => setTimeout(r));
+    const { W, H } = previewSize();
+    const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d')!.drawImage(bmp, 0, 0, W, H);
+    const found = fp.find(c);
+    faces = found.map((f) => f.points.map((p) => ({ x: p.x, y: p.y })));
+    skinModel = faces.length ? seg.parts!(c).faceSkin : null;
+    cache.clear();
+    status.textContent = faces.length ? `Found ${faces.length} ${faces.length === 1 ? 'face' : 'faces'}. Slide the sliders gently; slide Compare to check the original.` : 'No face found. Try a photo where the face looks towards the camera. You can still tap to heal spots.';
+    dl.disabled = false; refresh();
+  }
+
+  async function open(f: File) {
+    err.hidden = true;
+    try {
+      bmp?.close(); bmp = await createImageBitmap(f); file = f; spots = []; faces = []; skinModel = null; cache.clear(); orig.width = 0;
+      $<HTMLElement>('.fr-name').textContent = `${f.name}: ${bmp.width} × ${bmp.height}.`;
+      $<HTMLElement>('.fr-work').hidden = false; undo.disabled = true; split.value = '0';
+      refresh();
+      if (gate.isReady()) analyse(); else status.textContent = 'Download the AI models above so the face can be found.';
+    } catch { err.hidden = false; err.textContent = 'This browser cannot open this picture. Try a JPG or PNG.'; }
+  }
+  const fileIn = $<HTMLInputElement>('.fr-file');
+  $<HTMLButtonElement>('.fr-open').addEventListener('click', () => fileIn.click());
+  fileIn.addEventListener('change', () => { if (fileIn.files?.[0]) open(fileIn.files[0]); });
+  const drop = $<HTMLElement>('.fr-drop');
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer?.files[0]; if (f) open(f); });
+
+  root.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.dataset.k) { const o = root.querySelector(`[data-o=${t.dataset.k}]`); if (o) o.textContent = t.value; if (t.dataset.k !== 'spot') refresh(); }
+    if (t === split) show();
+  });
+  healB.addEventListener('click', () => { healing = !healing; healB.setAttribute('aria-pressed', String(healing)); root.classList.toggle('healing', healing); healB.textContent = healing ? 'Tap a spot on the photo (tap here to stop)' : 'Tap to heal a spot'; });
+  cv.addEventListener('pointerdown', (e) => {
+    if (!healing || !bmp) return;
+    e.preventDefault();
+    const r = cv.getBoundingClientRect(), { W } = previewSize();
+    spots.push({ x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, r: (refWidth(W) * val('spot') / 100) / W });
+    undo.disabled = false; status.textContent = `${spots.length} ${spots.length === 1 ? 'spot' : 'spots'} healed.`; refresh();
+  });
+  undo.addEventListener('click', () => { spots.pop(); undo.disabled = !spots.length; status.textContent = `${spots.length} ${spots.length === 1 ? 'spot' : 'spots'} healed.`; refresh(); });
+  $<HTMLButtonElement>('.fr-reset').addEventListener('click', () => {
+    const def: Record<string, string> = { skin: '35', tex: '50', teeth: '30', eyes: '25', spot: '5' };
+    for (const [k, v] of Object.entries(def)) { const el = $<HTMLInputElement>(`[data-k=${k}]`); el.value = v; const o = root.querySelector(`[data-o=${k}]`); if (o) o.textContent = v; }
+    spots = []; undo.disabled = true; split.value = '0'; status.textContent = 'Back to the defaults.'; refresh();
+  });
+  dl.addEventListener('click', async () => {
+    if (!bmp || !file) return;
+    dl.disabled = true; status.textContent = 'Making the full-size picture…';
+    await new Promise((r) => setTimeout(r));
+    try {
+      const k = Math.min(1, 4096 / Math.max(bmp.width, bmp.height)), W = Math.round(bmp.width * k), H = Math.round(bmp.height * k);
+      const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d')!.putImageData(process(W, H), 0, 0);
+      const fmt = $<HTMLSelectElement>('.fr-fmt').value, mime = fmt === 'png' ? 'image/png' : fmt === 'webp' ? 'image/webp' : 'image/jpeg';
+      const blob = await new Promise<Blob | null>((r) => c.toBlob(r, mime, 0.92));
+      if (!blob) throw new Error('encode');
+      saveBytes(blob, `${baseName(file.name, 'photo')}-retouched.${fmt}`);
+      status.textContent = `Saved ${W} × ${H} ${fmt.toUpperCase()}.`;
+    } catch { status.textContent = 'Could not save this picture. Try PNG or a smaller photo.'; }
+    dl.disabled = false;
+  });
+  gate.onReady(async () => { seg = await personSegmenter('detail'); fp = await facePoints(undefined, false, 4); if (bmp) analyse(); });
+</script>

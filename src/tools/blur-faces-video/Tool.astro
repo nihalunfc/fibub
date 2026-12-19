@@ -1,0 +1,218 @@
+---
+// #T2319 Blur faces video: an on-device face finder (MediaPipe BlazeFace, Apache-2.0) looks at the video, faces are joined
+// into tracks (src/lib/creator/blur-faces-video.ts), and each face you leave ticked is blurred, pixelated or covered in every frame.
+// Shared page: src/components/video/FrameJob.astro. Nothing is uploaded.
+import FrameJob from '../../components/video/FrameJob.astro';
+import ModelGate from '../../components/ai/ModelGate.astro';
+const inputs = [{ key: 'v', label: 'Open a video', kind: 'video' as const }];
+---
+<div class="bfv">
+  <ModelGate models={['face-detect']} />
+  <FrameJob cls="bfv-job" go="Make the video" inputs={inputs}>
+    <div class="wide bfv-scan">
+      <button type="button" class="btn bfv-find" disabled>Find the faces</button>
+      <span class="bfv-scanstate" aria-live="polite">Download the AI model above, then press Find the faces.</span>
+      <progress class="bfv-prog" max="1" value="0" hidden></progress>
+    </div>
+    <div class="wide bfv-facebox" hidden>
+      <strong>Faces found</strong> <span class="bfv-hint">Tick the faces to hide. Untick a face to leave it visible.</span>
+      <div class="bfv-faces"></div>
+    </div>
+    <div class="wide bfv-manual">
+      <button type="button" class="btn secondary bfv-draw">Draw a box on the picture</button>
+      <span class="bfv-hint">For number plates, screens or a face the finder missed. Drag on the picture above.</span>
+      <div class="bfv-boxes"></div>
+    </div>
+    <label>Hide with
+      <select data-k="effect"><option value="blur" selected>Blur</option><option value="pixel">Pixelate</option><option value="solid">Solid colour</option></select>
+    </label>
+    <label>Strength <input type="range" data-k="strength" min="1" max="10" step="1" value="6" /></label>
+    <label>Extra room around the face <input type="range" data-k="pad" min="0" max="0.8" step="0.05" value="0.3" /></label>
+    <label>Shape <select data-k="shape"><option value="oval" selected>Oval</option><option value="rect">Rectangle</option></select></label>
+    <label>Colour <input type="color" data-k="col" value="#000000" /></label>
+    <label>Keep hiding after a miss (seconds) <input type="range" data-k="hold" min="0" max="2" step="0.1" value="0.6" /></label>
+    <label>Quality <select data-k="res"><option value="1080">Up to 1080p</option><option value="720" selected>720p (faster)</option></select></label>
+    <p class="wide bfv-tip">The finder works best on faces that look towards the camera and are not tiny. Always play the result before you post it: a face seen from the side or in the dark can be missed.</p>
+  </FrameJob>
+</div>
+
+<style is:inline>
+  .bfv-tip, .bfv-hint, .bfv-scanstate { color: var(--muted); font-size: 14px; margin: 0; }
+  .bfv-scan, .bfv-manual { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .bfv-prog { width: 100%; }
+  .bfv-faces, .bfv-boxes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; width: 100%; }
+  .bfv-face, .bfv-box { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; min-height: 44px; color: var(--ink); font-size: 14px; }
+  .bfv-face canvas { width: 40px; height: 40px; border-radius: 6px; background: #111; }
+  .bfv-face input { width: 22px; height: 22px; }
+  .bfv-box input[type=number] { width: 72px; padding: 6px; }
+  .bfv-rubber { position: absolute; border: 2px dashed #fff; outline: 1px solid #000; pointer-events: none; }
+  .bfv-job .fj-stage { position: relative; }
+  .bfv-job.drawing .fj-canvas { cursor: crosshair; touch-action: none; }
+</style>
+
+<script>
+  import { setupFrameJob } from '../../lib/video/framejob.ts';
+  import { sizeOf } from '../../lib/video/frames.ts';
+  import { setupGate } from '../../lib/ai/gate.ts';
+  import { faceFinder } from '../../lib/ai/vision.ts';
+  import { trackFaces, boxAt, padBox, type Track, type Sample, type Box } from '../../lib/creator/blur-faces-video.ts';
+  const wrap = document.querySelector('.bfv') as HTMLElement, root = wrap.querySelector('.bfv-job') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const gate = setupGate(wrap);
+  let finder: Awaited<ReturnType<typeof faceFinder>> | null = null;
+  let tracks: Track[] = [], scanned = false, scanning = false;
+  type Manual = { x: number; y: number; w: number; h: number; from: number; to: number };
+  const manual: Manual[] = [];
+  const find = $<HTMLButtonElement>('.bfv-find'), state = $<HTMLElement>('.bfv-scanstate'), prog = $<HTMLProgressElement>('.bfv-prog');
+  const tmp = new OffscreenCanvas(8, 8);
+
+  const kept = () => new Set([...root.querySelectorAll<HTMLInputElement>('.bfv-face input')].filter((i) => i.checked).map((i) => +i.dataset.id!));
+  const seek = (v: HTMLVideoElement, t: number) => new Promise<void>((res) => {
+    const tt = Math.max(0, Math.min((v.duration || 0) - 0.01, t));
+    const done = () => { v.removeEventListener('seeked', done); res(); };
+    v.addEventListener('seeked', done); v.currentTime = tt; setTimeout(done, 1500);
+  });
+
+  function effect(ctx: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D, f: CanvasImageSource, b: Box, W: number, H: number, s: Record<string, string>) {
+    const x = Math.round(b.x), y = Math.round(b.y), w = Math.max(2, Math.round(b.w)), h = Math.max(2, Math.round(b.h)), k = +s.strength;
+    ctx.save();
+    ctx.beginPath();
+    if (s.shape === 'oval') ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2); else ctx.rect(x, y, w, h);
+    ctx.clip();
+    if (s.effect === 'solid') { ctx.fillStyle = s.col; ctx.fillRect(x, y, w, h); }
+    else if (s.effect === 'pixel') {
+      const cells = Math.max(3, Math.round(15 - k * 1.2)), cw = cells, ch = Math.max(2, Math.round(cells * h / w));
+      if (tmp.width !== cw || tmp.height !== ch) { tmp.width = cw; tmp.height = ch; }
+      const t = tmp.getContext('2d')!; t.imageSmoothingEnabled = true; t.drawImage(f as CanvasImageSource, x, y, w, h, 0, 0, cw, ch);
+      ctx.imageSmoothingEnabled = false; ctx.drawImage(tmp, 0, 0, cw, ch, x, y, w, h); ctx.imageSmoothingEnabled = true;
+    } else {
+      const px = Math.max(2, Math.max(w, h) * k / 30);
+      ctx.filter = `blur(${px}px)`;
+      const e = Math.ceil(px * 3), sx = Math.max(0, x - e), sy = Math.max(0, y - e), ex = Math.min(W, x + w + e), ey = Math.min(H, y + h + e);
+      // Source is the whole frame drawn at output size, so draw it scaled and cut the same rectangle.
+      ctx.drawImage(f, sx * (sizeOf(f).w / W), sy * (sizeOf(f).h / H), (ex - sx) * (sizeOf(f).w / W), (ey - sy) * (sizeOf(f).h / H), sx, sy, ex - sx, ey - sy);
+    }
+    ctx.restore();
+  }
+
+  const job = setupFrameJob(root, {
+    inputs: [{ key: 'v', label: '', kind: 'video' }],
+    suffix: 'faces-hidden',
+    onOpen: () => { tracks = []; scanned = false; manual.length = 0; renderFaces(); renderBoxes(); state.textContent = gate.isReady() ? 'Press Find the faces.' : state.textContent; find.disabled = !gate.isReady(); },
+    plan: (s) => {
+      const v = s.videos.v;
+      if (!v) return null;
+      const base = { w: v.videoWidth, h: v.videoHeight };
+      const short = Math.min(base.w, base.h), k = Math.min(1, +s.v.res / short, 1920 / Math.max(base.w, base.h));
+      const width = Math.round(base.w * k / 2) * 2, height = Math.round(base.h * k / 2) * 2;
+      const keep = kept(), hold = +s.v.hold, pad = +s.v.pad, vals = { ...s.v };
+      const mans = manual.map((m) => ({ ...m }));
+      const trs = tracks.filter((t) => keep.has(t.id));
+      return {
+        width, height, duration: v.duration, sources: [{ key: 'v' }], audio: { keep: 0 },
+        draw: (ctx, [f], t) => {
+          if (!f) return;
+          ctx.drawImage(f, 0, 0, width, height);
+          const { w: sw, h: sh } = sizeOf(f);
+          const boxes: Box[] = [];
+          for (const tr of trs) { const b = boxAt(tr, t, hold); if (b) boxes.push(b); }
+          for (const m of mans) if (t >= m.from && t <= m.to) boxes.push({ x: m.x * sw, y: m.y * sh, w: m.w * sw, h: m.h * sh });
+          for (const b of boxes) {
+            const p = padBox(b, pad, sw, sh);
+            effect(ctx, f, { x: p.x * width / sw, y: p.y * height / sh, w: p.w * width / sw, h: p.h * height / sh }, width, height, vals);
+          }
+        },
+      };
+    },
+    describe: (s, p) => !p ? '' : `${p.width} × ${p.height}, ${p.duration.toFixed(1)} s. ${scanned ? `${[...kept()].length + manual.length} ${[...kept()].length + manual.length === 1 ? 'area is' : 'areas are'} hidden.` : 'Press Find the faces first (or draw boxes by hand).'} Sound kept.`,
+  });
+
+  function renderFaces() {
+    const box = $<HTMLElement>('.bfv-facebox'), list = $<HTMLElement>('.bfv-faces');
+    list.textContent = ''; box.hidden = !scanned;
+    if (!scanned) return;
+    if (!tracks.length) { list.textContent = 'No faces found. You can draw boxes by hand below.'; return; }
+    const v = job.state.videos.v!;
+    tracks.forEach(async (tr) => {
+      const lab = document.createElement('label'); lab.className = 'bfv-face';
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true; cb.dataset.id = String(tr.id);
+      const cv = document.createElement('canvas'); cv.width = 40; cv.height = 40;
+      const span = document.createElement('span'); span.textContent = `Face ${tr.id}: ${tr.points[0].t.toFixed(1)} to ${tr.points[tr.points.length - 1].t.toFixed(1)} s`;
+      lab.append(cb, cv, span); list.append(lab);
+      thumbs.push(() => { const p = tr.points[Math.floor(tr.points.length / 2)]; return seek(v, p.t).then(() => { cv.getContext('2d')!.drawImage(v, p.box.x, p.box.y, p.box.w, p.box.h, 0, 0, 40, 40); }); });
+    });
+    (async () => { for (const f of thumbs.splice(0)) await f(); job.refresh(); })();
+  }
+  const thumbs: (() => Promise<void>)[] = [];
+
+  function renderBoxes() {
+    const list = $<HTMLElement>('.bfv-boxes'); list.textContent = '';
+    const d = job.state.videos.v?.duration ?? 0;
+    manual.forEach((m, i) => {
+      const row = document.createElement('div'); row.className = 'bfv-box';
+      const name = document.createElement('span'); name.textContent = `Box ${i + 1}, from`;
+      const a = document.createElement('input'); a.type = 'number'; a.min = '0'; a.max = String(d); a.step = '0.1'; a.value = m.from.toFixed(1); a.ariaLabel = 'From second';
+      const to = document.createElement('span'); to.textContent = 'to';
+      const b = document.createElement('input'); b.type = 'number'; b.min = '0'; b.max = String(d); b.step = '0.1'; b.value = m.to.toFixed(1); b.ariaLabel = 'To second';
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'btn secondary'; x.textContent = 'Remove';
+      a.addEventListener('input', () => { m.from = Math.max(0, +a.value || 0); job.refresh(); });
+      b.addEventListener('input', () => { m.to = Math.max(m.from, +b.value || 0); job.refresh(); });
+      x.addEventListener('click', () => { manual.splice(i, 1); renderBoxes(); job.refresh(); });
+      row.append(name, a, to, b, x); list.append(row);
+    });
+  }
+
+  // Drawing a box by hand: drag on the preview.
+  const canvas = $<HTMLCanvasElement>('.fj-canvas'), stage = $<HTMLElement>('.fj-stage'), drawB = $<HTMLButtonElement>('.bfv-draw');
+  let drawing = false, start: { x: number; y: number } | null = null, rub: HTMLElement | null = null;
+  drawB.addEventListener('click', () => { drawing = !drawing; root.classList.toggle('drawing', drawing); drawB.textContent = drawing ? 'Now drag on the picture (tap here to stop)' : 'Draw a box on the picture'; });
+  const pos = (e: PointerEvent) => { const r = canvas.getBoundingClientRect(); return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)), r }; };
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!drawing) return;
+    e.preventDefault(); canvas.setPointerCapture(e.pointerId); start = pos(e);
+    rub = document.createElement('div'); rub.className = 'bfv-rubber'; stage.append(rub);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!start || !rub) return;
+    const p = pos(e), r = p.r, s = stage.getBoundingClientRect();
+    const x0 = Math.min(start.x, p.x), y0 = Math.min(start.y, p.y), x1 = Math.max(start.x, p.x), y1 = Math.max(start.y, p.y);
+    rub.style.left = r.left - s.left + x0 * r.width + 'px'; rub.style.top = r.top - s.top + y0 * r.height + 'px';
+    rub.style.width = (x1 - x0) * r.width + 'px'; rub.style.height = (y1 - y0) * r.height + 'px';
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    if (!start) return;
+    const p = pos(e), x0 = Math.min(start.x, p.x), y0 = Math.min(start.y, p.y), w = Math.abs(p.x - start.x), h = Math.abs(p.y - start.y);
+    start = null; rub?.remove(); rub = null;
+    if (w < 0.01 || h < 0.01) return;
+    manual.push({ x: x0, y: y0, w, h, from: 0, to: job.state.videos.v?.duration ?? 0 });
+    scanned = scanned || false; renderBoxes(); job.refresh();
+  });
+
+  find.addEventListener('click', async () => {
+    const v = job.state.videos.v;
+    if (!v || !finder || scanning) return;
+    scanning = true; find.disabled = true; prog.hidden = false; prog.value = 0; job.setErr('');
+    const d = v.duration, step = Math.max(0.1, d / 400), n = Math.floor(d / step) + 1, samples: Sample[] = [];
+    const W = v.videoWidth, H = v.videoHeight;
+    try {
+      for (let i = 0; i < n; i++) {
+        const t = Math.min(d - 0.02, i * step);
+        await seek(v, t);
+        samples.push({ t, boxes: finder.find(v, W, H).filter((f) => f.score >= 0.5).map((f) => ({ x: f.x, y: f.y, w: f.width, h: f.height })) });
+        prog.value = (i + 1) / n; state.textContent = `Looking… ${Math.round(((i + 1) / n) * 100)}%`;
+        if (i % 6 === 5) await new Promise((r) => setTimeout(r));
+      }
+      tracks = trackFaces(samples, Math.max(+(root.querySelector('[data-k=hold]') as HTMLInputElement).value, step * 2));
+      scanned = true;
+      state.textContent = tracks.length ? `Found ${tracks.length} ${tracks.length === 1 ? 'face' : 'faces'}.` : 'No faces found.';
+    } catch (e) { console.warn(e); state.textContent = 'The face finder stopped. Try again, or draw boxes by hand.'; }
+    scanning = false; prog.hidden = true; find.disabled = false;
+    renderFaces(); job.refresh();
+  });
+  root.addEventListener('change', (e) => { if ((e.target as HTMLElement).closest('.bfv-face')) job.refresh(); });
+  gate.onReady(async () => {
+    finder = await faceFinder();
+    find.disabled = !job.state.videos.v;
+    state.textContent = job.state.videos.v ? 'Press Find the faces.' : 'Open a video, then press Find the faces.';
+  });
+</script>

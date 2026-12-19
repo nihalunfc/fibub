@@ -1,0 +1,154 @@
+---
+// #T2366 AI noise removal: RNNoise (a small neural network, BSD-3-Clause, compiled to WebAssembly and shipped inside
+// @shiguredo/rnnoise-wasm, Apache-2.0) removes background noise from speech on the device. Audio or video in; for video the
+// picture is copied and only the sound is replaced (addSound, src/lib/video/compose.ts). Framing and mixing maths:
+// src/lib/creator/ai-noise-removal.ts. The network's weights are inside the wasm, so there is no model box. Nothing is uploaded.
+---
+<div class="tool-ui nr">
+  <section class="panel nr-files">
+    <div class="nr-drop">
+      <button type="button" class="btn nr-open">Open a recording or video</button>
+      <input type="file" class="nr-file" accept="audio/*,video/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac,.mp4,.mov,.m4v,.webm" hidden />
+      <span class="nr-name">Or drop it here. MP3, WAV, M4A, OGG, MP4, MOV or WebM. It stays on this device.</span>
+    </div>
+    <p class="note bad nr-err" hidden></p>
+    <p class="nr-fine">The cleaner is a small neural network (RNNoise) that runs on your own device. It is part of the page's code, about 5 MB that loads once when you press Clean, so there is no separate model to download and nothing is uploaded.</p>
+  </section>
+  <section class="panel nr-work" hidden>
+    <div class="nr-ctl">
+      <label>Strength <output class="nr-sv">100</output>%<input type="range" class="nr-strength" min="0" max="100" value="100" /></label>
+      <p class="nr-help">100 removes as much noise as it can. Lower keeps some of the original room sound, which can feel more natural.</p>
+    </div>
+    <div class="nr-row">
+      <button type="button" class="btn nr-go">Clean the sound</button>
+      <button type="button" class="btn secondary nr-cancel" hidden>Cancel</button>
+    </div>
+    <progress class="nr-prog" max="1" value="0" hidden></progress>
+    <p class="nr-status" aria-live="polite"></p>
+    <div class="nr-ab" hidden>
+      <div><strong>Before</strong><audio class="nr-before" controls preload="none"></audio></div>
+      <div><strong>After</strong><audio class="nr-after" controls preload="none"></audio></div>
+      <p class="nr-levels"></p>
+      <div class="nr-row">
+        <label class="nr-fmtl">Save as <select class="nr-fmt"></select></label>
+        <button type="button" class="btn nr-dl">Download</button>
+      </div>
+    </div>
+  </section>
+  <p class="nr-fine">Works best on voices: talking, podcasts, voice-overs, calls. It reduces steady noise such as fans, hum, traffic, wind in a room and crowds. It is not made for music, which it can dull.</p>
+</div>
+
+<style is:inline>
+  .nr { display: grid; gap: 14px; margin-bottom: 32px; }
+  .nr .panel { display: grid; gap: 12px; padding: 16px; min-width: 0; }
+  .nr [hidden] { display: none !important; }
+  .nr-drop { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; border: 2px dashed var(--line); border-radius: 12px; padding: 14px; }
+  .nr-drop.over { border-color: var(--accent); }
+  .nr-name, .nr-fine, .nr-status, .nr-help, .nr-levels { color: var(--muted); font-size: 14px; margin: 0; }
+  .nr label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .nr input[type=range] { width: 100%; }
+  .nr select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; }
+  .nr-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; }
+  .nr-fmtl { flex: 1 1 200px; }
+  .nr-prog { width: 100%; }
+  .nr-ab { display: grid; gap: 12px; }
+  .nr-ab audio { width: 100%; display: block; }
+</style>
+
+<script>
+  import { decodeFile, saveBytes, baseName, sizeText } from '../../lib/audio/browser.ts';
+  import { resample, type Sound } from '../../lib/audio/pcm.ts';
+  import { writeWav } from '../../lib/audio/pcm.ts';
+  import { denoiseChannel, mixDryWet, noiseFloorDb, speechShare, FRAME } from '../../lib/creator/ai-noise-removal.ts';
+  const root = document.querySelector('.nr') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const err = $<HTMLElement>('.nr-err'), status = $<HTMLElement>('.nr-status'), prog = $<HTMLProgressElement>('.nr-prog');
+  const go = $<HTMLButtonElement>('.nr-go'), cancelB = $<HTMLButtonElement>('.nr-cancel'), strength = $<HTMLInputElement>('.nr-strength');
+  const before = $<HTMLAudioElement>('.nr-before'), after = $<HTMLAudioElement>('.nr-after'), fmt = $<HTMLSelectElement>('.nr-fmt');
+  let file: File | null = null, isVideo = false, snd: Sound | null = null, dry: Float32Array[] = [], wet: Float32Array[] = [], cancelled = false, speech = 0;
+  let beforeUrl = '', afterUrl = '';
+  const RATE = 48000;
+  const OPTS_AUDIO: [string, string][] = [['wav16', 'WAV, 16-bit (opens anywhere)'], ['mp3-192', 'MP3, 192 kbps'], ['mp3-128', 'MP3, 128 kbps (smaller)'], ['mp3-64m', 'MP3, 64 kbps mono (speech, smallest)']];
+  const OPTS_VIDEO: [string, string][] = [['video', 'Video with the clean sound (same picture)']];
+  const setOpts = (o: [string, string][]) => { fmt.textContent = ''; for (const [v, l] of o) { const e = document.createElement('option'); e.value = v; e.textContent = l; fmt.append(e); } };
+
+  async function open(f: File) {
+    err.hidden = true; status.textContent = 'Opening…';
+    try {
+      if (f.size > 1.5e9) throw new Error('Too big: files up to 1.5 GB.');
+      snd = await decodeFile(f); file = f;
+      isVideo = f.type.startsWith('video/') || /\.(mp4|mov|m4v|webm|mkv)$/i.test(f.name) && f.type !== 'audio/webm' && f.type !== 'audio/mp4';
+      setOpts(isVideo ? OPTS_VIDEO : OPTS_AUDIO);
+      dry = []; wet = []; $<HTMLElement>('.nr-ab').hidden = true;
+      if (beforeUrl) URL.revokeObjectURL(beforeUrl); beforeUrl = URL.createObjectURL(f); before.src = beforeUrl;
+      $<HTMLElement>('.nr-name').textContent = `${f.name}: ${(snd.chans[0].length / snd.rate).toFixed(1)} s, ${sizeText(f.size)}.`;
+      $<HTMLElement>('.nr-work').hidden = false; status.textContent = 'Press Clean the sound.';
+    } catch (e) { err.hidden = false; err.textContent = (e as Error).message?.startsWith('Too big') ? (e as Error).message : 'This browser cannot read the sound in this file. Try an MP3, WAV, M4A or MP4.'; status.textContent = ''; }
+  }
+  const fileIn = $<HTMLInputElement>('.nr-file');
+  $<HTMLButtonElement>('.nr-open').addEventListener('click', () => fileIn.click());
+  fileIn.addEventListener('change', () => { if (fileIn.files?.[0]) open(fileIn.files[0]); });
+  const drop = $<HTMLElement>('.nr-drop');
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer?.files[0]; if (f) open(f); });
+
+  const mixed = (): Sound => ({ rate: RATE, chans: dry.map((d, i) => mixDryWet(d, wet[i], +strength.value / 100)) });
+  function showAfter() {
+    const m = mixed(), wav = writeWav(m.chans, RATE, 1, 16);
+    if (afterUrl) URL.revokeObjectURL(afterUrl); afterUrl = URL.createObjectURL(new Blob([wav as BlobPart], { type: 'audio/wav' })); after.src = afterUrl;
+    const b = noiseFloorDb(dry[0], RATE), a = noiseFloorDb(m.chans[0], RATE);
+    $<HTMLElement>('.nr-levels').textContent = `Background level: ${b.toFixed(0)} dB before, ${a.toFixed(0)} dB after (lower is quieter; 6 dB is about half as loud). Speech found in ${Math.round(speech * 100)}% of the recording.`;
+  }
+  let t = 0;
+  strength.addEventListener('input', () => { $<HTMLElement>('.nr-sv').textContent = strength.value; if (wet.length) { clearTimeout(t); t = window.setTimeout(showAfter, 150); } });
+
+  go.addEventListener('click', async () => {
+    if (!snd) return;
+    go.disabled = true; cancelB.hidden = false; prog.hidden = false; prog.value = 0; cancelled = false; err.hidden = true;
+    status.textContent = 'Loading the cleaner…';
+    try {
+      const { Rnnoise } = await import('@shiguredo/rnnoise-wasm');
+      const rn = await Rnnoise.load();
+      if (rn.frameSize !== FRAME) throw new Error('frame');
+      // 48 kHz; mono stays mono, stereo is cleaned one side at a time, more than two sides are cut to two.
+      dry = snd.chans.slice(0, 2).map((c) => (snd!.rate === RATE ? c : resample(c, snd!.rate, RATE)));
+      wet = []; const shares: number[] = [];
+      for (let c = 0; c < dry.length; c++) {
+        const st = rn.createDenoiseState();
+        const r = await denoiseChannel(dry[c], (fr) => st.processFrame(fr), async (done, total) => {
+          prog.value = (c + done / total) / dry.length; status.textContent = `Cleaning… ${Math.round(((c + done / total) / dry.length) * 100)}%`;
+          await new Promise((res) => setTimeout(res)); return cancelled;
+        });
+        st.destroy();
+        if (!r) { status.textContent = 'Cancelled.'; go.disabled = false; cancelB.hidden = true; prog.hidden = true; wet = []; return; }
+        wet.push(r.out); shares.push(speechShare(r.speech));
+      }
+      speech = shares.reduce((a, b) => a + b, 0) / shares.length;
+      showAfter(); $<HTMLElement>('.nr-ab').hidden = false; status.textContent = 'Done. Listen to Before and After, then save.';
+    } catch (e) { console.warn(e); err.hidden = false; err.textContent = 'The cleaner could not run in this browser. Try a recent Chrome, Edge, Safari or Firefox.'; status.textContent = ''; }
+    go.disabled = false; cancelB.hidden = true; prog.hidden = true;
+  });
+  cancelB.addEventListener('click', () => { cancelled = true; });
+
+  $<HTMLButtonElement>('.nr-dl').addEventListener('click', async () => {
+    if (!file || !wet.length) return;
+    const b = $<HTMLButtonElement>('.nr-dl'); b.disabled = true; status.textContent = 'Saving…';
+    try {
+      const m = mixed(), base = baseName(file.name, 'sound');
+      if (isVideo) {
+        const { addSound } = await import('../../lib/video/compose.ts');
+        const made = await addSound(file, m, { mode: 'replace', newVol: 1 }, (p) => { prog.hidden = false; prog.value = p; });
+        saveBytes(new Blob([made.bytes as BlobPart], { type: made.mime }), `${base}-clean.${made.ext}`);
+        status.textContent = `Saved ${sizeText(made.bytes.length)} ${made.ext.toUpperCase()}. The picture is copied as it was.`;
+      } else {
+        const { encodeAs, OUT_FORMATS } = await import('../../lib/audio/encode.ts');
+        const f = fmt.value as keyof typeof OUT_FORMATS, bytes = await encodeAs(m, f);
+        saveBytes(new Blob([bytes as BlobPart], { type: OUT_FORMATS[f].mime }), `${base}-clean.${OUT_FORMATS[f].ext}`);
+        status.textContent = `Saved ${sizeText(bytes.length)} ${OUT_FORMATS[f].ext.toUpperCase()}.`;
+      }
+    } catch (e) { console.warn(e); status.textContent = 'Could not save this file. Try another format.'; }
+    prog.hidden = true; b.disabled = false;
+  });
+  setOpts(OPTS_AUDIO);
+</script>
