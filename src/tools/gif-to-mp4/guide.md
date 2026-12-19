@@ -13,7 +13,7 @@ order: 2404
 icon: convert
 works: offline
 updated: 2026-11-16
-related: [video-to-gif, video-compressor, video-converter]
+related: [video-to-gif, video-compressor, video-converter, animated-text]
 sources:
   - "GIF89a file format (CompuServe, 1990) with LZW compression. The GIF reader is fibub's own working, checked pixel for pixel against ffmpeg in tests/audio.mjs."
   - "Reading, writing and converting video with Mediabunny (MPL-2.0, credited in NOTICE), using the browser's own WebCodecs encoder and decoder (W3C). Nothing is uploaded."

@@ -13,7 +13,7 @@ order: 3162
 icon: image
 works: offline
 updated: 2026-12-05
-related: [image-resizer, photo-watermark, image-splitter, favicon-maker, screenshot-stitcher]
+related: [image-resizer, photo-watermark, image-splitter, favicon-maker, screenshot-stitcher, device-mockup]
 sources:
   - "Output size presets are common sizes: 1200 x 630 (link-preview image), 1920 x 1080 and 1280 x 720 (16:9), 1080 x 1080 and 1080 x 1350 (social posts). Frames are fibub's own plain drawings and copy no brand's design."
 flow:

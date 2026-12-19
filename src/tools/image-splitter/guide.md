@@ -12,7 +12,7 @@ order: 3120
 icon: scissors
 works: offline
 updated: 2026-12-05
-related: [image-resizer, photo-watermark, compress-file]
+related: [image-resizer, photo-watermark, compress-file, carousel-maker]
 sources:
   - "Fibub's own arithmetic. A4 is 210 by 297 mm and US Letter 8.5 by 11 in; pieces are cut on whole pixels with no pixel lost."
   - "Instagram grids: the app shows newest posts at the top left, so the piece numbered post 1 should be uploaded first. App layouts change; check the app."

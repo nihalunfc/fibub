@@ -13,7 +13,7 @@ order: 3157
 icon: image
 works: offline
 updated: 2026-12-05
-related: [image-resizer, image-splitter, photo-watermark, background-remover, bulk-image-resizer]
+related: [image-resizer, image-splitter, photo-watermark, background-remover, bulk-image-resizer, post-designer, carousel-maker, device-mockup]
 flow:
   - { icon: image, label: "Add photos" }
   - { icon: sliders, label: "Pick layout" }

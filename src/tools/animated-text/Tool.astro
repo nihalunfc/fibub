@@ -1,0 +1,163 @@
+---
+// #T2361 Animated text: short GIF or video of text that types, pops, bounces or waves. Nothing is uploaded.
+import { EFFECTS, FORMATS } from '../../lib/creator/animated-text';
+---
+<div class="tool-ui at">
+  <label class="at-wide">Your text
+    <textarea class="at-text" rows="2" maxlength="200">Hello, world!</textarea>
+  </label>
+  <div class="at-stage"><canvas class="at-cv" aria-label="Animation preview"></canvas></div>
+  <div class="at-play">
+    <button type="button" class="btn secondary at-pp" aria-pressed="true">Pause</button>
+    <input class="at-scrub" type="range" min="0" max="1000" value="0" aria-label="Move through the animation" />
+  </div>
+
+  <div class="at-effects" role="group" aria-label="Effect">{EFFECTS.map((e, i) => <button type="button" class={'at-ef' + (i === 0 ? ' on' : '')} data-ef={e.id} aria-pressed={String(i === 0)} title={e.line}>{e.name}</button>)}</div>
+  <p class="at-line"></p>
+
+  <div class="at-opts">
+    <label>Shape <select class="at-fmt">{FORMATS.map((f) => <option value={f.id}>{f.name}</option>)}</select></label>
+    <label>Length <output data-o="secs">3</output> s<input type="range" data-k="secs" min="1" max="10" step="0.5" value="3" /></label>
+    <label>Text size <output data-o="size">12</output>% of width<input type="range" data-k="size" min="4" max="30" value="12" /></label>
+    <label>Font <select class="at-font"><option value="sans">Clean sans</option><option value="serif">Serif</option><option value="display">Heavy display</option><option value="mono">Typewriter</option><option value="hand">Handwriting</option></select></label>
+    <label>Text colour <input class="at-fg" type="color" value="#ffffff" /></label>
+    <label>Background <input class="at-bg" type="color" value="#111827" /></label>
+    <label>Marker colour <input class="at-mk" type="color" value="#f59e0b" /></label>
+    <label>Outline width <output data-o="outline">0</output><input type="range" data-k="outline" min="0" max="20" value="0" /></label>
+    <label class="at-check"><input class="at-trans" type="checkbox" /> Transparent background (WebM video only)</label>
+  </div>
+
+  <div class="at-row">
+    <button type="button" class="btn at-gif">Make GIF</button>
+    <button type="button" class="btn at-vid">Make video</button>
+    <button type="button" class="btn secondary at-cancel" hidden>Cancel</button>
+  </div>
+  <progress class="at-prog" hidden></progress>
+  <p class="note bad at-err" role="alert" hidden></p>
+  <p class="at-info" aria-live="polite"></p>
+  <p class="at-fine">GIFs are 15 frames a second, up to 640 pixels on the long side, and have no transparency. Video is 30 frames a second up to 1,280 pixels: MP4 where your browser can make it, otherwise WebM. Everything runs in your browser and nothing is uploaded.</p>
+</div>
+
+<style is:inline>
+  .at { display: grid; gap: 14px; margin-bottom: 32px; }
+  .at label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .at textarea, .at select { font: inherit; color: var(--ink); padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .at-stage { display: flex; justify-content: center; border: 1px solid var(--line); border-radius: 10px; background: repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 0 0 / 16px 16px; line-height: 0; padding: 8px; }
+  .at-cv { max-width: 100%; max-height: 70vh; width: auto; height: auto; }
+  .at-play { display: flex; gap: 10px; align-items: center; }
+  .at-play input { flex: 1; min-height: 32px; accent-color: var(--accent); }
+  .at .btn { min-height: 46px; padding: 8px 16px; }
+  .at-effects, .at-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .at-ef { min-height: 46px; padding: 8px 14px; font: inherit; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); cursor: pointer; }
+  .at-ef.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .at-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; align-items: end; }
+  .at-opts input[type=range] { width: 100%; min-height: 32px; accent-color: var(--accent); }
+  .at-opts input[type=color] { width: 56px; height: 44px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .at label.at-check { display: flex; gap: 8px; align-items: center; color: var(--ink); grid-column: 1 / -1; }
+  .at-line, .at-info, .at-fine { color: var(--muted); font-size: 14px; margin: 0; }
+  .at-info { color: var(--ink); font-weight: 600; }
+  .at-prog { width: 100%; height: 14px; accent-color: var(--accent); }
+  .at-res video, .at-res img { max-width: 100%; max-height: 60vh; }
+</style>
+
+<script>
+  import { EFFECTS, FORMATS, charState, markerProgress, cursorOn, timeline, progressAt, frameCount, outSize, encodeVideo, clamp01, type Effect } from '../../lib/creator/animated-text';
+  import { wrapText } from '../../lib/creator/carousel-maker';
+  import { GifWriter, medianCut, mapPixels, ditherMap } from '../../lib/gaps/images-to-gif';
+  const root = document.querySelector('.at') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = q<HTMLCanvasElement>('.at-cv'), err = q('.at-err'), info = q('.at-info');
+  const FONT: Record<string, string> = { sans: 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif', serif: 'Georgia, "Times New Roman", serif', display: 'Impact, "Arial Black", sans-serif', mono: 'ui-monospace, Menlo, Consolas, monospace', hand: '"Segoe Print", "Bradley Hand", "Comic Sans MS", cursive' };
+  let effect: Effect = 'typewriter', playing = true, t0 = performance.now(), cancelled = false, busy = false;
+  const num = (k: string) => +(root.querySelector(`[data-k="${k}"]`) as HTMLInputElement).value;
+  const fmt = () => FORMATS.find((f) => f.id === q<HTMLSelectElement>('.at-fmt').value)!;
+  const text = () => q<HTMLTextAreaElement>('.at-text').value.replace(/\r/g, '').trim() || ' ';
+  const showErr = (m: string) => { err.textContent = m; err.hidden = !m; };
+
+  /** Draw the animation at time t seconds on a canvas of W x H. transparent leaves the background clear. */
+  function draw(c: CanvasRenderingContext2D, W: number, H: number, t: number, transparent: boolean) {
+    c.clearRect(0, 0, W, H);
+    if (!transparent) { c.fillStyle = q<HTMLInputElement>('.at-bg').value; c.fillRect(0, 0, W, H); }
+    const str = text(), size = (num('size') / 100) * W, fam = FONT[q<HTMLSelectElement>('.at-font').value], total = Array.from(str.replace(/\n/g, '')).length;
+    const tl = timeline(effect, num('secs'), total), p = progressAt(tl, t);
+    c.font = `${q<HTMLSelectElement>('.at-font').value === 'display' ? 400 : 800} ${size}px ${fam}`; c.textBaseline = 'middle'; c.textAlign = 'left'; c.lineJoin = 'round';
+    const lines = str.split('\n').flatMap((l) => wrapText((s) => c.measureText(s).width, l, W * 0.86)), lh = size * 1.25, y0 = H / 2 - ((lines.length - 1) * lh) / 2;
+    let gi = 0; const fg = q<HTMLInputElement>('.at-fg').value, ow = num('outline') * (W / 540);
+    lines.forEach((line, li) => {
+      const chars = Array.from(line), ws = chars.map((ch) => c.measureText(ch).width), lw = ws.reduce((a, b) => a + b, 0), x0 = (W - lw) / 2, cy = y0 + li * lh;
+      if (effect === 'highlighter') { const lp = markerProgress(clamp01(p * lines.length - li)), pad = size * 0.15; c.fillStyle = q<HTMLInputElement>('.at-mk').value; c.fillRect(x0 - pad, cy - size * 0.55, (lw + 2 * pad) * lp, size * 1.1); }
+      let x = x0, lastVisibleX = x0;
+      chars.forEach((ch, k) => {
+        const st = charState(effect, gi, total, p, size, t, tl.total); gi++;
+        if (st.visible && ch.trim() !== '') {
+          c.save(); c.globalAlpha = st.alpha; c.translate(x + ws[k] / 2 + st.dx, cy + st.dy); c.scale(st.scale, st.scale);
+          if (ow > 0) { c.lineWidth = ow * 2; c.strokeStyle = '#000'; c.strokeText(ch, -ws[k] / 2, 0); }
+          c.fillStyle = fg; c.fillText(ch, -ws[k] / 2, 0); c.restore();
+        }
+        if (st.visible) lastVisibleX = x + ws[k]; x += ws[k];
+      });
+      if (effect === 'typewriter' && p < 1 + 1e-9 && (li === lines.length - 1 || false) && cursorOn(t)) { c.fillStyle = fg; c.fillRect(lastVisibleX + size * 0.04, cy - size * 0.45, Math.max(2, size * 0.06), size * 0.9); }
+    });
+  }
+  function setSize() { const s = outSize(fmt(), 540); cv.width = s.w; cv.height = s.h; }
+  const total = () => num('secs');
+  function frame() {
+    const t = playing ? ((performance.now() - t0) / 1000) % (total() + 0.6) : (+q<HTMLInputElement>('.at-scrub').value / 1000) * total();
+    if (playing) q<HTMLInputElement>('.at-scrub').value = String(Math.min(1000, Math.round((t / total()) * 1000)));
+    draw(cv.getContext('2d')!, cv.width, cv.height, Math.min(t, total()), false);
+    requestAnimationFrame(frame);
+  }
+  const redraw = () => { if (!playing) draw(cv.getContext('2d')!, cv.width, cv.height, (+q<HTMLInputElement>('.at-scrub').value / 1000) * total(), false); };
+  q('.at-pp').addEventListener('click', () => { playing = !playing; t0 = performance.now() - (+q<HTMLInputElement>('.at-scrub').value / 1000) * total() * 1000; q('.at-pp').textContent = playing ? 'Pause' : 'Play'; q('.at-pp').setAttribute('aria-pressed', String(playing)); });
+  q('.at-scrub').addEventListener('input', () => { if (playing) { playing = false; q('.at-pp').textContent = 'Play'; q('.at-pp').setAttribute('aria-pressed', 'false'); } redraw(); });
+  root.querySelectorAll<HTMLButtonElement>('.at-ef').forEach((b) => b.addEventListener('click', () => {
+    effect = b.dataset.ef as Effect; root.querySelectorAll('.at-ef').forEach((o) => { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', String(o === b)); });
+    q('.at-line').textContent = EFFECTS.find((e) => e.id === effect)!.line; t0 = performance.now(); redraw();
+  }));
+  q('.at-line').textContent = EFFECTS[0].line;
+  root.querySelectorAll<HTMLInputElement>('[data-k]').forEach((r) => r.addEventListener('input', () => { (root.querySelector(`[data-o="${r.dataset.k}"]`) as HTMLElement).textContent = r.value; redraw(); }));
+  root.querySelectorAll('.at-text, .at-font, .at-fg, .at-bg, .at-mk').forEach((e) => e.addEventListener('input', redraw));
+  q('.at-fmt').addEventListener('change', () => { setSize(); redraw(); });
+  setSize(); requestAnimationFrame(frame);
+
+  // ---- make files
+  const tick = () => new Promise((r) => setTimeout(r));
+  const save = (bytes: Uint8Array | Blob, file: string, type: string) => { const blob = bytes instanceof Blob ? bytes : new Blob([bytes as BlobPart], { type }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = file; document.body.appendChild(a); a.click(); a.remove(); return url; };
+  function show(url: string, kind: 'gif' | 'video') {
+    q('.at-res')?.remove(); const d = document.createElement('div'); d.className = 'at-res';
+    if (kind === 'gif') { const i = document.createElement('img'); i.src = url; i.alt = 'Your GIF'; d.append(i); } else { const v = document.createElement('video'); v.src = url; v.controls = true; v.loop = true; v.muted = true; v.playsInline = true; d.append(v); }
+    root.insertBefore(d, q('.at-fine'));
+  }
+  function start(label: string) { busy = true; cancelled = false; showErr(''); q('.at-prog').hidden = false; (q('.at-prog') as HTMLProgressElement).value = 0; q('.at-cancel').hidden = false; q<HTMLButtonElement>('.at-gif').disabled = q<HTMLButtonElement>('.at-vid').disabled = true; info.textContent = label; }
+  function stop() { busy = false; q('.at-prog').hidden = true; q('.at-cancel').hidden = true; q<HTMLButtonElement>('.at-gif').disabled = q<HTMLButtonElement>('.at-vid').disabled = false; }
+  q('.at-cancel').addEventListener('click', () => { cancelled = true; });
+
+  q('.at-gif').addEventListener('click', async () => {
+    if (busy) return; start('Making the GIF…');
+    try {
+      const s = outSize(fmt(), 640), fps = 15, n = frameCount(num('secs'), fps), c = document.createElement('canvas'); c.width = s.w; c.height = s.h; const x = c.getContext('2d', { willReadFrequently: true })!;
+      const g = new GifWriter(s.w, s.h, true, 0);
+      for (let i = 0; i < n; i++) {
+        if (cancelled) throw new Error('cancelled');
+        draw(x, s.w, s.h, i / fps, false); const px = x.getImageData(0, 0, s.w, s.h).data, pal = medianCut(px, 256);
+        g.frame(mapPixels(px, pal), pal, Math.max(2, Math.round(100 / fps)));
+        (q('.at-prog') as HTMLProgressElement).value = (i + 1) / n; if (i % 3 === 0) await tick();
+      }
+      const bytes = g.finish(), url = save(bytes, 'animated-text.gif', 'image/gif'); show(url, 'gif');
+      info.textContent = `GIF saved: ${s.w} × ${s.h}, ${n} frames, ${Math.max(1, Math.round(bytes.length / 1000)).toLocaleString()} KB.`;
+    } catch (e) { info.textContent = ''; if ((e as Error).message !== 'cancelled') showErr('Could not make the GIF: ' + (e as Error).message); else info.textContent = 'Cancelled.'; }
+    stop();
+  });
+  q('.at-vid').addEventListener('click', async () => {
+    if (busy) return; const trans = q<HTMLInputElement>('.at-trans').checked; start('Making the video…');
+    try {
+      if (typeof VideoEncoder === 'undefined') throw new Error('this browser cannot make video files. Try the GIF.');
+      const s = outSize(fmt(), 1280), c = document.createElement('canvas'); c.width = s.w; c.height = s.h; const x = c.getContext('2d')!;
+      const r = await encodeVideo((t) => draw(x, s.w, s.h, t, trans), c, num('secs'), 30, { transparent: trans, onProgress: (p) => { (q('.at-prog') as HTMLProgressElement).value = p; }, cancelled: () => cancelled });
+      const url = save(r.bytes, `animated-text.${r.ext}`, r.mime); show(url, 'video');
+      info.textContent = `Video saved: ${s.w} × ${s.h} ${r.ext.toUpperCase()}${trans ? ' with transparent background' : ''}, ${Math.max(1, Math.round(r.bytes.length / 1000)).toLocaleString()} KB.`;
+    } catch (e) { info.textContent = ''; if ((e as Error).message !== 'cancelled') showErr('Could not make the video: ' + (e as Error).message); else info.textContent = 'Cancelled.'; }
+    stop();
+  });
+  void ditherMap;
+</script>
