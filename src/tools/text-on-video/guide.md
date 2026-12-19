@@ -13,7 +13,7 @@ order: 4607
 icon: bold
 works: offline
 updated: 2026-12-19
-related: [subtitle-fixer, video-trimmer, meme-maker]
+related: [subtitle-fixer, video-trimmer, meme-maker, caption-styler]
 sources:
   - "Reading and writing video with Mediabunny (MPL-2.0, credited in NOTICE) and the browser's own WebCodecs encoder (W3C). Drawing and effects are fibub's own. Nothing is uploaded."
 flow:

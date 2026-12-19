@@ -13,7 +13,7 @@ order: 2405
 icon: clock
 works: offline
 updated: 2026-11-16
-related: [audio-speed, video-trimmer, video-compressor, reverse-video]
+related: [audio-speed, video-trimmer, video-compressor, reverse-video, speed-ramp]
 sources:
   - "Reading, writing and converting video with Mediabunny (MPL-2.0, credited in NOTICE), using the browser's own WebCodecs encoder and decoder (W3C). Nothing is uploaded."
   - "Time-stretching by WSOLA (Verhelst and Roelands, 'An overlap-add technique based on waveform similarity', ICASSP 1993); resampling with a windowed-sinc filter. Code is fibub's own working, checked in tests/audio.mjs."

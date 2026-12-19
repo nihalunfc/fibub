@@ -1,0 +1,33 @@
+// #T2302 Silence cutter
+export const path = '/everyday/silence-cutter/';
+import { fjOpen, fjRender, fjLevels } from '../lib/fj-helpers.mjs';
+export default async ({ page, check, BASE }) => {
+  await page.goto(`${BASE}/everyday/silence-cutter/`); await page.waitForTimeout(300);
+  const R = '.slc';
+  await fjOpen(page, R, 'v', 'silence-cutter-talk.webm');
+  await page.waitForFunction((r) => document.querySelectorAll(r + ' .slc-list li').length > 0, R, { timeout: 15000 });
+  const set = (k, v) => page.$eval(`${R} [data-k=${k}]`, (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, v);
+  const items = () => page.locator(`${R} .slc-list li`).count();
+  check((await items()) === 4, `silence-cutter: finds the 4 pauses of the test clip (${await items()})`);
+  const sum = await page.textContent(`${R} .slc-sum`);
+  check(/4 pauses cut: 0:06\.0 becomes 0:03\.[6-9]/.test(sum), `silence-cutter: time saved reported (${sum})`);
+  const waveInk = await page.$eval(`${R} .slc-canvas`, (c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let r = 0, k = 0; for (let i = 0; i < d.length; i += 4) { if (d[i + 3] > 0) { if (d[i] > 150 && d[i + 1] < 100) r++; else k++; } } return [r, k]; });
+  check(waveInk[0] > 500 && waveInk[1] > 200, `silence-cutter: waveform drawn with red cut parts (${waveInk})`);
+  await set('minp', '0.6'); await page.waitForTimeout(300);
+  check((await items()) === 2, `silence-cutter: shortest pause 0.6 s leaves the 2 long pauses (${await items()})`);
+  await set('minp', '0.4');
+  await set('keep', '0.5'); await page.waitForTimeout(300);
+  check((await items()) <= 2, `silence-cutter: keeping 0.5 s each side leaves fewer cuts (${await items()})`);
+  await set('keep', '0.12'); await page.waitForTimeout(300);
+  const plan = async () => page.textContent(`${R} .fj-plan`);
+  const before = parseFloat(await plan());
+  await page.locator(`${R} .slc-list li input`).first().uncheck(); await page.waitForTimeout(500);
+  const after = parseFloat(await plan());
+  check(after - before > 0.6 && after - before < 0.9, `silence-cutter: unticking a cut puts back its 0.76 s (${before} -> ${after})`);
+  check((await page.textContent(`${R} .slc-sum`)).startsWith('3 pauses cut'), 'silence-cutter: summary follows the ticks');
+  await page.locator(`${R} .slc-list li input`).first().check(); await page.waitForTimeout(400);
+  const r = await fjRender(page, R);
+  check(r.size.join('x') === '320x568' && r.duration > 3.5 && r.duration < 4.2, `silence-cutter: result is about 3.8 s (${r.size}, ${r.duration}; ${r.text})`);
+  const lv = await fjLevels(page, R, [[0.2, 0.8], [1.2, 1.6], [2.3, 3.0]]);
+  check(lv[0] > 0.05 && lv[1] > 0.05 && lv[2] > 0.05, `silence-cutter: sound is on after the cuts (${lv})`);
+};
