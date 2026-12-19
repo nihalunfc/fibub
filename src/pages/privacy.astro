@@ -9,6 +9,15 @@ import Base from '../layouts/Base.astro';
     <h2>Your files and what you type</h2>
     <p>Every tool runs inside your web browser, on your own device. Files you choose are read by your browser and are never uploaded to fibub or anyone else. The smaller file is made on your device and saved straight from it. We never see, store, share or use your files, their names or their contents. You can check this yourself: open a tool, switch off your internet, and it keeps working.</p>
 
+    <h2 id="check">Check it yourself</h2>
+    <p>You don't have to trust us. Three ways to see that nothing you choose or type leaves your device:</p>
+    <ul>
+      <li><b>The Wi-Fi-off test.</b> Open a tool and use it once, so its parts are on your device. Turn off Wi-Fi or switch on airplane mode, then use it again with another file or other numbers. It still works, because there is nothing to send anything to.</li>
+      <li><b>The live list on every tool.</b> Under the picture at the top of each tool, open "Check it yourself". It lists every address the page has asked the internet for, read from your browser's own record, and tells you when you go offline.</li>
+      <li><b>Your browser's own tools.</b> On a computer, press F12 (or Cmd + Option + I on a Mac), open the Network tab, and use the tool. You will see the page's own parts load from fibub.com and short anonymous count notes to /api/, but never your file or your text.</li>
+    </ul>
+    <p>All of fibub's code is public on <a href="https://github.com/nihalunfc/fibub">GitHub</a>, so anyone can read exactly what each tool does.</p>
+
     <h2>What we count</h2>
     <p>When a tool finishes, your browser sends one anonymous note so we can see which tools are useful and fix what fails. It contains only:</p>
     <ul>
