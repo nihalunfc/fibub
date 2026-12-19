@@ -11,8 +11,9 @@ export default async ({ page, check, BASE }) => {
 
   // The example data: the spherical model wins, with the fit and the kriging of the worked example.
   check((await txt('.vk .vk-big')) === 'Spherical: nugget 2214 ppm², sill 10665 ppm², range 192.6 m', 'variogram-kriging: example fit ' + (await txt('.vk .vk-big')));
-  check((await txt('.vk .vk-vhelp')).startsWith('60 samples over 411 × 412 m; the two furthest apart are 526 m. 1,770 pairs in all, 1,770 of them inside the lags'), 'variogram-kriging: pair counts and suggested lags');
-  check((await cells('.vk .vk-ltab', 1)) === '0 | 20 | 11.32 | 13 | 2328 | 2698', 'variogram-kriging: first lag row');
+  check((await txt('.vk .vk-vhelp')).startsWith('60 samples over 411 × 412 m; the two furthest apart are 526 m. 1,770 pairs in all, 1,136 of them inside the lags (634 left out)'), 'variogram-kriging: pair counts and suggested lags');
+  // Model column: spherical 2214 + 8450 × (1.5 × 11.32/192.6 − 0.5 × (11.32/192.6)³) = 2958 (worked by hand, 2026-12-19).
+  check((await cells('.vk .vk-ltab', 1)) === '0 | 20 | 11.32 | 13 | 2328 | 2958', 'variogram-kriging: first lag row');
   check((await cells('.vk .vk-ftab', 1)).startsWith('Spherical | 2214 | 8450 | 10665 | 192.6'), 'variogram-kriging: three models compared');
   check((await txt('.vk .vk-kbig')) === '998.32 ppm ± 70 ppm at (250, 200)', 'variogram-kriging: kriging at the example point');
   check((await factOf('.vk .vk-kfacts', 'Weights add up to')) === '1.000000', 'variogram-kriging: the weights sum to 1');
@@ -22,7 +23,7 @@ export default async ({ page, check, BASE }) => {
   // Exactness: kriging on a sample gives that sample back with no error.
   await page.fill('.vk .vk-px', '211'); await type('.vk .vk-py', '385');
   check((await txt('.vk .vk-kbig')) === '950 ppm ± 0 ppm at (211, 385)', 'variogram-kriging: exact at a sample');
-  check((await factOf('.vk .vk-kfacts', 'Kriging variance')) === '0', 'variogram-kriging: zero kriging variance at a sample');
+  check(/^0( ppm²)?$/.test((await factOf('.vk .vk-kfacts', 'Kriging variance')).trim()), 'variogram-kriging: zero kriging variance at a sample');
   await page.fill('.vk .vk-px', '250'); await type('.vk .vk-py', '200');
 
   // Picking a model by hand, and pinning a parameter.
