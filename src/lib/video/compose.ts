@@ -10,12 +10,12 @@ export type Progress = (p: number) => void;
 export type Cancel = { cancel?: () => void; cancelled?: boolean };
 
 const mb = () => import('mediabunny');
-const RATE = 48000;
-const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
+export const RATE = 48000;
+export const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
 const stopIf = (sig?: Cancel) => { if (sig?.cancelled) throw new Error('cancelled'); };
 
 /** An output file: MP4 with H.264 and AAC where the browser can encode them, else WebM with VP9/VP8 and Opus. */
-async function writer(opts: { video: boolean; audio: boolean; quality?: number; prefer?: 'mp4' | 'webm' }) {
+export async function writer(opts: { video: boolean; audio: boolean; quality?: number; prefer?: 'mp4' | 'webm' }) {
   const M = await mb();
   let ext: 'mp4' | 'webm' = 'mp4', vcodec: 'avc' | 'vp9' | 'vp8' = 'avc';
   if (opts.prefer === 'webm' || !(await M.canEncodeVideo('avc'))) { ext = 'webm'; vcodec = (await M.canEncodeVideo('vp9')) ? 'vp9' : 'vp8'; }
@@ -25,14 +25,14 @@ async function writer(opts: { video: boolean; audio: boolean; quality?: number; 
   return { M, output, ext, vcodec, acodec, quality: new M.Quality(opts.quality ?? 0.75) };
 }
 
-const finish = async (w: Awaited<ReturnType<typeof writer>>, note: string[], extra: Partial<Made> = {}): Promise<Made> => {
+export const finish = async (w: Awaited<ReturnType<typeof writer>>, note: string[], extra: Partial<Made> = {}): Promise<Made> => {
   await w.output.finalize();
   const buf = (w.output.target as InstanceType<typeof w.M.BufferTarget>).buffer!;
   return { bytes: new Uint8Array(buf), ext: w.ext, mime: w.ext === 'mp4' ? 'video/mp4' : 'video/webm', note, ...extra };
 };
 
 /** Every sample of an audio track as 48 kHz stereo (or `secs` of silence when there is none). */
-async function trackPcm(M: typeof import('mediabunny'), track: import('mediabunny').InputAudioTrack | null, start: number, end: number): Promise<Float32Array[]> {
+export async function trackPcm(M: typeof import('mediabunny'), track: import('mediabunny').InputAudioTrack | null, start: number, end: number): Promise<Float32Array[]> {
   const n = Math.max(0, Math.round((end - start) * RATE));
   if (!track || !n) return [new Float32Array(n), new Float32Array(n)];
   const sink = new M.AudioBufferSink(track), parts: AudioBuffer[] = [], first: number[] = [];
@@ -48,10 +48,10 @@ async function trackPcm(M: typeof import('mediabunny'), track: import('mediabunn
   return chans.map((c) => (rate === RATE ? c : resample(c, rate, RATE))).map((c) => fitLen(c, n));
 }
 
-const fitLen = (x: Float32Array, n: number) => { if (x.length === n) return x; const o = new Float32Array(n); o.set(x.subarray(0, n)); return o; };
+export const fitLen = (x: Float32Array, n: number) => { if (x.length === n) return x; const o = new Float32Array(n); o.set(x.subarray(0, n)); return o; };
 
 /** Write planar stereo samples in one-second pieces starting at `t0` seconds. */
-async function pushPcm(M: typeof import('mediabunny'), src: import('mediabunny').AudioSampleSource, chans: Float32Array[], t0: number) {
+export async function pushPcm(M: typeof import('mediabunny'), src: import('mediabunny').AudioSampleSource, chans: Float32Array[], t0: number) {
   const len = chans[0].length;
   for (let i = 0; i < len; i += RATE) {
     const n = Math.min(RATE, len - i), data = new Float32Array(n * chans.length);

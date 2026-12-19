@@ -1,0 +1,57 @@
+---
+// #T2323 Video watermark: put your logo and/or @handle on a video, in any corner, with opacity and an optional
+// fade or a corner that moves every few seconds. Shared page: src/components/video/FrameJob.astro. Nothing is uploaded.
+import FrameJob from '../../components/video/FrameJob.astro';
+const inputs = [
+  { key: 'v', label: 'Open a video', kind: 'video' as const },
+  { key: 'logo', label: 'Add a logo', kind: 'image' as const, optional: true, hint: 'A PNG with a see-through background looks best.' },
+];
+const CORNERS = { br: 'Bottom right', bl: 'Bottom left', tr: 'Top right', tl: 'Top left', c: 'Centre', move: 'Move between corners (harder to crop out)' };
+---
+<FrameJob cls="vwm" go="Add the watermark" inputs={inputs}>
+  <label>Text (optional) <input type="text" data-k="text" value="@yourname" maxlength="60" /></label>
+  <label>Where <select data-k="pos">{Object.entries(CORNERS).map(([k, v]) => <option value={k} selected={k === 'br'}>{v}</option>)}</select></label>
+  <label>Size <input type="range" data-k="size" min="4" max="40" step="1" value="14" /></label>
+  <label>See-through <input type="range" data-k="op" min="10" max="100" step="5" value="70" /></label>
+  <label>Gap from the edge <input type="range" data-k="m" min="0" max="15" step="0.5" value="4" /></label>
+  <label>Text colour <input type="color" data-k="col" value="#ffffff" /></label>
+  <label class="check"><input type="checkbox" data-k="shadow" checked /> Soft shadow so it shows on light and dark</label>
+  <label>Fade in and out (seconds) <input type="number" data-k="fade" value="0" min="0" max="5" step="0.1" inputmode="decimal" /></label>
+</FrameJob>
+
+<script>
+  import { setupFrameJob } from '../../lib/video/framejob.ts';
+  import { sizeOf } from '../../lib/video/frames.ts';
+  import { watermarkBox } from '../../lib/video/overlay.ts';
+  const root = document.querySelector('.vwm') as HTMLElement;
+  setupFrameJob(root, {
+    inputs: [{ key: 'v', label: '', kind: 'video' }, { key: 'logo', label: '', kind: 'image', optional: true }],
+    suffix: 'watermarked',
+    plan: (s) => {
+      const v = s.videos.v!, k = Math.min(1, 1920 / Math.max(v.videoWidth, v.videoHeight));
+      const width = Math.round(v.videoWidth * k / 2) * 2, height = Math.round(v.videoHeight * k / 2) * 2, dur = v.duration;
+      const logo = s.images.logo, text = s.v.text.trim(), op = +s.v.op / 100, fade = Math.max(0, +s.v.fade || 0);
+      const size = (+s.v.size / 100) * Math.min(width, height), margin = (+s.v.m / 100) * Math.min(width, height), shadow = s.checked.shadow, col = s.v.col, pos = s.v.pos;
+      return {
+        width, height, duration: dur, sources: [{ key: 'v' }], audio: { keep: 0 },
+        draw: (ctx, [f], t) => {
+          if (f) { const { w, h } = sizeOf(f); ctx.drawImage(f, 0, 0, w, h, 0, 0, width, height); }
+          if (!logo && !text) return;
+          const fs = size * (logo ? 0.32 : 0.45);
+          ctx.font = `700 ${fs}px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif`;
+          const lw = logo ? (size * logo.width) / logo.height : 0, tw = text ? ctx.measureText(text).width : 0;
+          const gap = logo && text ? fs * 0.4 : 0, bw = Math.max(lw, tw), bh = (logo ? size : 0) + gap + (text ? fs * 1.2 : 0);
+          const b = watermarkBox(pos, t, width, height, bw, bh, margin);
+          let a = op;
+          if (fade > 0) a *= Math.min(1, t / fade, (dur - t) / fade);
+          ctx.save(); ctx.globalAlpha = Math.max(0, a);
+          if (shadow) { ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = fs * 0.3; ctx.shadowOffsetY = fs * 0.06; }
+          if (logo) ctx.drawImage(logo, b.x + (bw - lw) / 2, b.y, lw, size);
+          if (text) { ctx.fillStyle = col; ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillText(text, b.x + bw / 2, b.y + (logo ? size + gap : 0) + fs * 0.6); }
+          ctx.restore();
+        },
+      };
+    },
+    describe: (s, p) => p ? `${s.images.logo ? 'Logo' : ''}${s.images.logo && s.v.text.trim() ? ' and ' : ''}${s.v.text.trim() ? `"${s.v.text.trim()}"` : ''}${!s.images.logo && !s.v.text.trim() ? 'Nothing yet: add a logo or text' : ''} on a ${p.width} × ${p.height}, ${p.duration.toFixed(1)} s video.` : '',
+  });
+</script>

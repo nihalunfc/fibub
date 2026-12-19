@@ -1,0 +1,42 @@
+---
+// #T2315 Video effects: VHS, glitch, RGB split, film grain, black and white, noir, retro film and vignette on a video,
+// with a strength slider and an optional time range. Shared page: src/components/video/FrameJob.astro; effects
+// src/lib/video/fx.ts (plain pixel maths). Nothing is uploaded.
+import FrameJob from '../../components/video/FrameJob.astro';
+import { EFFECTS } from '../../lib/video/fx.ts';
+---
+<FrameJob cls="vfx" go="Apply the effect" inputs={[{ key: 'v', label: 'Open a video', kind: 'video' }]}>
+  <label>Effect <select data-k="fx">{Object.entries(EFFECTS).filter(([k]) => k !== 'none').map(([k, e]) => <option value={k} selected={k === 'vhs'}>{e.label}</option>)}</select></label>
+  <label>Strength <input type="range" data-k="amt" min="0.1" max="1" step="0.05" value="0.7" /></label>
+  <label>Second effect (optional) <select data-k="fx2">{Object.entries(EFFECTS).map(([k, e]) => <option value={k} selected={k === 'none'}>{e.label}</option>)}</select></label>
+  <label>Only from (seconds) <input type="number" data-k="from" value="0" min="0" step="0.1" inputmode="decimal" /></label>
+  <label>Only to (seconds, empty = the end) <input type="number" data-k="to" value="" min="0" step="0.1" inputmode="decimal" /></label>
+  <label>Quality <select data-k="res"><option value="1080" selected>Up to 1080p</option><option value="720">720p (about twice as fast)</option></select></label>
+</FrameJob>
+
+<script>
+  import { setupFrameJob } from '../../lib/video/framejob.ts';
+  import { sizeOf } from '../../lib/video/frames.ts';
+  import { EFFECTS, withPixels } from '../../lib/video/fx.ts';
+  const root = document.querySelector('.vfx') as HTMLElement;
+  setupFrameJob(root, {
+    inputs: [{ key: 'v', label: 'Open a video', kind: 'video' }],
+    suffix: (s) => s.v.fx,
+    plan: (s) => {
+      const v = s.videos.v!, short = Math.min(v.videoWidth, v.videoHeight), k = Math.min(1, +s.v.res / short, 1920 / Math.max(v.videoWidth, v.videoHeight));
+      const width = Math.round(v.videoWidth * k / 2) * 2, height = Math.round(v.videoHeight * k / 2) * 2;
+      const e1 = EFFECTS[s.v.fx] ?? EFFECTS.vhs, e2 = EFFECTS[s.v.fx2] ?? EFFECTS.none, a = +s.v.amt;
+      const from = Math.max(0, +s.v.from || 0), to = +s.v.to || Infinity;
+      return {
+        width, height, duration: v.duration, sources: [{ key: 'v' }], audio: { keep: 0 },
+        draw: (ctx, [f], t, info) => {
+          if (!f) return;
+          const { w, h } = sizeOf(f); ctx.drawImage(f, 0, 0, w, h, 0, 0, width, height);
+          if (t < from || t >= to) return;
+          withPixels(ctx, (p) => { e1.run(p, t, a, info.scale * width / 1080); e2.run(p, t, a, info.scale * width / 1080); });
+        },
+      };
+    },
+    describe: (s, p) => p ? `${EFFECTS[s.v.fx]?.label}${s.v.fx2 !== 'none' ? ' + ' + EFFECTS[s.v.fx2]?.label : ''} on ${p.width} × ${p.height}, ${p.duration.toFixed(1)} s. Sound kept.` : '',
+  });
+</script>

@@ -12,7 +12,7 @@ order: 3590
 icon: image
 works: offline
 updated: 2026-12-07
-related: [image-resizer, background-remover, image-markup]
+related: [image-resizer, background-remover, image-markup, video-colour-grade]
 sources:
   - "Greyscale uses the standard Rec. 601 luma weights (0.299, 0.587, 0.114) and sepia uses the widely used sepia colour matrix; contrast uses the common 259-based contrast formula (checked 2026-12-07). Sharpen is a standard unsharp mask."
 flow:

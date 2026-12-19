@@ -1,0 +1,61 @@
+---
+// #T2305 Vertical video: fit a wide video into 9:16 (or 4:5, 1:1) with a blurred copy, a colour or black behind it.
+// Shared page: src/components/video/FrameJob.astro; engine src/lib/video/frames.ts and fx.ts. Nothing is uploaded.
+import FrameJob from '../../components/video/FrameJob.astro';
+---
+<FrameJob cls="vvm" go="Make the video" inputs={[{ key: 'v', label: 'Open a video', kind: 'video' }]}>
+  <label>Shape
+    <select data-k="shape">
+      <option value="9:16" selected>Tall 9:16 (Reels, Shorts, TikTok)</option>
+      <option value="4:5">Portrait 4:5 (Instagram feed)</option>
+      <option value="1:1">Square 1:1</option>
+      <option value="16:9">Wide 16:9 (YouTube, from a tall video)</option>
+    </select>
+  </label>
+  <label>Behind the video
+    <select data-k="fill">
+      <option value="blur" selected>Blurred copy of the video</option>
+      <option value="colour">A colour</option>
+      <option value="fill">No bars: zoom in to fill (cuts the sides)</option>
+    </select>
+  </label>
+  <label class="vvm-col">Colour <input type="color" data-k="colour" value="#000000" /></label>
+  <label>Zoom <input type="range" data-k="zoom" min="100" max="250" step="5" value="100" /></label>
+  <label>Move up or down <input type="range" data-k="y" min="-50" max="50" step="1" value="0" /></label>
+  <label>Move left or right (when zoomed) <input type="range" data-k="x" min="0" max="100" step="1" value="50" /></label>
+  <label>Blur strength <input type="range" data-k="blur" min="8" max="60" step="2" value="28" /></label>
+  <label>Quality
+    <select data-k="res"><option value="1080" selected>1080 wide (best)</option><option value="720">720 wide (faster, smaller)</option></select>
+  </label>
+</FrameJob>
+
+<script>
+  import { setupFrameJob } from '../../lib/video/framejob.ts';
+  import { drawFit, sizeOf, SHAPES } from '../../lib/video/frames.ts';
+  import { drawBlurFill } from '../../lib/video/fx.ts';
+  const root = document.querySelector('.vvm') as HTMLElement;
+  setupFrameJob(root, {
+    inputs: [{ key: 'v', label: 'Open a video', kind: 'video' }],
+    suffix: (s) => s.v.shape.replace(':', 'x'),
+    plan: (s) => {
+      const v = s.videos.v!, sh = SHAPES[s.v.shape] ?? SHAPES['9:16'], k = +s.v.res / 1080;
+      const width = Math.round(sh.w * k), height = Math.round(sh.h * k);
+      (root.querySelector('.vvm-col') as HTMLElement).hidden = s.v.fill !== 'colour';
+      const zoom = +s.v.zoom / 100, dy = +s.v.y / 100, fx = +s.v.x / 100, fill = s.v.fill, blur = +s.v.blur, colour = s.v.colour;
+      return {
+        width, height, duration: v.duration, sources: [{ key: 'v' }], audio: { keep: 0 },
+        draw: (ctx, [f]) => {
+          if (!f) return;
+          const { w: sw, h: sh2 } = sizeOf(f);
+          if (fill === 'blur') drawBlurFill(ctx, f, sw, sh2, width, height, blur);
+          else { ctx.fillStyle = colour; ctx.fillRect(0, 0, width, height); }
+          if (fill === 'fill') { drawFit(ctx, f, 0, 0, width, height, "cover", fx, Math.min(1, Math.max(0, 0.5 + dy))); return; }
+          const base = Math.min(width / sw, height / sh2) * zoom, w = sw * base, h = sh2 * base;
+          const x = (width - w) * fx, y = (height - h) / 2 + dy * height;
+          ctx.drawImage(f, x, y, w, h);
+        },
+      };
+    },
+    describe: (s, p) => p ? `${s.videos.v!.videoWidth} × ${s.videos.v!.videoHeight} becomes ${p.width} × ${p.height}, ${p.duration.toFixed(1)} s, sound kept.` : '',
+  });
+</script>

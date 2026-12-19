@@ -12,7 +12,7 @@ order: 3536
 icon: sliders
 works: offline
 updated: 2026-12-07
-related: [video-trimmer, video-converter, screen-recorder]
+related: [video-trimmer, video-converter, screen-recorder, text-on-video]
 sources:
   - "SRT and WebVTT formats: W3C WebVTT specification (w3.org/TR/webvtt1) and the common SubRip text layout (checked 2026-12-07)."
   - "Reading speed and line length limits (17 characters a second for adults, 42 characters a line): Netflix Timed Text Style Guide (partnerhelp.netflixstudios.com, checked 2026-12-07). Check the official source of the service you deliver to."

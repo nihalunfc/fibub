@@ -1,0 +1,43 @@
+---
+// #T2312 Loop maker: crossfade a video's end into its start so it loops with no visible jump; repeat it to any length.
+// Shared page: src/components/video/FrameJob.astro; engine src/lib/video/frames.ts; loop maths src/lib/video/loop.ts.
+import FrameJob from '../../components/video/FrameJob.astro';
+---
+<FrameJob cls="vlm" go="Make the loop" inputs={[{ key: 'v', label: 'Open a video', kind: 'video' }]}>
+  <label>Blend the join over (seconds) <input type="range" data-k="fade" min="0" max="2" step="0.1" value="0.5" /></label>
+  <label>Play it this many times <input type="number" data-k="times" value="1" min="1" max="20" step="1" inputmode="numeric" /></label>
+  <label class="check"><input type="checkbox" data-k="mute" /> Remove the sound</label>
+</FrameJob>
+
+<script>
+  import { setupFrameJob } from '../../lib/video/framejob.ts';
+  import { sizeOf } from '../../lib/video/frames.ts';
+  import { loopPlan, loopPcm } from '../../lib/video/loop.ts';
+  const root = document.querySelector('.vlm') as HTMLElement;
+  setupFrameJob(root, {
+    inputs: [{ key: 'v', label: 'Open a video', kind: 'video' }],
+    suffix: 'loop',
+    plan: (s) => {
+      const v = s.videos.v!, k = Math.min(1, 1920 / Math.max(v.videoWidth, v.videoHeight));
+      const width = Math.round(v.videoWidth * k / 2) * 2, height = Math.round(v.videoHeight * k / 2) * 2;
+      const lp = loopPlan(v.duration, +s.v.fade, Math.max(1, Math.min(20, Math.round(+s.v.times || 1))));
+      return {
+        width, height, duration: lp.total,
+        sources: [{ key: 'v', time: (t) => lp.main(t) }, { key: 'v', time: (t) => lp.head(t) }],
+        audio: s.checked.mute ? 'none' : { keep: 0 },
+        audioFx: (pcm, rate) => loopPcm(pcm, rate, lp),
+        draw: (ctx, [a, b], t) => {
+          const draw = (f: CanvasImageSource) => { const { w, h } = sizeOf(f); ctx.drawImage(f, 0, 0, w, h, 0, 0, width, height); };
+          if (a) draw(a);
+          const m = lp.mix(t);
+          if (b && m > 0) { ctx.globalAlpha = m; draw(b); ctx.globalAlpha = 1; }
+        },
+      };
+    },
+    describe: (s, p) => {
+      if (!p) return '';
+      const L = s.videos.v!.duration, f = Math.min(+s.v.fade, L / 3);
+      return `Each loop is ${(L - f).toFixed(1)} s (the last ${f.toFixed(1)} s fade into the start), ${p.duration.toFixed(1)} s in all. Play it on repeat and there is no jump.`;
+    },
+  });
+</script>
