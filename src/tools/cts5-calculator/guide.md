@@ -40,7 +40,7 @@ The numbers come from the [[breast-pathology-report]]; for a score at diagnosis 
 
 CTS5 = 0.438 × nodes + 0.988 × (0.093 × size − 0.001 × size² + 0.375 × grade + 0.017 × age)
 
-where size is in mm and nodes is a group: 0 for none, 1 for one node, 2 for two or three, 3 for four to nine and 4 for ten or more. The risk is 1 − 0.99777^exp(CTS5).
+where size is in mm (anything above 30 mm counts as 30) and nodes is a group: 0 for none, 1 for one node, 2 for two or three, 3 for four to nine and 4 for ten or more. The risk is 1 − 0.99777^exp(CTS5).
 
 ## Worked example
 
@@ -52,7 +52,7 @@ CTS5 was built from two large trials (ATAC and BIG 1-98) of postmenopausal women
 
 ## FAQs
 
-**Why does the size matter less above 30 mm?** The formula's size term levels off: in the trial data, risk stopped rising much with larger tumours.
+**What happens above 30 mm?** CTS5 counts any tumour larger than 30 mm as 30 mm. In the trial data the risk stopped rising beyond that size, so the authors capped it there. Without the cap the curved size term would start to fall above about 46 mm and give a very large tumour a lower score than a small one.
 
 **Is the percentage exact?** It is read from the paper's risk curve, as close as the published figures allow. The risk group is exact.
 
