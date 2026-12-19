@@ -13,7 +13,7 @@ order: 2403
 icon: link
 works: offline
 updated: 2026-11-16
-related: [video-trimmer, video-compressor, audio-joiner, video-converter, video-transitions]
+related: [video-trimmer, video-compressor, audio-joiner, video-converter, video-transitions, video-editor]
 sources:
   - "Reading, writing and converting video with Mediabunny (MPL-2.0, credited in NOTICE), using the browser's own WebCodecs encoder and decoder (W3C). Nothing is uploaded."
 flow:
