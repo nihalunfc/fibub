@@ -1,0 +1,37 @@
+// #T2321 Beat sync
+export const path = '/everyday/beat-sync-video/';
+import { clickTrack } from '../../src/lib/sci/tempo.ts';
+import { writeWav } from '../../src/lib/audio/pcm.ts';
+const R = '.bs';
+const fx = (n) => new URL('../fixtures/' + n, import.meta.url).pathname;
+export default async ({ page, check, BASE }) => {
+  await page.goto(`${BASE}/everyday/beat-sync-video/`); await page.waitForTimeout(500);
+  check(await page.$eval(R + ' .bs-main', (e) => e.hidden), 'beat-sync: hidden until a song is picked');
+  const ct = clickTrack(22050, 12, 120, { seed: 3 });
+  const wav = Buffer.from(writeWav([Float32Array.from(ct.x)], 22050));
+  await page.setInputFiles(R + ' .bs-sfile', { name: 'click120.wav', mimeType: 'audio/wav', buffer: wav });
+  await page.waitForFunction(() => /beats per minute/.test(document.querySelector('.bs .bs-big').textContent), null, { timeout: 30000 });
+  const big = await page.textContent(R + ' .bs-big');
+  const bpm = +/About (\d+)/.exec(big)[1];
+  check(Math.abs(bpm - 120) <= 2, `beat-sync: finds about 120 BPM (${big})`);
+  const info1 = await page.textContent(R + ' .bs-info');
+  await page.selectOption(R + ' .bs-every', '1');
+  const info2 = await page.textContent(R + ' .bs-info');
+  const c1 = +/^(\d+) cuts/.exec(info1)[1], c2 = +/^(\d+) cuts/.exec(info2)[1];
+  check(c2 > c1 * 1.7, `beat-sync: every beat gives about twice the cuts (${c1} -> ${c2})`);
+  const before = +/(\d+) beats found/.exec(await page.textContent(R + ' .bs-big'))[1];
+  await page.$eval(R + ' .bs-wave', (c) => c.scrollIntoView({ block: 'center' }));
+  const box = await page.$eval(R + ' .bs-wave', (c) => { const r = c.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
+  await page.mouse.click(box[0] + box[2] * 0.37, box[1] + box[3] / 2);
+  const after = +/(\d+) beats found/.exec(await page.textContent(R + ' .bs-big'))[1];
+  check(after !== before, `beat-sync: tapping the waveform edits beats (${before} -> ${after})`);
+  await page.setInputFiles(R + ' .bs-cfile', [fx('person.webm'), fx('person.jpg')]);
+  await page.waitForFunction(() => !document.querySelector('.bs .bs-prev').hidden, null, { timeout: 30000 });
+  check(/using 2 clips/.test(await page.textContent(R + ' .bs-info')), 'beat-sync: two clips used in turn');
+  await page.fill(R + ' .bs-len', '6'); await page.selectOption(R + ' .bs-res', '720');
+  await page.click(R + ' .bs-go');
+  await page.waitForFunction(() => !document.querySelector('.bs .bs-outp').hidden || !document.querySelector('.bs .bs-err').hidden, null, { timeout: 150000 });
+  await page.waitForFunction(() => document.querySelector('.bs .bs-result').readyState >= 1, null, { timeout: 10000 }).catch(() => {});
+  const [size, dur] = await page.$eval(R + ' .bs-result', (v) => [[v.videoWidth, v.videoHeight], v.duration]);
+  check(size.join('x') === '720x1280' && Math.abs(dur - 6) < 0.25, `beat-sync: result ${size} ${dur} s (${await page.textContent(R + ' .bs-err')})`);
+};

@@ -13,7 +13,7 @@ order: 2408
 icon: crop
 works: offline
 updated: 2026-11-16
-related: [rotate-video, video-compressor, video-trimmer, vertical-video-maker]
+related: [rotate-video, video-compressor, video-trimmer, vertical-video-maker, video-stabiliser]
 sources:
   - "Reading, writing and converting video with Mediabunny (MPL-2.0, credited in NOTICE), using the browser's own WebCodecs encoder and decoder (W3C). Nothing is uploaded."
 flow:

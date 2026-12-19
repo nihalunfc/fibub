@@ -1,0 +1,242 @@
+---
+// #T2320 Slideshow maker: photos (and optional music) to a short video with Ken Burns motion, transitions and captions.
+// Timing maths: src/lib/creator/slideshow-maker.ts; drawing: src/lib/creator/b9-draw.ts; render engine: src/lib/video/frames.ts.
+// Everything runs in the browser; nothing is uploaded.
+import { presetOptions, animOptions, FIT_LABELS } from '../../lib/creator/b9-draw.ts';
+import { SHAPES } from '../../lib/creator/video-editor.ts';
+import { TRANSITIONS } from '../../lib/creator/slideshow-maker.ts';
+---
+<div class="tool-ui sm">
+  <p class="note bad sm-none" hidden>This browser cannot encode video. Use a recent Chrome, Edge, Safari (16.4 or later) or Firefox (130 or later).</p>
+  <section class="panel">
+    <div class="sm-row">
+      <button type="button" class="btn sm-add">Add photos</button>
+      <input type="file" class="sm-file" accept="image/*" multiple hidden />
+      <button type="button" class="btn secondary sm-music">Add music (optional)</button>
+      <input type="file" class="sm-mfile" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac" hidden />
+    </div>
+    <p class="sm-hint sm-musicname">Pick as many photos as you like. They stay on this device.</p>
+    <p class="note bad sm-err" hidden></p>
+  </section>
+
+  <div class="sm-main" hidden>
+    <section class="panel">
+      <div class="sm-screen"><canvas class="sm-canvas" width="360" height="640" aria-label="Preview of the slideshow"></canvas></div>
+      <div class="sm-scrubrow"><button type="button" class="btn sm-play">Play</button><input class="sm-scrub" type="range" min="0" max="1" step="0.05" value="0" aria-label="Preview time" /><span class="sm-time">0.0 s</span></div>
+    </section>
+
+    <section class="panel">
+      <h2 class="sm-h">Photos</h2>
+      <p class="sm-hint">Add a caption if you like, and choose how long each photo stays.</p>
+      <div class="sm-list"></div>
+    </section>
+
+    <section class="panel">
+      <h2 class="sm-h">Look</h2>
+      <div class="sm-grid">
+        <label>Shape <select class="sm-shape">{Object.entries(SHAPES).map(([k, v]) => <option value={k} selected={k === '9:16'}>{v.label}</option>)}</select></label>
+        <label>Photos of another shape <select class="sm-fit">{Object.entries(FIT_LABELS).map(([k, v]) => <option value={k} selected={k === 'blur'}>{v}</option>)}</select></label>
+        <label>Transition <select class="sm-trans">{Object.entries(TRANSITIONS).map(([k, v]) => <option value={k} selected={k === 'fade'}>{v}</option>)}</select></label>
+        <label>Transition length (seconds) <input type="number" class="sm-td" min="0" max="2" step="0.1" value="0.6" inputmode="decimal" /></label>
+        <label class="check"><input type="checkbox" class="sm-kb" checked /> Slow zoom and drift on every photo (Ken Burns)</label>
+        <label>Time for every photo (seconds) <input type="number" class="sm-all" min="0.5" max="30" step="0.5" value="3" inputmode="decimal" /></label>
+        <label class="check sm-fitrow" hidden><input type="checkbox" class="sm-fitmusic" /> Make the slideshow as long as the music</label>
+        <label>Caption look <select class="sm-cap"><Fragment set:html={presetOptions()} /></select></label>
+        <label>Caption animation <select class="sm-anim"><Fragment set:html={animOptions()} /></select></label>
+        <label>Caption place <select class="sm-pos"><option value="bottom" selected>Bottom</option><option value="middle">Middle</option><option value="top">Top</option></select></label>
+        <label>Caption size <input type="range" class="sm-capsize" min="3" max="14" step="0.5" value="6.5" /></label>
+        <label>Size <select class="sm-res"><option value="1080" selected>Full (1080)</option><option value="720">Smaller and faster (720)</option></select></label>
+      </div>
+      <p class="sm-info" aria-live="polite"></p>
+      <div class="sm-row"><button type="button" class="btn sm-go">Make the video</button><button type="button" class="btn secondary sm-cancel" hidden>Cancel</button></div>
+      <progress class="sm-prog" max="1" value="0" hidden></progress>
+    </section>
+
+    <section class="panel sm-outp" hidden>
+      <video class="sm-result" controls playsinline></video>
+      <p class="sm-res-t" aria-live="polite"></p>
+      <button type="button" class="btn sm-dl">Download</button>
+    </section>
+  </div>
+  <p class="sm-hint">Your browser does the work on this device with its own video encoder. Nothing is uploaded and no watermark is added.</p>
+</div>
+
+<style is:inline>
+  .sm { display: grid; gap: 14px; margin-bottom: 32px; }
+  .sm .sm-main { display: grid; gap: 14px; }
+  .sm .panel { display: grid; gap: 10px; padding: 14px; min-width: 0; }
+  .sm [hidden] { display: none !important; }
+  .sm-h { margin: 0; font-size: 18px; }
+  .sm-hint, .sm-info, .sm-res-t, .sm-time { color: var(--muted); font-size: 14px; margin: 0; }
+  .sm-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .sm .btn { min-height: 44px; }
+  .sm-screen { display: flex; justify-content: center; background: #111; border-radius: 10px; padding: 6px; }
+  .sm-canvas { max-width: 100%; max-height: 52vh; width: auto; height: auto; display: block; }
+  .sm-scrubrow { display: flex; gap: 10px; align-items: center; }
+  .sm-scrub { flex: 1; min-width: 0; height: 32px; }
+  .sm-time { min-width: 48px; text-align: right; }
+  .sm-list { display: grid; gap: 10px; }
+  .sm-item { display: grid; grid-template-columns: 64px 1fr; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 8px; min-width: 0; }
+  .sm-item img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; display: block; }
+  .sm-item .sm-f { display: grid; gap: 6px; min-width: 0; }
+  .sm-item .sm-b { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .sm-item .sm-b button { min-height: 40px; min-width: 44px; padding: 6px 10px; }
+  .sm-item .sm-b label { display: flex; align-items: center; gap: 6px; }
+  .sm-item .sm-b input { width: 72px; }
+  .sm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; align-items: end; }
+  .sm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .sm label.check { display: flex; align-items: flex-start; gap: 8px; color: var(--ink); }
+  .sm label.check input { width: auto; margin-top: 3px; }
+  .sm input[type=range] { width: 100%; height: 30px; }
+  .sm input:not([type=range]):not([type=checkbox]), .sm select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .sm-prog { width: 100%; }
+  .sm-result { width: 100%; max-height: 60vh; background: #000; border-radius: 10px; display: block; }
+</style>
+
+<script>
+  import { slideLayout, slidesAt, fitDurations, kenBurns, transitionPose } from '../../lib/creator/slideshow-maker.ts';
+  import { outSize, clamp } from '../../lib/creator/video-editor.ts';
+  import { drawFrame, drawCaption, thumbOf, mmss, sound48, kindOf, type FitMode } from '../../lib/creator/b9-draw.ts';
+  import { sizeText, saveBytes, decodeFile } from '../../lib/audio/browser.ts';
+
+  type Photo = { name: string; bmp: ImageBitmap; thumb: string; dur: number; cap: string };
+  const root = document.querySelector('.sm') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const photos: Photo[] = [];
+  let music: { name: string; snd: { rate: number; chans: Float32Array[] }; dur: number; url: string } | null = null;
+  let playing = false, raf = 0, audioEl: HTMLAudioElement | null = null, result: { bytes: Uint8Array; ext: string; mime: string } | null = null, outUrl = '';
+  const canvas = q<HTMLCanvasElement>('.sm-canvas'), ctx = canvas.getContext('2d')!, scrub = q<HTMLInputElement>('.sm-scrub');
+  if (typeof (window as any).VideoEncoder === 'undefined') q('.sm-none').hidden = false;
+  const err = (m: string) => { q('.sm-err').textContent = m; q('.sm-err').hidden = !m; };
+  const val = (c: string) => (q(c) as HTMLInputElement).value;
+  const td = () => clamp(+val('.sm-td') || 0, 0, 2);
+  const fitMusic = () => q<HTMLInputElement>('.sm-fitmusic').checked && !!music;
+  const durs = () => (fitMusic() ? fitDurations(photos.length, td(), music!.dur) : photos.map((p) => p.dur));
+  const total = () => slideLayout(durs(), td()).total;
+
+  function drawAt(c2: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, W: number, H: number, t: number) {
+    c2.fillStyle = '#000'; c2.fillRect(0, 0, W, H);
+    const d = durs(), shows = slidesAt(d, td(), t), kind = val('.sm-trans'), kb = q<HTMLInputElement>('.sm-kb').checked, fit = val('.sm-fit') as FitMode;
+    const incoming = shows.find((s) => s.incoming);
+    for (const s of shows) {
+      const ph = photos[s.i], pose = s.incoming ? transitionPose(kind, s.p) : { alpha: 1, dx: 0, zoom: 1 }, m = kenBurns(s.i, s.local / s.len, kb);
+      c2.save(); c2.globalAlpha = pose.alpha; c2.translate(pose.dx * W, 0);
+      if (pose.zoom !== 1) { c2.translate(W / 2, H / 2); c2.scale(pose.zoom, pose.zoom); c2.translate(-W / 2, -H / 2); }
+      c2.beginPath(); c2.rect(0, 0, W, H); c2.clip();
+      drawFrame(c2, ph.bmp, W, H, fit, m.zoom, m.px, m.py);
+      c2.restore();
+      if (ph.cap.trim()) {
+        const out = !s.incoming && incoming ? 1 - incoming.p : 1;
+        c2.save(); c2.globalAlpha = s.incoming ? pose.alpha : out; if (kind === 'slide' && s.incoming) c2.translate(pose.dx * W, 0);
+        drawCaption(c2, ph.cap, val('.sm-cap'), val('.sm-anim'), val('.sm-pos') as 'top', +val('.sm-capsize'), W, H, s.local, s.len);
+        c2.restore();
+      }
+    }
+  }
+  function show() {
+    if (playing || !photos.length) return;
+    const { width, height } = outSize(val('.sm-shape'), 360);
+    if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+    drawAt(ctx, width, height, +scrub.value); q('.sm-time').textContent = mmss(+scrub.value);
+  }
+  function info() {
+    const { width, height } = outSize(val('.sm-shape'), +val('.sm-res')), tot = total();
+    q('.sm-info').textContent = `${photos.length} photo${photos.length === 1 ? '' : 's'}, ${mmss(tot)} long, ${width} × ${height}.${music ? ` Music: ${music.name}.` : ''}`;
+    scrub.max = String(Math.max(0.05, tot)); if (+scrub.value > tot) scrub.value = String(tot);
+    q('.sm-fitrow').hidden = !music;
+    root.querySelectorAll<HTMLInputElement>('.sm-dur').forEach((e) => (e.disabled = fitMusic()));
+  }
+  function list() {
+    q('.sm-main').hidden = !photos.length;
+    q('.sm-list').replaceChildren(...photos.map((p, i) => {
+      const d = document.createElement('div'); d.className = 'sm-item'; d.dataset.i = String(i);
+      d.innerHTML = `<img alt=""><div class="sm-f"><input type="text" class="sm-capin" placeholder="Caption (optional)" maxlength="140" aria-label="Caption for photo ${i + 1}"><div class="sm-b"><label>Seconds <input type="number" class="sm-dur" min="0.5" max="60" step="0.5" inputmode="decimal"></label><button type="button" class="btn secondary" data-a="up" aria-label="Move earlier">▲</button><button type="button" class="btn secondary" data-a="down" aria-label="Move later">▼</button><button type="button" class="btn secondary" data-a="del" aria-label="Remove photo">✕</button></div></div>`;
+      (d.querySelector('img') as HTMLImageElement).src = p.thumb;
+      (d.querySelector('.sm-capin') as HTMLInputElement).value = p.cap; (d.querySelector('.sm-dur') as HTMLInputElement).value = String(p.dur);
+      return d;
+    }));
+    info(); show();
+  }
+  const stop = () => { if (!playing) return; playing = false; cancelAnimationFrame(raf); q('.sm-play').textContent = 'Play'; audioEl?.pause(); };
+
+  async function addPhotos(fl: FileList) {
+    err('');
+    for (const f of Array.from(fl)) {
+      try {
+        if (kindOf(f) !== 'image') throw new Error(`${f.name} is not a photo this page can open.`);
+        let bmp = await createImageBitmap(f);
+        const k = 2400 / Math.max(bmp.width, bmp.height);
+        if (k < 1) { const c = new OffscreenCanvas(Math.round(bmp.width * k), Math.round(bmp.height * k)); c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height); bmp.close(); bmp = await createImageBitmap(c); }
+        photos.push({ name: f.name, bmp, thumb: thumbOf(bmp, bmp.width, bmp.height, 128), dur: clamp(+val('.sm-all') || 3, 0.5, 30), cap: '' });
+      } catch (e) { err((e as Error).message || `Could not open ${f.name}.`); }
+    }
+    list();
+  }
+  q('.sm-add').addEventListener('click', () => q<HTMLInputElement>('.sm-file').click());
+  q('.sm-file').addEventListener('change', (e) => { const el = e.target as HTMLInputElement; if (el.files?.length) addPhotos(el.files); el.value = ''; });
+  q('.sm-music').addEventListener('click', () => q<HTMLInputElement>('.sm-mfile').click());
+  q('.sm-mfile').addEventListener('change', async (e) => {
+    const el = e.target as HTMLInputElement, f = el.files?.[0]; el.value = ''; if (!f) return;
+    try { const snd = await decodeFile(f); if (music) URL.revokeObjectURL(music.url); music = { name: f.name, snd, dur: snd.chans[0].length / snd.rate, url: URL.createObjectURL(f) }; audioEl = null; q('.sm-musicname').textContent = `${f.name}: ${music.dur.toFixed(1)} s.`; info(); } catch { err(`${f.name} could not be read as sound.`); }
+  });
+  const sl = q('.sm-list');
+  sl.addEventListener('input', (e) => { const el = e.target as HTMLInputElement, it = el.closest<HTMLElement>('.sm-item'); if (!it) return; const p = photos[+it.dataset.i!]; if (el.classList.contains('sm-capin')) p.cap = el.value; else if (el.classList.contains('sm-dur')) p.dur = clamp(+el.value || 3, 0.5, 60); info(); show(); });
+  sl.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-a]'), it = b?.closest<HTMLElement>('.sm-item'); if (!b || !it) return;
+    const i = +it.dataset.i!, a = b.dataset.a;
+    if (a === 'del') photos.splice(i, 1).forEach((p) => p.bmp.close());
+    else { const j = a === 'up' ? i - 1 : i + 1; if (j < 0 || j >= photos.length) return; [photos[i], photos[j]] = [photos[j], photos[i]]; }
+    list();
+  });
+  q('.sm-all').addEventListener('input', () => { const v = clamp(+val('.sm-all') || 3, 0.5, 30); photos.forEach((p) => (p.dur = v)); list(); });
+  for (const c of ['.sm-shape', '.sm-fit', '.sm-trans', '.sm-td', '.sm-kb', '.sm-fitmusic', '.sm-cap', '.sm-anim', '.sm-pos', '.sm-capsize', '.sm-res']) q(c).addEventListener('input', () => { info(); show(); });
+  scrub.addEventListener('input', () => { stop(); show(); });
+  q('.sm-play').addEventListener('click', () => {
+    if (playing) { stop(); return; }
+    const tot = total(); let t0 = +scrub.value; if (t0 >= tot - 0.05) t0 = 0;
+    playing = true; q('.sm-play').textContent = 'Pause';
+    if (music) { audioEl ??= new Audio(music.url); audioEl.currentTime = t0; audioEl.play().catch(() => {}); }
+    const { width, height } = outSize(val('.sm-shape'), 360); canvas.width = width; canvas.height = height;
+    const start = performance.now() - t0 * 1000;
+    const tick = () => {
+      if (!playing) return;
+      const t = (performance.now() - start) / 1000;
+      if (t >= tot) { stop(); scrub.value = '0'; show(); return; }
+      scrub.value = String(t); q('.sm-time').textContent = mmss(t); drawAt(ctx, width, height, t); raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  });
+
+  const sig: { cancel?: () => void; cancelled?: boolean } = {};
+  q('.sm-go').addEventListener('click', async () => {
+    stop(); err('');
+    const go = q<HTMLButtonElement>('.sm-go'), cancelB = q('.sm-cancel'), prog = q<HTMLProgressElement>('.sm-prog');
+    go.disabled = true; cancelB.hidden = false; prog.hidden = false; prog.value = 0; sig.cancelled = false;
+    const t0 = performance.now();
+    try {
+      const { renderVideo } = await import('../../lib/video/frames.ts');
+      const { width, height } = outSize(val('.sm-shape'), +val('.sm-res')), tot = total();
+      let audio: 'none' | { pcm: Float32Array[] } = 'none';
+      if (music) {
+        const n = Math.round(tot * 48000), m = (await sound48(music.snd)).map((c) => { const o = new Float32Array(n); o.set(c.subarray(0, n)); return o; });
+        const fo = Math.min(1.5, tot / 3) * 48000;
+        for (const ch of m) for (let j = Math.max(0, n - fo); j < n; j++) ch[j] *= (n - j) / fo;
+        audio = { pcm: m };
+      }
+      const made = await renderVideo([], { width, height, fps: 30, duration: tot, audio, draw: (c2, _f, t) => drawAt(c2, width, height, t) }, (x) => (prog.value = x), sig);
+      result = made;
+      if (outUrl) URL.revokeObjectURL(outUrl);
+      outUrl = URL.createObjectURL(new Blob([made.bytes as BlobPart], { type: made.mime }));
+      q<HTMLVideoElement>('.sm-result').src = outUrl;
+      q('.sm-res-t').textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s: ${sizeText(made.bytes.length)} ${made.ext.toUpperCase()}, ${made.width} × ${made.height}, ${made.duration?.toFixed(1)} s.` + (made.note.length ? ' ' + made.note.join(' ') : '');
+      q('.sm-outp').hidden = false;
+    } catch (e) {
+      const m = String((e as Error)?.message ?? e);
+      err(/cancel/i.test(m) || (e as Error)?.name === 'ConversionCanceledError' ? 'Cancelled.' : m === 'no-audio-encoder' ? 'This browser cannot encode sound. Try Chrome or Edge.' : 'This browser could not make the video. Try Chrome or Edge, fewer photos, or the smaller size.');
+      console.warn(e);
+    }
+    go.disabled = false; cancelB.hidden = true; prog.hidden = true;
+  });
+  q('.sm-cancel').addEventListener('click', () => { sig.cancelled = true; sig.cancel?.(); });
+  q('.sm-dl').addEventListener('click', () => { if (result) saveBytes(new Blob([result.bytes as BlobPart], { type: result.mime }), `slideshow.${result.ext}`); });
+</script>

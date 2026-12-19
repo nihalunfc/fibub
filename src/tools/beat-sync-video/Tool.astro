@@ -1,0 +1,262 @@
+---
+// #T2321 Beat sync: find the beats of a song (the tempo detector's maths), edit them on a waveform, cut clips and photos
+// on every 1, 2 or 4 beats and render with the song. Maths: src/lib/creator/beat-sync-video.ts, src/lib/sci/tempo.ts.
+// Nothing is uploaded.
+import { SHAPES } from '../../lib/creator/video-editor.ts';
+import { FIT_LABELS } from '../../lib/creator/b9-draw.ts';
+---
+<div class="tool-ui bs">
+  <p class="note bad bs-none" hidden>This browser cannot encode video. Use a recent Chrome, Edge, Safari (16.4 or later) or Firefox (130 or later).</p>
+  <section class="panel">
+    <div class="bs-row">
+      <button type="button" class="btn bs-song">1. Pick a song</button>
+      <input type="file" class="bs-sfile" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac" hidden />
+      <button type="button" class="btn secondary bs-clips" disabled>2. Add clips and photos</button>
+      <input type="file" class="bs-cfile" accept="video/*,image/*,.mp4,.mov,.m4v,.webm,.mkv" multiple hidden />
+    </div>
+    <p class="bs-hint bs-sinfo">Everything stays on this device.</p>
+    <p class="note bad bs-err" hidden></p>
+  </section>
+
+  <div class="bs-main" hidden>
+    <section class="panel">
+      <h2 class="bs-h">Beats</h2>
+      <p class="bs-big" aria-live="polite"></p>
+      <canvas class="bs-wave" width="600" height="140" aria-label="Waveform with beats"></canvas>
+      <div class="bs-grid">
+        <label>Show from (seconds) <input type="range" class="bs-view" min="0" max="1" step="0.5" value="0" /></label>
+        <label>Window <select class="bs-win"><option value="10" selected>10 seconds</option><option value="20">20 seconds</option><option value="45">45 seconds</option></select></label>
+      </div>
+      <p class="bs-hint">Tap the waveform to add a beat, or tap a beat to remove it. Red lines are the beats; the blue band is the part used.</p>
+      <div class="bs-row"><button type="button" class="btn secondary bs-hear">Hear the song</button><button type="button" class="btn secondary bs-redo">Find beats again</button></div>
+    </section>
+
+    <section class="panel">
+      <h2 class="bs-h">Cuts</h2>
+      <div class="bs-grid">
+        <label>Cut on <select class="bs-every"><option value="1">every beat</option><option value="2" selected>every 2nd beat</option><option value="4">every 4th beat</option></select></label>
+        <label>Start the cuts on beat <select class="bs-shift"><option value="0" selected>1st</option><option value="1">2nd</option><option value="2">3rd</option><option value="3">4th</option></select></label>
+        <label>Song starts at (seconds) <input type="number" class="bs-from" min="0" step="0.5" value="0" inputmode="decimal" /></label>
+        <label>Video length (seconds) <input type="number" class="bs-len" min="3" max="180" step="1" value="15" inputmode="decimal" /></label>
+        <label>Order <select class="bs-order"><option value="in" selected>The order you added</option><option value="shuffle">Shuffled</option></select></label>
+        <label class="check"><input type="checkbox" class="bs-pulse" checked /> Small zoom pulse on every cut</label>
+        <label>Shape <select class="bs-shape">{Object.entries(SHAPES).map(([k, v]) => <option value={k} selected={k === '9:16'}>{v.label}</option>)}</select></label>
+        <label>Different shape <select class="bs-fit">{Object.entries(FIT_LABELS).map(([k, v]) => <option value={k} selected={k === 'cover'}>{v}</option>)}</select></label>
+        <label>Size <select class="bs-res"><option value="1080" selected>Full (1080)</option><option value="720">Smaller and faster (720)</option></select></label>
+      </div>
+      <p class="bs-info" aria-live="polite"></p>
+    </section>
+
+    <section class="panel bs-prev" hidden>
+      <div class="bs-screen"><canvas class="bs-canvas" width="360" height="640" aria-label="Preview"></canvas></div>
+      <div class="bs-scrubrow"><button type="button" class="btn bs-play">Play</button><input class="bs-scrub" type="range" min="0" max="1" step="0.05" value="0" aria-label="Preview time" /><span class="bs-time">0.0 s</span></div>
+      <div class="bs-row"><button type="button" class="btn bs-go">Make the video</button><button type="button" class="btn secondary bs-cancel" hidden>Cancel</button></div>
+      <progress class="bs-prog" max="1" value="0" hidden></progress>
+      <p class="bs-hint">The sound of your clips is left out: the song is the sound.</p>
+    </section>
+
+    <section class="panel bs-outp" hidden>
+      <video class="bs-result" controls playsinline></video>
+      <p class="bs-res-t" aria-live="polite"></p>
+      <button type="button" class="btn bs-dl">Download</button>
+    </section>
+  </div>
+  <p class="bs-hint">Your browser does the work on this device. Nothing is uploaded and no watermark is added.</p>
+</div>
+
+<style is:inline>
+  .bs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bs .bs-main { display: grid; gap: 14px; }
+  .bs .panel { display: grid; gap: 10px; padding: 14px; min-width: 0; }
+  .bs [hidden] { display: none !important; }
+  .bs-h { margin: 0; font-size: 18px; }
+  .bs-big { margin: 0; font-weight: 700; font-size: 18px; }
+  .bs-hint, .bs-info, .bs-res-t, .bs-time { color: var(--muted); font-size: 14px; margin: 0; }
+  .bs-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .bs .btn { min-height: 44px; }
+  .bs-wave { width: 100%; height: 140px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); touch-action: manipulation; cursor: crosshair; }
+  .bs-screen { display: flex; justify-content: center; background: #111; border-radius: 10px; padding: 6px; }
+  .bs-canvas { max-width: 100%; max-height: 52vh; width: auto; height: auto; display: block; }
+  .bs-scrubrow { display: flex; gap: 10px; align-items: center; }
+  .bs-scrub { flex: 1; min-width: 0; height: 32px; }
+  .bs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; align-items: end; }
+  .bs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .bs label.check { display: flex; align-items: flex-start; gap: 8px; color: var(--ink); }
+  .bs label.check input { width: auto; margin-top: 3px; }
+  .bs input[type=range] { width: 100%; height: 30px; }
+  .bs input:not([type=range]):not([type=checkbox]), .bs select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .bs-prog { width: 100%; }
+  .bs-result { width: 100%; max-height: 60vh; background: #000; border-radius: 10px; display: block; }
+</style>
+
+<script>
+  import { toggleBeat, cutTimes, assign, segAt, sourceAt, pulse, peaks, type Seg } from '../../lib/creator/beat-sync-video.ts';
+  import { outSize, clamp } from '../../lib/creator/video-editor.ts';
+  import { drawFrame, kindOf, openVideoEl, seekTo, mmss, sound48, type FitMode } from '../../lib/creator/b9-draw.ts';
+  import { sizeText, saveBytes, decodeFile } from '../../lib/audio/browser.ts';
+  import { onsetEnvelope, tempoCandidates, beats as findBeats } from '../../lib/sci/tempo.ts';
+
+  type Src = { name: string; kind: 'video' | 'image'; blob: File; video?: HTMLVideoElement; bmp?: ImageBitmap; dur: number };
+  const root = document.querySelector('.bs') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => (q(c) as HTMLInputElement).value;
+  const err = (m: string) => { q('.bs-err').textContent = m; q('.bs-err').hidden = !m; };
+  if (typeof (window as any).VideoEncoder === 'undefined') q('.bs-none').hidden = false;
+  let song: { name: string; mono: Float32Array; rate: number; snd: { rate: number; chans: Float32Array[] }; dur: number; url: string } | null = null;
+  let bt: number[] = [], bpm = 0;
+  const srcs: Src[] = [];
+  let segs: Seg[] = [], cuts: number[] = [], playing = false, raf = 0, hearEl: HTMLAudioElement | null = null, hearing = false, result: { bytes: Uint8Array; ext: string; mime: string } | null = null, outUrl = '';
+  const wave = q<HTMLCanvasElement>('.bs-wave'), wctx = wave.getContext('2d')!;
+  const canvas = q<HTMLCanvasElement>('.bs-canvas'), ctx = canvas.getContext('2d')!, scrub = q<HTMLInputElement>('.bs-scrub');
+  const from = () => clamp(+val('.bs-from') || 0, 0, song ? Math.max(0, song.dur - 3) : 0), len = () => clamp(Math.min(+val('.bs-len') || 15, song ? song.dur - from() : 15), 1, 180);
+  const winLen = () => +val('.bs-win');
+
+  function drawWave() {
+    if (!song) return;
+    const W = wave.width = Math.max(300, Math.round(wave.clientWidth * (window.devicePixelRatio || 1))), H = wave.height;
+    const w0 = +val('.bs-view'), w1 = Math.min(song.dur, w0 + winLen()), a = Math.round(w0 * song.rate), b = Math.round(w1 * song.rate);
+    const cs = getComputedStyle(root), ink = cs.getPropertyValue('--ink') || '#000';
+    wctx.clearRect(0, 0, W, H);
+    const f0 = from(), f1 = f0 + len();
+    wctx.fillStyle = 'rgba(40,110,220,.15)'; wctx.fillRect(((f0 - w0) / (w1 - w0)) * W, 0, ((f1 - f0) / (w1 - w0)) * W, H);
+    const p = peaks(song.mono, a, b, W); wctx.fillStyle = ink.trim() || '#000';
+    for (let c = 0; c < W; c++) { const y0 = H / 2 - p.hi[c] * H / 2, y1 = H / 2 - p.lo[c] * H / 2; wctx.fillRect(c, y0, 1, Math.max(1, y1 - y0)); }
+    wctx.fillStyle = '#d33';
+    for (const t of bt) if (t >= w0 && t <= w1) wctx.fillRect(Math.round(((t - w0) / (w1 - w0)) * W) - 1, 0, 2, H);
+    wctx.fillStyle = 'rgba(0,0,0,.6)'; wctx.fillRect(0, 0, 0, 0);
+  }
+  function plan() {
+    if (!song) return;
+    const L = len();
+    cuts = cutTimes(bt, +val('.bs-every'), from(), L, +val('.bs-shift'));
+    segs = assign(cuts, srcs.map((s) => (s.kind === 'video' ? s.dur : Infinity)), val('.bs-order') as 'in', 7);
+    q('.bs-big').textContent = bpm ? `About ${bpm.toFixed(0)} beats per minute, ${bt.length} beats found.` : `${bt.length} beats.`;
+    q('.bs-info').textContent = `${Math.max(0, cuts.length - 1)} cuts in ${mmss(L)}${srcs.length ? `, using ${srcs.length} clip${srcs.length === 1 ? '' : 's'} or photo${srcs.length === 1 ? '' : 's'} in turn` : ''}.`;
+    q('.bs-prev').hidden = !srcs.length;
+    scrub.max = String(L); if (+scrub.value > L) scrub.value = '0';
+    drawWave(); show();
+  }
+  async function detect() {
+    if (!song) return;
+    q('.bs-big').textContent = 'Finding the beats…'; await new Promise((r) => setTimeout(r, 30));
+    try {
+      const x = song.mono.length > song.rate * 360 ? song.mono.subarray(0, song.rate * 360) : song.mono;
+      const env = onsetEnvelope(x, song.rate), tc = tempoCandidates(env, 70, 180);
+      if (!tc.cands.length) { bt = []; bpm = 0; err('No steady beat was found. Tap the waveform to place beats yourself.'); }
+      else { bpm = tc.cands[0].bpm; bt = findBeats(env, bpm); err(''); }
+    } catch (e) { console.warn(e); bt = []; bpm = 0; err('Could not look for beats in this song. Tap the waveform to place them yourself.'); }
+    q<HTMLInputElement>('.bs-view').max = String(Math.max(0, song.dur - 1)); plan();
+  }
+  q('.bs-song').addEventListener('click', () => q<HTMLInputElement>('.bs-sfile').click());
+  q('.bs-sfile').addEventListener('change', async (e) => {
+    const el = e.target as HTMLInputElement, f = el.files?.[0]; el.value = ''; if (!f) return;
+    err(''); q('.bs-sinfo').textContent = `Reading ${f.name}…`;
+    try {
+      const snd = await decodeFile(f), n = snd.chans[0].length, mono = new Float32Array(n);
+      for (const c of snd.chans) for (let i = 0; i < n; i++) mono[i] += c[i] / snd.chans.length;
+      if (song) URL.revokeObjectURL(song.url);
+      song = { name: f.name, mono, rate: snd.rate, snd, dur: n / snd.rate, url: URL.createObjectURL(f) }; hearEl = null;
+      q('.bs-sinfo').textContent = `${f.name}: ${song.dur.toFixed(1)} s.`;
+      q<HTMLButtonElement>('.bs-clips').disabled = false; q('.bs-main').hidden = false;
+      q<HTMLInputElement>('.bs-len').value = String(Math.min(15, Math.floor(song.dur))); q<HTMLInputElement>('.bs-from').value = '0';
+      await detect();
+    } catch { err(`${f.name} could not be read as sound.`); q('.bs-sinfo').textContent = ''; }
+  });
+  q('.bs-redo').addEventListener('click', detect);
+  q('.bs-clips').addEventListener('click', () => q<HTMLInputElement>('.bs-cfile').click());
+  q('.bs-cfile').addEventListener('change', async (e) => {
+    const el = e.target as HTMLInputElement, list = Array.from(el.files ?? []); el.value = ''; err('');
+    for (const f of list) {
+      try {
+        const k = kindOf(f);
+        if (k === 'video') { if (f.size > 2e9) throw new Error(`${f.name} is over 2 GB.`); const { v } = await openVideoEl(f); srcs.push({ name: f.name, kind: 'video', blob: f, video: v, dur: v.duration }); }
+        else if (k === 'image') srcs.push({ name: f.name, kind: 'image', blob: f, bmp: await createImageBitmap(f), dur: 0 });
+        else throw new Error(`${f.name} is not a video or photo.`);
+      } catch (er) { err((er as Error).message); }
+    }
+    q('.bs-clips').textContent = `2. Add clips and photos (${srcs.length})`; plan();
+  });
+  for (const c of ['.bs-every', '.bs-shift', '.bs-from', '.bs-len', '.bs-order', '.bs-win', '.bs-view', '.bs-shape', '.bs-fit', '.bs-pulse']) q(c).addEventListener('input', plan);
+  wave.addEventListener('click', (e) => {
+    if (!song) return; const r = wave.getBoundingClientRect(), w0 = +val('.bs-view'), w1 = Math.min(song.dur, w0 + winLen());
+    const t = w0 + ((e.clientX - r.left) / r.width) * (w1 - w0), tol = (8 / r.width) * (w1 - w0);
+    bt = toggleBeat(bt, t, tol); plan();
+  });
+  q('.bs-hear').addEventListener('click', () => {
+    if (!song) return;
+    hearEl ??= new Audio(song.url);
+    if (hearing) { hearEl.pause(); hearing = false; q('.bs-hear').textContent = 'Hear the song'; return; }
+    hearEl.currentTime = from(); hearEl.play().catch(() => {}); hearing = true; q('.bs-hear').textContent = 'Stop';
+  });
+
+  // ---------- drawing ----------
+  function drawAt(c2: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, W: number, H: number, t: number, frameOf: (s: number) => CanvasImageSource | null) {
+    c2.fillStyle = '#000'; c2.fillRect(0, 0, W, H);
+    const sg = segAt(segs, t); if (!sg) return;
+    const s = srcs[sg.src], z = q<HTMLInputElement>('.bs-pulse').checked ? pulse(t - sg.start) : 1;
+    drawFrame(c2, s.kind === 'image' ? s.bmp! : frameOf(sg.src), W, H, val('.bs-fit') as FitMode, z, 0, 0);
+  }
+  let busy = false, again = false;
+  async function show() {
+    if (playing || !segs.length || !srcs.length) return;
+    if (busy) { again = true; return; }
+    busy = true;
+    const { width, height } = outSize(val('.bs-shape'), 360);
+    if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+    const t = +scrub.value, sg = segAt(segs, t), s = sg && srcs[sg.src];
+    if (s?.video && sg) await seekTo(s.video, sourceAt(sg, t, s.dur));
+    drawAt(ctx, width, height, t, (i) => srcs[i].video ?? null); q('.bs-time').textContent = mmss(t);
+    busy = false; if (again) { again = false; show(); }
+  }
+  scrub.addEventListener('input', () => { stop(); show(); });
+  let curSeg: Seg | null = null, songEl: HTMLAudioElement | null = null;
+  function stop() { if (!playing) return; playing = false; cancelAnimationFrame(raf); q('.bs-play').textContent = 'Play'; srcs.forEach((s) => s.video?.pause()); songEl?.pause(); curSeg = null; }
+  q('.bs-play').addEventListener('click', () => {
+    if (playing) { stop(); show(); return; }
+    if (!song || !segs.length) return;
+    hearEl?.pause(); hearing = false; q('.bs-hear').textContent = 'Hear the song';
+    const L = len(); let t0 = +scrub.value; if (t0 >= L - 0.05) t0 = 0;
+    playing = true; q('.bs-play').textContent = 'Pause';
+    songEl ??= new Audio(song.url); songEl.currentTime = from() + t0; songEl.play().catch(() => {});
+    const { width, height } = outSize(val('.bs-shape'), 360); canvas.width = width; canvas.height = height;
+    const start = performance.now() - t0 * 1000;
+    const tick = () => {
+      if (!playing) return;
+      const t = (performance.now() - start) / 1000;
+      if (t >= L) { stop(); scrub.value = '0'; show(); return; }
+      const sg = segAt(segs, t)!, s = srcs[sg.src];
+      if (sg !== curSeg) { srcs.forEach((x) => { if (x !== s) x.video?.pause(); }); curSeg = sg; if (s.video) { s.video.currentTime = sourceAt(sg, t, s.dur); s.video.muted = true; s.video.play().catch(() => {}); } }
+      scrub.value = String(t); q('.bs-time').textContent = mmss(t);
+      drawAt(ctx, width, height, t, (i) => srcs[i].video ?? null); raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  });
+
+  const sig: { cancel?: () => void; cancelled?: boolean } = {};
+  q('.bs-go').addEventListener('click', async () => {
+    stop(); err('');
+    const go = q<HTMLButtonElement>('.bs-go'), cancelB = q('.bs-cancel'), prog = q<HTMLProgressElement>('.bs-prog');
+    go.disabled = true; cancelB.hidden = false; prog.hidden = false; prog.value = 0; sig.cancelled = false;
+    const t0 = performance.now();
+    try {
+      const { renderVideo } = await import('../../lib/video/frames.ts');
+      const { width, height } = outSize(val('.bs-shape'), +val('.bs-res')), L = len(), n = Math.round(L * 48000), f = Math.round(from() * 48000);
+      const pcm = (await sound48(song!.snd)).map((c) => { const o = new Float32Array(n); o.set(c.subarray(f, f + n)); const fo = Math.min(0.8, L / 4) * 48000; for (let j = Math.max(0, n - fo); j < n; j++) o[j] *= (n - j) / fo; return o; });
+      const vidIdx = srcs.map((s, i) => (s.kind === 'video' ? i : -1)).filter((i) => i >= 0);
+      const sources = vidIdx.map((i) => ({ file: srcs[i].blob, maxSide: Math.max(width, height), time: (t: number) => { const sg = segAt(segs, t); return sg && sg.src === i ? sourceAt(sg, t, srcs[i].dur) : null; } }));
+      const made = await renderVideo(sources, { width, height, fps: 30, duration: L, audio: { pcm }, draw: (c2, frames, t) => drawAt(c2, width, height, t, (i) => frames[vidIdx.indexOf(i)] ?? null) }, (x) => (prog.value = x), sig);
+      result = made; if (outUrl) URL.revokeObjectURL(outUrl);
+      outUrl = URL.createObjectURL(new Blob([made.bytes as BlobPart], { type: made.mime }));
+      q<HTMLVideoElement>('.bs-result').src = outUrl;
+      q('.bs-res-t').textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s: ${sizeText(made.bytes.length)} ${made.ext.toUpperCase()}, ${made.width} × ${made.height}, ${made.duration?.toFixed(1)} s.` + (made.note.length ? ' ' + made.note.join(' ') : '');
+      q('.bs-outp').hidden = false;
+    } catch (e) {
+      const m = String((e as Error)?.message ?? e);
+      err(/cancel/i.test(m) || (e as Error)?.name === 'ConversionCanceledError' ? 'Cancelled.' : m === 'no-audio-encoder' ? 'This browser cannot encode sound. Try Chrome or Edge.' : 'This browser could not make the video. Try Chrome or Edge, shorter clips, or the smaller size.');
+      console.warn(e);
+    }
+    go.disabled = false; cancelB.hidden = true; prog.hidden = true;
+  });
+  q('.bs-cancel').addEventListener('click', () => { sig.cancelled = true; sig.cancel?.(); });
+  q('.bs-dl').addEventListener('click', () => { if (result) saveBytes(new Blob([result.bytes as BlobPart], { type: result.mime }), `beat-sync.${result.ext}`); });
+</script>
