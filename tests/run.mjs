@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, writeFileSync, readFileSync, statSync } from 'no
 import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib';
 import { zipSync, unzipSync, strToU8, strFromU8 } from 'fflate';
 
+import { SOURCES } from '../src/lib/sources.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const OUT = new URL('./out/', import.meta.url).pathname;
@@ -905,8 +906,8 @@ try {
   const offsite = requests.filter((r) => !r.url.startsWith(BASE) && !/^(blob|data):/.test(r.url) && !SPEED.test(r.url));
   check(offsite.length === 0, `no requests leave the site (${offsite.map((r) => r.url).join(', ') || 'none'})`);
   check(requests.every((r) => r.method === 'GET' || (SPEED.test(r.url) && /\/__up\?/.test(r.url))), `no uploads: ${requests.length} requests, all GET`);
-  check(counterNotes.length > 0 && counterNotes.every((n) => { const b = JSON.parse(n.body || '{}'); return Object.keys(b).every((k) => k === 't' || k === 'p') && (b.t === undefined || /^[a-z0-9-]+$/.test(b.t)) && (b.p === undefined || /^\/[a-z0-9\/-]*$/.test(b.p)); }),
-    `counter notes carry only the page address and tool id (${counterNotes.length} notes)`);
+  check(counterNotes.length > 0 && counterNotes.every((n) => { const b = JSON.parse(n.body || '{}'); return Object.keys(b).every((k) => k === 't' || k === 'p' || k === 's') && (b.t === undefined || /^[a-z0-9-]+$/.test(b.t)) && (b.p === undefined || /^\/[a-z0-9\/-]*$/.test(b.p)) && (b.s === undefined || SOURCES.includes(b.s)); }),
+    `counter notes carry only the page address, tool id and one source word (${counterNotes.length} notes)`);
 
   // 8. Works offline once the page has loaded.
   await page.goto(`${BASE}/documents/compress-file/`);
