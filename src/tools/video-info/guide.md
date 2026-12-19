@@ -13,7 +13,7 @@ order: 2253
 icon: search
 works: offline
 updated: 2026-11-16
-related: [video-compressor, frame-grabber, extract-audio, rotate-video]
+related: [video-compressor, frame-grabber, extract-audio, rotate-video, upload-checker, safe-zone-checker]
 sources:
   - "Reading, writing and converting video with Mediabunny (MPL-2.0, credited in NOTICE), using the browser's own WebCodecs encoder and decoder (W3C). Nothing is uploaded."
 flow:

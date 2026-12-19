@@ -1,0 +1,131 @@
+---
+// #T2364 Studio voice: open a voice recording (or a video's sound) and make it sound like a studio: denoise, de-ess, voice EQ, compressor, loudness.
+// Everything runs on this device; nothing is uploaded.
+import { ACCEPT_AUDIO } from '../../lib/audio/browser.ts';
+---
+<div class="tool-ui sv">
+  <section class="panel">
+    <div class="sv-drop">
+      <button type="button" class="btn sv-open">Open a recording</button>
+      <input class="sv-file" type="file" accept={ACCEPT_AUDIO + ',video/*,.mov,.m4v,.mkv'} hidden />
+      <span class="sv-name">Or drop it here. A voice recording, voice note or a video with a voice. It stays on this device.</span>
+    </div>
+    <p class="note bad sv-err" hidden></p>
+  </section>
+
+  <section class="panel sv-set" hidden>
+    <div class="sv-grid">
+      <label>Where it will be heard
+        <select class="sv-preset"><option value="podcast">Podcast or voiceover (-16 LUFS)</option><option value="social" selected>TikTok, Reels, Shorts (-14 LUFS)</option><option value="custom">My own settings</option></select>
+      </label>
+      <label>Loudness target (LUFS) <input class="sv-lufs" type="number" min="-30" max="-8" step="1" value="-14" inputmode="decimal" /></label>
+      <label>Background noise (hiss, fan, room)
+        <select class="sv-noise"><option value="0">Leave it</option><option value="8">Gentle</option><option value="12" selected>Normal</option><option value="18">Strong</option></select>
+      </label>
+      <label>Harsh S sounds (de-ess)
+        <select class="sv-ess"><option value="0">Leave them</option><option value="0.3">A little</option><option value="0.5" selected>Normal</option><option value="0.9">Strong</option></select>
+      </label>
+    </div>
+    <label class="sv-check"><input class="sv-hum" type="checkbox" checked /> Remove mains hum (50 or 60 Hz buzz) if there is any</label>
+    <label class="sv-check"><input class="sv-eq" type="checkbox" checked /> Voice EQ: cut rumble and mud, add clarity</label>
+    <label class="sv-check"><input class="sv-comp" type="checkbox" checked /> Compressor: even out loud and quiet words</label>
+    <div class="sv-row">
+      <button type="button" class="btn sv-go">Make it sound like a studio</button>
+      <button type="button" class="btn secondary sv-cancel" hidden>Cancel</button>
+    </div>
+    <p class="sv-status" aria-live="polite"></p>
+    <progress class="sv-prog" hidden></progress>
+  </section>
+
+  <section class="panel sv-out" hidden>
+    <p class="sv-report" aria-live="polite"></p>
+    <div class="sv-row">
+      <button type="button" class="btn secondary sv-a">▶ Original</button>
+      <button type="button" class="btn secondary sv-b">▶ Studio voice</button>
+      <button type="button" class="btn secondary sv-stop">Stop</button>
+    </div>
+    <div class="sv-row">
+      <label>Save as <select class="sv-fmt"><option value="wav16">WAV (best quality)</option><option value="mp3-192">MP3, 192 kbps</option><option value="mp3-128">MP3, 128 kbps (smaller)</option></select></label>
+      <button type="button" class="btn sv-save">Save</button>
+    </div>
+    <p class="sv-made" aria-live="polite"></p>
+  </section>
+  <p class="sv-fine">Noise reduction learns the quietest half second of your recording, so keep a moment of silence in it. Nothing is uploaded.</p>
+</div>
+
+<style is:inline>
+  .sv { display: grid; gap: 14px; margin-bottom: 32px; }
+  .sv .panel { display: grid; gap: 12px; padding: 16px; }
+  .sv [hidden] { display: none !important; }
+  .sv-drop { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; border: 2px dashed var(--line); border-radius: 12px; padding: 14px; }
+  .sv-drop.over { border-color: var(--accent); }
+  .sv-name, .sv-fine, .sv-status, .sv-made { color: var(--muted); font-size: 14px; margin: 0; }
+  .sv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .sv label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .sv label.sv-check { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .sv select, .sv input[type=number] { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .sv-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+  .sv-prog { width: 100%; }
+  .sv-report { margin: 0; font-weight: 600; }
+</style>
+
+<script>
+  import { saveBytes, player, baseName, sizeText } from '../../lib/audio/browser.ts';
+  import { openSound, runChain } from '../../lib/creator/studio-voice-browser.ts';
+  import { PRESETS } from '../../lib/creator/studio-voice.ts';
+  import type { Sound } from '../../lib/audio/pcm.ts';
+  const root = document.querySelector('.sv') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const input = $<HTMLInputElement>('.sv-file'), err = $('.sv-err'), status = $('.sv-status'), prog = $<HTMLProgressElement>('.sv-prog');
+  const preset = $<HTMLSelectElement>('.sv-preset'), lufs = $<HTMLInputElement>('.sv-lufs');
+  let name = 'voice', orig: Sound | null = null, clean: Sound | null = null, job: { cancel: () => void } | null = null, cancelled = false;
+  const pl = player();
+  const fail = (m: string) => { err.textContent = m; err.hidden = false; };
+  const busy = (b: boolean) => { $('.sv-go').toggleAttribute('disabled', b); $('.sv-cancel').hidden = !b; prog.hidden = !b; };
+  preset.addEventListener('change', () => { const p = (PRESETS as any)[preset.value]; if (p) lufs.value = String(p.target); });
+  lufs.addEventListener('input', () => (preset.value = 'custom'));
+  const open = async (f: File) => {
+    err.hidden = true; clean = null; orig = null; name = baseName(f.name, 'voice'); $('.sv-out').hidden = true; $('.sv-set').hidden = true; pl.stop();
+    $('.sv-name').textContent = `${f.name}: reading…`;
+    try { orig = await openSound(f); }
+    catch (e) { fail((e as Error).message === 'no-audio' ? 'This video has no sound to clean.' : 'This browser could not read that file as sound. Try WAV, MP3, M4A or an MP4.'); $('.sv-name').textContent = f.name; return; }
+    $('.sv-name').textContent = `${f.name}: ${(orig.chans[0].length / orig.rate).toFixed(1)} s.`;
+    $('.sv-set').hidden = false; status.textContent = '';
+  };
+  $('.sv-go').addEventListener('click', async () => {
+    if (!orig) return;
+    err.hidden = true; cancelled = false; busy(true); $('.sv-out').hidden = true; pl.stop(); status.textContent = 'Starting…';
+    const target = Math.min(-8, Math.max(-30, +lufs.value || -14));
+    try {
+      const r = runChain(orig, { noiseDb: +$<HTMLSelectElement>('.sv-noise').value, hum: $<HTMLInputElement>('.sv-hum').checked, eq: $<HTMLInputElement>('.sv-eq').checked, deEss: +$<HTMLSelectElement>('.sv-ess').value, compress: $<HTMLInputElement>('.sv-comp').checked, target }, (t) => (status.textContent = t + '…'));
+      job = r;
+      const { sound, report } = await r.promise;
+      if (cancelled) return;
+      clean = sound;
+      $('.sv-report').textContent = `${report.humHz ? `Removed ${report.humHz} Hz hum. ` : ''}Loudness went from ${isFinite(report.lufsIn) ? report.lufsIn.toFixed(1) : '?'} to ${report.lufsOut.toFixed(1)} LUFS (target ${target}), true peak ${report.truePeakOut.toFixed(1)} dB.${report.reached ? '' : ' The target could not be reached without distortion, so it stopped a little short.'}`;
+      $('.sv-out').hidden = false; status.textContent = 'Done. Listen, then save.';
+    } catch { if (!cancelled) fail('The sound could not be processed. Try a shorter recording or another browser.'); status.textContent = ''; }
+    busy(false);
+  });
+  $('.sv-cancel').addEventListener('click', () => { cancelled = true; job?.cancel(); busy(false); status.textContent = 'Cancelled.'; });
+  $('.sv-a').addEventListener('click', () => { if (orig) pl.play(orig.chans, orig.rate); });
+  $('.sv-b').addEventListener('click', () => { if (clean) pl.play(clean.chans, clean.rate); });
+  $('.sv-stop').addEventListener('click', () => pl.stop());
+  $('.sv-save').addEventListener('click', async () => {
+    if (!clean) return;
+    const fmt = $<HTMLSelectElement>('.sv-fmt').value as 'wav16' | 'mp3-192' | 'mp3-128';
+    $('.sv-made').textContent = 'Saving…';
+    try {
+      const { encodeAs, OUT_FORMATS } = await import('../../lib/audio/encode.ts');
+      const bytes = await encodeAs(clean, fmt), o = OUT_FORMATS[fmt];
+      saveBytes(bytes, `${name}-studio.${o.ext}`, o.mime);
+      $('.sv-made').textContent = `Saved ${name}-studio.${o.ext} (${sizeText(bytes.length)}).`;
+    } catch { $('.sv-made').textContent = ''; fail('The file could not be saved.'); }
+  });
+  $('.sv-open').addEventListener('click', () => input.click());
+  input.addEventListener('change', () => { if (input.files?.[0]) open(input.files[0]); });
+  const drop = $('.sv-drop');
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer?.files[0]; if (f) open(f); });
+</script>
