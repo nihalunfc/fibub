@@ -1,0 +1,161 @@
+---
+// #T2325 Safe zones: draw where TikTok, Reels and Shorts cover the picture and check your text sits clear of it.
+// The picture or video is only shown on this device (preview, nothing is encoded or uploaded).
+import { PLATFORMS, CHECKED } from '../../lib/creator/safe-zone-checker.ts';
+const plats = PLATFORMS.map((p) => ({ id: p.id, name: p.name, insets: p.insets }));
+const data = JSON.stringify(plats);
+---
+<div class="tool-ui szc" data-plats={data}>
+  <section class="panel">
+    <div class="szc-row">
+      <button type="button" class="btn szc-open">Open a picture or video (optional)</button>
+      <input class="szc-file" type="file" accept="image/*,video/*" hidden />
+      <span class="szc-name">Works without a file too. Your file is only shown here and never uploaded.</span>
+    </div>
+    <div class="szc-grid">
+      <label>App
+        <select class="szc-plat">{plats.map((p) => <option value={p.id}>{p.name}</option>)}</select>
+      </label>
+      <label>Picture in the frame
+        <select class="szc-fit"><option value="cover">Fill the frame (cropped)</option><option value="contain">Whole picture (bars)</option></select>
+      </label>
+      <label class="szc-check"><input class="szc-mock" type="checkbox" checked /> Show the app's buttons and caption</label>
+    </div>
+  </section>
+
+  <section class="panel szc-main">
+    <div class="szc-frame" aria-label="A 9 by 16 frame. Drag across it to draw where your text goes.">
+      <div class="szc-media"></div>
+      <div class="szc-covers"></div>
+      <div class="szc-ui" aria-hidden="true">
+        <div class="szc-topbar">Following | For You</div>
+        <div class="szc-rail"><i></i><i></i><i></i><i></i></div>
+        <div class="szc-cap"><b>@yourname</b><span></span><span></span></div>
+      </div>
+      <div class="szc-box" hidden><span>Your text</span></div>
+    </div>
+    <div class="szc-side">
+      <p class="szc-verdict" aria-live="polite"></p>
+      <ul class="szc-issues"></ul>
+      <div class="szc-row">
+        <button type="button" class="btn szc-fixit">Move my text inside</button>
+        <button type="button" class="btn secondary szc-clear">Clear my box</button>
+      </div>
+      <p class="szc-hint">Drag on the frame to draw a box around your text. Red areas are covered by the app.</p>
+      <details>
+        <summary>Edit the numbers (percent of the frame)</summary>
+        <div class="szc-grid">
+          <label>Top <input class="szc-in" data-k="top" type="number" min="0" max="60" step="1" inputmode="decimal" /></label>
+          <label>Bottom <input class="szc-in" data-k="bottom" type="number" min="0" max="60" step="1" inputmode="decimal" /></label>
+          <label>Left <input class="szc-in" data-k="left" type="number" min="0" max="40" step="1" inputmode="decimal" /></label>
+          <label>Right <input class="szc-in" data-k="right" type="number" min="0" max="40" step="1" inputmode="decimal" /></label>
+        </div>
+        <p class="szc-px"></p>
+        <button type="button" class="btn secondary szc-reset">Back to the starting numbers</button>
+      </details>
+    </div>
+  </section>
+  <section class="panel szc-sources">
+    <h2 class="szc-h">Where the numbers come from</h2>
+    <ul class="szc-src">{PLATFORMS.map((p) => <li><b>{p.name}:</b> {p.source}</li>)}</ul>
+    <p class="szc-hint">Checked {CHECKED}. The official pages could not be opened to confirm every figure, so treat the starting numbers as a close guide and check the official source before you rely on them. The apps change their layout, so every number can be edited.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .szc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .szc .panel { display: grid; gap: 12px; padding: 16px; }
+  .szc [hidden] { display: none !important; }
+  .szc-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .szc-name, .szc-hint, .szc-px { color: var(--muted); font-size: 14px; margin: 0; }
+  .szc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 12px; align-items: end; }
+  .szc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .szc label.szc-check { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .szc input[type=number], .szc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .szc-main { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); align-items: start; }
+  @media (max-width: 640px) { .szc-main { grid-template-columns: 1fr; justify-items: center; } .szc-side { width: 100%; } }
+  .szc-frame { position: relative; width: min(100%, 300px); aspect-ratio: 9 / 16; background: #d8d8d8; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; touch-action: none; cursor: crosshair; user-select: none; }
+  .szc-media, .szc-covers, .szc-ui { position: absolute; inset: 0; pointer-events: none; }
+  .szc-media > * { width: 100%; height: 100%; display: block; }
+  .szc-cv { position: absolute; background: rgba(210, 30, 30, .45); border: 0 dashed #a00; }
+  .szc-ui { color: #fff; font: 600 11px system-ui, sans-serif; text-shadow: 0 0 3px #000; }
+  .szc-topbar { position: absolute; top: 3%; left: 0; right: 0; text-align: center; }
+  .szc-rail { position: absolute; right: 2%; display: grid; gap: 10px; }
+  .szc-rail i { display: block; width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.85); }
+  .szc-cap { position: absolute; left: 4%; display: grid; gap: 4px; }
+  .szc-cap span { display: block; height: 7px; border-radius: 4px; background: rgba(255,255,255,.8); }
+  .szc-box { position: absolute; border: 2px solid #0a58ca; background: rgba(10, 88, 202, .18); display: grid; place-items: center; font: 600 12px system-ui, sans-serif; color: #0a58ca; pointer-events: none; }
+  .szc-box.bad { border-color: #a00; color: #a00; background: rgba(160,0,0,.12); }
+  .szc-box.good { border-color: #0a7a2f; color: #0a7a2f; background: rgba(10,122,47,.14); }
+  .szc-verdict { font-weight: 700; font-size: 17px; margin: 0; }
+  .szc-issues { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+  .szc-h { font-size: 18px; margin: 0; }
+  .szc-src { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; }
+</style>
+
+<script>
+  import { PLATFORMS, checkBox, hitsUi, fitInside, coverRects, pxOf, clamp, type Box, type Insets } from '../../lib/creator/safe-zone-checker.ts';
+  const root = document.querySelector('.szc') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const W = 1080, H = 1920;
+  const frame = $('.szc-frame'), media = $('.szc-media'), covers = $('.szc-covers'), ui = $('.szc-ui'), boxEl = $('.szc-box');
+  const plat = $<HTMLSelectElement>('.szc-plat'), fit = $<HTMLSelectElement>('.szc-fit'), mock = $<HTMLInputElement>('.szc-mock');
+  const ins = Array.from(root.querySelectorAll<HTMLInputElement>('.szc-in'));
+  const file = $<HTMLInputElement>('.szc-file');
+  let box: Box = { x: 10, y: 80, w: 60, h: 10 }, haveBox = true, url = '';
+  const cur = () => PLATFORMS.find((p) => p.id === plat.value)!;
+  const insets = (): Insets => { const o: any = {}; ins.forEach((i) => (o[i.dataset.k!] = clamp(+i.value || 0, 0, 100))); return o; };
+  const load = () => { const p = cur(); ins.forEach((i) => (i.value = String((p.insets as any)[i.dataset.k!]))); };
+  const SIDE = { top: 'the top bar', bottom: 'the bottom caption area', left: 'the left edge', right: 'the right edge or button column' } as const;
+  const render = () => {
+    const p = cur(), n = insets(), pl = { ...p, insets: n };
+    covers.replaceChildren();
+    for (const r of coverRects(n)) { const d = document.createElement('div'); d.className = 'szc-cv'; d.style.cssText = `left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%`; covers.append(d); }
+    ui.hidden = !mock.checked;
+    const rail = ui.querySelector<HTMLElement>('.szc-rail')!, cap = ui.querySelector<HTMLElement>('.szc-cap')!;
+    rail.hidden = !p.rail; cap.hidden = !p.caption;
+    if (p.rail) { rail.style.top = p.rail.y0 + '%'; }
+    if (p.caption) { cap.style.top = p.caption.y0 + '%'; cap.style.width = p.caption.w * 0.6 + '%'; }
+    $('.szc-px').textContent = `On a 1080 × 1920 video: top ${pxOf(n.top, H)} px, bottom ${pxOf(n.bottom, H)} px, left ${pxOf(n.left, W)} px, right ${pxOf(n.right, W)} px.`;
+    const list = $('.szc-issues'); list.replaceChildren();
+    boxEl.hidden = !haveBox;
+    $('.szc-fixit').toggleAttribute('hidden', !haveBox); $('.szc-clear').toggleAttribute('hidden', !haveBox);
+    const v = $('.szc-verdict');
+    if (!haveBox) { v.textContent = 'Draw a box around your text to check it.'; return; }
+    boxEl.style.cssText = `left:${box.x}%;top:${box.y}%;width:${box.w}%;height:${box.h}%`;
+    const iss = checkBox(box, n, W, H), ui2 = mock.checked ? hitsUi(box, pl) : [];
+    for (const i of iss) { const li = document.createElement('li'); li.textContent = `Reaches ${i.overPct}% (${i.overPx} px) into ${SIDE[i.side]}.`; list.append(li); }
+    for (const u of ui2) { const li = document.createElement('li'); li.textContent = u === 'buttons' ? 'Sits behind the like, comment and share buttons.' : 'Sits behind the account name and caption.'; list.append(li); }
+    const bad = iss.length + ui2.length > 0;
+    v.textContent = bad ? `Not safe on ${p.name}: part of your text will be covered.` : `Safe on ${p.name}: your text is clear of the app's buttons and captions.`;
+    boxEl.className = 'szc-box ' + (bad ? 'bad' : 'good');
+    $('.szc-fixit').toggleAttribute('disabled', !bad);
+  };
+  // drawing
+  let start: { x: number; y: number } | null = null;
+  const pt = (e: PointerEvent) => { const r = frame.getBoundingClientRect(); return { x: clamp(((e.clientX - r.left) / r.width) * 100, 0, 100), y: clamp(((e.clientY - r.top) / r.height) * 100, 0, 100) }; };
+  frame.addEventListener('pointerdown', (e) => { start = pt(e); frame.setPointerCapture(e.pointerId); });
+  frame.addEventListener('pointermove', (e) => { if (!start) return; const q = pt(e); box = { x: Math.min(start.x, q.x), y: Math.min(start.y, q.y), w: Math.abs(q.x - start.x), h: Math.abs(q.y - start.y) }; haveBox = true; render(); });
+  const end = () => { if (start && (box.w < 2 || box.h < 1)) { box = { x: 10, y: 80, w: 60, h: 10 }; render(); } start = null; };
+  frame.addEventListener('pointerup', end); frame.addEventListener('pointercancel', end);
+  $('.szc-fixit').addEventListener('click', () => { box = fitInside(box, insets()); render(); });
+  $('.szc-clear').addEventListener('click', () => { haveBox = false; render(); });
+  $('.szc-reset').addEventListener('click', () => { load(); render(); });
+  plat.addEventListener('change', () => { load(); render(); });
+  mock.addEventListener('change', render); ins.forEach((i) => i.addEventListener('input', render));
+  fit.addEventListener('change', () => { const m = media.firstElementChild as HTMLElement | null; if (m) m.style.objectFit = fit.value; });
+  // preview of the user's own file
+  $('.szc-open').addEventListener('click', () => file.click());
+  file.addEventListener('change', () => {
+    const f = file.files?.[0]; if (!f) return;
+    if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(f); media.replaceChildren();
+    const isVideo = f.type.startsWith('video/') || /\.(mp4|mov|webm|mkv|m4v)$/i.test(f.name);
+    const el = document.createElement(isVideo ? 'video' : 'img') as HTMLVideoElement | HTMLImageElement;
+    el.style.objectFit = fit.value; el.src = url;
+    if (el instanceof HTMLVideoElement) { el.muted = true; el.loop = true; el.autoplay = true; el.playsInline = true; el.controls = false; el.play().catch(() => {}); }
+    else el.alt = 'Your picture';
+    el.addEventListener('error', () => { $('.szc-name').textContent = 'This browser cannot show that file. Try another picture or an MP4.'; media.replaceChildren(); });
+    media.append(el); $('.szc-name').textContent = `${f.name}: shown here only, nothing is uploaded.`;
+  });
+  load(); render();
+</script>

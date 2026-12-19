@@ -12,7 +12,7 @@ order: 2041
 icon: camera
 works: offline
 updated: 2026-11-10
-related: [video-trimmer, video-to-gif, picture-in-picture, split-screen-video]
+related: [video-trimmer, video-to-gif, picture-in-picture, split-screen-video, webcam-recorder]
 sources:
   - "Browser Screen Capture API (getDisplayMedia, W3C Screen Capture) and MediaRecorder (W3C MediaStream Recording); WebM container. fibub's own working."
 flow:

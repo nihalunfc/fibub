@@ -1,0 +1,111 @@
+---
+// #T2326 Upload checker: read a video's details on this device and compare them with each app's limits.
+import { PLATFORMS, CHECKED } from '../../lib/creator/upload-checker.ts';
+const data = JSON.stringify(PLATFORMS);
+---
+<div class="tool-ui uc" data-plats={data}>
+  <section class="panel">
+    <div class="uc-drop">
+      <button type="button" class="btn uc-open">Open a video</button>
+      <input class="uc-file" type="file" accept="video/*,.mp4,.mov,.webm,.mkv,.m4v" hidden />
+      <span class="uc-name">Or drop it here. MP4, MOV or WebM. It is read on this device and never uploaded.</span>
+    </div>
+    <p class="note bad uc-err" hidden></p>
+  </section>
+  <section class="panel uc-res" hidden>
+    <p class="uc-have"></p>
+    <div class="uc-glance" role="group" aria-label="Pick an app"></div>
+    <h2 class="uc-h uc-title"></h2>
+    <p class="uc-verdict" aria-live="polite"></p>
+    <table class="uc-t"><thead><tr><th>Check</th><th>Your video</th><th>The app wants</th><th>Result</th></tr></thead><tbody></tbody></table>
+    <details class="uc-edit">
+      <summary>Edit this app's limits</summary>
+      <div class="uc-grid">
+        <label>Longest (seconds) <input class="uc-in" data-k="maxSec" type="number" min="1" step="1" inputmode="numeric" /></label>
+        <label>Biggest file (MB) <input class="uc-in" data-k="maxMB" type="number" min="1" step="1" inputmode="numeric" /></label>
+        <label>Highest frame rate <input class="uc-in" data-k="maxFps" type="number" min="1" step="1" inputmode="numeric" /></label>
+        <label>Smallest short side (px) <input class="uc-in" data-k="minShort" type="number" min="0" step="10" inputmode="numeric" /></label>
+      </div>
+      <button type="button" class="btn secondary uc-reset">Back to the starting limits</button>
+    </details>
+    <p class="uc-src"></p>
+  </section>
+  <p class="uc-fine">Limits checked {CHECKED}. Apps change their rules, so this is a guide: check the official source before an important upload. Nothing is uploaded from this page.</p>
+</div>
+
+<style is:inline>
+  .uc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .uc .panel { display: grid; gap: 12px; padding: 16px; }
+  .uc [hidden] { display: none !important; }
+  .uc-drop { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; border: 2px dashed var(--line); border-radius: 12px; padding: 14px; }
+  .uc-drop.over { border-color: var(--accent); }
+  .uc-name, .uc-fine, .uc-src, .uc-have { color: var(--muted); font-size: 14px; margin: 0; }
+  .uc-glance { display: flex; flex-wrap: wrap; gap: 8px; }
+  .uc-chip { font: inherit; font-size: 14px; padding: 9px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .uc-chip[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 700; }
+  .uc-h { font-size: 18px; margin: 0; }
+  .uc-verdict { font-weight: 700; margin: 0; }
+  .uc-t { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .uc-t th, .uc-t td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+  .uc-pass { color: #0a7a2f; font-weight: 700; } .uc-warn { color: #8a5a00; font-weight: 700; } .uc-fail { color: #a00; font-weight: 700; }
+  .uc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 12px; margin: 10px 0; }
+  .uc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .uc input[type=number] { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  @media (max-width: 560px) { .uc-t thead { display: none; } .uc-t, .uc-t tbody, .uc-t tr, .uc-t td { display: block; } .uc-t tr { border-bottom: 1px solid var(--line); padding: 6px 0; } .uc-t td { border: 0; padding: 2px 0; } .uc-t td:first-child { font-weight: 700; } }
+</style>
+
+<script>
+  import { PLATFORMS, check, codecName, containerName, mmss, type Details, type Limits, type Row } from '../../lib/creator/upload-checker.ts';
+  import { sizeText } from '../../lib/audio/browser.ts';
+  const root = document.querySelector('.uc') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const input = $<HTMLInputElement>('.uc-file'), err = $('.uc-err');
+  const limits: Record<string, Limits> = Object.fromEntries(PLATFORMS.map((p) => [p.id, { ...p.limits }]));
+  let sel = 'reels', det: Details | null = null;
+  const TOOLS: Record<string, string> = { 'video-trimmer': 'Video trimmer', 'video-compressor': 'Video compressor', 'crop-video': 'Crop video', 'video-converter': 'Video converter' };
+  const worst = (rows: Row[]) => (rows.some((r) => r.status === 'fail') ? 'fail' : rows.some((r) => r.status === 'warn') ? 'warn' : 'pass');
+  const WORD = { pass: 'Ready', warn: 'Works, could be better', fail: 'Needs a fix' };
+  const render = () => {
+    if (!det) return;
+    const d = det, p = PLATFORMS.find((x) => x.id === sel)!, rows = check(d, limits[sel]);
+    const glance = $('.uc-glance'); glance.replaceChildren();
+    for (const q of PLATFORMS) {
+      const w = worst(check(d, limits[q.id])), b = document.createElement('button');
+      b.type = 'button'; b.className = 'uc-chip'; b.setAttribute('aria-pressed', String(q.id === sel)); b.textContent = `${w === 'pass' ? '✓' : w === 'warn' ? '!' : '✗'} ${q.name}`;
+      b.addEventListener('click', () => { sel = q.id; render(); }); glance.append(b);
+    }
+    $('.uc-title').textContent = p.name;
+    const w = worst(rows), nf = rows.filter((r) => r.status === 'fail').length;
+    $('.uc-verdict').textContent = w === 'pass' ? `Ready for ${p.name}: every check passes.` : w === 'warn' ? `Works on ${p.name}, but ${rows.filter((r) => r.status === 'warn').length} thing(s) could be better.` : `${nf} thing${nf === 1 ? '' : 's'} to fix for ${p.name}.`;
+    const body = $('.uc-t tbody'); body.replaceChildren();
+    for (const r of rows) {
+      const tr = document.createElement('tr');
+      for (const v of [r.label, r.have, r.want]) { const td = document.createElement('td'); td.textContent = v; tr.append(td); }
+      const td = document.createElement('td'); const s = document.createElement('span'); s.className = 'uc-' + r.status; s.textContent = r.status === 'pass' ? '✓ OK' : r.status === 'warn' ? '! Better' : '✗ Fix'; td.append(s);
+      if (r.fix) { td.append(' '); const a = document.createElement('a'); a.href = `/everyday/${r.fix.tool}/`; a.textContent = `${r.fix.text} (${TOOLS[r.fix.tool]})`; td.append(document.createElement('br'), a); }
+      tr.append(td); body.append(tr);
+    }
+    root.querySelectorAll<HTMLInputElement>('.uc-in').forEach((i) => { const k = i.dataset.k as keyof Limits; i.value = String(limits[sel][k]); });
+    $('.uc-src').textContent = `Source (checked 2026-12-19): ${p.source}`;
+  };
+  const open = async (f: File) => {
+    err.hidden = true; $('.uc-res').hidden = true; $('.uc-name').textContent = `${f.name}: reading…`;
+    try {
+      const { readInfo } = await import('../../lib/video/convert.ts');
+      const i = await readInfo(f);
+      if (!i.video) throw new Error('no video');
+      det = { duration: i.duration, size: i.size, width: i.video.width, height: i.video.height, fps: i.video.fps, codec: codecName(i.video.codec), container: containerName(i.format, i.mime) };
+      $('.uc-name').textContent = f.name;
+      $('.uc-have').textContent = `${f.name}: ${mmss(det.duration)}, ${sizeText(det.size)}, ${det.width} × ${det.height}, ${Math.round(det.fps * 10) / 10} fps, ${det.codec}, ${det.container}.`;
+      $('.uc-res').hidden = false; render();
+    } catch { err.textContent = 'This file could not be read as a video. It may be damaged or a kind this page does not know.'; err.hidden = false; $('.uc-name').textContent = f.name; }
+  };
+  root.querySelectorAll<HTMLInputElement>('.uc-in').forEach((i) => i.addEventListener('input', () => { const v = +i.value; if (isFinite(v) && v >= 0) { (limits[sel] as any)[i.dataset.k!] = v; render(); } }));
+  $('.uc-reset').addEventListener('click', () => { limits[sel] = { ...PLATFORMS.find((x) => x.id === sel)!.limits }; render(); });
+  $('.uc-open').addEventListener('click', () => input.click());
+  input.addEventListener('change', () => { if (input.files?.[0]) open(input.files[0]); });
+  const drop = $('.uc-drop');
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer?.files[0]; if (f) open(f); });
+</script>

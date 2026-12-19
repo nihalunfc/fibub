@@ -13,7 +13,7 @@ order: 2249
 icon: camera
 works: offline
 updated: 2026-11-16
-related: [video-to-gif, video-trimmer, image-resizer, video-info]
+related: [video-to-gif, video-trimmer, image-resizer, video-info, video-storyboard, youtube-chapters]
 sources:
   - "Frames are drawn by the browser's own video player onto a canvas (HTML Living Standard) and saved with its PNG, JPEG and WebP encoders; ZIP by fflate (MIT). Code is fibub's own."
 flow:
