@@ -106,3 +106,8 @@ MNRAS 315, 543), translated from the SSE routines as distributed in COSMIC-PopSy
 with the SSE or COSMIC authors.
 
 The AVIF converter encodes AVIF in the browser with @jsquash/avif (Apache License 2.0, Copyright Google Inc. and contributors), which packages libavif (BSD-2-Clause) and libaom (BSD-2-Clause, AOMedia patent licence) as WebAssembly. It is loaded only when someone converts a picture to AVIF.
+
+MediaPipe Tasks Vision 1.5.0 (https://github.com/google-ai-edge/mediapipe), Copyright The MediaPipe Authors,
+Apache License 2.0. Its runtime (public/models/mediapipe/) and these models, also Apache-2.0, are served by fibub
+and run on the visitor's device: Selfie Segmenter, Selfie Multiclass Segmenter, BlazeFace short range, Face
+Landmarker, Interactive Segmenter (MagicTouch), Pose Landmarker lite and DeepLab v3 (public/models/mp/v1/).

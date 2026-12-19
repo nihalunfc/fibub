@@ -96,7 +96,7 @@ export function setupFrameJob(root: HTMLElement, spec: FrameSpec) {
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     const frames = await framesAt(p, t, seekIt);
     ctx.save(); ctx.setTransform(sc, 0, 0, sc, 0, 0);
-    ctx.fillStyle = p.background ?? '#000'; ctx.fillRect(0, 0, p.width, p.height);
+    if (p.background === 'transparent') ctx.clearRect(0, 0, p.width, p.height); else { ctx.fillStyle = p.background ?? '#000'; ctx.fillRect(0, 0, p.width, p.height); }
     try { await p.draw(ctx, frames, t, { k: Math.round(t * (p.fps ?? 30)), width: p.width, height: p.height, scale: sc, fps: p.fps ?? 30, duration: p.duration }); }
     catch (e) { console.warn(e); }
     ctx.restore();
