@@ -12,7 +12,7 @@ order: 3560
 icon: pencil
 works: offline
 updated: 2026-12-07
-related: [image-resizer, blur-faces, screenshot-framer]
+related: [image-resizer, blur-faces, screenshot-framer, object-eraser]
 sources:
   - "Drawing uses the standard HTML canvas API (WHATWG HTML Standard, checked 2026-12-07). The blur is a mosaic (pixelation) that replaces each block with its average colour. Code and drawings are fibub's own."
 flow:

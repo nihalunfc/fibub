@@ -1,0 +1,185 @@
+---
+// #T2355 Carousel maker: text slides or one wide picture split into swipe slides. PNG zip and PDF. Nothing is uploaded.
+import { SLIDE_SIZES } from '../../lib/creator/carousel-maker';
+const sample = "5 habits that grow your channel | Small things you can do this week\nPost on a schedule | Same days, same time. Viewers learn when to look for you.\nHook in 3 seconds | Start with the result, then explain how.\nReply to comments | The first hour matters most. Say thanks and ask a question.\nSave this and follow | Which habit will you try first?";
+---
+<div class="tool-ui cm">
+  <div class="cm-modes" role="group" aria-label="What to make">
+    <button type="button" class="cm-mode on" data-mode="text" aria-pressed="true">Text slides</button>
+    <button type="button" class="cm-mode" data-mode="split" aria-pressed="false">Split a wide picture</button>
+  </div>
+
+  <section class="panel cm-text">
+    <label>One slide per line as <b>Title | text</b>, or separate slides with a blank line (first line is the title)
+      <textarea class="cm-src" rows="9" spellcheck="true">{sample}</textarea>
+    </label>
+    <div class="cm-grid">
+      <label>Look
+        <select class="cm-theme">
+          <option value="light">Clean light</option><option value="dark">Dark</option><option value="warm">Warm paper</option><option value="ocean">Ocean</option><option value="bold">Bold yellow</option><option value="forest">Forest</option>
+        </select>
+      </label>
+      <label>Font <select class="cm-font"><option value="sans">Clean sans</option><option value="serif">Serif</option><option value="display">Heavy display</option></select></label>
+      <label>Your handle (optional) <input class="cm-handle" type="text" maxlength="40" placeholder="@yourname" autocomplete="off" /></label>
+      <label>Accent colour <input class="cm-accent" type="color" value="#2563eb" /></label>
+      <label class="cm-check"><input class="cm-nums" type="checkbox" checked /> Slide numbers (1 / 5)</label>
+    </div>
+  </section>
+
+  <section class="panel cm-split" hidden>
+    <label class="cm-drop"><b>Choose one wide picture</b><span>A panorama or a long design. Wider is better: about 2 to 5 slides wide.</span>
+      <input class="cm-file" type="file" accept="image/*" /></label>
+    <label>Number of slides <output class="cm-co">3</output><input class="cm-count" type="range" min="2" max="10" value="3" /></label>
+    <p class="cm-fit" aria-live="polite"></p>
+  </section>
+
+  <section class="panel">
+    <label>Slide size <select class="cm-size">{SLIDE_SIZES.map((s) => <option value={s.id}>{s.name}</option>)}</select></label>
+    <p class="note bad cm-err" role="alert" hidden></p>
+    <div class="cm-strip" aria-label="Your slides: swipe sideways"></div>
+    <p class="cm-info" aria-live="polite"></p>
+    <div class="cm-row">
+      <button type="button" class="btn cm-zip" disabled>Download PNG slides (ZIP)</button>
+      <button type="button" class="btn secondary cm-pdf" disabled>Download PDF (for LinkedIn)</button>
+    </div>
+    <progress class="cm-prog" hidden></progress>
+  </section>
+  <p class="cm-fine">Instagram carousels take up to 20 slides and LinkedIn documents are uploaded as a PDF. Check the official help pages for current limits. Everything runs in your browser and nothing is uploaded.</p>
+</div>
+
+<style is:inline>
+  .cm { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cm .panel { display: grid; gap: 12px; padding: 14px; }
+  .cm-modes { display: flex; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .cm-mode { flex: 1; min-height: 48px; padding: 8px; font: inherit; font-weight: 600; border: 0; background: var(--bg); color: var(--ink); cursor: pointer; }
+  .cm-mode.on { background: var(--accent); color: var(--accent-ink); }
+  .cm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .cm textarea, .cm select, .cm input[type=text] { font: inherit; color: var(--ink); padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .cm input[type=color] { width: 56px; height: 44px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .cm input[type=range] { width: 100%; min-height: 32px; accent-color: var(--accent); }
+  .cm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; align-items: end; }
+  .cm label.cm-check { display: flex; gap: 8px; align-items: center; color: var(--ink); }
+  .cm-drop { padding: 20px 14px; border: 2px dashed var(--line); border-radius: 14px; text-align: center; cursor: pointer; background: var(--surface); }
+  .cm-drop:focus-within, .cm-drop.over { border-color: var(--accent); }
+  .cm-drop span, .cm-fit, .cm-info, .cm-fine { color: var(--muted); font-size: 14px; margin: 0; }
+  .cm-strip { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; scroll-snap-type: x proximity; }
+  .cm-strip canvas { flex: none; height: 300px; width: auto; border: 1px solid var(--line); border-radius: 6px; scroll-snap-align: start; background: #fff; }
+  .cm-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .cm-row .btn { min-height: 48px; }
+  .cm-prog { width: 100%; height: 14px; accent-color: var(--accent); }
+  .cm-wide { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
+</style>
+
+<script>
+  import { SLIDE_SIZES, parseSlides, wrapText, fitFont, slideLabel, splitWide, bestCount, makePdf } from '../../lib/creator/carousel-maker';
+  const root = document.querySelector('.cm') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const strip = q('.cm-strip'), info = q('.cm-info'), err = q('.cm-err');
+  const FONT: Record<string, string> = { sans: 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif', serif: 'Georgia, "Times New Roman", serif', display: 'Impact, "Arial Black", sans-serif' };
+  const THEMES: Record<string, { bg: string; ink: string; sub: string }> = {
+    light: { bg: '#ffffff', ink: '#111827', sub: '#4b5563' }, dark: { bg: '#0f172a', ink: '#f8fafc', sub: '#cbd5e1' }, warm: { bg: '#fdf6e3', ink: '#3b2f1e', sub: '#6b5b45' },
+    ocean: { bg: '#e0f2fe', ink: '#0c4a6e', sub: '#075985' }, bold: { bg: '#facc15', ink: '#111111', sub: '#262626' }, forest: { bg: '#14532d', ink: '#f0fdf4', sub: '#bbf7d0' },
+  };
+  let mode: 'text' | 'split' = 'text', bmp: ImageBitmap | null = null, name = 'carousel';
+  const size = () => SLIDE_SIZES.find((s) => s.id === q<HTMLSelectElement>('.cm-size').value)!;
+  const showErr = (m: string) => { err.textContent = m; err.hidden = !m; };
+
+  /** Draw text slide i of n at scale s onto a canvas context of size W*s x H*s. */
+  function drawText(c: CanvasRenderingContext2D, W: number, H: number, i: number, n: number, t: { title: string; body: string }) {
+    const th = THEMES[q<HTMLSelectElement>('.cm-theme').value], fam = FONT[q<HTMLSelectElement>('.cm-font').value], accent = q<HTMLInputElement>('.cm-accent').value, handle = q<HTMLInputElement>('.cm-handle').value.trim();
+    const m = W * 0.09, tw = W - 2 * m, cover = i === 0, weight = q<HTMLSelectElement>('.cm-font').value === 'display' ? 400 : 800;
+    c.fillStyle = th.bg; c.fillRect(0, 0, W, H);
+    c.fillStyle = accent; c.fillRect(m, m * 0.8, W * 0.16, W * 0.016);
+    const measure = (s: string, sz: number, w = weight) => { c.font = `${w} ${sz}px ${fam}`; return c.measureText(s).width; };
+    const titleMax = cover ? W * 0.13 : W * 0.085, tH = cover ? H * 0.5 : H * 0.28;
+    const ts = fitFont((s, sz) => measure(s, sz), t.title, tw, tH, titleMax, 28);
+    const tl = wrapText((s) => measure(s, ts), t.title, tw), tlh = ts * 1.15;
+    let y = cover ? H * 0.5 - (tl.length * tlh) / 2 - (t.body ? W * 0.05 : 0) : H * 0.2;
+    c.textBaseline = 'top'; c.textAlign = 'left'; c.fillStyle = th.ink; c.font = `${weight} ${ts}px ${fam}`;
+    tl.forEach((s, k) => c.fillText(s, m, y + k * tlh)); y += tl.length * tlh + W * 0.04;
+    if (t.body) {
+      const bMax = cover ? W * 0.055 : W * 0.06, bH = H - y - H * 0.16, bs = fitFont((s, sz) => measure(s, sz, 500), t.body, tw, Math.max(bH, 60), bMax, 22, 1.35);
+      c.font = `500 ${bs}px ${fam}`; c.fillStyle = th.sub;
+      wrapText((s) => measure(s, bs, 500), t.body, tw).forEach((s, k) => c.fillText(s, m, y + k * bs * 1.35));
+    }
+    c.font = `600 ${W * 0.034}px ${FONT.sans}`; c.textBaseline = 'alphabetic'; c.fillStyle = th.sub;
+    if (handle) { c.textAlign = 'left'; c.fillText(handle, m, H - m * 0.7); }
+    if (q<HTMLInputElement>('.cm-nums').checked) { c.textAlign = 'right'; c.fillText(slideLabel(i, n), W - m, H - m * 0.7); }
+    if (i < n - 1) { c.fillStyle = accent; c.textAlign = 'right'; c.font = `700 ${W * 0.05}px ${FONT.sans}`; c.fillText('→', W - m, H * 0.075 + W * 0.02); }
+  }
+
+  type Job = { n: number; draw: (c: CanvasRenderingContext2D, i: number, W: number, H: number) => void };
+  function job(): Job | null {
+    if (mode === 'text') {
+      const slides = parseSlides(q<HTMLTextAreaElement>('.cm-src').value);
+      if (!slides.length) return null;
+      return { n: slides.length, draw: (c, i, W, H) => drawText(c, W, H, i, slides.length, slides[i]) };
+    }
+    if (!bmp) return null;
+    const { w, h } = size(), n = +q<HTMLInputElement>('.cm-count').value, { crops } = splitWide(bmp.width, bmp.height, w, h, n), b = bmp;
+    return { n, draw: (c, i, W, H) => { const k = crops[i]; c.imageSmoothingQuality = 'high'; c.drawImage(b, k.sx, k.sy, k.sw, k.sh, 0, 0, W, H); } };
+  }
+
+  let timer = 0;
+  function refresh() {
+    clearTimeout(timer); timer = window.setTimeout(() => {
+      strip.textContent = ''; showErr(''); const { w, h } = size(), j = job();
+      q<HTMLButtonElement>('.cm-zip').disabled = q<HTMLButtonElement>('.cm-pdf').disabled = !j;
+      if (!j) { info.textContent = mode === 'text' ? 'Type some text above to see your slides.' : 'Choose a wide picture to split.'; return; }
+      if (j.n > 20) { showErr(`That makes ${j.n} slides. Instagram carousels take up to 20; shorten the list.`); }
+      const ps = 360 / h; // preview scale
+      for (let i = 0; i < Math.min(j.n, 30); i++) {
+        const cv = document.createElement('canvas'); cv.width = Math.round(w * ps); cv.height = Math.round(h * ps); cv.setAttribute('aria-label', `Slide ${i + 1} of ${j.n}`);
+        const c = cv.getContext('2d')!; c.scale(ps, ps); j.draw(c, i, w, h); strip.append(cv);
+      }
+      info.textContent = `${j.n} slide${j.n === 1 ? '' : 's'}, each ${w} × ${h} pixels.`;
+    }, 80);
+  }
+  root.querySelectorAll<HTMLElement>('select, textarea, input:not([type=file])').forEach((e) => e.addEventListener('input', refresh));
+  q<HTMLInputElement>('.cm-count').addEventListener('input', (e) => { q('.cm-co').textContent = (e.target as HTMLInputElement).value; });
+  q<HTMLSelectElement>('.cm-size').addEventListener('change', () => { if (mode === 'split' && bmp) autoCount(); refresh(); });
+  root.querySelectorAll<HTMLButtonElement>('.cm-mode').forEach((b) => b.addEventListener('click', () => {
+    mode = b.dataset.mode as 'text' | 'split';
+    root.querySelectorAll<HTMLButtonElement>('.cm-mode').forEach((o) => { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', String(o === b)); });
+    q('.cm-text').hidden = mode !== 'text'; q('.cm-split').hidden = mode !== 'split'; refresh();
+  }));
+  function autoCount() { if (!bmp) return; const { w, h } = size(), n = Math.max(2, bestCount(bmp.width, bmp.height, w, h)); q<HTMLInputElement>('.cm-count').value = String(n); q('.cm-co').textContent = String(n); const sp = splitWide(bmp.width, bmp.height, w, h, n); q('.cm-fit').textContent = sp.fits ? 'This picture fits the slides exactly.' : 'The picture is trimmed a little at the edges so the slides join. Change the number to trim less.'; }
+  async function loadImage(f: File) { try { bmp?.close(); bmp = await createImageBitmap(f, { imageOrientation: 'from-image' }); name = f.name.replace(/\.[^.]+$/, '') || 'carousel'; autoCount(); refresh(); } catch { showErr('That file could not be opened as a picture.'); } }
+  q<HTMLInputElement>('.cm-file').addEventListener('change', (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) loadImage(f); });
+  q<HTMLInputElement>('.cm-count').addEventListener('input', () => { if (bmp) { const { w, h } = size(), sp = splitWide(bmp.width, bmp.height, w, h, +q<HTMLInputElement>('.cm-count').value); q('.cm-fit').textContent = sp.fits ? 'This picture fits the slides exactly.' : 'The picture is trimmed a little at the edges so the slides join.'; } });
+  const drop = q('.cm-drop');
+  ['dragenter', 'dragover'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((n) => drop.addEventListener(n, () => drop.classList.remove('over')));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); const f = (e as DragEvent).dataTransfer?.files?.[0]; if (f) loadImage(f); });
+
+  async function renderAll(fmt: 'png' | 'jpg', onP: (p: number) => void) {
+    const j = job()!, { w, h } = size(), out: { bytes: Uint8Array; w: number; h: number }[] = [];
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d')!;
+    for (let i = 0; i < j.n; i++) {
+      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); j.draw(c, i, w, h);
+      const blob: Blob | null = await new Promise((r) => cv.toBlob(r, fmt === 'png' ? 'image/png' : 'image/jpeg', 0.92));
+      if (!blob) throw new Error('could not save a slide'); out.push({ bytes: new Uint8Array(await blob.arrayBuffer()), w, h }); onP((i + 1) / j.n);
+      await new Promise((r) => setTimeout(r)); // let the page breathe
+    }
+    return out;
+  }
+  const save = (bytes: Uint8Array, file: string, type: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes as BlobPart], { type })); a.download = file; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  async function run(kind: 'zip' | 'pdf') {
+    const j = job(); if (!j) return; const prog = q<HTMLProgressElement>('.cm-prog'); prog.hidden = false; prog.value = 0; q<HTMLButtonElement>('.cm-zip').disabled = q<HTMLButtonElement>('.cm-pdf').disabled = true;
+    try {
+      const base = mode === 'split' ? name : 'carousel';
+      if (kind === 'zip') {
+        const pages = await renderAll('png', (p) => (prog.value = p)), { zipSync } = await import('fflate'), files: Record<string, Uint8Array> = {};
+        pages.forEach((p, i) => { files[`slide-${String(i + 1).padStart(2, '0')}.png`] = p.bytes; });
+        save(zipSync(files, { level: 0 }), `${base}-slides.zip`, 'application/zip'); info.textContent = `Saved ${pages.length} PNG slides in a ZIP.`;
+      } else {
+        const pages = await renderAll(mode === 'split' ? 'jpg' : 'png', (p) => (prog.value = p * 0.9));
+        const pdf = await makePdf(pages.map((p) => ({ bytes: p.bytes, kind: mode === 'split' ? 'jpg' as const : 'png' as const, w: p.w, h: p.h })), base);
+        save(pdf, `${base}.pdf`, 'application/pdf'); info.textContent = `Saved a ${pages.length}-page PDF (${Math.max(1, Math.round(pdf.length / 1000)).toLocaleString()} KB).`;
+      }
+    } catch (e) { showErr('Could not make the file: ' + (e as Error).message); }
+    prog.hidden = true; q<HTMLButtonElement>('.cm-zip').disabled = q<HTMLButtonElement>('.cm-pdf').disabled = false;
+  }
+  q('.cm-zip').addEventListener('click', () => run('zip')); q('.cm-pdf').addEventListener('click', () => run('pdf'));
+  refresh();
+</script>

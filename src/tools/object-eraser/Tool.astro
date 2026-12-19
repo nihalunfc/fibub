@@ -1,0 +1,210 @@
+---
+// #T2344 Object eraser: paint over something and the page fills it from what is around it. Classic patch fill, no AI. Nothing is uploaded.
+---
+<div class="tool-ui oe">
+  <label class="oe-drop">
+    <b>Choose a photo</b>
+    <span>or drop or paste one (Ctrl/Cmd+V). It stays on this device.</span>
+    <input class="oe-file" type="file" accept="image/*" />
+  </label>
+  <p class="note bad oe-err" role="alert" hidden></p>
+
+  <div class="oe-work" hidden>
+    <div class="oe-bar">
+      <div class="oe-seg" role="group" aria-label="What a finger does">
+        <button type="button" class="oe-mode on" data-mode="paint" aria-pressed="true">Paint</button>
+        <button type="button" class="oe-mode" data-mode="move" aria-pressed="false">Move</button>
+      </div>
+      <button type="button" class="btn secondary oe-undo" disabled>Undo</button>
+      <button type="button" class="btn secondary oe-redo" disabled>Redo</button>
+      <button type="button" class="btn secondary oe-zout" aria-label="Zoom out">−</button>
+      <output class="oe-zoom">100%</output>
+      <button type="button" class="btn secondary oe-zin" aria-label="Zoom in">+</button>
+    </div>
+    <div class="oe-view" tabindex="0">
+      <div class="oe-stack">
+        <canvas class="oe-img" aria-label="Your photo"></canvas>
+        <canvas class="oe-mask" aria-label="Paint here over what to remove"></canvas>
+      </div>
+    </div>
+    <p class="oe-help">Paint over what you want gone. In <b>Move</b> mode, drag to scroll a zoomed photo. Then press <b>Erase painted area</b>.</p>
+    <div class="oe-opts">
+      <label>Brush size <output class="oe-bo">40</output> px<input class="oe-brush" type="range" min="4" max="200" value="40" /></label>
+      <label>Spread the fill beyond the paint <output class="oe-go">3</output> px<input class="oe-grow" type="range" min="0" max="20" value="3" /></label>
+      <label>Texture detail
+        <select class="oe-patch"><option value="5">Fine (small patches, fine grain)</option><option value="7" selected>Medium (most photos)</option><option value="11">Large (big shapes, walls, sky)</option></select>
+      </label>
+    </div>
+    <div class="oe-row">
+      <button type="button" class="btn oe-go-btn" disabled>Erase painted area</button>
+      <button type="button" class="btn secondary oe-clear" disabled>Clear paint</button>
+      <button type="button" class="btn secondary oe-orig">Hold to see the original</button>
+    </div>
+    <div class="oe-run" hidden><progress class="oe-prog" max="1" value="0"></progress> <button type="button" class="btn secondary oe-cancel">Cancel</button></div>
+    <p class="oe-info" aria-live="polite"></p>
+    <div class="oe-save">
+      <label>Save as <select class="oe-fmt"><option value="image/png">PNG (no loss)</option><option value="image/jpeg">JPG (small)</option><option value="image/webp">WebP (small)</option></select></label>
+      <a class="btn oe-dl" href="#" download="erased.png">Download full-size photo</a>
+    </div>
+    <p class="oe-fine">Big photos over 4,000 pixels on the long side are shrunk to that size first so the page does not run out of memory.</p>
+  </div>
+  <p class="oe-fine">This fills the area with copies of nearby texture. It works best on grass, sky, walls, water and other repeating backgrounds, and is weaker on faces or fine, unique details. Everything runs in your browser and nothing is uploaded.</p>
+</div>
+
+<style is:inline>
+  .oe { display: grid; gap: 14px; margin-bottom: 32px; }
+  .oe-drop { display: grid; gap: 6px; padding: 24px 16px; border: 2px dashed var(--line); border-radius: 14px; text-align: center; cursor: pointer; background: var(--surface); }
+  .oe-drop:focus-within, .oe-drop.over { border-color: var(--accent); }
+  .oe-drop span, .oe-help, .oe-fine, .oe-info { color: var(--muted); font-size: 14px; margin: 0; }
+  .oe-work { display: grid; gap: 12px; }
+  .oe-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .oe-bar .btn { min-height: 44px; padding: 8px 14px; }
+  .oe-seg { display: flex; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .oe-mode { min-height: 44px; padding: 8px 16px; font: inherit; border: 0; background: var(--bg); color: var(--ink); cursor: pointer; }
+  .oe-mode.on { background: var(--accent); color: var(--accent-ink); }
+  .oe-zoom { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
+  .oe-view { overflow: auto; max-height: 70vh; border: 1px solid var(--line); border-radius: 10px; background: repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+  .oe-stack { position: relative; display: block; width: fit-content; margin: 0 auto; }
+  .oe-stack canvas { display: block; max-width: none; }
+  .oe-mask { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+  .oe.mv .oe-mask { touch-action: auto; pointer-events: none; cursor: grab; }
+  .oe-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .oe-opts label, .oe-save label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .oe-opts input[type=range] { width: 100%; min-height: 32px; accent-color: var(--accent); }
+  .oe select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .oe-row, .oe-save, .oe-run { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+  .oe-row .btn, .oe-save .btn { min-height: 48px; }
+  .oe-prog { flex: 1; min-width: 120px; height: 14px; accent-color: var(--accent); }
+  .oe-info { font-weight: 600; color: var(--ink); }
+</style>
+
+<script>
+  import { growMask } from '../../lib/creator/object-eraser';
+  const root = document.querySelector('.oe') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const file = q<HTMLInputElement>('.oe-file'), err = q('.oe-err'), work = q('.oe-work'), view = q('.oe-view');
+  const cv = q<HTMLCanvasElement>('.oe-img'), mc = q<HTMLCanvasElement>('.oe-mask'), ctx = cv.getContext('2d', { willReadFrequently: true })!, mctx = mc.getContext('2d')!;
+  const MAXSIDE = 4096;
+  type State = { img: ImageData; mask: Uint8Array };
+  let stack: State[] = [], at = -1, W = 0, H = 0, zoom = 1, fit = 1, mode: 'paint' | 'move' = 'paint', busy = false, worker: Worker | null = null;
+  const showErr = (m: string) => { err.textContent = m; err.hidden = !m; };
+
+  async function load(f: Blob) {
+    showErr('');
+    try {
+      let bmp = await createImageBitmap(f, { imageOrientation: 'from-image' });
+      const s = Math.min(1, MAXSIDE / Math.max(bmp.width, bmp.height));
+      W = Math.max(1, Math.round(bmp.width * s)); H = Math.max(1, Math.round(bmp.height * s));
+      cv.width = mc.width = W; cv.height = mc.height = H;
+      ctx.clearRect(0, 0, W, H); ctx.drawImage(bmp, 0, 0, W, H); bmp.close();
+      stack = [{ img: ctx.getImageData(0, 0, W, H), mask: new Uint8Array(W * H) }]; at = 0;
+      work.hidden = false; zoom = 1; fitView(); sync(); q('.oe-info').textContent = `${W} × ${H} pixels. Paint over what you want removed.`;
+    } catch { showErr('That file could not be opened as a picture. Try a JPG, PNG or WebP photo.'); }
+  }
+  function fitView() { const avail = Math.max(200, view.clientWidth || root.clientWidth || 320); fit = Math.min(1, avail / W); applyZoom(); }
+  function applyZoom() { const w = W * fit * zoom; cv.style.width = mc.style.width = w + 'px'; cv.style.height = mc.style.height = (w * H / W) + 'px'; q('.oe-zoom').textContent = Math.round(zoom * 100) + '%'; }
+  const cur = () => stack[at];
+  function sync() {
+    const s = cur(); ctx.putImageData(s.img, 0, 0); paintMask();
+    const any = s.mask.some((v) => v);
+    q<HTMLButtonElement>('.oe-go-btn').disabled = !any || busy; q<HTMLButtonElement>('.oe-clear').disabled = !any || busy;
+    q<HTMLButtonElement>('.oe-undo').disabled = at <= 0 || busy; q<HTMLButtonElement>('.oe-redo').disabled = at >= stack.length - 1 || busy;
+  }
+  function paintMask() {
+    const m = cur().mask, id = mctx.createImageData(W, H);
+    for (let i = 0; i < m.length; i++) if (m[i]) { id.data[i * 4] = 255; id.data[i * 4 + 1] = 40; id.data[i * 4 + 2] = 60; id.data[i * 4 + 3] = 130; }
+    mctx.putImageData(id, 0, 0);
+  }
+  function push(next: State) {
+    stack = stack.slice(0, at + 1); stack.push(next); at = stack.length - 1;
+    if (stack.length > 30) { stack.shift(); at--; }
+    // keep at most 6 different full pictures; older steps share or lose their picture
+    const imgs = new Set<ImageData>(); for (let i = stack.length - 1; i >= 0; i--) { imgs.add(stack[i].img); if (imgs.size > 6) { stack = stack.slice(i + 1); at = stack.length - 1; break; } }
+    sync();
+  }
+
+  // painting
+  let drawing = false, last: { x: number; y: number } | null = null, work_mask: Uint8Array | null = null;
+  const pos = (e: PointerEvent) => { const r = mc.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H }; };
+  const brush = () => +q<HTMLInputElement>('.oe-brush').value;
+  function dab(m: Uint8Array, x: number, y: number, r: number) {
+    const x0 = Math.max(0, Math.floor(x - r)), x1 = Math.min(W - 1, Math.ceil(x + r)), y0 = Math.max(0, Math.floor(y - r)), y1 = Math.min(H - 1, Math.ceil(y + r));
+    for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) if ((xx - x) ** 2 + (yy - y) ** 2 <= r * r) m[yy * W + xx] = 1;
+  }
+  function stroke(a: { x: number; y: number } | null, b: { x: number; y: number }) {
+    const m = work_mask!, r = brush() / 2 * (W / (mc.getBoundingClientRect().width || W)) ; // brush size is in screen pixels
+    const steps = a ? Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / Math.max(1, r / 3)) : 1;
+    for (let i = 0; i <= steps; i++) { const t = steps ? i / steps : 1, x = a ? a.x + (b.x - a.x) * t : b.x, y = a ? a.y + (b.y - a.y) * t : b.y; dab(m, x, y, r); mctx.fillStyle = 'rgba(255,40,60,.5)'; mctx.beginPath(); mctx.arc(x, y, r, 0, 7); mctx.fill(); }
+  }
+  mc.addEventListener('pointerdown', (e) => {
+    if (mode !== 'paint' || busy || !e.isPrimary) return;
+    e.preventDefault(); mc.setPointerCapture(e.pointerId); drawing = true; work_mask = cur().mask.slice(); last = pos(e); stroke(null, last);
+  });
+  mc.addEventListener('pointermove', (e) => { if (!drawing) return; const p = pos(e); stroke(last, p); last = p; });
+  const end = () => { if (!drawing) return; drawing = false; if (work_mask) push({ img: cur().img, mask: work_mask }); work_mask = null; };
+  mc.addEventListener('pointerup', end); mc.addEventListener('pointercancel', end);
+
+  // erase
+  q('.oe-go-btn').addEventListener('click', () => {
+    const s = cur(); if (busy || !s.mask.some((v) => v)) return;
+    busy = true; sync(); q('.oe-run').hidden = false; (q('.oe-prog') as HTMLProgressElement).value = 0; q('.oe-info').textContent = 'Filling… this can take a few seconds.';
+    const grown = growMask(s.mask, W, H, +q<HTMLInputElement>('.oe-grow').value);
+    const copy = new Uint8ClampedArray(s.img.data); // the worker takes this copy; our history keeps the original
+    worker = new Worker(new URL('../../lib/creator/object-eraser.worker.ts', import.meta.url), { type: 'module' });
+    const w = worker, t0 = performance.now();
+    const done = (msg: string) => { busy = false; q('.oe-run').hidden = true; w.terminate(); if (worker === w) worker = null; q('.oe-info').textContent = msg; sync(); };
+    w.onmessage = (e) => {
+      if (e.data.progress != null) { (q('.oe-prog') as HTMLProgressElement).value = e.data.progress; return; }
+      if (!e.data.ok) { done(''); showErr('The fill stopped: ' + e.data.message); return; }
+      const out = new ImageData(e.data.data, W, H);
+      busy = false; q('.oe-run').hidden = true; w.terminate(); if (worker === w) worker = null;
+      push({ img: out, mask: new Uint8Array(W * H) }); q('.oe-info').textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s. Paint more, or download.`; updateDl();
+    };
+    w.onerror = () => { done(''); showErr('The fill stopped with an error. Try a smaller area or a smaller photo.'); };
+    w.postMessage({ data: copy, w: W, h: H, mask: grown, patch: +q<HTMLSelectElement>('.oe-patch').value }, [copy.buffer, grown.buffer]);
+  });
+  q('.oe-cancel').addEventListener('click', () => { worker?.terminate(); worker = null; busy = false; q('.oe-run').hidden = true; q('.oe-info').textContent = 'Cancelled. Your photo is unchanged.'; sync(); });
+  q('.oe-clear').addEventListener('click', () => push({ img: cur().img, mask: new Uint8Array(W * H) }));
+  q('.oe-undo').addEventListener('click', () => { if (at > 0) { at--; sync(); } });
+  q('.oe-redo').addEventListener('click', () => { if (at < stack.length - 1) { at++; sync(); } });
+  root.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); (e.shiftKey ? q('.oe-redo') : q('.oe-undo')).click(); } });
+
+  // zoom and mode
+  const setZoom = (z: number) => { zoom = Math.max(1, Math.min(8, z)); applyZoom(); };
+  q('.oe-zin').addEventListener('click', () => setZoom(zoom * 1.5)); q('.oe-zout').addEventListener('click', () => setZoom(zoom / 1.5));
+  root.querySelectorAll<HTMLButtonElement>('.oe-mode').forEach((b) => b.addEventListener('click', () => {
+    mode = b.dataset.mode as 'paint' | 'move'; root.classList.toggle('mv', mode === 'move');
+    root.querySelectorAll<HTMLButtonElement>('.oe-mode').forEach((o) => { const on = o === b; o.classList.toggle('on', on); o.setAttribute('aria-pressed', String(on)); });
+  }));
+  q<HTMLInputElement>('.oe-brush').addEventListener('input', (e) => { q('.oe-bo').textContent = (e.target as HTMLInputElement).value; });
+  q<HTMLInputElement>('.oe-grow').addEventListener('input', (e) => { q('.oe-go').textContent = (e.target as HTMLInputElement).value; });
+  window.addEventListener('resize', () => { if (W) fitView(); });
+
+  // compare with the original
+  const orig = q('.oe-orig');
+  const showOrig = (on: boolean) => { if (!W) return; ctx.putImageData(on ? stack[0].img : cur().img, 0, 0); mc.style.visibility = on ? 'hidden' : 'visible'; };
+  ['pointerdown'].forEach((n) => orig.addEventListener(n, () => showOrig(true)));
+  ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach((n) => orig.addEventListener(n, () => showOrig(false)));
+
+  // download
+  let url = '';
+  async function updateDl() {
+    const fmt = q<HTMLSelectElement>('.oe-fmt').value, ext = fmt === 'image/png' ? 'png' : fmt === 'image/jpeg' ? 'jpg' : 'webp';
+    ctx.putImageData(cur().img, 0, 0);
+    const blob: Blob | null = await new Promise((r) => cv.toBlob(r, fmt, 0.92));
+    if (!blob) return; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob);
+    const a = q<HTMLAnchorElement>('.oe-dl'); a.href = url; a.download = `erased.${ext}`;
+  }
+  q<HTMLSelectElement>('.oe-fmt').addEventListener('change', updateDl);
+  q('.oe-dl').addEventListener('click', async (e) => { const a = e.currentTarget as HTMLAnchorElement; if (!a.href.startsWith('blob:')) { e.preventDefault(); await updateDl(); a.click(); } });
+  const reDl = () => { if (W) updateDl(); };
+  q('.oe-undo').addEventListener('click', reDl); q('.oe-redo').addEventListener('click', reDl);
+
+  // load: choose, drop, paste
+  file.addEventListener('change', () => { const f = file.files?.[0]; if (f) load(f).then(updateDl); });
+  const drop = q('.oe-drop');
+  ['dragenter', 'dragover'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((n) => drop.addEventListener(n, () => drop.classList.remove('over')));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); const f = (e as DragEvent).dataTransfer?.files?.[0]; if (f) load(f).then(updateDl); });
+  document.addEventListener('paste', (e) => { const f = Array.from(e.clipboardData?.files || []).find((x) => x.type.startsWith('image/')); if (f) load(f).then(updateDl); });
+</script>
