@@ -1,4 +1,5 @@
 ---
+seoTitle: "Löschian primes: the mod 3 rule checked | fibub"
 title: "Löschian primes: the mod 3 rule checked to ten million, and the Mersenne case proved"
 summary: "A 2026 AppliedMath paper visualises which primes are values of a² − ab + b². The form has class number one, so a fibub tool derives the paper's criterion rather than quoting it, confirms it for all 664,579 primes below ten million, and turns one of the paper's hypotheses into a one-line proof."
 tools: [quadratic-forms, gaussian-integers, prime-races, number-theory-toolkit, modular-forms]
