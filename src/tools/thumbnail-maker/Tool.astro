@@ -1,0 +1,287 @@
+---
+// #T2338 Thumbnail maker: 1280 x 720 YouTube thumbnail designer. AI cut-out of a face or person (on this device),
+// huge outlined text, arrows, circles, rectangles, starter layouts drawn in code. Export JPG or PNG under 2 MB.
+import ModelGate from '../../components/ai/ModelGate.astro';
+import AiSubjectPicker from '../../components/creator/AiSubjectPicker.astro';
+---
+<div class="tool-ui tm">
+  <ol class="tm-steps"><li>Pick a starter layout</li><li>Cut out a person (optional)</li><li>Edit the text, shapes and background</li><li>Download under 2 MB</li></ol>
+  <h2 class="tm-h">1. Starter layout</h2>
+  <div class="tm-layouts" role="group" aria-label="Starter layouts"></div>
+  <h2 class="tm-h">2. Cut out a face or person (optional)</h2>
+  <ModelGate models={['selfie-multi', 'magic-touch']} />
+  <AiSubjectPicker brush={true} label="Open a photo of the person" />
+  <h2 class="tm-h">3. Your thumbnail</h2>
+  <div class="tm-stage"><canvas class="tm-canvas" width="1280" height="720"></canvas></div>
+  <p class="tm-info" aria-live="polite">Tap an item to select it, then drag it. The dashed box marks where YouTube puts the time badge.</p>
+  <div class="tm-row">
+    <button type="button" class="tm-b" data-add="text">+ Text</button><button type="button" class="tm-b" data-add="arrow">+ Arrow</button>
+    <button type="button" class="tm-b" data-add="circle">+ Circle</button><button type="button" class="tm-b" data-add="rect">+ Box</button>
+    <label class="tm-b tm-bgpick">Background photo<input type="file" accept="image/*" class="tm-bgfile" hidden /></label>
+    <button type="button" class="tm-b tm-usephoto">Use my photo as background</button>
+  </div>
+  <div class="tm-bg">
+    <label>Background colour <input type="color" class="tm-bgc" value="#1d4ed8" /></label>
+    <label>Darken photo: <b class="tm-dv">25</b>%<input type="range" class="tm-dim" min="0" max="80" value="25" /></label>
+    <label>Blur photo: <b class="tm-bv">0</b><input type="range" class="tm-blur" min="0" max="30" value="0" /></label>
+    <label class="tm-chk"><input type="checkbox" class="tm-nophoto" /> Plain colour only</label>
+  </div>
+  <div class="tm-items" role="group" aria-label="Items"></div>
+  <div class="tm-panel"></div>
+  <div class="tm-row tm-ord">
+    <button type="button" class="tm-b" data-ord="front">Bring forward</button><button type="button" class="tm-b" data-ord="back">Send back</button>
+    <button type="button" class="tm-b" data-ord="dup">Duplicate</button><button type="button" class="tm-b" data-ord="del">Delete</button>
+    <label class="tm-chk"><input type="checkbox" class="tm-guide" checked /> Show badge area</label>
+  </div>
+  <h2 class="tm-h">4. Download</h2>
+  <div class="tm-row">
+    <button type="button" class="btn tm-jpg">Download JPG (under 2 MB)</button>
+    <button type="button" class="btn secondary tm-png">Download PNG</button>
+  </div>
+  <p class="tm-size" aria-live="polite"></p>
+  <p class="tm-note">YouTube custom thumbnails: 1280 × 720 px (16:9), at least 640 px wide, under 2 MB, JPG, GIF or PNG. Source: YouTube Help, "Add video thumbnails". The official page could not be opened when this tool was built (2026-12-19), so check the official source. Check how it looks small with the <a href="/everyday/thumbnail-preview/">Thumbnail preview</a> tool. <label class="tm-lim">Size limit <input type="number" class="tm-mb" min="0.5" max="10" step="0.1" value="2" /> MB (editable if the rule changes)</label></p>
+</div>
+<style is:inline>
+.tm{display:grid;gap:12px;margin-bottom:32px}
+.tm-steps{margin:0;padding-left:1.2rem;font-size:14px;color:var(--muted)}
+.tm-h{font-size:1.05rem;margin:.4rem 0 0}
+.tm-layouts,.tm-row,.tm-items{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tm-b{font:inherit;font-size:14px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center}
+.tm-b[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+.tm-stage{border-radius:10px;overflow:hidden;line-height:0;background:#222}
+.tm-canvas{width:100%;height:auto;display:block;touch-action:none;cursor:move}
+.tm-info,.tm-size,.tm-note{margin:0;font-size:14px;color:var(--muted)}
+.tm-bg,.tm-panel{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:520px){.tm-bg,.tm-panel{grid-template-columns:1fr}}
+.tm label{display:grid;gap:4px;font-size:14px;color:var(--muted)}
+.tm label.tm-b,.tm label.tm-chk,.tm label.tm-lim{display:flex;gap:8px;align-items:center}
+.tm input[type=text],.tm textarea,.tm select,.tm input[type=color],.tm input[type=number]{font:inherit;padding:8px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%;box-sizing:border-box}
+.tm input[type=number]{width:90px}
+.tm input[type=range]{width:100%;min-height:32px;accent-color:var(--accent)}
+.tm-panel .tm-wide{grid-column:1/-1}
+.tm-btns .btn{min-height:44px}
+</style>
+<script>
+  import { setupGate } from '../../lib/ai/gate';
+  import { mountPicker, canvasBlob, saveBlob } from '../../lib/creator/ai-background-remover-picker';
+  import { alphaBox, fitQuality, hitBox, outlineAlpha } from '../../lib/creator/ai-background-remover';
+  import { badgeRect } from '../../lib/creator/thumbnail-preview';
+  const root = document.querySelector('.tm') as HTMLElement;
+  const $ = <T extends HTMLElement = HTMLInputElement>(s: string) => root.querySelector(s) as T;
+  const gate = setupGate(root), picker = mountPicker(root.querySelector('[data-sp]') as HTMLElement, { brush: true });
+  const cv = $<HTMLCanvasElement>('.tm-canvas'), W = 1280, H = 720;
+  type Item = { id: number; type: 'person' | 'text' | 'arrow' | 'circle' | 'rect'; x: number; y: number; rot: number; w?: number; h?: number; [k: string]: any };
+  const FONTS: Record<string, string> = {
+    impact: '900 {s}px Impact, Haettenschweiler, "Arial Narrow Bold", "Arial Black", sans-serif',
+    sans: '900 {s}px system-ui, "Segoe UI", Arial, sans-serif',
+    serif: '900 {s}px Georgia, "Times New Roman", serif',
+    round: '900 {s}px ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif',
+  };
+  let items: Item[] = [], sel = 0, nextId = 1, bgPhoto: ImageBitmap | null = null, bgColour = '#1d4ed8';
+  const bounds = new Map<number, { w: number; h: number }>();
+  const make = (type: Item['type'], o: Partial<Item> = {}): Item => {
+    const d: Record<string, any> = {
+      person: { h: 700, flip: false, outline: 14, ocolor: '#ffffff', shadow: true, x: 900, y: 380 },
+      text: { text: 'WATCH THIS', font: 'impact', size: 170, c1: '#ffffff', c2: '#ffe600', stroke: '#000000', sw: 14, shadow: true, rot: -3, up: true, x: 400, y: 300 },
+      arrow: { color: '#ff2a2a', len: 260, thick: 44, rot: 0, outline: true, x: 640, y: 450 },
+      circle: { color: '#ff2a2a', r: 120, thick: 18, filled: false, rot: 0, x: 640, y: 360 },
+      rect: { color: '#ff2a2a', w: 300, h: 180, thick: 18, filled: false, rot: 0, x: 640, y: 360 },
+    };
+    return { id: nextId++, type, rot: 0, x: 640, y: 360, ...d[type], ...o } as Item;
+  };
+
+  // ---- the person sprite (cut-out with outline), cached
+  let version = 0, sprite: { key: string; c: HTMLCanvasElement; shadow: HTMLCanvasElement; pad: number } | null = null;
+  const personReady = () => !!picker.cutout(16) ;
+  function getSprite(it: Item) {
+    const key = [version, it.h, it.outline, it.ocolor].join('|');
+    if (sprite && sprite.key === key) return sprite;
+    const cut = picker.cutout(1600), f = picker.field(); if (!cut || !f) return null;
+    const b = alphaBox(f, 0.08); if (!b) return null;
+    const sx = cut.width / f.width, sy = cut.height / f.height, bx = b.x * sx, by = b.y * sy, bw = b.width * sx, bh = b.height * sy;
+    const k = it.h / bh, pw = Math.round(bw * k), ph = Math.round(bh * k), pad = Math.round(it.outline) + 2;
+    const c = document.createElement('canvas'); c.width = pw + 2 * pad; c.height = ph + 2 * pad;
+    const x = c.getContext('2d', { willReadFrequently: true })!; x.imageSmoothingQuality = 'high';
+    const subj = document.createElement('canvas'); subj.width = c.width; subj.height = c.height;
+    subj.getContext('2d')!.drawImage(cut, bx, by, bw, bh, pad, pad, pw, ph);
+    if (it.outline > 0) {
+      const d = subj.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, c.width, c.height), a = new Float32Array(c.width * c.height);
+      for (let i = 0; i < a.length; i++) a[i] = d.data[i * 4 + 3] / 255;
+      const oa = outlineAlpha({ data: a, width: c.width, height: c.height }, it.outline), hx = it.ocolor, id = x.createImageData(c.width, c.height);
+      for (let i = 0; i < oa.length; i++) { id.data[i * 4] = parseInt(hx.slice(1, 3), 16); id.data[i * 4 + 1] = parseInt(hx.slice(3, 5), 16); id.data[i * 4 + 2] = parseInt(hx.slice(5, 7), 16); id.data[i * 4 + 3] = Math.round(oa[i] * 255); }
+      x.putImageData(id, 0, 0);
+    }
+    x.drawImage(subj, 0, 0);
+    const sh = document.createElement('canvas'); sh.width = c.width; sh.height = c.height; const s = sh.getContext('2d')!;
+    s.drawImage(c, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = 'rgba(0,0,0,0.45)'; s.fillRect(0, 0, sh.width, sh.height);
+    return (sprite = { key, c, shadow: sh, pad });
+  }
+
+  // ---- drawing
+  function drawItem(x: CanvasRenderingContext2D, it: Item) {
+    x.save(); x.translate(it.x, it.y); x.rotate(it.rot * Math.PI / 180); x.lineJoin = 'round'; x.lineCap = 'round';
+    if (it.type === 'person') {
+      const s = getSprite(it);
+      if (s) {
+        bounds.set(it.id, { w: s.c.width, h: s.c.height });
+        if (it.flip) x.scale(-1, 1);
+        if (it.shadow) x.drawImage(s.shadow, -s.c.width / 2 + 14, -s.c.height / 2 + 14);
+        x.drawImage(s.c, -s.c.width / 2, -s.c.height / 2);
+      }
+    } else if (it.type === 'text') {
+      let t = it.text as string; if (it.up) t = t.toUpperCase();
+      const lines = t.split('\n'), fs = it.size, lh = fs * 1.02;
+      x.font = FONTS[it.font].replace('{s}', String(fs)); x.textAlign = 'center'; x.textBaseline = 'middle';
+      let mw = 0; for (const l of lines) mw = Math.max(mw, x.measureText(l).width);
+      bounds.set(it.id, { w: mw + it.sw * 2, h: lines.length * lh });
+      const y0 = -((lines.length - 1) * lh) / 2;
+      lines.forEach((l, i) => {
+        const y = y0 + i * lh;
+        if (it.shadow) { x.fillStyle = 'rgba(0,0,0,0.55)'; x.strokeStyle = 'rgba(0,0,0,0.55)'; x.lineWidth = it.sw * 2; if (it.sw) x.strokeText(l, 8, y + 8); x.fillText(l, 8, y + 8); }
+        if (it.sw > 0) { x.strokeStyle = it.stroke; x.lineWidth = it.sw * 2; x.strokeText(l, 0, y); }
+        x.fillStyle = i === 0 ? it.c1 : it.c2; x.fillText(l, 0, y);
+      });
+    } else if (it.type === 'arrow') {
+      const L = it.len, T = it.thick, hd = T * 2.2, sx = -L / 2;
+      x.beginPath(); x.moveTo(sx, -T / 2); x.lineTo(L / 2 - hd, -T / 2); x.lineTo(L / 2 - hd, -T * 1.2); x.lineTo(L / 2, 0); x.lineTo(L / 2 - hd, T * 1.2); x.lineTo(L / 2 - hd, T / 2); x.lineTo(sx, T / 2); x.closePath();
+      if (it.outline) { x.lineWidth = Math.max(6, T * 0.3); x.strokeStyle = '#000'; x.stroke(); }
+      x.fillStyle = it.color; x.fill();
+      bounds.set(it.id, { w: L, h: T * 2.4 });
+    } else if (it.type === 'circle') {
+      x.beginPath(); x.arc(0, 0, it.r, 0, Math.PI * 2);
+      if (it.filled) { x.fillStyle = it.color; x.fill(); } else { x.lineWidth = it.thick; x.strokeStyle = it.color; x.stroke(); }
+      bounds.set(it.id, { w: it.r * 2 + it.thick, h: it.r * 2 + it.thick });
+    } else {
+      if (it.filled) { x.fillStyle = it.color; x.fillRect(-it.w / 2, -it.h / 2, it.w, it.h); } else { x.lineWidth = it.thick; x.strokeStyle = it.color; x.strokeRect(-it.w / 2, -it.h / 2, it.w, it.h); }
+      bounds.set(it.id, { w: it.w + it.thick, h: it.h + it.thick });
+    }
+    x.restore();
+  }
+  function paint(c: HTMLCanvasElement, guides: boolean) {
+    const x = c.getContext('2d')!; x.clearRect(0, 0, W, H);
+    x.fillStyle = bgColour; x.fillRect(0, 0, W, H);
+    if (bgPhoto && !$('.tm-nophoto').checked) {
+      const k = Math.max(W / bgPhoto.width, H / bgPhoto.height), bl = +$('.tm-blur').value;
+      x.save(); if (bl && 'filter' in x) x.filter = `blur(${bl}px)`; const m = bl * 2;
+      x.drawImage(bgPhoto, (W - bgPhoto.width * k) / 2 - m, (H - bgPhoto.height * k) / 2 - m, bgPhoto.width * k + 2 * m, bgPhoto.height * k + 2 * m); x.restore();
+      x.fillStyle = `rgba(0,0,0,${+$('.tm-dim').value / 100})`; x.fillRect(0, 0, W, H);
+    }
+    for (const it of items) drawItem(x, it);
+    if (guides) {
+      const b = badgeRect(W, H); x.save(); x.setLineDash([10, 8]); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,0.9)'; x.strokeRect(b.x, b.y, b.w, b.h); x.strokeStyle = 'rgba(0,0,0,0.7)'; x.lineDashOffset = 9; x.strokeRect(b.x, b.y, b.w, b.h); x.restore();
+      const s = items.find((i) => i.id === sel), bd = s && bounds.get(s.id);
+      if (s && bd) { x.save(); x.translate(s.x, s.y); x.rotate(s.rot * Math.PI / 180); x.setLineDash([12, 8]); x.lineWidth = 3; x.strokeStyle = '#38bdf8'; x.strokeRect(-bd.w / 2, -bd.h / 2, bd.w, bd.h); x.restore(); }
+    }
+  }
+  const redraw = () => paint(cv, $('.tm-guide').checked);
+
+  // ---- panel
+  type Spec = { k: string; label: string; t: 'range' | 'color' | 'text' | 'area' | 'check' | 'select'; min?: number; max?: number; step?: number; opts?: [string, string][] };
+  const SPECS: Record<string, Spec[]> = {
+    person: [
+      { k: 'h', label: 'Height', t: 'range', min: 200, max: 900 }, { k: 'rot', label: 'Tilt', t: 'range', min: -30, max: 30 },
+      { k: 'outline', label: 'Outline width', t: 'range', min: 0, max: 40 }, { k: 'ocolor', label: 'Outline colour', t: 'color' },
+      { k: 'flip', label: 'Flip left-right', t: 'check' }, { k: 'shadow', label: 'Hard shadow', t: 'check' },
+    ],
+    text: [
+      { k: 'text', label: 'Text (new line = new row; the first row uses colour 1, the others colour 2)', t: 'area' },
+      { k: 'font', label: 'Font', t: 'select', opts: [['impact', 'Impact (tall)'], ['sans', 'Heavy sans'], ['serif', 'Heavy serif'], ['round', 'Rounded']] },
+      { k: 'size', label: 'Size', t: 'range', min: 40, max: 360 }, { k: 'c1', label: 'Colour 1', t: 'color' }, { k: 'c2', label: 'Colour 2', t: 'color' },
+      { k: 'stroke', label: 'Outline colour', t: 'color' }, { k: 'sw', label: 'Outline width', t: 'range', min: 0, max: 40 },
+      { k: 'rot', label: 'Tilt', t: 'range', min: -30, max: 30 }, { k: 'shadow', label: 'Hard shadow', t: 'check' }, { k: 'up', label: 'CAPITAL LETTERS', t: 'check' },
+    ],
+    arrow: [{ k: 'color', label: 'Colour', t: 'color' }, { k: 'len', label: 'Length', t: 'range', min: 80, max: 700 }, { k: 'thick', label: 'Thickness', t: 'range', min: 10, max: 120 }, { k: 'rot', label: 'Turn', t: 'range', min: -180, max: 180 }, { k: 'outline', label: 'Black outline', t: 'check' }],
+    circle: [{ k: 'color', label: 'Colour', t: 'color' }, { k: 'r', label: 'Radius', t: 'range', min: 20, max: 360 }, { k: 'thick', label: 'Line width', t: 'range', min: 4, max: 60 }, { k: 'filled', label: 'Filled', t: 'check' }],
+    rect: [{ k: 'color', label: 'Colour', t: 'color' }, { k: 'w', label: 'Width', t: 'range', min: 40, max: 1200 }, { k: 'h', label: 'Height', t: 'range', min: 40, max: 700 }, { k: 'thick', label: 'Line width', t: 'range', min: 4, max: 60 }, { k: 'rot', label: 'Turn', t: 'range', min: -90, max: 90 }, { k: 'filled', label: 'Filled', t: 'check' }],
+  };
+  const NAMES: Record<string, string> = { person: 'Person', text: 'Text', arrow: 'Arrow', circle: 'Circle', rect: 'Box' };
+  function buildPanel() {
+    const list = $('.tm-items'); list.textContent = '';
+    items.forEach((it, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'tm-b'; b.setAttribute('aria-pressed', String(it.id === sel));
+      b.textContent = `${i + 1}. ${NAMES[it.type]}${it.type === 'text' ? ': ' + String(it.text).split('\n')[0].slice(0, 12) : ''}`;
+      b.addEventListener('click', () => { sel = it.id; buildPanel(); redraw(); }); list.append(b);
+    });
+    const p = $('.tm-panel'); p.textContent = ''; const it = items.find((i) => i.id === sel); if (!it) return;
+    for (const s of SPECS[it.type]) {
+      const l = document.createElement('label'); if (s.t === 'area') l.className = 'tm-wide';
+      l.append(document.createTextNode(s.label + ' '));
+      let inp: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+      if (s.t === 'area') { inp = document.createElement('textarea'); inp.rows = 2; inp.value = it[s.k]; }
+      else if (s.t === 'select') { inp = document.createElement('select'); for (const [v, n] of s.opts!) { const o = document.createElement('option'); o.value = v; o.textContent = n; inp.append(o); } inp.value = it[s.k]; }
+      else { inp = document.createElement('input'); inp.type = s.t; if (s.t === 'range') { inp.min = String(s.min); inp.max = String(s.max); inp.step = '1'; } if (s.t === 'check') { inp.type = 'checkbox'; inp.checked = !!it[s.k]; l.className = 'tm-chk'; l.prepend(inp); l.append(document.createTextNode('')); } else inp.value = it[s.k]; }
+      if (s.t !== 'check') l.append(inp);
+      inp.addEventListener('input', () => { it[s.k] = s.t === 'check' ? (inp as HTMLInputElement).checked : s.t === 'range' ? +inp.value : inp.value; redraw(); });
+      p.append(l);
+    }
+  }
+  const select = (id: number) => { sel = id; buildPanel(); redraw(); };
+
+  // ---- drag
+  let drag: { id: number; dx: number; dy: number } | null = null;
+  const pt = (e: PointerEvent) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
+  cv.addEventListener('pointerdown', (e) => {
+    const p = pt(e);
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i], b = bounds.get(it.id); if (!b) continue;
+      if (hitBox(p.x, p.y, it.x, it.y, b.w, b.h, it.rot, 10)) { drag = { id: it.id, dx: it.x - p.x, dy: it.y - p.y }; cv.setPointerCapture(e.pointerId); if (sel !== it.id) select(it.id); return; }
+    }
+  });
+  cv.addEventListener('pointermove', (e) => { if (!drag) return; const it = items.find((i) => i.id === drag!.id)!, p = pt(e); it.x = Math.round(p.x + drag.dx); it.y = Math.round(p.y + drag.dy); redraw(); });
+  cv.addEventListener('pointerup', () => { drag = null; });
+
+  // ---- buttons
+  root.querySelectorAll<HTMLElement>('[data-add]').forEach((b) => b.addEventListener('click', () => { const it = make(b.dataset.add as Item['type']); items.push(it); select(it.id); }));
+  root.querySelectorAll<HTMLElement>('[data-ord]').forEach((b) => b.addEventListener('click', () => {
+    const i = items.findIndex((x) => x.id === sel); if (i < 0) return; const o = b.dataset.ord;
+    if (o === 'front' && i < items.length - 1) [items[i], items[i + 1]] = [items[i + 1], items[i]];
+    if (o === 'back' && i > 0) [items[i], items[i - 1]] = [items[i - 1], items[i]];
+    if (o === 'dup') { const c = { ...items[i], id: nextId++, x: items[i].x + 40, y: items[i].y + 40 }; items.splice(i + 1, 0, c); sel = c.id; }
+    if (o === 'del') { items.splice(i, 1); sel = items[Math.max(0, i - 1)]?.id ?? 0; }
+    buildPanel(); redraw();
+  }));
+  $('.tm-bgc').addEventListener('input', () => { bgColour = $('.tm-bgc').value; redraw(); });
+  for (const e of ['.tm-dim', '.tm-blur', '.tm-nophoto', '.tm-guide']) $(e).addEventListener('input', () => { $('.tm-dv').textContent = $('.tm-dim').value; $('.tm-bv').textContent = $('.tm-blur').value; redraw(); });
+  $('.tm-bgfile').addEventListener('change', async (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) { bgPhoto = await createImageBitmap(f, { imageOrientation: 'from-image' }); $<HTMLInputElement>('.tm-nophoto').checked = false; redraw(); } });
+  $('.tm-usephoto').addEventListener('click', async () => { const p = picker.photo(); if (p) { bgPhoto = await createImageBitmap(p); $<HTMLInputElement>('.tm-nophoto').checked = false; redraw(); } });
+
+  // ---- starter layouts, drawn in code
+  const LAYOUTS: { name: string; bg: string; build: () => Item[] }[] = [
+    { name: 'Face and big words', bg: '#1d4ed8', build: () => [make('text', { text: 'I TRIED\nIT FOR 30 DAYS', x: 380, y: 330, size: 150, rot: -3 }), make('person', { x: 1000, y: 370, h: 690 })] },
+    { name: 'Reaction and arrow', bg: '#111111', build: () => [make('person', { x: 330, y: 380, h: 700 }), make('text', { text: 'NO WAY!', x: 860, y: 220, size: 165, rot: 4, c1: '#ffe600', c2: '#ffffff' }), make('arrow', { x: 800, y: 460, rot: 160, len: 300 }), make('circle', { x: 1010, y: 560, r: 100 })] },
+    { name: 'Before and after', bg: '#0f766e', build: () => [make('text', { text: 'BEFORE', x: 330, y: 120, size: 120, rot: 0, c1: '#ffffff', c2: '#ffffff' }), make('text', { text: 'AFTER', x: 950, y: 120, size: 120, rot: 0, c1: '#ffe600', c2: '#ffe600' }), make('rect', { x: 330, y: 400, w: 520, h: 400 }), make('rect', { x: 950, y: 400, w: 520, h: 400, color: '#ffe600' }), make('arrow', { x: 640, y: 400, len: 150, thick: 40 })] },
+    { name: 'Big title only', bg: '#b91c1c', build: () => [make('text', { text: 'THE TRUTH\nABOUT MONEY', x: 640, y: 330, size: 220, rot: 0, c1: '#ffffff', c2: '#ffe600' })] },
+    { name: 'Photo and bottom words', bg: '#222222', build: () => [make('text', { text: 'MY BEST DAY EVER', x: 640, y: 600, size: 130, rot: 0, c1: '#ffffff', c2: '#ffffff' })] },
+  ];
+  const lay = $('.tm-layouts');
+  LAYOUTS.forEach((l, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'tm-b'; b.textContent = l.name; b.addEventListener('click', () => apply(i)); lay.append(b);
+  });
+  function apply(i: number) {
+    const l = LAYOUTS[i]; bgColour = l.bg; $<HTMLInputElement>('.tm-bgc').value = l.bg;
+    items = l.build().filter((it) => it.type !== 'person' || (picker.photo() && picker.alpha()));
+    if (!items.some((it) => it.type === 'person') && picker.photo() && picker.alpha() && l.build().some((it) => it.type === 'person')) items.push(make('person'));
+    sel = items[0]?.id ?? 0; buildPanel(); redraw();
+  }
+  picker.onChange(() => {
+    version++; sprite = null;
+    if (picker.alpha() && !items.some((it) => it.type === 'person')) { const p = make('person'); items.unshift(p); if (!sel) sel = p.id; buildPanel(); }
+    redraw();
+  });
+  gate.onReady(() => { picker.enable(); });
+  void personReady;
+
+  // ---- export
+  const limit = () => Math.round((+$('.tm-mb').value || 2) * 1024 * 1024 * 0.99);
+  const out = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; paint(c, false); return c; };
+  $('.tm-jpg').addEventListener('click', async () => {
+    const c = out(), r = await fitQuality(async (q) => (await canvasBlob(c, 'image/jpeg', q)).size, limit(), 0.95, 0.3);
+    const b = await canvasBlob(c, 'image/jpeg', r.q); saveBlob(b, 'thumbnail.jpg');
+    $('.tm-size').textContent = `thumbnail.jpg: 1280 × 720 px, ${(b.size / 1048576).toFixed(2)} MB at quality ${Math.round(r.q * 100)}. ${r.fits ? 'Within the limit.' : 'Still over the limit: simplify the background photo.'}`;
+  });
+  $('.tm-png').addEventListener('click', async () => {
+    const b = await canvasBlob(out(), 'image/png'); saveBlob(b, 'thumbnail.png');
+    $('.tm-size').textContent = `thumbnail.png: 1280 × 720 px, ${(b.size / 1048576).toFixed(2)} MB. ${b.size > limit() ? 'Over the limit: use the JPG button instead.' : 'Within the limit.'}`;
+  });
+  apply(0);
+</script>

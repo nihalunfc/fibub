@@ -1,0 +1,59 @@
+---
+// Photo + "who or what to keep" controls shared by the on-device AI photo tools. Wire with mountPicker()
+// from src/lib/creator/ai-background-remover-picker.ts. Needs the ModelGate with ['selfie-multi', 'magic-touch'].
+interface Props { brush?: boolean; label?: string }
+const { brush = false, label = 'Open a photo' } = Astro.props;
+---
+<div class="sp" data-sp>
+  <div class="sp-row">
+    <label class="btn sp-open">{label}<input type="file" accept="image/*" data-sp-file hidden /></label>
+    <div class="sp-seg" role="group" aria-label="What to keep">
+      <button type="button" class="sp-b" data-mode="person" aria-pressed="true">People (automatic)</button>
+      <button type="button" class="sp-b" data-mode="tap" aria-pressed="false">Tap an object</button>
+    </div>
+  </div>
+  <p class="sp-say" data-sp-say aria-live="polite">Download the AI model above, then open a photo.</p>
+  <div data-sp-stage hidden>
+    <div class="sp-stage"><canvas data-sp-view></canvas></div>
+    <div class="sp-row" data-sp-taps hidden>
+      <button type="button" class="sp-b" data-tm="add" aria-pressed="true">Tap adds</button>
+      <button type="button" class="sp-b" data-tm="remove" aria-pressed="false">Tap removes</button>
+      <button type="button" class="sp-b" data-sp-undotap>Undo tap</button>
+      <button type="button" class="sp-b" data-sp-cleartaps>Clear taps</button>
+    </div>
+    {brush && (
+      <div class="sp-row">
+        <button type="button" class="sp-b" data-brush="keep" aria-pressed="false">Brush: keep</button>
+        <button type="button" class="sp-b" data-brush="erase" aria-pressed="false">Brush: erase</button>
+        <button type="button" class="sp-b" data-sp-undobrush>Undo stroke</button>
+        <button type="button" class="sp-b" data-sp-clearbrush>Clear brush</button>
+        <label class="sp-l">Brush size <input type="range" min="10" max="150" value="40" data-sp-size /></label>
+      </div>
+    )}
+    {!brush && <input type="hidden" data-sp-size value="40" />}
+    <div class="sp-grid">
+      <label class="sp-l">Edge softness <input type="range" min="0" max="8" step="1" value="1" data-sp-soft /></label>
+      <label class="sp-l">Grow or shrink the cut-out <input type="range" min="-0.25" max="0.25" step="0.01" value="0" data-sp-grow /></label>
+      <label class="sp-l sp-check"><input type="checkbox" data-sp-fine checked /> Follow hair and edges closely (slower)</label>
+    </div>
+    <p class="sp-fine">Red shows what will be removed. Photos are kept up to 16 million pixels; larger ones are scaled down.</p>
+  </div>
+</div>
+<style is:inline>
+.sp{display:grid;gap:.6rem;margin:0 0 1rem}
+.sp-row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.sp-seg{display:flex;flex-wrap:wrap;gap:.4rem}
+.sp-b{font:inherit;font-size:14px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);cursor:pointer}
+.sp-b[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+.sp-open{min-height:44px;display:inline-flex;align-items:center;cursor:pointer}
+.sp-say{margin:0;font-size:14px;color:var(--muted)}
+.sp-stage{background:#222;border-radius:10px;overflow:hidden;line-height:0}
+.sp-stage canvas{width:100%;height:auto;display:block;max-height:70vh;object-fit:contain;cursor:crosshair}
+.sp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:520px){.sp-grid{grid-template-columns:1fr}}
+.sp-l{display:grid;gap:4px;font-size:14px;color:var(--muted)}
+.sp-l input[type=range]{width:100%;min-height:32px;accent-color:var(--accent)}
+.sp-check{display:flex;gap:8px;align-items:center}
+.sp-fine{margin:0;font-size:13px;color:var(--muted)}
+[data-sp-taps][hidden],[data-sp-stage][hidden]{display:none}
+</style>

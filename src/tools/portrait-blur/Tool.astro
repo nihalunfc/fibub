@@ -1,0 +1,88 @@
+---
+// #T2345 Portrait blur: AI finds the subject, the rest gets a round lens blur that grows with distance from the subject.
+import ModelGate from '../../components/ai/ModelGate.astro';
+import AiSubjectPicker from '../../components/creator/AiSubjectPicker.astro';
+---
+<div class="tool-ui pb">
+  <ModelGate models={['selfie-multi', 'magic-touch']} />
+  <AiSubjectPicker brush={true} />
+  <div class="pb-out" hidden>
+    <h2 class="pb-h">Your portrait</h2>
+    <div class="pb-stage"><canvas class="pb-canvas"></canvas></div>
+    <p class="pb-info" aria-live="polite"></p>
+    <div class="pb-grid">
+      <label>Blur amount: <b class="pb-av">50</b><input type="range" class="pb-amount" min="0" max="100" value="50" /></label>
+      <label>Falloff: <b class="pb-fv">40</b><input type="range" class="pb-fall" min="0" max="100" value="40" /></label>
+      <label>Bright-spot glow: <b class="pb-hv">40</b><input type="range" class="pb-hl" min="0" max="100" value="40" /></label>
+    </div>
+    <p class="pb-help">Amount is how soft the background gets. Falloff 0 blurs everything behind the subject the same; higher values keep things near the subject sharper and blur more the further away they are, like a real lens. Glow turns bright lights in the background into soft bright discs.</p>
+    <div class="pb-btns">
+      <button type="button" class="btn pb-jpg">Download JPG</button>
+      <button type="button" class="btn secondary pb-png">Download PNG</button>
+      <button type="button" class="btn secondary pb-orig">Hold to see the original</button>
+    </div>
+  </div>
+</div>
+<style is:inline>
+.pb{display:grid;gap:12px;margin-bottom:32px}
+.pb-out{display:grid;gap:10px}.pb-out[hidden]{display:none}
+.pb-h{font-size:1.1rem;margin:0}
+.pb-stage{border-radius:10px;overflow:hidden;line-height:0;background:#222}
+.pb-canvas{width:100%;height:auto;display:block;max-height:75vh;object-fit:contain}
+.pb-info,.pb-help{margin:0;font-size:14px;color:var(--muted)}
+.pb-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:520px){.pb-grid{grid-template-columns:1fr}}
+.pb label{display:grid;gap:4px;font-size:14px;color:var(--muted)}
+.pb input[type=range]{width:100%;min-height:32px;accent-color:var(--accent)}
+.pb-btns{display:flex;gap:8px;flex-wrap:wrap}.pb-btns .btn{min-height:44px;user-select:none;touch-action:manipulation}
+</style>
+<script>
+  import { setupGate } from '../../lib/ai/gate';
+  import { resizeMask } from '../../lib/ai/mask';
+  import { mountPicker, canvasBlob, saveBlob } from '../../lib/creator/ai-background-remover-picker';
+  import { blurRadii, discBlur } from '../../lib/creator/ai-background-remover';
+  const root = document.querySelector('.pb') as HTMLElement;
+  const $ = <T extends HTMLElement = HTMLInputElement>(s: string) => root.querySelector(s) as T;
+  const gate = setupGate(root), picker = mountPicker(root.querySelector('[data-sp]') as HTMLElement, { brush: true });
+  const view = $<HTMLCanvasElement>('.pb-canvas'), info = $('.pb-info');
+  let layer: HTMLCanvasElement | null = null, token = 0, showOrig = false, timer = 0;
+  const WORK = 1000;
+
+  function paint(c: HTMLCanvasElement, maxSide?: number) {
+    const photo = picker.photo(), cut = picker.cutout(maxSide); if (!photo || !cut) return;
+    c.width = cut.width; c.height = cut.height; const x = c.getContext('2d')!; x.imageSmoothingQuality = 'high';
+    if (showOrig || !layer) { x.drawImage(photo, 0, 0, c.width, c.height); return; }
+    x.drawImage(layer, 0, 0, c.width, c.height); x.drawImage(cut, 0, 0);
+  }
+  async function compute() {
+    const photo = picker.photo(), f = picker.field(); if (!photo || !f) return;
+    const my = ++token; $('.pb-out').hidden = false;
+    const k = Math.min(1, WORK / Math.max(photo.width, photo.height)), w = Math.max(2, Math.round(photo.width * k)), h = Math.max(2, Math.round(photo.height * k));
+    const s = document.createElement('canvas'); s.width = w; s.height = h; const sx = s.getContext('2d', { willReadFrequently: true })!; sx.drawImage(photo, 0, 0, w, h);
+    const rgba = sx.getImageData(0, 0, w, h).data, m = resizeMask(f, w, h);
+    const amount = +$('.pb-amount').value / 100, maxR = amount * 0.045 * Math.max(w, h), fall = +$('.pb-fall').value / 100 * 0.35 * Math.max(w, h);
+    $('.pb-av').textContent = $('.pb-amount').value; $('.pb-fv').textContent = $('.pb-fall').value; $('.pb-hv').textContent = $('.pb-hl').value;
+    const t0 = performance.now();
+    const out = await discBlur({ rgba, width: w, height: h, radii: blurRadii(m, maxR, fall), subject: m.data, samples: 64, highlights: +$('.pb-hl').value / 100 }, async (p) => {
+      if (my !== token) return false;
+      info.textContent = `Blurring… ${Math.round(p * 100)}%`; await new Promise((r) => setTimeout(r, 0));
+    });
+    if (!out || my !== token) return;
+    layer = document.createElement('canvas'); layer.width = w; layer.height = h;
+    layer.getContext('2d')!.putImageData(new ImageData(out, w, h), 0, 0);
+    paint(view, 1000);
+    info.textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s. The download is ${photo.width} × ${photo.height} px: the subject stays sharp at full size.`;
+  }
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(compute, 250); };
+  picker.onChange(later);
+  for (const e of ['.pb-amount', '.pb-fall', '.pb-hl']) $(e).addEventListener('input', later);
+  const orig = $('.pb-orig');
+  const hold = (v: boolean) => { showOrig = v; paint(view, 1000); };
+  orig.addEventListener('pointerdown', () => hold(true)); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) orig.addEventListener(ev, () => hold(false));
+  gate.onReady(() => { picker.enable(); });
+  async function dl(type: string, ext: string, q?: number) {
+    if (!layer) return; const c = document.createElement('canvas'); paint(c); saveBlob(await canvasBlob(c, type, q), `portrait-blur.${ext}`);
+  }
+  $('.pb-jpg').addEventListener('click', () => dl('image/jpeg', 'jpg', 0.93));
+  $('.pb-png').addEventListener('click', () => dl('image/png', 'png'));
+</script>

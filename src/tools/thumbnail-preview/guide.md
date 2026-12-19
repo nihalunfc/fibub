@@ -12,7 +12,7 @@ order: 4639
 icon: sliders
 works: offline
 updated: 2026-12-19
-related: [social-image-resizer, image-resizer, photo-editor, collage-maker]
+related: [social-image-resizer, image-resizer, photo-editor, collage-maker, thumbnail-maker]
 sources:
   - "Thumbnail limits (1280 x 720, 16:9, at least 640 px wide, under 2 MB, JPG, GIF or PNG) follow YouTube Help, Add video thumbnails. The official page could not be opened when this tool was built (2026-12-19), so the numbers were not re-checked that day: check the official source. The mock layouts and displayed widths are approximations drawn by fibub, not YouTube's own and not affiliated with YouTube."
 flow:

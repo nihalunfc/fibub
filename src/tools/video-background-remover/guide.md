@@ -13,7 +13,7 @@ order: 4618
 icon: image
 works: offline
 updated: 2026-12-19
-related: [green-screen, video-effects, vertical-video-maker, background-remover]
+related: [green-screen, video-effects, vertical-video-maker, background-remover, ai-background-remover]
 sources:
   - "Person cut-out: MediaPipe Selfie Segmenter by Google (Apache-2.0), served by fibub and run on your device with MediaPipe Tasks Vision 1.5.0 (Apache-2.0). Credited in NOTICE."
   - "Edge refinement: guided filter, He, Sun and Tang, 'Guided Image Filtering', IEEE TPAMI 35(6), 2013. fibub's own code."
