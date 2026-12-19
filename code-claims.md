@@ -18,3 +18,4 @@ Always check the top `code:` on origin/main as well, and re-run `node scripts/ch
 | T2110-T2121 | 4410-4421 | Research tools batch 13 (maths/physics: cmb-acoustic-peaks ... optical-lattices) | 2026-12-08 13:20 | merged (PR #394) |
 | T2210-T2221 | 4510-4521 | Research tools batch 14 (maths/physics: dmft-solver ... pade-summation ... sedov-taylor) | 2026-12-08 16:45 | building |
 | T2222 | 4522 | cosmic-history (thread "Animate the universe's birth and evolution") | 2026-12-15 | building |
+| T2300-T2366 | 4600-4666 | Creator video, image and AI tools (thread "List video and image tools for creators", plan /mnt/project-files/fibub/ideas/creator-build-plan.md) | 2026-12-19 20:05 | building |
