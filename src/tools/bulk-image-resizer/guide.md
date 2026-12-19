@@ -13,7 +13,7 @@ order: 3160
 icon: shrink
 works: offline
 updated: 2026-12-05
-related: [image-resizer, compress-file, file-converter, heic-to-jpg, collage-maker]
+related: [image-resizer, compress-file, file-converter, heic-to-jpg, collage-maker, avif-converter]
 flow:
   - { icon: image, label: "Add photos" }
   - { icon: sliders, label: "Set size" }
