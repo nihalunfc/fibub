@@ -1,6 +1,9 @@
 // #T2354 Post designer
 export const path = '/everyday/post-designer/';
 export default async ({ page, check, BASE, readFileSync }) => {
+  // Phone-sized, as the checks below expect; the page's old size comes back at the end.
+  const oldSize = page.viewportSize(); await page.setViewportSize({ width: 375, height: 812 });
+  try {
   await page.goto(`${BASE}/everyday/post-designer/`); await page.waitForTimeout(600);
   const count = () => page.evaluate(() => 0);
   check((await page.locator('.pd .pd-layout option').count()) >= 11, 'post-designer: 10+ starter layouts in the list');
@@ -43,4 +46,5 @@ export default async ({ page, check, BASE, readFileSync }) => {
   check(JSON.stringify(await dim()) === '[800,400]', 'post-designer: custom size 800 × 400');
   await page.fill('.pd .pd-cw', '99999'); await page.dispatchEvent('.pd .pd-cw', 'change');
   check((await dim())[0] === 4000, 'post-designer: a huge custom width is limited to 4000');
+  } finally { if (oldSize) await page.setViewportSize(oldSize); }
 };

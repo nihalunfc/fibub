@@ -61,6 +61,18 @@
   ! Permissions-Policy
   Permissions-Policy: camera=(self), microphone=(), geolocation=(self), payment=(), usb=()
 
+/everyday/webcam-recorder/*
+  ! Permissions-Policy
+  Permissions-Policy: camera=(self), microphone=(self), geolocation=(self), payment=(), usb=()
+
+/everyday/teleprompter-recorder/*
+  ! Permissions-Policy
+  Permissions-Policy: camera=(self), microphone=(self), geolocation=(self), payment=(), usb=()
+
+# On-device AI models and the MediaPipe runtime (src/lib/ai/models.ts): versioned folders, keep for a year.
+/models/*
+  Cache-Control: public, max-age=31536000, immutable
+
 # OCR reader files (tesseract.js 7.0.0, src/lib/ocr.ts): versioned by the package pin, keep for a year.
 /ocr/*
   Cache-Control: public, max-age=31536000, immutable

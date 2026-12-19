@@ -128,5 +128,5 @@ export default defineConfig({
   build: { format: 'directory', inlineStylesheets: 'auto' },
   // Never inline scripts: the CSP (public/_headers) allows only script files from this site. Small
   // stylesheets (under 6 KB) go into the page itself, saving a round trip before the first paint.
-  vite: { plugins: [releaseGlobMemory(), toolScripts()], build: { reportCompressedSize: false, assetsInlineLimit: (file, content) => file.endsWith('.css') && content.length < 6000 } },
+  vite: { plugins: [releaseGlobMemory(), toolScripts()], worker: { format: 'es' }, build: { reportCompressedSize: false, assetsInlineLimit: (file, content) => file.endsWith('.css') && content.length < 6000 } },
 });
