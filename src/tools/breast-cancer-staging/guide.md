@@ -41,7 +41,7 @@ Before this, decode the receptors and grade with the [[breast-pathology-report]]
 
 - **Size**: T1 is up to 20 mm (T1mi up to 1 mm, T1a up to 5, T1b up to 10, T1c up to 20), T2 up to 50 mm, T3 over 50 mm. Sizes are rounded to whole millimetres.
 - **Chest wall, skin, inflammatory**: any of these makes the tumour T4 whatever its size.
-- **Largest deposit**: up to 0.2 mm is isolated tumour cells, staged as N0; over 0.2 and up to 2 mm is a micrometastasis (N1mi).
+- **Largest deposit**: up to 0.2 mm is isolated tumour cells, staged as pN0(i+), and those nodes do not count as positive; over 0.2 and up to 2 mm is a micrometastasis. If no deposit in any node is larger than 2 mm, the result is pN1mi however many nodes are involved; the 4-to-9 and 10-or-more groups need at least one deposit over 2 mm. Leave it at 0 if the report does not give a size.
 - **Nodes**: 1 to 3 armpit nodes is N1, 4 to 9 is N2, 10 or more is N3.
 
 ## Worked example
