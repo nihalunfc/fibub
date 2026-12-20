@@ -43,9 +43,9 @@ export default async ({ page, check, BASE }) => {
   check(around.get('latitude').split(',').length === 25 && (await p.locator('.wx-grid div').count()) === 25 && (await p.locator('.wx-grid div.me').count()) === 1, 'weather-widget: snow around shows a 5 by 5 grid with your place in the middle');
   check((await p.locator('.wx-grid div').nth(24).textContent()).startsWith('22.8'), 'weather-widget: each square shows its own 24 h snow (south-east corner 22.8)');
   await p.selectOption('.wx-units', 'imperial'); await p.waitForTimeout(400);
-  check(new URL(sent.at(-1)).searchParams.get('precipitation_unit') === 'inch' || sent.some((s) => s.includes('temperature_unit=fahrenheit')), 'weather-widget: imperial units are asked for');
+  check(sent.some((s) => new URL(s).searchParams.get('temperature_unit') === 'fahrenheit'), 'weather-widget: imperial units are asked for');
   await p.fill('.wx-ll', '10.7867, 76.6548'); await p.click('.wx-ll-go'); await p.waitForTimeout(400);
-  check(new URL(sent.filter((s) => !s.includes('%2C')).at(-1)).searchParams.get('models') === 'ecmwf_ifs' && (await p.textContent('.wx-place')).includes('Near Palakkad'), 'weather-widget: coordinates near Palakkad use ECMWF IFS');
+  check(new URL(sent.filter((s) => !new URL(s).searchParams.get('latitude').includes(',')).at(-1)).searchParams.get('models') === 'ecmwf_ifs' && (await p.textContent('.wx-place')).includes('Near Palakkad'), 'weather-widget: coordinates near Palakkad use ECMWF IFS');
   await p.fill('.wx-ll', 'abc'); await p.click('.wx-ll-go');
   check((await p.textContent('.wx-msg')).includes('Type latitude then longitude'), 'weather-widget: bad coordinates give a message');
   check(await p.evaluate(() => document.documentElement.scrollWidth <= 375), 'weather-widget: no sideways scroll at 375 px');

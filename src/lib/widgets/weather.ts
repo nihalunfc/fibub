@@ -249,8 +249,8 @@ export function mountWeather(root: HTMLElement) {
       const top = Math.max(...vals.map((v) => v.s), 0.0001);
       vals.forEach((v, k) => {
         const c = document.createElement('div');
-        if (k === 12) c.className = 'me';
         const a = v.s > 0 ? 0.12 + 0.6 * (v.s / top) : 0;
+        c.className = [k === 12 ? 'me' : '', a > 0.45 ? 'dark' : ''].join(' ').trim();
         c.style.background = a ? `color-mix(in srgb, var(--accent) ${Math.round(a * 100)}%, transparent)` : '';
         const dir = k === 12 ? 'Your place' : `${(Math.hypot(pts[k].r - 2, pts[k].c - 2) * 10).toFixed(0)} km ${compass((Math.atan2(pts[k].c - 2, 2 - pts[k].r) * 180) / Math.PI + 360)}`;
         c.title = `${dir}: grid point ${v.lat?.toFixed(3)}, ${v.lon?.toFixed(3)}. New snow next 24 h ${sn(v.s)}; on the ground now ${depth(v.dep)}.`;

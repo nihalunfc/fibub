@@ -5,6 +5,7 @@ export type Place = { id: string; name: string; region: string; lat: number; lon
 
 const RAW = `Waterloo|Ontario, Canada|43.46|-80.52|America/Toronto
 Kitchener|Ontario, Canada|43.45|-80.49|America/Toronto
+Listowel|Ontario, Canada|43.73|-80.95|America/Toronto
 Cambridge|Ontario, Canada|43.36|-80.31|America/Toronto
 Guelph|Ontario, Canada|43.54|-80.25|America/Toronto
 Toronto|Ontario, Canada|43.65|-79.38|America/Toronto

@@ -5,7 +5,7 @@ import { PLACES, placeById, findPlaces, allZones, validZone } from './places';
 import { widgetStore } from './store';
 
 export type City = { name: string; region: string; tz: string };
-export type ClockSettings = { cities: City[]; wake: string; sleep: string; h24: boolean; sec: boolean };
+export type ClockSettings = { cities: City[]; wake: string; sleep: string; h24: boolean | null; sec: boolean };
 
 // ---- Time zone maths (no DOM; checked in tests/tools/clock-widget.mjs) ----
 const fmts = new Map<string, Intl.DateTimeFormat>();
@@ -93,17 +93,16 @@ const cityParam = (cs: City[]) => cs.map((c) => PLACES.find((p) => p.name === c.
 // ---- The widget ----
 export function mountClock(root: HTMLElement) {
   const $ = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
-  const store = widgetStore<ClockSettings>('clock', { cities: [], wake: '07:00', sleep: '23:00', h24: false, sec: false });
+  const store = widgetStore<ClockSettings>('clock', { cities: [], wake: '07:00', sleep: '23:00', h24: null, sec: false });
   let st = store.load();
   const fromLink = citiesFromParam(new URLSearchParams(location.search).get('c'));
   if (fromLink.length) st.cities = fromLink;
-  if (!st.cities?.length) {
-    st.cities = defaultCities();
-    st.h24 = ['h23', 'h24'].includes(Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle || '');
-  }
+  if (!st.cities?.length) st.cities = defaultCities();
+  // 24-hour clock unless the person's own language writes times as 1 PM.
+  if (typeof st.h24 !== 'boolean') st.h24 = /13/.test(new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).format(new Date(2020, 0, 1, 13)));
   const cards = $('.ck-cards'), list = $('.ck-list'), sug = $('.ck-sug'), q = $<HTMLInputElement>('.ck-q'), msg = $('.ck-msg');
   const wake = $<HTMLInputElement>('.ck-wake'), sleep = $<HTMLInputElement>('.ck-sleep'), h24 = $<HTMLInputElement>('.ck-24'), sec = $<HTMLInputElement>('.ck-sec');
-  wake.value = st.wake; sleep.value = st.sleep; h24.checked = st.h24; sec.checked = st.sec;
+  wake.value = st.wake; sleep.value = st.sleep; h24.checked = !!st.h24; sec.checked = st.sec;
 
   const save = () => { store.save(st); keepSay(); };
   function keepSay() {
@@ -142,7 +141,7 @@ export function mountClock(root: HTMLElement) {
     const base = st.cities[0] ? offsetMin(now, st.cities[0].tz) : 0;
     cards.querySelectorAll<HTMLElement>('.ck-card').forEach((el) => {
       const c = st.cities[+el.dataset.i!]; if (!c) return;
-      el.querySelector('.ck-t')!.textContent = fmtTime(now, c.tz, st.h24, st.sec);
+      el.querySelector('.ck-t')!.textContent = fmtTime(now, c.tz, !!st.h24, st.sec);
       el.querySelector('.ck-d')!.textContent = new Intl.DateTimeFormat('en-GB', { timeZone: c.tz, weekday: 'short', day: 'numeric', month: 'short' }).format(now);
       const off = offsetMin(now, c.tz) - base;
       el.querySelector('.ck-dn')!.textContent = partOfDay(localMin(now, c.tz)) + (+el.dataset.i! > 0 ? ` · ${off ? fmtOff(off) + ' from ' + st.cities[0].name : 'same time as ' + st.cities[0].name}` : '');
@@ -156,7 +155,7 @@ export function mountClock(root: HTMLElement) {
     const say = $('.ck-now'), wins = $('.ck-wins'), strips = $('.ck-strips');
     wins.innerHTML = ''; strips.innerHTML = '';
     if (!Number.isFinite(w) || !Number.isFinite(s)) { say.textContent = 'Set a wake-up time and a bed time.'; return; }
-    const span = (a: Date, b: Date) => st.cities.map((c) => `${fmtTime(a, c.tz, st.h24)}–${fmtTime(b, c.tz, st.h24)} ${c.name}`).join(' · ');
+    const span = (a: Date, b: Date) => st.cities.map((c) => `${fmtTime(a, c.tz, !!st.h24)}–${fmtTime(b, c.tz, !!st.h24)} ${c.name}`).join(' · ');
     // Right now
     const asleep = st.cities.filter((c) => !isAwake(localMin(now, c.tz), w, s));
     const ahead = awakeWindows(zones, st.wake, st.sleep, new Date(Math.floor(now.getTime() / 60000) * 60000), 48);

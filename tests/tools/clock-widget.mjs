@@ -43,7 +43,7 @@ export default async ({ page, check, BASE }) => {
   check(man.id === '/widgets/clock/' && man.scope === '/widgets/clock/' && man.display === 'standalone' && man.icons.some((i) => i.purpose === 'maskable'), 'clock-widget: own manifest, scope and maskable icon');
   for (const i of man.icons) check((await fetch(BASE + i.src)).ok, `clock-widget: icon ${i.src} exists`);
   check(await p.evaluate(() => document.documentElement.scrollWidth <= 375), 'clock-widget: no sideways scroll at 375 px');
-  await p.click('.ck-forget');
+  await p.click('.ck-edit-btn'); await p.click('.ck-forget');
   check(!(await p.evaluate(() => localStorage.getItem('fibub-widget-clock-v1'))), 'clock-widget: Forget wipes it');
   check(!errs.length, `clock-widget: no page errors ${errs.join(' ')}`);
   await ctx.close();
