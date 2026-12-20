@@ -379,6 +379,7 @@ export const SECTIONS: Record<string, Section[]> = {
     { id: 'sharing', subject: 'planning', name: 'Links and sharing' },
     { id: 'random-games', subject: 'planning', name: 'Random picks and games' },
     { id: 'lists-habits', subject: 'planning', name: 'Lists and habits' },
+    { id: 'widgets', subject: 'planning', name: 'Home screen widgets' },
     { id: 'work-days', subject: 'work', name: 'Work dates and pay' },
     { id: 'work-charts', subject: 'work', name: 'Charts and plans' },
     { id: 'connection', subject: 'internet', name: 'Speed and signal' },

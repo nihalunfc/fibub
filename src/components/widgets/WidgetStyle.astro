@@ -1,0 +1,29 @@
+---
+// Shared look of fibub's home screen widgets (#T2250-#T2252): used on the tool pages and on /widgets/<id>/.
+---
+<style is:inline>
+  .wg { display: grid; gap: 12px; min-width: 0; }
+  .wg > * { min-width: 0; }
+  .wg-card { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: var(--bg); min-width: 0; }
+  .wg-card h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+  .wg-muted { color: var(--muted); font-size: 13px; }
+  .wg-big { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .wg-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .wg-edit { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 10px; }
+  .wg-edit[hidden] { display: none; }
+  .wg-edit h3 { margin: 0; font-size: 16px; }
+  .wg label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .wg input:not([type=checkbox]), .wg select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .wg input:focus, .wg select:focus { border-color: var(--accent); outline: none; }
+  .wg .wg-chk { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 15px; }
+  .wg .wg-chk input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+  .wg-btn { font: inherit; font-size: 14px; min-height: 40px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .wg-btn.on, .wg-btn.main { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .wg-sug { display: grid; gap: 4px; }
+  .wg-sug button { text-align: left; min-height: 42px; font: inherit; font-size: 15px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; cursor: pointer; }
+  .wg-sug small { color: var(--muted); }
+  .wg-keep { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 8px; }
+  .wg-x { min-height: 36px; min-width: 36px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; cursor: pointer; font-size: 15px; }
+  .wg-good { color: var(--good, #146c34); font-weight: 650; } .wg-warn { color: var(--warn, #8a5300); font-weight: 650; } .wg-bad { color: var(--bad, #b3261e); font-weight: 650; }
+  .wg-msg:empty { display: none; }
+</style>
