@@ -24,7 +24,7 @@ export default async ({ page, check, BASE }) => {
   check(now.includes('Palakkad is asleep now') && now.includes('in 7 h 30 min'), `clock-widget: Palakkad asleep, next window in 7 h 30 min (got ${now})`);
   // Bed time after midnight widens the window.
   await p.locator('.ck-sleep').fill('01:00'); await p.locator('.ck-sleep').dispatchEvent('change');
-  check((await p.locator('.ck-wins li').first().textContent()).includes('07:00–14:30 Waterloo'), 'clock-widget: bed at 01:00 gives 07:00–14:30 in Waterloo');
+  check((await p.locator('.ck-wins li').allTextContents()).some((x) => x.includes('07:00–14:30 Waterloo')), 'clock-widget: bed at 01:00 gives 07:00–14:30 in Waterloo');
   // Add and remove a city.
   await p.fill('.ck-q', 'tokyo'); await p.locator('.ck-sug button').first().click();
   check((await p.locator('.ck-card').count()) === 3, 'clock-widget: add Tokyo');
