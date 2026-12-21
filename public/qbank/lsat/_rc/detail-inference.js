@@ -4466,3 +4466,171 @@ return {
   ],
 };
 })();
+
+// ---- di-flags-of-convenience ----
+export const di_flags_of_convenience = (() => {
+// LSAT RC passage (law, detail and inference): the country whose flag a ship flies. Original, written for fibub.
+const it = rc('p4141');
+return {
+  group: 'p4141',
+  passage: { title: 'Passage: the flag on the stern', passage: `<p>Every merchant ship must be registered in some country, and under the law of the sea the country of registration, called the flag state, has authority over the ship wherever she sails. The flag state sets the standards for the vessel’s construction and the training of her crew, inspects her, and is responsible for investigating accidents on board. In principle, the rule is a sensible solution to a real problem. A ship on the high seas is outside the territory of any country, and without a flag state it would be subject to no law at all.</p>
+<p>The difficulty is that the law has never required a real connection between a ship and her flag. An owner in one country may register a vessel in another, whose officers he has never met, and which she may never visit. Some small states have found it profitable to offer registration on easy terms: low fees, light taxes, few inspections and no requirement that crew be local. Ships flying such flags are said to fly “flags of convenience”, and by now they carry a large share of the world’s cargo. Owners are attracted partly by lower costs and partly by the freedom to hire crews from wherever labour is cheapest, which in practice often means from countries far from both the owner and the flag state.</p>
+<p>Defenders of the system say that it has made shipping cheaper and has given small nations a source of income. They also point out that a flag of convenience is not necessarily a flag of neglect. Several of the open registries have strict inspection records, and some rank among the safest in the world, because their owners wish to keep the confidence of insurers and customers. A registry that earned a bad reputation would lose business, since owners can leave it as easily as they joined it.</p>
+<p>Critics reply that the flexibility cuts both ways. The same freedom that lets an owner leave a strict registry lets him move to a lax one, and the lowest standards set the pace for the rest. Because it is hard to trace who actually owns a ship registered through a chain of companies, accidents and pollution can occur with no one clearly responsible, and the flag state, with few staff and little interest in policing a paying customer, may do nothing. Unions have also complained that crews on some such ships are poorly paid and have little protection. Attempts to require a “genuine link” between ship and flag have been discussed for decades, but have not been agreed, partly because the countries that profit from open registries are among those whose consent is needed.</p>` },
+  items: [
+    it('lsat-rcd-34299', 2, 'detail', 'According to the passage, the flag state is responsible for',
+      ['setting standards for the ship’s construction and the training of her crew', 'owning the cargo on board', 'hiring the crew from local people', 'collecting taxes from the cargo’s buyers', 'choosing the ship’s route'],
+      '<p>The first paragraph lists the flag state’s role: setting standards for construction and crew training, inspecting the ship, and investigating accidents. {A}. The others are not stated.</p>'),
+    it('lsat-rcd-34300', 3, 'detail', 'According to the passage, the law of the sea has never required',
+      ['a real connection between a ship and her flag state', 'ships to be registered', 'flag states to inspect ships', 'ships to have a crew', 'insurers to cover cargo'],
+      '<p>The second paragraph says that “the law has never required a real connection between a ship and her flag”. {A}. The first paragraph says registration is required ({B}).</p>'),
+    it('lsat-rcd-34301', 3, 'inference', 'It can be inferred from the passage that a registry with a poor safety record',
+      ['may lose business because owners can leave it as easily as they joined it', 'will immediately be abolished by treaty', 'will always be chosen by insurers', 'must be located in a large country', 'cannot attract any ships'],
+      '<p>The third paragraph says that such a registry “would lose business, since owners can leave it as easily as they joined it”. {A}. The passage says a genuine-link rule has not been agreed ({B}).</p>'),
+    it('lsat-rcd-34302', 4, 'inference', 'The passage suggests that attempts to require a “genuine link” between ship and flag have failed mainly because',
+      ['countries that profit from open registries are among those whose consent is needed', 'ships are not registered anywhere', 'no one wishes to investigate accidents', 'crews prefer to be paid less', 'the law of the sea forbids it'],
+      '<p>The last sentence gives the reason: “the countries that profit from open registries are among those whose consent is needed”. {A}.</p>'),
+    it('lsat-rcd-34303', 4, 'function', 'The author mentions that some open registries rank “among the safest in the world” primarily to',
+      ['show that a flag of convenience does not by itself imply poor standards', 'argue that all registries should be open', 'prove that critics are mistaken in every respect', 'suggest that insurers set the law of the sea', 'explain why accidents are rare'],
+      '<p>The passage says that a flag of convenience “is not necessarily a flag of neglect”. {A}. The critics’ reply in the last paragraph shows that the author does not say that critics are wrong in every respect ({C}).</p>'),
+    it('lsat-rcd-34304', 5, 'weaken', 'Which one of the following, if true, would most weaken the critics’ claim that the lowest standards set the pace for the rest?',
+      ['Shipowners who move to a registry with lower fees and fewer inspections are generally those with the worst safety records, and strict registries have gained, not lost, business over the last decade.', 'Some flag states have few staff.', 'Unions have complained about crew pay.', 'Ownership chains are hard to trace.', 'Several countries discuss reforms.'],
+      '<p>The critics argue that freedom to move to lax registries drags down standards. If it is the weaker owners who move and strict registries gain business, the pressure runs the other way. {A}. The other options are points the critics already rely on or that do not address the claim.</p>'),
+    it('lsat-rcd-34305', 5, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['When a ship is registered through a chain of companies, it may be unclear who should answer for an accident.', 'A ship cannot be registered unless her owner lives in the flag state.', 'Flag states are never concerned about their reputations.', 'The law of the sea requires crews to be local.', 'Accidents occur only on ships flying flags of convenience.'],
+      '<p>The final paragraph says that where ownership is hard to trace, “accidents and pollution can occur with no one clearly responsible”. {A}. {C} contradicts the third paragraph, and {B} and {D} contradict the second.</p>'),
+  ],
+};
+})();
+
+// ---- di-amphibian-chytrid ----
+export const di_amphibian_chytrid = (() => {
+// LSAT RC passage (natural science, detail and inference): a fungal disease of amphibians. Original, written for fibub.
+const it = rc('p4142');
+return {
+  group: 'p4142',
+  passage: { title: 'Passage: the fungus that attacks the skin of frogs', passage: `<p>Over the past half-century, amphibians have declined faster than almost any other group of vertebrates. Roughly four in ten species are now threatened, and some, such as a golden toad once abundant in a Central American cloud forest, have not been seen for decades. For a long time the causes of many of these losses were obscure, since they occurred in nature reserves where there was no obvious damage to the habitat. In the late 1990s, researchers who examined dying frogs in Australia and Panama found a previously unknown fungus on their skin, which was later named chytrid. It has since been found on every continent where amphibians live, and its spread is now counted among the worst cases of disease damaging wildlife that have been recorded.</p>
+<p>Chytrid attacks the layer of skin that amphibians use to breathe and to regulate water and salts. Many amphibians drink and breathe partly through the skin, and when the fungus thickens it, the animal loses salts from its blood, and the heart eventually stops. The disease does not affect all species in the same way. Some frogs die within weeks of infection, whereas others carry the fungus without serious harm, and these carriers may help the disease to spread. Water is the fungus’s means of travel, since it reproduces by swimming spores, and an infected frog that enters a pond can leave the spores for others to pick up.</p>
+<p>Several features of the disease make it hard to control. It cannot be treated in the wild at present, and spores can survive on the muddy boots and nets of researchers, and on frogs that are moved from place to place in the trade in pets and food. Climate may also play a part. The fungus grows best at moderate temperatures, and in some mountain regions it has been most harmful in years that were cooler or wetter than usual. The disease has struck hardest in cool, wet highland forests, and it is mild or slow in the warmer lowlands, although there are exceptions.</p>
+<p>Efforts to respond are under way. Some reserves have captured healthy frogs of vulnerable species and bred them in laboratories, in the hope that the animals can be released once a way of protecting them is found. Researchers have also found that certain bacteria on the skin of some frogs help to fight the fungus, and they are testing whether adding such bacteria to wild populations can give them protection. Neither measure has yet been shown to rescue a species in the wild. Meanwhile, the rule that is most often urged is the simple one of cleaning boots, nets and containers before moving between ponds.</p>` },
+  items: [
+    it('lsat-rcd-34306', 2, 'detail', 'According to the passage, chytrid causes death in amphibians by',
+      ['thickening the skin so that the animal loses salts and its heart eventually stops', 'poisoning the water in ponds', 'destroying the eggs of frogs', 'feeding on the animals’ bones', 'making animals unable to find mates'],
+      '<p>The second paragraph says the fungus thickens the skin, the animal loses salts, and “the heart eventually stops”. {A}.</p>'),
+    it('lsat-rcd-34307', 3, 'detail', 'According to the passage, the fungus spreads between ponds partly because',
+      ['spores can be carried on boots, nets and moved animals', 'frogs fly between ponds', 'the fungus is airborne over long distances', 'it is spread by fish', 'all frogs die quickly after infection'],
+      '<p>The third paragraph says spores “can survive on the muddy boots and nets of researchers, and on frogs that are moved”. {A}. The second says some frogs carry the fungus without harm, so {E} is wrong.</p>'),
+    it('lsat-rcd-34308', 3, 'inference', 'It can be inferred from the passage that a frog species that carries chytrid without serious harm',
+      ['could help the fungus to spread to species that are more vulnerable', 'would be the first to disappear from a pond', 'cannot live in cool highland forests', 'is protected from all other diseases', 'has been bred in captivity to extinction'],
+      '<p>The second paragraph says that carriers “may help the disease to spread”. {A}. The passage does not say that carriers are protected from other diseases ({D}).</p>'),
+    it('lsat-rcd-34309', 4, 'inference', 'The passage suggests that the difficulty of discovering the cause of many amphibian declines was due partly to the fact that',
+      ['the losses occurred in places where there was no obvious damage to the habitat', 'the fungus lives only in laboratories', 'amphibians were not protected by law', 'researchers had no interest in frogs', 'the disease affected only one species'],
+      '<p>The first paragraph says the causes “were obscure, since they occurred in nature reserves where there was no obvious damage to the habitat”. {A}.</p>'),
+    it('lsat-rcd-34310', 4, 'function', 'The author mentions that the fungus grows best at moderate temperatures in order to',
+      ['offer a possible explanation for the pattern in which the disease has struck some regions harder than others', 'prove that warm lowlands are free of the disease', 'argue that the fungus cannot reproduce in water', 'explain why researchers use boots', 'suggest that frogs prefer cool places'],
+      '<p>The sentence leads to the statement that the disease has struck hardest in cool, wet highland forests. {A}. The passage allows “exceptions”, so it does not say that warm lowlands are free of it ({B}).</p>'),
+    it('lsat-rcd-34311', 5, 'application', 'Which one of the following findings would most support the researchers’ hope that skin bacteria might protect wild frogs?',
+      ['Frogs treated with a certain skin bacterium survived infection in the wild at a much higher rate than untreated frogs of the same species at the same site.', 'Frogs with thicker skin lose more salts.', 'Some species are bred in laboratories.', 'The fungus has been found on every continent where amphibians live.', 'Spores can survive on nets.'],
+      '<p>The hope is that adding such bacteria gives wild populations protection. Higher survival of treated frogs in the wild would directly support it. {A}. The other options concern the disease or its spread, not protection.</p>'),
+  ],
+};
+})();
+
+// ---- di-lute-tablature ----
+export const di_lute_tablature = (() => {
+// LSAT RC passage (humanities, detail and inference): writing music as finger positions. Original, written for fibub.
+const it = rc('p4143');
+return {
+  group: 'p4143',
+  passage: { title: 'Passage: music written as finger positions', passage: `<p>Musicians who read a staff are reading a code for sounds: a note’s height on the five lines stands for its pitch, and its shape for its length. Another way of writing music, used for the lute and similar instruments from the fifteenth to the eighteenth centuries, says nothing directly about sound. This system, called tablature, shows the player’s hands. A set of horizontal lines stands for the strings of the instrument, and a letter or number on a line tells the player which fret to press on that string. Rhythm is marked by signs above the lines. To the player, the page is a diagram of what to do. A person who knows the instrument can read the page without knowing the name of any note.</p>
+<p>Tablature has clear advantages for an instrument like the lute, which has many strings and can play several notes at once, often in more than one place on the neck. A staff would show only the pitch, and the player would have to decide where on the neck to produce it, a choice that affects the tone and the ease of the next move. Tablature settles the choice in advance, and records the composer’s or the copyist’s own solution to it. For the beginner, it is also easier to learn, since there is no need to learn to read a clef.</p>
+<p>The system has a corresponding weakness. Because it is tied to a particular tuning and number of strings, a piece written for one lute cannot be played on another that is tuned differently without being rewritten. It also hides the shape of the music. A melody that rises and falls is plain on a staff, but in tablature the same line is a row of numbers whose pattern does not show its contour. Voices that move together or against each other, which are visible at a glance in staff notation, are hard to follow. For this reason, some scholars who study lute music transcribe it onto a staff before they analyse it, though the transcription has a cost: it loses the information about fingering that the original supplied.</p>
+<p>Printed tablature played a large part in the spread of lute music. Publishers found that it could be produced with the type already in use for letters and numbers, which was cheaper than the specially made notes needed for staff notation. Collections of dances and songs for the lute went through many editions in several countries, and surviving copies show signs of heavy use. The decline of the lute in the eighteenth century, when other instruments came to be preferred, brought tablature into disuse, although it has had a second life in the guitar chord charts and online tabs that many players use today.</p>` },
+  items: [
+    it('lsat-rcd-34312', 2, 'detail', 'According to the passage, a letter or number on a line in lute tablature tells the player',
+      ['which fret to press on the string represented by that line', 'the length of the note', 'the name of the note', 'which instrument to use', 'when to stop playing'],
+      '<p>The first paragraph says it tells the player “which fret to press on that string”. {A}. Rhythm is marked by signs above the lines ({B}).</p>'),
+    it('lsat-rcd-34313', 3, 'detail', 'According to the passage, one reason that printers favoured tablature was that',
+      ['it could be produced with type already used for letters and numbers', 'it was easier for singers to read', 'it recorded the pitch of every note', 'it showed melodies more clearly than a staff', 'it made all lutes sound alike'],
+      '<p>The last paragraph says that it “could be produced with the type already in use for letters and numbers”. {A}. The third paragraph says tablature hides the shape of a melody ({D}).</p>'),
+    it('lsat-rcd-34314', 3, 'inference', 'The passage suggests that a staff, as compared with tablature, leaves the player of a lute to decide',
+      ['where on the neck to produce a given pitch', 'how long each note should last', 'which instrument to buy', 'whether to read a clef', 'when a piece was composed'],
+      '<p>The second paragraph says that a staff “would show only the pitch, and the player would have to decide where on the neck to produce it”. {A}.</p>'),
+    it('lsat-rcd-34315', 4, 'inference', 'It can be inferred from the passage that a lute piece written in tablature for one tuning',
+      ['would have to be rewritten before it could be played on a lute tuned differently', 'could be played without change on any instrument', 'shows the melody’s contour more clearly than a staff would', 'cannot be transcribed onto a staff', 'was usually composed for the guitar'],
+      '<p>The third paragraph says that such a piece “cannot be played on another that is tuned differently without being rewritten”. {A}. The same paragraph says tablature hides contour ({C}).</p>'),
+    it('lsat-rcd-34316', 4, 'function', 'The author mentions that scholars sometimes transcribe lute tablature onto a staff in order to',
+      ['illustrate a way of dealing with the weakness of tablature, along with its cost', 'argue that tablature should be abandoned', 'show that staff notation is older than tablature', 'prove that lute music is hard to play', 'explain why publishers preferred tablature'],
+      '<p>The scholars do this to analyse the music’s shape, “though the transcription has a cost: it loses the information about fingering”. {A}. The author does not argue for abandoning tablature ({B}).</p>'),
+    it('lsat-rcd-34317', 5, 'application', 'Which one of the following modern practices is most similar to the lute tablature described in the passage?',
+      ['A chart showing a guitar player which strings and frets to press to form a chord', 'A recording of a symphony', 'A score showing the pitch of each note on five lines', 'A dictionary of musical terms', 'A metronome that marks a beat'],
+      '<p>Lute tablature shows the player’s hands and which fret to press on which string. {A} does the same for the guitar, as the passage notes in its last sentence. {C} describes staff notation.</p>'),
+  ],
+};
+})();
+
+// ---- di-diffusion-of-innovation ----
+export const di_diffusion_of_innovation = (() => {
+// LSAT RC passage (social science, detail and inference): how new practices spread through a community. Original, written for fibub.
+const it = rc('p4144');
+return {
+  group: 'p4144',
+  passage: { title: 'Passage: how a good idea spreads', passage: `<p>A farmer reads that a new variety of wheat would raise her harvest by a fifth. Her neighbour has the same information, and the same land, but sows the old seed. Social scientists who have studied such cases for decades have found that the usefulness of an innovation, taken alone, tells little about how fast it will spread. In a typical community, the first few people to adopt a new practice are a small group, perhaps one in forty, who are willing to take a risk and who are often unusual in some way, such as having more money or more contacts outside the village. The majority wait to see what happens to them.</p>
+<p>The pattern that results is an S-shaped curve. Adoption is slow at first, then speeds up as more people see their neighbours succeed, and finally slows again as the few who are most reluctant are left. The curve is steeper for practices that are easy to try on a small scale, whose results are quickly visible, and that fit with what people already do. A new seed that can be tried on one field and shows its effect in a season spreads faster than a change of method that must be adopted entirely or not at all, and whose benefit appears only after years.</p>
+<p>The people who matter most in the middle of the curve are not the first to adopt but those whom others trust. Studies of the spread of new medicines among doctors, for example, found that physicians were most influenced by colleagues whom they regarded as their equals and who worked near them, not by the most distinguished specialists. When a respected local figure adopted the new drug, others soon followed; when a specialist from a distant city adopted it, they did not. The lesson drawn is that advice from outsiders is useful for reaching the first adopters, but spread beyond them depends on people who are seen as being like the rest.</p>
+<p>These findings have a practical use. Programmes that aim to spread a useful practice, such as boiling drinking water or planting a drought-resistant crop, have often failed because they were presented by experts who were remote from those they hoped to persuade. Programmes that identify trusted members of the community, help them to try the practice, and let their neighbours watch the results, have generally done much better. The findings also carry a warning. The same pattern governs the spread of harmful practices and false beliefs, and a community that is inclined to follow its trusted members will follow them whether they are right or wrong.</p>` },
+  items: [
+    it('lsat-rcd-34318', 2, 'detail', 'According to the passage, the first people in a community to adopt a new practice are typically',
+      ['a small group who are willing to take a risk', 'the most distinguished specialists', 'the people who are most reluctant', 'those who live furthest away', 'the majority of the community'],
+      '<p>The first paragraph says they are “a small group, perhaps one in forty, who are willing to take a risk”. {A}.</p>'),
+    it('lsat-rcd-34319', 3, 'detail', 'According to the passage, a practice is likely to spread faster if it',
+      ['can be tried on a small scale and shows results quickly', 'must be adopted entirely or not at all', 'shows its benefit only after many years', 'is unlike what people already do', 'is presented by a specialist from another city'],
+      '<p>The second paragraph says the curve is steeper for practices “easy to try on a small scale, whose results are quickly visible, and that fit with what people already do”. {A}.</p>'),
+    it('lsat-rcd-34320', 3, 'inference', 'The passage suggests that, in the example of the new medicine, doctors who followed the lead of a respected local colleague',
+      ['regarded the colleague as someone like themselves whose experience they could trust', 'were unable to read medical studies', 'disliked all specialists', 'believed that new drugs were harmful', 'had already adopted the drug before the colleague'],
+      '<p>The third paragraph says physicians were most influenced by colleagues “whom they regarded as their equals and who worked near them”. {A}.</p>'),
+    it('lsat-rcd-34321', 4, 'inference', 'The passage most strongly suggests that a programme to spread a new method of water purification would be most likely to succeed if it',
+      ['began by helping respected local people try the method and letting neighbours see the results', 'were presented only by distant experts', 'required the whole community to change at once', 'avoided showing any results', 'was aimed only at the most reluctant'],
+      '<p>The last paragraph says that programmes that help trusted community members try a practice and let neighbours watch “have generally done much better”. {A}.</p>'),
+    it('lsat-rcd-34322', 4, 'function', 'The author mentions the spread of harmful practices and false beliefs in the last sentence primarily to',
+      ['point out that the same pattern of spread can work against a community’s interests', 'argue that no practice should be adopted', 'suggest that experts are always right', 'show that communities never change', 'prove that the S-shaped curve is false'],
+      '<p>The sentence says the same pattern governs harmful practices, and the community will follow trusted members “whether they are right or wrong”. {A}.</p>'),
+    it('lsat-rcd-34323', 5, 'weaken', 'Which one of the following, if true, would most weaken the claim that advice from outsiders matters mainly for reaching the first adopters?',
+      ['In many communities, large numbers of ordinary households adopted a new practice soon after distant experts recommended it, without any local figure having adopted it first.', 'Some farmers have unusual contacts outside the village.', 'Trusted local figures are respected by their neighbours.', 'Some practices are hard to try on a small scale.', 'Adoption curves are S-shaped.'],
+      '<p>The claim is that spread beyond the first adopters depends on people seen as like the rest. If ordinary households adopt on distant experts’ advice alone, the claim is weakened. {A}. The other options are consistent with the passage.</p>'),
+  ],
+};
+})();
+
+// ---- di-small-claims-courts ----
+export const di_small_claims_courts = (() => {
+// LSAT RC passage (law, detail and inference): courts for small disputes. Original, written for fibub.
+const it = rc('p4145');
+return {
+  group: 'p4145',
+  passage: { title: 'Passage: the court without lawyers', passage: `<p>A tenant whose landlord keeps a deposit of four hundred dollars has, in theory, the same right to go to court as a corporation with a claim worth four million. In practice, the cost of a lawyer, the delay and the formality of an ordinary trial may easily exceed the amount in dispute. A person in that position may reasonably decide that it is cheaper to give up the claim than to pursue it, and a landlord, a shop or a contractor who knows this has little reason to settle. The result is that the law protects the small claim only on paper.</p>
+<p>Small claims courts were created in the early twentieth century to deal with this problem. They hear disputes up to a modest limit, which varies widely from one place to another. The procedure is deliberately simple. The claimant fills in a short form, pays a small fee, and states her case to a judge in plain language. The rules of evidence are relaxed, so that a letter, a photograph or a receipt may be accepted without the formalities that a larger trial would require. In many jurisdictions, the parties are expected to speak for themselves, and some courts forbid lawyers to appear unless the judge permits it, on the view that a lawyer on one side would destroy the balance that the court was designed to provide.</p>
+<p>The system has its successes. Large numbers of claims, for unpaid wages, faulty repairs and withheld deposits, are decided every year for a fraction of what they would cost in the ordinary courts. Yet studies have noted a problem. A judgment is only a piece of paper unless the loser pays, and the court itself usually has no means of collecting. The winner must take further steps, such as seeking an order to take money from the debtor’s wages or bank account, and these steps can be as daunting as the case itself. Studies suggest that a substantial share of winners in some places never receive the full amount.</p>
+<p>There is another difficulty. Businesses that appear regularly before such courts, such as debt collectors, learn the procedure and the judges’ habits, while the individuals on the other side appear once. The advantage that the court meant to remove thus reappears in another form. Reformers have proposed that courts should help the parties, by providing advisers who can explain the procedure, or by allowing regular litigants to be limited in the number of cases they may bring. These proposals have met resistance, since they would change the character of a court that was meant to be simple. But without some such measure, the court may serve those who know it best rather than those whom it was designed to help.</p>` },
+  items: [
+    it('lsat-rcd-34324', 2, 'detail', 'According to the passage, small claims courts were created to deal with the problem that',
+      ['the cost and delay of ordinary trials may exceed the amount in dispute', 'judges were unwilling to hear any case', 'tenants were forbidden to sue', 'corporations never paid their debts', 'lawyers refused to represent individuals'],
+      '<p>The first paragraph says that cost, delay and formality “may easily exceed the amount in dispute”. {A}.</p>'),
+    it('lsat-rcd-34325', 3, 'detail', 'According to the passage, in many small claims courts the parties are expected to',
+      ['speak for themselves', 'hire a lawyer', 'present their cases in writing only', 'pay the other side’s costs', 'appear before a jury'],
+      '<p>The second paragraph says that “the parties are expected to speak for themselves”. {A}.</p>'),
+    it('lsat-rcd-34326', 3, 'inference', 'The passage suggests that some small claims courts forbid lawyers to appear because',
+      ['a lawyer on only one side could upset the balance between parties of unequal means', 'lawyers are not permitted in any court', 'judges dislike lawyers', 'lawyers are too expensive for the court', 'the law forbids lawyers from speaking in plain language'],
+      '<p>The second paragraph says the rule is based on the view that “a lawyer on one side would destroy the balance that the court was designed to provide”. {A}.</p>'),
+    it('lsat-rcd-34327', 4, 'inference', 'It can be inferred from the passage that a person who wins a judgment in a small claims court',
+      ['may still have to take further steps to collect the money', 'will always be paid at once by the court', 'cannot appeal', 'must hire a lawyer to receive payment', 'is not entitled to any money'],
+      '<p>The third paragraph says that the court “usually has no means of collecting” and that the winner “must take further steps”. {A}.</p>'),
+    it('lsat-rcd-34328', 4, 'function', 'The author mentions debt collectors in the fourth paragraph primarily to',
+      ['give an example of regular litigants who may gain an advantage over individuals who appear once', 'argue that businesses should be forbidden to sue', 'show that debts are rarely paid', 'explain why the court’s fee is small', 'suggest that judges favour individuals'],
+      '<p>The paragraph says that such businesses “learn the procedure and the judges’ habits, while the individuals on the other side appear once”. {A}. The author does not suggest that businesses be forbidden to sue ({B}).</p>'),
+    it('lsat-rcd-34329', 5, 'application', 'Which one of the following reforms would the author be most likely to regard as meeting the problem described in the fourth paragraph?',
+      ['Providing court advisers who explain the procedure to individuals and limiting the number of cases that a single business may bring each year', 'Raising the limit on claims to several million dollars', 'Requiring all parties to hire lawyers', 'Abolishing the rules of evidence entirely', 'Banning individuals from bringing more than one claim in a lifetime'],
+      '<p>The fourth paragraph mentions advisers and limits on regular litigants as proposed reforms. {A}. The others would not address the advantage held by those who know the court best, or would defeat the court’s purpose.</p>'),
+  ],
+};
+})();

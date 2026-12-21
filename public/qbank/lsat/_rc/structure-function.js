@@ -3709,3 +3709,168 @@ return {
   ],
 };
 })();
+
+// ---- sf-trusts ----
+export const sf_trusts = (() => {
+// LSAT RC passage (law, structure and function): the trust as a way of dividing ownership. Original, written for fibub.
+const it = rc('p4146');
+return {
+  group: 'p4146',
+  passage: { title: 'Passage: owning something for someone else', passage: `<p>Suppose a woman wishes to leave a house to her young son, who cannot manage property, and wants it looked after in the meantime by a person she trusts. The simplest way of doing so is to leave the house to the trusted person, whom we may call the trustee, and to instruct her to hold it for the boy’s benefit until he comes of age. The arrangement is called a trust. It is among the most flexible devices in the law, and it divides what we usually think of as one thing, ownership, into two: the trustee holds legal title, and so may sell, rent or repair the house, while the boy holds the right to the benefit, and can insist that the trustee use the property for his sake alone.</p>
+<p>The idea is easy to state but it grew from a puzzle. In medieval England, a landowner who set off on a crusade sometimes transferred his land to a friend, with an understanding that the friend would look after it for the owner’s family. When some friends kept the land for themselves, the courts of common law, which recognised only the legal owner, offered no help. It was the Chancellor, who sat outside those courts and decided cases on grounds of conscience, who intervened. He held that it was wrong for a person who had accepted land on trust to keep it for himself, and he ordered the friend to carry out the promise. From these decisions arose a body of rules, called equity, that treats the trustee as bound by duties that the common law did not recognise.</p>
+<p>The trustee’s duties are strict. He must act only in the interest of the beneficiary, must keep the trust property separate from his own, and may not profit from the position unless the terms of the trust permit it. A trustee who invests the money badly, through carelessness, may be held to account. These strict duties explain the trust’s popularity. A person may hand her property to another with confidence, knowing that the law will restrain him from abusing the power it gives him.</p>
+<p>Today the trust is used for far more than family property. Charities hold their funds in trust, pension funds are managed by trustees on behalf of workers, and businesses use trusts to keep money safe if a company fails. In each case the same two-part structure appears: one person controls the property, another receives its benefit, and the law holds the first to a standard of loyalty. That so many purposes can be served by the one device suggests how well the trust solved the problem that first produced it.</p>` },
+  items: [
+    it('lsat-rcs-34330', 2, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to explain what a trust is, how it arose, and why it is useful today', 'to argue that trustees should be paid', 'to describe the powers of the Chancellor', 'to compare common law and civil law', 'to criticise the use of trusts by businesses'],
+      '<p>The passage defines the trust (paragraph 1), traces its origin (2), describes the trustee’s duties (3) and lists modern uses (4). {A}. The Chancellor is part of the history ({C}).</p>'),
+    it('lsat-rcs-34331', 3, 'function', 'The first paragraph primarily serves to',
+      ['introduce the trust through an example and state how it divides ownership', 'describe the history of equity', 'list the duties of a trustee', 'argue that children should not own property', 'explain why pensions are managed by trustees'],
+      '<p>The paragraph gives the example of the woman and her son and explains the division of ownership into legal title and benefit. {A}.</p>'),
+    it('lsat-rcs-34332', 3, 'function', 'The author mentions a landowner who set off on a crusade primarily in order to',
+      ['give an example of the situation in which the trust first arose as a puzzle for the courts', 'argue that crusades were common', 'show that friends are untrustworthy', 'explain how pension funds work', 'criticise the common law courts for their delay'],
+      '<p>The example introduces the origin of the trust in the transfer of land to a friend and the refusal of common law courts to help. {A}.</p>'),
+    it('lsat-rcs-34333', 4, 'function', 'The role of the Chancellor in the second paragraph is to',
+      ['provide a remedy, on grounds of conscience, that the common law courts did not offer', 'serve as a trustee for crusaders', 'draft the first pension schemes', 'oppose the creation of equity', 'hold legal title to all land'],
+      '<p>The paragraph says the Chancellor, sitting outside the common law courts, intervened and ordered the friend to keep the promise, and that from his decisions arose equity. {A}.</p>'),
+    it('lsat-rcs-34334', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A device is introduced by an example, its origin is explained, its rules are summarised, and the range of its present uses is given.', 'A theory is stated and then refuted.', 'Two legal systems are compared point by point.', 'A series of cases is listed in the order in which they were decided.', 'A problem is described and left unsolved.'],
+      '<p>Paragraph 1 introduces the trust with an example; paragraph 2 gives its origin; paragraph 3 describes the trustee’s duties; and paragraph 4 describes modern uses. {A}.</p>'),
+    it('lsat-rcs-34335', 5, 'function', 'The last sentence of the passage functions primarily to',
+      ['suggest that the variety of uses of the trust supports the view that it solved a real problem well', 'introduce a new objection to trusts', 'summarise the duties of a trustee', 'argue that charities should avoid trusts', 'describe a problem that the trust cannot solve'],
+      '<p>The sentence says that “so many purposes can be served by the one device” suggests “how well the trust solved the problem that first produced it”. {A}.</p>'),
+  ],
+};
+})();
+
+// ---- sf-crystal-growth ----
+export const sf_crystal_growth = (() => {
+// LSAT RC passage (natural science, structure and function): how crystals form and why their size varies. Original, written for fibub.
+const it = rc('p4147');
+return {
+  group: 'p4147',
+  passage: { title: 'Passage: why some crystals are large', passage: `<p>A crystal is a solid whose atoms are arranged in a regular, repeating pattern. Crystals form when a liquid cools, or when a dissolved substance leaves a solution, and the atoms settle into place on the surface of a tiny starting grain. The same mineral, formed under different conditions, may produce crystals as small as grains of dust or as large as tree trunks. Geologists have long wished to know what governs the difference, because the size of crystals in a rock reveals how the rock formed.</p>
+<p>Two processes compete. In the first, called nucleation, new grains form in the liquid. In the second, growth, atoms attach to grains that already exist and make them larger. If nucleation is rapid, many grains form at once and compete for the available material, so that each stays small. If nucleation is slow and growth is rapid, a few grains take up the atoms and grow large. The balance depends partly on temperature. A liquid that is cooled slowly stays long near the temperature at which growth is quick and nucleation slow, and so favours large crystals. A liquid cooled quickly passes through that range and into one where many nuclei form, and gives small ones. The supply of material matters as well. A liquid that is rich in the right atoms and is left undisturbed lets a growing crystal add layer upon layer without interruption, whereas a crowded liquid, in which many grains are already competing, leaves each one with little room to expand.</p>
+<p>The rocks of the Earth’s crust show the effect. Granite, which cooled slowly in magma chambers many kilometres below the surface, is made of crystals that can be seen without a lens. Basalt, formed from lava that flowed out and cooled in the open air, has crystals so small that a microscope is needed, and a lava that cooled in a few seconds, on meeting water, may form a glass in which no crystals have had time to appear. Some of the largest crystals ever found grew in pockets of hot water in rock, where conditions remained stable for very long periods.</p>
+<p>The principle is used outside geology. Makers of the silicon crystals from which computer chips are cut draw a single large crystal very slowly from a bath of molten silicon, in order to keep nucleation from starting new grains. Sugar makers exploit it in the opposite direction: stirring a cooling syrup produces many tiny crystals, and so a smooth fudge, whereas leaving it undisturbed allows large crystals to grow, as in rock candy. In each case the person who controls the cooling and the stirring controls the size of the crystals.</p>` },
+  items: [
+    it('lsat-rcs-34336', 2, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to explain what determines the size of crystals and to show how the principle applies in nature and in industry', 'to describe how computer chips are made', 'to argue that granite is better than basalt', 'to compare sugar with silicon', 'to prove that crystals form only in magma'],
+      '<p>The passage explains the two competing processes and then gives examples from rocks and from silicon and sugar. {A}.</p>'),
+    it('lsat-rcs-34337', 3, 'function', 'The second paragraph primarily serves to',
+      ['explain how nucleation and growth compete and how cooling rate influences the outcome', 'describe the Earth’s crust', 'argue that nucleation is more important than growth', 'give industrial uses of crystals', 'define a crystal'],
+      '<p>The paragraph describes the two processes and shows how cooling rate tips the balance. {A}. The definition is in the first paragraph ({E}).</p>'),
+    it('lsat-rcs-34338', 3, 'function', 'The author mentions granite and basalt primarily to',
+      ['illustrate the relationship between cooling rate and crystal size in actual rocks', 'argue that granite cools faster than basalt', 'show that crystals form only in rocks', 'explain how lava reaches the surface', 'define nucleation'],
+      '<p>The third paragraph begins “The rocks of the Earth’s crust show the effect” and contrasts slowly cooled granite with quickly cooled basalt. {A}. The passage says that granite cooled more slowly ({B}).</p>'),
+    it('lsat-rcs-34339', 4, 'function', 'The author’s reference to a lava that cooled in a few seconds on meeting water serves primarily to',
+      ['show the extreme case in which cooling is so rapid that no crystals form', 'argue that water causes crystals to grow large', 'describe how basalt gets its name', 'suggest that glass is a kind of granite', 'illustrate the use of sugar in fudge'],
+      '<p>The lava forms “a glass in which no crystals have had time to appear”, the extreme end of the effect of fast cooling. {A}.</p>'),
+    it('lsat-rcs-34340', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A phenomenon is introduced, the process that explains it is given, evidence from nature is described, and applications in industry and food are added.', 'A hypothesis is stated and then tested by a series of experiments.', 'Two theories are compared and one is rejected.', 'A history of the study of crystals is given in order.', 'Several rocks are described and then classified.'],
+      '<p>Paragraph 1 introduces crystals and the question of size; 2 gives the process; 3 gives evidence from rocks; 4 gives applications in silicon and sugar. {A}.</p>'),
+    it('lsat-rcs-34341', 5, 'function', 'The author discusses silicon and sugar in the last paragraph primarily in order to',
+      ['show that the same principle can be used to produce either large or small crystals as needed', 'argue that sugar is more valuable than silicon', 'explain why basalt is common', 'suggest that crystals cannot be controlled', 'compare the melting points of the two substances'],
+      '<p>Silicon makers keep nucleation from starting grains to get one large crystal; sugar makers stir to get many small ones. {A}. The paragraph ends: “the person who controls the cooling and the stirring controls the size”.</p>'),
+  ],
+};
+})();
+
+// ---- sf-detective-fiction ----
+export const sf_detective_fiction = (() => {
+// LSAT RC passage (humanities, structure and function): the puzzle story and its rules. Original, written for fibub.
+const it = rc('p4148');
+return {
+  group: 'p4148',
+  passage: { title: 'Passage: the rules of the puzzle story', passage: `<p>The detective story is often said to have been born in the middle of the nineteenth century, when a few tales about a clever amateur and his puzzling cases established the form. Their model was simple: a crime is committed, a detective investigates, and in the end he explains how he knew the answer. Within a few decades, the form had become popular enough that readers began to expect certain things, and writers found themselves working within an unspoken contract.</p>
+<p>In the 1920s, this contract was written down. Writers and critics set out rules for what came to be called the fair-play story. The culprit must appear early in the book. The detective must not hide from the reader any clue that he uses. The solution must not depend on a coincidence or on a secret passage that no one has mentioned. Some lists went further, banning twins who change places or poisons unknown to science. The purpose of the rules was to make the story a game between author and reader: the reader should have, in principle, all the information needed to reach the solution before the detective announces it.</p>
+<p>It is easy to treat these rules as a curiosity, and some of them were certainly absurd. Yet they point to something about the genre that is not trivial. A story that follows them has to be written backwards: the author knows the solution first and then plants clues in plain view, disguised by the way in which they are described. A clue may be mentioned in a sentence that seems to concern the weather, or in a remark of a servant who is pleased with himself. The reader’s pleasure on learning the truth comes partly from the shock of discovering that the evidence had been in front of him all along. It is a pleasure of recognition more than of surprise, and it depends on the author’s having played fair.</p>
+<p>The best writers in the genre soon began to break the rules, and did so for good reasons. A story in which the narrator turns out to be the murderer was greeted at first as a cheat, though it observed every rule except an unstated one, that the narrator is a reliable witness. Others dropped the puzzle in order to study the criminal’s mind, or the society that produced him. The rules had served their purpose. They taught the genre that a convincing mystery must be built from evidence that the reader could, in principle, have seen, and later writers could depart from them only because they knew what the rules were for.</p>` },
+  items: [
+    it('lsat-rcs-34342', 2, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to explain the rules of the fair-play detective story, why they mattered, and how later writers treated them', 'to argue that detective stories should not be read', 'to compare detective stories with poems', 'to list every detective story written in the 1920s', 'to prove that the first detective story was a cheat'],
+      '<p>The passage describes the form, the rules, their value and their breaking by later writers. {A}.</p>'),
+    it('lsat-rcs-34343', 3, 'function', 'The second paragraph primarily serves to',
+      ['present the rules of the fair-play story and the purpose behind them', 'criticise the rules as absurd', 'describe the first detective stories', 'argue that readers dislike twins', 'introduce the narrator who is the murderer'],
+      '<p>The paragraph lists the rules and says their purpose was to make the story “a game between author and reader”. {A}. The author calls only “some” of the rules absurd, and does so in the third paragraph ({B}).</p>'),
+    it('lsat-rcs-34344', 3, 'function', 'The author mentions a clue hidden in a sentence about the weather primarily to',
+      ['illustrate how clues are placed in plain view but disguised', 'argue that weather is important in detective stories', 'show that detectives dislike servants', 'explain why some rules were absurd', 'suggest that readers cannot solve mysteries'],
+      '<p>The sentence says that clues are “planted in plain view, disguised by the way in which they are described”, and the weather is an example of the disguise. {A}.</p>'),
+    it('lsat-rcs-34345', 4, 'function', 'The author discusses a narrator who turns out to be the murderer primarily in order to',
+      ['give an example of a writer breaking a rule, and show that it depended on an unstated assumption', 'argue that narrators should always be reliable', 'show that the rules were never followed', 'illustrate the use of a secret passage', 'support the claim that detective stories began in the 1920s'],
+      '<p>The story “observed every rule except an unstated one, that the narrator is a reliable witness”. It is one of the ways later writers broke rules for good reasons. {A}.</p>'),
+    it('lsat-rcs-34346', 4, 'attitude', 'The author’s attitude toward the rules of the fair-play story is best described as',
+      ['respectful of their usefulness while granting that some were absurd and that later writers could depart from them', 'scornful of all of them', 'uncritical admiration for every rule', 'indifference to their effects', 'hostility to later writers who broke them'],
+      '<p>The author calls some of the rules absurd but says that they “point to something about the genre that is not trivial” and “had served their purpose”. {A}.</p>'),
+    it('lsat-rcs-34347', 5, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['The origin of a form is described, its codified rules are set out, their value is explained, and the later breaking of the rules is discussed.', 'A theory is stated and then supported by three examples.', 'A problem is posed and solved by a detective.', 'Two kinds of mystery are compared and one is chosen.', 'A list of authors is given in order of date.'],
+      '<p>Paragraph 1 gives the origin; paragraph 2 sets out the rules; paragraph 3 explains their value; paragraph 4 describes how the best writers broke them. {A}.</p>'),
+  ],
+};
+})();
+
+// ---- sf-induced-demand ----
+export const sf_induced_demand = (() => {
+// LSAT RC passage (social science, structure and function): why wider roads may not reduce congestion. Original, written for fibub.
+const it = rc('p4149');
+return {
+  group: 'p4149',
+  passage: { title: 'Passage: the road that fills up', passage: `<p>When a city’s main highway is jammed at rush hour, the obvious remedy is to widen it. The reasoning appears to be beyond dispute: more lanes mean more room for cars, and more room means less delay. For much of the twentieth century, this was the working assumption of transport planners, and it guided the spending of vast sums. Yet a body of research now suggests that the remedy often fails. A few years after a road has been widened, the traffic on it has risen to the point where it is as congested as it was before. The pattern has been seen often enough that it has acquired a name, induced demand.</p>
+<p>The explanation begins with the observation that the number of trips people make is not fixed. A congested road is a cost: it discourages some trips, which people postpone, cancel, or make by train, and it leads others to choose different hours. When the road is widened and the delay falls, the cost falls too, and trips that were once not worth the trouble become worth making. Some drivers return from other roads or from other hours of the day. Some people move to houses farther away, since the journey to work has become tolerable. Businesses open in places that have become easy to reach, and these draw further traffic. In time, enough new trips have been added to refill the lanes.</p>
+<p>Critics of the idea point out that traffic has often grown on roads that were not widened, and that growth in population and income would have raised it anyway. This is a fair objection, and it has led researchers to compare cities in which roads were widened with cities of similar size and growth in which they were not. These studies generally find that, in a city with more road capacity, the total distance driven rises by about as much as the capacity does. The effect is smaller in the short run, since habits change slowly, but it grows with time.</p>
+<p>It does not follow that nothing can be done about congestion. The finding suggests only that a city cannot build its way out of it by adding lanes alone. Measures that act on the cost of a trip itself, such as charging drivers to use busy roads at the busiest times, or giving them a train that is quicker than the road, work on the same mechanism but in the opposite direction. They keep the number of trips in balance with the capacity that exists, which wider roads, by lowering the cost of driving, tend to destroy.</p>` },
+  items: [
+    it('lsat-rcs-34348', 2, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to explain why widening a congested road may not reduce congestion and what follows from this', 'to argue that no road should ever be widened', 'to describe the history of highways', 'to criticise transport planners for their expense', 'to prove that trains are cheaper than roads'],
+      '<p>The passage states the puzzle, gives the explanation, considers an objection and ends with what follows. {A}. The author says that nothing about the finding means that nothing can be done ({B}, {D}).</p>'),
+    it('lsat-rcs-34349', 3, 'function', 'The first paragraph primarily serves to',
+      ['present a common assumption and introduce evidence that it is often wrong', 'describe the cost of highways', 'give the explanation for induced demand', 'answer the critics of the idea', 'propose a charge on drivers'],
+      '<p>It describes the assumption that more lanes mean less delay and says that research suggests the remedy often fails. {A}. The explanation is in the second paragraph ({C}).</p>'),
+    it('lsat-rcs-34350', 3, 'function', 'The author mentions people who move to houses farther away in order to',
+      ['give an example of how a fall in the cost of a trip can lead to more driving', 'argue that suburban housing is cheaper', 'show that drivers prefer trains', 'criticise businesses that open on busy roads', 'illustrate the effect of a charge on drivers'],
+      '<p>The example is one of several ways in which the lower delay “refills the lanes”, since the journey to work “has become tolerable”. {A}.</p>'),
+    it('lsat-rcs-34351', 4, 'function', 'The third paragraph serves primarily to',
+      ['raise an objection to the idea of induced demand and describe how researchers responded to it', 'give examples of roads that were widened', 'describe how habits change', 'argue that population growth is the only cause of traffic', 'propose a solution to congestion'],
+      '<p>The paragraph reports the critics’ point that traffic grows anyway, calls it “a fair objection”, and describes comparisons of cities. {A}. The author does not say that population is the only cause ({D}).</p>'),
+    it('lsat-rcs-34352', 4, 'function', 'The reference in the last paragraph to charging drivers to use busy roads serves primarily to',
+      ['give an example of a measure that works on the same mechanism in the opposite direction', 'argue that drivers should pay for all roads', 'show that charges are better than trains', 'describe how cities lose money', 'support the claim that more lanes reduce delay'],
+      '<p>The author says that such measures “work on the same mechanism but in the opposite direction”, keeping trips in balance with capacity. {A}. Trains are named as another measure of the same kind, not as worse ({C}).</p>'),
+    it('lsat-rcs-34353', 5, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A common remedy is described and questioned, an explanation of its failure is given, an objection is answered, and a conclusion about what follows is drawn.', 'A theory is stated and illustrated with a series of cities.', 'Two kinds of road are compared in detail.', 'A history of traffic is told in order.', 'A problem is described and the author declines to suggest a solution.'],
+      '<p>Paragraph 1 describes the remedy and its failure; paragraph 2 explains; paragraph 3 answers an objection; paragraph 4 draws the conclusion. {A}.</p>'),
+  ],
+};
+})();
+
+// ---- sf-diaries-as-sources ----
+export const sf_diaries_as_sources = (() => {
+// LSAT RC passage (humanities, structure and function): historians' use of private diaries. Original, written for fibub.
+const it = rc('p4150');
+return {
+  group: 'p4150',
+  passage: { title: 'Passage: what a diary tells and what it hides', passage: `<p>For historians of everyday life, a diary seems an ideal source. Unlike a law or a newspaper, it was not written to be seen by the public, and it appears to record what a person actually noticed and felt as events unfolded. A farmer’s diary of the weather, the sale of animals and the visits of neighbours may reveal more about a village in the eighteenth century than any official report. The temptation is to treat such a document as a window: to look through the words at the life they describe.</p>
+<p>The temptation should be resisted, because a diary is not a transparent record. It is a piece of writing, made by a person for some purpose, and the purpose shapes what it contains. Many diarists wrote in order to keep accounts, to practise religious self-examination, or to leave a record for their children. A diarist who is examining his conscience will record his failings, which may be small, and say nothing of the things that he did not think worth recording because they were ordinary. A diarist who is writing for his children will leave out what he would not wish them to read, and one who fears that the diary may be found will leave out still more. Even the diarist who writes for no one else makes choices about what to include, and often writes at night, when the day has already been arranged in his memory into a story.</p>
+<p>A second difficulty is that what survives is not representative. Diaries were kept mostly by people who could write, who had leisure and paper, and who thought their lives worth recording; they are a small and unusual part of the population. They survived, moreover, because someone chose to keep them, and families preserve the diaries of the successful or the notorious. The diary of a farmhand, if there ever was one, is much less likely to have been saved than that of the farmer’s wife, and a historian who relies only on what has been kept may take the views of the comfortable few for those of the many.</p>
+<p>None of this makes diaries worthless. It means only that they must be read as evidence of a particular kind. A good historian asks who wrote the diary, for whom, when, and why it was kept, and compares what it says with other sources, such as letters, accounts, court records and the memories of others. When the comparison agrees, the diary gains in weight; where it does not, the disagreement itself is often the most interesting thing to be learned. The diary is then valued, not as a window, but as a voice that must be listened to with care.</p>` },
+  items: [
+    it('lsat-rcs-34354', 2, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to argue that diaries are valuable historical sources only when read with attention to their purposes and limits', 'to prove that diaries are always false', 'to describe the history of paper', 'to compare diaries with newspapers', 'to recommend that historians avoid private documents'],
+      '<p>The passage rejects the “window” view, explains two difficulties, and concludes that diaries are evidence “of a particular kind” to be read with care. {A}. The author says that diaries are not worthless ({B}).</p>'),
+    it('lsat-rcs-34355', 3, 'function', 'The first paragraph primarily serves to',
+      ['introduce the idea of the diary as a window onto the past, which the rest of the passage qualifies', 'describe a farmer’s life in detail', 'argue that newspapers are unreliable', 'list the reasons why diaries survive', 'explain how historians compare sources'],
+      '<p>The paragraph says that the temptation is “to treat such a document as a window”, which the second paragraph says “should be resisted”. {A}.</p>'),
+    it('lsat-rcs-34356', 3, 'function', 'The author mentions a diarist who is examining his conscience in order to',
+      ['give an example of how a diarist’s purpose may shape what he records and omits', 'argue that religious diaries are the best sources', 'show that diarists are dishonest', 'explain why diaries are written at night', 'suggest that farmers kept the most useful diaries'],
+      '<p>Such a diarist “will record his failings … and say nothing of the things that he did not think worth recording”. {A}. The author does not call diarists dishonest ({C}).</p>'),
+    it('lsat-rcs-34357', 4, 'function', 'The third paragraph serves primarily to',
+      ['identify a second difficulty: the diaries that survive are not representative of the population', 'show that diaries are written by the poor', 'argue that families should destroy diaries', 'describe the diary of a farmhand', 'explain how historians compare sources'],
+      '<p>The paragraph begins “A second difficulty is that what survives is not representative”. {A}. The farmhand’s diary is mentioned as one that is unlikely to have been saved ({D}).</p>'),
+    it('lsat-rcs-34358', 4, 'function', 'The author’s statement that where a diary disagrees with other sources the disagreement “is often the most interesting thing to be learned” serves primarily to',
+      ['show that a mismatch between sources can be informative rather than only a problem', 'suggest that diaries should be ignored when they disagree', 'argue that other sources are always more accurate', 'criticise historians for comparing documents', 'claim that diaries are never wrong'],
+      '<p>The author says that when the comparison agrees the diary gains weight and, where it does not, the disagreement is itself informative. {A}.</p>'),
+    it('lsat-rcs-34359', 5, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A tempting view of a source is described, two reasons for caution are given, and a method for using the source with care is recommended.', 'A hypothesis is advanced and tested against a series of diaries.', 'A history of diary writing is told in order.', 'Two kinds of diary are compared and one is preferred.', 'A problem is stated and left unresolved.'],
+      '<p>Paragraph 1 describes the window view; paragraphs 2 and 3 give two difficulties; paragraph 4 recommends a method. {A}.</p>'),
+  ],
+};
+})();

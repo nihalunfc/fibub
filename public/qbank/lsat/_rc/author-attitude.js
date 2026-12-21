@@ -3781,3 +3781,168 @@ return {
   ],
 };
 })();
+
+// ---- aa-contingency-fees ----
+export const aa_contingency_fees = (() => {
+// LSAT RC passage (law, author's attitude): lawyers paid a share of what they win. Original, written for fibub.
+const it = rc('p4136');
+return {
+  group: 'p4136',
+  passage: { title: 'Passage: paying lawyers only if they win', passage: `<p>In a contingency arrangement, a lawyer takes a case without charging a fee and receives instead a share, often a third, of whatever the client recovers. If the case is lost, the lawyer receives nothing. The practice has long been criticised. It is said to encourage lawyers to bring weak claims in the hope of a settlement, to give them an interest in the outcome that may differ from the client’s, and to reward them far beyond the work done when a case is easily won. Some countries have forbidden the arrangement outright, and others restrict it so tightly that it is seldom used.</p>
+<p>These criticisms deserve a fairer hearing than they are usually given by the practice’s friends, but they do not carry the weight that is claimed for them. Consider the person who has been injured by a faulty machine. She may have a strong claim and no savings, and a lawyer who bills by the hour would be out of her reach before the case had begun. Without the contingency arrangement she must either abandon her claim or accept an offer from the manufacturer’s insurers that reflects her weakness and not the merits of her case. The arrangement is, in effect, the only means by which many ordinary people can bring a claim against a wealthy defendant at all.</p>
+<p>The charge that the arrangement encourages weak claims is also less convincing than it sounds. A lawyer who is paid only on success has every reason to refuse a claim that is unlikely to win, because the time spent is lost if it fails. An hourly lawyer, by contrast, is paid whether the claim succeeds or not, and may be more willing to continue with a hopeless one. It is true that a lawyer may advise settlement sooner than his client would wish. But that risk exists in any arrangement in which a professional’s interests are not exactly those of the client, and the remedy is for the client to be told clearly what she may expect and for courts to review the fees in cases that settle.</p>
+<p>I do not wish to defend every contingency fee. A share that is fixed without regard to the effort or risk in a case, such as a third of a large sum that the defendant had already offered before the lawyer was hired, is plainly excessive, and courts should have the power to reduce it. But the response to such abuses is a limit on the percentage, not the abolition of a device that has opened the courts to people who would otherwise be shut out. To ban it for its occasional misuse would be to cure a minor fault by inflicting a much greater one.</p>` },
+  items: [
+    it('lsat-rca-34269', 3, 'attitude', 'The author’s attitude toward contingency fee arrangements is best described as',
+      ['qualified approval: they should be kept but subject to limits on abuse', 'unqualified enthusiasm for every such arrangement', 'indifference to whether they are used', 'strong disapproval because they reward lawyers too much', 'confusion about what the arrangements are'],
+      '<p>The author defends the arrangement but says “I do not wish to defend every contingency fee” and calls for limits. {A}. {B} overstates the author’s view.</p>'),
+    it('lsat-rca-34270', 3, 'detail', 'According to the passage, a lawyer who is paid by contingency receives',
+      ['a share of what the client recovers and nothing if the case is lost', 'a fixed hourly fee in all cases', 'a salary from the court', 'payment from the defendant’s insurer', 'a share of the other side’s legal costs'],
+      '<p>The first paragraph says the lawyer “receives instead a share … of whatever the client recovers” and nothing if the case is lost. {A}.</p>'),
+    it('lsat-rca-34271', 4, 'function', 'The author mentions the person injured by a faulty machine primarily to',
+      ['show that the arrangement may be the only way some people can bring a claim', 'argue that manufacturers are careless', 'prove that lawyers bill fairly by the hour', 'suggest that insurers should pay all claims', 'illustrate a case in which a third of a recovery is too much'],
+      '<p>The example leads to the statement that the arrangement is “the only means by which many ordinary people can bring a claim against a wealthy defendant at all”. {A}.</p>'),
+    it('lsat-rca-34272', 4, 'attitude', 'The author’s attitude toward the criticism that contingency fees encourage weak claims is best described as',
+      ['unconvinced, because a lawyer paid only on success has reason to avoid unlikely claims', 'wholly persuaded', 'angry at those who made the criticism', 'unsure whether any claims are weak', 'amused by lawyers’ methods'],
+      '<p>The third paragraph says the charge is “less convincing than it sounds”, since a lawyer paid on success has “every reason to refuse” unlikely claims. {A}.</p>'),
+    it('lsat-rca-34273', 4, 'inference', 'The passage most strongly suggests that the author would favour which one of the following?',
+      ['Allowing courts to reduce a contingency fee that is out of proportion to the work and risk involved', 'Forbidding all contingency fees', 'Allowing lawyers to take any share of a recovery they choose', 'Requiring every lawyer to bill by the hour', 'Preventing clients from settling a claim'],
+      '<p>The last paragraph says that courts “should have the power to reduce” an excessive fee. {A}. The author rejects abolition ({B}) and unlimited shares ({C}).</p>'),
+    it('lsat-rca-34274', 5, 'weaken', 'Which one of the following, if true, would most weaken the author’s response to the charge that contingency fees encourage weak claims?',
+      ['Lawyers paid on contingency often accept claims that the lawyers themselves rate as unlikely to win, because the settlement offers that such claims draw are large enough to make them profitable.', 'Hourly lawyers are paid whether or not the claim succeeds.', 'Some countries forbid contingency fees.', 'An injured person may lack savings.', 'Courts may review fees in cases that settle.'],
+      '<p>The author argues that a lawyer paid only on success will avoid unlikely claims. Evidence that such lawyers take unlikely claims because settlements make them profitable would undercut it. {A}. The other options repeat points the author makes or do not touch it.</p>'),
+  ],
+};
+})();
+
+// ---- aa-biomimicry ----
+export const aa_biomimicry = (() => {
+// LSAT RC passage (natural science, author's attitude): engineering borrowed from living things. Original, written for fibub.
+const it = rc('p4137');
+return {
+  group: 'p4137',
+  passage: { title: 'Passage: copying nature, and what is easy to forget', passage: `<p>Engineers have long taken ideas from living things, and in recent years the practice has acquired a name, biomimicry, and a following. The stock examples are well known. A Swiss inventor noticed how burrs clung to his dog’s coat and went on to design a fastener with tiny hooks and loops. The shape of a kingfisher’s beak is said to have helped designers of a fast train to reduce the noise it makes on leaving a tunnel. Researchers have studied the feet of geckos in order to make adhesives that grip without glue. Enthusiasts claim that nature, having had billions of years of trial and error in every climate on Earth, has solved most engineering problems already, and that we need only look.</p>
+<p>The enthusiasm is understandable, and some of the results are impressive, but the claim is overstated. Evolution does not search for the best possible design. It keeps whatever works well enough for an animal to survive and breed in its particular surroundings, and it can only alter what is already there. A bird’s wing is built from the bones of an ancestor’s forelimb, not from the materials that an engineer would choose for a wing. Nature also has no interest in a human purpose. A gecko’s foot is excellent for walking on a wall, but it is a poor guide to making a tape that will hold a heavy shelf for years, as researchers have found when they tried to scale the idea up.</p>
+<p>It follows that to copy a living thing is seldom to copy a solution. The useful step is to understand why a structure works, which often requires the same patient physics and mathematics as any other engineering problem, and then to apply the principle in whatever material suits the task. The inventor of the burr fastener did not make a plastic dog; he found what the hooks and loops did, and made a better version of that. The kingfisher’s beak helped because its shape reduces the way air piles up in front of it, and the designers used the idea in a form that no bird has ever had.</p>
+<p>None of this makes biomimicry a mistake. It is a rich source of questions, and it has pointed engineers to ideas that they would not have found by working alone. What I resist is the pious notion that nature’s answers are better than ours merely because they are natural. The best of the work in this field has been done by people who treat living things as teachers to be questioned, and not as authorities to be obeyed.</p>` },
+  items: [
+    it('lsat-rca-34275', 3, 'attitude', 'The author’s attitude toward biomimicry is best described as',
+      ['appreciative of its value as a source of ideas but critical of exaggerated claims made for it', 'hostile to any use of living things in engineering', 'uncritical admiration', 'indifference to its results', 'amusement at the claims of engineers'],
+      '<p>The author says that the enthusiasm is understandable and that it is a “rich source of questions”, but resists “the pious notion” that nature’s answers are better. {A}.</p>'),
+    it('lsat-rca-34276', 2, 'detail', 'According to the passage, the inventor of the burr fastener',
+      ['found out what the hooks and loops did and made a better version of that', 'copied the dog exactly in plastic', 'designed a fast train', 'studied the feet of geckos', 'worked with a kingfisher’s beak'],
+      '<p>The third paragraph says that he “found what the hooks and loops did, and made a better version of that”. {A}.</p>'),
+    it('lsat-rca-34277', 3, 'function', 'The author mentions that a bird’s wing is built from the bones of an ancestor’s forelimb primarily to',
+      ['illustrate that evolution works only with what is already there', 'show that birds are poor flyers', 'argue that wings should be made of bone', 'suggest that engineers dislike birds', 'describe how geckos walk'],
+      '<p>The author says that evolution “can only alter what is already there”, and the wing is the example. {A}.</p>'),
+    it('lsat-rca-34278', 4, 'inference', 'The passage most strongly suggests that the author would regard an engineer who simply imitated the shape of a living thing without understanding why it works as',
+      ['likely to be disappointed, because copying a form is seldom the same as copying a solution', 'certain to succeed', 'guilty of dishonesty', 'wrong to look at nature at all', 'the best kind of biomimic'],
+      '<p>The third paragraph says that to copy a living thing “is seldom to copy a solution” and that the useful step is to understand why a structure works. {A}. The author does not say that looking at nature is wrong ({D}).</p>'),
+    it('lsat-rca-34279', 4, 'function', 'The author mentions the gecko’s foot and a tape for a heavy shelf primarily in order to',
+      ['show that a feature suited to one purpose in nature may not be suited to a human purpose', 'prove that geckos cannot walk on walls', 'argue that adhesives are never useful', 'support the claim that evolution finds the best possible design', 'illustrate how the burr fastener was invented'],
+      '<p>The author says that nature “has no interest in a human purpose”, and the gecko’s foot is excellent for walking but a poor guide to a tape that must hold weight for years. {A}. The author does not say that geckos cannot walk on walls ({B}).</p>'),
+    it('lsat-rca-34280', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the author’s claim that evolution does not search for the best possible design?',
+      ['Many animals have eyes with a blind spot that a different arrangement of the same tissues would avoid, and the arrangement has persisted because it is inherited.', 'Geckos live in warm places.', 'Engineers admire kingfishers.', 'Some inventors have dogs.', 'Fast trains pass through tunnels.'],
+      '<p>The claim is that evolution keeps what works well enough and alters only what is already there. A widespread feature that is imperfect and persists through inheritance supports it. {A}. The other options do not bear on whether evolution finds the best design.</p>'),
+  ],
+};
+})();
+
+// ---- aa-museum-audio-guides ----
+export const aa_museum_audio_guides = (() => {
+// LSAT RC passage (humanities, author's attitude): recorded guides in galleries. Original, written for fibub.
+const it = rc('p4138');
+return {
+  group: 'p4138',
+  passage: { title: 'Passage: the voice in the headphones', passage: `<p>Few visitors to a large art museum now go without some kind of recorded guide. It may be a handset, or an application on a phone; in either case a voice offers to tell the visitor what is worth seeing and why. Critics regard the habit with suspicion. They say that a person who walks through a gallery with headphones on, staring at a screen to find the number of the next painting, is not looking at the painting at all. The museum, on this view, has been turned into a lecture hall in which the lecture is more important than the pictures.</p>
+<p>That complaint has some truth in it, but it assumes that unaided looking is the natural and sufficient way to see. It is not. A visitor who has never studied the period in which a portrait was painted may see only a stiff and unsmiling face, and move on. Told that the sitter was a merchant who had chosen to be shown with his account book and his scales, and that the plain background was a deliberate sign of seriousness, the same visitor will look again, and look much longer. The guide has not replaced the picture. It has given the visitor reasons for staying with it. In my own experience, the minutes that I have spent in front of a work after hearing one such explanation exceed the minutes that I would otherwise have given it by a factor of ten.</p>
+<p>The real danger, I think, lies elsewhere. Many guides are written to be inoffensive, and they repeat the same few facts: the date, the name of the painter, a remark about the light. They flatter the visitor with the sense of having learned something, while saying little that would change what he sees. A guide that tells us that a picture is a masterpiece has done nothing; a guide that points out what the painter did with the hands of a figure, and why it was unusual, has done a great deal. It is the quality of the commentary that matters, not the machine that delivers it.</p>
+<p>Museums should therefore be asked to spend less effort on devices and more on the writing that goes into them. They should also leave visitors free to switch the guide off. The best way to use a good commentary is to listen for a short time, take off the headphones and look in silence. A museum that makes this easy has understood what its guide is for, which is to send the visitor back to the picture with sharper eyes, and not to stand between the two.</p>` },
+  items: [
+    it('lsat-rca-34281', 3, 'attitude', 'The author’s attitude toward recorded museum guides is best described as',
+      ['favourable, provided that the commentary is good and visitors can put the guide aside', 'hostile, because they distract visitors', 'indifferent, because most visitors ignore them', 'convinced that they are more important than the paintings', 'suspicious of their purpose'],
+      '<p>The author answers the critics and says that the guide’s purpose is to send the visitor back to the picture, while insisting that quality matters and visitors should be free to switch it off. {A}.</p>'),
+    it('lsat-rca-34282', 2, 'detail', 'According to the passage, critics of recorded guides claim that a visitor who uses one',
+      ['is not really looking at the painting', 'always learns more than other visitors', 'refuses to enter the gallery', 'pays too much for the visit', 'reads every label'],
+      '<p>The first paragraph reports the critics’ view that such a person “is not looking at the painting at all”. {A}.</p>'),
+    it('lsat-rca-34283', 3, 'function', 'The author mentions the merchant shown with his account book and scales primarily to',
+      ['illustrate how an explanation can make a visitor look again and for longer', 'argue that portraits should show merchants', 'criticise the painter’s technique', 'suggest that visitors dislike stiff faces', 'show that guides are always accurate'],
+      '<p>The author says that told this, “the same visitor will look again, and look much longer”. {A}.</p>'),
+    it('lsat-rca-34284', 4, 'attitude', 'The author’s attitude toward guides that say a picture is “a masterpiece” is best described as',
+      ['dismissive, because such commentary does little to change what the visitor sees', 'enthusiastic, because it flatters the visitor', 'anxious, because it may offend the painter', 'curious, because it is unusual', 'approving, because it is brief'],
+      '<p>The author says that such a guide “has done nothing”, and contrasts it with commentary that points to what the painter did with a figure’s hands. {A}.</p>'),
+    it('lsat-rca-34285', 4, 'inference', 'It can be inferred that the author would most likely agree that',
+      ['a museum could improve its guides more by better writing than by better devices', 'guides should be banned from galleries', 'looking in silence is of no value', 'paintings are best seen without any explanation', 'visitors who use guides should be charged more'],
+      '<p>The last paragraph asks museums to “spend less effort on devices and more on the writing”. {A}. The author values looking in silence after a short commentary ({C}).</p>'),
+    it('lsat-rca-34286', 5, 'weaken', 'Which one of the following, if true, would most weaken the author’s claim that a good guide gives visitors reasons to stay longer with a work?',
+      ['Observers who timed visitors found that those who had listened to a guide spent less time before each work than those who had not, and described the work less accurately afterwards.', 'Some visitors wear headphones.', 'Portraits often show merchants.', 'Museums vary in size.', 'Guides are written by museum staff.'],
+      '<p>The claim is that guides lengthen and improve the looking. Timed observation showing shorter looks and poorer description afterwards would directly weaken it. {A}. The other options do not bear on the effect of a guide.</p>'),
+  ],
+};
+})();
+
+// ---- aa-nudges ----
+export const aa_nudges = (() => {
+// LSAT RC passage (social science, author's attitude): small changes to the setting of choices. Original, written for fibub.
+const it = rc('p4139');
+return {
+  group: 'p4139',
+  passage: { title: 'Passage: the gentle push', passage: `<p>A decade ago, governments began to hire teams of behavioural scientists to improve public services by small changes in the way choices are presented. A letter that reminds taxpayers that most of their neighbours have paid on time brings in more tax. A form that enrols workers in a pension unless they say no leaves many more of them saving than a form that asks them to join. Such measures were called nudges, and their champions claimed that they could change behaviour at little cost, without banning anything or taxing anyone. Enthusiasm for the idea spread quickly, and units of this kind now exist in many governments, as well as in banks, hospitals and charities that wish to change what their customers or patients do. Popular books on the subject have sold in the millions, and the word itself has passed into everyday speech.</p>
+<p>The record of the nudge is better than its sceptics allow. The effect of enrolling people automatically in a pension plan has been confirmed in many countries, and the savings it produces are large and last for years. Because such measures cost little, even modest gains are worth having. A reminder that raises payment by a few percentage points may bring in more money than a much costlier campaign. It is easy to scoff at a changed wording on a form, but those who scoff are seldom the ones who have to design a service that millions of people must use.</p>
+<p>Yet the enthusiasts have made two mistakes. The first is to assume that the results of a trial in one place will hold in another. When researchers collected the results of many experiments, they found that the average effect was smaller than in the early, widely cited studies, and that the effects varied from one setting to another. Early studies are often the ones that happen to show an impressive result, which is why they are the ones that are noticed. The second mistake is to treat nudges as a substitute for stronger measures. A government that reminds its citizens to insulate their homes has not done what one that pays for insulation has done, and a policy that works on one or two percent of a problem cannot be allowed to excuse neglect of the other ninety-eight.</p>
+<p>The sensible position is therefore a modest one. Nudges deserve a place among the tools of government, particularly where the choice is simple and the cost of acting is low. But they should be tested again in each new setting, reported honestly when they fail, and never offered as a reason to avoid decisions that require more than a gentle push.</p>` },
+  items: [
+    it('lsat-rca-34287', 3, 'attitude', 'The author’s attitude toward nudges is best described as',
+      ['moderate approval: they are useful tools whose limits must be recognised', 'complete rejection', 'uncritical enthusiasm', 'indifference', 'anger at their designers'],
+      '<p>The author says that nudges “deserve a place among the tools of government” but warns of two mistakes and recommends “a modest” position. {A}.</p>'),
+    it('lsat-rca-34288', 2, 'detail', 'According to the passage, when researchers collected the results of many experiments on nudges, they found that',
+      ['the average effect was smaller than in the early studies and varied by setting', 'nudges never worked', 'the effect was the same everywhere', 'automatic enrolment had been abandoned', 'governments had stopped using nudges'],
+      '<p>The third paragraph reports that the average effect “was smaller than in the early, widely cited studies” and varied from one setting to another. {A}.</p>'),
+    it('lsat-rca-34289', 3, 'function', 'The author mentions automatic enrolment in pension plans primarily to',
+      ['give an example of a nudge whose effect has been well confirmed', 'argue that workers dislike pensions', 'prove that all nudges succeed', 'criticise the cost of pension plans', 'illustrate a mistake made by enthusiasts'],
+      '<p>The second paragraph says the effect “has been confirmed in many countries” and is large and lasting. {A}. The author does not claim that all nudges succeed ({C}).</p>'),
+    it('lsat-rca-34290', 4, 'attitude', 'The author’s attitude toward those who “scoff” at a changed wording on a form is best described as',
+      ['impatient, because they seldom bear the burden of designing services for millions', 'respectful, because they are right', 'amused, because the wording is trivial', 'fearful of their influence', 'unaware of their view'],
+      '<p>The author says that “those who scoff are seldom the ones who have to design a service that millions of people must use”. {A}.</p>'),
+    it('lsat-rca-34291', 4, 'inference', 'The passage most strongly suggests that the author would regard a government that responded to a housing shortage only with a campaign of reminders as',
+      ['neglecting a problem that needs stronger measures', 'wise in avoiding costs', 'following the best use of nudges', 'ignoring behavioural science', 'violating the first mistake of the enthusiasts'],
+      '<p>The author warns against treating nudges as “a substitute for stronger measures” and against neglecting “the other ninety-eight”. {A}. The error is the second mistake, not the first ({E}).</p>'),
+    it('lsat-rca-34292', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the author’s claim about why early studies tend to show larger effects than later ones?',
+      ['Studies that show small or no effects are less often published or cited than studies that show large effects.', 'Governments have hired behavioural scientists.', 'Many people pay their taxes on time.', 'Pensions are saved for many years.', 'Insulation reduces heating costs.'],
+      '<p>The author says early studies are the ones “that happen to show an impressive result”, and so are noticed. Evidence that results showing little effect are less often published or cited supports that explanation. {A}. The other options do not bear on how studies come to be noticed.</p>'),
+  ],
+};
+})();
+
+// ---- aa-landscape-gardens ----
+export const aa_landscape_gardens = (() => {
+// LSAT RC passage (humanities, author's attitude): the English landscape garden. Original, written for fibub.
+const it = rc('p4140');
+return {
+  group: 'p4140',
+  passage: { title: 'Passage: the garden that pretends to be nature', passage: `<p>In the eighteenth century, owners of great English estates tore out their formal gardens, with their straight avenues, clipped hedges and geometric beds, and replaced them with something that looked as if no one had made it. Lawns rolled to the edge of a lake that had been dug by hand; clumps of trees stood where a painter would have put them; a river was dammed so that it would seem to wander. The new gardens were praised as a return to nature, and they are still described in that way. A visitor today who walks through one of the surviving parks, with its meadows and quiet water, may well believe that he is looking at the countryside as it always was, and the guidebooks, which speak of unspoilt views and natural beauty, do little to correct him. The impression is so complete that it is a kind of tribute to the designers’ success.</p>
+<p>The belief is flattering to the designers but quite false. The landscape garden was as artificial as the formal one it replaced, and it demanded a great deal more labour. Hills were moved, villages that spoiled the view were pulled down and their inhabitants rehoused elsewhere, and a fence of a kind that was designed to be invisible, a sunken ditch, kept the cattle from the lawn while seeming to leave the view unbroken. What the designers sought was not nature but the appearance of a certain kind of nature, one that had been admired in paintings of the Roman countryside, and it was by the standards of those paintings that they judged their work.</p>
+<p>Nor should we miss the social meaning of the style. A garden that appeared to be untouched suggested that its owner’s wealth was as natural as the landscape, and that his right to the land needed no defence. To work such a garden the owner needed gardeners and labourers in numbers that no one was meant to notice. The skill of the whole design lay in hiding the work, and that is a reason to admire it as art, but also to be careful about the story that it tells. The visitor who is shown only the lawns and the lake is shown the owner’s version of the place, and it is worth asking what the version leaves out, and who was paid to leave it out.</p>
+<p>I do not say these things in order to reduce the gardens’ beauty. They are among the finest works that the English have produced, and the best of them reward long walks in every season. But they are better understood as works of high art and calculation than as places where nature was permitted to have her way. To enjoy them fully, one should see both the picture and the labour that is concealed in it.</p>` },
+  items: [
+    it('lsat-rca-34293', 3, 'attitude', 'The author’s attitude toward landscape gardens is best described as',
+      ['admiring of them as art while critical of the belief that they are natural', 'contemptuous of their designers', 'uncritical praise of their naturalness', 'indifference to their beauty', 'fear of their owners'],
+      '<p>The author says the gardens are “among the finest works that the English have produced” but calls the belief that they are natural “quite false”. {A}.</p>'),
+    it('lsat-rca-34294', 2, 'detail', 'According to the passage, the sunken ditch was used to',
+      ['keep cattle from the lawn while leaving the view apparently unbroken', 'drain a lake', 'water the trees', 'hold the river back', 'house the gardeners'],
+      '<p>The second paragraph describes “a fence of a kind that was designed to be invisible, a sunken ditch” that kept the cattle off the lawn. {A}.</p>'),
+    it('lsat-rca-34295', 3, 'function', 'The author mentions that villages were pulled down primarily to',
+      ['show the extent of the work needed to produce the appearance of untouched nature', 'argue that villagers were badly treated by the law', 'prove that formal gardens were better', 'suggest that painters disliked villages', 'illustrate the cost of formal hedges'],
+      '<p>The author cites it, with the moving of hills, as evidence that the gardens “demanded a great deal more labour”. {A}. The author does not turn to the question of legal treatment ({B}).</p>'),
+    it('lsat-rca-34296', 4, 'attitude', 'The author’s attitude toward the claim that the landscape garden was a return to nature is best described as',
+      ['unpersuaded, because the garden imitated a painted view of nature by artificial means', 'convinced, because the gardens look natural', 'unsure, because the evidence is lacking', 'amused, because owners were foolish', 'supportive, because it fits the owners’ aims'],
+      '<p>The author says that what the designers sought “was not nature but the appearance of a certain kind of nature” admired in paintings. {A}.</p>'),
+    it('lsat-rca-34297', 4, 'inference', 'The passage suggests that the author would be most likely to agree that',
+      ['a design that conceals its labour may carry a message about the owner’s position', 'formal gardens required no labour', 'all owners were poor', 'visitors should avoid surviving parks', 'painters had no influence on gardens'],
+      '<p>The third paragraph says that an untouched-looking garden “suggested that its owner’s wealth was as natural as the landscape”. {A}. The author says the designers followed paintings, which rules out {E}.</p>'),
+    it('lsat-rca-34298', 5, 'application', 'Which one of the following features would the author be most likely to cite as typical of the landscape garden described in the passage?',
+      ['A stream that was dammed and re-routed so that it would appear to wander naturally through a meadow', 'A hedge clipped into the shape of a cone and set in a straight row', 'A bed laid out in a regular geometric pattern', 'A wild thicket left untouched in an uncultivated field', 'A paved avenue lined by evenly spaced trees'],
+      '<p>The author describes the landscape garden as using hidden artifice to create the appearance of nature, as with a dammed river that “would seem to wander”. {A}. {B}, {C} and {E} are features of the formal garden, and {D} involves no design.</p>'),
+  ],
+};
+})();
