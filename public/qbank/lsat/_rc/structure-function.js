@@ -5241,3 +5241,168 @@ return {
   ],
 };
 })();
+
+// ---- sf-optical_mixing ----
+export const sf_optical_mixing = (() => {
+// LSAT RC passage (arts, structure and function: colour in impressionist and pointillist painting). Original, written for fibub.
+const it = rc('p4371');
+return {
+  group: 'p4371',
+  passage: { title: 'Passage: colours mixed by the eye', passage: `<p>A painter who wants a particular green has two ways to get it. The first is to mix blue and yellow pigment on a palette until the right shade appears. The second is to put small touches of blue and yellow side by side on the canvas and to let the viewer’s eye blend them from a distance. Late in the nineteenth century a number of French painters, first the impressionists and then the group associated with Georges Seurat, who painted in tiny dots, chose the second method for a good deal of their work. They believed that it would give them colours more luminous than any mixed on a palette.</p>
+<p>Their belief had a basis in the way colour works. A pigment looks coloured because it absorbs some of the light that falls on it and reflects the rest. Mixing two pigments means that each one absorbs part of the light, so that less is reflected and the result is darker and duller than either component. Touches of separate colour, on the other hand, each reflect their own light to the eye, and at a distance the eye combines these reflections. The painters hoped that the resulting colour would be brighter than the same colour mixed beforehand. They were also encouraged by the colour theorists of the time, who had described how placing certain colours next to each other can intensify both.</p>
+<p>The method has had its critics from the start. Some said that the effect depended on the viewer standing at the right distance, and that when one came close the picture dissolved into an irritating scatter of marks. Others, more seriously, noted that the blending in the eye was never complete, and that the combination of separate dabs did not match a precisely mixed colour. A viewer who looked carefully at a pointillist canvas could see that the greens it offered were not those of a field in sunlight.</p>
+<p>The method can still be defended, though not as a way of copying nature. The shimmer that results from the incomplete blending is a quality in its own right, one that mixed colour does not give, and the painters who used it often wanted that effect more than they wanted exactness. What began as an argument about physics ends as a statement about what a painting may be: not a window that matches what the eye sees, but an object that produces a sensation of its own.</p>` },
+  items: [
+    it('lsat-rcs-35701', 2, 'purpose', 'The primary purpose of the passage is to',
+      ['explain a method of painting, the reasoning behind it, the objections to it, and a way in which it can still be defended', 'argue that impressionist painting is superior to all other kinds', 'give a history of French painting in the nineteenth century', 'describe how pigments are manufactured', 'prove that the eye cannot mix colours'],
+      '<p>The passage describes the method, its basis in colour, its critics and a defence. {A}. It does not rank all painting, survey the century, describe manufacture, or claim the eye cannot mix colours.</p>'),
+    it('lsat-rcs-35702', 3, 'paragraph function', 'The second paragraph primarily serves to',
+      ['explain why the painters expected separate touches of colour to look brighter than mixed pigment', 'describe the objections of critics', 'introduce Georges Seurat', 'argue that pigments are never mixed', 'show that colour theory was mistaken'],
+      '<p>The paragraph sets out how pigments absorb light and why separate touches should reflect more. {A}. The critics appear in the third paragraph, and Seurat is introduced in the first.</p>'),
+    it('lsat-rcs-35703', 3, 'sentence function', 'The author’s statement that mixing pigments makes each one absorb part of the light serves primarily to',
+      ['explain why a mixed pigment tends to be darker than the pigments that make it up', 'show that the eye cannot see colour', 'argue that painters should not use pigment', 'describe how light reaches the canvas', 'prove that touches of separate colour are always brighter'],
+      '<p>The statement is the reason given that mixing darkens and dulls. {A}. The author says painters hoped for brightness, which is not the same as proof.</p>'),
+    it('lsat-rcs-35704', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A choice faced by painters is described, the reasoning behind one choice is explained, criticisms are presented, and a qualified defence is offered.', 'Two painting methods are compared and the later one is declared mistaken.', 'A series of paintings is described in order of date.', 'A theory is proposed and then confirmed by experiment.', 'A claim is made and then withdrawn.'],
+      '<p>The first paragraph poses the choice, the second gives the reasoning, the third gives the critics’ view, and the fourth defends the method on different grounds. {A}. The passage neither declares the method mistaken nor confirms a theory by experiment.</p>'),
+    it('lsat-rcs-35705', 4, 'sentence function', 'The author’s reference to the greens of “a field in sunlight” serves primarily to',
+      ['illustrate the critics’ objection that the method did not reproduce natural colours exactly', 'show that painters never painted fields', 'support the claim that the blending in the eye is complete', 'introduce the defence of the method', 'describe the colour theory of the time'],
+      '<p>The sentence is part of the third paragraph, where critics say the blend was incomplete and so the greens did not match nature. {A}. The defence of the method comes in the last paragraph, not here.</p>'),
+    it('lsat-rcs-35706', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the final paragraph’s claim that painters using the method valued the shimmer of incomplete blending for its own sake?',
+      ['Several painters who used the method made small revisions to a canvas to increase the visibility of individual dots after they had already matched a natural colour closely.', 'The painters studied colour theory.', 'Some of the painters lived in Paris.', 'Pigments were sold in tubes.', 'Viewers often stand close to paintings.'],
+      '<p>If painters increased the visibility of dots after they had already matched a natural colour, they were seeking the shimmer rather than exactness. {A}. Studying theory, living in Paris, the tube form of paint and the distance of viewers say nothing about their aims for the shimmer.</p>'),
+  ],
+};
+})();
+
+// ---- sf-endosymbiosis ----
+export const sf_endosymbiosis = (() => {
+// LSAT RC passage (biology, structure and function: the origin of mitochondria). Original, written for fibub.
+const it = rc('p4372');
+return {
+  group: 'p4372',
+  passage: { title: 'Passage: the guests inside every cell', passage: `<p>Every cell of an animal, plant or fungus contains small structures called mitochondria, which release the energy stored in food. A cell without them would soon run out of power. Biologists once treated them as ordinary parts of the cell, made by the cell like any other. Over time, however, a series of observations suggested a different history. The mitochondrion has its own small ring of genetic material, separate from the chromosomes in the cell’s nucleus. It is surrounded by two membranes, the inner of which resembles the membrane of a bacterium. It divides by pinching in two, independently of the cell’s own division, and it makes some of its own proteins on ribosomes that are more like those of bacteria than like those in the rest of the cell.</p>
+<p>The simplest explanation is that mitochondria were once free-living bacteria. According to this view, called the endosymbiotic theory, a larger cell took in a bacterium about two billion years ago, probably without digesting it, and the two began to live together. The bacterium made use of its power to release energy from food, to the benefit of its host, and the host supplied shelter and raw materials. Over many generations the partnership became permanent, and neither partner could any longer live without the other. Plant cells have a second kind of structure, the chloroplast, which captures sunlight, and the same reasoning has been applied to it: it seems to descend from a photosynthetic bacterium taken in by a cell that already held mitochondria.</p>
+<p>The theory was at first met with doubt, since it seemed extravagant to suppose that complex cells had been assembled from simpler ones. But the evidence accumulated. Comparisons of the genetic material of mitochondria with that of living bacteria showed that the ancestors of mitochondria belonged to a particular group of bacteria, and the chloroplast was traced to another. Today the theory is accepted as the best account of the origin of these structures.</p>
+<p>One feature of the theory needs explanation. A mitochondrion today has far fewer genes than a free-living bacterium of the kind it descends from, and most of the proteins it needs are made from instructions held in the cell’s nucleus. This is easily understood if, over time, genes were transferred from the bacterium to the nucleus, where they could be inherited with the rest of the host’s genes. The mitochondrion kept only a few. The loss of genes does not count against the theory; it records the process by which an independent organism became a part.</p>` },
+  items: [
+    it('lsat-rcs-35707', 2, 'purpose', 'The primary purpose of the passage is to',
+      ['describe a theory about the origin of mitochondria and chloroplasts, give the evidence for it, and explain a feature that might seem to count against it', 'argue that all cells are bacteria', 'describe how food is digested', 'prove that plants are older than animals', 'describe the manufacture of proteins'],
+      '<p>The passage states the theory, gives evidence, mentions the early doubt and explains the gene loss. {A}. The other options are not what the passage does.</p>'),
+    it('lsat-rcs-35708', 3, 'paragraph function', 'The first paragraph primarily serves to',
+      ['present observations about mitochondria that suggested they had a history of their own', 'describe the endosymbiotic theory by name', 'give the genetic evidence for the theory', 'explain the loss of genes', 'describe chloroplasts'],
+      '<p>The paragraph lists the ring of genetic material, double membrane, independent division and bacterial-type ribosomes. {A}. The name of the theory first appears in the second paragraph.</p>'),
+    it('lsat-rcs-35709', 3, 'sentence function', 'The author’s statement that the theory “seemed extravagant” at first serves primarily to',
+      ['acknowledge the reason for early doubt before describing the evidence that overcame it', 'suggest that the theory is still doubted', 'argue that complex cells are simple', 'show that biologists reject evidence', 'introduce the idea of chloroplasts'],
+      '<p>The sentence explains why scientists doubted the theory, and is followed by “But the evidence accumulated”. {A}. The author says it is now accepted.</p>'),
+    it('lsat-rcs-35710', 4, 'sentence function', 'The author’s explanation of the transfer of genes to the nucleus in the last paragraph serves primarily to',
+      ['show that a feature that appears to conflict with the theory is in fact consistent with it', 'prove that mitochondria never divide', 'show that nuclei are made of bacteria', 'argue that the theory is incomplete', 'introduce a rival theory'],
+      '<p>The author says the loss of genes “does not count against the theory”. {A}. The paragraph does not claim the theory is incomplete or offer a rival.</p>'),
+    it('lsat-rcs-35711', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['Observations are presented, a theory that explains them is described, its reception and support are discussed, and an apparent difficulty is resolved.', 'A theory is stated and then refuted.', 'Two theories are compared and the older is preferred.', 'A series of experiments is reported in order of date.', 'A problem is posed and left unsolved.'],
+      '<p>The four paragraphs follow this order. {A}. The theory is not refuted, there is no rival, and the difficulty is resolved, not left open.</p>'),
+    it('lsat-rcs-35712', 5, 'assumption', 'The author’s reasoning that genes were transferred to the nucleus depends most on the assumption that',
+      ['genes in the nucleus are inherited along with the rest of the host’s genes, so that a transfer would be passed on', 'mitochondria have no genes at all', 'bacteria cannot reproduce', 'all cells have chloroplasts', 'the nucleus is smaller than the mitochondrion'],
+      '<p>The argument says the transferred genes “could be inherited with the rest of the host’s genes”. {A}. The passage says mitochondria still keep a few genes. The other options do not support the transfer.</p>'),
+  ],
+};
+})();
+
+// ---- sf-injunction_damages ----
+export const sf_injunction_damages = (() => {
+// LSAT RC passage (law, structure and function: money or an order as a remedy). Original, written for fibub.
+const it = rc('p4373');
+return {
+  group: 'p4373',
+  passage: { title: 'Passage: the choice between money and an order', passage: `<p>When one person wrongs another, whether by breaking a contract or by causing harm, the law must decide what the court should do about it. The usual answer is that the wrongdoer pays money. Damages have a long history and a plain rationale: they aim to put the injured person, as far as money can, in the position that he would have been in had the wrong not occurred. A buyer whose seller fails to deliver goods is given the difference between the contract price and the price of replacements, and a person hurt by negligence receives a sum for the injury and the cost of care.</p>
+<p>Money is not always enough. Some losses cannot be replaced by a purchase, and for these the courts have developed an alternative, the order. An injunction commands a party to do something or to stop doing it, on pain of a penalty for disobedience. It is the natural remedy where, for example, a neighbour is about to build in breach of a promise not to block a view, or where a seller has agreed to sell a particular piece of land. No amount of money bought elsewhere will give the buyer that land. The court therefore compels the sale, and the order that it do so is known as specific performance.</p>
+<p>The courts have also set limits on orders. They are reluctant to compel a person to perform personal services, such as to sing or to paint, since a performance that is forced is unlikely to be good, and since forcing someone to work comes close to servitude. They also refuse orders that would be difficult to supervise, such as one requiring a builder to complete a complicated project to a standard that must be monitored daily. In such cases the court would be committing itself to long oversight, and it prefers to leave the injured party with a money award.</p>
+<p>The result is a rule that sounds simple but works through judgment. Damages are the ordinary remedy, and an order is available where damages would be an inadequate substitute for the thing lost. Critics ask whether the line is drawn in the right place. A defendant who has the choice of paying damages may sometimes find it cheaper to break a promise than to keep it, and the person wronged may be left to accept a payment he did not seek. Defenders answer that an order is a heavy instrument, and that it is wise to keep it for cases in which money cannot do the work.</p>` },
+  items: [
+    it('lsat-rcs-35713', 2, 'purpose', 'The primary purpose of the passage is to',
+      ['explain how courts choose between awarding money and issuing an order, and to describe the limits on and the criticism of that choice', 'argue that all wrongs should be remedied by damages', 'describe how contracts are formed', 'compare the law of two countries', 'argue that courts should compel every performance'],
+      '<p>The passage explains the two remedies, the limits on orders and a debate about the line between them. {A}. The author does not argue for damages in all cases, discuss contract formation or compare countries.</p>'),
+    it('lsat-rcs-35714', 3, 'paragraph function', 'The second paragraph primarily serves to',
+      ['introduce an alternative to damages and an example in which it is the natural remedy', 'give the limits on orders', 'describe the usual aim of damages', 'present the critics of the rule', 'argue that money is unnecessary'],
+      '<p>The paragraph introduces the injunction and specific performance and gives the land example. {A}. The limits come in the third paragraph, and damages are discussed in the first.</p>'),
+    it('lsat-rcs-35715', 3, 'sentence function', 'The author’s mention of a sale of a particular piece of land serves primarily to',
+      ['illustrate a loss that money spent elsewhere cannot replace', 'show that land is cheaper than other property', 'argue that sellers are dishonest', 'describe how a neighbour builds', 'explain why damages are measured by replacement cost'],
+      '<p>The author says “No amount of money bought elsewhere will give the buyer that land”. {A}. The replacement-cost measure belongs to the first paragraph.</p>'),
+    it('lsat-rcs-35716', 4, 'sentence function', 'The author mentions that a forced performance “is unlikely to be good” primarily to',
+      ['give one reason why courts hesitate to order personal services', 'argue that singers are unreliable', 'show that courts dislike supervising builders', 'criticise damages', 'support the view that every order should be refused'],
+      '<p>It is one of two reasons offered for the courts’ reluctance. {A}. Supervising builders is a separate reason, and the author does not argue that every order should be refused.</p>'),
+    it('lsat-rcs-35717', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['The usual remedy is described, an alternative for cases where it falls short is introduced, limits on the alternative are explained, and the resulting rule and a debate about it are presented.', 'Two legal systems are described and compared.', 'A rule is stated and then shown to be false.', 'Cases are described in order of date.', 'A problem is raised and no answer is given.'],
+      '<p>This matches the four paragraphs. {A}. The passage compares neither systems nor dates, and it does give an answer.</p>'),
+    it('lsat-rcs-35718', 5, 'sentence function', 'The author’s reference to a defendant who may find it “cheaper to break a promise than to keep it” serves primarily to',
+      ['state one of the criticisms of reliance on damages', 'defend the rule', 'show that promises are never kept', 'explain how injunctions are enforced', 'describe the cost of replacement goods'],
+      '<p>The sentence is introduced by “Critics ask” and describes a weakness of the damages remedy. {A}. The defence comes in the next sentence.</p>', 'Taking the criticism for the author’s own conclusion.'),
+  ],
+};
+})();
+
+// ---- sf-paper_spread ----
+export const sf_paper_spread = (() => {
+// LSAT RC passage (history, structure and function: how papermaking travelled). Original, written for fibub.
+const it = rc('p4374');
+return {
+  group: 'p4374',
+  passage: { title: 'Passage: how paper crossed the world', passage: `<p>Paper was made in China at least two thousand years ago. Fragments found in tombs show that it was in use by the second century before the common era, and a later tradition gives credit for its refinement to an official of the Han court around the year 105. The early paper was made from rags, hemp and the inner bark of trees, which were soaked and beaten to a pulp, spread on a screen and dried. It was cheaper and more convenient than silk and bamboo, the older materials for writing, and it spread within China and to neighbouring lands.</p>
+<p>The route to the West is told in a well-known story. According to this account, a Chinese army was defeated by a force from the Abbasid caliphate near the city of Talas, in central Asia, in the year 751, and among the prisoners were paper-makers who taught their craft to their captors in Samarkand. From there it passed to Baghdad, where a mill was working before the end of the eighth century. The story has the appeal of a single decisive moment. Historians, however, are cautious. Paper had been known in central Asia and in Samarkand’s region before the battle, and the knowledge probably spread along the trade routes by many hands, rather than through one episode of captivity.</p>
+<p>Whatever the means of its arrival, paper flourished in the Islamic world. The demand for books of every sort, from scientific works and legal records to poetry, was met by mills in Baghdad, Damascus and Cairo. Later paper-making reached the Iberian peninsula, where mills were at work by the twelfth century, and then Italy and other parts of Christian Europe. There the supply of rags, which were collected from households, set the limit on production, and water-powered mills were built to beat them into pulp more cheaply than hand labour could. The long period of cheap paper that followed preceded the invention of printing with movable type in Europe, and the printers who came later had a material that was ready to hand.</p>
+<p>The story can be told as one of ingenuity, but it can also be told as one of diffusion by use. At each stage the craft travelled because someone wanted the product and found that it could be made locally. It was the demand of readers, merchants and officials, more than any single carrier of knowledge, that took paper across the continent.</p>` },
+  items: [
+    it('lsat-rcs-35719', 2, 'purpose', 'The primary purpose of the passage is to',
+      ['trace the spread of papermaking from China to Europe and to question a popular account of how it reached the West', 'argue that paper is better than parchment', 'describe how printing was invented', 'prove that the battle of Talas never took place', 'list the uses of paper'],
+      '<p>The passage follows paper from China to Europe and treats the Talas story with caution. {A}. The author does not argue for paper’s superiority, describe the invention of printing, deny the battle, or list uses.</p>'),
+    it('lsat-rcs-35720', 3, 'paragraph function', 'The second paragraph primarily serves to',
+      ['present a well-known story of how paper reached the West and to explain why historians doubt it', 'describe the materials of early paper', 'describe mills in Spain', 'argue that no army ever fought at Talas', 'explain why printing was invented'],
+      '<p>The paragraph gives the story and then says historians are cautious. {A}. It does not deny that a battle was fought, only that it explains the spread.</p>', 'Reading the doubt about the story as a denial of the battle.'),
+    it('lsat-rcs-35721', 3, 'sentence function', 'The author’s mention that paper “had been known in central Asia and in Samarkand’s region before the battle” serves primarily to',
+      ['give a reason for doubting that the battle was the decisive moment', 'prove that paper was invented in Samarkand', 'support the claim that prisoners taught the craft', 'explain why Baghdad had a mill', 'show that central Asia had no trade routes'],
+      '<p>The fact undermines the claim that the craft arrived with the prisoners. {A}. The author does not say it was invented in Samarkand, and trade routes are said to have carried the knowledge.</p>'),
+    it('lsat-rcs-35722', 4, 'sentence function', 'The author’s observation that rags “were collected from households” serves primarily to',
+      ['explain what limited the production of paper in Europe', 'show that paper was made from silk', 'argue that households wasted cloth', 'describe the process of hand-making', 'prove that mills were unnecessary'],
+      '<p>The sentence is attached to the statement that the supply of rags set the limit on production. {A}. The author says mills were built to beat rags into pulp more cheaply.</p>'),
+    it('lsat-rcs-35723', 4, 'function', 'The final paragraph serves primarily to',
+      ['offer an interpretation of the whole story that gives weight to demand rather than to a single carrier of knowledge', 'introduce a new fact about the Han court', 'argue that paper was invented in Europe', 'return to the story of Talas', 'list the cities that had mills'],
+      '<p>The paragraph says paper travelled because people wanted it and could make it locally. {A}. It does not add facts about the Han court or return to Talas.</p>'),
+    it('lsat-rcs-35724', 5, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['An origin is described, a popular account of one stage of the spread is presented and questioned, later stages are traced, and a general interpretation is offered.', 'Two accounts of the origin of paper are compared and one is chosen.', 'A series of inventions is listed in order of importance.', 'A theory is stated and tested.', 'A problem is posed and left open.'],
+      '<p>The paragraphs follow this order. {A}. The author does not choose between two accounts of the origin of paper, and no experiment appears.</p>'),
+  ],
+};
+})();
+
+// ---- sf-diminishing_returns ----
+export const sf_diminishing_returns = (() => {
+// LSAT RC passage (economics, structure and function: diminishing returns on farmland). Original, written for fibub.
+const it = rc('p4375');
+return {
+  group: 'p4375',
+  passage: { title: 'Passage: the tenth worker on the field', passage: `<p>Suppose that a farmer has one field and hires workers to cultivate it. The first worker, who ploughs, sows and weeds, produces a substantial crop. A second worker, who shares the labour, allows the work to be done more thoroughly and at the right moments, and the crop grows by a good deal. A third worker adds a little less. By the time that the tenth worker is added, the field is crowded, the workers get in one another’s way, and the extra crop that results is small. If there were a hundred workers, the additional crop from the hundredth might be next to nothing. The pattern, in which each extra unit of a single input adds less to output than the one before, is known to economists as diminishing returns.</p>
+<p>The principle describes a situation in which something else stays fixed, in this case the amount of land. It does not say that production cannot grow. It says that growth by adding more of one input alone meets a rising cost. The idea was used in the early nineteenth century by writers who feared that a growing population would be set to work on a limited area of land, so that output per person would fall, and some of them predicted widespread hunger as a consequence. It seemed to follow that a society’s wealth must be limited by its land.</p>
+<p>The prediction was not borne out in the countries where it was made, and the reason is instructive. The principle holds when other things are held constant, and in agriculture they were not. New crops, better tools, selective breeding of seeds and animals, chemical fertilisers and machinery changed what a worker could do with an acre of land. Each of these shifted the whole relationship upwards, so that the same land and the same number of workers produced more than before. Diminishing returns did not disappear; it appeared again each time at the new level, but a new innovation arrived before the old limit had become a disaster.</p>
+<p>The principle is therefore best understood as a warning about one kind of expansion, not as a law about the future. Any producer who simply adds more of the same input to a fixed base will find the extra product shrinking, and should look for a way to change the base. Whether such a way will be found is a question of invention and investment, which the principle cannot answer. It is a truth about arithmetic that tells us where the pressure falls, and it says nothing about how clever people will be in relieving it.</p>` },
+  items: [
+    it('lsat-rcs-35725', 2, 'purpose', 'The primary purpose of the passage is to',
+      ['explain the principle of diminishing returns, show why a prediction based on it failed, and say what the principle does and does not tell us', 'argue that farming should be abandoned', 'describe the history of ploughs', 'prove that populations never grow', 'criticise all economists'],
+      '<p>The passage defines the principle, discusses the failed prediction and assesses its meaning. {A}. The other options are not what the passage does.</p>'),
+    it('lsat-rcs-35726', 3, 'paragraph function', 'The first paragraph primarily serves to',
+      ['illustrate the principle with an example of workers added to a fixed field', 'describe the failed prediction', 'list the innovations in farming', 'argue that hundreds of workers are needed', 'give a rule for hiring'],
+      '<p>The first paragraph is the extended example and ends by naming the principle. {A}. The prediction comes in the second paragraph, and innovations in the third.</p>'),
+    it('lsat-rcs-35727', 3, 'sentence function', 'The author’s statement that the principle describes a situation in which “something else stays fixed” serves primarily to',
+      ['state the condition under which the principle applies', 'argue that land cannot be improved', 'show that workers are unnecessary', 'introduce the prediction of hunger', 'describe the cost of tools'],
+      '<p>The statement sets the condition, which the third paragraph then shows was not satisfied in agriculture. {A}. The prediction is introduced after the condition is stated.</p>'),
+    it('lsat-rcs-35728', 4, 'sentence function', 'The author’s list of new crops, better tools, selective breeding, fertilisers and machinery serves primarily to',
+      ['explain why the prediction of hunger was not borne out', 'prove that diminishing returns is false', 'describe the writers of the early nineteenth century', 'argue that tools are more important than crops', 'show how workers get in one another’s way'],
+      '<p>The list gives the changes that shifted output upwards so the predicted shortage did not arrive. {A}. The author says diminishing returns “did not disappear”.</p>', 'Taking the survival of growth as a refutation of the principle itself.'),
+    it('lsat-rcs-35729', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A principle is illustrated, its scope and a prediction based on it are described, the failure of the prediction is explained, and a conclusion about the principle’s meaning is drawn.', 'A theory is proposed and proved by experiment.', 'Two principles are compared.', 'A history of farming is given in order of date.', 'A problem is stated and a solution is rejected.'],
+      '<p>This follows the four paragraphs. {A}. The others do not fit.</p>'),
+    it('lsat-rcs-35730', 5, 'sentence function', 'The final sentence, which says the principle “says nothing about how clever people will be in relieving” the pressure, serves primarily to',
+      ['mark a limit on what the principle can be used to predict', 'argue that people are not clever', 'state that pressure never occurs', 'introduce a new principle', 'dismiss the principle'],
+      '<p>The sentence repeats the point that the principle tells us where pressure falls, not whether invention will relieve it. {A}. The author does not dismiss the principle and calls it a truth about arithmetic.</p>'),
+  ],
+};
+})();

@@ -6001,3 +6001,168 @@ return {
   ],
 };
 })();
+
+// ---- di-fire_insurance ----
+export const di_fire_insurance = (() => {
+// LSAT RC passage (history and economics, detail and inference: fire insurance and early brigades). Original, written for fibub.
+const it = rc('p4366');
+return {
+  group: 'p4366',
+  passage: { title: 'Passage: marks on the wall', passage: `<p>After the great fire that destroyed much of London in 1666, the question of who should bear the loss from a fire became a pressing one. A fire that began in one house could spread to a whole street, and no owner could be sure that his own care would protect him from his neighbour’s carelessness. Within a few years, businesses began to offer a remedy: in return for a yearly payment, an insurer would pay for the damage if a customer’s building burned. The idea of spreading a loss across many payers was not new, since ship cargoes had long been insured, but fire insurance brought it to ordinary households and shops.</p>
+<p>Early insurers soon found that paying for damage was not the only way to reduce their costs; it was cheaper to stop fires from growing. Several companies kept their own teams of firefighters and equipment. To show which buildings were covered, an insurer fixed a metal plate, called a fire mark, to the wall of each insured property. The mark carried the company’s emblem, and sometimes the number of the policy. When a fire broke out, a company’s brigade would hurry to the buildings that bore its mark. Stories survive of brigades that left a burning house alone because its mark belonged to a rival, though the practice seems to have been less common than the stories suggest, and brigades were often willing to help save neighbouring buildings, since a fire that spread would endanger the insured property as well.</p>
+<p>The arrangement had obvious weaknesses. A brigade that served only paying customers could not be a public service, and in a crowded town it was hard to prevent a fire in an uninsured house from spreading to an insured one. Companies therefore began to cooperate with each other and, in time, to give up their brigades to the town. In the nineteenth century, local authorities took over the work, financing it from taxes, and the brigade became a service open to all.</p>
+<p>The story shows how a financial interest can produce a public good, and also where its limits lie. Insurers had a strong reason to prevent fires: every building saved was a claim not paid. Yet the same reasoning that led them to fight fires also led them to concentrate on the buildings that paid them. It took a body whose interest was the whole town to supply a service that no one’s private interest could fully support.</p>` },
+  items: [
+    it('lsat-rcd-35671', 2, 'detail', 'According to the passage, a fire mark was',
+      ['a metal plate fixed to an insured building to show which company covered it', 'a signal lit on the roof of a burning house', 'a tax paid by every owner in a town', 'a certificate issued by the town council', 'a list of buildings destroyed in 1666'],
+      '<p>The second paragraph describes the plate, carrying the company’s emblem and sometimes a policy number. {A}. The other options describe things the passage does not mention.</p>'),
+    it('lsat-rcd-35672', 2, 'detail', 'According to the passage, ship cargoes had been insured',
+      ['before fire insurance reached ordinary households', 'only after the fire of 1666', 'only by local authorities', 'only in towns without brigades', 'for the first time in the nineteenth century'],
+      '<p>The first paragraph says the idea “was not new, since ship cargoes had long been insured”. {A}. The other options contradict this.</p>'),
+    it('lsat-rcd-35673', 3, 'inference', 'The passage most strongly suggests that a brigade that attended a fire in an uninsured house next to an insured one',
+      ['might have acted partly in order to protect the insured property', 'was forbidden by the town to act', 'would have been paid by the uninsured owner', 'would have been staffed by the town', 'was certain to fail'],
+      '<p>The second paragraph says brigades often helped save neighbouring buildings “since a fire that spread would endanger the insured property as well”. {A}. Nothing in the passage says that brigades were forbidden to act or paid by the uninsured owner, and the town did not staff brigades until later.</p>'),
+    it('lsat-rcd-35674', 3, 'inference', 'It can be inferred from the passage that the stories of brigades leaving a burning house alone',
+      ['may exaggerate how often such an event happened', 'are entirely invented', 'describe the usual practice', 'prove that insurers had no interest in saving property', 'refer only to the nineteenth century'],
+      '<p>The author says the practice “seems to have been less common than the stories suggest”. {A}. The author does not say the stories are wholly invented, nor that the practice was usual. The stories do not prove insurers had no interest, since brigades did help neighbours.</p>', 'Taking the stories at face value.'),
+    it('lsat-rcd-35675', 4, 'application', 'Which one of the following arrangements today is most like the early insurers’ brigades as the passage describes them?',
+      ['A private security firm that patrols only the properties of customers who pay it, and therefore does little for neighbours who have not paid', 'A public library open to anyone', 'A town that pays for street lighting from taxes', 'A national army', 'A volunteer who helps any stranger in need'],
+      '<p>The brigades served paying customers, with some spillover help to neighbours. A private firm that patrols only paying customers’ premises shares both features. {A}. A public library, street lighting from taxes, an army and an unpaid volunteer are open to all or financed by the public.</p>'),
+    it('lsat-rcd-35676', 5, 'inference', 'Which one of the following statements is best supported by the passage?',
+      ['A private interest in preventing losses can lead a business to provide a protective service, though not necessarily one that benefits everyone.', 'Businesses cannot provide protective services.', 'Insurance always makes buildings safer.', 'Local authorities were first to pay for brigades.', 'Fire marks were required by law.'],
+      '<p>The last paragraph says insurers had reason to prevent fires yet concentrated on paying customers, which needed a body with the town’s interest to remedy. {A}. The author says insurers did provide brigades; says nothing of insurance always making buildings safer; says insurers ran brigades before authorities took over; and does not mention a legal requirement for marks.</p>'),
+  ],
+};
+})();
+
+// ---- di-whale_song ----
+export const di_whale_song = (() => {
+// LSAT RC passage (natural science, detail and inference: humpback whale songs). Original, written for fibub.
+const it = rc('p4367');
+return {
+  group: 'p4367',
+  passage: { title: 'Passage: songs that cross an ocean', passage: `<p>In the breeding season, the male humpback whale sings. The song is a long sequence of moans, cries and groans, arranged in phrases that are repeated to form themes, and these themes are repeated in a fixed order. A complete song may last from ten to twenty minutes, and a whale may sing it over and over for hours. The sounds travel far under water, and the song is thought to play a part in competition between males and in attracting females, though its exact purpose is still debated.</p>
+<p>The feature that has interested biologists most is that the whales of one population sing nearly the same song at any given time. If a researcher records males across a region, the songs have the same themes in the same order, with only small differences between individuals. The song does not stay the same, however. Over a season, phrases are altered, themes are added or dropped, and the whole sequence gradually changes, so that a recording from one year differs markedly from one made several years earlier. All the males in the population change together, and so a whale that missed a season would find that the song had moved on without him.</p>
+<p>Researchers have also found that songs can spread from one population to another. In the South Pacific, a new song has been recorded among whales off the east coast of Australia, and within a year or two the same song has been heard from populations farther east, and then from still more distant ones, as though a fashion were passing across the ocean. In some cases the new song replaced the earlier one almost entirely, which suggests that whales abandon the older version when they hear a new one. The populations involved are separated by thousands of kilometres of open water, but they overlap in feeding or travelling areas, where the animals may hear each other.</p>
+<p>These findings suggest that the humpback’s song is learned rather than inherited. A song inherited in the genes would not change from year to year in the same way for all the animals in a population, nor would it travel across an ocean faster than a gene could. What remains uncertain is why the whales follow the fashion: whether a male gains by singing the song that others sing, or whether the change is a by-product of the learning itself. Nobody has yet shown which is the case.</p>` },
+  items: [
+    it('lsat-rcd-35677', 2, 'detail', 'According to the passage, the males of one humpback population at any given time',
+      ['sing nearly the same song, with only small differences between individuals', 'sing completely different songs', 'remain silent in the breeding season', 'sing only once a year', 'sing songs unchanged for several years'],
+      '<p>The second paragraph says so. {A}. The song changes within a season and across years, so it is not unchanged.</p>'),
+    it('lsat-rcd-35678', 2, 'detail', 'According to the passage, the exact purpose of the song is',
+      ['still debated', 'known to be a warning against predators', 'entirely for navigation', 'proved to attract females only', 'unrelated to breeding'],
+      '<p>The first paragraph says the song is thought to play a part in competition and attraction, but that its purpose is debated. {A}. The other options claim certainty or contradict the text.</p>'),
+    it('lsat-rcd-35679', 3, 'inference', 'The passage most strongly suggests that a whale in the population that returned to the breeding area after missing an entire season would',
+      ['find that the song being sung had changed', 'sing exactly the same song as before', 'be unable to hear the other whales', 'lose the ability to sing', 'start a new fashion'],
+      '<p>The author says a whale that missed a season “would find that the song had moved on without him”. {A}. Nothing suggests a loss of ability or starting a fashion.</p>'),
+    it('lsat-rcd-35680', 4, 'inference', 'The author’s argument that the song is learned most strongly depends on the assumption that',
+      ['inherited features would not change in step across a population and spread faster than genes can travel between populations', 'whales cannot hear each other', 'all whales sing the same song forever', 'songs are always short', 'only female whales learn'],
+      '<p>The final paragraph rests on the claims that a genetic song would not change in the same way each year for all animals and could not travel across an ocean faster than a gene. {A}. The other options contradict the findings.</p>', 'Choosing an option that restates the findings rather than the assumption the inference needs.'),
+    it('lsat-rcd-35681', 4, 'inference', 'If the passage’s account is correct, a new song that appeared in a population in the far west of the South Pacific would be most likely to be heard in',
+      ['populations that overlap with it in feeding or travelling areas', 'populations that never come near it', 'only the population in which it began', 'populations whose members cannot hear sound', 'a population in a different ocean with no contact'],
+      '<p>The third paragraph says songs spread through populations that overlap in areas where animals may hear each other. {A}. Populations without contact would have no way of hearing the song.</p>'),
+    it('lsat-rcd-35682', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the author’s conclusion that the song is learned rather than inherited?',
+      ['Young whales raised among a population that sings one song sing that song as adults, whatever the songs of their parents’ population were.', 'Humpbacks live in several oceans.', 'Whales sing at night.', 'Female whales are larger than males.', 'Songs may last ten to twenty minutes.'],
+      '<p>If the song a young whale sings depends on the population it grows up in and not on its parents, that points to learning. {A}. The other facts do not bear on how the song is acquired.</p>'),
+  ],
+};
+})();
+
+// ---- di-intestacy ----
+export const di_intestacy = (() => {
+// LSAT RC passage (law, detail and inference: dying without a will). Original, written for fibub.
+const it = rc('p4368');
+return {
+  group: 'p4368',
+  passage: { title: 'Passage: when no will is left', passage: `<p>A person who dies without a valid will is said to have died intestate, and the law must then decide who receives the property. In most legal systems, the answer is set out in a statute that follows a plan of the kind most people would choose if they had thought about it. The plan usually favours the closest family. A surviving spouse or partner receives a share, in some places the whole estate and in others a fixed sum with the remainder divided among the children; where there is no spouse, the children share equally. If there are no children, the property passes to the parents, then to brothers and sisters, and then to more distant relatives, in an order that the statute lays down.</p>
+<p>One detail of these rules deserves attention. Suppose that a person’s child has died before him but has left children of her own. Most systems allow those grandchildren to take the share that their parent would have received, dividing it among them. This is sometimes called taking by representation. Without it, a family in which one child had died young would see her children disinherited by the accident of timing, while the children of a living sibling took everything. The rule is meant to keep each branch of a family on an equal footing.</p>
+<p>The statute has limits that are easy to miss. It follows the legal definition of a family, not the circle of those who may have been closest to the person who died. A long-term friend, a stepchild who was never formally adopted, or an unmarried partner in a place where the law gives such partners no rights may receive nothing, however close the bond. Conversely, a distant relative whom the person never met may receive a large estate if no closer family exists. Only when no relative can be found within the statute’s limits does the property pass to the state.</p>
+<p>For these reasons, lawyers commonly advise even those with little property to make a will. The statutory plan is a reasonable guess about the wishes of an average person, and few people are exactly average. A will costs little compared with the delay and dispute that can follow when the plan does not fit, and it also allows its maker to name the person who will manage the estate, a matter that the statute must settle on its own if the maker does not.</p>` },
+  items: [
+    it('lsat-rcd-35683', 2, 'detail', 'According to the passage, where a person dies intestate and leaves no spouse, the estate passes to',
+      ['the children, who share it equally', 'the state at once', 'the oldest child alone', 'the closest friend', 'the parents, ahead of the children'],
+      '<p>The first paragraph says that where there is no spouse, the children share equally. {A}. The estate passes to the state only when no relative can be found, and parents are next only if there are no children.</p>'),
+    it('lsat-rcd-35684', 2, 'detail', 'According to the passage, “taking by representation” allows',
+      ['grandchildren to take the share that their dead parent would have received', 'a lawyer to receive the estate', 'the state to claim a share', 'any friend to claim a share', 'a spouse to inherit twice'],
+      '<p>The second paragraph explains the rule. {A}. The others are not described.</p>'),
+    it('lsat-rcd-35685', 3, 'inference', 'The passage most strongly suggests that an unmarried partner of many years, in a place whose law gives such partners no rights, would',
+      ['receive nothing from an intestate estate even if the bond was close', 'receive the entire estate', 'be treated as a spouse', 'receive a share equal to a child’s', 'be named as manager by the statute'],
+      '<p>The third paragraph says such a partner “may receive nothing, however close the bond”. {A}. The other options contradict this.</p>'),
+    it('lsat-rcd-35686', 3, 'inference', 'It can be inferred from the passage that a will gives its maker the ability to',
+      ['depart from the statutory plan and choose who manages the estate', 'avoid all disputes', 'choose which relatives die first', 'change the legal definition of a family', 'avoid costs entirely'],
+      '<p>The last paragraph says a will allows its maker to name a manager and suits those who are not average. {A}. The author says a will costs little but does not claim it avoids all disputes or costs, and no one can change the definition of a family.</p>'),
+    it('lsat-rcd-35687', 4, 'inference', 'The author most likely believes that the statutory plan for intestacy is',
+      ['a reasonable general guess about what people want, but one that will fit some people poorly', 'always unfair', 'perfectly suited to every family', 'unnecessary because all people make wills', 'designed to benefit the state'],
+      '<p>The author calls the plan “a reasonable guess about the wishes of an average person” and says few are average. {A}. The author does not call it unfair, and does not claim it fits every family.</p>'),
+    it('lsat-rcd-35688', 5, 'application', 'Under the rules described, a man dies intestate leaving no spouse and two children, one of whom died years earlier leaving three children of her own. The estate would most probably be divided so that',
+      ['the surviving child takes half and the three grandchildren share the other half', 'the surviving child takes all of it', 'the three grandchildren take all of it', 'each of the four descendants takes one quarter', 'the estate goes to the state'],
+      '<p>The two branches are equal, and the dead child’s branch is represented by her children, who divide her half among them. {A}. The surviving child cannot take everything, since that is the outcome representation prevents, and an equal quarter each treats the branches unequally.</p>', 'Dividing equally among all the descendants alive instead of by branch.'),
+  ],
+};
+})();
+
+// ---- di-cave_formations ----
+export const di_cave_formations = (() => {
+// LSAT RC passage (earth science, detail and inference: how stalactites form). Original, written for fibub.
+const it = rc('p4369');
+return {
+  group: 'p4369',
+  passage: { title: 'Passage: stone that grows from the ceiling', passage: `<p>The formations that hang from the roofs of limestone caves, called stalactites, and the matching mounds that rise from the floor beneath, called stalagmites, are made of calcite, a mineral that is also the main ingredient of limestone itself. They begin with rain. As water falls through the air and passes through soil, it picks up carbon dioxide, which makes it slightly acidic. This weak acid can dissolve limestone as it trickles down through cracks, and by the time the water reaches a cave it is carrying calcium and other dissolved minerals.</p>
+<p>When a drop of this water emerges on the ceiling of a cave, it meets air that contains less carbon dioxide than the water does. Some of the gas escapes from the drop, and as it does so the water can no longer hold all of its dissolved calcite. A thin ring of the mineral is left behind at the edge of the drop before it falls. Each following drop adds another ring on the same spot, and over time the rings build a narrow hollow tube, like a drinking straw, from which water continues to drip. When the tube becomes blocked, or when water begins to run down the outside, the formation thickens into the familiar cone.</p>
+<p>The drop that falls to the floor still carries some dissolved calcite, and it loses more when it splashes. A mound of mineral builds up under the drip, wider and blunter than the stalactite above it. After long periods, a stalactite and the stalagmite below it may meet and join to form a column. The growth is very slow. In most caves a formation lengthens by a fraction of a millimetre a year, and a column a few metres tall may have taken tens of thousands of years or more to form. Rates vary with the amount of water, the amount of carbon dioxide in the soil above, and the temperature, and in a dry period a formation may stop growing altogether.</p>
+<p>Because the speed of growth depends on these conditions, a formation records changes in the world above the cave. A sample can be dated by measuring minerals within the calcite that decay at known rates, and the layers can be read, like tree rings, for information about wetter and drier times. It is the slowness of the process, together with the shelter of the cave from weather and wear, that makes the formations so useful to the historian of climate.</p>` },
+  items: [
+    it('lsat-rcd-35689', 2, 'detail', 'According to the passage, water that dissolves limestone does so because it',
+      ['has picked up carbon dioxide and become slightly acidic', 'is very hot', 'contains salt from the sea', 'falls from a great height', 'is frozen'],
+      '<p>The first paragraph says carbon dioxide makes the water slightly acidic, and this weak acid dissolves limestone. {A}. The passage mentions neither heat, salt nor ice.</p>'),
+    it('lsat-rcd-35690', 2, 'detail', 'According to the passage, the first structure to form at a point on the cave ceiling is',
+      ['a narrow hollow tube', 'a thick cone', 'a mound', 'a column', 'a sheet of ice'],
+      '<p>The second paragraph says rings build a narrow hollow tube, and only later thicken into a cone. {A}.</p>'),
+    it('lsat-rcd-35691', 3, 'inference', 'The passage most strongly suggests that a stalactite grows when a drop of water on the ceiling',
+      ['loses some of its dissolved carbon dioxide to the cave air', 'gains carbon dioxide from the cave air', 'freezes', 'evaporates completely at once', 'falls without touching the ceiling'],
+      '<p>The mineral is deposited as carbon dioxide escapes from the drop. {A}. Gaining carbon dioxide would keep minerals in solution.</p>', 'Reversing the direction in which the gas moves.'),
+    it('lsat-rcd-35692', 3, 'inference', 'It can be inferred from the passage that a stalagmite is usually blunter and wider than the stalactite above it because',
+      ['the drop splashes on the floor and spreads its deposit over a wider area', 'it is made of a different mineral', 'it grows faster than the stalactite', 'it is formed by wind', 'it is dissolved by rain'],
+      '<p>The third paragraph says the drop loses more calcite when it splashes, and a broad mound builds up under the drip. {A}. The passage says the mineral is calcite in both. It does not say the stalagmite grows faster.</p>'),
+    it('lsat-rcd-35693', 4, 'application', 'A cave sits under a region whose climate becomes very dry for several centuries. Based on the passage, the formations in the cave during this period would most probably',
+      ['grow very little or stop growing', 'grow faster than ever', 'dissolve at once', 'turn into limestone cliffs', 'form only on the floor'],
+      '<p>The third paragraph says that in a dry period a formation may stop growing altogether. {A}. The other options are not supported.</p>'),
+    it('lsat-rcd-35694', 5, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['A column a few metres tall in a cave is likely to be much older than any human city.', 'Stalactites grow by several centimetres each year.', 'All caves contain formations.', 'The calcite in formations comes from the air.', 'Stalagmites form only after a stalactite has fallen.'],
+      '<p>A column a few metres tall may have taken tens of thousands of years or more to form, which is older than any human city. {A}. The passage says growth is a fraction of a millimetre a year, says the calcite comes from dissolved limestone, and describes stalagmites growing from drops that fall from stalactites still in place.</p>'),
+  ],
+};
+})();
+
+// ---- di-joint_stock ----
+export const di_joint_stock = (() => {
+// LSAT RC passage (history and economics, detail and inference: early joint-stock companies). Original, written for fibub.
+const it = rc('p4370');
+return {
+  group: 'p4370',
+  passage: { title: 'Passage: shares in a voyage', passage: `<p>Long-distance trade in the sixteenth and seventeenth centuries was risky and costly. A ship sent to the Indian Ocean could be gone for two years, might be lost to storms or pirates, and would need a cargo and a crew before it brought back a penny. Few merchants could finance such a voyage alone. A common solution was to form a company for a single voyage: investors paid in, the ship sailed, and when the cargo was sold the profits were divided and the company was wound up. The system worked, but it required new money to be raised for every journey, and investors could not easily reuse what had been learned.</p>
+<p>In 1602, a group of Dutch merchants who had been competing with one another was combined, with the encouragement of the government, into a single company for trade with Asia. Its capital was divided into shares, and its charter gave it a monopoly on trade by the Dutch to the east. Unlike the earlier voyage companies, it did not plan to close after each journey; its capital was to stay in the business for years, and it could therefore build ships, forts and warehouses and employ staff of its own. The investors who put money into it no longer had to wait for a voyage to end in order to get back the money.</p>
+<p>That last point was made possible by a second innovation. Shares in the company could be sold to someone else. A holder who wanted cash did not have to ask the company to repay him; he could sell the share to a buyer, and the company’s capital remained where it was. Dealers in Amsterdam began to trade in the shares, and the trade became regular enough that prices were known from day to day. People who had no knowledge of ships or of Asia could now take a part in the profits of such an enterprise, and withdraw if they lost confidence.</p>
+<p>The new arrangement did not remove risk; it spread it. A shareholder could lose much of the value of a share if the news from Asia was bad, and the dealers who bought and sold shares sometimes speculated on rumour. But by dividing a large undertaking into small parts that could be bought, sold and held for years, the company made it possible to gather far more capital than any single merchant or voyage company could. Many of the features that now seem ordinary in a stock market first became common in the trade in its shares.</p>` },
+  items: [
+    it('lsat-rcd-35695', 2, 'detail', 'According to the passage, the earlier voyage companies were',
+      ['wound up after the cargo was sold and the profits divided', 'permanent and owned forts', 'granted a monopoly by the government', 'traded on exchanges in Amsterdam', 'owned by a single government'],
+      '<p>The first paragraph says so. {A}. The permanence, the monopoly and the trade in shares belong to the company formed in 1602.</p>'),
+    it('lsat-rcd-35696', 2, 'detail', 'According to the passage, the company formed in 1602 had a monopoly on trade by the Dutch to',
+      ['the east', 'the west', 'the north', 'all of Europe', 'the Atlantic coast of Africa'],
+      '<p>The second paragraph says its charter gave it a monopoly on trade by the Dutch to the east. {A}. The other regions are not mentioned.</p>'),
+    it('lsat-rcd-35697', 3, 'inference', 'The passage most strongly suggests that an investor in the 1602 company who needed cash could',
+      ['sell his share to another person without the company having to repay him', 'demand repayment from the company at once', 'force the company to close', 'sail with the next ship', 'only wait for the next voyage to end'],
+      '<p>The third paragraph says a holder could sell the share to a buyer while the capital stayed in the company. {A}. Repayment from the company is what the arrangement avoided.</p>'),
+    it('lsat-rcd-35698', 3, 'inference', 'It can be inferred from the passage that the company’s permanent capital allowed it to',
+      ['build ships, forts and warehouses and employ its own staff', 'avoid all risk', 'finish each voyage faster', 'end trade with Asia', 'be run without investors'],
+      '<p>The second paragraph says exactly this, since its capital stayed in the business. {A}. The author says the arrangement did not remove risk, and nothing suggests faster voyages.</p>'),
+    it('lsat-rcd-35699', 4, 'inference', 'The passage most strongly suggests that the ability to sell shares increased the amount of money the company could raise because',
+      ['investors who feared being locked in could leave when they wished and so were more willing to invest', 'the government required everyone to buy shares', 'the shares paid a fixed return', 'merchants no longer needed ships', 'dealers guaranteed all profits'],
+      '<p>The passage says shareholders could “withdraw if they lost confidence” and that the company gathered “far more capital”. Easier exit makes investing less costly in the investor’s eyes. {A}. The other options are not supported.</p>'),
+    it('lsat-rcd-35700', 5, 'application', 'Which one of the following modern arrangements most resembles the 1602 company as the passage describes it?',
+      ['A corporation whose permanent capital is divided into shares that investors may sell to one another without the corporation repaying them', 'A club in which each member pays an annual fee and receives no financial return', 'A loan from a bank that must be repaid in a year', 'A single trip organised for friends, with costs divided afterwards', 'A government department financed by taxes'],
+      '<p>The features are permanent capital, shares and free resale. {A}. A club with fees, a one-year loan, a single shared trip and a tax-funded department lack at least one of them. The shared trip resembles the earlier voyage companies, not the 1602 company.</p>', 'Choosing the single trip, which matches the earlier arrangement.'),
+  ],
+};
+})();

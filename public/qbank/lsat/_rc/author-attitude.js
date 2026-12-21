@@ -5306,3 +5306,168 @@ return {
   ],
 };
 })();
+
+// ---- aa-concert_applause ----
+export const aa_concert_applause = (() => {
+// LSAT RC passage (arts, author's attitude: silence between movements at concerts). Original, written for fibub.
+const it = rc('p4361');
+return {
+  group: 'p4361',
+  passage: { title: 'Passage: when to clap', passage: `<p>Anyone who has attended a classical concert will know the small, awkward silence that follows the first movement of a symphony. A few people, unsure of the rules, begin to clap, and are met by glances from their neighbours. The custom that audiences stay silent until the whole work has ended is now so firmly held that many regular concertgoers treat it as part of the music itself. It is nothing of the kind. In the eighteenth century, and well into the nineteenth, audiences applauded when they felt like it, often in the middle of a piece. They sometimes demanded that a movement they had enjoyed be played again at once, and composers wrote with this in mind. A brilliant passage that drew applause was a success, not a disturbance.</p>
+<p>The change came gradually, and for reasons that had much to do with how people came to regard concerts. As music was treated more seriously, as an art to be contemplated and not an entertainment to be enjoyed in company, listeners began to feel that applause interrupted something sacred. Conductors encouraged the new view, and printed programmes asked for quiet. There is something to be said for this: a slow movement can be spoiled by noise, and a work built as a single argument may lose its shape if it is broken up by clapping.</p>
+<p>But a custom that began as a convenience for certain works has been turned into a rule for all of them, and the cost is borne by newcomers. A person who has come to a concert for the first time, and who has just heard something thrilling, is made to feel that a natural response is an offence. Some who feel this simply do not return. It is hard to believe that the composers of the past, who often wanted their audiences to respond aloud, would be glad to have contributed to such an outcome.</p>
+<p>No one need ask that applause be allowed everywhere. A work meant to end in hush can be given the silence it needs. What should be abandoned is the assumption that silence is always correct, and the faint contempt with which those who break it are met. Orchestras could say plainly in their programmes that applause between movements is welcome. Then the music would have the audience it was written for, and the first-time listener would have the welcome it deserves.</p>` },
+  items: [
+    it('lsat-rca-35641', 2, 'attitude', 'The author’s attitude toward the rule that audiences should stay silent between movements is best described as',
+      ['critical of treating it as a universal rule, while granting that silence suits some works', 'wholly approving, since silence is part of the music', 'indifferent to whether audiences applaud', 'scornful of regular concertgoers as a group', 'certain that applause should be allowed everywhere'],
+      '<p>The author says there is “something to be said” for silence in some works but objects to a convenience being turned into a rule for all. {A}. The author does not praise the rule or ignore it, and in the last paragraph says no one need ask for applause everywhere, so the claim of allowing it in all places is too strong. The target is the “faint contempt” shown to newcomers, not regular concertgoers as such.</p>', 'Choosing the extreme position that applause must be allowed everywhere.'),
+    it('lsat-rca-35642', 2, 'detail', 'According to the passage, audiences in the eighteenth century sometimes',
+      ['demanded that a movement they had enjoyed be played again at once', 'left the hall before the final movement', 'remained silent until the work was over', 'sang along with the orchestra', 'wrote their own programmes'],
+      '<p>The first paragraph says so. {A}. The silence-until-the-end custom is the later one, and the passage does not mention singing or programmes written by audiences.</p>'),
+    it('lsat-rca-35643', 3, 'function', 'The author mentions printed programmes and conductors in the second paragraph primarily to',
+      ['show how the new custom of silence was promoted', 'argue that conductors dislike applause', 'prove that programmes were once free', 'suggest that composers wrote for silence', 'explain why slow movements are long'],
+      '<p>The sentence says conductors encouraged the new view and programmes asked for quiet, which describes the means by which the custom spread. {A}. The author says composers wrote with applause in mind, so the claim that they wrote for silence is opposed to the passage.</p>'),
+    it('lsat-rca-35644', 3, 'inference', 'The passage most strongly suggests that the author would regard a programme note that tells new listeners they are welcome to applaud between movements as',
+      ['a sensible step that would help newcomers feel welcome', 'an insult to the music', 'a breach of the composer’s wishes', 'unnecessary because newcomers know the rules', 'a reason to cancel the concert'],
+      '<p>The last paragraph recommends exactly this. {A}. The author denies that the composers would object, says newcomers are often unsure of the rules, and has no wish to see concerts cancelled.</p>'),
+    it('lsat-rca-35645', 4, 'organisation', 'Which one of the following best describes the way the passage proceeds?',
+      ['A familiar custom is described, its origins and rationale are explained, a cost of it is identified, and a modest reform is proposed.', 'Two customs are compared and the older is declared better.', 'A series of concerts is described in order of date.', 'A theory of music is stated and then tested.', 'A complaint is made and then withdrawn.'],
+      '<p>The first paragraph describes the custom and its history, the second gives its rationale, the third names its cost, and the fourth proposes a reform. {A}. No comparison of two customs or experiment appears, and the author never withdraws the complaint.</p>'),
+    it('lsat-rca-35646', 5, 'weaken', 'Which one of the following, if true, would most weaken the author’s claim that the rule of silence leads some first-time attenders not to return?',
+      ['A survey of people who attended one classical concert and did not return found that almost none had noticed anything about when the audience clapped, and that nearly all gave the price of tickets as their reason.', 'Many regular concertgoers prefer silence.', 'Some composers wrote slow movements.', 'Applause was common in the eighteenth century.', 'Programmes now ask audiences to switch off phones.'],
+      '<p>The claim links the silence rule to first-timers not returning. If those who did not return mostly did not notice the clapping and cited ticket prices instead, the link is weakened. {A}. The preferences of regular attenders, slow movements, eighteenth-century habits and requests about phones are not about why newcomers stay away.</p>'),
+  ],
+};
+})();
+
+// ---- aa-speed_reading ----
+export const aa_speed_reading = (() => {
+// LSAT RC passage (psychology and education, author's attitude: speed-reading claims). Original, written for fibub.
+const it = rc('p4362');
+return {
+  group: 'p4362',
+  passage: { title: 'Passage: reading faster', passage: `<p>Advertisements for courses in speed reading make large promises. Students are told that in a few weeks they will read several times faster than before and understand just as much, and that by training their eyes to sweep down a page they can absorb a book in an evening. The appeal is obvious. Most people have more to read than time to read it, and anyone who could multiply the speed of reading without loss would gain a priceless advantage. It is a pity that the promise cannot be kept.</p>
+<p>Reading is not the passive movement of the eyes along lines. The eyes move in short jumps, and between them the reader takes in a few words at a time, while the mind turns the marks into sounds and meanings and connects each phrase to the last. Experiments with readers of many kinds have found that when people are pushed to go much beyond their ordinary speed, the amount they remember and understand falls. There is a trade between speed and comprehension, and the claim that one can escape it by training the eyes alone has not been supported. The limit lies mostly in the mind, not in the eye.</p>
+<p>None of this means that readers can never improve. A person who reads a great deal grows faster by growing more familiar with words and with the shapes of arguments, so that less effort goes into each sentence. Nor is skimming a fraud. A reader who wants only to find out whether a report touches on a certain subject, or to locate a single figure, can legitimately run an eye down the page and stop where it matters. The mistake is to suppose that skimming is a faster way of reading carefully. It is a different task, with a different purpose, and one that gives a different result.</p>
+<p>The honest advice is therefore less exciting than the advertisements. Decide what you need from a text. Skim when a rough sense will do, and slow down when the details matter. Read widely, because practice with varied material is the surest way to read well and rapidly. And be wary of anyone who offers to double your speed in a weekend: the person offering is usually selling something other than the improvement itself.</p>` },
+  items: [
+    it('lsat-rca-35647', 2, 'attitude', 'The author’s attitude toward the claims made for speed-reading courses is best described as',
+      ['sceptical, though the author allows that skimming and practice have real uses', 'wholly approving', 'uninterested', 'angry and contemptuous of all readers', 'undecided because the evidence is balanced'],
+      '<p>The author says the promise “cannot be kept” and warns against sellers, yet grants that readers can improve and that skimming is legitimate. {A}. The author is not neutral about the claim, and no anger or contempt for readers appears.</p>', 'Treating a critical author as hostile to every speed-up method.'),
+    it('lsat-rca-35648', 2, 'detail', 'According to the passage, when people are pushed to read much faster than they ordinarily do, experiments have found that',
+      ['the amount they remember and understand falls', 'their eyes make longer jumps without loss', 'their comprehension rises', 'they stop moving their eyes', 'they read aloud more clearly'],
+      '<p>The second paragraph says so. {A}. The passage says nothing about longer eye jumps without loss, improved comprehension, or reading aloud.</p>'),
+    it('lsat-rca-35649', 3, 'function', 'The author’s discussion of a reader who wants to find “a single figure” serves primarily to',
+      ['give an example of a legitimate use of skimming', 'show that skimming is a fraud', 'prove that all reading can be sped up', 'argue that figures are unimportant', 'explain how eyes move'],
+      '<p>The example comes in the sentence saying that skimming is not a fraud. {A}. It does not support any of the other claims.</p>'),
+    it('lsat-rca-35650', 3, 'inference', 'The passage most strongly suggests that a person who reads widely over many years will probably',
+      ['read ordinary material faster because words and arguments are more familiar', 'be unable to skim', 'stop understanding what is read', 'read slower as a result of practice', 'need an advertised course in order to improve'],
+      '<p>The third paragraph says a person who reads a great deal grows faster through familiarity. {A}. Nothing suggests that practice prevents skimming or damages understanding, and the author discourages reliance on courses.</p>'),
+    it('lsat-rca-35651', 4, 'attitude', 'The author’s phrase “It is a pity that the promise cannot be kept” most clearly expresses',
+      ['regret that a desirable goal is not attainable by the means advertised', 'delight at the failure of the courses', 'doubt that anyone wants to read faster', 'contempt for people who buy the courses', 'uncertainty about the experiments'],
+      '<p>The preceding sentences grant that the goal is attractive, so the author regrets that it cannot be reached this way. {A}. The author does not take delight or show contempt for buyers, and the author is confident about the experiments.</p>'),
+    it('lsat-rca-35652', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the author’s claim that the main limit on reading speed lies in the mind rather than the eye?',
+      ['Readers whose eyes were moved across a text at twice their usual rate by a device understood much less of it, even though they saw every word.', 'Some readers wear glasses.', 'Newspapers are printed in columns.', 'Advertisements for courses show before-and-after charts.', 'Skimming is quicker than reading every word.'],
+      '<p>If readers whose eyes are forced to move faster still see every word but understand less, the bottleneck is not seeing but processing. {A}. Glasses, newspaper columns, advertisements’ charts and the speed of skimming do not show where the limit lies.</p>'),
+  ],
+};
+})();
+
+// ---- aa-mandatory_minimums ----
+export const aa_mandatory_minimums = (() => {
+// LSAT RC passage (law, author's attitude: mandatory minimum sentences). Original, written for fibub.
+const it = rc('p4363');
+return {
+  group: 'p4363',
+  passage: { title: 'Passage: sentences fixed in advance', passage: `<p>A mandatory minimum sentence is a rule that a person convicted of a particular offence must receive at least a stated term, whatever the judge may think of the facts. The appeal of such rules is easy to understand. They promise that like cases will be treated alike, that dangerous offenders will not be let off lightly by a lenient judge, and that the penalty will be known in advance, which may deter some who would otherwise offend. Legislatures that pass them are usually responding to a real concern, often to cases in which an offender received a sentence that seemed insultingly short.</p>
+<p>The trouble is that offences described by one name are not alike. Two people convicted of the same crime may have played very different parts: one may have planned and profited, while the other, a young person with no record, may have been pressed into helping. A judge who sees the whole case can distinguish them. A rule that applies the same minimum to both removes the judge’s ability to do justice in the case before the court, and the result is sometimes a penalty that nearly everyone who hears the facts regards as too harsh. The author of such a rule cannot have meant this, but a rule cannot foresee every case.</p>
+<p>It is also doubtful whether the rules reduce disparities, as their supporters claim. The discretion they remove from judges does not vanish; it moves. A prosecutor who decides what charge to bring, and whether to bring one that carries a minimum, now holds much of the power over the sentence. That power is exercised out of public view, in negotiations with the defence, and it is not subject to the written reasons and review that a judge’s sentence must receive. A defendant who faces a long minimum may feel obliged to plead guilty to a lesser charge rather than risk a trial, whether or not the case against him is strong.</p>
+<p>None of this means that sentences should be left entirely to the individual judge. Guidelines that set a range, require reasons for departing from it and allow review can promote consistency without sacrificing the judge’s ability to see the case whole. Mandatory minimums offer the appearance of firmness and of equality. What they deliver is a transfer of power to a less accountable official and, from time to time, a result that no one would defend.</p>` },
+  items: [
+    it('lsat-rca-35653', 2, 'attitude', 'The author’s attitude toward mandatory minimum sentences is best described as',
+      ['critical, while acknowledging the concerns that motivate them and offering an alternative', 'wholly supportive', 'indifferent to their effects', 'hostile to all legislatures', 'convinced that judges should never be reviewed'],
+      '<p>The first paragraph is fair to the supporters, then the author argues the rules misfire and offers guidelines. {A}. The author does not support them, show indifference, or attack legislatures as such. The author in fact favours review of sentences, so the claim that judges should never be reviewed reverses the author’s view.</p>', 'Taking the fair account of the supporters as the author’s own approval.'),
+    it('lsat-rca-35654', 2, 'detail', 'According to the passage, a prosecutor’s decision about which charge to bring is',
+      ['exercised out of public view, in negotiations with the defence', 'subject to the written reasons required of a judge', 'reviewed by the legislature each year', 'made by the defendant', 'irrelevant to the sentence'],
+      '<p>The third paragraph says this power is exercised out of public view and is not subject to the written reasons and review that a judge’s sentence receives. {A}. The others contradict the paragraph.</p>'),
+    it('lsat-rca-35655', 3, 'function', 'The author’s example of two people convicted of the same crime, one who planned and profited and one who was pressed into helping, serves primarily to',
+      ['show that an offence described by one name can cover very different conduct', 'argue that young people should never be punished', 'prove that prosecutors are dishonest', 'describe how legislatures draft laws', 'show that all offenders are alike'],
+      '<p>The example supports the claim that offences described by one name are not alike. {A}. The author does not say the young should never be punished, and does not accuse prosecutors of dishonesty there.</p>'),
+    it('lsat-rca-35656', 3, 'inference', 'The passage most strongly suggests that the author would favour',
+      ['guidelines that set a range of sentences and require reasons for departing from it', 'a rule that leaves every sentence to the individual judge with no review', 'a rule that sets the same sentence for every offender', 'abolishing prosecutors', 'a rule that no sentence may be reviewed'],
+      '<p>The final paragraph recommends guidelines of this kind. {A}. The author says that leaving sentences entirely to the individual judge is not what is proposed, and opposes fixed rules.</p>'),
+    it('lsat-rca-35657', 4, 'assumption', 'The author’s argument that mandatory minimums do not reduce disparities depends on the assumption that',
+      ['the power removed from judges is not eliminated but passes to prosecutors, whose use of it is less open to review', 'prosecutors never bring charges', 'judges always impose the same sentences', 'defendants never plead guilty', 'legislatures cannot pass laws about sentencing'],
+      '<p>The author’s claim is that discretion “moves” rather than vanishes. {A}. If prosecutors’ choices were as open to review as judges’ sentences, the shift would matter less, and that is what the author denies. The other options are false or contradict the passage.</p>'),
+    it('lsat-rca-35658', 5, 'weaken', 'Which one of the following, if true, would most weaken the author’s claim that mandatory minimums transfer power to prosecutors who act out of public view?',
+      ['In the places that have such rules, prosecutors must publish their reasons for each charging decision, and these decisions are routinely reviewed by an independent body.', 'Some judges dislike mandatory minimums.', 'Many defendants plead guilty to lesser charges.', 'Guidelines also set ranges.', 'Offenders vary in age.'],
+      '<p>The claim is that charging decisions are hidden and unreviewed. If prosecutors’ reasons are published and routinely reviewed, the concern about unaccountable power is weakened. {A}. Judges’ opinions, plea rates, guidelines and offenders’ ages do not bear on whether charging is open.</p>'),
+  ],
+};
+})();
+
+// ---- aa-planned_obsolescence ----
+export const aa_planned_obsolescence = (() => {
+// LSAT RC passage (economics and history of industry, author's attitude: planned obsolescence). Original, written for fibub.
+const it = rc('p4364');
+return {
+  group: 'p4364',
+  passage: { title: 'Passage: built to wear out?', passage: `<p>Few complaints are so widely shared as the belief that things are made to break. The old refrigerator that ran for thirty years is set beside the new one that fails in eight, and the conclusion is drawn that manufacturers have learned to design their products to die. The charge has a name, planned obsolescence, and it has a famous precedent. In the 1920s a group of leading makers of electric light bulbs agreed to limit the life of their bulbs to about a thousand hours, which was shorter than the lives that some bulbs had reached. The agreement was real, and it was aimed at keeping demand up.</p>
+<p>It would be convenient to be able to say that this story explains the modern world. It does not. The bulb cartel was an arrangement among a few firms in a single market, and it came to an end. Most manufacturers today compete with many rivals, and a firm that made its goods fail on purpose would invite a competitor to advertise a longer life. When products wear out sooner than in the past, the causes are often less sinister. Lighter materials cut cost and weight, and shoppers who compare prices choose the cheaper article. Customers also replace things that still work, because a new model offers a better screen or a lower electricity bill.</p>
+<p>The question of whether a product is designed to fail should not be confused with the question of whether it can be repaired. Here the criticism of manufacturers is better founded. Parts sealed behind glue, batteries that cannot be replaced, and software that stops being updated while the hardware is sound all shorten a product’s useful life, and they do so regardless of anyone’s intention. A sealed case may reduce the cost of making the device and also reduce the owner’s ability to mend it. The consumer pays for both choices, and has some right to ask whether the saving is worth the loss.</p>
+<p>The sensible position lies between the accusation and the dismissal. It would be wrong to assume a conspiracy in every broken kettle, and equally wrong to wave away the legitimate demand that goods be built so that they can be mended. Rules that require spare parts, repair information and fair notice of when support ends would meet the real grievance without needing to prove anything about motive.</p>` },
+  items: [
+    it('lsat-rca-35659', 2, 'attitude', 'The author’s attitude toward the claim that manufacturers generally design products to fail is best described as',
+      ['doubtful of it as a general explanation, while sympathetic to the complaints about repair', 'fully convinced that it is true', 'contemptuous of consumers', 'indifferent to repairability', 'certain that no cartel ever existed'],
+      '<p>The author says the bulb story “does not” explain the modern world, yet finds the criticism of repair restrictions “better founded”. {A}. The author does not endorse the claim, and gives a real example of a cartel, so the denial that any cartel existed is wrong.</p>', 'Taking the bulb cartel as proof that the claim is generally true.'),
+    it('lsat-rca-35660', 2, 'detail', 'According to the passage, the agreement among makers of light bulbs in the 1920s aimed to',
+      ['limit the life of bulbs to about a thousand hours so as to keep demand up', 'make bulbs last as long as possible', 'reduce the cost of electricity', 'improve repairs', 'sell bulbs only in one country'],
+      '<p>The first paragraph says so. {A}. The other options are either the opposite or not mentioned.</p>'),
+    it('lsat-rca-35661', 3, 'function', 'The author’s reference to the bulb cartel in the second paragraph serves primarily to',
+      ['show that the famous example was a limited arrangement that does not explain modern products', 'prove that all manufacturers conspire', 'explain why bulbs are cheap', 'describe how electricity is generated', 'suggest that competition has no effect'],
+      '<p>The author notes that it was an arrangement among a few firms in one market, and that it ended. {A}. The author says competition discourages deliberate failure, so the claim that competition has no effect is opposed to the passage.</p>'),
+    it('lsat-rca-35662', 3, 'inference', 'The passage most strongly suggests that a firm in a market with many rivals that built its goods to fail early would',
+      ['risk losing customers to a rival who advertises a longer life', 'certainly be fined', 'be unable to sell its goods', 'gain the support of consumers', 'be indistinguishable from its rivals'],
+      '<p>The author says such a firm “would invite a competitor to advertise a longer life”. {A}. Nothing suggests a fine or an inability to sell.</p>'),
+    it('lsat-rca-35663', 4, 'assumption', 'The author’s proposal of rules requiring spare parts and repair information depends on the assumption that',
+      ['the loss of repairability can be addressed without proving that manufacturers intended to shorten life', 'all manufacturers act with bad motives', 'consumers never replace goods that work', 'repair is cheaper than replacement in every case', 'rules cannot be enforced'],
+      '<p>The author says the rules would meet the real grievance “without needing to prove anything about motive”. {A}. The author does not assume bad motives in general, accepts that consumers replace working goods, and does not claim repair is always cheaper.</p>'),
+    it('lsat-rca-35664', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the author’s claim that shorter product lives are often caused by cost-cutting and consumers’ choices rather than deliberate design for failure?',
+      ['When a maker offered a sturdier version at a higher price alongside a cheaper version, most buyers chose the cheaper one, and the cheaper one failed sooner.', 'The bulb agreement was signed in Switzerland.', 'Some refrigerators last thirty years.', 'Repair shops are less common than they were.', 'Advertisements praise new models.'],
+      '<p>If buyers choose cheaper goods that wear out sooner when a sturdier option exists, then the shorter life is explained by price-led choice. {A}. The place where an agreement was signed, the long life of some refrigerators, the number of repair shops and the style of advertisements do not show what drives shorter lives.</p>'),
+  ],
+};
+})();
+
+// ---- aa-lidar_archaeology ----
+export const aa_lidar_archaeology = (() => {
+// LSAT RC passage (science and archaeology, author's attitude: laser mapping of ancient landscapes). Original, written for fibub.
+const it = rc('p4365');
+return {
+  group: 'p4365',
+  passage: { title: 'Passage: the forest seen from above', passage: `<p>For more than a century, archaeologists who wished to map the ancient cities of the Maya lowlands in Central America had to do so on foot. They cut paths through dense forest, measured what they found, and often failed to see a structure until they were standing on it. In recent years this labour has been joined by a technology called lidar. An aircraft flies over the forest and sends down rapid pulses of laser light; some of the pulses are reflected by the leaves, but others reach the ground, and by sorting the returns a computer can strip away the vegetation and show the shape of the land beneath. Surveys of this kind in Guatemala have revealed tens of thousands of structures, among them houses, roads, fields and defensive works, that earlier researchers had missed.</p>
+<p>The results are remarkable, and it would be churlish to pretend otherwise. They have shown that lowland settlements were larger and more densely occupied than many specialists had supposed, and that the landscape was altered on a scale that a few years ago would have seemed fanciful. A single flight can cover an area that would have taken generations to walk. Archaeology has seldom been given a new instrument that changes the questions so quickly.</p>
+<p>Enthusiasm is nevertheless best accompanied by caution. A lidar map is a picture of shapes, and a shape is not a date. A low mound may be a house, a boundary, or a heap of earth thrown up long after the people it is supposed to illustrate had gone. Whether the buildings were all occupied together, or one after another over centuries, cannot be read from the image, yet estimates of population depend on exactly that. Only excavation, which recovers pottery, charcoal and other material that can be dated, can settle the question, and excavation is slow.</p>
+<p>The wise course is to treat the maps as an extraordinary guide rather than a finished account. They tell the archaeologist where to dig and what to ask, and they save years of fruitless search. They do not replace the trowel. The temptation to publish bold figures for ancient populations on the strength of a laser survey alone should be resisted until the ground has been consulted, however impressive the picture may look.</p>` },
+  items: [
+    it('lsat-rca-35665', 2, 'attitude', 'The author’s attitude toward lidar surveys is best described as',
+      ['admiring of their results but insistent that they be checked by excavation', 'dismissive of them as a fashion', 'entirely uncritical', 'hostile because they replace fieldwork', 'indifferent'],
+      '<p>The author calls the results “remarkable” and then argues for caution about conclusions drawn from the maps alone. {A}. The author does not belittle lidar, does not accept all claims, and does not say the technology replaces fieldwork, only that it should not.</p>', 'Mistaking caution for hostility.'),
+    it('lsat-rca-35666', 2, 'detail', 'According to the passage, a lidar map cannot by itself show',
+      ['whether the buildings it reveals were occupied at the same time', 'the shape of the land under the trees', 'that structures exist', 'where roads run', 'how large an area a flight can cover'],
+      '<p>The third paragraph says it cannot be read from the image whether buildings were occupied together or one after another. {A}. The map does show shapes, roads and structures.</p>'),
+    it('lsat-rca-35667', 3, 'function', 'The author’s mention of a “low mound” that may be “a heap of earth thrown up long after” serves primarily to',
+      ['illustrate why a shape on a map does not by itself tell the archaeologist what it is or when it was made', 'argue that mounds are always houses', 'show that lidar cannot see the ground', 'prove that excavation is unnecessary', 'describe a Maya house'],
+      '<p>The mound is offered as a case in which a shape could be several things of different date. {A}. The author is arguing the opposite of excavation being unnecessary.</p>'),
+    it('lsat-rca-35668', 3, 'inference', 'The passage most strongly suggests that an estimate of the population of an ancient city that is based only on the number of structures seen in a lidar survey is',
+      ['uncertain, since it depends on assumptions about when the structures were in use', 'certain, since every structure was a home', 'impossible to make', 'more reliable than one based on excavation', 'unnecessary'],
+      '<p>The author says population estimates depend on whether buildings were occupied together, which the image cannot show. {A}. The author does not claim estimates are impossible, only that bold figures should wait for excavation.</p>'),
+    it('lsat-rca-35669', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A technology and its results are described, its value is acknowledged, its limits are explained, and a recommendation on how to use it is given.', 'Two technologies are compared and one is rejected.', 'A theory is proposed and then proved.', 'A series of excavations is described in order of date.', 'A problem is stated and left unresolved.'],
+      '<p>The first paragraph describes the method and findings, the second praises, the third states limits, and the fourth recommends. {A}. The others do not fit.</p>'),
+    it('lsat-rca-35670', 5, 'weaken', 'Which one of the following, if true, would most weaken the author’s claim that excavation is needed to say when the structures revealed by lidar were occupied?',
+      ['Features visible on lidar maps, such as the width and pattern of roads and house platforms, have been found to match dated excavated sites so closely that their dates can be read from the maps alone.', 'Excavation is slow.', 'Pottery can be dated.', 'Lidar was first used in other fields.', 'Many structures are hidden by forest.'],
+      '<p>If the features visible on the maps reliably indicate dates, the maps themselves could tell when structures were occupied, and excavation would not be needed for that purpose. {A}. The slowness of excavation, the datability of pottery, other uses of lidar and the density of forest do not show that maps can date structures.</p>'),
+  ],
+};
+})();

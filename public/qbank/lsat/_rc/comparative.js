@@ -5633,3 +5633,135 @@ return {
   ],
 };
 })();
+
+// ---- cr-museum_replicas ----
+export const cr_museum_replicas = (() => {
+// LSAT RC passage (arts, comparative: replicas in place of fragile originals). Original, written for fibub.
+const it = rc('p4376');
+return {
+  group: 'p4376',
+  passage: { title: 'Comparative reading: Passage A and Passage B on replicas in museums', passage: `<p><b>Passage A</b></p>
+<p>A museum has two duties that pull against each other: to show its collection to as many people as possible, and to pass it on undamaged to those who come after. For the most fragile objects, such as medieval manuscripts, painted textiles and ancient papyri, the two duties cannot both be met in full. Light fades pigments, handling wears surfaces and changes in humidity make fibres brittle. A manuscript that is open under bright lights for ten years may lose colours that survived for six hundred years in a closed box. The sensible course is to show an accurate replica and to keep the original in a dark, cool store, bringing it out for study by scholars who need it. Modern methods of reproduction can match colours, textures and even the signs of age so closely that most visitors will not see a difference. What visitors need to learn from the object, its design, its story and its place in history, can all be conveyed by the copy. To insist on displaying the original is to risk its destruction for the sake of a sensation.</p>
+<p><b>Passage B</b></p>
+<p>Museums were not founded merely to teach what objects look like, for that can be done with a book. They exist to let people meet the things themselves, and to be in the presence of something that was made or used by a particular person at a particular time. That sense of presence is not an illusion; it is a recognition that this is the very object that survived the centuries. A replica, however skilful, takes this away, and a visitor who learns later that the manuscript was a copy may feel misled and may trust the museum less. None of this denies that fragile objects need care. Light can be dimmed, displays can be rotated so that no object is shown for long, and cases can control humidity. Where the risk is truly too great, a museum should say plainly that it is showing a copy, explain why, and show the original only briefly on special occasions. A copy that is honestly labelled has its uses, but it should be the exception, not the model.</p>` },
+  items: [
+    it('lsat-rcc-35731', 2, 'relationship', 'Which one of the following best describes the relationship between the two passages?',
+      ['A recommends replacing fragile originals on display with accurate copies; B defends displaying originals, accepting copies only as a labelled exception.', 'A and B both recommend that originals be stored permanently.', 'A describes how replicas are made; B describes how they are sold.', 'A argues that museums should close; B argues that they should expand.', 'A states a rule that B shows to be impossible to apply.'],
+      '<p>A favours showing copies of the most fragile objects; B wants originals shown with care and copies only as an honest exception. {A}. B does not recommend permanent storage, and neither passage deals with the sale of replicas, closing museums or the application of a rule.</p>'),
+    it('lsat-rcc-35732', 2, 'agreement', 'Both passages would most likely agree that',
+      ['some objects in museums are damaged by long exposure to light', 'replicas should never be made', 'visitors cannot tell a good replica from an original', 'books teach as much as objects do', 'museums should show only replicas'],
+      '<p>A says light fades pigments; B says light can be dimmed and displays rotated, so it accepts that light is a risk. {A}. B does not say replicas should never be made, and A does not say all visitors fail to see differences, since it says “most visitors”. B denies that books teach as much as objects.</p>'),
+    it('lsat-rcc-35733', 3, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['a visitor’s sense of presence before an original has value that a copy cannot supply', 'some museum objects are fragile', 'care of objects is a duty', 'colours can fade', 'humidity matters'],
+      '<p>A holds that what visitors need can be conveyed by the copy; B holds that presence before the original is the point of a museum. {A}. Both accept the other four points.</p>'),
+    it('lsat-rcc-35734', 3, 'function', 'The author of Passage B mentions that a visitor “may feel misled” primarily in order to',
+      ['suggest that replacing originals with copies can damage the museum’s credibility', 'argue that visitors should not enter museums', 'show that copies are usually poor', 'support the claim that light is harmless', 'describe how to label objects'],
+      '<p>B uses the visitor’s reaction as a cost of the practice A recommends. {A}. B does not say copies are usually poor, and calls light a real risk.</p>'),
+    it('lsat-rcc-35735', 4, 'inference', 'The author of Passage A would most likely respond to the point in Passage B about presence by saying that',
+      ['the benefit of presence is small compared with the risk of permanent loss', 'presence is a legal concept', 'visitors dislike copies', 'museums should show only books', 'light does not damage objects'],
+      '<p>A says displaying the original risks its destruction “for the sake of a sensation”. {A}. The other options do not match A.</p>'),
+    it('lsat-rcc-35736', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the argument in Passage A that a replica can convey what visitors need to learn from the object?',
+      ['In a test, visitors who toured a gallery of copies answered questions about the design and history of the objects as well as visitors who toured the same gallery with originals.', 'Some visitors prefer originals.', 'Replicas are expensive to make.', 'Manuscripts are kept in boxes.', 'Pigments can fade.'],
+      '<p>A’s claim is that learning does not depend on seeing the original. If visitors who see copies learn as much, the claim is supported. {A}. Visitor preferences, the cost of replicas, how manuscripts are stored and the fact that pigments fade do not show that a copy teaches as much.</p>'),
+  ],
+};
+})();
+
+// ---- cr-criminal_attempts ----
+export const cr_criminal_attempts = (() => {
+// LSAT RC passage (law, comparative: punishing failed attempts). Original, written for fibub.
+const it = rc('p4377');
+return {
+  group: 'p4377',
+  passage: { title: 'Comparative reading: Passage A and Passage B on punishing attempts', passage: `<p><b>Passage A</b></p>
+<p>Two men fire guns at their neighbours from the same distance. One bullet strikes and kills; the other, by a gust of wind or a slip of the hand, misses. Is the second man less guilty than the first? He intended the same death, he took the same steps, and he faced the same risk of punishment. The difference between them was luck, and it seems odd that a person’s sentence should depend on a gust of wind. What makes conduct wrong is the choice to do harm, and in this respect the unsuccessful attacker has done everything that the successful one did. Treating attempts as seriously as completed crimes would also remove a perverse incentive: a person who has begun an attack would have no reason to stop short, since there would be no reward for failing. The law should therefore punish a serious attempt in the same way as the completed crime, apart from small differences where necessary.</p>
+<p><b>Passage B</b></p>
+<p>Most legal systems punish attempts, but less severely than completed crimes, and they have good reason. The law is concerned not only with wrongful states of mind but with harm to real people. A victim who is killed has lost everything, and one who is shot at and missed has lost far less, however guilty the attacker may be. A system that ignored this difference would offend the ordinary sense of justice, and the public would see little distinction between a person who tried and one who succeeded. A lower punishment for attempts also has a practical use. A person who has started on a crime and then reconsiders, perhaps by lowering the weapon, is better off than one who has finished it, and the difference gives a reason to stop. If an attempt were punished as severely as the completed act, a person who had already begun would have little reason to hold back. The wise rule is to punish attempts seriously but to keep the greater penalty for the greater harm.</p>` },
+  items: [
+    it('lsat-rcc-35737', 2, 'relationship', 'Which one of the following best describes the relationship between the two passages?',
+      ['A argues that attempts should be punished as the completed crime is; B argues that they should be punished less severely.', 'A and B both argue that attempts should not be punished.', 'A states a rule that B accepts without change.', 'A describes the law of one country and B the law of another.', 'A argues that harm does not matter; B argues that intent does not matter.'],
+      '<p>A treats attempts like completed crimes; B argues for a lower penalty for attempts. {A}. Both passages favour punishing attempts, and B does not treat intent as unimportant: it says punishment should be serious.</p>'),
+    it('lsat-rcc-35738', 3, 'agreement', 'Both passages assume which one of the following?',
+      ['The incentive effects of a rule for punishing attempts are relevant to whether the rule is wise.', 'Completed crimes should be punished less than attempts.', 'Luck plays no role in the outcome of any crime.', 'Gun crimes are the only crimes.', 'Sentences have no influence on conduct.'],
+      '<p>A says equal punishment removes a perverse incentive; B says lower punishment gives a person who has begun a reason to stop. Each argues from incentives. {A}. Neither passage claims that sentences have no influence on conduct, and neither limits the discussion to gun crimes.</p>'),
+    it('lsat-rcc-35739', 3, 'disagreement', 'The authors would most likely disagree about whether',
+      ['the fact that a victim was harmed should affect the severity of a sentence', 'attackers who miss intended harm', 'the law should punish attempts at all', 'a person can reconsider', 'attempts are sometimes unsuccessful because of luck'],
+      '<p>A says the difference between the two men is luck and should not matter; B says the harm to the victim matters. {A}. Both agree that attempts should be punished and that attackers intend harm.</p>'),
+    it('lsat-rcc-35740', 4, 'function', 'The author of Passage A mentions a gust of wind primarily in order to',
+      ['illustrate the role of luck in determining the result of an attack', 'argue that guns should be banned', 'show that weather affects crime rates', 'describe how an attempt is prosecuted', 'support the claim that completed crimes are rare'],
+      '<p>The wind stands for chance that decides the result, which is the premise of A’s argument. {A}.</p>'),
+    it('lsat-rcc-35741', 4, 'inference', 'The author of Passage B would most likely respond to the incentive argument in Passage A by saying that',
+      ['it is equal punishment, not lower punishment, that removes the reason to stop once a crime is begun', 'attempts should not be punished', 'incentives are irrelevant', 'attackers are never lucky', 'completed crimes cause no more harm than attempts'],
+      '<p>B argues that when the penalties are the same, a person who has begun has little reason to hold back, so A’s claim has the incentive point reversed. {A}. B does not say incentives are irrelevant.</p>', 'Missing that both authors use the incentive argument for opposite conclusions.'),
+    it('lsat-rcc-35742', 5, 'weaken', 'Which one of the following, if true, would most weaken the argument in Passage B that lower penalties for attempts give those who have begun a crime a reason to stop?',
+      ['Interviews with convicted offenders show that almost none knew what penalty an attempt carries and that nobody who stopped did so for that reason.', 'Attempts are less common than completed crimes.', 'Some victims survive.', 'Public opinion favours lower penalties.', 'Judges consider intent.'],
+      '<p>B’s claim is that the lower penalty is a reason to stop. If offenders do not know the penalty and none stopped for that reason, the claim loses support. {A}. How common attempts are, victims’ survival, public opinion and judges’ attention to intent do not bear on whether the lower penalty works as an incentive.</p>'),
+  ],
+};
+})();
+
+// ---- cr-farming_origins ----
+export const cr_farming_origins = (() => {
+// LSAT RC passage (archaeology and climate, comparative: why farming began). Original, written for fibub.
+const it = rc('p4378');
+return {
+  group: 'p4378',
+  passage: { title: 'Comparative reading: Passage A and Passage B on the beginnings of farming', passage: `<p><b>Passage A</b></p>
+<p>Humans had lived as hunters and gatherers for most of their history, and it is a striking fact that farming began in several parts of the world within a few thousand years of one another, after the end of the last ice age. The best explanation is climate. During the ice age, the climate was cold, dry and highly unstable, shifting abruptly from one condition to another over a few decades. Plants that give a dependable crop, such as wild cereals, grew poorly in such conditions, and a farmer could not rely on a harvest. When the ice age ended, the climate warmed and became more stable, and the levels of carbon dioxide in the air rose, which helped plants to grow. For the first time, it paid to plant and tend a crop, and communities that did so grew in number. That farming arose independently in several regions at about the same time is just what would be expected if a change in the world’s climate had made it possible everywhere.</p>
+<p><b>Passage B</b></p>
+<p>The climate argument explains why farming could begin, but it does not explain why it did. The climate was already warm and stable in some regions for thousands of years before cultivation of crops began there, and many hunter-gatherers lived well in the same conditions without changing their ways. Evidence from settlements before the first farms shows that some people had already settled in villages, stored wild grain and managed wild plants, which meant that the step to planting was a small one. These communities grew in number, and a larger population in a fixed area needed more food from the same land. Cultivation is more work than gathering, and people took it up when they had to, not when they could. A better account puts local changes in population and in the way of life beside climate, and expects the time and form of the change to differ from place to place.</p>` },
+  items: [
+    it('lsat-rcc-35743', 2, 'relationship', 'Which one of the following best describes the relationship between the two passages?',
+      ['A explains the beginnings of farming mainly by a change in climate; B argues that climate shows only that farming was possible and that local social changes must be added.', 'A and B give the same explanation in different words.', 'A is about hunters and B is about farmers.', 'B shows that A has misstated the dates of the ice age.', 'A describes the evidence for the theory that B proposes.'],
+      '<p>A treats climate as the explanation; B treats it as a necessary condition and adds population and way of life. {A}. B does not question the dates and offers its own theory, not evidence for A’s.</p>'),
+    it('lsat-rcc-35744', 3, 'agreement', 'Both passages would most likely agree that',
+      ['the end of the ice age made conditions more favourable for cultivating crops', 'farming began in only one place', 'hunter-gatherers could not live in warm climates', 'wild cereals cannot be eaten', 'climate has no effect on plants'],
+      '<p>A says climate made it possible for the first time; B says climate explains why farming could begin. {A}. B says farming arose in more than one place, since it speaks of regions, and says hunter-gatherers lived well in warm conditions.</p>'),
+    it('lsat-rcc-35745', 3, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['a change in climate is by itself a sufficient explanation of why farming began when it did', 'farming was more work than gathering', 'climate affected wild plants', 'some communities grew in number', 'the ice age ended'],
+      '<p>A offers climate as the best explanation; B says it explains only possibility. {A}. A does not say farming was less work, and neither denies the other three.</p>'),
+    it('lsat-rcc-35746', 4, 'function', 'The author of Passage B mentions hunter-gatherers who “lived well in the same conditions without changing their ways” primarily in order to',
+      ['give evidence that favourable climate alone did not cause people to farm', 'prove that hunters were healthier than farmers', 'suggest that farming never began', 'support the claim that the ice age was cold', 'show that wild grain cannot be stored'],
+      '<p>B uses them to show that warmth and stability did not lead everyone to farm. {A}. The passage does not say hunters were healthier, and B says some stored wild grain.</p>'),
+    it('lsat-rcc-35747', 4, 'inference', 'The author of Passage A would most likely say, in response to Passage B’s observation that some regions were warm and stable for thousands of years before farming began there, that',
+      ['farming may have been delayed by other local factors, while climate still explains why it became possible', 'the observation is false', 'farming began before the ice age ended', 'climate has no effect on cultivation', 'hunter-gatherers could never settle'],
+      '<p>A’s claim is that climate made farming possible, which is compatible with delays caused by other factors. {A}. A would not deny a fact it has no reason to deny, and says farming began after the ice age ended.</p>'),
+    it('lsat-rcc-35748', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the argument in Passage B that growing numbers of people in a fixed area pushed communities toward cultivation?',
+      ['In several regions, the first cultivated crops appear in places where the remains show crowded villages with signs of food shortages, and not where the villages were small and well supplied.', 'The climate was cold during the ice age.', 'Wild cereals grow in many places.', 'Some communities lived in caves.', 'Plants take in carbon dioxide.'],
+      '<p>B’s argument is that pressure on food supplies encouraged cultivation. Early crops appearing where villages were crowded and short of food, and not where they were comfortable, supports it. {A}. The cold of the ice age, the range of wild cereals, cave dwellings and plants’ use of carbon dioxide do not bear on pressure from population.</p>'),
+  ],
+};
+})();
+
+// ---- cr-inheritance_tax ----
+export const cr_inheritance_tax = (() => {
+// LSAT RC passage (economics, comparative: taxing inheritances). Original, written for fibub.
+const it = rc('p4379');
+return {
+  group: 'p4379',
+  passage: { title: 'Comparative reading: Passage A and Passage B on taxing inheritances', passage: `<p><b>Passage A</b></p>
+<p>A person who inherits a large estate has done nothing to earn it. The money arrives by an accident of birth, and a society that prides itself on rewarding effort has no good reason to leave it untouched while it taxes wages. A substantial inheritance tax raises revenue from a source that does not discourage work, since the person who pays it receives something for nothing and does not lose the incentive to earn. It also helps to keep a society open: if large fortunes pass in full from one generation to the next, the advantages of the wealthy are fixed from the start, and those born without them face a permanent disadvantage. Those who fear that such a tax would discourage saving should recall that most people who build up wealth do so for their own security and enjoyment, and few would give up a career because a part of what they leave behind is taxed.</p>
+<p><b>Passage B</b></p>
+<p>The money in an estate has usually been taxed already, when it was earned, and again as it earned interest or profit. To tax it a third time at death, when a family is mourning, is to punish the person who saved. It also falls hardest on those who are least able to avoid it. The very rich can employ advisers to arrange their affairs so that little is taxed, while a family that owns a farm or a small firm may have to sell it in order to pay, destroying what a lifetime of work created. The tax may also discourage the building of businesses to pass on, and encourage people to spend instead of invest. The revenue raised is small beside other taxes. If a society wishes to reduce the advantage of wealth, it can do so with taxes on income and on gifts during life, which are harder to avoid and do not require the sale of a family’s livelihood.</p>` },
+  items: [
+    it('lsat-rcc-35749', 2, 'relationship', 'Which one of the following best describes the relationship between the two passages?',
+      ['A defends a substantial tax on inheritances; B opposes such a tax and recommends other means of achieving some of the same ends.', 'A and B both oppose any tax on wealth.', 'A describes the history of the tax and B describes its administration.', 'B argues that the tax should be increased.', 'A and B agree that the tax raises large revenue.'],
+      '<p>A defends the tax; B opposes it and suggests taxes on income and on gifts. {A}. B says the revenue is small, and A does not describe a history.</p>'),
+    it('lsat-rcc-35750', 3, 'agreement', 'Both passages assume which one of the following?',
+      ['Taxes can affect how people choose to save, invest and spend.', 'Inherited wealth is always large.', 'Inheritance is the only source of advantage.', 'All taxes are unfair.', 'People do not care what happens to their property after death.'],
+      '<p>A discusses whether the tax would discourage work or saving; B discusses discouraging the building of businesses and encouraging spending. Both reason about incentive effects of taxation. {A}. Neither claims that all taxes are unfair.</p>'),
+    it('lsat-rcc-35751', 3, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['a tax on inheritances is a fair and effective way to reduce the advantages of inherited wealth', 'inherited wealth gives advantages', 'taxes can be avoided by the rich', 'income is taxed in their country', 'a family may own a business'],
+      '<p>A says yes; B says there are better means. {A}. B does not deny that wealth gives advantages (it wants to reduce them), and the other options are not matters of dispute.</p>'),
+    it('lsat-rcc-35752', 4, 'function', 'The author of Passage B mentions a family that owns a farm or a small firm primarily to',
+      ['illustrate a group on whom the tax may fall harshly', 'argue that farms are more valuable than other property', 'show that the very rich pay the tax', 'describe the way in which advisers work', 'prove that revenue is large'],
+      '<p>B uses them as a case in which the tax may force a sale. {A}. B says the very rich can avoid the tax with advisers.</p>'),
+    it('lsat-rcc-35753', 4, 'inference', 'The author of Passage A would most likely respond to the charge in Passage B that the tax punishes the person who saved by saying that',
+      ['the person who pays the tax is the heir, who receives the money without having earned it', 'savings should be taxed more heavily', 'mourning families do not exist', 'advisers can arrange anything', 'the revenue is small'],
+      '<p>A’s point is that the person who pays is the recipient who receives something for nothing, and not the saver. {A}. A does not defend any of the other options.</p>'),
+    it('lsat-rcc-35754', 5, 'weaken', 'Which one of the following, if true, would most weaken the argument in Passage B that the tax would discourage the building of businesses to pass on?',
+      ['Surveys of business founders in countries with high inheritance taxes show that nearly all began and expanded their firms for reasons unrelated to what they could leave behind, and that the tax did not alter these plans.', 'The revenue of the tax is small.', 'Some farms are sold.', 'Income is taxed.', 'Advisers charge fees.'],
+      '<p>B’s claim is that the tax discourages founding businesses to pass on. If founders in such countries began and expanded firms for unrelated reasons and the tax did not change their plans, the claim is weakened. {A}. The size of revenue, sales of farms, the taxation of income and advisers’ fees do not bear on motives for founding firms.</p>'),
+  ],
+};
+})();
