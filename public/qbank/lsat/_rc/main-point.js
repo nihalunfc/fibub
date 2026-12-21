@@ -5386,3 +5386,168 @@ return {
   ],
 };
 })();
+
+// ---- mp-fish_ladders ----
+export const mp_fish_ladders = (() => {
+// LSAT RC passage (natural science, main point): why fish passes at dams work for some species and not others. Original, written for fibub.
+const it = rc('p4296');
+return {
+  group: 'p4296',
+  passage: { title: 'Passage: the stair that few can climb', passage: `<p>When a dam is built across a river, it cuts off the routes of fish that must travel upstream to breed. The usual remedy is the fish ladder, a series of small pools linked by low steps or narrow channels, designed so that a fish can leap or swim from one pool to the next and so pass the barrier. Ladders were first built in the nineteenth century, and thousands now exist. They are often described as the answer to the problem of dams and fish. Yet the record of their performance is mixed, and the reasons for this tell us a good deal about the difficulties of designing for living things.</p>
+<p>The first difficulty is that ladders were designed with a few species in mind. The earliest were intended for salmon and trout, which are strong swimmers and can leap. Many other fish cannot. Shad and herring, which are weaker and shy of turbulence, often fail to find or enter a ladder, and species that swim near the bottom, such as sturgeon and eels, may not be able to use steps at all. A ladder that passes most of the salmon in a river may pass almost none of the other fish that live there. Even for salmon, studies have found that a large proportion of fish that approach a dam never find the entrance to the ladder, because the flow from the turbines pulls them toward the wrong place.</p>
+<p>The second difficulty lies in the ladder’s effect on those that do succeed. A fish that has climbed a series of steep pools may arrive upstream exhausted, with too little energy to breed or to survive. And where there are several dams along a river, the losses at each one compound: if a ladder passes eight in ten fish, four dams in sequence will pass only four in ten. A river with a dozen dams, as some have, may allow almost none of its migratory fish to reach the water in which they were born.</p>
+<p>Engineers have begun to respond. Newer designs imitate natural streams, with gentle slopes and rocky beds that can be used by a wide range of species. Some dams have lifts that carry the fish up in a tank, or channels that guide eels along the wall. But the limits are real, and many biologists now argue that where a dam is old and of little use, the best solution is to remove it. A ladder is a clever device, but it is a repair for a problem, and the problem is the dam. The effort put into ladders, in short, has too often been an effort to avoid the harder choice.</p>` },
+  items: [
+    it('lsat-rcm-35251', 3, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Fish ladders pass fewer fish and fewer species than is often supposed, for reasons of design and cumulative losses, and removing unneeded dams may be a better solution.', 'Fish ladders pass every fish that approaches a dam.', 'Salmon cannot leap.', 'Dams should never be built.', 'Eels and sturgeon use ladders more easily than salmon.'],
+      '<p>The passage describes ladders, their difficulties, the response of engineers and the argument for removal. {A}. {B} is contradicted; {C} and {E} reverse the passage; {D} overstates the biologists’ suggestion, which concerns old and unneeded dams.</p>', 'Taking the popular view in the first paragraph as the author’s.'),
+    it('lsat-rcm-35252', 3, 'detail', 'According to the passage, the earliest fish ladders were designed mainly for',
+      ['salmon and trout', 'eels and sturgeon', 'herring and shad', 'every species in the river', 'fish that live at the bottom'],
+      '<p>The second paragraph says so. {A}. {B}, {C} and {E} are groups that often cannot use ladders; {D} is contradicted.</p>'),
+    it('lsat-rcm-35253', 4, 'function', 'The author’s example of four dams in sequence serves primarily to',
+      ['show that losses at each dam compound along a river', 'argue that ladders are always cheap', 'prove that salmon prefer gentle slopes', 'suggest that dams should be taller', 'illustrate how lifts work'],
+      '<p>The example shows that a ladder passing eight in ten fish passes only four in ten after four dams. {A}. The other options are not suggested.</p>'),
+    it('lsat-rcm-35254', 4, 'inference', 'The passage suggests that a nature-like channel with gentle slopes would most likely',
+      ['be usable by a wider range of species than a series of steep pools', 'pass only salmon', 'tire fish more than steep steps do', 'be harder for eels than a step ladder', 'remove the need for any dam'],
+      '<p>The fourth paragraph says that such designs “can be used by a wide range of species”. {A}. The other options contradict this or go further than the passage.</p>'),
+    it('lsat-rcm-35255', 5, 'application', 'A river has three dams, each with a ladder that passes nine in ten of the salmon that find its entrance. Half of the salmon that reach each dam fail to find the entrance. According to the reasoning of the passage, the proportion of salmon that pass all three dams would be',
+      ['much smaller than nine in ten, because losses compound at each dam', 'exactly nine in ten', 'higher than nine in ten', 'unaffected by the dams', 'the same as the proportion of eels that pass'],
+      '<p>At each dam only half of the fish find the entrance and nine in ten of those pass, so about 45% pass each dam and about 9% pass all three. {A}. The other options ignore the compounding of losses.</p>', 'Ignoring the compounding of losses.'),
+    it('lsat-rcm-35256', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the claim that removing an old, little-used dam may be better than building a ladder?',
+      ['After several old dams were removed, populations of migratory fish returned to the upper river in larger numbers than any ladder had achieved on comparable rivers.', 'Ladders were first built in the nineteenth century.', 'Salmon can leap.', 'Some dams have lifts.', 'Turbine flow attracts fish.'],
+      '<p>The claim compares removal with ladders; evidence that removal restored more fish than ladders do supports it. {A}. The other options are facts about ladders or fish that do not compare the two remedies.</p>'),
+  ],
+};
+})();
+
+// ---- mp-corporate_personhood ----
+export const mp_corporate_personhood = (() => {
+// LSAT RC passage (law, main point): why the law treats companies as legal persons. Original, written for fibub.
+const it = rc('p4297');
+return {
+  group: 'p4297',
+  passage: { title: 'Passage: the person who is not a person', passage: `<p>The statement that a company is a legal person sounds like a piece of fiction, and in a sense it is. A company has no body and no mind, and cannot eat, sleep or feel. Yet the law lets it own property, make contracts, sue and be sued, and it is common for critics to treat this as an absurdity, as though lawyers had conferred human standing on a building and a bank account. The criticism misunderstands the purpose of the device. Corporate personality is not a claim about what a company is. It is a convenience of drafting, with practical consequences that are easy to explain.</p>
+<p>Consider the alternative. Without personality, a business owned by a hundred shareholders would have to hold its property in the names of all of them. Each time a share was sold, the title to every asset would change. A supplier owed money would have to sue all hundred, and the death or bankruptcy of one would complicate the claim. The law solves these problems by treating the business as a single holder of rights and duties, distinct from its owners. The company owns the factory; the shareholders own shares in the company. A contract with the company is a contract with one party, whose existence does not depend on who holds the shares.</p>
+<p>The separation has a second consequence that is often more controversial: limited liability. Because the company’s debts are the company’s own, shareholders are generally not required to pay them from their private wealth, and may lose only what they have invested. Critics say that this allows owners to enjoy the profits of risky ventures while pushing the losses on to creditors, and sometimes it does. But the arrangement also allows ordinary people to invest in enterprises without risking their homes, and it enables projects too large for any one person to finance. The law has therefore kept it, while allowing courts to disregard the separation in cases of fraud or abuse, as when a company is used as a mere shell to evade an obligation.</p>
+<p>It would be wrong to conclude that the legal person has the same rights as a human being. A company can own property, but it cannot vote, cannot be imprisoned and has no right to be free from self-incrimination in the way a person has. Which rights it holds is decided case by case, by asking whether the right serves a purpose that applies to organisations. The legal person is thus a tool of the law, and like any tool it is fitted to its use. To call it a fiction is not an objection to it, for law is full of useful fictions; the question is whether it does its work well.</p>` },
+  items: [
+    it('lsat-rcm-35257', 3, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The legal personality of companies is a practical device that simplifies ownership and contracts, brings limited liability, and gives companies only those rights suited to organisations.', 'Companies are human beings in every sense.', 'Limited liability should be abolished.', 'Shareholders must pay every debt of the company.', 'Companies have all the rights that people have.'],
+      '<p>The passage defends personality as a convenience, explains its consequences and limits its reach. {A}. {B} and {E} are what the author denies; {C} and {D} are not argued.</p>', 'Taking the critics’ view of personhood as the author’s.'),
+    it('lsat-rcm-35258', 3, 'detail', 'According to the passage, without corporate personality a supplier owed money by a business with a hundred owners would have to',
+      ['sue all hundred owners', 'sue only the largest shareholder', 'accept no payment', 'sue a court', 'wait for a share to be sold'],
+      '<p>The second paragraph says so. {A}. The other options are not stated.</p>'),
+    it('lsat-rcm-35259', 4, 'function', 'The author’s discussion of what would happen without personality serves primarily to',
+      ['show that the device solves practical difficulties of ownership and contract', 'prove that companies have feelings', 'argue that shareholders should not exist', 'criticise lawyers', 'describe the history of shares'],
+      '<p>The paragraph shows the problems the device solves. {A}. The other options are not suggested.</p>'),
+    it('lsat-rcm-35260', 4, 'inference', 'The passage suggests that a court would be most likely to disregard the separation between a company and its owners where',
+      ['the company had been used as a shell to evade an obligation', 'the company had made a profit', 'the company had many shareholders', 'a share had been sold', 'the company had signed a contract'],
+      '<p>The third paragraph says that courts may disregard the separation in cases of fraud or abuse, such as a shell used to evade an obligation. {A}. The others are ordinary features of companies.</p>', 'Choosing an ordinary feature of companies.'),
+    it('lsat-rcm-35261', 5, 'application', 'Under the approach described in the passage, which one of the following rights would a company be most likely to hold?',
+      ['The right to own a factory and to sue for breach of a contract', 'The right to vote in an election', 'The right to be imprisoned', 'The right to marry', 'The right to be free of all taxes'],
+      '<p>The author says that a company can own property and make contracts, but cannot vote or be imprisoned. {A}. {B} and {C} are named as outside its reach; {D} and {E} serve no purpose that applies to organisations in the author’s sense.</p>'),
+    it('lsat-rcm-35262', 5, 'weaken', 'Which one of the following, if true, would most weaken the author’s claim that limited liability allows ordinary people to invest without risking their homes and so enables large projects?',
+      ['Evidence from several countries shows that large projects were financed in the same numbers where owners were fully liable for the debts of companies.', 'Companies can own property.', 'Courts may disregard the separation in fraud.', 'Shareholders own shares.', 'Companies cannot vote.'],
+      '<p>If large projects were financed equally well without limited liability, the claim about enabling them is weakened. {A}. The other options are not about the effect of limited liability on finance.</p>'),
+  ],
+};
+})();
+
+// ---- mp-alphabet_reform ----
+export const mp_alphabet_reform = (() => {
+// LSAT RC passage (humanities, main point): attempts to reform spelling and scripts. Original, written for fibub.
+const it = rc('p4298');
+return {
+  group: 'p4298',
+  passage: { title: 'Passage: the letters that will not be changed', passage: `<p>Almost every language with a long written history has a spelling that no longer matches its speech. English is the standard example: words such as “knight” and “through” preserve sounds that were lost centuries ago, and the same sound is written in many ways. Reformers have complained of this for hundreds of years, and the case for reform seems obvious. Children would learn to read faster, foreigners would find the language easier, and a great deal of time now spent on memorising spellings could be spent on other things. Yet attempts to reform spelling have, with few exceptions, failed, and the reasons for the failure are more interesting than the reform proposals themselves.</p>
+<p>The first reason is that spelling is not a private possession but a shared convention, and conventions are hard to change one person at a time. A writer who adopts a new spelling is not read more easily; he is read with suspicion, as one who cannot spell. The advantages of a reform come only when almost everybody adopts it, but no one has an incentive to go first. A reform that is simply recommended is therefore ignored, and one that is imposed by authority must be backed by schools, publishers and the law, which are slow to move.</p>
+<p>A second reason is that the old spelling does work that is not obvious. In English, the letters in “sign” and “signature” keep a silent letter that shows the relationship between the two words, and a spelling that followed the sound alone would hide the link. Different dialects, too, pronounce the same words differently, so that a spelling fitted to one accent would be wrong for another; the fixed spelling lets speakers of many accents read the same page. Even where the match with speech is poor, there may be a gain in the stability of the written word across time, since a reader can pick up a book printed two centuries ago.</p>
+<p>The reforms that have succeeded were those carried out by governments with the power to enforce them, over a language with a more regular spelling to begin with, and usually in a single stroke, so that the whole community moved at once. Even then the changes were modest. The lesson is not that spelling can never be improved but that its reform is a problem of coordination and not of logic. The reformers have generally been right about the faults of the old system, and wrong about what it takes to replace it. Anyone who wishes to improve a spelling must therefore begin by asking not whether the new letters are better, but who will agree to use them, and when.</p>` },
+  items: [
+    it('lsat-rcm-35263', 3, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Spelling reforms usually fail not because the old spelling is good but because spelling is a shared convention that is hard to change and does hidden work.', 'English spelling is perfectly regular.', 'Spelling should never be reformed.', 'Reformers are always wrong about the faults of the old system.', 'Children learn to read faster with irregular spelling.'],
+      '<p>The passage explains why reforms fail, giving coordination and hidden benefits as reasons. {A}. {B} is false; {C} overstates (“not that spelling can never be improved”); {D} contradicts the last sentence; {E} is not claimed.</p>', 'Taking the passage as an argument that spelling must never change.'),
+    it('lsat-rcm-35264', 3, 'detail', 'According to the passage, a writer who adopts a new spelling on his own is likely to be',
+      ['read with suspicion, as one who cannot spell', 'read more easily', 'praised by all', 'ignored by schools only', 'punished by law'],
+      '<p>The second paragraph says so. {A}. The other options are not stated.</p>'),
+    it('lsat-rcm-35265', 4, 'function', 'The author’s reference to “sign” and “signature” serves primarily to',
+      ['illustrate a way in which the old spelling shows the relationship between words', 'argue that silent letters should be removed', 'show that English has no rules', 'describe the history of dialects', 'criticise reformers for ignorance of Latin'],
+      '<p>The example is of a silent letter that shows a link between words. {A}. The other options are not suggested.</p>'),
+    it('lsat-rcm-35266', 4, 'inference', 'The passage suggests that a spelling based on the sound of one accent would be',
+      ['unsuitable for speakers of other accents who pronounce the same words differently', 'ideal for all speakers', 'easy for foreigners only', 'impossible to print', 'more stable over time'],
+      '<p>The third paragraph says so. {A}. The other options are not suggested.</p>'),
+    it('lsat-rcm-35267', 5, 'application', 'A government wishes to reform the spelling of its language. Based on the passage, the plan most likely to succeed would be one that',
+      ['changes the spelling in a single stroke, enforced through schools, publishers and the law, in a language whose spelling is already fairly regular', 'asks each writer to adopt the new spelling when convenient', 'changes one letter a year', 'bans all books printed before the reform', 'leaves the reform to private clubs'],
+      '<p>The final paragraph says that successful reforms were enforced by governments, in regular languages, in a single stroke. {A}. The other options leave the coordination problem unsolved or are not suggested.</p>'),
+    it('lsat-rcm-35268', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the author’s claim that reforms fail chiefly because of a problem of coordination?',
+      ['Several reform proposals that were widely admired as logical were ignored by writers who agreed they were better, because no one wished to be the first to use them.', 'English contains silent letters.', 'Children find irregular spelling hard.', 'Dialects differ in pronunciation.', 'Some governments have changed spelling.'],
+      '<p>The claim is that people reject reforms they admire because of the need to move together. {A}. The other options state facts that do not bear on the cause of failure.</p>'),
+  ],
+};
+})();
+
+// ---- mp-charity_overhead ----
+export const mp_charity_overhead = (() => {
+// LSAT RC passage (social science, main point): judging charities by the share of money spent on administration. Original, written for fibub.
+const it = rc('p4299');
+return {
+  group: 'p4299',
+  passage: { title: 'Passage: the charity that spent too little on itself', passage: `<p>Donors who wish to give wisely often look for a simple test, and for many years the test has been the overhead ratio: the share of a charity’s income that goes on administration and fundraising, as opposed to the work it does. A charity that spends five per cent on overhead and ninety-five on its programmes is held up as a model; one that spends thirty per cent is looked on with suspicion. Rating bodies and newspapers have encouraged the habit, and many donors will not give to an organisation whose ratio exceeds a figure they have in mind. The test has the attraction of being easy to apply. Its defect is that it is a poor guide to the thing that matters, which is how much good the charity does with a pound.</p>
+<p>The first difficulty is that overhead is not waste. An organisation that wants to know whether its programmes work needs people to measure results, and an accountant is needed to see that money is spent as promised. A charity that spends nothing on these functions may keep its ratio low and fail to notice that its programmes are doing no good. Training staff, repairing the office and paying a competent manager are all counted as overhead, and a charity that is penalised for them is encouraged to starve itself. Researchers have found that many charities, in order to satisfy donors, classify costs in ways that make the ratio look better, so that the figure published is not even a faithful measure of what it claims to measure.</p>
+<p>The second difficulty is that the ratio tells us nothing about effectiveness. Two charities may have the same overhead and very different results: one may buy mosquito nets that prevent disease at a cost of a few pounds per life saved, and the other may spend the same sum on a programme that has little effect. A donor who looks only at the ratio cannot tell which is which. Indeed, a charity that spends heavily on a method that works and a little on a method that does not might fare worse on the test than one that spends little on anything.</p>
+<p>None of this means that waste is not a problem or that donors should not ask questions. A charity that spends a large share of its income on raising funds, with little to show for it, deserves scrutiny. But the better questions are about outcomes: what the charity is trying to achieve, how it knows whether it is succeeding and what it would do with an extra pound. The ratio is a figure that is easy to find, and its popularity owes more to this ease than to its value. A donor who gives by the ratio alone has found a way to feel careful without being so.</p>` },
+  items: [
+    it('lsat-rcm-35269', 3, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The overhead ratio is a poor guide to a charity’s worth, because overhead is not waste and the ratio says nothing about effectiveness; donors should ask about outcomes instead.', 'Charities should spend nothing on administration.', 'The overhead ratio is the best measure of a charity.', 'All charities waste money.', 'Donors should stop giving.'],
+      '<p>The author sets out two difficulties with the ratio and recommends asking about outcomes. {A}. {B} and {C} are the view the author rejects; {D} and {E} are not claimed.</p>', 'Choosing the view the author attacks.'),
+    it('lsat-rcm-35270', 3, 'detail', 'According to the passage, researchers have found that many charities',
+      ['classify costs in ways that make their overhead ratio look better', 'spend all their money on fundraising', 'refuse to publish their accounts', 'pay no staff', 'have no programmes'],
+      '<p>The second paragraph says so. {A}. The other options are not stated.</p>'),
+    it('lsat-rcm-35271', 4, 'function', 'The example of mosquito nets in the third paragraph serves primarily to',
+      ['show that charities with equal overhead can differ greatly in results', 'argue that nets are the best charity', 'prove that overhead is always zero', 'suggest that disease is rare', 'criticise donors who give to nets'],
+      '<p>The example shows two charities with the same overhead and very different results. {A}. The other options are not suggested.</p>'),
+    it('lsat-rcm-35272', 4, 'inference', 'The passage suggests that a charity that spends nothing on measuring results',
+      ['might keep a low ratio while failing to notice that its programmes do no good', 'must have the best programmes', 'would be penalised by the ratio', 'would have no donors', 'could not receive gifts'],
+      '<p>The second paragraph says so. {A}. The ratio would reward, not penalise, such a charity ({C}).</p>', 'Assuming the ratio penalises a charity for spending too little.'),
+    it('lsat-rcm-35273', 5, 'application', 'Which one of the following donor questions would the author be most likely to regard as better than asking for a charity’s overhead ratio?',
+      ['What is the charity trying to achieve, and how does it know whether it is succeeding?', 'How large is the charity’s office?', 'How many staff does the charity have?', 'What colour is its logo?', 'How often does it send mail?'],
+      '<p>The final paragraph recommends questions about outcomes. {A}. The other options concern costs or appearance, not outcomes.</p>'),
+    it('lsat-rcm-35274', 5, 'weaken', 'Which one of the following, if true, would most weaken the author’s claim that the overhead ratio tells us nothing about effectiveness?',
+      ['In a large study of charities in the same field, those with lower overhead ratios consistently achieved better measured results per pound.', 'Some charities classify costs in different ways.', 'Training staff counts as overhead.', 'The ratio is easy to find.', 'Two charities may spend the same on different programmes.'],
+      '<p>If lower ratios consistently go with better results, then the ratio is informative. {A}. The other options are consistent with the author’s claims.</p>'),
+  ],
+};
+})();
+
+// ---- mp-antler_regrowth ----
+export const mp_antler_regrowth = (() => {
+// LSAT RC passage (natural science, main point): why deer grow and shed antlers each year. Original, written for fibub.
+const it = rc('p4300');
+return {
+  group: 'p4300',
+  passage: { title: 'Passage: the bone that grows back', passage: `<p>Most animals cannot regrow large body parts. A deer’s antlers are an exception, and a remarkable one. Each year a male deer sheds the antlers of the previous season and grows a new pair, which in large species may weigh over ten kilograms and spread more than a metre. The new antlers can grow at a rate of two centimetres a day, a speed that makes them among the fastest-growing tissues known in any mammal. Antlers are bone, and the fact that a bony structure of this size is made and thrown away each year has long attracted the attention of biologists.</p>
+<p>The growth takes place under a covering of soft skin called velvet, which is rich in blood vessels and nerves and supplies the growing bone with materials. At the tip of each antler lies a zone of rapidly dividing cells, much like the growing region at the end of a limb in a young animal. As the season advances, the velvet dries and the bone beneath hardens and dies, and the deer rubs the velvet off against trees. The bare antler, now lifeless, is used in the autumn rut, when males compete for mates by displaying and fighting. After the season, a layer of cells at the base of each antler dissolves the connection to the skull, and the antler falls off.</p>
+<p>The cost of the process is great. Making a large pair of antlers requires a very large supply of calcium and phosphorus, more than a deer can take from its food in the months of growth, and the animal draws on minerals stored in its skeleton, which temporarily becomes thinner. A male with poor food in the spring grows smaller antlers, and a male that is ill or short of minerals may grow malformed ones. For this reason, antler size is often taken as a signal: a male with large, symmetrical antlers is probably well fed and healthy, and females may use them to judge a mate. This explanation, which treats antlers as an honest advertisement because they are too costly to fake, is widely accepted, though it does not account for the fact that the antlers of some species are larger than seems useful for fighting.</p>
+<p>Biologists are interested in the process for another reason, which is the possibility that it may teach something about healing. The regrowth of antlers is carried out without scarring, and without the uncontrolled growth that occurs in a tumour, although the cells divide at great speed. How the body keeps such growth under control is not fully understood, and some researchers hope that a clearer understanding may suggest ways of helping other tissues to regrow. Whether this will prove possible is uncertain, since few mammals share the capacity, but the antler remains one of the few places where nature can be seen growing bone, quickly and cleanly, on a large scale.</p>` },
+  items: [
+    it('lsat-rcm-35275', 3, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Antlers, which are regrown each year at great cost, are remarkable for their fast, controlled growth, and they serve as a signal of condition and may offer lessons for healing.', 'All mammals can regrow large body parts.', 'Antlers are made of soft skin only.', 'Deer shed their antlers because of illness.', 'Antlers are of no use to deer.'],
+      '<p>The passage describes the process, its cost, its probable function and its interest to science. {A}. The other options are contradicted.</p>'),
+    it('lsat-rcm-35276', 3, 'detail', 'According to the passage, the velvet that covers a growing antler',
+      ['supplies the growing bone through blood vessels and nerves', 'is shed in spring', 'is made of bone', 'prevents any growth', 'is used to fight'],
+      '<p>The second paragraph says so. {A}. The velvet dries and is rubbed off as the bone hardens ({B}, {D}); the other options are not stated.</p>'),
+    it('lsat-rcm-35277', 4, 'function', 'The author’s statement that the skeleton temporarily becomes thinner serves primarily to',
+      ['illustrate the cost of growing antlers', 'argue that antlers are useless', 'show that deer are unhealthy', 'describe the rut', 'suggest that bone cannot be regrown'],
+      '<p>The statement is evidence of the great cost. {A}. The other options are not suggested.</p>'),
+    it('lsat-rcm-35278', 4, 'inference', 'The passage suggests that a male deer that is short of minerals in the spring would be likely to',
+      ['grow smaller or malformed antlers', 'grow larger antlers than others', 'not shed his antlers', 'be chosen by females as a mate for his antlers', 'grow antlers at a faster rate'],
+      '<p>The third paragraph says so. {A}. The other options contradict the passage.</p>'),
+    it('lsat-rcm-35279', 5, 'application', 'A biologist finds that, in a herd of deer, males that were well fed grew antlers that were larger and more symmetrical, and that females chose these males more often. This finding would most support which one of the following ideas in the passage?',
+      ['Antlers are an honest signal of a male’s condition that females may use to judge a mate.', 'Antlers are lifeless from the start.', 'Antler growth is as slow as that of other bone.', 'Deer shed antlers in autumn.', 'Antlers cannot be studied.'],
+      '<p>The finding links antler size to condition and to female choice. {A}. The other options are not supported.</p>'),
+    it('lsat-rcm-35280', 5, 'weaken', 'Which one of the following, if true, would most weaken the explanation that antler size is a reliable signal because large antlers are too costly to fake?',
+      ['Males that were poorly fed and in poor health were found to grow antlers as large as those of healthy males, at little extra cost.', 'Antlers weigh up to ten kilograms.', 'Antlers grow under velvet.', 'Antlers are shed after the rut.', 'Some antlers seem too large for fighting.'],
+      '<p>If poor males can grow large antlers cheaply, size does not reliably signal condition. {A}. {B}, {C} and {D} state facts that are consistent with the passage; {E} is a limitation the author already mentions.</p>', 'Choosing a limit the author already admits.'),
+  ],
+};
+})();

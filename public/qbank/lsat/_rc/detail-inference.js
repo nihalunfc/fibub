@@ -5506,3 +5506,168 @@ return {
   ],
 };
 })();
+
+// ---- di-ballad_tradition ----
+export const di_ballad_tradition = (() => {
+// LSAT RC passage (humanities, detail and inference): folk ballads and how they changed in singing. Original, written for fibub.
+const it = rc('p4291');
+return {
+  group: 'p4291',
+  passage: { title: 'Passage: the song with a hundred versions', passage: `<p>A traditional ballad is a story told in song, usually in short verses with a repeated pattern, and it is typically about a single dramatic event: a betrayal, a murder, a quarrel between lovers, a ride to rescue a captive. Collectors who began to write down ballads in Britain and Ireland in the eighteenth and nineteenth centuries found that the same story could turn up in many places under different names and with different words. A tale of a young woman who kills her faithless lover, for instance, was recorded in dozens of versions that differed in the names, the place and even the outcome. The collectors soon saw that they were not dealing with fixed texts.</p>
+<p>The reason is that ballads were passed on by ear. A singer learned a song from another singer, perhaps a parent or a neighbour, and sang it from memory. Memory is not a recording. Verses were forgotten and replaced, a phrase was misheard and made sense in a new way, and a singer might add a stanza to suit a local story. A ballad was therefore not the property of one author but the work of the many who had sung it, and it changed from singer to singer. Scholars call this process “communal re-creation”. Some of the earlier collectors, who thought of a poem as a finished work by a single hand, were disturbed by it and tried to establish an “original” by comparing versions and choosing the oldest-sounding wording.</p>
+<p>Later students came to see this as a mistake. A ballad, they argued, has no single original, any more than a river has one drop of water that is the “real” river. Each version is a performance, and the variations tell us something about the singers, their region and their concerns. A version in which a murdered lover’s ghost returns to speak may reflect a community that believed in such returns; a version that omits it may reflect one that did not. Yet the variation was not unlimited. The core of a story and its characteristic phrases tended to remain, and singers who heard a version that departed too far from what they knew often regarded it as wrong. Memory, it seems, shaped songs within a tradition that also held them in place.</p>
+<p>The coming of printed broadsheets in the seventeenth century complicated the picture. A printed ballad could fix one version and carry it to a far town, where it might compete with the version that local singers already knew. In many cases the printed text was adopted, altered by the singers to suit their taste and then circulated again by ear. Print therefore did not end oral variation; it added a new source from which variations could begin.</p>` },
+  items: [
+    it('lsat-rcd-35221', 3, 'detail', 'According to the passage, why did ballads change as they were passed from singer to singer?',
+      ['They were learned and sung from memory, and verses could be forgotten, misheard or added.', 'They were always printed with errors.', 'Singers were forbidden to repeat them exactly.', 'Collectors rewrote them on purpose.', 'Their stories were always unrelated.'],
+      '<p>The second paragraph says so. {A}. The other options are not stated; printing complicated the picture later ({B}) but was not the reason for the change in oral transmission.</p>'),
+    it('lsat-rcd-35222', 3, 'detail', 'According to the passage, some earlier collectors tried to establish an “original” ballad by',
+      ['comparing versions and choosing the oldest-sounding wording', 'asking singers to vote', 'printing every version they found', 'discarding all versions that had a ghost', 'inventing a version of their own'],
+      '<p>The second paragraph says so. {A}. The other options are not stated.</p>'),
+    it('lsat-rcd-35223', 4, 'inference', 'The passage suggests that a singer who heard a version of a familiar ballad that departed far from the story as the singer knew it would be likely to',
+      ['regard it as wrong', 'adopt it at once', 'forget the original', 'conclude that the ballad had no origin', 'change the core of the story'],
+      '<p>The third paragraph says that singers “often regarded it as wrong”. {A}. The other options are not suggested; {D} is the view of later scholars, not the reaction of singers.</p>'),
+    it('lsat-rcd-35224', 4, 'inference', 'It can be inferred from the passage that the later students would most likely disagree with which one of the following?',
+      ['A ballad has a single true original that can be recovered by comparing versions.', 'Versions of a ballad can tell us about the singers’ communities.', 'The core of a story tends to remain across versions.', 'Variation in a ballad is shaped by memory.', 'A ballad can change from singer to singer.'],
+      '<p>The later students rejected the search for an “original”. {A}. They accept {B}, {C}, {D} and {E} as parts of their own account.</p>', 'Choosing an option that reflects the later students’ own view.'),
+    it('lsat-rcd-35225', 5, 'application', 'Which one of the following is most analogous to the process that the passage calls “communal re-creation”?',
+      ['A recipe passed from cook to cook by word of mouth, which each cook adjusts to local ingredients and which differs from one kitchen to the next while keeping its main dish', 'A statue carved by one sculptor from a single block of marble', 'A legal contract signed by two parties and stored in a vault', 'A train timetable that is revised by one office each year', 'A photograph reproduced exactly by a printing machine'],
+      '<p>Communal re-creation involves oral transmission, change by many hands and a stable core. {A}. {B}, {C}, {D} and {E} involve a single maker, fixed copies or central control.</p>'),
+    it('lsat-rcd-35226', 5, 'weaken', 'Which one of the following, if true, would most weaken the claim that variation in ballads reflects the memory of singers and the concerns of communities?',
+      ['A study of many ballads found that nearly all differences between versions were due to errors made by printers and editors, and not by singers.', 'Some versions contain ghosts.', 'A few ballads exist in many versions.', 'Collectors began recording ballads in the eighteenth century.', 'Some singers learned songs from parents.'],
+      '<p>If the differences came from printers and editors, then they would not reflect singers or communities. {A}. The other options are consistent with the passage’s account.</p>'),
+  ],
+};
+})();
+
+// ---- di-epiphytes ----
+export const di_epiphytes = (() => {
+// LSAT RC passage (natural science, detail and inference): plants that grow on other plants in cloud forests. Original, written for fibub.
+const it = rc('p4292');
+return {
+  group: 'p4292',
+  passage: { title: 'Passage: gardens in the branches', passage: `<p>In tropical mountain forests, where cloud hangs among the trees for much of the day, the branches are often so thickly covered with plants that they resemble hanging gardens. Orchids, ferns, mosses and bromeliads grow on the trunks and limbs, and some branches carry so much plant material that a single tree may hold several tonnes of it. These plants are called epiphytes, from Greek words meaning “upon a plant”. They are not parasites. An epiphyte uses its host only for support, and it takes nothing from the tree’s tissues; it gets its water from the air and its nutrients from what falls or washes onto it.</p>
+<p>Life without contact with the soil is difficult, and epiphytes have developed several ways of coping. Many have roots that act as sponges, covered by a spongy layer of dead cells that absorbs rain and mist quickly. Bromeliads, which belong to the pineapple family, form a rosette of stiff leaves that fits together to make a tank in the centre, holding as much as several litres of water. Others store water in swollen stems, and some, like certain orchids, have leaves that are thick and waxy to reduce evaporation. In a cloud forest, where mist supplies much of the moisture, some epiphytes take water directly through their leaves, so that they can survive weeks without rain.</p>
+<p>Epiphytes are not merely passengers, for they change the forest in which they live. The mats of moss and roots on a branch hold water like a sponge and release it slowly, which evens out the supply of moisture to the whole forest. They also collect organic matter, such as leaves, dust and insects, and the mats become a kind of soil in the air. In this soil, other organisms live: a bromeliad’s tank can contain tadpoles, insects and even small crabs, and a single plant may hold hundreds of such animals. Some trees send roots from their own branches up into the mat, which suggests that they gain nutrients from it.</p>
+<p>The dependence of epiphytes on clean, moist air makes them sensitive to change. Because they take their water and nutrients from the air and rain, they are among the first to show the effects of pollution, and they respond rapidly to changes in the climate. In some mountain regions, a rise in the height at which clouds form has already been linked to the decline of species that grow only within a narrow band of altitude. A fall in the cloud that bathes the forest may therefore prove more damaging to its epiphytes than the felling of the trees that carry them.</p>` },
+  items: [
+    it('lsat-rcd-35227', 3, 'detail', 'According to the passage, epiphytes get their water',
+      ['from the air, rain and mist, and not from the tissues of their hosts', 'from the soil beneath the tree', 'by taking sap from the tree', 'only from rivers', 'from tadpoles'],
+      '<p>The first paragraph says that epiphytes take nothing from the tree’s tissues and get their water from the air. {A}. The other options are not stated.</p>'),
+    it('lsat-rcd-35228', 3, 'detail', 'According to the passage, a bromeliad’s rosette of leaves',
+      ['forms a tank in the centre that can hold several litres of water', 'is covered by a layer of waxy cells that stops all evaporation', 'grows only in the soil', 'is eaten by small crabs', 'is a kind of parasite'],
+      '<p>The second paragraph says so. {A}. Waxy leaves are mentioned for certain orchids ({B}); the others are not stated.</p>'),
+    it('lsat-rcd-35229', 4, 'inference', 'The passage suggests that the mats of moss and roots on branches benefit the forest as a whole because they',
+      ['hold water and release it slowly, which evens out the supply of moisture', 'kill the trees they grow on', 'cause cloud to form', 'prevent animals from living in the forest', 'take nutrients from the soil'],
+      '<p>The third paragraph says so. {A}. The other options contradict the passage or are not stated.</p>'),
+    it('lsat-rcd-35230', 4, 'inference', 'The passage suggests that an epiphyte that grows only within a narrow band of altitude would be most at risk if',
+      ['the height at which clouds form rose above that band', 'rain fell on the tree', 'a bromeliad grew beside it', 'tadpoles lived in its tank', 'a host tree sent roots into it'],
+      '<p>The final paragraph links a rise in cloud height to the decline of such species. {A}. The other options are not threats.</p>'),
+    it('lsat-rcd-35231', 5, 'inference', 'The author’s statement that a fall in the cloud “may prove more damaging to its epiphytes than the felling of the trees that carry them” implies that',
+      ['epiphytes depend more on moist air than on any particular host tree', 'trees are of no importance to epiphytes', 'felling trees is harmless', 'clouds are made by epiphytes', 'epiphytes are parasites'],
+      '<p>The comparison implies that the loss of cloud would harm epiphytes even where the trees remain, because their need is for moist air. {A}. {B} overstates (they use hosts for support); the others are not implied.</p>', 'Reading “more damaging than” as “trees do not matter”.'),
+    it('lsat-rcd-35232', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the suggestion that trees gain nutrients from the mats of epiphytes?',
+      ['Roots that had grown into the mats contained nutrients that could be traced to the organic matter in the mats and not to the soil.', 'The mats hold water.', 'Bromeliads store water in tanks.', 'Orchids grow in cloud forests.', 'Cloud heights are rising.'],
+      '<p>If nutrients in the roots can be traced to the mats, that supports the suggestion. {A}. The other options do not concern nutrients passing to trees.</p>'),
+  ],
+};
+})();
+
+// ---- di-rainbows ----
+export const di_rainbows = (() => {
+// LSAT RC passage (natural science, detail and inference): how rainbows form and why they have a fixed size. Original, written for fibub.
+const it = rc('p4293');
+return {
+  group: 'p4293',
+  passage: { title: 'Passage: the bow that cannot be reached', passage: `<p>A rainbow appears when sunlight passes through a cloud of falling raindrops. Each drop acts as a tiny optical device. Light enters the drop and is bent, or refracted, as it passes from air into water. It travels across the drop, is reflected from the back surface and leaves through the front, bent again. The amount by which light is bent depends on its colour: red is bent a little less than violet. This is why white sunlight spreads into a spectrum, as it does in a prism. The reflection inside the drop sends the light back toward the side from which it came, so that to see a rainbow an observer must stand with the sun behind and the rain in front.</p>
+<p>The bow has a fixed size because of the geometry of the drop. Light entering a spherical drop at different distances from its centre emerges at different angles, but there is a limiting angle, about forty-two degrees from the direction of the sun’s rays, beyond which very little light is returned. Near this angle, the light from many parts of the drop is sent in almost the same direction, so that it is concentrated and bright. Because red light is bent less, its concentration occurs at a slightly larger angle, about forty-two degrees, while violet light is concentrated at about forty degrees. The result is a band, with red on the outside and violet on the inside. Every drop that lies at the right angle from the line through the observer’s eye and the point opposite the sun contributes to the bow, and since these drops lie on a circle, the bow is circular.</p>
+<p>It follows that the rainbow is not an object at a fixed place but depends on the observer. Two people standing side by side see different rainbows, each formed by different drops, and a person who walks toward a rainbow will find that it moves away, since the angle remains the same. This is also why the full circle is seen only from a high point, such as an aircraft, where the ground does not cut it off. From the ground, the horizon usually hides the lower half, so that we see an arch.</p>
+<p>Sometimes a second, fainter bow is seen above the first, with its colours reversed. It is caused by light that has been reflected twice inside the drops before leaving. Each additional reflection loses light, so that the second bow is fainter, and the order of the colours is reversed because of the extra reflection. The sky between the two bows is noticeably darker than the sky around them, since the geometry sends no light of this kind to that region, a dark band that is often called by the name of the Greek scholar who described it.</p>` },
+  items: [
+    it('lsat-rcd-35233', 3, 'detail', 'According to the passage, in the primary rainbow the outer edge of the band is',
+      ['red', 'violet', 'white', 'green', 'black'],
+      '<p>The second paragraph says that red light is concentrated at a slightly larger angle, so that red is on the outside. {A}. Violet is on the inside ({B}).</p>', 'Reversing the order of the colours.'),
+    it('lsat-rcd-35234', 3, 'detail', 'According to the passage, to see a rainbow an observer must stand',
+      ['with the sun behind and the rain in front', 'with the sun in front and the rain behind', 'directly under the cloud', 'beside a prism', 'in the middle of the rain'],
+      '<p>The first paragraph says so. {A}. The other options contradict this or are not stated.</p>'),
+    it('lsat-rcd-35235', 4, 'inference', 'The passage suggests that two people standing side by side and looking at the same rainbow',
+      ['see bows formed by different raindrops', 'see exactly the same drops', 'cannot see the bow at all', 'see bows of different sizes', 'see the colours in different orders'],
+      '<p>The third paragraph says that they see different rainbows, “each formed by different drops”. {A}. The size is fixed by an angle ({D}); the other options are not suggested.</p>'),
+    it('lsat-rcd-35236', 4, 'inference', 'The passage suggests that a person who walks toward a rainbow will',
+      ['find that it appears to move away', 'reach its end', 'see it become larger', 'see the colours vanish', 'see it fixed in place'],
+      '<p>The third paragraph says so, since the angle remains the same. {A}. The other options contradict the passage.</p>'),
+    it('lsat-rcd-35237', 5, 'inference', 'The passage suggests that the second bow is fainter than the first because',
+      ['light is lost at each additional reflection inside the drops', 'the second bow is farther from the sun', 'its drops are smaller', 'violet light cannot be seen', 'the sky is darker'],
+      '<p>The final paragraph says that each additional reflection loses light. {A}. The other options are not stated as reasons; the dark band between the bows is a separate effect ({E}).</p>'),
+    it('lsat-rcd-35238', 5, 'weaken', 'Which one of the following, if true, would most weaken the passage’s explanation of why the primary bow has a fixed angular size?',
+      ['Measurements showed that the angle at which light is concentrated varies widely with the size of the drop, so that bows from different rains have clearly different angular sizes.', 'Red light is bent less than violet.', 'Observers see different rainbows.', 'The lower half is hidden by the horizon.', 'A second bow is fainter.'],
+      '<p>The explanation says that geometry fixes the angle. If the angle varied widely with drop size, the explanation would fail. {A}. The other options are consistent with the passage.</p>'),
+  ],
+};
+})();
+
+// ---- di-restrictive_covenants ----
+export const di_restrictive_covenants = (() => {
+// LSAT RC passage (law, detail and inference): promises about land that bind later owners. Original, written for fibub.
+const it = rc('p4294');
+return {
+  group: 'p4294',
+  passage: { title: 'Passage: promises that stay with the land', passage: `<p>Most promises bind only those who make them. If one neighbour agrees with another never to build above two storeys, the agreement is a contract, and in the ordinary way it can be enforced only between the two. When one of them sells his house, the new owner was not a party and is not bound. This is a problem for people who want to preserve the character of a neighbourhood: a promise that dies when the land changes hands is of little use, since land changes hands often. The law of property has therefore developed a device, the restrictive covenant, by which a promise about the use of land can bind later owners.</p>
+<p>The classic example arises when a developer sells plots in a new street and requires each buyer to promise not to run a business on the land. The promise is meant to benefit the other plots and the street as a whole. In many legal systems, such a promise will bind later owners if several conditions are met. It must be negative in character, that is, a promise not to do something; a promise to do something, such as to maintain a fence, is not generally enforced against later owners. It must be meant to benefit other land, and not merely a person: the promise must make the neighbouring plots more valuable or more pleasant to live on. And the later owner must have notice of it, which today is usually provided by a record in a public register.</p>
+<p>The reason for the first condition is largely historical. Courts, in earlier centuries, were reluctant to impose a continuing burden of positive duty on later owners who had not agreed to it, since this would amount to making them pay for the choices of their predecessors. A promise not to build interferes with the owner’s freedom less than a promise to spend money, and the courts have been unwilling to go further without legislation. In modern times, some jurisdictions have passed laws that allow certain positive obligations, such as a share in the cost of shared roads, to run with the land, where there is a scheme that is clearly recorded.</p>
+<p>Covenants are not permanent beyond question. A court may release the land from a covenant if the neighbourhood has changed so much that the original purpose can no longer be achieved, or if the covenant is of no practical benefit to anyone. Some covenants have also been found unlawful because their purpose was to exclude people on grounds that the law now forbids. In this way the law attempts to keep the useful function of the device, the planning of a neighbourhood by private agreement, while allowing the dead hand of the past to be lifted when it has outlived its purpose.</p>` },
+  items: [
+    it('lsat-rcd-35239', 3, 'detail', 'According to the passage, a restrictive covenant differs from an ordinary contract about land in that it',
+      ['can bind later owners who were not parties to it', 'can be enforced only by the original parties', 'is always a promise to spend money', 'cannot be recorded', 'is always unlawful'],
+      '<p>The first paragraph says so. {A}. The other options contradict the passage.</p>'),
+    it('lsat-rcd-35240', 3, 'detail', 'According to the passage, in many legal systems a covenant will bind later owners only if it',
+      ['is negative, is meant to benefit other land, and the later owner has notice of it', 'is positive, benefits a person, and is secret', 'is made by a court', 'requires the owner to maintain a fence', 'applies only to businesses'],
+      '<p>The second paragraph lists these conditions. {A}. {B} reverses them; {D} is a positive promise.</p>', 'Confusing a negative promise with a positive one.'),
+    it('lsat-rcd-35241', 4, 'inference', 'The passage suggests that a promise to maintain a shared fence, made by one landowner to another',
+      ['would generally not be enforceable against a later owner, though some jurisdictions allow exceptions by statute', 'would always bind later owners', 'would be unlawful', 'would be a negative covenant', 'would be enforced only by a court of the neighbour’s choosing'],
+      '<p>The second and third paragraphs say that positive promises are not generally enforced against later owners, with legislative exceptions in some places. {A}. {B} contradicts this; {D} mislabels it.</p>'),
+    it('lsat-rcd-35242', 4, 'inference', 'The passage suggests that courts were reluctant to enforce positive duties against later owners because',
+      ['it would make later owners pay for choices of their predecessors that they had not agreed to', 'such duties were always unlawful', 'later owners were always poor', 'positive duties could not be written down', 'the duties would reduce the value of the land'],
+      '<p>The third paragraph says so. {A}. The other options are not stated.</p>'),
+    it('lsat-rcd-35243', 5, 'application', 'A developer sells plots on a new street and requires each buyer to promise never to keep more than two cars on the plot. The promise is recorded in the public register and is meant to keep the street uncrowded. Thirty years later a new owner of one plot keeps three cars. According to the passage, a court would most likely',
+      ['enforce the covenant against the new owner, since it is negative, meant to benefit other plots and recorded', 'refuse to enforce it because the new owner made no promise in person', 'refuse to enforce it because it is a promise not to do something', 'enforce it only if the new owner had met the developer', 'treat it as a positive duty to spend money'],
+      '<p>The covenant is negative, benefits other land and the new owner has notice. {A}. {B} ignores the device; {C} reverses the condition; {D} is not required; {E} mislabels the promise. The court might release it if the neighbourhood had changed beyond recognition, which nothing in the example suggests.</p>', 'Thinking that only the original parties can be bound.'),
+    it('lsat-rcd-35244', 5, 'weaken', 'Which one of the following, if true, would most weaken the passage’s explanation that courts distinguish positive from negative covenants because positive duties burden later owners more?',
+      ['Studies of cases show that negative covenants, such as bans on building, have often cost later owners far more in lost value than positive duties to pay a share of road costs.', 'Covenants can be recorded.', 'Some covenants are found unlawful.', 'A court may release land from a covenant.', 'Developers sell plots in new streets.'],
+      '<p>The explanation rests on negative promises being lighter burdens. If they often cost more, the distinction is poorly explained by burden. {A}. The other options are consistent with the passage.</p>'),
+  ],
+};
+})();
+
+// ---- di-coffeehouses ----
+export const di_coffeehouses = (() => {
+// LSAT RC passage (social science and history, detail and inference): coffeehouses as places for news and trade. Original, written for fibub.
+const it = rc('p4295');
+return {
+  group: 'p4295',
+  passage: { title: 'Passage: the penny university', passage: `<p>Coffee reached Europe in the seventeenth century, and the coffeehouses that sold it spread quickly through the cities of England, France and the Netherlands. By the end of the century London alone had hundreds. They were not merely places to drink. For the price of a small cup, a customer could sit for hours, read the newspapers on the tables, listen to others and join in. A contemporary called them “penny universities”, since a penny bought entry to conversation that might in other places have cost a scholar years of study.</p>
+<p>The coffeehouse was distinctive among the public places of its time. Taverns sold alcohol and encouraged the loud and the drunk; the court and the great houses were closed to most people. The coffeehouse offered a stimulant instead of an intoxicant, and its customers, who were mostly men of the middle class, tended to be alert and talkative. Its custom was that all customers were, in principle, equals: a seat was taken on a first-come basis, and a man was not required to give way to another because of his rank. Many coffeehouses specialised, so that one became the haunt of merchants, another of lawyers, another of writers.</p>
+<p>The effects on trade were considerable. In London, a coffeehouse run by a man named Lloyd became a place where merchants and sea captains exchanged news of ships and cargoes, and where those who wished to insure a voyage could find others willing to share the risk. The business that grew out of such conversations eventually became a famous market for insurance. Other houses were the places where stock was traded, before there were formal exchanges, and where the prices of goods were reported. A merchant who attended the right coffeehouse learned in an afternoon what might otherwise have taken weeks to discover.</p>
+<p>Governments were uneasy. A king who had lately suffered a civil war did not like to see men gathering to discuss public affairs without supervision, and in the 1670s the English court issued a proclamation to close the houses, on the ground that they spread “false reports”. The order was met with such protest, from merchants who used them and from the public who liked them, that it was withdrawn within days. The episode suggests that the coffeehouses had already become too useful, and too widely used, to be abolished by command. Historians still argue about whether they should be regarded as the birthplace of a public opinion independent of the state, but there is little doubt that they provided something new: a place where strangers could share information on terms of rough equality.</p>` },
+  items: [
+    it('lsat-rcd-35245', 3, 'detail', 'According to the passage, a contemporary called coffeehouses “penny universities” because',
+      ['a penny bought entry to conversation that might otherwise have cost years of study', 'they were run by scholars', 'they taught Greek', 'they sold pennies', 'they were free'],
+      '<p>The first paragraph says so. {A}. The other options are not stated.</p>'),
+    it('lsat-rcd-35246', 3, 'detail', 'According to the passage, the customs of the coffeehouse included that',
+      ['a seat was taken on a first-come basis and a man need not give way because of rank', 'only nobles were admitted', 'customers had to be drunk', 'women alone were admitted', 'seats were sold at auction'],
+      '<p>The second paragraph says so. {A}. The other options are not stated or contradict it.</p>'),
+    it('lsat-rcd-35247', 4, 'inference', 'The passage suggests that the proclamation against coffeehouses was withdrawn because',
+      ['merchants and the public protested against it', 'the king had been convinced that the reports were true', 'the coffeehouses had closed already', 'the houses had begun to sell alcohol', 'the proclamation was never issued'],
+      '<p>The fourth paragraph says that the order met such protest that it was withdrawn within days. {A}. The other options are not suggested.</p>'),
+    it('lsat-rcd-35248', 4, 'inference', 'The passage suggests that a merchant who attended a coffeehouse frequented by sea captains would be likely to',
+      ['learn quickly about ships and cargoes and perhaps find others willing to share the risk of a voyage', 'be unable to insure a voyage', 'learn nothing of value', 'be required to give way to a captain', 'be forbidden to trade'],
+      '<p>The third paragraph describes such an exchange of news and insurance. {A}. {D} contradicts the custom of equality; the others contradict the passage.</p>'),
+    it('lsat-rcd-35249', 5, 'inference', 'The author’s account of the tavern and the coffeehouse suggests that one reason the coffeehouse suited the exchange of information was that',
+      ['its customers drank a stimulant and not an intoxicant and so tended to be alert and talkative', 'taverns sold coffee', 'the court encouraged its use', 'customers were required to read', 'its customers were mostly drunk'],
+      '<p>The second paragraph contrasts the tavern’s alcohol with the coffeehouse’s stimulant and says customers “tended to be alert and talkative”. {A}. The other options reverse or add to the account.</p>', 'Reversing the contrast between taverns and coffeehouses.'),
+    it('lsat-rcd-35250', 5, 'weaken', 'Which one of the following, if true, would most weaken the claim that coffeehouses led to the growth of insurance in London?',
+      ['Contracts of insurance in London were made almost entirely in a different place by a different group, and the coffeehouse’s customers had no part in them.', 'Coffeehouses were numerous.', 'Merchants exchanged news there.', 'The court was uneasy about them.', 'Customers sat on a first-come basis.'],
+      '<p>The claim is that insurance grew from the conversations in the coffeehouse. If the contracts were made elsewhere by others, the claim is weakened. {A}. The other options are consistent with the passage.</p>'),
+  ],
+};
+})();

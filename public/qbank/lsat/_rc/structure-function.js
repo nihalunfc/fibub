@@ -4745,3 +4745,168 @@ return {
   ],
 };
 })();
+
+// ---- sf-gothic_novel ----
+export const sf_gothic_novel = (() => {
+// LSAT RC passage (humanities, structure and function): the rise of the Gothic novel. Original, written for fibub.
+const it = rc('p4301');
+return {
+  group: 'p4301',
+  passage: { title: 'Passage: terror in the old house', passage: `<p>In the late eighteenth century, a new kind of novel appeared in Britain, set in ruined castles and monasteries, filled with secret passages, sealed rooms and apparent hauntings, and concerned with the sufferings of persecuted heroines. The Gothic novel, as it came to be called, was extremely popular, and was also the object of a good deal of ridicule. Critics who preferred the novels of daily life, with their attention to manners and money, found the Gothic tale absurd. They complained that its events were improbable and its characters flat, and that it appealed to a taste for sensation in readers who should have known better.</p>
+<p>The complaints were not without foundation, but they missed what the genre offered. The Gothic novel was a response to a particular moment. Readers of the time lived in a society that prided itself on reason, and yet they had much to fear that reason could not entirely remove: the arbitrary power of fathers and husbands over women, the uncertainty of property and inheritance, and the memory of revolution across the Channel. The Gothic setting gave shape to these anxieties. A castle in which a young woman is held prisoner by a guardian who controls her fortune is, in a plain sense, a dramatisation of the legal and social position of many women. The remote country and the distant past gave writers the freedom to say what they could not say about their own time and place.</p>
+<p>Many of these novels end with a rational explanation: the ghost is a trick, the apparition a servant with a lamp. Some readers have found this a disappointment, a retreat from the terror that the book had built so carefully. But the device may be seen differently. By showing that the mystery was caused by human cruelty and ambition and not by the supernatural, the author directs attention to the real source of the heroine’s danger. A sceptic might say that the author wants it both ways, enjoying the thrill of the supernatural and the comfort of reason. That may be so, but it is also the position of the reader, who knows that ghosts do not exist and yet shivers.</p>
+<p>In the following century, the Gothic did not disappear but entered other forms, such as the detective story, the tale of the double and the novel of the haunted house. Its materials were adapted to fresh anxieties: about science, about the mind, about the city. A form that had been dismissed as a fashion for the credulous had turned out to be a flexible instrument for the study of fear.</p>` },
+  items: [
+    it('lsat-rcs-35281', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A genre and the criticism of it are described, an interpretation of its purpose is given, a feature of its endings is discussed, and its later influence is noted.', 'A single novel is analysed in detail.', 'Two genres are compared.', 'A history of publishing is given.', 'A theory of fear is tested by experiment.'],
+      '<p>Paragraph one describes the genre and critics; two interprets it; three discusses the endings; four notes later influence. {A}. The other options do not match.</p>'),
+    it('lsat-rcs-35282', 3, 'function', 'The first paragraph serves primarily to',
+      ['introduce the Gothic novel and the criticisms made of it', 'defend the Gothic novel from every criticism', 'describe the detective story', 'argue that novels of manners are inferior', 'describe the revolution across the Channel'],
+      '<p>The paragraph describes the genre and the criticisms by those who preferred novels of daily life. {A}. The defence begins in the second paragraph ({B}); the other options are not what the paragraph does.</p>'),
+    it('lsat-rcs-35283', 4, 'function', 'The author mentions the castle in which a young woman is held prisoner by a guardian who controls her fortune in order to',
+      ['show how a Gothic setting could dramatise the legal and social position of women', 'argue that guardians were always cruel', 'prove that castles were common in Britain', 'suggest that the author of such tales was a lawyer', 'illustrate a rational explanation of a ghost'],
+      '<p>The example is introduced as “a dramatisation of the legal and social position of many women”. {A}. The other options are not suggested.</p>'),
+    it('lsat-rcs-35284', 4, 'structure', 'The author’s reference to the sceptic in the third paragraph serves primarily to',
+      ['raise an objection to the author’s interpretation and answer it by pointing to the reader’s own position', 'show that the author agrees with the critics of the first paragraph', 'introduce a new genre', 'prove that ghosts exist', 'close the discussion of the endings'],
+      '<p>The sceptic’s remark is an objection (“wants it both ways”), and the author replies that this is also the reader’s position. {A}. {B} is wrong because the author does not simply agree; the others are not suggested.</p>', 'Taking the sceptic’s objection as the author’s own view.'),
+    it('lsat-rcs-35285', 5, 'inference', 'The passage suggests that the author would regard a Gothic novel with a rational explanation at the end as',
+      ['a device that directs attention to human cruelty and ambition as the real source of danger', 'a failure of imagination', 'evidence that the novel is absurd', 'a rejection of fear', 'an example of the novel of manners'],
+      '<p>The third paragraph says so. {A}. {B} is the disappointed readers’ view; the other options are not suggested.</p>'),
+    it('lsat-rcs-35286', 5, 'main point', 'Which one of the following most accurately states the main point of the passage?',
+      ['The Gothic novel, though ridiculed, gave shape to real anxieties of its time and proved a flexible form for the study of fear.', 'The Gothic novel was always badly written.', 'Gothic novels prove that ghosts exist.', 'Readers in the eighteenth century were credulous.', 'The Gothic novel ended in the nineteenth century.'],
+      '<p>The author answers the critics, interprets the genre’s purpose and notes its later forms. {A}. {B} is the critics’ view; {C} is not claimed; {D} is the view of those who dismissed the form; {E} contradicts the last paragraph.</p>', 'Choosing the critics’ view reported in the first paragraph.'),
+  ],
+};
+})();
+
+// ---- sf-regulatory_capture ----
+export const sf_regulatory_capture = (() => {
+// LSAT RC passage (social science, structure and function): how agencies come to serve the industries they oversee. Original, written for fibub.
+const it = rc('p4302');
+return {
+  group: 'p4302',
+  passage: { title: 'Passage: the watchdog that made friends', passage: `<p>Governments create regulatory agencies to protect the public from the dangers of private business: unsafe food, unsound banks, polluting factories. The agencies are given expert staff and powers of inspection, and their founders hope that they will stand between the public and the industries they oversee. Yet observers of regulation have long noticed a tendency that was not intended. Over time, an agency may begin to act in the interest of the industry it was meant to restrain, a condition that political scientists call regulatory capture. The agency has not been bribed, in most cases, and its staff may sincerely believe that they are serving the public. Its outlook has simply changed.</p>
+<p>Several forces produce the change. The first is an imbalance of attention. A rule that costs an industry millions will be watched closely by its lawyers and lobbyists, who attend every hearing and write detailed comments, whereas the public, which gains a small benefit each, has little incentive to follow the matter. An agency that hears constantly from one side and rarely from the other will tend to take the first side’s view of the facts. The second force is dependence on information. Regulators must learn how an industry operates, and the best source is the industry itself, so that the knowledge on which rules are based comes from those whom the rules affect.</p>
+<p>A third force is the movement of people. Regulators who do well may be offered well-paid positions in the firms they have overseen, and it is not necessary that anyone state a bargain for this prospect to influence decisions. A regulator who expects to work in the industry one day has reason to be on good terms with it. The influence runs also in the other direction: officials appointed from industry bring its habits of thought into the agency, sometimes with the best intentions, since they know the business.</p>
+<p>The theory should not be pushed too far. Not every agency is captured, and some have been aggressive and effective against the industries they supervise; the same agency may act strictly in one period and leniently in another. The remedies that have been proposed include rules that delay the movement of staff to the regulated industry, funding for public-interest groups to take part in hearings, and rotation of officials. None is certain to work, but all rest on a sound observation: that a regulator is a human institution, subject to pressures, and that the pressures can be foreseen and, in part, resisted. The theory is thus less a charge against officials than a warning to those who design institutions.</p>` },
+  items: [
+    it('lsat-rcs-35287', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A phenomenon is introduced, forces that produce it are described, the theory is qualified, and remedies are noted.', 'A law is quoted and then interpreted.', 'Two agencies are compared at length.', 'A history of a single agency is narrated.', 'A theory is rejected at the outset.'],
+      '<p>Paragraph one introduces capture; two and three give forces; four qualifies and gives remedies. {A}. The other options do not match.</p>'),
+    it('lsat-rcs-35288', 3, 'function', 'The first paragraph serves primarily to',
+      ['state the purpose of regulatory agencies and introduce the problem of capture', 'argue that agencies are bribed', 'list remedies for capture', 'describe the movement of staff', 'defend industries against regulation'],
+      '<p>The paragraph describes why agencies exist and introduces the tendency. {A}. {B} is denied (“has not been bribed, in most cases”); the others belong to later paragraphs or are not suggested.</p>'),
+    it('lsat-rcs-35289', 4, 'function', 'The author mentions that regulated industries are the best source of information about how they operate in order to',
+      ['explain how regulators’ knowledge comes to rest on information from those whom the rules affect', 'argue that industries lie', 'suggest that regulators should be dismissed', 'show that the public has no interest', 'describe the work of lobbyists'],
+      '<p>The remark follows “The second force is dependence on information”. {A}. The other options are not suggested.</p>'),
+    it('lsat-rcs-35290', 4, 'structure', 'The fourth paragraph relates to the earlier paragraphs primarily by',
+      ['limiting the theory they present and then describing proposed remedies', 'rejecting the theory entirely', 'giving a further force that produces capture', 'introducing a new example', 'repeating the first paragraph'],
+      '<p>The paragraph begins “The theory should not be pushed too far” and then lists remedies. {A}. {C} describes paragraph three; the others are not suggested.</p>', 'Taking the qualification as a rejection.'),
+    it('lsat-rcs-35291', 5, 'inference', 'The passage suggests that a rule that delays regulators’ movement to jobs in the regulated industry would address which force?',
+      ['The prospect of future employment in the industry influencing regulators’ decisions', 'The imbalance of attention at hearings', 'The dependence on industry information', 'The size of the industry', 'The number of agencies'],
+      '<p>The third paragraph describes the influence of the prospect of a job. {A}. The delay rule would not directly address {B} or {C}; {D} and {E} are not forces described.</p>', 'Choosing a force that the remedy would not address.'),
+    it('lsat-rcs-35292', 5, 'main point', 'Which one of the following most accurately states the main point of the passage?',
+      ['Regulatory agencies can come to serve the industries they oversee through identifiable forces, though not all do, and remedies are available.', 'All agencies are corrupt.', 'Regulation should be abolished.', 'Industries never influence agencies.', 'Agencies are always effective.'],
+      '<p>The passage describes capture, its causes, its limits and remedies. {A}. The other options are contradicted.</p>'),
+  ],
+};
+})();
+
+// ---- sf-desert_blooms ----
+export const sf_desert_blooms = (() => {
+// LSAT RC passage (natural science, structure and function): how desert annuals time their germination. Original, written for fibub.
+const it = rc('p4303');
+return {
+  group: 'p4303',
+  passage: { title: 'Passage: the flowers that wait for rain', passage: `<p>In some years, after a wet winter, a stretch of desert that has been brown and bare for a long time becomes covered with flowers within a few weeks. The spectacle draws visitors, and it raises a question: where were the plants during the dry years? The answer is that they were seeds in the soil. Many desert plants are annuals, which complete their lives in a few weeks, and they survive the dry seasons, which may last for years, as dormant seeds. A seed that germinated after a light shower and then met drought would die before it could flower, so the timing of germination matters greatly.</p>
+<p>Desert annuals have solved this problem with a kind of built-in rain gauge. The seeds of many species are covered by a coat that contains chemicals that prevent germination. These chemicals are soluble in water, and a light shower is not enough to wash them out. Only a heavy rain, which soaks the soil deeply, removes the inhibitor, and so the seed germinates only when there is likely to be enough moisture to carry a seedling to flower. Experiments have shown that seeds of some species germinate only after a certain amount of water, about two centimetres, has fallen, whether it falls in an hour or over several days. Other species respond to temperature as well: some germinate only in the cool season, and others only in the heat of summer, so that each species appears at the season that suits it.</p>
+<p>Not all the seeds in a given year germinate, even after a good rain, and this is a second form of protection. A portion of each year’s seeds remain in the soil and wait for another rain. If all the seeds germinated in a year when the rain was good at first but failed later, the species could be wiped out. By spreading germination over several years, a plant makes sure that some seeds survive a bad season. The cost is that, in a good year, many of the plant’s seeds do not take advantage of it. Biologists regard this as a kind of insurance, in which a plant gives up some profit in good times in exchange for safety in bad ones.</p>
+<p>These mechanisms have a practical significance. The seed banks in desert soils may hold seeds that are decades old, and they can be damaged by grazing or by the disturbance of the soil. A desert that appears barren may thus hold the future of a rich flowering season. To protect the flowers, the surest method is to protect the ground in which the seeds wait, even in years when nothing can be seen above it.</p>` },
+  items: [
+    it('lsat-rcs-35293', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A phenomenon is described, a mechanism of timing is explained, a second protective strategy is added, and a practical implication is drawn.', 'A theory is proposed and rejected.', 'Two deserts are compared.', 'An experiment is described in detail and nothing else.', 'A history of desert exploration is given.'],
+      '<p>Paragraph one poses the question; two explains the rain gauge; three describes spread germination; four draws the implication. {A}. The other options do not match.</p>'),
+    it('lsat-rcs-35294', 3, 'function', 'The first paragraph serves primarily to',
+      ['introduce the phenomenon of desert blooms and the question of where the plants were', 'describe experiments on seeds', 'argue that deserts are barren', 'describe how to protect seeds', 'compare annual and perennial plants'],
+      '<p>The paragraph describes the bloom and asks where the plants were. {A}. The others belong to later paragraphs or are not suggested.</p>'),
+    it('lsat-rcs-35295', 4, 'function', 'The author mentions seeds of some species germinating only after about two centimetres of water in order to',
+      ['give experimental evidence for the rain-gauge mechanism', 'argue that rain is rare', 'show that all seeds germinate at once', 'suggest that seeds drink water', 'describe the temperature response'],
+      '<p>The statement is evidence that the amount of water, and not the speed of its fall, triggers germination. {A}. The other options are not suggested.</p>'),
+    it('lsat-rcs-35296', 4, 'structure', 'The third paragraph relates to the second primarily by',
+      ['describing an additional protection that works alongside the first', 'rejecting the mechanism in the second paragraph', 'repeating the second paragraph', 'introducing a different desert', 'criticising biologists'],
+      '<p>The paragraph begins “Not all the seeds ... germinate” and calls this “a second form of protection”. {A}. The other options are not suggested.</p>'),
+    it('lsat-rcs-35297', 5, 'inference', 'The passage suggests that a species whose seeds germinate after any light shower would be most at risk because',
+      ['seedlings might germinate and then die in a drought before they could flower', 'it would never flower', 'its seeds would be washed away', 'it would be eaten by visitors', 'it would produce too many seeds'],
+      '<p>The first paragraph says that a seed germinating after a light shower and meeting drought “would die before it could flower”. {A}. The other options are not suggested.</p>'),
+    it('lsat-rcs-35298', 5, 'main point', 'Which one of the following most accurately states the main point of the passage?',
+      ['Desert annuals survive long droughts as seeds whose germination is timed by built-in mechanisms and spread over several years, so protecting the soil protects the flowers.', 'Desert plants die in every drought.', 'All seeds in the desert germinate after any rain.', 'Deserts never bloom.', 'Seeds cannot survive more than a year.'],
+      '<p>The passage explains the mechanisms and ends with a practical conclusion. {A}. The other options are contradicted.</p>', 'Choosing a detail in place of the whole.'),
+  ],
+};
+})();
+
+// ---- sf-picaresque ----
+export const sf_picaresque = (() => {
+// LSAT RC passage (humanities, structure and function): the picaresque novel and its rogue narrators. Original, written for fibub.
+const it = rc('p4304');
+return {
+  group: 'p4304',
+  passage: { title: 'Passage: the rogue tells his story', passage: `<p>In sixteenth-century Spain, a short book appeared in which a poor boy tells the story of his life. He serves a series of masters, among them a blind beggar, a miserly priest and a penniless squire, and from each he learns something about the ways of the world, chiefly that most people are hypocrites. The book was published without the author’s name and was an immediate success. It founded a tradition, the picaresque, named from the Spanish word for a rogue, in which a low-born narrator, often a servant, travels from place to place and describes the society that he sees.</p>
+<p>The form has several characteristic features. The narrator is usually the hero, and he tells the story in the first person, so that everything is seen from below. He is not a model of virtue; he steals, cheats and lies when he needs to, and his excuses are comic. The plot is a string of episodes joined by the narrator’s movement from one employer to another, and in contrast to the romances of chivalry that were then popular, there is no grand quest. The humour depends on the gap between what the narrator says of himself and what the reader can see.</p>
+<p>The picaresque is often described as a satire of the society it depicts, and with reason. The servants’ masters are mostly mean or foolish, and the pious who preach charity are the first to refuse it. But the satire is complicated by the narrator’s own position. A rogue who denounces hypocrisy while practising it himself invites the reader to question his reliability, and some interpreters have concluded that the books are less an attack on society than a study of how a person is formed by a world in which honesty does not pay. On this view, the narrator is both a critic and a product of the society he describes.</p>
+<p>The influence of the form has been wide. Writers in England, France and Germany adopted it, and its techniques, the first-person narrator of questionable honesty, the episodic structure and the view from below, became part of the novel itself. A story told by a young man making his way in an unjust world, with humour and a good deal of bad behaviour, can be found in many works that are not called picaresque. The rogue has never entirely left the novel, perhaps because he permits an author to say two things at once: that the world is a corrupt place, and that those who laugh at it are not innocent either. A reader who has followed a young rogue through a dozen households is unlikely to feel that any of them, or he himself, has been entirely fair.</p>` },
+  items: [
+    it('lsat-rcs-35299', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['The origin of a literary form is described, its features are listed, an interpretation is discussed, and its influence is noted.', 'A single novel is analysed line by line.', 'Two forms are compared.', 'A theory of satire is rejected.', 'A history of Spain is given.'],
+      '<p>Paragraph one describes the origin; two lists features; three discusses interpretation; four notes influence. {A}. The other options do not match.</p>'),
+    it('lsat-rcs-35300', 3, 'function', 'The second paragraph serves primarily to',
+      ['describe the characteristic features of the picaresque', 'argue that the picaresque is not satire', 'describe its influence on other countries', 'tell the story of the first book', 'criticise the romances of chivalry'],
+      '<p>The paragraph begins “The form has several characteristic features”. {A}. {B} and {C} belong to other paragraphs; {D} to the first.</p>'),
+    it('lsat-rcs-35301', 4, 'function', 'The author mentions the romances of chivalry in order to',
+      ['contrast the picaresque’s string of episodes with a form that had a grand quest', 'argue that romances were better', 'suggest that rogues were knights', 'show that chivalry was dead', 'explain why the first book was anonymous'],
+      '<p>The mention contrasts the picaresque plot with the quests of romances. {A}. The other options are not suggested.</p>'),
+    it('lsat-rcs-35302', 4, 'structure', 'The third paragraph relates to the second primarily by',
+      ['taking up the satirical character of the form and complicating it', 'rejecting its features', 'repeating them', 'introducing a different form', 'describing its influence'],
+      '<p>The paragraph discusses satire, complicated by the narrator’s own position. {A}. The other options misdescribe it.</p>'),
+    it('lsat-rcs-35303', 5, 'inference', 'The passage suggests that the interpreters mentioned in the third paragraph would most likely say that the narrator’s dishonesty',
+      ['shows how a person is shaped by a world in which honesty does not pay', 'proves that the author approved of cheating', 'makes the book a straightforward history', 'is a flaw in the book’s construction', 'shows that the narrator is a model of virtue'],
+      '<p>The third paragraph says that on their view the narrator is “both a critic and a product of the society he describes”. {A}. The other options are not suggested.</p>'),
+    it('lsat-rcs-35304', 5, 'main point', 'Which one of the following most accurately states the main point of the passage?',
+      ['The picaresque, a form centred on a rogue’s first-person tale, is complex in its satire and has had a lasting influence on the novel.', 'The picaresque is a form of chivalric romance.', 'Rogues are always honest.', 'The first picaresque book was written in England.', 'The picaresque has had no influence.'],
+      '<p>The passage describes the form, its satire and its influence. {A}. The other options are contradicted.</p>'),
+  ],
+};
+})();
+
+// ---- sf-lost_profits ----
+export const sf_lost_profits = (() => {
+// LSAT RC passage (law, structure and function): damages for lost profits and the problem of certainty. Original, written for fibub.
+const it = rc('p4305');
+return {
+  group: 'p4305',
+  passage: { title: 'Passage: the profit that never was', passage: `<p>When one party breaks a contract, the other is usually entitled to damages, whose aim is to put the injured party where he would have been if the contract had been performed. Where a supplier delivers goods that are defective, the loss is often easy to measure: the buyer can buy replacements, and the difference in price is the damage. But some losses are harder to count. A restaurant owner who has ordered an oven that arrives late may have lost customers, and with them the profits that she would have made. The profits that were never earned cannot be seen, and the question that courts have had to face is how much of such loss can fairly be charged to the party who broke the contract.</p>
+<p>Courts have usually answered with two requirements. The first is certainty. A claimant must show that the profits would in fact have been earned, and not merely that they might have been. A restaurant that has traded for years can show its past takings; a new business with no record, which asks for profits on the strength of a forecast, will find the requirement harder to meet. Some early decisions went so far as to refuse lost profits to all new ventures, on the ground that they were too speculative to be measured. More recent decisions are more generous, and allow a claimant to prove the loss by expert evidence, comparison with similar businesses and market studies, provided that the reasoning is sound and not guesswork.</p>
+<p>The second requirement is foreseeability. The party who breaks a contract is liable only for losses that he could reasonably have expected, when the contract was made, to result from the breach. A supplier who delivers a part late to a factory may know that production will be delayed, but he may not know that a lucrative contract depends on it, and he is not liable for the loss of that contract unless he had been told. The rule protects those who make contracts from exposure to losses they could not have anticipated and priced, and it encourages the other side to disclose special circumstances: a buyer who stands to lose a great deal may protect himself by saying so.</p>
+<p>Together, the requirements produce a compromise. The injured party is not left with nothing, as a strict view of certainty would require, and the party in breach is not made the insurer of every misfortune that follows, as a loose view of causation would allow. The compromise is often uneasy, since both requirements call for judgment and neither can be reduced to a formula. But the alternatives are worse: either a promise that can be broken at no cost where the loss is uncertain, or a liability so large and open-ended that few would dare to promise anything.</p>` },
+  items: [
+    it('lsat-rcs-35305', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['The aim of damages is stated, two requirements for claiming lost profits are described, and the compromise they produce is evaluated.', 'A single case is narrated.', 'A rule is described and rejected.', 'Two legal systems are compared.', 'A history of contracts is told.'],
+      '<p>Paragraph one states the aim and the problem; two and three describe the requirements; four evaluates the compromise. {A}. The other options do not match.</p>'),
+    it('lsat-rcs-35306', 3, 'function', 'The first paragraph’s example of the restaurant owner serves primarily to',
+      ['illustrate a loss that is harder to measure than the price of replacements', 'show that ovens are expensive', 'argue that restaurants always lose money', 'describe the rule of foreseeability', 'prove that damages are never awarded'],
+      '<p>The example is of lost profits that “cannot be seen”. {A}. The other options are not suggested.</p>'),
+    it('lsat-rcs-35307', 4, 'function', 'The author mentions that early decisions refused lost profits to new ventures in order to',
+      ['show how the requirement of certainty was once applied strictly and has since been relaxed', 'argue that new ventures should not be able to claim', 'suggest that old firms never lose profits', 'describe the rule of foreseeability', 'show that courts dislike experts'],
+      '<p>The author then says that more recent decisions are more generous. {A}. The other options are not suggested.</p>'),
+    it('lsat-rcs-35308', 4, 'structure', 'The third paragraph relates to the second primarily by',
+      ['adding a second requirement that limits what may be recovered', 'rejecting the first requirement', 'repeating it', 'providing an example of certainty', 'concluding the passage'],
+      '<p>The paragraph begins “The second requirement is foreseeability”. {A}. The conclusion is in the fourth paragraph ({E}).</p>'),
+    it('lsat-rcs-35309', 5, 'inference', 'The passage suggests that a supplier who delivers a part late would be most likely liable for the loss of a valuable contract if',
+      ['the buyer had told the supplier, when the contract was made, that the contract depended on the part', 'the buyer had not told the supplier anything', 'the supplier had never heard of the buyer', 'the contract was made by a new business', 'the part was cheap'],
+      '<p>The third paragraph says that the supplier is not liable unless he had been told. {A}. The other options are not conditions of liability.</p>', 'Choosing a case where the supplier had no notice.'),
+    it('lsat-rcs-35310', 5, 'main point', 'Which one of the following most accurately states the main point of the passage?',
+      ['Damages for lost profits are limited by requirements of certainty and foreseeability, which together produce an uneasy but defensible compromise.', 'Lost profits can never be recovered.', 'A party in breach is liable for every loss that follows.', 'New businesses may never claim damages.', 'Courts do not use experts.'],
+      '<p>The passage describes the two requirements and the compromise they form. {A}. The other options are contradicted.</p>'),
+  ],
+};
+})();
