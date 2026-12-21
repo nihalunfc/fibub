@@ -4634,3 +4634,167 @@ return {
   ],
 };
 })();
+
+// ---- di-chain-of-custody ----
+export const di_chain_of_custody = (() => {
+// LSAT RC passage (law, detail and inference): keeping track of physical evidence. Original, written for fibub.
+const it = rc('p4166');
+return {
+  group: 'p4166',
+  passage: { title: 'Passage: who held the evidence?', passage: `<p>A knife found at a crime scene, a bag of powder taken from a car, a phone seized from a suspect: each of these can be powerful proof, but only if the court can be satisfied that the object it is shown is the object that was found. Between the scene and the courtroom there may be months, and many hands. The doctrine of the chain of custody exists to meet this difficulty. It requires the party that offers an item to show where it has been, who held it and what was done to it at every stage, so that the court may be confident that it has not been replaced, altered or contaminated.</p>
+<p>In practice, the chain is a paper trail. The officer who collects an item seals it in a container, marks it with his initials and the date, and records the time and place. Each person who afterwards takes charge of it, whether a courier, a storage clerk or a laboratory technician, signs a log, and each opening of the seal is noted with a reason. The log is produced at trial, and the officers may be asked to explain it. The system does not require that every person who touched the item testify, but it does require that the account be complete enough that no stage is left unexplained.</p>
+<p>A gap in the chain does not automatically lead to the exclusion of the item. In many courts, the rule is that a gap affects the weight that a jury may give the evidence, not whether it may be shown at all, unless the defence can point to some specific reason to suspect tampering. This has a practical effect. The prosecution, faced with a gap, will try to fill it with testimony; the defence will stress it in argument. Where the item is of a kind that one would expect to be identical to many others, such as a bag of white powder, a break in the chain is more serious, since nothing about the object itself marks it as the one that was found. An item with a distinctive feature, such as a knife with an unusual engraved handle, is less dependent on the record, since a witness may recognise it directly.</p>
+<p>The same ideas have been carried into the handling of digital evidence, though the details differ. A copy of a phone’s contents is made by software that produces a short code, called a hash, which is calculated from the data. If a single character of the data is later changed, the code that results is entirely different. A technician who records the code at the time of copying can therefore show, by calculating it again before trial, that the material is unchanged, and the long chain of signatures that a physical object needs is replaced in part by a mathematical check. Even so, the need for a record of who had access to the copy, and when, has not disappeared.</p>` },
+  items: [
+    it('lsat-rcd-34451', 2, 'detail', 'According to the passage, the doctrine of the chain of custody requires the party offering an item to show',
+      ['where the item has been, who held it and what was done to it', 'that the item was found by a senior officer', 'that every person who touched it will testify', 'that the item is the only one of its kind', 'that the defence has no objection'],
+      '<p>The first paragraph says the party must show “where it has been, who held it and what was done to it at every stage”. {A}. The second paragraph says that not every person who touched it need testify ({C}).</p>'),
+    it('lsat-rcd-34452', 3, 'detail', 'According to the passage, when there is a gap in the chain of custody, many courts treat the gap as',
+      ['affecting the weight of the evidence unless there is a specific reason to suspect tampering', 'always requiring exclusion of the item', 'irrelevant in every case', 'a reason to dismiss the case', 'proof that the officer committed a crime'],
+      '<p>The third paragraph says the gap affects “the weight that a jury may give the evidence, not whether it may be shown at all, unless the defence can point to some specific reason to suspect tampering”. {A}.</p>'),
+    it('lsat-rcd-34453', 3, 'inference', 'The passage suggests that a break in the chain of custody would be most damaging in the case of',
+      ['a bag of white powder that looks like many others', 'a knife with an unusual engraved handle that a witness can recognise', 'a document signed by a known person', 'a statue that cannot be moved', 'a photograph that the witness took himself'],
+      '<p>The third paragraph says that for a bag of white powder, “nothing about the object itself marks it as the one that was found”, whereas a distinctive item may be recognised directly. {A}.</p>'),
+    it('lsat-rcd-34454', 4, 'inference', 'It can be inferred from the passage that a technician who calculates the hash of a copied phone before trial and finds that it matches the code recorded at the time of copying can show that',
+      ['the data have not been changed since the copy was made', 'the phone belonged to the suspect', 'the data prove the suspect’s guilt', 'no one had access to the copy', 'the original phone has been destroyed'],
+      '<p>The fourth paragraph says that a change to a single character produces an entirely different code, so a match shows the data are unchanged. {A}. It does not show that no one had access ({D}); the passage says a record of access is still needed.</p>'),
+    it('lsat-rcd-34455', 4, 'function', 'The author mentions the hash code in the last paragraph primarily to',
+      ['show how the aim of the chain of custody is served in the case of digital material', 'argue that physical evidence should no longer be used', 'explain why phones are seized', 'criticise officers who handle evidence', 'show that signatures are no longer needed in any case'],
+      '<p>The paragraph says that “the same ideas have been carried into the handling of digital evidence” and that the mathematical check replaces “in part” the signatures. {A}. The author says that records of access are still needed ({E}).</p>'),
+    it('lsat-rcd-34456', 5, 'application', 'Which one of the following situations would most likely result in a court’s treating a break in the chain of custody as a reason to exclude the item?',
+      ['The defence shows that a sealed bag of powder was left unlogged in an unlocked room for a week and that its weight was different when it reached the laboratory.', 'A courier’s signature on the log is hard to read.', 'The laboratory technician forgot the colour of the container.', 'An officer was late in writing his report, but the item was sealed throughout.', 'The prosecution calls an extra witness to describe the storage room.'],
+      '<p>The passage says that a gap leads to exclusion where the defence points to some specific reason to suspect tampering. An unlogged week and a change in weight are specific reasons. {A}. The others describe minor lapses that do not suggest tampering.</p>'),
+  ],
+};
+})();
+
+// ---- di-hailstone-layers ----
+export const di_hailstone_layers = (() => {
+// LSAT RC passage (natural science, detail and inference): how hailstones grow. Original, written for fibub.
+const it = rc('p4167');
+return {
+  group: 'p4167',
+  passage: { title: 'Passage: the stone with rings', passage: `<p>Cut a large hailstone in half and the cut face shows a pattern like that of an onion: a small centre surrounded by rings, some clear as glass and others white and cloudy. The pattern has intrigued observers for more than a century, because it records the way that the stone grew. Hail forms in tall thunderclouds, where strong currents of rising air carry water far above the level at which it would freeze. Much of the water in such a cloud stays liquid well below zero, in the form of tiny droplets, until it strikes something solid. A small ice particle, the embryo of a hailstone, sweeps up these “supercooled” droplets as it moves, and they freeze onto its surface, thickening the stone.</p>
+<p>The rising air is also what keeps the stone aloft. A stone can grow only for as long as the upward current is strong enough to support its weight, and as it gets heavier it needs a stronger current. This is why very large hailstones fall only from the most violent storms: stones the size of a tennis ball require updrafts that blow upward at speeds well over those of a hurricane’s winds at ground level. When a stone becomes too heavy for the current to hold, or is carried out of it sideways, it falls. Because the air currents inside a storm are not uniform, a stone may drift in and out of regions of different temperature and moisture on its way.</p>
+<p>The clear and cloudy rings reflect such differences. Where the stone meets a thick supply of liquid droplets and is itself fairly warm, the water that lands on it does not freeze at once but spreads over the surface, so that air bubbles are squeezed out and the new layer is clear. Where the supply is thin and the temperature is lower, each droplet freezes the moment that it lands, trapping the air around it, and the new layer is white. An older view was that each pair of rings recorded a separate trip up and down through the cloud, so that the number of rings would give the number of journeys. Most researchers now regard this as too simple. A single passage through a region where conditions changed could produce several rings, and a stone could be carried through varied conditions without ever leaving the updraft.</p>
+<p>The study of hailstones is more than a curiosity, since hail damages crops, roofs and vehicles at a very large cost every year. Knowing how fast stones grow, and in what conditions, helps forecasters to judge which storms are likely to produce damaging hail, and helps the insurers who must decide how to value the risk. The rings in the stones, though they cannot be read as a simple count of trips, remain one of the few direct records of what happened inside the cloud.</p>` },
+  items: [
+    it('lsat-rcd-34457', 2, 'detail', 'According to the passage, supercooled droplets are',
+      ['droplets that remain liquid below zero until they strike something solid', 'droplets that are frozen as they rise', 'droplets that form only at ground level', 'bubbles of air in hailstones', 'drops of rain that evaporate'],
+      '<p>The first paragraph says that water “stays liquid well below zero, in the form of tiny droplets, until it strikes something solid”. {A}.</p>'),
+    it('lsat-rcd-34458', 3, 'detail', 'According to the passage, a layer of a hailstone is clear when',
+      ['there is a thick supply of droplets and the stone is relatively warm, so the water spreads before freezing', 'each droplet freezes at the moment of landing', 'the stone is near the ground', 'the updraft is weak', 'the storm is at its weakest'],
+      '<p>The third paragraph says that where the supply is thick and the stone fairly warm, water spreads and air bubbles are squeezed out, so the layer is clear. {A}. The opposite conditions give white layers ({B}).</p>'),
+    it('lsat-rcd-34459', 3, 'inference', 'The passage suggests that a very large hailstone must have been',
+      ['supported for a time by an unusually strong updraft', 'formed near the ground', 'made mostly of clear ice', 'formed in a calm sky', 'carried by a downdraft throughout'],
+      '<p>The second paragraph says that very large stones fall only from the most violent storms, whose updrafts are strong enough to support them. {A}.</p>'),
+    it('lsat-rcd-34460', 4, 'inference', 'The passage most strongly suggests that a hailstone found to have six rings',
+      ['may not have made six separate trips through the cloud', 'must have made exactly six trips through the cloud', 'cannot have grown in a thunderstorm', 'was made of supercooled droplets that never froze', 'fell from a cloud with no updraft'],
+      '<p>The third paragraph says that the older view, that ring count gives the number of trips, “is too simple”, since one passage through changing conditions could produce several rings. {A}.</p>'),
+    it('lsat-rcd-34461', 4, 'function', 'The author mentions the cost of hail damage in the last paragraph primarily to',
+      ['explain why the study of hailstone growth has practical value', 'argue that hail cannot be forecast', 'suggest that insurers should ignore hail', 'show that rings are useless', 'compare hail with rain'],
+      '<p>The paragraph begins “The study of hailstones is more than a curiosity” and then says that knowledge helps forecasters and insurers. {A}.</p>'),
+    it('lsat-rcd-34462', 5, 'application', 'Which one of the following would the passage most strongly suggest about a hailstone whose cut face shows only white, cloudy layers?',
+      ['It probably grew in conditions where the supply of droplets was thin and the temperature low enough to freeze each droplet at once.', 'It probably grew in a thick supply of liquid droplets while relatively warm.', 'It fell from a cloud without any air currents.', 'It was formed from a single drop of rain at ground level.', 'It made exactly one trip through the cloud.'],
+      '<p>White layers form where each droplet freezes the moment it lands, trapping air, which happens where the supply is thin and the temperature lower. {A}. The passage does not tie rings to a count of trips ({E}).</p>'),
+  ],
+};
+})();
+
+// ---- di-penguin-huddles ----
+export const di_penguin_huddles = (() => {
+// LSAT RC passage (natural science, detail and inference): huddling in emperor penguins. Original, written for fibub.
+const it = rc('p4168');
+return {
+  group: 'p4168',
+  passage: { title: 'Passage: the huddle that keeps moving', passage: `<p>Through the Antarctic winter, when the sea ice is at its widest and the winds can reach hurricane strength, male emperor penguins stand on the ice for weeks without eating, each balancing a single egg on his feet. The temperature of the air may fall far below that at which a human being could survive for long, yet the males, which have fasted since before the eggs were laid, endure it. They do so mainly by huddling. Thousands of birds press together in a dense crowd, and the temperature at the centre can be tens of degrees warmer than the air outside. A bird in the middle spends much less of its stored fat on keeping warm than one that stands alone would need to.</p>
+<p>It was once thought that a huddle was simply a heap of birds, with the lucky ones in the middle and the unlucky ones at the edge. Observation over many winters has shown that this is not the case. A huddle is not fixed. At intervals of a minute or two, birds near the edge shuffle a step or two sideways and gradually move along the outside; in effect, a slow wave passes through the crowd. The movement is small in each bird, but the cumulative result is that the huddle as a whole creeps, and over a period of hours a bird that started on the exposed side will have been carried to the sheltered side and into the warm interior. Those at the centre, in turn, move gradually outward, so that every bird takes a turn at the edge.</p>
+<p>This arrangement has a cost, since a bird must move a little when it is not in need of exercise, and the movement uses energy. Careful measurement suggests that the cost is small beside the gain. The shuffling, moreover, is not random. When the wind is strong, the birds that are being cooled at the windward edge are the first to move, so the rotation tends to follow the wind, and the huddle adapts as conditions change. No bird directs it. Each responds to what it feels, which is that it is cold, and the group’s behaviour, which appears to be planned, emerges from many such small responses.</p>
+<p>The study of penguin huddles has attracted interest beyond biology. Engineers who design systems for sharing the load among many parts have looked at how the huddle spreads exposure without a leader. For the penguins themselves, the importance of the huddle is plain: in a winter in which the chicks are to hatch and be fed when the females return from the sea, the males that survive are those that have saved enough energy to wait.</p>` },
+  items: [
+    it('lsat-rcd-34463', 2, 'detail', 'According to the passage, the temperature at the centre of a huddle can be',
+      ['tens of degrees warmer than the air outside', 'exactly the same as the air outside', 'colder than the air outside', 'warm enough to melt the sea ice', 'lower at the centre than at the edge'],
+      '<p>The first paragraph says the temperature at the centre “can be tens of degrees warmer than the air outside”. {A}.</p>'),
+    it('lsat-rcd-34464', 3, 'detail', 'According to the passage, the movement of birds in a huddle',
+      ['gradually carries birds from the exposed side to the sheltered side and from the centre to the edge', 'is directed by a leader', 'happens only once a winter', 'keeps the birds from touching one another', 'is random'],
+      '<p>The second paragraph says a bird that started on the exposed side is carried to the sheltered interior, and that those at the centre move outward, so that every bird takes a turn. {A}. The third paragraph says that no bird directs the movement ({B}) and that it is not random ({E}).</p>'),
+    it('lsat-rcd-34465', 3, 'inference', 'The passage suggests that a male penguin standing alone in the same wind would most likely',
+      ['use more of his stored fat to keep warm than a bird in the middle of a huddle', 'be warmer than a bird in the huddle', 'lay a second egg', 'be carried to the sheltered side', 'need no food for the winter'],
+      '<p>The first paragraph says that a bird in the middle spends much less fat than “one that stands alone would need”. {A}.</p>'),
+    it('lsat-rcd-34466', 4, 'inference', 'It can be inferred from the passage that the huddle’s tendency to rotate with the wind arises because',
+      ['birds that feel cold at the windward edge are the first to move', 'a leader chooses the direction of rotation', 'penguins can predict the weather', 'the sea ice moves with the wind', 'birds at the centre are warmer than those at the edge'],
+      '<p>The third paragraph says that “the birds that are being cooled at the windward edge are the first to move, so the rotation tends to follow the wind”. {A}. No bird directs the huddle ({B}).</p>'),
+    it('lsat-rcd-34467', 4, 'function', 'The author’s statement that the huddle’s behaviour “appears to be planned” but “emerges from many such small responses” serves primarily to',
+      ['explain how a coordinated pattern can arise without any bird directing it', 'argue that penguins make plans', 'suggest that the huddle is random', 'show that the huddle costs no energy', 'describe how chicks are fed'],
+      '<p>Each bird responds to what it feels. {A}. The author does not claim that penguins make plans ({B}).</p>'),
+    it('lsat-rcd-34468', 5, 'application', 'Which one of the following would most likely be an application of the idea described in the last paragraph?',
+      ['A group of workers carrying a heavy load in a cold place take turns standing at the exposed end, each moving when he feels cold', 'A single worker keeps the exposed position all day', 'A leader orders each worker where to stand', 'A group stands in a line so that no one rotates', 'Workers avoid each other to keep warm'],
+      '<p>The huddle spreads exposure through each bird’s response to cold, without a leader. {A} matches this. {B}, {C} and {D} do not spread exposure through individual responses.</p>'),
+  ],
+};
+})();
+
+// ---- di-paper-marbling ----
+export const di_paper_marbling = (() => {
+// LSAT RC passage (humanities, detail and inference): the craft of marbled paper. Original, written for fibub.
+const it = rc('p4169');
+return {
+  group: 'p4169',
+  passage: { title: 'Passage: patterns that float', passage: `<p>The swirled endpapers inside many old books, with their veins of colour that look like polished stone, are made by a process in which the pattern is laid down on the surface of a liquid and then transferred to paper. A shallow tray is filled with water that has been thickened with a plant gum, so that it is a little like thin jelly. Drops of ink or pigment, mixed with a few drops of ox gall to make them spread, are then sprinkled or dripped on the surface, where they float instead of sinking. The craftsman may leave the colours as they fall, or draw through them with a stylus, a comb or a feather, pulling the colours into waves, scrolls and feathered patterns. When the design is ready, a sheet of paper, which has been treated so that it will take the colour, is laid carefully on the surface and lifted off. The colours stay on the paper, and the tray is ready to be skimmed clean and begun again.</p>
+<p>The technique is old, and its origins are disputed. It was practised in Persia and Turkey, where the patterns were used to decorate documents and to make a backdrop for calligraphy. It reached western Europe in the seventeenth century, probably in the baggage of travellers who brought specimens from the Ottoman lands. There it became a trade of its own, and for a long time its methods were kept secret by the families who practised it. Marbled paper was used to line the covers of books, to cover the edges of ledgers, and in the making of account books, and it was prized for a practical reason as well as a decorative one. A pattern made in this way cannot be reproduced exactly, since each sheet depends on how the colours happen to move on the surface at the moment the paper touches it. A leaf that had been cut out of a ledger and replaced by a forgery would therefore be hard to disguise, because the new page could not match the marbled edge of the others.</p>
+<p>Marbling is a craft that seems to be easy but is not. The consistency of the thickened water has to be right: too thin and the colours sink or run together, and too thick and they will not spread. Craftsmen who have learned the skill speak of a partnership with a process that they cannot wholly control. They may pull the same comb through the colours in the same way twice and obtain different results, and the pleasure of the work, they say, lies in guiding a pattern that is part chance. Those who have taken up marbling as a hobby are often surprised at how quickly a bath of colours turns from a promising design to a muddy one, and they learn that the skill lies as much in knowing when to stop as in knowing how to begin.</p>` },
+  items: [
+    it('lsat-rcd-34469', 2, 'detail', 'According to the passage, the water used in marbling is thickened with',
+      ['a plant gum', 'ox gall', 'ink', 'a stylus', 'paper'],
+      '<p>The first paragraph says the water “has been thickened with a plant gum”. {A}. Ox gall is added to the colours to make them spread ({B}).</p>'),
+    it('lsat-rcd-34470', 3, 'detail', 'According to the passage, marbling reached western Europe',
+      ['in the seventeenth century, probably brought by travellers from Ottoman lands', 'in the eighteenth century from China', 'before it was practised in Persia', 'as a trade open to everyone', 'only after ledgers were abolished'],
+      '<p>The second paragraph says that it “reached western Europe in the seventeenth century, probably in the baggage of travellers who brought specimens from the Ottoman lands”. {A}. Its methods were kept secret by families ({D}).</p>'),
+    it('lsat-rcd-34471', 3, 'inference', 'The passage suggests that marbled edges were useful on ledgers because',
+      ['a replacement page could not be made to match the original pattern', 'marbling made the pages stronger', 'ledgers were rarely read', 'colours helped clerks to add figures', 'the edges prevented ink from spreading'],
+      '<p>The second paragraph says that a pattern “cannot be reproduced exactly”, so a replaced leaf “would … be hard to disguise”. {A}.</p>'),
+    it('lsat-rcd-34472', 4, 'inference', 'It can be inferred from the passage that a marbler who pulls the same comb through the colours in the same way twice',
+      ['will probably not obtain identical patterns', 'will obtain identical patterns', 'must have used the wrong water', 'cannot produce any pattern', 'will always produce a muddy design'],
+      '<p>The third paragraph says that craftsmen may pull the same comb in the same way twice “and obtain different results”. {A}.</p>'),
+    it('lsat-rcd-34473', 4, 'function', 'The author mentions that hobbyists are surprised at how quickly a bath turns muddy primarily to',
+      ['illustrate that skill in marbling includes knowing when to stop', 'argue that marbling is a poor hobby', 'show that the colours are poor', 'suggest that craftsmen disliked beginners', 'explain how paper is treated'],
+      '<p>The sentence ends by saying that skill “lies as much in knowing when to stop as in knowing how to begin”. {A}.</p>'),
+    it('lsat-rcd-34474', 5, 'application', 'Which one of the following would be most likely to spoil a marbling bath, according to the passage?',
+      ['Water thickened so much that the colours will not spread', 'Water of a suitable thickness kept at a steady room temperature', 'Colours mixed with a little ox gall', 'A feather drawn gently through the colours', 'Paper treated so that it takes colour'],
+      '<p>The third paragraph says that if the water is too thick the colours will not spread. {A}. The others describe good practice from the passage.</p>'),
+  ],
+};
+})();
+
+// ---- di-signature-literacy ----
+export const di_signature_literacy = (() => {
+// LSAT RC passage (social science, detail and inference): measuring past literacy by signatures. Original, written for fibub.
+const it = rc('p4170');
+return {
+  group: 'p4170',
+  passage: { title: 'Passage: counting readers by their signatures', passage: `<p>How many people could read and write in the past? No census asked the question before the nineteenth century, and the schools of earlier ages kept few records. Historians who want an answer have therefore looked for indirect evidence, and one of the most widely used is the marriage register. In England, an Act of 1753 required that marriages be recorded in a register and that the bride and groom sign it, or, if they could not write, make a mark, such as a cross. Millions of such entries survive. If the share of couples who signed rather than made a mark is counted for each decade, a rough history of literacy can be drawn. The results show a rise over the century and a half after the Act, with the proportion of those who could sign increasing slowly at first and then more rapidly, and with men consistently ahead of women until the later part of the period.</p>
+<p>The method has the great advantage of being applied to the same kind of record in every place and year, so that comparisons can be made between regions, between occupations and between rich and poor. It has shown, for example, that people in towns signed more often than people in the countryside, and that skilled tradesmen outranked labourers. These were plausible conjectures, which can now be tested.</p>
+<p>It is nonetheless a measure of a specific skill, and historians have long warned against treating it as a measure of literacy in general. The first difficulty is that the ability to sign is not the ability to write. A person might have been taught to form his name and nothing more, and a signature that was learned by rote would be counted as literacy. The second runs the other way. In many periods, reading was taught before writing, and in some places writing was taught only to those who could pay. A woman who read the Bible fluently but never held a pen would appear in the register as illiterate. The count of signatures, therefore, understates the number of readers, and probably by more among women than among men, which exaggerates the gap that the registers show between them.</p>
+<p>Historians have responded not by giving up the method but by using it with care. They treat the signature rate as an index that moves with literacy and not as a count of readers, and they supplement it with other evidence, such as the books that people owned according to the lists drawn up when they died. Where the two kinds of evidence agree, the conclusions are strong; where they diverge, the divergence is itself a clue to what the signature cannot show.</p>` },
+  items: [
+    it('lsat-rcd-34475', 2, 'detail', 'According to the passage, an Act of 1753 required that',
+      ['marriages be recorded in a register that the bride and groom signed or marked', 'all children attend school', 'every adult learn to read', 'schools keep records of their pupils', 'a census ask about literacy'],
+      '<p>The first paragraph says the Act “required that marriages be recorded in a register and that the bride and groom sign it, or, if they could not write, make a mark”. {A}.</p>'),
+    it('lsat-rcd-34476', 3, 'detail', 'According to the passage, the signature method has the advantage that it',
+      ['uses the same kind of record in every place and year, allowing comparisons', 'measures reading directly', 'covers every adult in each decade', 'avoids all error', 'was designed by historians'],
+      '<p>The second paragraph says that it is “applied to the same kind of record in every place and year, so that comparisons can be made”. {A}.</p>'),
+    it('lsat-rcd-34477', 3, 'inference', 'The passage suggests that a person who could read well but had never learned to write',
+      ['would be counted in the register as unable to write', 'would be counted as literate in the register', 'could not have married', 'would have been unable to sign a mark', 'was typical of men but not of women'],
+      '<p>The third paragraph says that reading was often taught before writing and that a woman who read fluently but never held a pen “would appear in the register as illiterate”. {A}.</p>'),
+    it('lsat-rcd-34478', 4, 'inference', 'The passage suggests that the gap between men and women in the registers',
+      ['may be larger than the true gap in the ability to read', 'is exactly the true gap in reading', 'shows that women could not sign', 'proves that men could read better', 'is the same in every region'],
+      '<p>The third paragraph says that the signature count understates readers “probably by more among women than among men, which exaggerates the gap”. {A}.</p>'),
+    it('lsat-rcd-34479', 4, 'function', 'The author mentions the lists of books owned at death primarily to',
+      ['give an example of other evidence that historians use to check the signature rate', 'argue that books were rare', 'show that signatures are useless', 'explain why women could not write', 'describe how marriage registers were made'],
+      '<p>The last paragraph says that historians “supplement it with other evidence, such as the books that people owned”. {A}. The author says the method is used with care, not dropped ({C}).</p>'),
+    it('lsat-rcd-34480', 5, 'application', 'Which one of the following, if true, would most weaken the claim that a rise in signature rates reflects a rise in literacy?',
+      ['In a region, schools began to drill all pupils in writing their names but taught little else, and signature rates rose sharply while book ownership did not change.', 'In a region, signature rates and book ownership both rose.', 'Signature rates were higher in towns than in the countryside.', 'Skilled tradesmen signed more often than labourers.', 'Millions of registers survive.'],
+      '<p>The passage warns that a signature learned by rote would be counted as literacy. Signature rates that rose while book ownership did not change suggest that the signature rate had separated from literacy. {A}. The others are consistent with the method.</p>'),
+  ],
+};
+})();

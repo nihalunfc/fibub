@@ -3946,3 +3946,168 @@ return {
   ],
 };
 })();
+
+// ---- aa-apology-laws ----
+export const aa_apology_laws = (() => {
+// LSAT RC passage (law, author's attitude): statutes that protect apologies. Original, written for fibub.
+const it = rc('p4156');
+return {
+  group: 'p4156',
+  passage: { title: 'Passage: saying sorry without losing the case', passage: `<p>A patient who has been harmed in a hospital often wants three things: an explanation of what went wrong, an assurance that it will not happen again, and an apology. The last of these is the one that doctors have been most reluctant to give. Lawyers for hospitals have long warned that an apology may be treated by a court as an admission of fault, and that a doctor who says “I am sorry” may be quoting evidence against himself. The advice produced a familiar silence. Patients who were told nothing grew suspicious, and some of them, who might have been satisfied by a frank word, went to court because it was the only way they could learn what had happened.</p>
+<p>Legislators in many places have tried to break this cycle by passing apology statutes. These laws say that a doctor’s statements of regret or sympathy may not be used as proof of liability. The idea is attractive, and its supporters claim that it makes hospitals more candid and reduces the number of lawsuits. I do not doubt the good intention. I do doubt that most of these laws, as they are written, can deliver what is promised.</p>
+<p>The difficulty lies in drafting. Many statutes protect only expressions of sympathy, such as “I am sorry that this has happened to you”, and leave outside the protection any statement that accepts responsibility, such as “I made a mistake”. This is a distinction that no patient would draw. A person who has lost the use of an arm is not comforted by regret in the abstract; he wants to be told what was done and by whom. A doctor who is careful to say the first and avoid the second, as the law quietly encourages him to do, will produce just the kind of hollow apology that angers people. The statute may thus protect the doctor and leave the patient where he began.</p>
+<p>A better course is not hard to imagine. A few jurisdictions protect full statements of fault, provided that they are made as part of a formal process of disclosure, and some hospitals have gone further by offering to compensate patients promptly when an investigation shows an error. Early reports from such schemes are encouraging, though they come mostly from the institutions that run them and should be treated with some caution. Even so, the lesson seems plain enough. A law that allows a doctor to say sorry but not to say what he is sorry for is a modest gain at best, and the patients whom it was meant to serve deserve something more.</p>` },
+  items: [
+    it('lsat-rca-34391', 3, 'attitude', 'The author’s attitude toward apology statutes as they are commonly written is best described as',
+      ['approval of their aim combined with doubt that they achieve it', 'complete confidence in their success', 'contempt for the legislators who passed them', 'indifference to whether patients are satisfied', 'hostility to apologies of any kind'],
+      '<p>The author says “I do not doubt the good intention” but also “I do doubt that most of these laws, as they are written, can deliver what is promised”. {A}.</p>'),
+    it('lsat-rca-34392', 2, 'detail', 'According to the passage, lawyers for hospitals have warned that a doctor’s apology might',
+      ['be treated by a court as an admission of fault', 'be forbidden by law', 'make patients less suspicious', 'cause hospitals to compensate every patient', 'be recorded in a formal process of disclosure'],
+      '<p>The first paragraph says that an apology “may be treated by a court as an admission of fault”. {A}.</p>'),
+    it('lsat-rca-34393', 3, 'function', 'The author’s example of a person who has lost the use of an arm serves primarily to',
+      ['illustrate why an expression of regret without an account of responsibility may fail to satisfy a patient', 'argue that doctors should be punished', 'show that most patients are injured', 'suggest that patients dislike sympathy', 'explain how hospitals compensate patients'],
+      '<p>The patient “is not comforted by regret in the abstract; he wants to be told what was done and by whom”. {A}.</p>'),
+    it('lsat-rca-34394', 4, 'inference', 'The passage suggests that the author would regard a statute protecting only the words “I am sorry that this has happened” as',
+      ['likely to leave unsatisfied the patients it was meant to help', 'an ideal solution to the problem of silence', 'certain to increase lawsuits', 'unlawful', 'unnecessary because patients never want apologies'],
+      '<p>The third paragraph says that such a statute “may thus protect the doctor and leave the patient where he began”. {A}.</p>'),
+    it('lsat-rca-34395', 4, 'attitude', 'The author’s attitude toward the early reports from schemes that offer prompt compensation is best described as',
+      ['hopeful but cautious, since the reports come mainly from those who run the schemes', 'dismissive, because the schemes have failed', 'enthusiastic, because the reports are conclusive', 'resentful, because hospitals profit from them', 'uninterested, because compensation is irrelevant'],
+      '<p>The author calls the reports “encouraging” but says that they come mostly from the institutions that run them and “should be treated with some caution”. {A}.</p>'),
+    it('lsat-rca-34396', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the author’s doubt about statutes that protect only expressions of sympathy?',
+      ['In places with such statutes, surveys of injured patients found that most still wanted to know what had gone wrong and who was responsible, and many sued to find out.', 'Doctors in places with such statutes say that they feel safer.', 'Some patients are satisfied by a short apology.', 'Some statutes protect statements of fault.', 'Hospitals employ lawyers to give advice.'],
+      '<p>The author’s doubt is that sympathy alone will not satisfy patients who want an account of fault. Evidence that patients in such places still sued in order to learn what happened supports that doubt. {A}. The others do not show the statutes failing patients.</p>'),
+  ],
+};
+})();
+
+// ---- aa-probiotic-claims ----
+export const aa_probiotic_claims = (() => {
+// LSAT RC passage (natural science, author's attitude): claims made for probiotic products. Original, written for fibub.
+const it = rc('p4157');
+return {
+  group: 'p4157',
+  passage: { title: 'Passage: live cultures and large claims', passage: `<p>The human gut is home to trillions of microbes, a community so large and varied that researchers now speak of it as an organ in its own right. It helps to digest food, trains the immune system and keeps harmful species from taking hold. It is not surprising, then, that a trade has grown up in products said to improve it: yoghurts, capsules and powders containing live bacteria, sold under the name of probiotics, and promising to “restore balance”, to “boost immunity” and to “support wellbeing” in general. The language is warm and the packaging is cheerful. The science is a good deal less cheerful, and the shopper who relies on the labels is being offered more than the evidence can give.</p>
+<p>Consider first what happens to a capsule of bacteria after it is swallowed. It must survive the acid of the stomach and the bile of the small intestine and then arrive in a gut that is already crowded. The microbes living there have had a long time to settle in and defend their ground, and a newcomer given in a single dose rarely joins them for long. Studies that have followed the fate of such strains have found that in many people they pass through and are gone within days or weeks, as soon as the supply stops. A product that does not stay cannot, on any plausible account, “restore” a lasting balance.</p>
+<p>None of this means that probiotics do nothing. For a few specific conditions, particular strains have been tested in careful trials and shown to help. Some strains reduce the risk of diarrhoea in patients taking antibiotics, and others seem to shorten certain infections in infants. These are real results, and they deserve to be reported plainly. But they were obtained with named strains, in stated doses, in people with defined problems, and it is a leap to suppose that a different strain, taken by a healthy adult for no particular reason, gives any benefit at all. The trials that would show it have, for the most part, not been done, or have been done and have found nothing.</p>
+<p>The reasonable position, then, is neither to condemn the whole field nor to accept its advertising. A person with a condition for which a strain has been tested may reasonably try it, preferably with a doctor’s advice. A person who is simply well will probably do as well by eating a varied diet, which feeds the microbes already present, as by paying for a pot of cultures that will not stay. It would be a pity if the marketing, by promising too much, were to bring discredit on the small but real findings that lie beneath it.</p>` },
+  items: [
+    it('lsat-rca-34397', 3, 'attitude', 'The author’s attitude toward the general claims made on probiotic labels is best described as',
+      ['sceptical, since the evidence does not support them', 'enthusiastic, since the claims are proven', 'indifferent, since labels are unimportant', 'angry, since manufacturers have broken the law', 'admiring, since the packaging is cheerful'],
+      '<p>The author says that the shopper “is being offered more than the evidence can give” and that applying results to healthy adults is “a leap”. {A}. The author does not accuse anyone of breaking the law ({D}).</p>'),
+    it('lsat-rca-34398', 2, 'detail', 'According to the passage, studies that followed the fate of probiotic strains found that in many people the strains',
+      ['pass through and disappear within days or weeks of the supply stopping', 'settle permanently in the gut', 'destroy the microbes already present', 'are killed at once by the stomach', 'multiply until they crowd out other microbes'],
+      '<p>The second paragraph says that in many people the strains “pass through and are gone within days or weeks, as soon as the supply stops”. {A}.</p>'),
+    it('lsat-rca-34399', 3, 'function', 'The third paragraph serves primarily to',
+      ['acknowledge that some probiotics have been shown to help in specific cases while warning against generalising from them', 'argue that all probiotics are harmful', 'describe how bacteria survive stomach acid', 'show that trials are impossible', 'recommend that healthy adults take probiotics daily'],
+      '<p>The paragraph opens “None of this means that probiotics do nothing” and then says it is “a leap” to generalise. {A}.</p>'),
+    it('lsat-rca-34400', 4, 'inference', 'The passage suggests that the author would most likely agree that',
+      ['a strain shown to work for one condition need not help healthy people', 'probiotics should be banned', 'the gut contains few microbes', 'a varied diet harms the microbes in the gut', 'doctors should discourage all trials'],
+      '<p>The author says that the results were obtained with named strains in people with defined problems, so they do not carry over automatically to others. {A}. The author recommends a varied diet ({D} is the opposite).</p>'),
+    it('lsat-rca-34401', 4, 'attitude', 'The author’s attitude toward the small body of positive findings about particular strains is best described as',
+      ['respectful, together with a concern that overstated marketing could discredit them', 'dismissive, since they are trivial', 'suspicious, since they were obtained by cheating', 'resentful, since they help manufacturers', 'uncertain, since no trials exist'],
+      '<p>The author calls them “real results” that “deserve to be reported plainly” and fears the marketing may “bring discredit” on them. {A}.</p>'),
+    it('lsat-rca-34402', 5, 'application', 'Which one of the following claims would the author be most likely to regard as adequately supported by the kind of evidence the passage describes?',
+      ['A named strain, taken in the dose tested, reduces the risk of diarrhoea in patients who are taking a course of antibiotics.', 'Any live bacteria in a yoghurt will permanently restore balance to the gut of a healthy adult.', 'A new powder will boost immunity in everyone who takes it.', 'A product that supports wellbeing in general is suitable for all ages.', 'Eating a varied diet is useless for the gut.'],
+      '<p>The author accepts results obtained with named strains, in stated doses, in people with defined problems. {A} fits that description. The others are the kind of general claim that the author doubts.</p>'),
+  ],
+};
+})();
+
+// ---- aa-quilts-as-art ----
+export const aa_quilts_as_art = (() => {
+// LSAT RC passage (humanities, author's attitude): quilts shown as art. Original, written for fibub.
+const it = rc('p4158');
+return {
+  group: 'p4158',
+  passage: { title: 'Passage: the quilt on the gallery wall', passage: `<p>For most of their history, quilts were not regarded as art. They were made at home, mostly by women, from scraps of worn cloth stitched into patterns and sewn around a warm filling, and their purpose was to keep people warm through winter nights. When they were noticed by critics at all, they were filed under craft, a category that implied competence but not imagination, and that was reserved for objects that served some use. A painting might be admired for what it was; a quilt was admired, if at all, for how well it served. The hierarchy was never defended with much argument. It rested on habit, and on the fact that the makers of quilts had little say in what was displayed.</p>
+<p>In the second half of the twentieth century this began to change. Exhibitions hung quilts on gallery walls, with lighting and labels like those used for paintings, and visitors who had never considered them were struck by the boldness of the designs. Some compositions of squares and strips resembled the abstract paintings of the same era so closely that it seemed a wonder they had been overlooked. The exhibitions were a success, and the reputation of the makers rose with them. Anyone who cares about fairness to people whose work had been dismissed must welcome that result.</p>
+<p>I welcome it, but I am uneasy about how it was achieved. The case for the quilt was made by showing that it resembles a painting, and that is a poor kind of defence. It implies that a quilt has value to the extent that it can pass as something else. A quilt hung flat on a wall can no longer be folded over a sleeper or marked by years of washing, and what the gallery shows us is therefore only a part of what the maker made. The use that the old critics took as a limit was part of the design: a maker who chose where to put the darkest square, with a view to the way that the quilt would drape across a bed, was solving a problem that no painter faces.</p>
+<p>The better course, I think, would be to ask what excellence in a quilt consists of, in terms that the makers themselves would recognise: the evenness of the stitching, the judgment shown in the reuse of old cloth, the way a pattern survives being folded. Such standards would not need borrowed prestige. A quilt that served, and was beautiful in serving, has nothing to apologise for, and it does not become better by being forced to resemble what it is not.</p>` },
+  items: [
+    it('lsat-rca-34403', 3, 'attitude', 'The author’s attitude toward the exhibitions that hung quilts on gallery walls is best described as',
+      ['approving of their result but uneasy about the grounds on which quilts were defended', 'wholly critical because they displayed quilts at all', 'indifferent because quilts have no artistic merit', 'enthusiastic without any reservation', 'amused by the visitors’ surprise'],
+      '<p>The author says “I welcome it, but I am uneasy about how it was achieved.” {A}.</p>'),
+    it('lsat-rca-34404', 2, 'detail', 'According to the passage, before the twentieth-century exhibitions critics who noticed quilts generally placed them in the category of',
+      ['craft', 'abstract painting', 'sculpture', 'architecture', 'folk music'],
+      '<p>The first paragraph says that quilts were “filed under craft”. {A}.</p>'),
+    it('lsat-rca-34405', 3, 'function', 'The author mentions the maker who placed the darkest square with a view to the way the quilt would drape across a bed in order to',
+      ['show that the use of a quilt may be part of its design and not a limit upon it', 'prove that quilts are better than paintings', 'argue that beds should be hung in galleries', 'suggest that makers disliked critics', 'explain why quilts are made from scraps'],
+      '<p>The author says that the maker “was solving a problem that no painter faces”, so the use was “part of the design”. {A}.</p>'),
+    it('lsat-rca-34406', 4, 'inference', 'The passage suggests that the author would most likely regard a defence of quilts that rests on their resemblance to abstract paintings as',
+      ['inadequate, because it values the quilt only to the extent that it passes as something else', 'ideal, because it uses the standards of the gallery', 'dishonest, because the resemblance is imagined', 'unnecessary, because quilts were never dismissed', 'sufficient, because it raised the makers’ reputation'],
+      '<p>The author calls this “a poor kind of defence” which “implies that a quilt has value to the extent that it can pass as something else”. {A}.</p>'),
+    it('lsat-rca-34407', 4, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Although the gallery exhibitions rightly raised the standing of quilts, quilts should be valued by standards that fit what they are and do, not by their resemblance to paintings.', 'Quilts should never be shown in galleries.', 'Quilts are a better form of art than painting.', 'Critics have always understood the value of quilts.', 'Makers of quilts did not care how their work was used.'],
+      '<p>The passage welcomes the result of the exhibitions, criticises the grounds, and proposes that quilts be judged by standards that makers would recognise. {A}. The author does not say that quilts should never be shown ({B}).</p>'),
+    it('lsat-rca-34408', 5, 'application', 'Which one of the following judgments of a quilt would the author be most likely to regard as in keeping with the standards recommended in the last paragraph?',
+      ['That the stitching is even, the old cloth is cleverly reused and the pattern still reads well when the quilt is folded', 'That it looks as much like an abstract painting as possible', 'That it should be hung unfolded and never used', 'That it would be worth more if it were not useful', 'That its maker should have studied painting'],
+      '<p>The author names evenness of stitching, judgment in the reuse of old cloth, and the survival of a pattern when folded. {A}. The other judgments borrow standards from painting or reject use.</p>'),
+  ],
+};
+})();
+
+// ---- aa-grade-inflation ----
+export const aa_grade_inflation = (() => {
+// LSAT RC passage (social science, author's attitude): rising university grades. Original, written for fibub.
+const it = rc('p4159');
+return {
+  group: 'p4159',
+  passage: { title: 'Passage: higher marks, lower standards?', passage: `<p>In many universities the share of students awarded the top grades has risen steadily for decades. Where a first-class degree was once given to a small fraction of graduates, it is now given to a large one, and the most common mark in some courses is the highest available. A great deal of commentary has treated these figures as a scandal. The explanation, we are told, is “grade inflation”: teachers, anxious to please students who pay high fees and to protect their own ratings, have lowered their standards, and the degrees of today are worth less than those of the past.</p>
+<p>I am not persuaded that the charge is as simple as it sounds. The figures show that marks have risen; they do not show why. At least three other explanations deserve to be weighed. Students who now arrive at university have, on average, been better prepared, taught in smaller groups in school and coached for assessments with a thoroughness that earlier generations never knew. Universities, for their part, have changed what they test: coursework, which allows a student to revise and improve, has largely replaced the single examination, and marks on coursework are known to be higher. And teaching itself may have improved, as courses have been better organised and the aims of each assignment more clearly stated. Any of these could raise marks without a change in standards, and some probably have.</p>
+<p>It does not follow that nothing is amiss. There is evidence, much of it from the teachers themselves, that some have felt pressure to mark generously, and where that has happened it is wrong. There is also a real cost in the compression of grades. When most students receive the top mark, the mark no longer distinguishes the very good from the merely competent, and an employer or a graduate school which wishes to tell them apart must look elsewhere. A degree classification that most people hold is a blunt instrument, whatever the cause of its bluntness.</p>
+<p>What follows, I think, is that those who complain of falling standards have a duty to say how they know it. To measure standards, one would have to set the same task to students in different years and compare the results, and this is seldom done. Until it is, we should be wary of a story that is satisfying to tell and flatters those who tell it, since it assumes that the generation which went before was invariably the more serious. We should, however, take the practical problem of compressed grades seriously, and consider whether universities might report more than a single band, such as a student’s position in the class, so that the information which grades once carried is not lost.</p>` },
+  items: [
+    it('lsat-rca-34409', 3, 'attitude', 'The author’s attitude toward the claim that rising marks prove falling standards is best described as',
+      ['unpersuaded, because other explanations are possible and the claim has not been tested', 'convinced, because the figures are clear', 'angry, because teachers are dishonest', 'indifferent, because marks do not matter', 'fearful, because standards have collapsed'],
+      '<p>The author says “I am not persuaded that the charge is as simple as it sounds” and notes that the figures “do not show why”. {A}.</p>'),
+    it('lsat-rca-34410', 2, 'detail', 'According to the passage, coursework differs from a single examination in that it',
+      ['allows a student to revise and improve', 'is marked more severely', 'is never used in universities', 'is taught in smaller groups', 'is set by employers'],
+      '<p>The second paragraph says that coursework “allows a student to revise and improve”. {A}.</p>'),
+    it('lsat-rca-34411', 3, 'function', 'The author’s statement that some teachers have felt pressure to mark generously serves primarily to',
+      ['concede that the charge of grade inflation may be true in some cases', 'prove that all marks are inflated', 'argue that employers should ignore marks', 'show that universities charge high fees', 'suggest that coursework should be abolished'],
+      '<p>The third paragraph begins “It does not follow that nothing is amiss” and grants that where the pressure has existed “it is wrong”. {A}.</p>'),
+    it('lsat-rca-34412', 4, 'inference', 'The passage suggests that the author believes the problem created by compressed grades exists',
+      ['even if standards have not fallen', 'only if standards have fallen', 'only in coursework', 'only among teachers who feel pressure', 'only in universities that charge fees'],
+      '<p>The author says that “whatever the cause of its bluntness” a compressed classification is a blunt instrument. {A}.</p>'),
+    it('lsat-rca-34413', 4, 'attitude', 'The author’s attitude toward those who say that earlier generations were invariably more serious is best described as',
+      ['wary, since the story is satisfying and flatters those who tell it', 'respectful, since they are experts', 'amused, since they are young', 'delighted, since they confirm the figures', 'uninterested, since the matter is trivial'],
+      '<p>The final paragraph says we should be “wary of a story that is satisfying to tell and flatters those who tell it”. {A}.</p>'),
+    it('lsat-rca-34414', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the author’s doubt that rising marks prove falling standards?',
+      ['When the same examination paper was set to students in different years, those in later years did as well as, or better than, those in earlier years.', 'Teachers say that they feel pressure to mark generously.', 'Employers complain that degrees are less informative than before.', 'Fees at universities have risen.', 'Students today use more electronic devices.'],
+      '<p>The author says that standards could be compared by setting the same task in different years. Results showing that later students do as well on the same paper suggest that standards have not fallen. {A}. {B} and {C} do not bear on the claim.</p>'),
+  ],
+};
+})();
+
+// ---- aa-cloud-names ----
+export const aa_cloud_names = (() => {
+// LSAT RC passage (natural science, author's attitude): the classification of clouds. Original, written for fibub.
+const it = rc('p4160');
+return {
+  group: 'p4160',
+  passage: { title: 'Passage: giving the sky its names', passage: `<p>At the beginning of the nineteenth century, clouds had no scientific names. They were described in everyday words, such as “mackerel sky” and “mare’s tails”, which varied from place to place and told a forecaster little. The belief of the time was that clouds were too changeable to classify: they formed and vanished within minutes, and a thing that would not keep its shape, it was thought, could not be fitted into a system. It was left to an amateur, an English pharmacist with a lifelong interest in the weather, to show that this belief was mistaken.</p>
+<p>His insight was that the changeability of clouds, which had defeated earlier observers, could be tamed by naming not the cloud but its form. He proposed a handful of Latin terms for the basic shapes: the heaped clouds of fine weather, the flat layers that cover a grey sky, the wispy filaments high above, and the rain-bearing masses. Any cloud could be described by one of these or by a combination, and a cloud that changed from one form into another could be followed from name to name. The scheme was simple enough for a farmer to learn in an afternoon and exact enough for a meteorologist to use in a report. Within a few decades it had been adopted in many countries, and it has been revised, but never replaced.</p>
+<p>It is striking how well this system has lasted. It rests on no theory of why clouds form, which in 1802 was not understood. A scheme that had required such a theory would have been out of date within a generation, since our understanding of the physics has been remade several times. By describing what the eye sees, the classifier gave later scientists a vocabulary on which they could build, and observers who have never met can still compare notes by using the same words. One can only admire the judgment of a man who saw that the right thing to classify was not the thing that mattered most but the thing that could be reliably seen.</p>
+<p>The admiration should not be extended to everything that has followed. The official atlas of clouds now lists scores of varieties, species and supplementary features, many with names so fine that experienced observers disagree over them. The additions were well meant, but each has made the system a little harder to teach, and some have been used so rarely that most observers have never recorded them. The founder’s own scheme, with its few categories, deserves to be remembered as a model of what a classification should be: no more detailed than the observer can reliably make it.</p>` },
+  items: [
+    it('lsat-rca-34415', 3, 'attitude', 'The author’s attitude toward the original system of cloud names is best described as',
+      ['admiring, because it classified what could be reliably observed', 'critical, because it lacked a theory', 'indifferent, because it has been replaced', 'sceptical, because it was invented by an amateur', 'resentful, because it is too simple for meteorologists'],
+      '<p>The author says “One can only admire the judgment of a man who saw that the right thing to classify was … the thing that could be reliably seen.” {A}. The author does not count the lack of a theory against it ({B}).</p>'),
+    it('lsat-rca-34416', 2, 'detail', 'According to the passage, before the nineteenth century people believed that clouds could not be classified because they',
+      ['formed and vanished too quickly to fit a system', 'were too high to be seen', 'were made of smoke', 'had no connection with the weather', 'could only be described in Latin'],
+      '<p>The first paragraph says clouds “formed and vanished within minutes” and that a thing that would not keep its shape was thought unable to fit a system. {A}.</p>'),
+    it('lsat-rca-34417', 3, 'function', 'The author mentions that the scheme “rests on no theory of why clouds form” primarily to',
+      ['explain why the scheme did not become out of date when scientific understanding changed', 'argue that the scheme is unscientific', 'suggest that the scheme was copied', 'show that the pharmacist disliked theory', 'criticise later atlases'],
+      '<p>The author says that a scheme requiring such a theory “would have been out of date within a generation”. {A}.</p>'),
+    it('lsat-rca-34418', 4, 'inference', 'The passage suggests that the author would regard a new cloud category that most observers cannot reliably tell apart from existing ones as',
+      ['contrary to the spirit of the original scheme', 'an improvement because it is more detailed', 'necessary for every meteorologist', 'proof that clouds can be classified', 'a step toward a theory of clouds'],
+      '<p>The last paragraph says a classification should be “no more detailed than the observer can reliably make it”. {A}.</p>'),
+    it('lsat-rca-34419', 4, 'attitude', 'The author’s attitude toward the later additions to the official atlas is best described as',
+      ['regretful, because they have made the system harder to teach and use', 'enthusiastic, because they are more precise', 'hostile, because they were made in bad faith', 'unconcerned, because few use the atlas', 'confident that they will be adopted by every observer'],
+      '<p>The author says that the additions “were well meant” but that each made the system “a little harder to teach”. {A}. The author does not question the motives ({C}).</p>'),
+    it('lsat-rca-34420', 5, 'application', 'Which one of the following proposals would the author be most likely to support?',
+      ['A classification of rock layers by colour and texture that a field worker can recognise, without waiting for agreement on how the layers formed', 'A classification of clouds by their expected chemical composition, to be adopted when a theory is agreed', 'A classification of birds into hundreds of types so fine that experts disagree', 'A classification that varies from village to village', 'A classification that must be revised each time a theory changes'],
+      '<p>The author admires a scheme based on what can be reliably seen and not tied to a theory. {A} fits that pattern. {B} and {E} depend on theory, {C} is too fine, and {D} would vary between observers.</p>'),
+  ],
+};
+})();

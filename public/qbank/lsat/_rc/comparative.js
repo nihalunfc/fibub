@@ -4242,3 +4242,168 @@ return {
   ],
 };
 })();
+
+// ---- cr-parole-boards ----
+export const cr_parole_boards = (() => {
+// LSAT RC comparative passages (law): who decides when a prisoner is released. Original, written for fibub.
+const it = rc('p4161');
+return {
+  group: 'p4161',
+  passage: { title: 'Comparative reading: Passage A and Passage B on parole boards', passage: `<p><b>Passage A</b></p>
+<p>A prison sentence that ends on a date fixed in advance is honest with everyone. The offender knows when he will leave, the victim knows when to expect him, and the public knows what a given crime costs. A parole board, by contrast, decides release after a hearing in which a few members, who have met the prisoner for an hour or two, guess whether he will offend again. The guesses are poor. Studies of risk prediction have repeatedly found that experienced judges are only a little better than chance at picking out those who will return to crime, and that their choices are swayed by the prisoner’s manner at the hearing, which has little to do with how he will behave outside. Boards are also open to pressure: a single bad case after a release can make members cautious for years. A fixed term, set by the court that heard the evidence, avoids these failures, and a system in which every prisoner knows what he must serve is more likely to be seen as fair. Fixed terms also remove a source of resentment inside prisons, where uncertainty about release can itself become a punishment. A board, moreover, seldom publishes its reasons, so that neither the prisoner nor the public can see whether like cases were treated alike.</p>
+<p><b>Passage B</b></p>
+<p>The strongest argument for parole is that a sentence is passed at one moment and served over many years, during which a person may change. A court that sets a long term on the day of trial cannot know whether the prisoner will have finished his education, given up drugs or lost the youthful recklessness that led to his crime. A board that reviews each case when release is possible can take these facts into account, and the prospect of a hearing gives prisoners a reason to use their time well. Prisoners who might otherwise see no point in joining courses or treatment programmes have an incentive to do so, and the programmes are better attended for it. A board can also release a prisoner who is dying or is no longer a danger, which a fixed term cannot do without a special act. It is true that predictions of risk are imperfect, but they can be improved by using structured tools in addition to the judgment of the members, and a fixed term, which releases everyone at the same date whether prepared or not, is in no way more accurate. The right response to the board’s weaknesses is to reform its methods, not to abolish the review of a sentence in the light of what has happened since it was passed.</p>` },
+  items: [
+    it('lsat-rcc-34421', 3, 'relationship', 'Which one of the following most accurately describes the relationship between the two passages?',
+      ['Passage A criticises parole boards as unreliable and favours fixed terms, while Passage B defends review of a sentence over time and favours reforming boards.', 'Passage A defends parole boards, while Passage B argues that they should be abolished.', 'Both passages argue that sentences should be fixed in advance.', 'Passage B supplies the data on which Passage A’s conclusion rests.', 'Passage A and Passage B describe different legal systems and cannot be compared.'],
+      '<p>Passage A argues that boards guess poorly and that a fixed term is fairer; Passage B argues that people change and that the weaknesses of boards should be reformed. {A}.</p>'),
+    it('lsat-rcc-34422', 2, 'detail', 'According to Passage A, the choices of parole boards are influenced by',
+      ['the prisoner’s manner at the hearing', 'the length of the original sentence', 'the opinions of the prisoner’s family', 'a prisoner’s education', 'the number of prisons in the country'],
+      '<p>Passage A says that choices are “swayed by the prisoner’s manner at the hearing”. {A}.</p>'),
+    it('lsat-rcc-34423', 3, 'agreement', 'Both passages recognise that',
+      ['predictions of whether a prisoner will reoffend are imperfect', 'prison sentences should be abolished', 'prisoners never change', 'parole boards are perfectly accurate', 'victims should decide when prisoners are released'],
+      '<p>Passage A says that judges are only a little better than chance; Passage B says “predictions of risk are imperfect”. {A}.</p>'),
+    it('lsat-rcc-34424', 4, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['a prisoner’s release date should be reconsidered in light of events after the trial', 'prisoners should be given a trial', 'risk can be predicted with perfect accuracy', 'victims’ interests matter', 'courts should hear evidence'],
+      '<p>Passage A wants the date set by the court at trial; Passage B wants it reviewed in light of what has happened since. {A}. Neither claims perfect accuracy ({C}).</p>'),
+    it('lsat-rcc-34425', 4, 'function', 'The author of Passage B mentions that a fixed term “releases everyone at the same date whether prepared or not” primarily in order to',
+      ['answer Passage A’s claim that fixed terms are more accurate than parole decisions', 'argue that no one should be released', 'show that prison is useful', 'support the use of structured risk tools', 'deny that people change'],
+      '<p>Passage B replies that a fixed term “is in no way more accurate”, since it takes no account of preparedness. {A}.</p>'),
+    it('lsat-rcc-34426', 5, 'application', 'Which one of the following findings, if true, would most weaken Passage A’s argument?',
+      ['A structured risk tool, used by boards, predicted reoffending well enough to outperform both unaided judges and chance.', 'Boards are sometimes cautious after a bad case.', 'Some prisoners dislike hearings.', 'Fixed terms are set by courts.', 'Most prisoners serve their full term.'],
+      '<p>Passage A claims that boards predict poorly. A tool that predicts well shows that predictions can be good and that boards could use it. {A}. The others leave the claim untouched.</p>'),
+  ],
+};
+})();
+
+// ---- cr-dog-origins ----
+export const cr_dog_origins = (() => {
+// LSAT RC comparative passages (natural science): two accounts of how dogs became domestic. Original, written for fibub.
+const it = rc('p4162');
+return {
+  group: 'p4162',
+  passage: { title: 'Comparative reading: Passage A and Passage B on how dogs became domestic', passage: `<p><b>Passage A</b></p>
+<p>Dogs are descended from wolves, but how the first wolves came to live with people is disputed. One account holds that wolves domesticated themselves. Early human camps produced waste, such as bones and scraps, and the wolves that were least afraid of people gained most from it. Over generations, the bolder animals bred together, and their offspring grew tamer still, until a population existed that was at ease near humans. On this view people did little at first except tolerate the visitors. The account explains a good deal. It fits the fact that many animals today, such as foxes and gulls, exploit human refuse without any plan on our part, and it suggests why dogs have many traits of juvenile wolves, such as floppy ears and a readiness to play, which are often found in animals selected for tameness. It also avoids the unlikely supposition that hunters, who had no notion of what a dog might become, set out to raise wolves. Nor need the process have taken long, or have happened only once, since each camp offered the same advantage to the boldest animals near it. Experiments in which foxes were bred over many generations for tameness alone produced animals with spotted coats and curled tails as well as a friendly manner, as if selection for one trait brought others with it.</p>
+<p><b>Passage B</b></p>
+<p>The self-domestication story is persuasive, but it leaves a gap. A wolf that is merely tolerated by people is still a wolf, large, hungry and dangerous to small children, and it is hard to believe that camps would long have put up with the animals that lived off them without some benefit in return. A more probable account is that people took an active part. Hunters who found wolf pups, or whose camps were visited by tolerant adults, may have kept some, and those that proved useful, by warning of strangers or helping in the chase, would have been fed and bred. Such a process would be rapid, since people would choose among the animals with a purpose, and would explain why the earliest dogs, in the archaeological record, are often buried with people. The two stories need not be exclusive, but any account that omits human choice leaves out the most powerful cause of change that the animals met. Nor does the first story explain why only the wolves of certain places became dogs, since scraps were available to wolves almost everywhere that people lived. If people took part, the question answers itself: only where people wanted dogs, and had the means to keep them, would the animals be kept and bred.</p>` },
+  items: [
+    it('lsat-rcc-34427', 3, 'relationship', 'Which one of the following most accurately describes the relationship between the two passages?',
+      ['Passage B grants that the account in Passage A is persuasive but argues that it leaves out the part played by deliberate human choice.', 'Passage B rejects the claim in Passage A that dogs are descended from wolves.', 'Passage B offers evidence that Passage A’s facts are false.', 'Passage A presents an example of the account described in Passage B.', 'Both passages argue that wolves never lived near people.'],
+      '<p>Passage B calls the self-domestication story “persuasive” but says it “leaves a gap”, namely human choice. {A}. Both passages accept descent from wolves ({B}).</p>'),
+    it('lsat-rcc-34428', 2, 'detail', 'According to Passage A, the wolves that gained most from early human camps were those that',
+      ['were least afraid of people', 'were the largest', 'hunted in packs', 'avoided all contact with people', 'had floppy ears'],
+      '<p>Passage A says that “the wolves that were least afraid of people gained most”. {A}.</p>'),
+    it('lsat-rcc-34429', 3, 'function', 'The author of Passage A mentions foxes and gulls primarily in order to',
+      ['show that animals can exploit human refuse without any plan on the part of people', 'prove that foxes are descended from wolves', 'argue that gulls are domestic', 'explain why dogs have floppy ears', 'suggest that wolves are unable to hunt'],
+      '<p>Passage A says the account “fits the fact that many animals today, such as foxes and gulls, exploit human refuse without any plan on our part”. {A}.</p>'),
+    it('lsat-rcc-34430', 4, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['early humans took an active and deliberate part in making wolves into dogs', 'dogs are descended from wolves', 'early camps produced waste', 'some wolves were less afraid of people than others', 'dogs show some juvenile traits'],
+      '<p>Passage A suggests people “did little at first except tolerate the visitors”; Passage B says any account omitting human choice “leaves out the most powerful cause of change”. {A}.</p>'),
+    it('lsat-rcc-34431', 4, 'inference', 'The author of Passage B would be most likely to regard the burial of early dogs with people as',
+      ['evidence that people valued the animals and chose among them', 'proof that wolves were never dangerous', 'a refutation of the claim that dogs came from wolves', 'a sign that dogs were not useful', 'evidence that camps produced waste'],
+      '<p>Passage B says that human choice would explain why the earliest dogs “are often buried with people”. {A}.</p>'),
+    it('lsat-rcc-34432', 5, 'application', 'Which one of the following findings would most support the position of Passage B over that of Passage A?',
+      ['Remains show that some early wolf-like animals were fed on meat that people had hunted and brought back to camp, and lived to old age despite being unable to hunt.', 'Remains show that wolves scavenged near early camps.', 'Foxes today scavenge near human settlements.', 'Dogs share some juvenile traits with wolves.', 'Some wolves are afraid of people.'],
+      '<p>Animals that were fed with brought-back meat and survived without hunting show human care and choice. {A}. The others agree with scavenging or leave the dispute open.</p>'),
+  ],
+};
+})();
+
+// ---- cr-coral-gardening ----
+export const cr_coral_gardening = (() => {
+// LSAT RC comparative passages (natural science): coral nurseries and protection. Original, written for fibub.
+const it = rc('p4163');
+return {
+  group: 'p4163',
+  passage: { title: 'Comparative reading: Passage A and Passage B on coral gardening', passage: `<p><b>Passage A</b></p>
+<p>Reefs damaged by storms and warm water can sometimes be helped by “coral gardening”. Divers collect fragments of branching coral, grow them in underwater nurseries until they are large enough to survive, and fix them to bare patches of reef. The method has promise. Branching corals grow quickly, and a few years after planting, a patch can look much as it did before the damage; fish return, and visitors who see the new growth are persuaded that something can be done. The costs are small compared with those of most conservation schemes, and the work employs local people, who then have an interest in the reef’s health. The method is also flexible: nurseries can be moved, fragments can be taken from corals that have survived heat and so may carry some tolerance of it, and planting can be repeated as conditions improve. Critics who say that gardening cannot restore a whole reef are right but beside the point, since no one claims that it can. Those who dismiss gardening as a gimmick overlook what it achieves where nothing else is possible. A reef that is bare for a decade may be taken over by seaweed, which makes recovery harder, and a planted patch can prevent this. Gardening is no cure, but it is an effective way of speeding recovery in places that matter.</p>
+<p><b>Passage B</b></p>
+<p>Coral gardening has the great merit that its results can be seen and photographed, and for this reason it attracts money that might otherwise go elsewhere. The danger is that it will be mistaken for a solution. The causes of the damage, which are rising sea temperature, polluted runoff from the land and overfishing, are not touched by planting fragments, and a patch of new coral on a reef that is warming faster than corals can adapt will be lost again in the next hot season. Nor is gardening cheap when judged by what it covers: even large projects restore an area that is a tiny fraction of what is lost each year. The sums spent would, it seems, do more good if they were used to control runoff and protect the herbivorous fish that keep seaweed down, which would help a whole reef at once. Gardening may have a place as a supplement, but it should not be allowed to stand in for the measures that matter more. The corals that grow fastest in nurseries are, besides, a narrow range of branching kinds, so that a planted patch is less varied than the reef it replaces, and a reef of one or two kinds is more easily destroyed by a single disease.</p>` },
+  items: [
+    it('lsat-rcc-34433', 3, 'relationship', 'Which one of the following most accurately describes the relationship between the two passages?',
+      ['Passage A defends coral gardening as an effective aid to recovery, while Passage B warns that it may be taken for a solution and diverts attention from more important measures.', 'Passage A attacks coral gardening, while Passage B defends it.', 'Both passages argue that coral gardening should be abolished.', 'Passage B summarises the costs given in Passage A.', 'Passage A is about storms and Passage B is about fishing, and they have nothing in common.'],
+      '<p>Passage A calls gardening “an effective way of speeding recovery”; Passage B says it should not “stand in for the measures that matter more”. {A}. Passage B allows that gardening “may have a place as a supplement” ({C}).</p>'),
+    it('lsat-rcc-34434', 2, 'detail', 'According to Passage A, a reef that remains bare for a decade may',
+      ['be taken over by seaweed', 'recover without help', 'lose its fish for ever', 'grow branching coral at once', 'be turned into a nursery'],
+      '<p>Passage A says that such a reef “may be taken over by seaweed, which makes recovery harder”. {A}.</p>'),
+    it('lsat-rcc-34435', 3, 'agreement', 'Both authors would most likely agree that',
+      ['coral gardening can produce visible results', 'gardening cures all damage to reefs', 'seaweed is always good for reefs', 'reefs are not worth saving', 'divers should not work on reefs'],
+      '<p>Passage A describes a patch looking much as it did before; Passage B says the results “can be seen and photographed”. {A}. Neither says that gardening cures all damage ({B}).</p>'),
+    it('lsat-rcc-34436', 4, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['the money spent on gardening would do more good if it were used for other measures', 'coral can grow in nurseries', 'seaweed can make recovery harder', 'overfishing harms reefs', 'warm water damages coral'],
+      '<p>Passage B says the sums “would … do more good” if spent on runoff and fish protection; Passage A emphasises the low cost and effectiveness of gardening. {A}.</p>'),
+    it('lsat-rcc-34437', 4, 'function', 'The author of Passage B mentions herbivorous fish primarily to',
+      ['give an example of a measure that would help a whole reef at once', 'argue that fish are more attractive than corals', 'show that seaweed is harmless', 'support Passage A’s claim about cost', 'explain how nurseries are built'],
+      '<p>Passage B names the protection of fish that “keep seaweed down” as a measure that “would help a whole reef at once”. {A}.</p>'),
+    it('lsat-rcc-34438', 5, 'application', 'Which one of the following, if true, would most strengthen Passage B’s criticism of gardening?',
+      ['Most planted patches in a region died in the first heatwave after planting, while neighbouring reefs with better water quality and more fish recovered unaided.', 'Planted patches attracted many visitors.', 'Gardening employs local people.', 'Branching corals grow quickly.', 'Nurseries are small.'],
+      '<p>Passage B argues that planting does not touch the causes and that gains are lost in the next hot season, while other measures help a whole reef. {A} supports both points. The others favour Passage A.</p>'),
+  ],
+};
+})();
+
+// ---- cr-memorising-poems ----
+export const cr_memorising_poems = (() => {
+// LSAT RC comparative passages (humanities): learning poems by heart. Original, written for fibub.
+const it = rc('p4164');
+return {
+  group: 'p4164',
+  passage: { title: 'Comparative reading: Passage A and Passage B on learning poems by heart', passage: `<p><b>Passage A</b></p>
+<p>Few schools now ask children to learn poems by heart, and few adults regret it. The practice is commonly defended on the ground that a poem once memorised is a lifelong possession, but the defence overlooks what the practice costs. A child made to recite is concerned with accuracy, not meaning, and the stumbling recital of a verse that he does not understand is no more a literary experience than the reciting of a telephone number. Many adults who were put through the exercise recall it with dislike, and some have come to avoid poetry altogether. The time could be better spent on reading poems in class and discussing what they say. Understanding, and not retention, is what good teaching of literature is for, and a reader who has grasped a poem has no need to carry it word for word in his head; he can always find it on a shelf or a screen. Nor is memory a measure of taste. Children who learn a verse because they are told to learn it often forget it within weeks, and the few lines that remain are as likely to be the most trivial as the best. The teachers who defend the practice are often recalling a few poems that they themselves came to love, and take their own experience as typical.</p>
+<p><b>Passage B</b></p>
+<p>The case for memorising rests on an experience that the shelf and the screen cannot supply. A poem that is learned by heart is not consulted but lived with: lines return unbidden on a walk or in a sleepless hour, and with each return a new shade of meaning appears, since the reader knows the poem from the inside and is not merely looking at it. Poets themselves have always known this, and their craft is full of sound patterns, such as rhyme and rhythm, that are built to be remembered. It is true that a child who recites without understanding gains little, but this is a fault of method, not of the idea. Where the poems are well chosen, and where teachers explain them before the pupils learn them, memorising can deepen understanding instead of replacing it. A reader who has a poem by heart owns it as no reader of a page can. Memory also gives the reader a power that critics seldom mention: a person who knows a poem can say it aloud to others, at a funeral, a celebration or a bedside, and so share it. A poem on a shelf is a private pleasure; a poem in the memory can be a gift.</p>` },
+  items: [
+    it('lsat-rcc-34439', 3, 'relationship', 'Which one of the following most accurately describes the relationship between the two passages?',
+      ['Passage B defends the value of memorising poems and answers an objection of the kind Passage A raises.', 'Passage B shows that Passage A’s description of schools is wrong.', 'Passage B and Passage A both recommend that children should recite poems daily.', 'Passage A defends memorising and Passage B attacks it.', 'Passage B summarises Passage A’s argument without comment.'],
+      '<p>Passage A argues that memorising yields recitation without understanding; Passage B concedes this “is a fault of method, not of the idea” and defends the practice. {A}.</p>'),
+    it('lsat-rcc-34440', 2, 'detail', 'According to Passage B, a poem learned by heart differs from a poem on a page in that it',
+      ['is lived with and returns to the mind unbidden', 'can be read aloud only in school', 'is always easier to understand', 'has no sound patterns', 'is shorter'],
+      '<p>Passage B says that a memorised poem “is not consulted but lived with: lines return unbidden”. {A}.</p>'),
+    it('lsat-rcc-34441', 3, 'agreement', 'Both authors would most likely agree that',
+      ['a child who recites a poem he does not understand gains little', 'poetry should never be taught in schools', 'all adults dislike poems', 'memorising always deepens understanding', 'poems are best kept on a screen'],
+      '<p>Passage A says reciting without meaning is no literary experience; Passage B says such a child “gains little”. {A}. Passage B does not say that memorising always deepens understanding, only that it can ({D}).</p>'),
+    it('lsat-rcc-34442', 4, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['knowing a poem by heart gives a reader something that access to the text does not', 'understanding is a goal of literature teaching', 'poems have sound patterns', 'some children dislike recitation', 'schools teach literature'],
+      '<p>Passage A says a reader “can always find it on a shelf or a screen”; Passage B says the shelf and the screen “cannot supply” the experience. {A}.</p>'),
+    it('lsat-rcc-34443', 4, 'function', 'The comparison in Passage A of reciting a verse to reciting a telephone number serves primarily to',
+      ['suggest that memorising without understanding is not a literary experience', 'argue that telephone numbers are poems', 'show that children forget poems quickly', 'support the claim that recitation is enjoyable', 'explain why poems rhyme'],
+      '<p>The telephone number is a case of memory with no meaning. {A}.</p>'),
+    it('lsat-rcc-34444', 5, 'application', 'Which one of the following teaching plans would the author of Passage B be most likely to approve?',
+      ['Teachers discuss a short poem with the class, explaining its images, and then ask pupils to learn it', 'Pupils are given a long poem to learn on their own with no explanation', 'Poems are never read aloud', 'Pupils are marked down for any mistake in recitation and not otherwise taught', 'Poetry is removed from the curriculum'],
+      '<p>Passage B says that “where teachers explain them before the pupils learn them, memorising can deepen understanding”. {A}. The others involve no explanation or no memorising.</p>'),
+  ],
+};
+})();
+
+// ---- cr-cash-transfers ----
+export const cr_cash_transfers = (() => {
+// LSAT RC comparative passages (social science): cash payments with and without conditions. Original, written for fibub.
+const it = rc('p4165');
+return {
+  group: 'p4165',
+  passage: { title: 'Comparative reading: Passage A and Passage B on cash payments to poor households', passage: `<p><b>Passage A</b></p>
+<p>Governments that give cash to poor households must decide whether to attach conditions, such as requiring that children attend school or that families have regular health checks. The case for conditions is that a payment is a rare chance to change behaviour. A family that receives money with no obligations may spend it on something of little lasting value, while a family that must send its children to school in order to qualify will, at the margin, send them more regularly. Schemes with conditions have been found to raise attendance and the use of health clinics, and the conditions give taxpayers who fund the scheme a reason to support it, since they can see that the money is buying something that they approve of. The cost of monitoring, in addition, is modest in comparison with the benefits. Those who oppose conditions on the ground that parents know their own needs forget that children cannot speak for themselves. Conditions also protect a scheme politically. A programme thought to hand out money for nothing is the first to be cut when budgets are tight, and the families who depend on it are then left with nothing. The practical difficulty of monitoring can be eased by using schools’ own records, which already exist.</p>
+<p><b>Passage B</b></p>
+<p>Conditions look attractive but have costs that their defenders overlook. To check attendance and clinic visits, a government needs officials and records, and in remote areas the poorest families, who live farthest from schools and clinics, are the most likely to fail the test and to lose the money they need most. The conditions also assume that poor parents do not value education, an assumption for which there is little evidence. Where payments have been given with no conditions at all, studies have found that families spend them mainly on food, school fees, tools and livestock, and that spending on alcohol and tobacco does not rise. The attendance gains of conditional schemes are real, but they appear to come largely from the size and regularity of the payment, not from the obligation itself. If so, a simpler scheme that trusts families and spends its administrative budget on larger payments may achieve as much, for more of those in need. A condition that a child attend school is, besides, of no use if the school is poor or there is none within reach; the money then rewards those who happen to live near good services and does nothing for those who most need them. The better use of public money is often to build the schools and clinics themselves.</p>` },
+  items: [
+    it('lsat-rcc-34445', 3, 'relationship', 'Which one of the following most accurately describes the relationship between the two passages?',
+      ['Passage A argues for attaching conditions to cash payments, while Passage B argues that conditions have costs and may add little to what the payment itself achieves.', 'Passage A argues that cash payments should end, while Passage B argues that they should be doubled.', 'Both passages argue that conditions should be applied to all payments.', 'Passage B supplies the examples on which Passage A’s argument depends.', 'Passage A and Passage B discuss different forms of taxation.'],
+      '<p>Passage A defends conditions as a way to change behaviour; Passage B says that conditions have hidden costs and that gains come largely “from the size and regularity of the payment”. {A}.</p>'),
+    it('lsat-rcc-34446', 2, 'detail', 'According to Passage B, in studies of payments with no conditions, spending on alcohol and tobacco',
+      ['did not rise', 'rose sharply', 'was the largest item', 'was forbidden', 'was recorded by officials'],
+      '<p>Passage B says that “spending on alcohol and tobacco does not rise”. {A}.</p>'),
+    it('lsat-rcc-34447', 3, 'agreement', 'Both authors would most likely agree that',
+      ['schemes with conditions have raised school attendance', 'children should not attend school', 'taxpayers should not fund cash payments', 'officials never monitor families', 'cash payments are always misused'],
+      '<p>Passage A reports that such schemes “raise attendance”; Passage B says that “the attendance gains of conditional schemes are real”. {A}.</p>'),
+    it('lsat-rcc-34448', 4, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['the attendance gains of conditional schemes result mainly from the conditions themselves', 'children cannot speak for themselves', 'cash payments can help poor families', 'monitoring requires some records', 'some families live far from schools'],
+      '<p>Passage A credits the obligation for the change; Passage B says the gains come “largely from the size and regularity of the payment, not from the obligation itself”. {A}.</p>'),
+    it('lsat-rcc-34449', 4, 'function', 'The author of Passage B mentions families who live farthest from schools and clinics primarily to',
+      ['suggest that conditions may harm those most in need', 'prove that schools are too distant', 'argue that clinics should be closed', 'support the claim that taxpayers approve of conditions', 'show that payments are too large'],
+      '<p>Passage B says these families “are the most likely to fail the test and to lose the money they need most”. {A}.</p>'),
+    it('lsat-rcc-34450', 5, 'application', 'Which one of the following, if true, would most weaken Passage B’s claim that the gains from conditional schemes come mainly from the payment?',
+      ['Households in an unconditional scheme with the same payment attended school much less than households in a conditional scheme with the same payment.', 'Households in both schemes received the same payment and attended equally.', 'Households in an unconditional scheme spent most of the payment on food.', 'Monitoring requires officials.', 'Poor families live in remote areas.'],
+      '<p>If equal payments produced less attendance without the condition, the condition would be doing work. {A}. {B} would support Passage B.</p>'),
+  ],
+};
+})();

@@ -3874,3 +3874,168 @@ return {
   ],
 };
 })();
+
+// ---- sf-codification ----
+export const sf_codification = (() => {
+// LSAT RC passage (law, structure and function): codes and case law compared. Original, written for fibub.
+const it = rc('p4171');
+return {
+  group: 'p4171',
+  passage: { title: 'Passage: the code and the case', passage: `<p>Legal systems are often divided into two families. In the first, found in much of continental Europe, Latin America and elsewhere, the principal law is set out in codes: comprehensive texts, arranged by subject, that state in general terms the rules for contracts, property, wrongs, families and crimes. In the second, which grew from English practice, the law is found chiefly in the decisions of courts, which are expected to follow earlier decisions in like cases. The usual account of the difference is simple. In a code country, a lawyer who needs the rule opens the code; in a case-law country, she looks for the cases. The first system is said to be orderly and accessible to citizens, the second flexible and tied to experience.</p>
+<p>The account is attractive but exaggerates the contrast. Consider first the claim that the code is complete. No drafter can foresee the variety of disputes that will arise, and the general terms of a code, such as “good faith” or “fault”, must be applied to circumstances that the drafters never imagined. Judges in code countries do this work, and their decisions, though not formally binding in the way that decisions are in a case-law country, are collected, indexed and studied, and are followed in practice because lawyers know that a court which has once decided a point will probably decide it the same way again. A code that has been in force for a century is therefore surrounded by a body of decisions that gives it the content that its text alone could not supply.</p>
+<p>The reverse is also true. The case-law countries have not been content to leave the law to judges alone. Their legislatures have passed statutes that fill whole fields, and in some of them, such as the law of sales and of commercial paper, the statutes are so full that they have the character of codes. Judges in these countries interpret the statutes, as judges in the others interpret theirs, and they do so with close attention to the words, to the purpose that the legislature seems to have had, and to what earlier courts have said. The two kinds of system, in short, have each moved toward the other.</p>
+<p>None of this means that the two families are the same. They differ in the training of lawyers, in the style of judgments and in the weight that is given to writers on the law. But the differences are of degree. A fair description would say that each system relies on a text and on a body of decisions interpreting it, and that they strike the balance between the two in different places. A reader who is told only that one is written down and the other is not will have been given a slogan, and a poor guide to how either actually works.</p>` },
+  items: [
+    it('lsat-rcs-34481', 2, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to argue that the usual contrast between code systems and case-law systems is overstated', 'to prove that codes are better than case law', 'to describe the history of English courts', 'to recommend that all countries adopt a code', 'to compare the training of lawyers in two countries'],
+      '<p>The first paragraph states the usual account, and the rest of the passage argues that it “exaggerates the contrast” and that the systems have moved toward each other. {A}. The author draws no conclusion about which is better ({B}).</p>'),
+    it('lsat-rcs-34482', 3, 'function', 'The first paragraph serves primarily to',
+      ['present a common account of the difference between the two families that the author goes on to qualify', 'argue that code systems are disorderly', 'describe the decisions of English courts in detail', 'introduce the author’s own recommended reform', 'list the countries that have codes'],
+      '<p>The paragraph gives “the usual account” and the second paragraph begins “The account is attractive but exaggerates the contrast”. {A}.</p>'),
+    it('lsat-rcs-34483', 3, 'function', 'The author mentions “good faith” and “fault” primarily to',
+      ['give examples of general terms that must be applied to circumstances the drafters did not foresee', 'show that judges dislike codes', 'argue that these terms should be removed', 'illustrate how commercial paper is governed', 'suggest that codes are written in a foreign language'],
+      '<p>The author says that general terms “must be applied to circumstances that the drafters never imagined”. {A}.</p>'),
+    it('lsat-rcs-34484', 4, 'function', 'The third paragraph serves primarily to',
+      ['show that case-law countries rely on statutes in the way that code countries rely on codes, supporting the claim that each system has moved toward the other', 'argue that statutes are unnecessary', 'describe how judges are trained', 'show that sales law is the oldest law', 'criticise the legislatures of case-law countries'],
+      '<p>The paragraph opens “The reverse is also true” and ends by saying that “the two kinds of system, in short, have each moved toward the other”. {A}.</p>'),
+    it('lsat-rcs-34485', 4, 'inference', 'The passage suggests that the author would most likely agree that a lawyer in a code country who wished to predict a court’s ruling on a new point',
+      ['would be wise to consult earlier decisions as well as the text of the code', 'need consult nothing but the code', 'should ignore earlier decisions because they are not formally binding', 'could rely on statutes alone', 'would find that no decisions were collected'],
+      '<p>The second paragraph says that decisions are collected, indexed and “followed in practice because lawyers know that a court which has once decided a point will probably decide it the same way again”. {A}.</p>'),
+    it('lsat-rcs-34486', 5, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A common view is stated, two reasons for thinking it exaggerated are given in turn, and a more careful description is offered.', 'A hypothesis is proposed and rejected by evidence from one country.', 'Two systems are described and one is preferred.', 'A history is told in order of date.', 'A problem is raised and a reform proposed.'],
+      '<p>Paragraph 1 states the common view; paragraphs 2 and 3 show that codes rely on decisions and that case-law countries rely on statutes; paragraph 4 gives a fairer description. {A}.</p>'),
+  ],
+};
+})();
+
+// ---- sf-ice-core-records ----
+export const sf_ice_core_records = (() => {
+// LSAT RC passage (natural science, structure and function): reading past climates from ice cores. Original, written for fibub.
+const it = rc('p4172');
+return {
+  group: 'p4172',
+  passage: { title: 'Passage: a library of frozen snow', passage: `<p>In the centre of Greenland and Antarctica, snow falls year after year and does not melt. Each year’s fall buries the last and presses it into ice, so that these ice sheets are, in effect, enormous stacks of annual layers, the oldest at the bottom. Researchers who drill into them bring up cylinders of ice, called cores, in which the history of the sheet can be read from top to bottom. The longest cores, drilled in Antarctica, reach back hundreds of thousands of years. To the climate scientist, they are a library, and the reading of them has taught more about the past of our planet than almost any other single method.</p>
+<p>The information is held in several different forms. As snow turns to ice, it traps small bubbles of the air that surrounded the flakes, so that each layer contains a sample of the atmosphere at the time that it was laid down. By releasing the air and measuring the gases in it, such as carbon dioxide, scientists can follow the composition of the air over the ages. The ice itself holds a second kind of record. Water molecules come in slightly heavier and lighter forms, and the proportion of heavier ones in snow depends on the temperature at which the snow formed, so that a measurement of the ice gives an estimate of the temperature of the air above. The layers hold a third kind of evidence in the form of dust and ash. A band of volcanic ash marks an eruption, and a rise in dust shows a period when the continents were dry and windy.</p>
+<p>The record is not easy to read. Near the surface, the annual layers are thick and can be counted much as tree rings are counted. Deeper in the ice, the weight of the sheet squeezes them until they are thinner than a pencil line, and counting is no longer possible. Researchers then rely on other markers, such as the known dates of volcanic eruptions, and on models of how the ice flows and thins. These give a reliable chronology but not a perfect one, and the older the ice the larger the margin of error. A second problem is that the air in a bubble is younger than the ice around it, since the snow stays porous for decades before it closes, and the difference has to be estimated before the gas and temperature records can be compared.</p>
+<p>Even with these limits, the cores have given a remarkable result. They show that carbon dioxide and temperature rose and fell together through a series of ice ages and warm intervals, and that the present concentration of the gas is higher than any recorded in the air bubbles of the longest cores. It is this long view, which no instrument installed in the last two centuries could provide, that has made the frozen layers so valuable.</p>` },
+  items: [
+    it('lsat-rcs-34487', 2, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to explain how ice cores record past climates, how they are read, and what they have shown', 'to argue that Antarctic cores are better than Greenland cores', 'to describe how snow falls on ice sheets', 'to criticise the methods used to date ice', 'to propose new methods of drilling'],
+      '<p>The passage explains how the ice forms layers, what each layer records, the difficulty of reading it, and the result. {A}.</p>'),
+    it('lsat-rcs-34488', 3, 'function', 'The comparison of annual ice layers to tree rings serves primarily to',
+      ['illustrate how layers near the surface can be counted to establish dates', 'suggest that ice sheets contain trees', 'argue that tree rings are more reliable', 'explain how bubbles form', 'describe the thickness of deep layers'],
+      '<p>The author says that near the surface the layers can be counted “much as tree rings are counted”. {A}.</p>'),
+    it('lsat-rcs-34489', 3, 'function', 'The second paragraph serves primarily to',
+      ['describe three kinds of information held in the ice', 'argue that bubbles are the best record', 'explain how cores are drilled', 'show that ash is rare', 'compare ice with rock'],
+      '<p>The paragraph describes the trapped air, the proportion of heavier water molecules, and dust and ash. {A}.</p>'),
+    it('lsat-rcs-34490', 4, 'function', 'The third paragraph serves primarily to',
+      ['describe difficulties in dating the ice and in comparing the gas and temperature records', 'prove that cores cannot be trusted', 'introduce a new theory of ice flow', 'explain why volcanoes erupt', 'argue that models are unnecessary'],
+      '<p>The paragraph says that deep layers cannot be counted and that the air in bubbles is younger than the surrounding ice. It also says that the chronology is “reliable but not perfect”. {A}. The author does not say cores cannot be trusted ({B}).</p>'),
+    it('lsat-rcs-34491', 4, 'inference', 'The passage suggests that a researcher who compares the carbon dioxide in a bubble with the temperature estimated from the ice around it must',
+      ['allow for the fact that the air in the bubble is younger than the ice', 'assume that the air and the ice are the same age', 'ignore volcanic ash', 'count the annual layers at that depth', 'rely only on instruments installed in the last two centuries'],
+      '<p>The third paragraph says that “the difference has to be estimated before the gas and temperature records can be compared”. {A}.</p>'),
+    it('lsat-rcs-34492', 5, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A source of evidence is described, the kinds of evidence it holds are explained, difficulties in reading it are noted, and a result is given.', 'A theory is stated and then tested against two cases.', 'A series of ice ages is described in order of date.', 'Two methods of dating are compared and one is chosen.', 'A problem is described and a new method is proposed.'],
+      '<p>Paragraph 1 describes the ice sheets; paragraph 2 the kinds of information; paragraph 3 the difficulties; paragraph 4 a result. {A}.</p>'),
+  ],
+};
+})();
+
+// ---- sf-meteor-showers ----
+export const sf_meteor_showers = (() => {
+// LSAT RC passage (natural science, structure and function): why meteor showers recur. Original, written for fibub.
+const it = rc('p4173');
+return {
+  group: 'p4173',
+  passage: { title: 'Passage: why the same showers return', passage: `<p>On most clear nights, a watcher who looks at the sky for an hour may see a few meteors, each a brief streak of light. On certain nights of the year the number rises to dozens an hour, and on those nights the streaks appear to fan out from one place in the sky. These are meteor showers, and they come back on nearly the same dates every year. The ancient explanation, that they were disturbances in the upper air, was replaced only when it was noticed that the dates and the paths of showers matched the orbits of particular comets.</p>
+<p>The modern account is as follows. A comet is a mass of ice and dust that, as it passes close to the sun, loses material, which streams away and spreads along its orbit as a trail of particles, mostly no bigger than grains of sand. The trail stays in space long after the comet has moved on. When the earth, in its yearly circuit of the sun, crosses the orbit of a comet, it passes through the trail, and the particles enter the atmosphere at high speed. Air in front of each particle is compressed and heated so fiercely that the particle vaporises, and the glowing gas that results is the streak that is seen. Because the earth crosses the orbit on nearly the same date each year, the shower returns on that date.</p>
+<p>The apparent fan of paths is an effect of perspective. The particles of a trail move in parallel lines. Just as the parallel rails of a railway seem to meet at a point in the distance, the parallel tracks of the meteors seem to spread from one spot, called the radiant. Showers are named for the constellation in which the radiant lies, whatever the relation of the stars to the particles, which have nothing to do with one another. This also explains an observation that puzzled early watchers: showers are generally stronger after midnight than before it. After midnight the observer is on the side of the earth that faces forward in its orbit, and meets the particles head on, and the meteors are more numerous and brighter. Before midnight the observer is on the trailing side, and only the particles that overtake the earth can be seen.</p>
+<p>Not every shower is the work of a comet; a few are linked to asteroids, which shed dust in a similar way. The strength of a shower may also vary from year to year, as the earth passes through denser or thinner parts of the trail. Observers who note the numbers each year, and who compare the results with calculations of where the trail is thickest, have been able to predict some unusually rich displays, and to say when the earth is likely to meet a trail’s dense core.</p>` },
+  items: [
+    it('lsat-rcs-34493', 2, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to explain why meteor showers occur, return yearly and appear as they do', 'to argue that comets are made of ice', 'to describe the ancient theories of the sky', 'to recommend the best nights for watching', 'to show that showers are produced by asteroids alone'],
+      '<p>The passage explains the cause of showers (the comet trail), their yearly return, their apparent origin from a radiant, and the post-midnight effect. {A}. It mentions asteroids only briefly ({E}).</p>'),
+    it('lsat-rcs-34494', 3, 'function', 'The comparison to the parallel rails of a railway serves primarily to',
+      ['explain why meteors that travel in parallel lines appear to spread from one point', 'argue that meteors are made of iron', 'show how comets lose material', 'suggest that railways are visible from space', 'describe how the earth moves'],
+      '<p>The rails seem to meet at a point in the distance, as the meteors’ parallel tracks seem to spread from the radiant. {A}.</p>'),
+    it('lsat-rcs-34495', 3, 'function', 'The second paragraph serves primarily to',
+      ['give the modern account of how showers originate and why they recur on the same dates', 'describe the ancient explanation of showers', 'argue that comets are dangerous', 'explain why showers are named for constellations', 'compare showers with sporadic meteors'],
+      '<p>The paragraph begins “The modern account is as follows”, and explains the trail and the earth’s yearly crossing. {A}.</p>'),
+    it('lsat-rcs-34496', 4, 'function', 'The author mentions that showers are named for the constellation in which the radiant lies primarily to',
+      ['point out that the name reflects a line of sight only, since the stars have no connection with the particles', 'argue that the stars cause showers', 'show that showers occur only in some constellations', 'suggest that astronomers dislike names', 'explain why showers are stronger after midnight'],
+      '<p>The author says the naming holds “whatever the relation of the stars to the particles, which have nothing to do with one another”. {A}.</p>'),
+    it('lsat-rcs-34497', 4, 'inference', 'The passage suggests that an observer watching a shower shortly before midnight, compared with one watching after midnight, would see',
+      ['fewer and fainter meteors, since only particles that overtake the earth are seen', 'more and brighter meteors', 'no meteors at all', 'the same number of meteors', 'meteors that spread from a different constellation'],
+      '<p>The third paragraph says that before midnight the observer is on the trailing side and only the particles that overtake the earth can be seen, so meteors are fewer and fainter. {A}.</p>'),
+    it('lsat-rcs-34498', 5, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A phenomenon is introduced, its cause is explained, two features of its appearance are accounted for, and complications and predictions are noted.', 'Two theories are compared and one is rejected.', 'A series of showers is described in order of date.', 'A problem is posed and left unsolved.', 'An argument is made and then qualified by a counterexample.'],
+      '<p>Paragraph 1 introduces showers; paragraph 2 explains the cause; paragraph 3 accounts for the radiant and the post-midnight effect; paragraph 4 adds asteroids, variation and prediction. {A}.</p>'),
+  ],
+};
+})();
+
+// ---- sf-period-rooms ----
+export const sf_period_rooms = (() => {
+// LSAT RC passage (humanities, structure and function): reconstructed rooms in museums. Original, written for fibub.
+const it = rc('p4174');
+return {
+  group: 'p4174',
+  passage: { title: 'Passage: the room that never was', passage: `<p>Many museums of art and design contain a “period room”: a chamber furnished and decorated to show how people of a past age lived. A visitor steps through a doorway into a drawing room of the eighteenth century, with a carved fireplace, painted panels, a table laid for tea and a window that lets in light made to resemble that of the day. The effect is immediate and affecting. Objects that seem remote in a glass case become part of a setting that can be walked into, and the visitor feels, perhaps for the first time, that people once sat in such chairs and spoke across such a table.</p>
+<p>Critics have attacked these rooms, and their objections are not trivial. Few period rooms are in fact the rooms of any actual house. Most are assembled, from panels removed from one building, a ceiling taken from another and furniture bought at auction from several different sources, and the whole is arranged by a curator according to a notion of what the period was like. The result is a composite which no one in the period ever saw. Worse, the arrangement is usually cleaner and more harmonious than any real room, since real rooms accumulate objects of different ages and are used, and the result is to suggest that a past age was a matter of taste and order, and that the people who lived in it chose their furniture as a museum would.</p>
+<p>These points are fair, but they lead to a conclusion that is too hasty. To abandon the period room would be to give up a means of showing something that no other kind of display can show, which is how objects relate to one another and to a body that moves among them. A chair in a glass case is a sculpture; in a room it is a place to sit, and its height, its stiffness and its position in relation to the fire are part of what the visitor learns. The proper response to the critics is not to close the rooms but to make them honest. A museum can say plainly, on a label at the door, which parts of the room are original, which were brought from elsewhere and which are modern copies, and why the curator chose the arrangement. Some museums have gone further, by showing a drawing of the room as it was before it was moved, or by leaving one wall deliberately bare so that the visitor can see the supports behind the panelling.</p>
+<p>Such candour does not spoil the effect. On the contrary, a visitor who knows that the room is a reconstruction is invited to think about how and why it was made, and that is an interesting history in itself. The period room is then both a view of a past age and a record of how a later age imagined it.</p>` },
+  items: [
+    it('lsat-rcs-34499', 2, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to defend period rooms against their critics by proposing that they be made honest about how they were assembled', 'to argue that period rooms should be closed', 'to describe the history of eighteenth-century furniture', 'to compare museums in different countries', 'to prove that period rooms are accurate'],
+      '<p>The passage grants the critics’ points but says that the response “is not to close the rooms but to make them honest”. {A}.</p>'),
+    it('lsat-rcs-34500', 3, 'function', 'The first paragraph serves primarily to',
+      ['describe the period room and the effect that it has on visitors', 'introduce the author’s objections to museums', 'argue that museums should sell their furniture', 'explain how a table is laid for tea', 'give a history of drawing rooms'],
+      '<p>The paragraph describes the room and says the effect is “immediate and affecting”. {A}. The objections come in the second paragraph ({B}).</p>'),
+    it('lsat-rcs-34501', 3, 'function', 'The author’s observation that real rooms “accumulate objects of different ages and are used” serves primarily to',
+      ['support the critics’ claim that period rooms are too neat to be accurate', 'argue that rooms should be left unfurnished', 'suggest that curators dislike old objects', 'prove that museums are dishonest', 'show that period rooms are unpopular'],
+      '<p>The observation supports the point that the arrangement “is usually cleaner and more harmonious than any real room”. {A}. The author calls the criticisms fair but not a reason to abandon the rooms ({D}).</p>'),
+    it('lsat-rcs-34502', 4, 'function', 'The author mentions a chair in a glass case and a chair in a room primarily to',
+      ['illustrate something that a period room can show and other displays cannot', 'argue that chairs should not be displayed', 'suggest that visitors should sit on the furniture', 'explain how chairs are made', 'support the claim that period rooms are composites'],
+      '<p>The author says that a chair in a case “is a sculpture; in a room it is a place to sit”, so the room shows how objects relate to a body that moves among them. {A}.</p>'),
+    it('lsat-rcs-34503', 4, 'inference', 'The passage suggests that the author would regard a period room whose label states which parts are modern copies as',
+      ['an improvement, because the visitor is told how the room was assembled', 'a failure, because it destroys the effect', 'unnecessary, because visitors are never interested', 'dishonest, because copies should be hidden', 'unsuitable, because museums must use only original items'],
+      '<p>The fourth paragraph says that “such candour does not spoil the effect” and that it invites thought about how the room was made. {A}.</p>'),
+    it('lsat-rcs-34504', 5, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A feature is described, objections to it are stated, a response that preserves it is proposed, and a further benefit of the response is noted.', 'A theory is stated and then tested against examples.', 'A history of period rooms is told in order of date.', 'Two kinds of museum are compared and one is preferred.', 'A problem is described and left unresolved.'],
+      '<p>Paragraph 1 describes the rooms; paragraph 2 states the objections; paragraph 3 grants them but proposes honest labelling; paragraph 4 notes a further benefit. {A}.</p>'),
+  ],
+};
+})();
+
+// ---- sf-mental-maps ----
+export const sf_mental_maps = (() => {
+// LSAT RC passage (social science, structure and function): how people carry cities in their heads. Original, written for fibub.
+const it = rc('p4175');
+return {
+  group: 'p4175',
+  passage: { title: 'Passage: the city in the head', passage: `<p>Ask a resident to sketch the city that she lives in, and the drawing will rarely resemble a map. Streets that curve will have been straightened; roads that meet at odd angles will meet at right angles; a river that bends will flow in a smooth line; and the districts that she knows best will be drawn too large, while others, in which she seldom goes, will be small or missing. Researchers who have collected such sketches from many people, in many cities, have found that the distortions are not random. People make the same kinds of mistake, and the mistakes are of the sort that suggest how the mind stores a place.</p>
+<p>One pattern is regularisation. When people remember the angle between two streets, they tend to move it toward a right angle, and when they remember a curve they tend to straighten it. A likely reason is that the mind stores a place in terms of simple relations, such as “this street runs roughly north” or “that road meets this one at a corner”, since such relations are easy to remember and usually good enough to find one’s way. A second pattern is grouping. People place a park, a river or a district boundary in their minds as dividing the city into regions, and then judge two places in the same region as closer together than two places that are equally far apart but in different regions. A third pattern is that distance is influenced by experience. A route that has many turns, or many landmarks, is remembered as longer than a straight route of the same length with few of either, because the mind seems to measure distance in part by how much there was to remember along the way.</p>
+<p>These findings may seem to be curiosities, but they have practical value. Planners and designers who ignore them risk making places that are hard to read. A district that is separated from the rest by a wide road or a river may be seen as far away even when it is a short walk, and its shops and services will then be used less than they should be. Signs placed on the assumption that visitors hold an exact map of the streets will be of less help than signs that give the simple relations that people actually remember, such as which way to turn at a prominent building.</p>
+<p>The distortions do not show that mental maps are poor. They are efficient. A map in the head need not be exact, since its purpose is not to measure but to guide, and a simple scheme that is quick to recall serves that purpose better than a detailed one that is slow to consult. The proper aim of the designer is not to correct people’s maps but to work with the way in which they are made.</p>` },
+  items: [
+    it('lsat-rcs-34505', 2, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to describe systematic distortions in people’s mental maps of cities and to explain why they are useful to understand', 'to argue that mental maps should be corrected', 'to criticise researchers who collect sketches', 'to compare cities with villages', 'to show that residents are poor at finding their way'],
+      '<p>The passage describes three patterns of distortion, explains their value for planners, and concludes that they are efficient. {A}. The author says that designers should not correct maps ({B}).</p>'),
+    it('lsat-rcs-34506', 3, 'function', 'The first paragraph serves primarily to',
+      ['introduce the phenomenon of distorted sketches and the fact that the distortions follow patterns', 'explain how planners should design signs', 'argue that rivers are usually straight', 'describe the author’s own city', 'criticise a theory of memory'],
+      '<p>The paragraph describes the distortions and says “the distortions are not random”. {A}.</p>'),
+    it('lsat-rcs-34507', 3, 'function', 'The author mentions two places that are equally far apart but in different regions primarily to',
+      ['illustrate the pattern in which people judge places in the same region as closer together', 'argue that regions should be abolished', 'show that people cannot measure distance', 'support the claim that routes with many turns seem longer', 'describe how a river bends'],
+      '<p>This is the example of grouping. {A}. The route with many turns is a separate pattern ({D}).</p>'),
+    it('lsat-rcs-34508', 4, 'function', 'The third paragraph serves primarily to',
+      ['show that the findings have practical consequences for the design of places and signs', 'argue that landmarks should be removed', 'prove that people always walk the shortest route', 'repeat the three patterns', 'criticise the sketches'],
+      '<p>The paragraph opens by saying that the findings “have practical value” and gives examples about districts, shops and signs. {A}.</p>'),
+    it('lsat-rcs-34509', 4, 'inference', 'The passage suggests that a straight route with few turns and few landmarks, compared with a route of the same length with many turns and landmarks, would be remembered as',
+      ['shorter', 'longer', 'the same length', 'impossible to recall', 'more regular than a curved one in every case'],
+      '<p>The second paragraph says that a route with many turns or landmarks is “remembered as longer than a straight route of the same length with few of either”. {A}.</p>'),
+    it('lsat-rcs-34510', 5, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A phenomenon is described, three patterns within it are explained, practical consequences are drawn, and a general view of its meaning is offered.', 'A theory is proposed and then rejected by evidence from sketches.', 'Two kinds of city are compared and one is preferred.', 'A series of experiments is described in order of date.', 'A problem is posed and a reform is demanded.'],
+      '<p>Paragraph 1 describes the distortions; paragraph 2 gives three patterns; paragraph 3 gives consequences for design; paragraph 4 says that the distortions reflect efficiency. {A}.</p>'),
+  ],
+};
+})();
