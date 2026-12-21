@@ -5671,3 +5671,168 @@ return {
   ],
 };
 })();
+
+// ---- di-monsoon_winds ----
+export const di_monsoon_winds = (() => {
+// LSAT RC passage (natural science and history, detail and inference): the monsoon wind reversal and Indian Ocean trade. Original, written for fibub.
+const it = rc('p4316');
+return {
+  group: 'p4316',
+  passage: { title: 'Passage: the wind that changes its mind', passage: `<p>The word monsoon comes from an Arabic word meaning “season”, and it was first used by sailors, who noticed that the winds of the Arabian Sea blow from one direction for half the year and from the opposite direction for the other half. The cause is the unequal heating of land and sea. Land warms and cools quickly, whereas the sea, which holds far more heat, changes slowly. In summer, the land of southern Asia becomes much hotter than the ocean to its south. The air above the land rises, and cooler, moist air flows in from the sea to take its place. As this air is carried inland and lifted over hills and mountains, it cools, and the water it carries falls as heavy rain. In winter the pattern reverses: the land is colder than the sea, the flow of air turns round, and dry winds blow from the land toward the ocean.</p>
+<p>For merchants the reversal was a gift. A ship setting out from the coast of Arabia or East Africa in the season of the south-west wind could be carried across the ocean to India without much effort, and the same ship could return in the season of the north-east wind. A voyage in either direction at the wrong time was slow, dangerous or impossible, and so trade followed a calendar. Merchants waited in port for the winds to turn, and the cities that hosted them grew rich on the delay, since cargoes had to be stored and sold while the ships waited.</p>
+<p>For farmers the rains are of even greater importance. In many regions the large majority of the year’s rainfall arrives in a few months, and the crops that feed whole populations are planted to meet it. A monsoon that arrives late, or that fails in the middle of the season, can ruin a harvest; one that is too strong can flood fields and wash away soil. The strength of the rains differs from year to year in ways that are only partly understood, and records show that dry years and wet years sometimes come in runs. Scientists have found that the monsoon is influenced by conditions far away, such as the temperature of the surface of the Pacific Ocean, but forecasts made months ahead remain uncertain.</p>
+<p>Because the monsoon depends on a difference in temperature between land and sea, it may change if that difference changes. Some studies suggest that the warming of the oceans could add moisture to the air and make heavy rains more intense, though the effect on the total rainfall of a season, and on the timing, is less clear. What is certain is that billions of people live in regions that depend on this seasonal pattern, and that a change of a few weeks in the arrival of the rains could matter more than a change in the total.</p>` },
+  items: [
+    it('lsat-rcd-35371', 3, 'detail', 'According to the passage, the monsoon winds reverse their direction because',
+      ['land and sea heat and cool at different rates, so that the difference in temperature changes with the season', 'sailors change the direction of their ships', 'mountains move from one season to the next', 'the Pacific Ocean is warmer than the Arabian Sea', 'ships carry moist air with them'],
+      '<p>The first paragraph explains the cause as the unequal heating of land and sea. {A}. The other options are not stated, and the Pacific is mentioned only as an influence on the strength of the rains.</p>'),
+    it('lsat-rcd-35372', 3, 'detail', 'According to the passage, the cities that hosted merchants waiting for the winds to turn',
+      ['grew rich because cargoes had to be stored and sold during the delay', 'were abandoned in the dry season', 'refused to trade with India', 'built ships that did not depend on the winds', 'were destroyed by floods'],
+      '<p>The second paragraph says so. {A}. The other options are not stated.</p>'),
+    it('lsat-rcd-35373', 4, 'inference', 'The passage suggests that a ship setting out from Arabia for India in the season of the north-east wind would most likely',
+      ['make a slow and difficult voyage', 'arrive more quickly than at any other time', 'be carried to India without effort', 'meet heavy rain throughout the voyage', 'find that the winds had reversed during the voyage'],
+      '<p>The north-east wind blows from the land toward the ocean in winter and favours the return voyage from India, so a voyage toward India in that season would be against it. The passage says a voyage in the wrong season is “slow, dangerous or impossible”. {A}. The other options contradict this.</p>', 'Confusing the direction of the winter wind with the summer wind.'),
+    it('lsat-rcd-35374', 4, 'inference', 'It can be inferred from the passage that, in the region described, the rains of the season are heaviest where',
+      ['moist air from the sea is lifted over hills and mountains', 'dry air blows from land to sea', 'the sea is warmer than the land in summer', 'there are no hills', 'the air does not cool as it rises'],
+      '<p>The first paragraph says that moist air carried inland and lifted over hills and mountains cools and drops its water. {A}. The other options describe dry winter conditions or contradict the passage.</p>'),
+    it('lsat-rcd-35375', 5, 'inference', 'The author’s final sentence implies that a monsoon that brought the usual total rainfall but arrived several weeks late could',
+      ['still harm farmers whose crops were planted to meet the usual timing', 'cause no harm at all', 'prove that the ocean had cooled', 'prevent merchants from sailing', 'change the cause of the monsoon'],
+      '<p>The author says that a change of a few weeks in the arrival of the rains could matter more than a change in the total, because crops are planted to meet them. {A}. The other options are not implied.</p>', 'Assuming that the total is all that matters to farmers.'),
+    it('lsat-rcd-35376', 5, 'weaken', 'Which one of the following, if true, would most weaken the passage’s explanation of why the monsoon winds reverse?',
+      ['The winds were found to reverse in a region where the land and the sea stayed at nearly the same temperature in all seasons.', 'Sailors used the winds to cross the ocean.', 'Farmers plant their crops to meet the rains.', 'Moist air cools as it is lifted over mountains.', 'Dry years and wet years sometimes come in runs.'],
+      '<p>The explanation depends on a difference in temperature between land and sea. A reversal without such a difference would show that the explanation is incomplete or wrong. {A}. The other statements are in the passage already or are about its other points.</p>'),
+  ],
+};
+})();
+
+// ---- di-pardons ----
+export const di_pardons = (() => {
+// LSAT RC passage (law, detail and inference): the power to pardon and its safeguards. Original, written for fibub.
+const it = rc('p4317');
+return {
+  group: 'p4317',
+  passage: { title: 'Passage: the power to forgive a sentence', passage: `<p>Most legal systems contain a power, held by a head of state or by a board that acts on that person’s behalf, to pardon a person convicted of an offence. A pardon can take several forms. It may release a person from prison, reduce a sentence, restore rights that were lost by conviction, or wipe a conviction from the record. A related power, clemency, covers the milder forms. The power is old: it descends from the time when the ruler was the source of all justice, and the ruler’s mercy was a part of that role. It might seem odd that a modern system, which values the rule of law, should keep so personal a power. Yet it has survived, and the reasons that are given for it deserve to be understood.</p>
+<p>The first reason is the correction of error. Courts are careful, but they are not perfect, and cases occur in which new evidence appears after the appeals have been exhausted. A court may be unable to reopen a case because the time for appeal has passed, or because the new evidence does not fit the narrow grounds on which a judgment may be set aside. A pardon is a way of putting right a result that the ordinary process cannot. The second reason is the mitigation of harshness. A law that is written in general terms may produce an unjust result in an unusual case, as when a long sentence required by a rule is imposed on a person whose conduct, in all the circumstances, deserves less. The pardon allows the particular case to be treated as it deserves.</p>
+<p>The power has dangers as well. It can be used to reward friends, to favour the powerful, or to shield those who acted on behalf of the one who pardons. Because a pardon is seldom explained, the public cannot easily judge whether it was just. Different systems have sought to reduce these risks in different ways. Some require the advice of a board that reviews applications and gives reasons for its recommendations; some exclude certain offences, such as those committed by officials in office, from the power; and some require that the decision be published. None of these safeguards makes the power disappear, and critics argue that a system with good appeals and flexible sentencing has little need for it.</p>
+<p>Defenders reply that no system of appeals can foresee every case, and that a power that is rarely used is not rendered useless by being rare. The question is not whether the power is needed every day but whether there should be a final place in the system where an injustice, once seen, can be put right. Whether the existing safeguards are enough to keep that place from being abused is a matter on which reasonable people differ, and the answer may depend on how often and how openly the power is used.</p>` },
+  items: [
+    it('lsat-rcd-35377', 3, 'detail', 'According to the passage, a pardon can',
+      ['release a person from prison, reduce a sentence, restore lost rights, or remove a conviction from the record', 'only release a person from prison', 'only reduce a sentence by a fixed amount', 'be granted only by a court of appeal', 'never be reviewed by a board'],
+      '<p>The first paragraph lists these forms. {A}. The other options narrow or contradict the list, and the third paragraph mentions that some systems use a board.</p>'),
+    it('lsat-rcd-35378', 3, 'detail', 'According to the passage, the second reason given for keeping the power of pardon is that it allows',
+      ['an unjust result produced by a general law in an unusual case to be softened', 'a ruler to reward friends', 'courts to reopen every case', 'sentences to be made harsher', 'appeals to be abolished'],
+      '<p>The second paragraph names the mitigation of harshness. {A}. Rewarding friends is one of the dangers; the other options are not stated.</p>'),
+    it('lsat-rcd-35379', 4, 'inference', 'The passage suggests that a pardon could be the only remedy for a person convicted on evidence later found to be false if',
+      ['the time for appeal had passed and the new evidence did not fit the narrow grounds for setting aside a judgment', 'the court was still hearing the appeal', 'the new evidence supported the conviction', 'the person had already received a lighter sentence', 'the board had refused to give reasons'],
+      '<p>The second paragraph says a pardon can correct a result the ordinary process cannot reach, when appeals are closed or the evidence fits no ground. {A}. The other options describe situations in which the ordinary process remains available or that are irrelevant.</p>'),
+    it('lsat-rcd-35380', 4, 'inference', 'The passage suggests that requiring a board to publish its reasons for pardon recommendations would most directly reduce the risk that',
+      ['the power is used to favour friends without the public being able to judge it', 'courts will stop hearing appeals', 'sentences will become too lenient', 'the power will become old', 'ordinary laws will be written in general terms'],
+      '<p>The danger described is that a pardon is seldom explained, so the public cannot judge whether it was just. Published reasons address that danger. {A}. The other options are not dangers that reasons would address.</p>'),
+    it('lsat-rcd-35381', 5, 'inference', 'The passage suggests that the critics mentioned in the third paragraph would be most likely to accept the power of pardon if',
+      ['they became convinced that appeals and sentencing already corrected injustices as fully as could be hoped', 'it were used more often and without explanation', 'it were extended to every offence committed by officials', 'it were given to a single person with no review', 'courts were forbidden to reopen any case'],
+      '<p>Critics argue that a system with good appeals and flexible sentencing has little need for the power. If they were convinced such a system already existed, their objection would lose force. {A}. The other options would increase the dangers they fear or are not suggested.</p>', 'Choosing a change that increases the dangers the critics fear.'),
+    it('lsat-rcd-35382', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the defenders’ reply that a rarely used power is still worth keeping?',
+      ['In a number of cases that had passed through every appeal, a pardon corrected a mistake that was later confirmed by new evidence, although such pardons were granted only a few times in a decade.', 'The power of pardon is old.', 'Some systems exclude certain offences from the power.', 'A pardon can take several forms.', 'Pardons are seldom explained to the public.'],
+      '<p>The reply is that even rare use may correct injustices that nothing else can. Confirmed corrections by pardon support it. {A}. The other options are facts from the passage that do not show the value of a rarely used power.</p>'),
+  ],
+};
+})();
+
+// ---- di-animal_fables ----
+export const di_animal_fables = (() => {
+// LSAT RC passage (humanities, detail and inference): fables and what the animals stand for. Original, written for fibub.
+const it = rc('p4318');
+return {
+  group: 'p4318',
+  passage: { title: 'Passage: why the fox always talks', passage: `<p>Fables are among the oldest and most widely shared forms of story. A fable is a short tale, in prose or verse, in which animals, and sometimes plants or objects, speak and act like people, and which ends in a moral that the reader is expected to draw. Collections of fables survive from ancient India, Greece and many other places, and the same tales, with changes in detail, turn up in regions that had little direct contact with each other. A tortoise and a hare race; a crow is flattered into dropping its food; a lion is freed by a mouse. The stories have a long life partly because they are so easily carried. They can be told in a minute, require no equipment and make a point that a listener remembers.</p>
+<p>Why animals? One reason is economy. A fox, to anyone who knows foxes only by repute, means cunning, and a lamb means innocence. The author does not have to describe a character at length, since the audience supplies the traits, and the story can move quickly to its point. The animals therefore work much like the figures of a chess board, whose powers are known before the game starts. A second reason is distance. A tale about a wolf who cheats a lamb can be told in a court or a market without naming any person, and it lets a teller criticise the powerful with a deniability that a direct accusation would not allow. Some traditions of fables developed among people who had little power, and it is easy to see the attraction of a form in which an insult can always be explained as a story about animals.</p>
+<p>The fable is not simple in the way that it appears. The moral attached to a tale is often added by a later editor, and the same story may be given different morals in different collections. A tale in which a fox is shut out from some grapes and declares them sour has been used to teach that people despise what they cannot have, and also to teach that the wise do not grieve over what is out of reach. Readers can accordingly find in a fable a lesson that the original teller did not intend, and a fable is thus part of a conversation in which each generation adds a comment of its own.</p>
+<p>Modern writers have used the form freely. A story of animals who take over a farm and are corrupted by their power, or of a small creature who defeats a larger one by wit, is understood at once as a story about people. The fable’s survival suggests that it does something that longer, more realistic stories do not: it removes the particulars of a case, such as the names, faces and histories of the people involved, and leaves the pattern, which is what we need to recognise when it appears again in our own lives.</p>` },
+  items: [
+    it('lsat-rcd-35383', 3, 'detail', 'According to the passage, one reason fables use animals is that',
+      ['the audience already attaches traits to animals, so that the author need not describe a character at length', 'animals cannot be criticised', 'the tales were first told to animals', 'fables must always have a fox in them', 'readers dislike human characters'],
+      '<p>The second paragraph says the audience supplies the traits. {A}. The other options are not stated.</p>'),
+    it('lsat-rcd-35384', 3, 'detail', 'According to the passage, the moral attached to a fable',
+      ['is often added by a later editor and may differ between collections', 'is always the one the original teller intended', 'is never stated', 'is the same in every tradition', 'is added by the animals themselves'],
+      '<p>The third paragraph says so. {A}. The other options contradict this.</p>'),
+    it('lsat-rcd-35385', 4, 'inference', 'The passage suggests that the story of the fox and the grapes shows that',
+      ['a single tale can be read to teach quite different lessons', 'foxes are in fact cunning', 'a moral is always part of the original tale', 'the tale was invented in India', 'fables are only for children'],
+      '<p>The author says the tale has been used to teach two different lessons. {A}. The other options are not suggested; the author does not say that foxes are cunning in fact, only that they are taken to be so.</p>'),
+    it('lsat-rcd-35386', 4, 'inference', 'The passage suggests that a teller of fables in a society with powerful rulers would find the form useful because',
+      ['a criticism could be presented as a tale about animals and so denied if a ruler objected', 'rulers disliked animals', 'fables were forbidden by law', 'animals could be persuaded to act as witnesses', 'the form was too long for a market'],
+      '<p>The second paragraph describes the “deniability” of the form. {A}. The other options are not suggested, and the author says that fables are short.</p>'),
+    it('lsat-rcd-35387', 5, 'application', 'Which one of the following would the author be most likely to regard as an example of the modern use of the fable form described in the fourth paragraph?',
+      ['A story of animals on a farm who are corrupted by power, understood at once as a story about people', 'A detailed biography of a named statesman', 'A scientific report on the diet of foxes', 'A guide to the care of farm animals', 'A history of the invention of the chess board'],
+      '<p>The final paragraph gives exactly this kind of story as a modern fable. {A}. The other options are not stories in which animals stand for people.</p>', 'Choosing a work about animals that does not use them as figures for people.'),
+    it('lsat-rcd-35388', 5, 'weaken', 'Which one of the following, if true, would most weaken the suggestion that fables survive because they remove particulars and leave a recognisable pattern?',
+      ['Fables that were rewritten to add names, faces and histories of particular people were retold and remembered more than the same fables in their short form.', 'Fables are short and easy to carry.', 'The same tales appear in regions with little direct contact.', 'Animals stand for human traits in many cultures.', 'A moral may be added later by an editor.'],
+      '<p>The suggestion is that removing particulars is what makes fables last. If versions with particulars lasted longer, the suggestion would be weakened. {A}. The other statements are in the passage or are consistent with it.</p>'),
+  ],
+};
+})();
+
+// ---- di-import_taxes ----
+export const di_import_taxes = (() => {
+// LSAT RC passage (social science and history, detail and inference): taxes on imported goods. Original, written for fibub.
+const it = rc('p4319');
+return {
+  group: 'p4319',
+  passage: { title: 'Passage: the toll at the border', passage: `<p>A tariff is a tax on goods that cross a border, and for most of recorded history it was the easiest tax to collect. A ship had to enter a harbour, a caravan had to pass through a gate, and a collector stationed there could count the cargo and take a share. Long before governments could measure the incomes of their citizens, they could measure the goods that arrived at the docks, and for many states the tariff was the largest single source of revenue. Even today, in poorer countries where much economic activity is informal and hard to count, taxes on trade often provide a large part of the budget.</p>
+<p>Governments have also used tariffs for a second purpose, which is to shelter local producers from foreign competition. The best-known argument for this is that of the infant industry. A new industry in a country, the argument runs, may be unable to match the cost of established producers abroad, who have had decades to learn their work and to build large factories. If the new industry is protected for a time by a tariff on imports, it can grow, learn and lower its costs, and at length stand without help. The argument has some historical support, since several countries that now export manufactured goods protected their industries in the early years. It has also been used to protect industries that never grew up, and that continued, decade after decade, to ask for the shelter that had been meant to be temporary.</p>
+<p>Economists have long pointed out that tariffs have costs that are widely spread. A tax on imported goods raises their price, and since it also lets the local producers raise theirs, buyers pay more for the goods in question. Many imported goods are not consumed but used as materials by other firms, so that a tariff on steel, for example, raises the costs of those who make machines or cars. Tariffs also invite retaliation, since a country whose goods are taxed may tax those of its trading partner in return, and the exporters on both sides are then worse off.</p>
+<p>The costs of a tariff are usually less visible than its benefits. The workers in a protected industry know who has saved their jobs; the buyers who pay slightly more for many goods seldom know why. This difference in visibility helps to explain why tariffs survive even when their costs exceed their benefits, and it is one reason that agreements among countries to reduce tariffs together, instead of one by one, have been so important. A country that lowers its tariffs in return for lower tariffs elsewhere gains new customers for its exports to set against the protection that it gives up.</p>` },
+  items: [
+    it('lsat-rcd-35389', 3, 'detail', 'According to the passage, tariffs were for a long time a major source of government revenue because',
+      ['goods arriving at ports and gates were easy to count and tax, even when incomes could not be measured', 'citizens willingly paid them', 'foreign governments paid them', 'they were never opposed by merchants', 'they were collected by the producers'],
+      '<p>The first paragraph says so. {A}. The other options are not stated.</p>'),
+    it('lsat-rcd-35390', 3, 'detail', 'According to the passage, the infant industry argument holds that a new industry',
+      ['may need temporary protection in order to grow and lower its costs', 'should never be taxed', 'is always more efficient than established producers', 'should be sold to foreign firms', 'cannot be helped by tariffs'],
+      '<p>The second paragraph states the argument. {A}. The other options are not stated, or contradict it.</p>'),
+    it('lsat-rcd-35391', 4, 'inference', 'The passage suggests that a tariff on steel would most directly harm',
+      ['firms that use steel as a material in making machines or cars', 'firms that produce no goods at all', 'foreign consumers of local goods only', 'collectors at the border', 'producers of steel in the country imposing the tariff'],
+      '<p>The third paragraph says that a tariff on steel raises the costs of those who make machines or cars. {A}. Local steel producers would be helped, not harmed, by protection from imports.</p>', 'Assuming a tariff harms the protected industry.'),
+    it('lsat-rcd-35392', 4, 'inference', 'The passage suggests that one reason a country may be unwilling to lower its tariffs alone is that',
+      ['it would give up protection without gaining new customers for its exports', 'tariffs are the only source of revenue', 'foreign governments would object to lower tariffs', 'its own producers would be free of competition', 'retaliation would end'],
+      '<p>The last paragraph says that a country that lowers tariffs in return for lower tariffs elsewhere gains customers to set against the protection it gives up, which implies that lowering them alone would not. {A}. The other options are not suggested, and the fourth and fifth contradict the effect of lowering tariffs.</p>'),
+    it('lsat-rcd-35393', 5, 'inference', 'The passage suggests that the survival of a tariff whose costs exceed its benefits is explained at least in part by',
+      ['the fact that those who gain from it know who they are, while those who pay seldom know why', 'the unwillingness of the workers to take jobs elsewhere', 'the refusal of governments to count the cost', 'the success of every infant industry', 'the lack of retaliation by trading partners'],
+      '<p>The final paragraph points to the difference in visibility of costs and benefits. {A}. The other options are not what the author offers.</p>', 'Choosing a reason that the author does not give.'),
+    it('lsat-rcd-35394', 5, 'weaken', 'Which one of the following, if true, would most weaken the passage’s claim that tariffs have costs that are widely spread?',
+      ['A tariff on a good was found to raise no price that any buyer paid and to leave the costs of other firms unchanged, because the foreign sellers lowered their prices by the amount of the tax.', 'Tariffs can provide revenue for governments.', 'Some countries protected their industries in the early years.', 'Countries may retaliate against tariffs.', 'Workers in a protected industry know who saved their jobs.'],
+      '<p>The claim is that tariffs raise prices and costs for many. If foreign sellers absorbed the whole tax, buyers would not pay more, and the claim would be weakened. {A}. The other statements do not bear on whether the costs fall on buyers.</p>'),
+  ],
+};
+})();
+
+// ---- di-river_deltas ----
+export const di_river_deltas = (() => {
+// LSAT RC passage (natural science, detail and inference): how deltas form and why they are changing. Original, written for fibub.
+const it = rc('p4320');
+return {
+  group: 'p4320',
+  passage: { title: 'Passage: the land that a river builds', passage: `<p>A river carries more than water. It carries sand, silt and clay picked up from its bed, its banks and the land it drains, and as long as it flows quickly it keeps this load in suspension. When the river reaches a lake or the sea, it slows abruptly, and the load drops. Over centuries the sediment accumulates in a broad wedge of new land, which splits the river into a number of channels. Such a landform is called a delta, after the Greek letter whose triangle it often resembles.</p>
+<p>The shape of a delta depends on the contest between the river and the sea. Where the river is strong and the sea is calm, the sediment is dropped near the mouth of each channel and builds long, narrow fingers out into open water, giving a form that is sometimes compared to the foot of a bird. Where waves are strong, they push the sediment back toward the shore and spread it into smooth curves, so that the coast is straighter. Where the tides are large, they carve the mouth of the river into broad, funnel-shaped channels separated by long bars of sand and mud. Within a single delta, the pattern can change as channels shift: a river that has built up its bed with sediment may abandon its course, break through its bank and flow by a shorter route, and the old channel dries up.</p>
+<p>Deltas attract people. The soil is rich, the land is flat and water is plentiful, and the channels provide routes for transport. Some of the densest populations in the world live on them. But the same properties make them vulnerable. A delta is built from soft sediment which gradually compacts under its own weight, so that the ground sinks unless fresh sediment is added. When a river is dammed upstream, much of its load is trapped behind the dam, and the delta receives less than it needs. The removal of water or gas from beneath the ground can make the sinking faster. At the same time, the level of the sea is rising, and the combined effect is that in several of the largest deltas the land is now sinking relative to the sea faster than the sea is rising by itself.</p>
+<p>Engineers have built walls to keep the sea out and have dug channels to keep the rivers where they are, but these measures may make matters worse, because they prevent the sediment from spreading across the land that needs it. Some recent plans seek to work with the river instead, by opening gaps in embankments so that muddy water can flood fields in a controlled way and leave its load behind. Such schemes call for farmers to accept a flood on their land, and not all are willing, so that the future of the delta depends on persuasion as much as on engineering.</p>` },
+  items: [
+    it('lsat-rcd-35395', 3, 'detail', 'According to the passage, a river drops its sediment when it reaches a lake or the sea because',
+      ['it slows abruptly and can no longer keep its load in suspension', 'the water becomes salty', 'the delta pushes it back', 'engineers build walls', 'the tides carve funnel-shaped channels'],
+      '<p>The first paragraph says the river slows abruptly and the load drops. {A}. The other options are not stated as the reason.</p>'),
+    it('lsat-rcd-35396', 3, 'detail', 'According to the passage, the “bird’s foot” form of a delta is found where',
+      ['the river is strong and the sea is calm', 'the waves are strong', 'the tides are large', 'the river has been dammed', 'the land is sinking'],
+      '<p>The second paragraph says so. {A}. Strong waves produce smooth curves and large tides produce funnel-shaped channels.</p>', 'Confusing the forms produced by waves, tides and rivers.'),
+    it('lsat-rcd-35397', 4, 'inference', 'The passage suggests that a delta whose river has been dammed upstream would most likely',
+      ['sink faster relative to the sea because less sediment arrives to replace what compacts', 'grow more quickly', 'be unaffected', 'become fan-shaped', 'rise above the sea'],
+      '<p>The third paragraph says that dams trap sediment and that the ground sinks unless fresh sediment is added. {A}. The other options contradict this.</p>'),
+    it('lsat-rcd-35398', 4, 'inference', 'The passage suggests that building walls to keep the sea out of a delta may',
+      ['worsen the sinking of the land by keeping sediment from spreading across it', 'cause the delta to grow', 'prevent all flooding for ever', 'make the soil richer', 'restore the river’s original channel'],
+      '<p>The final paragraph says such measures may prevent sediment from spreading across land that needs it. {A}. The other options are not suggested.</p>'),
+    it('lsat-rcd-35399', 5, 'inference', 'The passage’s account of why a river may change its course within a delta implies that',
+      ['the build-up of sediment in a channel can lead the river to find a shorter route', 'channels never move', 'rivers cannot carry sand', 'the sea decides where the river flows', 'a delta needs no sediment'],
+      '<p>The second paragraph says a river that has built up its bed may break through its bank and flow by a shorter route. {A}. The other options are not implied.</p>'),
+    it('lsat-rcd-35400', 5, 'weaken', 'Which one of the following, if true, would most weaken the passage’s claim that dams upstream contribute to the sinking of deltas?',
+      ['Several deltas whose rivers had large dams upstream were found to be receiving as much sediment as they had before the dams were built.', 'Deltas are among the most densely populated places.', 'Compaction occurs under the weight of sediment.', 'Water and gas are removed from beneath some deltas.', 'The level of the sea is rising.'],
+      '<p>The claim depends on dams reducing the sediment that reaches the delta. If deltas below large dams receive as much as before, that link is weakened. {A}. The other statements are facts that the passage itself uses.</p>'),
+  ],
+};
+})();

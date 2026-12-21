@@ -1580,9 +1580,9 @@ export default tidyGens({
       sol: "<p>Raise both sides to the power 2/3: <i>x</i> = 125<sup>2/3</sup> = (∛125)&sup2; = 5&sup2; = <b>25</b>. Check: 25<sup>3/2</sup> = 5&sup3; = 125.</p>",
       trap: "Raising to the power 3/2 instead of 2/3, which gives 1,397." },
     { id: "sat-re-329", type: 'nat', marks: 1, level: 4, exams: ['sat'], sub: "powers with the same base", facets: F,
-      q: "<p>The positive number <i>a</i> satisfies <i>a</i><sup>x</sup> = 4 and <i>a</i><sup>y</sup> = 9. What is the value of <i>a</i><sup>(<i>x</i> + <i>y</i>)/2</sup>?</p>",
-      answer: 6, tol: 0, calc: ()=>Math.sqrt(4*9),
-      sol: "<p>Since <i>a</i><sup><i>x</i> + <i>y</i></sup> = <i>a</i><sup>x</sup> &middot; <i>a</i><sup>y</sup> = 4 &times; 9 = 36, taking the power 1/2 gives <i>a</i><sup>(<i>x</i> + <i>y</i>)/2</sup> = &radic;36 = <b>6</b>.</p>",
-      trap: "Averaging 4 and 9 to get 6.5." },
+      q: "<p>The positive number <i>x</i> satisfies 4<sup><i>x</i></sup> &middot; 8<sup><i>x</i> &minus; 1</sup> = 4096. What is the value of <i>x</i>?</p>",
+      answer: 3, tol: 0, calc: ()=>(12+3)/5,
+      sol: "<p>Write both bases as powers of 2: 4<sup><i>x</i></sup> = 2<sup>2<i>x</i></sup> and 8<sup><i>x</i> &minus; 1</sup> = 2<sup>3<i>x</i> &minus; 3</sup>. Multiplying adds the exponents, giving 2<sup>5<i>x</i> &minus; 3</sup>. Since 4096 = 2<sup>12</sup>, 5<i>x</i> &minus; 3 = 12, so <i>x</i> = <b>3</b>.</p>",
+      trap: "Multiplying the bases (4 &times; 8) instead of writing both as powers of 2." },
   ],
 }, ['sat-re-g03']);
