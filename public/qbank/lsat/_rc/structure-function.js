@@ -5804,3 +5804,136 @@ return {
   ],
 };
 })();
+
+// ---- sf-mountain-cold ----
+export const sf_mountain_cold = (() => {
+// LSAT RC structure and function (atmospheric science): why high places are cold. Original, written for fibub.
+const it = rc('p4472');
+return {
+  group: 'p4472',
+  passage: { title: 'Passage: why the summit is colder than the valley', passage: `<p>A traveller who climbs a mountain in summer may start in shirtsleeves and finish in a coat, and may meet snow at the top in a month when the valley below is warm. It seems odd that the cold should increase as one comes closer to the Sun, and many people, if asked, offer an explanation that sounds plausible: the ground is the source of the warmth, and the higher one goes, the farther one is from the ground. The explanation is partly right, but it is incomplete, and it does not explain why the air should cool as it rises instead of merely being a little less heated.</p>
+<p>The central fact is that air pressure falls with height. The air at the foot of a mountain carries the weight of all the air above it, but the air at the top carries only what lies above the summit. When a parcel of air is lifted, for example when wind pushes it up a slope, it moves into a region of lower pressure and expands. Expanding gas does work against the surrounding air, and the energy for that work comes from the gas itself, which therefore cools. The effect is large: in dry air, the temperature falls by about ten degrees Celsius for each kilometre that the air rises. No heat has to be lost to the surroundings for this to happen. The same effect is felt when a can of compressed gas is sprayed and grows cold in the hand.</p>
+<p>The rate of cooling is not the same everywhere. In moist air, the cooling is slower, because as the air cools, water vapour condenses into cloud and releases heat. A day when the valley is humid may thus show a smaller difference between valley and summit than a dry day. The average difference, measured over many days and places, is about six and a half degrees for each kilometre of height. This is why snow stays on high peaks even near the equator, and why a mountain traveller must carry warm clothing even in a warm country.</p>
+<p>The idea of distance from the ground is not wrong so much as secondary. The ground does warm the lowest layer of air, and in still weather the air close to it is warmer than the air above. But a mountain summit is surrounded by free air, not by ground, and its temperature is close to that of the air around it, which is set by the cooling effect described above. The Sun’s rays pass through thin air without heating it much, so the air at the summit gets little direct warmth from the Sun even though it is a few kilometres closer to it.</p>` },
+  items: [
+    it('lsat-rcs-36307', 3, 'purpose', 'The primary purpose of the passage is to',
+      ['replace a partly right everyday explanation with a fuller account of why air cools as it rises', 'argue that mountains should not be climbed in summer', 'prove that the Sun is farther from valleys than from summits', 'describe the formation of snow on peaks', 'compare the weather of different countries'],
+      '<p>The author starts with a plausible explanation, calls it incomplete, gives the cooling-on-expansion account, and returns to explain why the first explanation is secondary. {A}. The author does not claim that distance from the Sun matters.</p>'),
+    it('lsat-rcs-36308', 3, 'paragraph function', 'The first paragraph serves primarily to',
+      ['pose a puzzle and introduce a common explanation that the passage will qualify', 'give the final conclusion of the passage', 'argue that air does not cool as it rises', 'describe the experience of a particular climber', 'define air pressure'],
+      '<p>The paragraph describes the puzzle and the common explanation, then calls it "incomplete". {A}. It does not give the conclusion, which comes in the later paragraphs.</p>'),
+    it('lsat-rcs-36309', 4, 'function', 'The author mentions a can of compressed gas that grows cold when sprayed primarily to',
+      ['illustrate that expanding gas can cool without losing heat to its surroundings', 'argue that cans are better than mountains', 'show that gas is heavier than air', 'suggest that spraying warms the hand', 'explain why snow stays on peaks near the equator'],
+      '<p>The comparison follows the statement that no heat has to be lost to the surroundings, and shows the same effect in everyday life. {A}. The can does not explain snow.</p>', 'Reading an illustration as a separate claim.'),
+    it('lsat-rcs-36310', 3, 'paragraph function', 'The third paragraph serves primarily to',
+      ['qualify the account in the second by showing that the rate of cooling varies with moisture and giving an average', 'reject the account in the second', 'introduce a new puzzle about the Sun', 'summarise the whole passage', 'describe the clothing of travellers'],
+      '<p>The paragraph says the cooling rate is not the same everywhere, explains why moisture slows it and gives an average. {A}. It develops the earlier account rather than rejecting it.</p>'),
+    it('lsat-rcs-36311', 4, 'function', 'The author’s statement that the idea of distance from the ground is “not wrong so much as secondary” serves primarily to',
+      ['grant that the common explanation has some truth while ranking it below the main cause', 'endorse the common explanation completely', 'dismiss the common explanation as absurd', 'introduce an unrelated topic', 'show that the ground is always colder than the air'],
+      '<p>The author notes that the ground does warm the lowest layer of air but says the summit’s temperature is set by the cooling effect. {A}. The author neither endorses nor ridicules the common view.</p>', 'Seeing the author’s qualification as complete rejection.'),
+    it('lsat-rcs-36312', 5, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A familiar observation and a common explanation are presented, a fuller account is developed and qualified, and the common explanation is finally given its limited place.', 'A theory is stated and then tested by a series of experiments.', 'Two accounts are compared and the passage ends without a conclusion.', 'A rule is proposed, criticised and withdrawn.', 'A problem is described and the author declares it unsolvable.'],
+      '<p>Paragraph 1 gives the observation and the common explanation; paragraphs 2 and 3 give the fuller account and its qualification; paragraph 4 explains the limited truth of the first explanation. {A}. No experiments are described.</p>')
+  ],
+};
+})();
+
+// ---- sf-railway-gauge ----
+export const sf_railway_gauge = (() => {
+// LSAT RC structure and function (economics and technology): the width of railway track. Original, written for fibub.
+const it = rc('p4473');
+return {
+  group: 'p4473',
+  passage: { title: 'Passage: why the rails are the width they are', passage: `<p>The distance between the rails on most of the world’s railways is the same, a little over fourteen hundred millimetres. A popular story explains the figure by tracing it back to the width of a Roman chariot, which is supposed to have set the width of roads, then of wagons, then of the first tramways from which the railways developed. The story is neat and mostly invented. The early wagon-ways that carried coal from mines to rivers did have a width that suited a horse between the shafts, and the engineer who built the first main railways used that width because it was what he knew. But there was nothing necessary about it, and many other widths were tried.</p>
+<p>In the middle of the nineteenth century, a famous engineer built a major railway with rails more than two metres apart, arguing that a wider track would allow larger carriages and a smoother ride at speed. He was right about the ride and the carriages. Yet his line, and others of different widths in different countries, ran into a problem that no design could solve. Where two lines of different widths met, goods and passengers had to be unloaded and loaded again, at a cost in time, labour and breakage. Where a railway of one width wished to run trains on another’s track, it could not do so. Each company found that its own choice was less important than the choice of its neighbours.</p>
+<p>This is the economics of a network. A railway has little value if it cannot connect to others, and as the number of lines grew, so did the advantage of using the width that most of them used. The narrower common width was not better than the wider; it was simply the one that more people had already chosen. In Britain, the wider lines were eventually converted, in some cases in a single weekend, with thousands of workers moving one rail by the required distance along the whole length of the line. In other countries, the question was settled by law or by agreement between companies, and some regions that chose differently still pay for it, since trains crossing their borders must change their wheels or their cargo.</p>
+<p>The lesson goes beyond railways. When many parties must work together, the value of a standard lies mainly in its being shared, and the quality of the particular standard matters much less. A choice made for historical convenience, even for an accidental reason, may last for generations, and the cost of changing it grows with the number of people who depend on it. To ask whether the standard is the best possible is often to ask the wrong question; the better question is whether it is shared.</p>` },
+  items: [
+    it('lsat-rcs-36313', 3, 'purpose', 'The primary purpose of the passage is to',
+      ['argue that the width of railway track was settled by the benefits of a shared standard and not by superior design or ancient precedent', 'describe the engineering of Roman roads', 'prove that wider track is always better', 'explain how to convert a railway to a different width', 'criticise engineers for choosing narrow track'],
+      '<p>The author sets aside the chariot story, shows that a wider width was not adopted in spite of its advantages, and concludes that a standard’s sharedness matters most. {A}. The author says the wider track gave a smoother ride, so it is not criticised as inferior.</p>'),
+    it('lsat-rcs-36314', 3, 'paragraph function', 'The first paragraph serves primarily to',
+      ['present a popular explanation and begin to show that it is mostly invented', 'give the history of the Roman Empire', 'argue that horses should draw wagons', 'prove that all railways have the same width', 'introduce the engineer of the wider railway'],
+      '<p>The paragraph presents the chariot story, calls it "neat and mostly invented", and notes that other widths were tried. {A}. It mentions horse-drawn wagon-ways but does not argue for them.</p>'),
+    it('lsat-rcs-36315', 4, 'function', 'The author mentions that the wider track allowed larger carriages and a smoother ride primarily to',
+      ['concede an advantage of the wider track before showing that it did not decide the outcome', 'argue that the wider track should have been adopted', 'show that engineers were mistaken about carriages', 'support the story of the Roman chariot', 'explain why goods must be unloaded'],
+      '<p>The author says the engineer "was right about the ride and the carriages" but "his line ... ran into a problem that no design could solve". {A}. The point is that design advantages were not decisive.</p>', 'Mistaking a concession for the author’s conclusion.'),
+    it('lsat-rcs-36316', 3, 'function', 'The author mentions the conversion of lines in Britain in a single weekend primarily to',
+      ['illustrate how costly and large an undertaking it was to change a gauge once a network existed', 'show that wider lines were better', 'argue that no change is ever needed', 'suggest that only British lines were wide', 'prove that workers dislike rails'],
+      '<p>The example shows thousands of workers moving a rail along whole lines, which illustrates the effort involved in changing a standard. {A}. It does not show that wide lines were better.</p>'),
+    it('lsat-rcs-36317', 4, 'attitude', 'The author’s statement that to ask whether the standard is the best possible is “often to ask the wrong question” expresses which one of the following?',
+      ['the view that being shared is usually more important to a standard than its intrinsic quality', 'the view that all standards are equally good', 'a belief that railways should be abandoned', 'regret that Roman roads were not preserved', 'indifference to the question of efficiency'],
+      '<p>The sentence follows the claim that the value of a standard lies mainly in its being shared. {A}. The author does not say that all standards are equally good, only that quality matters less than sharing.</p>', 'Overstating “less important” to “irrelevant”.'),
+    it('lsat-rcs-36318', 5, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A popular story is dismissed, an episode is used to show the real cause, the cause is explained in general terms, and a broader lesson is drawn.', 'A theory is stated and then disproved by one experiment.', 'Two engineers are compared and one is preferred.', 'A series of dates is listed in order.', 'A problem is stated and then solved by a new design.'],
+      '<p>Paragraph 1 dismisses the chariot story; paragraph 2 uses the wider-track episode; paragraph 3 explains the network economics; paragraph 4 draws the lesson. {A}. No new design solves the problem.</p>')
+  ],
+};
+})();
+
+// ---- sf-dawn-chorus ----
+export const sf_dawn_chorus = (() => {
+// LSAT RC structure and function (behavioural ecology): why birds sing most at dawn. Original, written for fibub.
+const it = rc('p4474');
+return {
+  group: 'p4474',
+  passage: { title: 'Passage: the hour when the birds are loudest', passage: `<p>In spring, in many parts of the world, birdsong rises to a peak in the hour or so around sunrise, and then falls away as the day goes on. The dawn chorus is among the most familiar of natural sounds, and one might expect that its cause would be plain. In fact biologists have proposed several explanations, none of which is entirely satisfactory, and the debate illustrates how hard it can be to explain even a common pattern.</p>
+<p>The oldest explanation concerns the air. In the early morning the air is cool and still, and sound carries farther than later in the day, when warming air rises and sets up currents that scatter it. A singer who wishes to be heard by rivals or mates at a distance would gain by singing when the sound travels best. This explanation has been supported by measurements showing that songs travel farther at dawn. Its weakness is that it does not account for the fact that birds sing little during the still hours of the night, when the sound would travel even better.</p>
+<p>A second explanation turns on food. At dawn it is often too dark for birds to find food easily, and many insects on which they feed are not yet flying, so a bird that wakes has little else to do. Singing costs a bird some energy, but it is the best use of time that would otherwise be wasted. According to this view, as light increases and insects become active, birds turn to feeding and sing less. The explanation fits the timing, but it does not say why the singing should be so loud and so general, since a bird could use the time simply to wait.</p>
+<p>A third explanation treats song as a signal. A male that has survived the night and has enough strength left to sing for a long time at dawn shows rivals and mates that he is healthy. On this view the hour is chosen because the signal is then most informative, since all males can be compared at once and the one that sings longest has the most to show. Some evidence supports this idea: males that sing more at dawn tend to win mates sooner. The evidence is not conclusive, since it is not clear that singing causes the success.</p>
+<p>These explanations are not mutually exclusive, and it may well be that all play a part. The sound carries best, the food is scarce and the signal is clear, and each factor reinforces the others in making dawn the natural hour for song. If so, the chorus is not a puzzle with a single solution but a convergence of pressures, which may differ from one species to another.</p>` },
+  items: [
+    it('lsat-rcs-36319', 3, 'purpose', 'The primary purpose of the passage is to',
+      ['present and assess several explanations of the dawn chorus and suggest that they may work together', 'prove that birds sing only at dawn', 'argue that sound carries farther at night', 'describe how birds find food in the dark', 'show that biologists have solved the problem'],
+      '<p>The passage sets out three explanations, notes the weakness of each and ends by suggesting that all may play a part. {A}. The first paragraph says that none is entirely satisfactory, so the problem is not solved.</p>'),
+    it('lsat-rcs-36320', 3, 'paragraph function', 'The second paragraph serves primarily to',
+      ['present one explanation, the evidence for it and a difficulty it faces', 'give the final solution to the puzzle', 'argue that night singing is common', 'describe the energy cost of song', 'reject all explanations of the chorus'],
+      '<p>The paragraph describes the air explanation, the measurements supporting it, and its weakness regarding the night hours. {A}. It does not give a final solution.</p>'),
+    it('lsat-rcs-36321', 4, 'function', 'The author mentions that birds sing little during the still hours of the night primarily to',
+      ['point to a weakness in the explanation based on how well sound carries', 'prove that birds sleep at night', 'support the explanation based on food', 'show that songs cannot travel at night', 'argue that males sing longer at night'],
+      '<p>The sentence follows "Its weakness is that ..." and says that if good sound transmission were the reason, birds should sing in the still of night too. {A}. The author says the sound would travel even better at night.</p>', 'Reading the night-time fact as support for the explanation.'),
+    it('lsat-rcs-36322', 4, 'function', 'The author’s remark that it is not clear that singing causes the success of the males that sing most primarily serves to',
+      ['qualify the evidence offered for the signalling explanation', 'prove that the signalling explanation is false', 'show that females prefer silent males', 'support the explanation based on food', 'suggest that dawn is unimportant to mating'],
+      '<p>The author notes that males that sing more tend to win mates sooner, then says the evidence is not conclusive because a healthy male might both sing more and win mates for other reasons. {A}. It does not prove that the idea is false.</p>', 'Taking “not conclusive” to mean “refuted”.'),
+    it('lsat-rcs-36323', 3, 'attitude', 'The author’s attitude toward the three explanations considered together is best described as',
+      ['cautiously open to the possibility that each contributes', 'confident that only one is correct', 'dismissive of all of them', 'uninterested in which is correct', 'certain that the signalling explanation is right'],
+      '<p>The last paragraph says the explanations "are not mutually exclusive" and that all may play a part. {A}. The author does not choose one explanation.</p>'),
+    it('lsat-rcs-36324', 5, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A pattern is introduced, three explanations are presented and weighed in turn, and a conclusion is offered that combines them.', 'A theory is stated and then supported by a single long example.', 'A problem is posed, solved and then applied elsewhere.', 'Two explanations are compared and one is chosen.', 'A history of research is given in order of date.'],
+      '<p>Paragraph 1 introduces the pattern, paragraphs 2 to 4 present each explanation with evidence and difficulties, and paragraph 5 suggests they may combine. {A}. The passage is not a chronological history.</p>')
+  ],
+};
+})();
+
+// ---- sf-bronze-to-iron ----
+export const sf_bronze_to_iron = (() => {
+// LSAT RC structure and function (history of technology): why iron replaced bronze. Original, written for fibub.
+const it = rc('p4475');
+return {
+  group: 'p4475',
+  passage: { title: 'Passage: why the age of bronze ended', passage: `<p>It is natural to suppose that a new material replaces an old one because it is better. Iron is harder and tougher than bronze, and so, one might think, the age of bronze gave way to the age of iron as people discovered the stronger metal. The history is not so simple. Early iron, made in small furnaces and worked by hammering, was in many ways no better than bronze, and it was in some respects worse. Bronze, an alloy of copper with about a tenth part of tin, melts at a lower temperature and can be poured into moulds, and it resists corrosion better. Early ironworkers produced a soft metal with a patchy content of carbon, and it was only after they learned to add carbon and to heat and quench the metal in a controlled way that iron became a clearly superior material for tools and weapons. This took centuries.</p>
+<p>The reason that iron was adopted so widely before it was clearly better lies in the supply of tin. Copper ore is found in many parts of the world, but tin is rare, and the deposits that could supply the bronze-making regions of the ancient Near East lay far away, in a handful of places that traders had to reach by long routes over land and sea. The wrecks of ships that sank carrying ingots of copper and tin show that the trade was extensive and valuable. A bronze-using society depended on these long chains of exchange, and a disruption at any point, a war, the fall of a trading city or the loss of a route, could leave smiths without the metal they needed.</p>
+<p>Iron ore, by contrast, is found almost everywhere. A community with fuel, a furnace and some knowledge could make its own iron from local ore, without depending on distant partners. In the troubled centuries at the end of the Bronze Age, when trade across the eastern Mediterranean broke down, the ability to make tools from local materials became highly valuable. Iron spread not because it was better but because it was available when bronze was not.</p>
+<p>This explanation does not deny that iron’s qualities mattered in the end. Once smiths had learned to treat it, its advantages in hardness and in the low cost of its raw material ensured that it would not be abandoned when trade recovered. But the sequence of events matters. It was security of supply that gave iron its first foothold, and the discovery of how to improve it that kept it. To tell the story only in terms of better and worse is to miss the part played by economics and politics in the history of technology.</p>` },
+  items: [
+    it('lsat-rcs-36325', 3, 'purpose', 'The primary purpose of the passage is to',
+      ['explain that iron replaced bronze first because of secure supply and only later because of superior quality', 'prove that iron was always inferior to bronze', 'describe how to make bronze', 'argue that trade is unimportant to technology', 'show that bronze is stronger than steel'],
+      '<p>The author questions the "better material" account, explains the supply of tin and iron, and ends by saying that supply gave iron its foothold and improvement kept it. {A}. The author says iron’s qualities mattered in the end, so it was not always inferior.</p>'),
+    it('lsat-rcs-36326', 3, 'paragraph function', 'The first paragraph serves primarily to',
+      ['introduce a common assumption and show that early iron did not justify it', 'describe the trade routes for tin', 'give the author’s final conclusion', 'argue that bronze was a poor alloy', 'define the terms quench and alloy'],
+      '<p>The paragraph states the assumption that iron replaced bronze because it was better, then notes that early iron was in many ways no better. {A}. The trade routes are described in the second paragraph.</p>'),
+    it('lsat-rcs-36327', 4, 'function', 'The author mentions the wrecks of ships that sank carrying ingots of copper and tin primarily to',
+      ['provide evidence that the trade in metals was extensive and valuable', 'show that sailors were careless', 'prove that iron was unknown', 'argue that tin was common', 'explain why iron rusts'],
+      '<p>The author says the wrecks "show that the trade was extensive and valuable". {A}. It does not suggest tin was common; the same paragraph says it was rare.</p>'),
+    it('lsat-rcs-36328', 4, 'function', 'The third paragraph serves primarily to',
+      ['contrast the supply of iron with that of tin and apply the contrast to the end of the Bronze Age', 'argue that bronze was better than iron', 'describe how bronze is moulded', 'show that trade recovered quickly', 'give examples of corrosion'],
+      '<p>The paragraph says iron ore is found almost everywhere and that when trade broke down, making tools from local material became valuable. {A}. It says nothing about how quickly trade recovered, which appears in the last paragraph only as a condition.</p>', 'Taking a condition mentioned later as a claim of this paragraph.'),
+    it('lsat-rcs-36329', 3, 'attitude', 'Which one of the following best describes the author’s view of the claim that iron replaced bronze because it was better?',
+      ['It is incomplete, because it neglects the role of supply and politics, though it is true of later events.', 'It is entirely correct.', 'It is entirely false.', 'It cannot be assessed.', 'It is true only of bronze weapons.'],
+      '<p>The author says iron’s advantages mattered in the end but that to tell the story only in terms of better and worse "is to miss the part played by economics and politics". {A}. The author does not call the claim entirely false.</p>', 'Choosing an all-or-nothing verdict.'),
+    it('lsat-rcs-36330', 5, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A common assumption is introduced and complicated, an alternative explanation is developed, and the alternative is then qualified by a concession.', 'A hypothesis is stated and tested by a series of experiments.', 'A problem is posed and left unsolved.', 'Two metals are compared and one is condemned.', 'A story is told in order of date and then criticised for errors of fact.'],
+      '<p>Paragraph 1 introduces the assumption and the difficulty with it; paragraphs 2 and 3 develop the supply explanation; paragraph 4 concedes that quality mattered in the end and restates the sequence. {A}. The passage resolves its problem.</p>')
+  ],
+};
+})();

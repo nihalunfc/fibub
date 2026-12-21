@@ -5966,3 +5966,168 @@ return {
   ],
 };
 })();
+
+// ---- aa-scientific-names ----
+export const aa_scientific_names = (() => {
+// LSAT RC author attitude (natural history and language): scientific names and common names. Original, written for fibub.
+const it = rc('p4462');
+return {
+  group: 'p4462',
+  passage: { title: 'Passage: why the robin has two names', passage: `<p>Every species of animal or plant known to science has a name in two parts, the first for its genus and the second for the species within it, and the system has been in use since the eighteenth century. To a newcomer it can look like a way of showing off. Why should anyone say Turdus merula when "blackbird" is perfectly clear? The complaint is not foolish, and those who make it are right that the common name is the one that people actually use. But it overlooks what a common name cannot do.</p>
+<p>The first difficulty is that common names are shared out carelessly. The bird that is called a robin in Europe is a small thrush-like relative of flycatchers, while the bird of that name in North America is a larger thrush that merely has a red breast. A traveller who reads that a robin eats worms may be told something true of one bird and false of another. The same name is often applied to several species, and the same species commonly has many names, some of them local. A fish that is sold under one name in one port and another in the next may be, in the market, two products and in the sea only one animal. In such confusion a researcher who wishes to report a result needs a name that will mean the same thing to a reader in another country and another language.</p>
+<p>The second point is that the two-part name is not a label but a statement. By placing a species in a genus it says that the species is more closely related to its fellows in that genus than to other animals, and thereby gives the reader a first guess about how it looks and lives. Scientific names do change, and the changes annoy even those who value them, because a species may be moved to a new genus when new evidence shows that it was placed wrongly. But such changes are a sign that the system is doing its job. The alternative, a set of names fixed for ever whether or not they were right, would keep the error and lose the information.</p>
+<p>None of this means that common names should be abandoned. They carry history, humour and local knowledge that no Latin name can, and a field guide that ignored them would be poorer. It means only that the two kinds of name do different jobs, and that a person who learns to use both has lost nothing by the effort and gained a way of speaking to the rest of the world.</p>` },
+  items: [
+    it('lsat-rca-36247', 3, 'attitude', 'The author’s attitude toward the complaint that scientific names are a way of showing off is best described as',
+      ['sympathetic to its source but convinced that it overlooks something important', 'scornful of those who make it', 'fully in agreement with it', 'indifferent to whether it is justified', 'amused but unwilling to say anything about it'],
+      '<p>The author calls the complaint "not foolish" and grants that common names are those people actually use, but says it "overlooks what a common name cannot do". {A}. "Scornful" is wrong because the author grants the complaint some force.</p>', 'Hearing criticism of a view as contempt for those who hold it.'),
+    it('lsat-rca-36248', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['defend the use of scientific names while acknowledging the value of common names', 'argue that common names should be abandoned', 'describe the history of the robin', 'explain how fish are sold in markets', 'show that scientific names never change'],
+      '<p>The author argues that scientific names do jobs that common names cannot but ends by saying common names should not be abandoned. {A}. The claim that scientific names never change contradicts the third paragraph.</p>'),
+    it('lsat-rca-36249', 3, 'function', 'The author mentions the two birds that are each called a robin primarily to',
+      ['illustrate how a common name can mean different things in different places', 'argue that both birds are thrushes', 'show that red breasts are rare', 'prove that European birds are smaller', 'explain why scientific names change'],
+      '<p>The example follows the claim that common names are shared out carelessly and shows the traveller misled by the same name. {A}. The author does not say that both birds are thrushes; the European one is a relative of flycatchers.</p>'),
+    it('lsat-rca-36250', 4, 'inference', 'The passage most strongly suggests that a change in a species’ scientific name would, in the author’s view, most often be a result of',
+      ['new evidence about the species’ relatives', 'a change in how people pronounce the name', 'a change in the common name used by fishermen', 'a decision that two-part names are unnecessary', 'the move of the species to another country'],
+      '<p>Paragraph 3 says a species may be moved to a new genus "when new evidence shows that it was placed wrongly". {A}. Common names and pronunciation are unrelated to the reason given.</p>'),
+    it('lsat-rca-36251', 4, 'attitude', 'The author’s attitude toward the annoyance caused by changes in scientific names is best described as',
+      ['understanding, while holding that the changes show the system working', 'resentful of the scientists who make them', 'convinced that the changes make the system useless', 'unaware that people are annoyed', 'amused at those who object'],
+      '<p>The author says the changes "annoy even those who value them" but are "a sign that the system is doing its job". {A}. The author blames neither scientists nor the system.</p>', 'Reading acknowledgement of a cost as agreement that it outweighs the benefit.'),
+    it('lsat-rca-36252', 5, 'weaken', 'Which one of the following, if true, would most weaken the author’s claim that a genus name gives the reader a first guess about how a species looks and lives?',
+      ['Many species placed in the same genus differ so greatly in appearance and way of life that a reader could learn almost nothing about one from knowing the others.', 'Some common names are used for many species.', 'A few robins have been moved to a different genus.', 'Field guides list common names.', 'Scientific names are in Latin.'],
+      '<p>The claim is that placing a species in a genus tells us something about it. If species in a genus differ so greatly that nothing can be inferred, the claim is undermined. {A}. The other statements do not bear on what a genus tells the reader.</p>')
+  ],
+};
+})();
+
+// ---- aa-curiosity-cabinets ----
+export const aa_curiosity_cabinets = (() => {
+// LSAT RC author attitude (history of collecting): early modern cabinets of curiosities. Original, written for fibub.
+const it = rc('p4463');
+return {
+  group: 'p4463',
+  passage: { title: 'Passage: the room full of everything', passage: `<p>In the sixteenth and seventeenth centuries, wealthy collectors in Europe filled rooms, and sometimes whole buildings, with objects that struck them as strange or rare. A single cabinet might hold a stuffed crocodile, a coin from a vanished empire, a seashell carved with a face, a clock, a piece of coral and a drawing by a famous painter. Later writers have often treated these collections as an amusing mess, the work of people who did not yet know how to organise knowledge and who gathered things for the thrill of owning them. The verdict is easy and, I think, mostly wrong.</p>
+<p>The owners were not confused about what they were doing. They believed that the world was a connected whole, and that nature, art and human skill all revealed the same creative power, so that a fine carving in ivory and a rare shell were like in kind. A collection that set them side by side was a kind of argument about this unity. The arrangement was often deliberate: objects were grouped by what they were made of, or by the resemblance of their forms, or by the story they told when placed together, and a visitor was expected to notice the likenesses. To a person who held these views, a cabinet that separated the natural from the made would have seemed to be hiding a truth, not revealing one.</p>
+<p>The collections also did real work. A collector who wanted to know what a newly arrived plant or animal was had to compare it with something, and the cabinet provided specimens to compare. Scholars wrote to collectors for access, and the lists that were drawn up, with their descriptions and drawings, were among the first attempts to catalogue the natural world. Many of the practices of the later museum, such as labelling, drawing up an inventory and inviting visitors in, were first worked out in these rooms.</p>
+<p>It is true that the cabinets mixed wonder with fraud, and a horn sold as a unicorn’s was not a harmless error. But the same could be said of any institution in its early days. We do not understand the history of science by laughing at a mixture of the real and the false in the rooms where it began, any more than we understand a modern collection by considering only its mistakes. It is more instructive to ask what the collectors thought they were doing, and to take their answer seriously.</p>` },
+  items: [
+    it('lsat-rca-36253', 3, 'attitude', 'The author’s attitude toward the view that curiosity cabinets were an amusing mess is best described as',
+      ['disagreement, on the ground that it ignores the collectors’ reasons', 'full agreement', 'neutral reporting', 'enthusiasm for its humour', 'concern that it may offend collectors'],
+      '<p>The author calls the verdict "easy and, I think, mostly wrong" and goes on to explain what the collectors thought they were doing. {A}. "Neutral reporting" fails because the author states a judgement.</p>', 'Missing the qualifier “mostly” and the author’s explicit verdict.'),
+    it('lsat-rca-36254', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['argue that curiosity cabinets should be understood in terms of the collectors’ own aims', 'describe the objects found in one particular cabinet', 'show that all the objects in the cabinets were fakes', 'argue that museums should return to the old style of display', 'explain how coral is gathered'],
+      '<p>The author rejects the amusing-mess verdict, explains the collectors’ view of the world, notes the cabinets’ real work, and ends by urging that their answer be taken seriously. {A}. The author does not call for a return to the old display style.</p>'),
+    it('lsat-rca-36255', 3, 'function', 'The author mentions that objects were grouped by material, by resemblance of form or by the story they told primarily to',
+      ['show that the arrangement was deliberate and not random', 'argue that the objects were all made of coral', 'suggest that visitors were bored', 'prove that cabinets were the first museums', 'explain why fraud was common'],
+      '<p>The sentence supports the claim that the arrangement "was often deliberate", against the picture of a mess. {A}. The author says museum practices were first worked out in the cabinets, but this detail is about arrangement.</p>'),
+    it('lsat-rca-36256', 4, 'inference', 'The passage suggests that a collector of the period would most likely have regarded a cabinet that separated the natural from the made as',
+      ['concealing a connection among all things that the collector believed in', 'an improvement in method', 'an accurate picture of nature', 'too expensive to arrange', 'a way to prevent fraud'],
+      '<p>The second paragraph says such a cabinet "would have seemed to be hiding a truth", the unity of creation. {A}. The collector would not have seen the separation as an improvement.</p>', 'Applying modern preferences about classification to the collectors.'),
+    it('lsat-rca-36257', 4, 'attitude', 'The author’s attitude toward the sale of a horn as a unicorn’s is best described as',
+      ['acceptance that it was a real fault, combined with a refusal to let it define the collections', 'amusement that anyone was deceived', 'excuse of it as a harmless error', 'belief that it shows the collectors were fools', 'indifference to the question of truth'],
+      '<p>The author says it "was not a harmless error" but that the same could be said of any institution in its early days. {A}. The author does not treat it as harmless nor as proof of foolishness.</p>'),
+    it('lsat-rca-36258', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the author’s claim that the cabinets did real work in the study of nature?',
+      ['Surviving letters show that scholars travelled to collectors in order to compare newly arrived plants with specimens in their cabinets, and later catalogues cite those comparisons.', 'Some collectors were very wealthy.', 'Crocodiles were rare in Europe.', 'Some cabinets were housed in whole buildings.', 'Some horns sold as unicorns’ were widely believed to be genuine.'],
+      '<p>The author’s claim is that cabinets supplied specimens for comparison and fed the first catalogues. Letters and catalogues citing comparisons would support it directly. {A}. The other facts do not concern the use of cabinets in study.</p>')
+  ],
+};
+})();
+
+// ---- aa-olympic-art ----
+export const aa_olympic_art = (() => {
+// LSAT RC author attitude (cultural history): art competitions at the early modern Olympic Games. Original, written for fibub.
+const it = rc('p4464');
+return {
+  group: 'p4464',
+  passage: { title: 'Passage: medals for poems', passage: `<p>For several decades in the first half of the twentieth century, the Olympic Games included competitions in the arts. Architects, sculptors, painters, composers and writers submitted works that were judged and awarded gold, silver and bronze medals, and the rules asked that the work be inspired by sport. The events were dropped after 1948, and they are now remembered, when they are remembered at all, as an embarrassing oddity. The common view is that the idea was misguided from the start: art, it is said, cannot be ranked like a race, and a medal for a poem is a category mistake.</p>
+<p>The objection has some force. A runner who crosses the line first has beaten the others by a measure on which all agree, whereas two judges of a sculpture may disagree sharply and neither be wrong. And the record of the competitions is not inspiring. Many entries were conventional, the juries were often cautious, and few of the winning works are remembered today, while some of the finest artists of the time did not take part.</p>
+<p>Yet the case against the idea is weaker than it seems. Prizes for the arts have never been thought absurd, and many exist today, in literature, film and music, with juries whose judgements are far from unanimous. If the problem were that art cannot be judged, those prizes would be absurd too. And the Olympic competitions rested on an older idea, that the ancient Games celebrated the training of the mind as well as the body, and that sport and art were two forms of the same striving for excellence. One may reject that idea, but it is not trivial, and it explains why the founders thought the Games incomplete without the arts.</p>
+<p>The real reason for the failure appears to have been practical. Works of art are large, fragile and slow to produce, they could not be performed before a stadium crowd, and the ruling that competitors must be amateurs sat uneasily with an art world in which artists live by selling their work. The events suffered from poor organisation, thin audiences and the lack of any means by which a visitor could judge them. These are defects of arrangement, not of principle. It would be a shame if a failure of management were allowed to stand as a verdict on a notion that deserves to be tested again, perhaps in some form other than medals.</p>` },
+  items: [
+    it('lsat-rca-36259', 3, 'attitude', 'The author’s attitude toward the common view that the art competitions were misguided from the start is best described as',
+      ['unpersuaded, because the view relies on an argument that would condemn other prizes too', 'fully persuaded', 'angry at those who hold it', 'uninterested in the question', 'convinced that the view is entirely without force'],
+      '<p>The author grants that the objection "has some force" but says the case against the idea is weaker than it seems because prizes in the arts exist today. {A}. The view that the objection is entirely without force overstates; the author concedes some force.</p>', 'Taking a partial concession as agreement, or dismissing the objection wholly.'),
+    it('lsat-rca-36260', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['argue that the failure of the Olympic art competitions was practical and that the idea deserves another trial', 'describe the careers of the artists who won medals', 'show that sport and art are unrelated', 'argue that the ancient Games included no arts', 'prove that art can be ranked like a race'],
+      '<p>The author presents the usual objection, answers it, and gives the practical reasons for failure, ending that the notion deserves testing again. {A}. The author does not claim that art can be ranked like a race, and says only that prizes need not be absurd.</p>'),
+    it('lsat-rca-36261', 3, 'function', 'The author mentions modern prizes in literature, film and music primarily to',
+      ['suggest that the objection that art cannot be judged would apply to them as well', 'show that artists prefer prizes to sales', 'argue that juries are always unanimous', 'support the claim that the Olympic juries were cautious', 'prove that the Olympics should return to its old rules'],
+      '<p>The author says that if the problem were that art cannot be judged, those prizes would be absurd too. {A}. The author says their judgements are far from unanimous.</p>'),
+    it('lsat-rca-36262', 4, 'inference', 'The passage most strongly suggests that the author would regard the requirement that competitors be amateurs as',
+      ['a source of difficulty for art competitions, because artists commonly live by selling their work', 'an essential feature of any art prize', 'proof that art cannot be judged', 'evidence of the founders’ dislike of art', 'a reason to ban prizes today'],
+      '<p>The final paragraph says the rule "sat uneasily" with an art world in which artists live by selling their work. {A}. The author blames arrangements, not principle, so the rule is not proof that art cannot be judged.</p>'),
+    it('lsat-rca-36263', 3, 'attitude', 'The author’s attitude toward the record of the competitions is best described as',
+      ['frank about their weaknesses without regarding them as a verdict on the idea', 'proud of their achievements', 'contemptuous of the artists who entered', 'unconcerned with what the entries were like', 'sure that no good work was entered'],
+      '<p>The author says "the record ... is not inspiring" and lists the faults, but says they are defects of arrangement, not of principle. {A}. The author does not say that no good work was entered, only that few winning works are remembered.</p>'),
+    it('lsat-rca-36264', 5, 'weaken', 'Which one of the following, if true, would most weaken the author’s claim that the failure of the competitions was practical and not a failure of principle?',
+      ['In later experiments with well-organised art events in which the works were easy to view and entrants were paid professionals, audiences stayed away and entrants said the setting made no difference to how their work was judged.', 'Some competitions had thin audiences.', 'The founders believed art and sport were related.', 'Some prizes in literature exist today.', 'Art is slow to produce.'],
+      '<p>If events fixed on practical grounds still failed and for reasons connected with the idea itself, the author’s claim would be weakened. {A}. The other statements repeat points made in the passage.</p>')
+  ],
+};
+})();
+
+// ---- aa-schematic-maps ----
+export const aa_schematic_maps = (() => {
+// LSAT RC author attitude (design): diagram-style maps of rail networks. Original, written for fibub.
+const it = rc('p4465');
+return {
+  group: 'p4465',
+  passage: { title: 'Passage: the map that lies helpfully', passage: `<p>The diagram of a city’s underground railway, with its straight lines, its tidy angles and its evenly spaced stations, is among the most copied pieces of design of the last century. It is also, if taken as a map, untrue. Stations in the crowded centre are drawn far apart so that their names can be read, while those in the suburbs are packed close together, and a line that bends and wanders in the streets above is shown running as straight as a ruler. Anyone who has tried to walk between two stations that look near on the diagram and found them a long way apart knows how misleading it can be. Purists have objected that a map should show distance, and that the diagram sacrifices accuracy for the sake of looks.</p>
+<p>I think the objection misses what the diagram is for. A passenger underground sees nothing of the streets. The only questions that matter once the doors have closed are where the train is going, where lines meet and how many stops lie between here and there. An accurate map of the tunnels would answer none of these questions better, and it would answer some of them worse: the centre would be a dense tangle of overlapping names and the outer lines would sprawl across the page. By discarding distance, the diagram makes the information the passenger needs easy to see. It is a different kind of picture, closer to a wiring plan than to a view from above, and it should not be judged by the standards of a road atlas.</p>
+<p>That said, the diagram deserves a little suspicion. A traveller who relies on it to choose between a train and a walk may be misled, and the habit of picturing a city as a set of coloured lines may affect how its residents think about the places between them. Studies of how people draw their own cities suggest that those who travel mostly underground tend to forget the distances on the surface. A neighbourhood far from a station may come to seem remote simply because it lies off the diagram.</p>
+<p>The right response is not to abandon the diagram but to use it knowingly. Many cities now print a second map, drawn to scale, beside the diagram or offer walking times on the platforms, and a few have marked on the diagram itself the stations that are close together on the surface. These are small remedies, but they let the diagram do its work while limiting the harm it may cause. To say that a design lies is true; to say that it should therefore be dropped is to miss the point of its existence.</p>` },
+  items: [
+    it('lsat-rca-36265', 3, 'attitude', 'The author’s attitude toward the diagram of the underground railway is best described as',
+      ['appreciative of its usefulness while aware of its capacity to mislead', 'contemptuous of it as a work of design', 'uncritical admiration', 'convinced that it should be replaced by an accurate map', 'indifferent to how it is used'],
+      '<p>The author defends the diagram for its job but says it "deserves a little suspicion" and recommends remedies for its harms. {A}. "Uncritical admiration" ignores the third paragraph.</p>', 'Picking uncritical praise or outright rejection when the author does both a little.'),
+    it('lsat-rca-36266', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['argue that the diagram should be judged by what it is for, while noting that it should be used knowingly', 'prove that the diagram is untrue and should be abandoned', 'describe the history of the railway', 'compare road atlases with diagrams', 'argue that passengers should always walk'],
+      '<p>The author answers the purists’ objection, grants that the diagram can mislead, and recommends using it knowingly. {A}. The author does not argue that it is useless.</p>'),
+    it('lsat-rca-36267', 3, 'function', 'The author mentions that a passenger underground sees nothing of the streets primarily to',
+      ['explain why distances above ground matter less to the diagram’s main users', 'argue that passengers dislike the streets', 'show that the diagram is accurate', 'support the claim that stations are close together', 'criticise those who walk'],
+      '<p>The point leads into the questions that matter to a passenger once the doors close: direction, connections and number of stops. {A}. The remark does not claim that the diagram is accurate.</p>'),
+    it('lsat-rca-36268', 4, 'inference', 'The passage suggests that a passenger who must decide whether to walk or take a train between two stations would be best served by',
+      ['a map drawn to scale or information about walking times', 'the diagram alone', 'a map of the tunnels', 'a larger diagram with more colours', 'no map at all'],
+      '<p>The author says the diagram can mislead such a traveller and that a second map to scale and walking times are among the remedies. {A}. A map of the tunnels would not show surface distances in a useful way, and the diagram alone is what may mislead.</p>'),
+    it('lsat-rca-36269', 3, 'attitude', 'The author’s attitude toward the purists’ objection is best described as',
+      ['respectful of its point but convinced that it misunderstands the purpose of the diagram', 'enthusiastic agreement', 'anger', 'amusement at their taste in maps', 'fear that it will succeed'],
+      '<p>The author says the objection "misses what the diagram is for" but concedes that the diagram can mislead. {A}. The author does not agree that it should be abandoned.</p>'),
+    it('lsat-rca-36270', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the author’s claim that the diagram makes the information a passenger needs easier to see?',
+      ['In trials, passengers who used the diagram found a route involving a change of line faster and with fewer errors than passengers who used an accurate map of the tunnels.', 'The diagram is among the most copied designs.', 'Some stations are far apart on the surface.', 'Some cities print a second map.', 'People who travel underground may forget surface distances.'],
+      '<p>The claim concerns ease of finding the information needed. A trial showing faster, more accurate routes with the diagram supports it directly. {A}. The other statements concern copying, surface distances or remedies.</p>')
+  ],
+};
+})();
+
+// ---- aa-drinking-fountains ----
+export const aa_drinking_fountains = (() => {
+// LSAT RC author attitude (public health and urban life): public drinking fountains. Original, written for fibub.
+const it = rc('p4466');
+return {
+  group: 'p4466',
+  passage: { title: 'Passage: the tap on the street corner', passage: `<p>In the nineteenth century, as cities grew faster than their water supplies, reformers campaigned to put drinking fountains in the streets. The case was strong. In many districts the only water available to poor families came from sources of doubtful purity, and a person at work or travelling could find nothing to drink except beer, which was sold on every corner. A fountain that offered clean water free of charge was a public health measure and, to its supporters, a moral one, since it gave the working person an alternative to the tavern. Hundreds were built, many of them ornamental, in parks, at markets and beside roads, funded by donations and by societies formed for the purpose.</p>
+<p>Today the public fountain is in decline. Many have been turned off or removed, some for reasons of cost and some from a fear of vandalism. Others survive as monuments, admired for their stonework and ignored for their water. The change is usually explained by the fact that people now have clean water at home and can buy a bottle if they are thirsty away from it, so that the need for a public tap has gone.</p>
+<p>That explanation is too quick. Clean water at home does not help a child on a long walk to school, a runner in a park, a visitor who has not brought a bottle or a person who cannot afford to buy one. Bottled water also costs many times as much as water from a tap and produces waste, since most of the bottles are used once and thrown away. A town that has let its fountains go dry has not abolished the need for public water but has handed the supply of it to private sellers, with the result that those with money can drink and those without cannot do so without asking.</p>
+<p>There is a sensible case for restoring fountains, and some cities are already doing so, adding new taps where people gather and publishing maps of where to find them. The cost is small compared with the benefit. A well-kept fountain says something about a town, namely that its residents are expected to need water as well as shops, and that no one should have to pay for the essentials of a day outdoors. It is a modest amenity and a decent one, and its disappearance should be regretted rather than explained away.</p>` },
+  items: [
+    it('lsat-rca-36271', 3, 'attitude', 'The author’s attitude toward the decline of public drinking fountains is best described as',
+      ['regret, together with a belief that the usual explanation is inadequate', 'pleasure that unnecessary amenities have gone', 'neutral reporting of a trend', 'anger at the reformers of the nineteenth century', 'confidence that fountains will soon be replaced by bottles'],
+      '<p>The author says the usual explanation is "too quick" and that the disappearance "should be regretted rather than explained away". {A}. "Neutral reporting" fails given the explicit regret.</p>', 'Missing an explicit evaluative verdict in the last sentence.'),
+    it('lsat-rca-36272', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['argue that public drinking fountains still serve a need and deserve to be restored', 'describe the stonework of fountains in parks', 'show that bottled water is unsafe', 'prove that nineteenth-century cities had no clean water', 'argue that taverns should be closed'],
+      '<p>The author gives the history and the decline, questions the usual explanation, and argues for restoration. {A}. The author does not call bottled water unsafe, only costly and wasteful.</p>'),
+    it('lsat-rca-36273', 3, 'function', 'The author mentions a child on a long walk to school and a runner in a park primarily to',
+      ['show that people can need water away from home', 'argue that parks need more fountains than schools', 'suggest that children should carry bottles', 'prove that fountains were used only in parks', 'explain why the reformers built ornamental fountains'],
+      '<p>These are examples against the claim that clean water at home has removed the need for a public tap. {A}. The author does not recommend that children carry bottles.</p>'),
+    it('lsat-rca-36274', 4, 'inference', 'The passage suggests that a town that has let its fountains go dry has',
+      ['made the supply of drinking water away from home depend on private sellers', 'ensured that all residents have enough water at home', 'ended the use of bottled water', 'proved that vandalism is no longer a problem', 'followed the advice of nineteenth-century reformers'],
+      '<p>The author says such a town "has handed the supply of it to private sellers". {A}. Saying that the town followed the reformers’ advice reverses their aim.</p>'),
+    it('lsat-rca-36275', 4, 'attitude', 'The author’s attitude toward the nineteenth-century reformers’ view that fountains offered an alternative to the tavern is best described as',
+      ['a neutral report of one motive among several, without endorsing or criticising it', 'strong endorsement of the moral aim', 'ridicule', 'complete rejection', 'concern that it distracted from public health'],
+      '<p>The author reports the moral motive in passing ("to its supporters, a moral one") and builds the argument on health and access instead. {A}. There is no endorsement or ridicule.</p>', 'Reading a reported motive as the author’s own view.'),
+    it('lsat-rca-36276', 5, 'weaken', 'Which one of the following, if true, would most weaken the author’s claim that closing fountains leaves people without money unable to drink away from home unless they ask for it?',
+      ['Nearly every shop, café and public building in the town allows anyone to fill a bottle with tap water free of charge and displays a sign saying so.', 'Bottled water costs more than tap water.', 'Many fountains are used as monuments.', 'Some fountains were built from donations.', 'Some people carry bottles with them.'],
+      '<p>If free refills are widely and openly available, those without money would not need to ask or pay, and the claim is weakened. {A}. The other facts do not show that free water is available.</p>')
+  ],
+};
+})();

@@ -6260,3 +6260,168 @@ return {
   ],
 };
 })();
+
+// ---- cr-car-free-centres ----
+export const cr_car_free_centres = (() => {
+// LSAT RC comparative passages (urban planning): keeping private cars out of city centres. Original, written for fibub.
+const it = rc('p4457');
+return {
+  group: 'p4457',
+  passage: { title: 'Comparative reading: Passage A and Passage B on closing city centres to cars', passage: `<p><b>Passage A</b></p>
+<p>The streets of an old city centre were laid out for walkers and carts, and they cannot absorb the cars that now try to use them. A car parked or crawling in a narrow street takes up the space of many pedestrians, fills the air with exhaust, and makes it unpleasant to sit or linger. Cities that have closed their centres to private cars have found that foot traffic rose, that cafés and small shops did well, and that people who once drove in came on foot, by bicycle or by tram. Shopkeepers who fought the change often discovered afterwards that their takings had gone up, because most of their customers had always been walkers anyway. Deliveries can be made in early hours and emergency vehicles given access. The aim is not to punish drivers but to give a limited space to the uses for which it is best suited. A city that fails to do so is choosing, by default, to make its most valuable public room into a car park.</p>
+<p><b>Passage B</b></p>
+<p>The picture of a calm car-free centre is attractive, and in some places it has been realised. But the success of a few well-known examples should not be taken as proof that the idea suits every town. A centre where people live, work and shop depends on access, and not everyone who needs it can walk or cycle. Older residents, people with heavy goods to carry, disabled visitors and tradespeople with tools may find a ban makes the centre harder to reach. Shops that sell large or heavy items cannot easily rely on walkers. Moreover, a ban on cars may simply move traffic and parking to the streets around the centre, so that neighbourhoods just outside it bear the cost. Where a good tram or bus system exists, the case for restricting cars is stronger. Where it does not, a ban may reduce trade and push shoppers to an out-of-town centre that is built around the car. The sensible course is to restrict cars where there are real alternatives and to allow limited access, for example for disabled drivers and for deliveries, where there are not.</p>` },
+  items: [
+    it('lsat-rcc-36217', 3, 'main point', 'Which one of the following most accurately expresses the main point of Passage B?',
+      ['Closing a centre to cars suits places with real alternatives to the car but may harm trade and access elsewhere, so restrictions should be tailored with limited access where needed.', 'Car-free centres have never succeeded in any city.', 'Shopkeepers always lose customers when cars are banned.', 'Out-of-town centres are better than city centres.', 'Disabled visitors should be forbidden to drive in city centres.'],
+      '<p>B accepts that some car-free centres have worked but argues that success depends on alternatives and access, and ends with a recommendation to tailor restrictions. {A}. B does not deny every success, so "never succeeded" overstates it.</p>', 'Reading a qualified argument as outright opposition.'),
+    it('lsat-rcc-36218', 2, 'detail', 'According to Passage A, shopkeepers who opposed the closing of centres to cars often found afterwards that',
+      ['their takings had gone up', 'their customers had all driven in', 'deliveries had become impossible', 'emergency vehicles were refused access', 'their shops had to close'],
+      '<p>A says shopkeepers who fought the change "often discovered afterwards that their takings had gone up". {A}. A says deliveries can be made in early hours and emergency vehicles given access.</p>'),
+    it('lsat-rcc-36219', 3, 'function', 'The author of Passage B mentions neighbourhoods just outside the centre primarily to',
+      ['suggest that a ban may shift a problem elsewhere instead of solving it', 'show that these neighbourhoods have good tram systems', 'support the claim that walkers are the best customers', 'argue that the centre should be larger', 'explain why disabled visitors drive'],
+      '<p>B says a ban may "simply move traffic and parking" to surrounding streets, so those neighbourhoods "bear the cost". {A}. The point is a cost, not a benefit.</p>'),
+    it('lsat-rcc-36220', 4, 'agreement', 'Both passages would most likely agree that',
+      ['access to a city centre by means other than the private car matters to the success of a restriction', 'every city should close its centre to cars at once', 'cars should be banned everywhere', 'shops do better when customers must drive', 'deliveries should be forbidden in city centres'],
+      '<p>A notes that people came on foot, by bicycle or by tram, and B says the case is stronger where trams or buses exist. Both treat alternatives as part of the picture. {A}. A would not agree that shops do better when customers drive.</p>', 'Choosing a view that only one author holds.'),
+    it('lsat-rcc-36221', 4, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['most customers of city-centre shops reach them without a private car', 'streets in old centres were laid out for walkers and carts', 'emergency vehicles should have access to a car-free centre', 'a good tram or bus system helps a restriction', 'some visitors need to reach the centre by car'],
+      '<p>A says most customers were always walkers; B worries that trade will fall when shoppers who need to carry goods or drive are shut out and may go to out-of-town centres. {A}. Both accept the other points, since B allows access for deliveries and A allows emergency access.</p>'),
+    it('lsat-rcc-36222', 5, 'weaken', 'Which one of the following, if true, would most weaken the claim in Passage B that a ban on cars may move traffic and parking to the streets around the centre?',
+      ['In several cities that closed their centres, traffic on the surrounding streets fell, because many trips that people had made by car were no longer made at all.', 'Some older residents find it hard to carry heavy bags.', 'Out-of-town centres have large car parks.', 'Some trades need vehicles to carry tools.', 'Trams are cheaper to build than underground railways.'],
+      '<p>B’s claim is that the cost is shifted outwards. Evidence that traffic around the centre fell instead undermines it. {A}. The other facts concern access, car parks or trams and do not bear on where traffic goes.</p>')
+  ],
+};
+})();
+
+// ---- cr-gm-crops ----
+export const cr_gm_crops = (() => {
+// LSAT RC comparative passages (agriculture and regulation): approving modified crops. Original, written for fibub.
+const it = rc('p4458');
+return {
+  group: 'p4458',
+  passage: { title: 'Comparative reading: Passage A and Passage B on regulating genetically modified crops', passage: `<p><b>Passage A</b></p>
+<p>Plant breeders have changed crops for ten thousand years, selecting seeds, crossing varieties and, in the twentieth century, using radiation and chemicals to produce random changes in the hope that a few would be useful. Modern genetic engineering is more precise than these older methods, since it can add a single known gene instead of shuffling thousands. Yet it is regulated far more heavily. A crop produced by older methods may reach the market with little testing, while a modified one needs years of trials and a large fee. The extra rules fall on the method and not on the result. A rational regime would examine each new crop for what it is: whether it is safe to eat, whether it harms other species and whether it spreads in ways that cause trouble, whichever technique made it. Applying one test to all new varieties would protect the public and remove an obstacle that discourages small breeders and public institutions from working on crops that matter to poor farmers.</p>
+<p><b>Passage B</b></p>
+<p>It is true that older breeding methods also change plants in ways that are not fully predictable, and that some regulation is therefore inconsistent. But the argument for treating modified crops alike with all others overlooks a real difference. Conventional crosses mix genes that already occur together in a species, and the plant can only receive what its relatives could pass on. Genetic engineering can move a gene from a bacterium or an animal into a plant, a combination that could not arise by crossing. Experience cannot tell us what such combinations will do when planted widely, and the effects of a mistake, such as the spread of a gene to wild relatives, may be hard to undo. That is a good reason to ask for more evidence before approval. If the testing is thought too costly, the remedy is to make it cheaper and quicker, perhaps by sharing data among countries and by allowing a lighter route for modifications that resemble changes that could occur naturally, and not to remove it for all.</p>` },
+  items: [
+    it('lsat-rcc-36223', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage A?',
+      ['All new crop varieties should be judged by the safety and effects of the finished crop, and not by the technique used to produce them.', 'Genetic engineering is always safer than older breeding methods.', 'Radiation breeding should be banned.', 'Small breeders should be allowed to avoid all testing.', 'Crops have not changed in ten thousand years.'],
+      '<p>A argues that the rules fall on the method and not on the result, and that every new crop should face one test. {A}. A does not claim that engineering is always safer, only that it is more precise.</p>'),
+    it('lsat-rcc-36224', 2, 'detail', 'According to Passage B, genetic engineering differs from conventional crossing in that it can',
+      ['move a gene from a bacterium or an animal into a plant', 'only use genes that already occur in a species', 'produce changes by shuffling thousands of genes', 'avoid all testing', 'make seeds cheaper than any older method'],
+      '<p>B says engineering "can move a gene from a bacterium or an animal into a plant, a combination that could not arise by crossing". {A}. The idea of shuffling thousands of genes describes older methods, as A describes them.</p>'),
+    it('lsat-rcc-36225', 3, 'function', 'The author of Passage B mentions that older breeding methods also change plants in unpredictable ways primarily to',
+      ['concede a point made in Passage A before arguing that a real difference remains', 'support the claim that regulation should be removed', 'show that engineering is safer', 'argue that conventional crops need more testing', 'prove that crosses never mix genes'],
+      '<p>B opens by granting that some regulation is inconsistent and then says that the argument "overlooks a real difference". {A}. B does not call for removing the testing.</p>', 'Missing that the sentence is a concession, not B’s conclusion.'),
+    it('lsat-rcc-36226', 4, 'agreement', 'Both passages would most likely agree that',
+      ['the present regulation of crops treats methods of breeding inconsistently', 'all modified crops are harmful', 'no new crop should be tested', 'older breeding methods produce wholly predictable results', 'testing should be made more costly'],
+      '<p>A says modified crops face far heavier rules than crops from older methods that also change genes; B concedes that "some regulation is therefore inconsistent". {A}. B denies that testing should be removed and accepts that older methods are unpredictable, ruling out the fourth.</p>'),
+    it('lsat-rcc-36227', 4, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['the extra evidence required for modified crops is justified by a real difference in what they can contain', 'older methods may change plants in unforeseen ways', 'testing can be costly for small breeders', 'some crops are important to poor farmers', 'genetic engineering can add a single known gene'],
+      '<p>A holds that one test should apply to all crops whatever the technique; B says engineering can create combinations that could not arise by crossing and so justifies more evidence. {A}. B accepts that testing can be costly and proposes making it cheaper.</p>'),
+    it('lsat-rcc-36228', 5, 'inference', 'The author of Passage B would most likely respond to the final suggestion in Passage A (one test for all new varieties) by saying that',
+      ['it would treat as alike two kinds of change whose possible effects differ, when a lighter route could be offered only for modifications that resemble natural changes', 'it would make regulation more expensive for small breeders', 'it would end all trials of modified crops', 'it is acceptable provided that no gene is moved between species', 'it ignores the age of plant breeding'],
+      '<p>B’s objection is that different kinds of change carry different risks, and the remedy offered is a lighter route for modifications resembling natural ones, not one test for all. {A}. The claim that one test for all would make regulation dearer for small breeders misreads B, who wants testing cheaper, and the idea that it is acceptable if no gene crosses species is not what B says.</p>')
+  ],
+};
+})();
+
+// ---- cr-plain-packaging ----
+export const cr_plain_packaging = (() => {
+// LSAT RC comparative passages (public health and law): standardised cigarette packs. Original, written for fibub.
+const it = rc('p4459');
+return {
+  group: 'p4459',
+  passage: { title: 'Comparative reading: Passage A and Passage B on plain packs for cigarettes', passage: `<p><b>Passage A</b></p>
+<p>Once advertising of cigarettes was restricted, the pack itself became the last place where a manufacturer could speak to the public. Its colours, logo and typeface carry an image, and for a young person deciding whether to try a first cigarette, that image can matter as much as any advertisement. A law that requires every pack to be the same dull colour, to show the brand only in plain lettering and to carry a large health warning takes that last advertisement away. Smokers lose nothing they need: the cigarettes are the same, the price is the same and the information about their contents remains available. What they lose is a design intended to make a harmful habit look attractive. Reports from countries that have adopted the rule indicate that the packs are rated less appealing and the warnings more noticeable, and that fewer young people take up smoking. The case for the rule rests on the plain fact that no one has a right to dress a dangerous product as a fashion item.</p>
+<p><b>Passage B</b></p>
+<p>No one doubts that smoking is harmful, and a society is entitled to discourage it. The question is whether this particular measure is a fair and effective way to do so. A trademark is a form of property, and a requirement that a manufacturer may not use its own design deprives it of something it has built over many years. Such a deprivation may be justified for a serious purpose, but then the evidence for its effect must be clear. The reports offered so far are mixed. Smoking rates have fallen in countries that adopted plain packs, but they were falling already, as taxes rose and public smoking was banned, and it is hard to separate the effect of one measure from the others. There is also a practical cost. Packs that all look alike are easier to copy, and illegal sellers may benefit. If the rule is to be defended, its supporters should show clear evidence that it works beyond the other measures, and until they do, the policy should be tried in a few places and studied before it is applied everywhere.</p>` },
+  items: [
+    it('lsat-rcc-36229', 3, 'main point', 'Which one of the following most accurately expresses the main point of Passage B?',
+      ['Because the evidence that plain packs reduce smoking beyond other measures is unclear and the rule takes away a form of property, it should be tried and studied before it is applied widely.', 'Smoking is not harmful and should not be discouraged.', 'Plain packs have caused smoking rates to rise.', 'A trademark can never be restricted by law.', 'Illegal sellers are the main cause of smoking.'],
+      '<p>B accepts that smoking is harmful and that society may discourage it, questions the evidence for this measure, and recommends a trial. {A}. B does not say that trademarks can never be restricted; it says a serious purpose could justify it if the evidence is clear.</p>', 'Overstating a cautious argument into an absolute one.'),
+    it('lsat-rcc-36230', 2, 'detail', 'According to Passage A, a law requiring plain packs would require every pack to',
+      ['be the same dull colour, show the brand in plain lettering and carry a large health warning', 'be cheaper than it is now', 'omit the list of contents', 'carry a bright logo', 'be sold only to adults over thirty'],
+      '<p>A states these requirements directly. {A}. A says the price is the same and that information about contents remains available.</p>'),
+    it('lsat-rcc-36231', 3, 'function', 'The author of Passage B mentions that smoking rates were already falling primarily to',
+      ['suggest that a fall in rates cannot simply be credited to plain packs', 'prove that the rule is harmful', 'argue that taxes are unfair', 'show that the rule has not been adopted anywhere', 'support the claim that trademarks are property'],
+      '<p>B says rates "were falling already, as taxes rose and public smoking was banned", so the effect of one measure is hard to separate from the others. {A}. B does not say the rule is harmful.</p>', 'Reading a doubt about evidence as proof of harm.'),
+    it('lsat-rcc-36232', 4, 'agreement', 'Both passages would most likely agree that',
+      ['a society may act to discourage smoking', 'a pack’s design cannot influence anyone', 'plain packs have no effect on the buyer', 'trademarks are unimportant to manufacturers', 'taxes on tobacco should be abolished'],
+      '<p>A defends measures to discourage a harmful habit and B says "a society is entitled to discourage it". {A}. B’s argument requires that design is something manufacturers value, so the claim that trademarks are unimportant to manufacturers contradicts it.</p>'),
+    it('lsat-rcc-36233', 4, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['the available reports show that plain packs reduce smoking among the young', 'smoking is harmful', 'taxes can discourage smoking', 'a pack may carry a health warning', 'manufacturers have a stake in their designs'],
+      '<p>A says reports from countries that adopted the rule indicate fewer young people take up smoking; B calls the reports mixed and hard to separate from other measures. {A}. Neither doubts that smoking is harmful.</p>'),
+    it('lsat-rcc-36234', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the argument of Passage A against the objection in Passage B?',
+      ['A study that compared similar regions, some with plain packs and some without, over the same years and under the same taxes, found a larger fall in young people taking up smoking where plain packs were required.', 'Taxes on tobacco rose in many countries.', 'Manufacturers have used the same logo for decades.', 'Packs that look alike are easier to copy.', 'Public smoking was banned in several countries.'],
+      '<p>B’s objection is that the effect of plain packs cannot be separated from taxes and bans. A study that holds those constant and still finds a larger fall answers it. {A}. The other facts either restate B’s concern or concern other measures.</p>')
+  ],
+};
+})();
+
+// ---- cr-museum-entry-fees ----
+export const cr_museum_entry_fees = (() => {
+// LSAT RC comparative passages (culture and public funding): charging for entry to public museums. Original, written for fibub.
+const it = rc('p4460');
+return {
+  group: 'p4460',
+  passage: { title: 'Comparative reading: Passage A and Passage B on charging to enter public museums', passage: `<p><b>Passage A</b></p>
+<p>A national museum holds a collection that belongs to the public, and it is paid for in large part from taxes. To charge a visitor at the door is to ask the public to pay twice for something already its own. Worse, the fee falls hardest on those who most need a reason to enter: families on low incomes, students, and people who have never thought of a museum as a place for them. When some national museums stopped charging, visits rose, and the increase was greatest among groups that had visited least. A museum is not a shop, and its worth cannot be measured only by tickets sold. Those who come for ten minutes to see a single object, or to shelter from the rain, are served as well as those who stay all day, and a fee discourages the casual visit that so often leads to a lasting interest. The cost of free entry is small compared with the gain, and should be met from the public purse.</p>
+<p><b>Passage B</b></p>
+<p>Free entry is a generous idea, but it is not free. Someone must pay for the galleries, the staff and the conservation of fragile objects, and if the visitor does not, the taxpayer must, including taxpayers who never set foot in a museum. In times of tight public budgets, museums that depend on grants may have to cut back on opening hours, loans and care of the collection. Admission fees, by contrast, are a source of income that the museum controls, and they allow it to plan. The objection that fees exclude the poor can largely be met by charging in a way that varies with the visitor: lower prices or free days for children, students and residents, and a higher price for tourists, who are often the largest group of visitors and who can afford it. A museum that charges in this way may be both better funded and open to the people whom it most wishes to reach.</p>` },
+  items: [
+    it('lsat-rcc-36235', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage A?',
+      ['Public museums should not charge for entry, because fees fall on those least likely to visit and the cost of free entry is small compared with the gain.', 'National museums are shops.', 'Visits fall when fees are removed.', 'Casual visits are of no value.', 'Taxes should be abolished.'],
+      '<p>A argues that a fee asks the public to pay twice, deters those who most need a reason to enter and discourages the casual visit, and concludes that free entry should be met from the public purse. {A}. A says the opposite of the claim that visits fall.</p>'),
+    it('lsat-rcc-36236', 2, 'detail', 'According to Passage B, a source of income that a museum controls and can use for planning is',
+      ['admission fees', 'grants from the government', 'free days', 'loans from other museums', 'the casual visit'],
+      '<p>B says fees "are a source of income that the museum controls, and they allow it to plan", while grants may be cut. {A}. Free days are part of B’s proposal to reduce exclusion, not a source of income.</p>'),
+    it('lsat-rcc-36237', 3, 'function', 'The author of Passage B proposes lower prices or free days for children, students and residents primarily in order to',
+      ['answer the objection that fees exclude the poor', 'show that tourists dislike museums', 'support the claim that fees cause visits to fall', 'argue that museums should be run as shops', 'prove that grants should be increased'],
+      '<p>B says the objection that fees exclude the poor "can largely be met" by varying the price. {A}. B does not argue that fees reduce visits.</p>'),
+    it('lsat-rcc-36238', 4, 'agreement', 'Both passages would most likely agree that',
+      ['it matters that people on low incomes can visit public museums', 'museums should charge every visitor the same price', 'museums need no public money', 'tourists should be refused entry', 'free entry costs nothing'],
+      '<p>A is concerned that fees fall hardest on families on low incomes; B proposes discounts so that fees do not exclude the poor and says the museum should be open to those it most wishes to reach. {A}. A rejects uniform fees; B denies that free entry costs nothing.</p>'),
+    it('lsat-rcc-36239', 3, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['a museum should rely on admission fees as part of its funding', 'museums need money for the care of collections', 'children should be able to visit cheaply', 'a museum’s worth can be measured only by tickets sold', 'museum collections belong to the public'],
+      '<p>A would meet the cost of free entry from the public purse; B favours fees, varied by visitor, as a controllable income. {A}. B does not say that worth is measured by ticket sales, and both accept that care of collections costs money.</p>', 'Choosing a point that neither author asserts or that both accept.'),
+    it('lsat-rcc-36240', 5, 'weaken', 'Which one of the following, if true, would most weaken the proposal in Passage B that museums charge tourists a higher price in order to keep entry affordable for residents?',
+      ['Tourists make up only a small share of a museum’s visitors, so the extra income from them would be too small to pay for discounts to residents.', 'Some museums offer free days.', 'Students are often keen visitors.', 'Many museums depend on grants.', 'Casual visits lead to lasting interest.'],
+      '<p>B’s proposal depends on tourists being a large group who can afford more. If they are a small share, the extra income would not fund the discounts. {A}. The other statements do not undermine the funding logic.</p>')
+  ],
+};
+})();
+
+// ---- cr-zoo-animals ----
+export const cr_zoo_animals = (() => {
+// LSAT RC comparative passages (conservation): the purpose of zoos. Original, written for fibub.
+const it = rc('p4461');
+return {
+  group: 'p4461',
+  passage: { title: 'Comparative reading: Passage A and Passage B on the place of zoos', passage: `<p><b>Passage A</b></p>
+<p>Zoos are often defended as arks for threatened species. The argument has some force: a few species that had vanished from the wild, or nearly so, have been rescued by breeding in captivity and later returned. But these cases are rare, and they rest on conditions that most zoo animals do not meet. A species can be returned to the wild only if its habitat still exists and the causes of its decline have been removed, and for most threatened animals neither is true. Meanwhile the money spent on keeping large animals in enclosures is not spent on protecting the places where they live. A zoo can excite the interest of children, but it is not clear that watching an animal pace a small space teaches respect for nature rather than a belief that wild creatures exist to be looked at. Public money and effort would do more good in the protection of habitats, and zoos should be reduced in number and limited to species that can be shown to be saved by captive breeding.</p>
+<p><b>Passage B</b></p>
+<p>Critics are right that zoos cannot save every species, and that some enclosures have been too small. But their argument proves less than they suppose. Most people will never see a wild elephant or a tiger, and for many the zoo is their only contact with animals other than pets. That contact is valuable: surveys of visitors suggest that many leave with a better knowledge of animals and more concern for them, and zoos fund research and projects in the wild that governments are unwilling to pay for. The critics’ contrast between zoos and habitat protection is misleading because a good zoo does both, raising money and awareness for field work. Where animals suffer, the right response is better enclosures, careful choice of species and standards that are enforced, not the closing of the zoo. A world with fewer zoos would be one in which fewer people care about the places that animals live.</p>` },
+  items: [
+    it('lsat-rcc-36241', 3, 'main point', 'Which one of the following most accurately expresses the main point of Passage A?',
+      ['Because few zoo animals can be returned to the wild and zoo spending diverts resources from protecting habitats, zoos should be reduced and limited to species that captive breeding can save.', 'Zoos should be closed immediately.', 'All species can be saved by captive breeding.', 'Children should never visit zoos.', 'Habitat protection costs nothing.'],
+      '<p>A concedes that a few species have been rescued, argues that most cannot be and that money would do more good elsewhere, and concludes that zoos should be reduced and limited. {A}. A does not call for closing all zoos; it would keep those that save species.</p>', 'Pushing a qualified conclusion to an extreme.'),
+    it('lsat-rcc-36242', 2, 'detail', 'According to Passage A, a species can be returned to the wild only if',
+      ['its habitat still exists and the causes of its decline have been removed', 'it is popular with children', 'it has been bred in a zoo for a century', 'it lives in a large enclosure', 'its numbers in the wild are large'],
+      '<p>A says so in the sentence after the examples of rescued species. {A}. A makes no mention of popularity or the length of time in captivity.</p>'),
+    it('lsat-rcc-36243', 3, 'function', 'The author of Passage B mentions that most people will never see a wild elephant or a tiger primarily to',
+      ['support the claim that zoos provide a valuable contact with animals', 'argue that elephants should be bred in captivity', 'prove that zoos save every species', 'show that children dislike pets', 'suggest that enclosures should be smaller'],
+      '<p>The sentence leads to "That contact is valuable". {A}. B does not say that zoos save every species and in fact begins by conceding that they cannot.</p>'),
+    it('lsat-rcc-36244', 4, 'agreement', 'Both passages would most likely agree that',
+      ['the conditions in which zoo animals are kept can be inadequate', 'zoos have saved every species they have kept', 'habitat protection is unimportant', 'the education of visitors is of no value', 'children should not be allowed in zoos'],
+      '<p>A questions the value of watching an animal pace a small space; B says "some enclosures have been too small". {A}. B values education and habitat work, ruling out the fourth and third.</p>'),
+    it('lsat-rcc-36245', 4, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['spending on zoos and spending on protecting wild habitats are in conflict', 'a few species have been rescued by captive breeding', 'some zoo enclosures have been too small', 'children can be interested by zoos', 'governments are willing to pay for every conservation project'],
+      '<p>A says money spent on enclosures is not spent on habitats; B says a good zoo does both, raising money and awareness for field work. {A}. Both agree on the rescued species and that some enclosures were too small; B suggests governments are unwilling to pay for some projects, not that they pay for all.</p>'),
+    it('lsat-rcc-36246', 5, 'strengthen', 'Which one of the following, if true, would most strengthen Passage B’s claim that zoos help the protection of wild places?',
+      ['Zoos in several countries pay for guards and equipment in reserves where the species they keep live in the wild, and many of those projects would not otherwise have been funded.', 'Some visitors enjoy seeing animals.', 'A few species have been returned to the wild.', 'Some enclosures are too small.', 'Many people have never seen an elephant.'],
+      '<p>B says zoos fund research and projects in the wild that governments will not pay for. Evidence of zoo-funded reserve work that would not otherwise exist directly supports it. {A}. The other facts are either conceded or do not concern funding.</p>')
+  ],
+};
+})();

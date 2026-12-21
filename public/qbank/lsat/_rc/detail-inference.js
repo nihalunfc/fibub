@@ -6660,3 +6660,168 @@ return {
   ],
 };
 })();
+
+// ---- di-crow-tools ----
+export const di_crow_tools = (() => {
+// LSAT RC detail and inference (animal behaviour): tool making in crows. Original, written for fibub.
+const it = rc('p4467');
+return {
+  group: 'p4467',
+  passage: { title: 'Passage: the crow and the hooked twig', passage: `<p>Using objects to get food was once thought to be a trait that set humans apart, and then a trait shared with apes. It is now known to occur in several kinds of bird. One of the most striking is a crow found on a group of tropical islands, which not only uses tools but makes them. The crows trim twigs and strip the leaves from them, and sometimes bite or tear the stiff edge of a leaf into a narrow barbed strip. They then push the tool into a crack in a log or a hole in a tree, wait for a grub to bite it or cling to it, and draw it out. A bird that lacks such a tool must wait for an insect to come out on its own.</p>
+<p>Several features of this behaviour have surprised researchers. The tools are not all alike. Some are hooked at one end, and the hook is made by carefully removing a small piece of the twig where it branches, which takes time and skill. Others are made from the leaves of a particular tree, cut or torn so that the strip is wider at one end than the other. Different groups of crows prefer different shapes, and the shape used in one area may be rare in another, although the trees and the insects are the same. This has led some observers to suggest that the designs are passed on by watching other birds, in the way that human crafts are passed on.</p>
+<p>The young birds show how the skill is acquired. Chicks raised by hand without ever seeing a tool being used still handle sticks and, as they grow, begin to poke them into crevices, which suggests that the tendency to use objects is partly inborn. But their first attempts are clumsy, and birds that grow up near adults who use tools become skilled sooner and make tools more like those of their parents. A young crow may follow an adult and pick up the tool that the adult has dropped, and parents are seen to allow their young to feed from their tools.</p>
+<p>Tool use has a cost as well as a benefit. A crow that depends on a twig for its food must carry it, and may lose it. Crows have been seen to carry their favourite tools from one feeding place to the next and to put them in a safe place, such as a crack in a branch, while they search for more. This habit saves the time of making a new one. Researchers who study them are careful to say that using tools does not prove the birds understand how the tools work; it may be that they have learned by trial which shapes succeed. But whatever the mental processes, the result is a flexible way of feeding that few other birds can match.</p>` },
+  items: [
+    it('lsat-rcd-36277', 2, 'detail', 'According to the passage, a bird without a tool that wishes to eat a grub in a crack must',
+      ['wait for an insect to come out on its own', 'tear a leaf into a narrow strip', 'follow an adult crow', 'carry a twig to the next feeding place', 'use a hooked tool made by a parent'],
+      '<p>Paragraph 1 says so. {A}. The other options describe tool use, not the situation of a bird without a tool.</p>'),
+    it('lsat-rcd-36278', 3, 'detail', 'According to the passage, the hooked end of a twig tool is made by',
+      ['carefully removing a small piece of the twig where it branches', 'biting the end of a leaf', 'allowing a grub to bite it', 'asking a parent to trim it', 'tearing the stiff edge of a leaf into a strip'],
+      '<p>Paragraph 2 says so. {A}. Tearing a leaf into a strip describes the barbed leaf tool, which is a different tool.</p>', 'Mixing the twig hook with the leaf strip.'),
+    it('lsat-rcd-36279', 4, 'inference', 'The fact that crows of different groups prefer different shapes of tool, although the trees and insects are the same, is cited in the passage in support of the suggestion that',
+      ['designs may be passed on by watching other birds', 'the shapes are entirely inborn', 'tools are of no use to crows', 'all crows in an area are related', 'insects differ from group to group'],
+      '<p>The author says the pattern "has led some observers to suggest" that designs are passed on by watching, as human crafts are. {A}. If shapes were entirely inborn, groups sharing trees and insects would not differ.</p>', 'Confusing a difference between groups with an inborn trait.'),
+    it('lsat-rcd-36280', 4, 'inference', 'The passage most strongly suggests that a young crow raised by hand with no tool-using adult to watch would',
+      ['still handle sticks and begin to poke them into crevices, but likely be less skilled than one raised near adults', 'never touch a stick', 'make perfect tools at once', 'make tools exactly like those of its parents', 'refuse to feed'],
+      '<p>Paragraph 3 says hand-raised chicks still handle sticks and poke them into crevices, but that birds near adults become skilled sooner. {A}. The other options contradict this.</p>'),
+    it('lsat-rcd-36281', 3, 'function', 'The author mentions that crows carry their favourite tools and put them in a safe place primarily to',
+      ['illustrate how the cost of depending on a tool is reduced', 'show that crows have no use for tools', 'prove that crows understand how the tools work', 'argue that crows are related to apes', 'explain why chicks are clumsy'],
+      '<p>The sentence follows the observation that a crow that depends on a twig may lose it, and the habit "saves the time of making a new one". {A}. The author says tool use does not prove understanding.</p>'),
+    it('lsat-rcd-36282', 5, 'application', 'Which one of the following situations is most analogous to the way crow chicks acquire the skill of using tools, as described in the passage?',
+      ['A child has a natural tendency to scribble with a pencil but writes more fluently after years spent watching and imitating older family members.', 'A child learns to speak by reading a dictionary.', 'A child is born able to write fluently without any practice.', 'A child never touches a pencil until an adult teaches the exact grip.', 'A child learns a skill only from books that describe it.'],
+      '<p>The passage describes a partly inborn tendency that becomes skill faster when young birds are near adults. The child with a natural tendency who improves by imitation matches this. {A}. The other situations are wholly learned or wholly inborn.</p>')
+  ],
+};
+})();
+
+// ---- di-jet-streams ----
+export const di_jet_streams = (() => {
+// LSAT RC detail and inference (atmospheric science): jet streams. Original, written for fibub.
+const it = rc('p4468');
+return {
+  group: 'p4468',
+  passage: { title: 'Passage: rivers of wind high above the weather', passage: `<p>Several kilometres above the ground, in the layer of the atmosphere where airliners cruise, there are narrow bands of very fast wind called jet streams. They are a few hundred kilometres wide and only a few kilometres deep, but they can be thousands of kilometres long, and the wind in their cores may blow at well over two hundred kilometres an hour. The two strongest in each hemisphere lie over the middle latitudes, where they blow, in most places, from west to east. Their existence was suspected from the observation that high clouds and the smoke of volcanoes moved much faster than the winds at the ground, and it was confirmed when aircraft began to fly high enough to meet them.</p>
+<p>The cause is a difference in temperature. Near the equator the air is warm, and near the poles it is cold, and the boundary between warm and cold air at middle latitudes lies at a steep slope. Warm air is lighter than cold air, so the pressure at a given height is higher over the warm side than over the cold side, and the air tends to move from the high pressure to the low. But the rotation of the Earth deflects moving air, so that instead of flowing straight towards the cold side, the air is turned until it flows along the boundary. The sharper the contrast in temperature across the boundary, the stronger the resulting wind. For this reason the jet streams are strongest in winter, when the contrast between the poles and the tropics is greatest, and they weaken in summer.</p>
+<p>Jet streams do not run in straight lines. They wander in great loops that move slowly eastward, and these loops steer the storms below them. When the stream swings far toward the equator, cold air is carried with it, and the weather at the ground may be unusually cold; when it swings toward the poles, warm air follows. A stream may also split in two or change its course for weeks at a time, which is one reason that long spells of unusual weather occur.</p>
+<p>The effect on flying is substantial. An aircraft travelling eastward in a jet stream gains a tailwind, and its journey takes less time and fuel, whereas one travelling westward meets a headwind. Airlines therefore plan their routes to take advantage of the stream when flying eastward and to avoid it when flying westward, and the planned path of the same flight may change from day to day. Pilots also avoid the edges of the stream, where the sharp change in wind speed can make the air rough. Weather services track the jet stream closely, because a change in its position, observed a few days ahead, is often the first sign of a change in the weather at the ground.</p>` },
+  items: [
+    it('lsat-rcd-36283', 2, 'detail', 'According to the passage, the wind in the core of a jet stream may blow at',
+      ['well over two hundred kilometres an hour', 'less than the wind at the ground', 'the speed of an airliner', 'no more than a few kilometres an hour', 'a speed that does not vary'],
+      '<p>Paragraph 1 says so. {A}. The passage says that the high winds were first noticed because they were faster than those at the ground.</p>'),
+    it('lsat-rcd-36284', 3, 'detail', 'According to the passage, the rotation of the Earth contributes to the jet stream by',
+      ['deflecting moving air so that it flows along the boundary between warm and cold air', 'making the air near the equator warmer', 'making the pole colder than the equator', 'carrying storms across the equator', 'raising the pressure over the cold side'],
+      '<p>Paragraph 2 says the rotation turns the air until it flows along the boundary. {A}. The temperature difference, not the rotation, causes the pressure difference.</p>', 'Crediting the rotation with the temperature difference.'),
+    it('lsat-rcd-36285', 4, 'inference', 'It can be inferred from the passage that, other things being equal, the jet stream over the middle latitudes would be weakest',
+      ['in summer, when the temperature contrast is smallest', 'in winter, when the contrast is greatest', 'when airliners fly through it', 'when the stream splits in two', 'when high clouds move fast'],
+      '<p>The passage says the strength rises with the contrast in temperature, which is greatest in winter, so it is least in summer. {A}. Splitting is a change of course, not a measure of strength.</p>'),
+    it('lsat-rcd-36286', 4, 'inference', 'The passage most strongly suggests that a long spell of unusually cold weather at a place in the middle latitudes might be associated with',
+      ['a swing of the jet stream toward the equator that carries cold air with it', 'a swing toward the poles that carries warm air with it', 'a weakening of the Earth’s rotation', 'the absence of any jet stream', 'a lack of high clouds'],
+      '<p>Paragraph 3 says a swing toward the equator carries cold air with it, while a swing toward the poles is followed by warm air. {A}. The passage says nothing about a weakening of the Earth’s rotation.</p>'),
+    it('lsat-rcd-36287', 3, 'function', 'The author mentions airline routes primarily to',
+      ['show a practical effect of the jet stream on travel', 'argue that airlines cause weather', 'prove that jet streams are narrow', 'explain why the Earth rotates', 'suggest that westward flights are impossible'],
+      '<p>The last paragraph describes how tailwinds and headwinds change the time and fuel of flights. {A}. The passage says that airlines avoid the stream going west, not that they cannot fly west.</p>'),
+    it('lsat-rcd-36288', 5, 'application', 'Which one of the following flights would, according to the passage, most likely benefit from a jet stream over the middle latitudes?',
+      ['An eastward flight that follows the core of the stream', 'A westward flight that follows the core of the stream', 'A flight that crosses the edge of the stream at a low height', 'A flight that stays near the equator', 'A flight that flies at ground level'],
+      '<p>The stream blows from west to east, so an eastward flight in its core gains a tailwind. {A}. A westward flight in the core would meet a headwind.</p>', 'Reversing the direction of the wind.')
+  ],
+};
+})();
+
+// ---- di-quicksand ----
+export const di_quicksand = (() => {
+// LSAT RC detail and inference (physics of materials): how quicksand behaves. Original, written for fibub.
+const it = rc('p4469');
+return {
+  group: 'p4469',
+  passage: { title: 'Passage: the sand that holds on', passage: `<p>Quicksand has a reputation in adventure stories as a trap that swallows its victims whole. The reality is less dramatic and more interesting. Quicksand is ordinary sand that has become saturated with water, usually where water seeps upward through it, as beside a river mouth or at the edge of a stream. Sand in this state looks firm, but the grains no longer rest against one another in a rigid frame. They are held apart by a film of water that flows between them, and the whole mass behaves like a thick liquid when it is disturbed.</p>
+<p>The reason is that dry or ordinary damp sand gets its strength from the friction between its grains, and friction depends on how hard the grains are pressed together. In saturated sand, the water takes part of the load, and if the water pressure rises, the grains are pushed apart and friction falls. A person who steps onto such ground may sink to the knee or the waist, because the sand beneath the foot yields to the weight. The sand does not behave like a thick fluid for ever, however. If it is left alone, the water drains, the grains settle together and the sand regains its strength. A person who stays still lets this happen at the foot, and a person who moves violently stirs the sand and keeps it fluid.</p>
+<p>It is also true that the mixture is denser than water. The human body is less dense than the sand mixture, and most people, even with their lungs only part filled, float higher in it than in water, so that to sink entirely is almost impossible. Danger lies elsewhere. A foot or leg that has sunk in may be held by the sand as it settles around it. To pull a foot out quickly creates a suction under it, since the sand cannot flow in as fast as the foot is withdrawn, and the force needed to free a leg may be many times the person’s weight. This is why a person trapped in quicksand cannot simply pull free, and why a person caught in a place where the tide is rising is in real danger. The risk is not of being swallowed but of being held while the water rises.</p>
+<p>The recommended response follows from the explanation. A person who finds that a foot has begun to sink should not struggle, which stirs the sand, but should lean back to spread the weight over a larger area, as when floating on the back in water, and move the legs slowly to let water reach the sand around the foot and loosen its grip. Freed in this way, a walker can slide out and move to firm ground. Those who walk in places where the sand is wet should carry a stick to test the ground ahead and should never walk alone.</p>` },
+  items: [
+    it('lsat-rcd-36289', 2, 'detail', 'According to the passage, quicksand is',
+      ['ordinary sand that has become saturated with water', 'a special mineral found only in adventure stories', 'a kind of mud that is lighter than water', 'sand that is perfectly dry', 'a liquid that never settles'],
+      '<p>Paragraph 1 says so. {A}. The passage says the sand regains strength when the water drains, so it does not remain liquid for ever.</p>'),
+    it('lsat-rcd-36290', 3, 'detail', 'According to the passage, a person who moves violently in quicksand',
+      ['stirs the sand and keeps it fluid', 'lets the water drain', 'quickly frees a leg', 'increases the friction between the grains', 'floats higher in the mixture'],
+      '<p>Paragraph 2 says so. {A}. Staying still, not violent motion, lets the water drain.</p>'),
+    it('lsat-rcd-36291', 4, 'inference', 'The passage suggests that the main danger of quicksand to a person is that',
+      ['the person may be held in place while a rising tide covers the area', 'the person will be swallowed whole', 'the sand is hot', 'the sand is lighter than the body', 'the water in it is poisonous'],
+      '<p>The author says the risk "is not of being swallowed but of being held while the water rises". {A}. The passage says the body floats higher in the mixture than in water.</p>', 'Falling back on the story of being swallowed whole.'),
+    it('lsat-rcd-36292', 4, 'inference', 'It can be inferred from the passage that pulling a foot out of quicksand quickly is difficult because',
+      ['suction forms under the foot, as the sand cannot flow in as fast as the foot is withdrawn', 'the sand is heavier than the person', 'the friction between grains rises sharply', 'the water pressure falls and the sand sets hard around the leg', 'the person is held down by the dense mixture’s weight'],
+      '<p>Paragraph 3 explains that withdrawing the foot quickly creates a suction because the sand cannot flow in fast enough. {A}. The mixture is denser than the body, but the passage does not blame weight for the difficulty.</p>'),
+    it('lsat-rcd-36293', 3, 'function', 'The author mentions that the body is less dense than the sand mixture primarily to',
+      ['explain why a person is unlikely to sink entirely', 'argue that quicksand is harmless', 'show that sand is heavier than water in all cases', 'support the advice to walk alone', 'prove that suction does not occur'],
+      '<p>The statement leads to "to sink entirely is almost impossible". {A}. The author goes on to describe the real danger, so quicksand is not shown to be harmless.</p>'),
+    it('lsat-rcd-36294', 5, 'application', 'A walker whose foot has begun to sink in wet sand would, according to the passage, be most likely to free it by',
+      ['leaning back to spread the weight and slowly moving the legs so that water reaches the sand around the foot', 'jerking the leg upward as hard as possible', 'jumping up and down', 'digging around the foot with both hands while lying face down', 'standing still for hours without moving at all'],
+      '<p>The final paragraph recommends leaning back and moving the legs slowly. {A}. Jerking or jumping would create suction or stir the sand.</p>', 'Choosing the vigorous response that the passage warns against.')
+  ],
+};
+})();
+
+// ---- di-pepper-trade ----
+export const di_pepper_trade = (() => {
+// LSAT RC detail and inference (economic history): the trade in black pepper. Original, written for fibub.
+const it = rc('p4470');
+return {
+  group: 'p4470',
+  passage: { title: 'Passage: the spice that crossed the oceans', passage: `<p>Black pepper is the dried berry of a climbing vine native to the south-west coast of India, and for more than two thousand years it was carried from there to distant markets. Its value was due to a combination of qualities: it was light and could be carried in large amounts on a ship, it kept for years, and it added a taste that people of many cultures wanted. It could be grown only in a warm, wet climate, and for many centuries nearly all of it came from a few regions, so that those who controlled the shipping from those regions could set the price. Roman writers complained about the amounts of money that flowed east to buy it, and in later centuries merchants in the ports of the Mediterranean grew rich on the trade.</p>
+<p>The story that pepper was valued so highly in Europe because it covered the taste of spoiling meat is repeated often and is almost certainly false. Spoiled meat was dangerous and the wealthy, who were the main buyers of spices, could afford fresh meat. The better explanation lies in the high price. A product that cost much to bring from afar was a sign of wealth, and the person who served it showed that he could pay. Pepper therefore served as a mark of status in the way that some foods do today. Its price fell, in turn, when supply grew, and so did its use as a mark of status.</p>
+<p>The supply grew after European ships found a way round Africa to the pepper coast at the end of the fifteenth century and so reached the sources without passing through the old routes. For a time merchants who used the sea route made large profits, and the trading companies that were formed to carry the spice became very powerful. They sought to keep the price high by controlling the amount sold and, where they could, by destroying plants outside areas they controlled. Their efforts did not last. Pepper vines were planted in other warm regions, and as supply rose from several sources, no company could dictate the price. By the nineteenth century pepper was a common seasoning, found on the tables of ordinary households, and it had lost its place as a luxury.</p>
+<p>The history of pepper shows the importance of geography and control of routes in the economics of a luxury. A good that comes from one place can command a high price as long as access to it can be restricted, and the price falls as soon as the restriction ends. The pattern is not peculiar to spices, and recurs wherever a rare product becomes common.</p>` },
+  items: [
+    it('lsat-rcd-36295', 2, 'detail', 'According to the passage, black pepper comes from',
+      ['a climbing vine native to the south-west coast of India', 'a tree in northern Europe', 'a root grown in cold climates', 'a flower in the Mediterranean', 'a seaweed'],
+      '<p>The first sentence says so. {A}. The passage says that pepper can be grown only in a warm, wet climate.</p>'),
+    it('lsat-rcd-36296', 3, 'detail', 'According to the passage, the high price of pepper in Europe is better explained by',
+      ['its cost of transport from afar and its use as a sign of wealth', 'the need to hide the taste of spoiled meat', 'its use as a medicine', 'its low weight, which made it cheap to carry', 'a Roman law'],
+      '<p>Paragraph 2 rejects the spoiled-meat story and offers the cost and the status the high price gave. {A}. The passage says that pepper’s lightness made it easy to carry, not that it was cheap.</p>', 'Repeating the spoiled-meat story the author calls false.'),
+    it('lsat-rcd-36297', 4, 'inference', 'The passage suggests that the trading companies’ attempts to keep the price of pepper high failed because',
+      ['pepper was planted in other warm regions, so no company could control the supply', 'the companies destroyed all the pepper in India', 'pepper lost its flavour', 'ships could no longer sail round Africa', 'Roman writers complained of the cost'],
+      '<p>Paragraph 3 says supply rose from several sources and no company could dictate the price. {A}. The companies destroyed plants only outside their areas, and the passage does not say they destroyed pepper in India.</p>'),
+    it('lsat-rcd-36298', 4, 'inference', 'The passage most strongly suggests that if a rare luxury good were suddenly found to be easily grown in many places, the author would expect',
+      ['its price to fall and its use as a mark of status to decline', 'its price to rise because supply is greater', 'its status to grow as it becomes common', 'no change in price', 'its flavour to improve'],
+      '<p>The author says the price falls as soon as restriction ends and the use as a mark of status falls with it, and notes that the pattern recurs. {A}. The other options reverse or deny the pattern.</p>'),
+    it('lsat-rcd-36299', 3, 'function', 'The author mentions the claim that pepper covered the taste of spoiling meat primarily to',
+      ['reject a popular explanation in favour of a better one', 'support the claim that pepper was cheap', 'show that meat was often spoiled', 'argue that wealthy buyers were foolish', 'explain why ships sailed round Africa'],
+      '<p>The author calls the story "almost certainly false" and gives a different explanation. {A}. The author does not say that meat was commonly spoiled in wealthy homes.</p>'),
+    it('lsat-rcd-36300', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the author’s explanation of why pepper lost its status as a luxury?',
+      ['Records show that, as imports of pepper rose and its price fell over the nineteenth century, households of modest income began to buy it regularly.', 'Pepper vines need a warm, wet climate.', 'Roman writers complained about the cost of spices.', 'Trading companies were powerful.', 'Some spices cost more than pepper.'],
+      '<p>The explanation is that rising supply lowered the price and ended pepper’s role as a luxury. Records of falling prices accompanied by buying among modest households fit it exactly. {A}. The other facts are background.</p>')
+  ],
+};
+})();
+
+// ---- di-paper-wasps ----
+export const di_paper_wasps = (() => {
+// LSAT RC detail and inference (insect behaviour): paper wasp nests. Original, written for fibub.
+const it = rc('p4471');
+return {
+  group: 'p4471',
+  passage: { title: 'Passage: the wasps that make paper', passage: `<p>Long before people made paper from plant fibres, wasps were doing so. Paper wasps scrape fibres from dead wood or plant stems with their jaws, chew them with saliva into a pulp and spread the pulp in thin strips that dry into a grey, light and strong material. From this material they build a nest of many six-sided cells, usually hanging from a single stalk, with each cell holding one egg that develops into a grub and then into an adult. The nest is open on the underside, so that the cells can be seen from below, and the paper is somewhat water-resistant, which helps to shed rain.</p>
+<p>A colony begins in the spring with a single mated female, who has survived the winter in a sheltered spot such as a crack in a wall. She builds the first cells alone, lays eggs in them and feeds the grubs with chewed insects. When the first of her daughters are adult, they take over the work of foraging and building, and the queen concentrates on laying eggs. The colony grows through the summer, and by autumn there may be a few dozen wasps or, in some species, many more. Late in the season the colony produces new queens and males, which mate. The old queen and the workers die as the weather turns cold, and the nest is not reused, although a new queen may start a fresh one nearby the following year.</p>
+<p>Paper wasps are not generally aggressive, and they will sting mainly when the nest is disturbed. Their value to gardeners is often overlooked, since the adults hunt other insects, including caterpillars that feed on crops, and bring them back to the nest to feed the young. The adults themselves feed on nectar and the sugary fluid produced by the grubs. A wasp nest that is under a roof or in a doorway is a source of trouble, however, and the most common advice is to remove it in the early part of the season, when the colony is small and the number of wasps that might sting is low. Waiting until late summer, when there may be many wasps and the nest is larger, makes removal harder.</p>
+<p>Researchers have been interested in the way the queen and her daughters share the work. In some species the queen has a clear lead, using her aggression to keep her daughters from laying eggs, but in others several females may begin a nest together, and one comes to dominate. A wasp’s rank is shown by small acts, such as the way she carries her body and how often she bites or butts a nestmate, and it can be recognised by the pattern of markings on the face. A rank can change, and a wasp lower in the order may take over if the leader dies.</p>` },
+  items: [
+    it('lsat-rcd-36301', 2, 'detail', 'According to the passage, the paper of a wasp nest is made from',
+      ['fibres scraped from dead wood or plant stems and chewed with saliva', 'honey and wax', 'mud mixed with water', 'leaves woven together with silk', 'the cast skins of grubs'],
+      '<p>Paragraph 1 says so. {A}. No other material is mentioned.</p>'),
+    it('lsat-rcd-36302', 3, 'detail', 'According to the passage, a new colony of paper wasps in spring is begun by',
+      ['a single mated female who survived the winter', 'a group of workers from the old nest', 'a male and a female working together', 'the old queen of the previous year’s colony', 'new queens and males that mate in spring'],
+      '<p>Paragraph 2 says so. {A}. The old queen and the workers die as the weather turns cold, and new queens and males mate late in the season, not in spring.</p>', 'Confusing the old queen with the new one.'),
+    it('lsat-rcd-36303', 4, 'inference', 'The passage suggests that removing a nest early in the season is advisable because',
+      ['the colony is then small and fewer wasps are present to sting', 'the paper is easier to remove when it is dry', 'wasps are most aggressive in autumn', 'the nest can then be reused', 'the queen is away from the nest'],
+      '<p>Paragraph 3 says that removal is easier early, when the colony is small and the number that might sting is low. {A}. The nest is not reused, and aggression is said to occur when the nest is disturbed.</p>'),
+    it('lsat-rcd-36304', 4, 'inference', 'It can be inferred from the passage that a gardener who removes every wasp nest on a property would probably',
+      ['lose a natural control on the caterpillars that eat crops', 'increase the number of caterpillars by feeding them nectar', 'stop the wasps from making paper', 'encourage queens to hibernate in walls', 'find that wasps stop feeding on nectar'],
+      '<p>The passage says adults hunt caterpillars and bring them to the nest to feed the young, so removing nests removes that control. {A}. The passage does not suggest that wasps feed caterpillars.</p>'),
+    it('lsat-rcd-36305', 3, 'function', 'The author mentions the facial markings of a wasp primarily to',
+      ['explain how a wasp’s rank can be recognised', 'argue that all wasps look alike', 'suggest that queens lay eggs by their patterns', 'show how wasps find nectar', 'support the claim that nests are reused'],
+      '<p>The last paragraph says rank "can be recognised by the pattern of markings on the face". {A}. The passage does not say that the markings help in finding nectar.</p>'),
+    it('lsat-rcd-36306', 5, 'application', 'Which one of the following observations about a nest would, according to the passage, most clearly suggest that its queen has died or been displaced?',
+      ['A wasp that had been lower in the order is seen leading and laying eggs, and her former superiors defer to her.', 'The nest has many six-sided cells.', 'The nest hangs from a single stalk.', 'The wasps hunt caterpillars.', 'The nest is grey and water-resistant.'],
+      '<p>The final paragraph says that a wasp lower in the order may take over if the leader dies. A lower-ranked wasp leading and laying eggs fits. {A}. The other observations describe features of every nest.</p>')
+  ],
+};
+})();
