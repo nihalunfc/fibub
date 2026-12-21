@@ -5801,3 +5801,168 @@ return {
   ],
 };
 })();
+
+// ---- aa-laugh-tracks ----
+export const aa_laugh_tracks = (() => {
+// LSAT RC passage (media, author attitude): recorded laughter in comedy. Original, written for fibub.
+const it = rc('p4438');
+return {
+  group: 'p4438',
+  passage: { title: 'Passage: laughter on tape', passage: `<p>Few conventions of television comedy are mocked as often as the laugh track. The practice began in the 1950s, when producers filming without an audience began to add recorded laughter to the soundtrack, and it has been condemned ever since as a crutch: a sign that the writers did not trust their own jokes. Critics add that the technique is dishonest, since it tells viewers when to laugh, and that it insults them by assuming they cannot decide for themselves.</p>
+<p>There is a grain of truth in these complaints, but they miss what the device was invented to do. Comedy has long been a communal art. Jokes told in a theatre, or at a table, work partly because other people are laughing; laughter is contagious, and a listener who hears others enjoying a line is more likely to find it funny. Early television comedies were watched in living rooms by a few people, and the experience was in that way a poorer version of a night out. The producers who added laughter were trying to restore something of the theatre to the sitting room, and in the early years the recorded sound was often taken from real audiences watching live performances.</p>
+<p>That the technique can be abused is beyond dispute. A laugh that arrives after a line that has no joke in it is irritating, and the later habit of adding it mechanically to every scene made it sound false. But it does not follow that the device is wrong in principle. A musical score also tells the audience how to feel, and few critics call it an insult; a laugh track at its best is a kind of score, giving the pace and the mood of a scene. Some of the most admired comedies of their period used it, and their jokes were not weakened by it.</p>
+<p>The decline of the practice in recent decades owes more to fashion than to argument. Series that are shot with a single camera and no studio audience have found a different manner of playing, in which silences and awkwardness are themselves the humour, and a laugh would spoil them. That is a real gain for comedy and not a refutation of what went before. Those who sneer at the old laugh track should remember that comedy has more than one way of working, and that a device suited to one way is not shown to be foolish merely because another is now preferred.</p>` },
+  items: [
+    it('lsat-rca-36103', 2, 'attitude', 'The author’s attitude toward the laugh track is best described as',
+      ['moderate defence: the device has a reasonable purpose and can be abused, but it is not foolish in principle', 'enthusiastic approval of its every use', 'contempt for its use in any comedy', 'indifference to the arguments of its critics', 'bafflement at why it was ever popular'],
+      '<p>The author concedes "a grain of truth" and abuse, but defends the device as a score-like aid that was invented for a good reason. {A}. The author does not approve every use ({B}) and does not condemn it ({C}).</p>', 'Reading a defence of the principle as approval of every use.'),
+    it('lsat-rca-36104', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['defend a widely mocked convention against common criticisms while granting that it can be misused', 'trace the history of television comedy from 1950 to the present', 'argue that single-camera comedies are inferior', 'explain how laughter is recorded', 'show that laughter is not contagious'],
+      '<p>The author considers criticisms and answers them. {A}. The history is brief, single-camera comedies are described as a real gain, and the recording process is not explained.</p>'),
+    it('lsat-rca-36105', 3, 'detail', 'According to the passage, in the early years the recorded laughter was often',
+      ['taken from real audiences watching live performances', 'produced by machines that made no sound like laughter', 'added only to dramas', 'written into the script', 'removed before broadcasting'],
+      '<p>Paragraph 2: "often taken from real audiences watching live performances". {A}.</p>'),
+    it('lsat-rca-36106', 3, 'function', 'The author’s comparison of the laugh track to a musical score serves primarily to',
+      ['suggest that guiding an audience’s feelings is not in itself an insult', 'argue that comedies need music', 'show that scores are older than laugh tracks', 'concede that laugh tracks are always dishonest', 'explain how laughter is recorded'],
+      '<p>The critics say a laugh track insults viewers by telling them how to feel. The author replies that a score does the same without being called an insult. {A}.</p>'),
+    it('lsat-rca-36107', 4, 'inference', 'The passage most strongly suggests that the author would regard the decline of the laugh track as',
+      ['a fair result of changes in the way comedy is played, but not a proof that the device was always mistaken', 'a sign that audiences no longer enjoy comedy', 'a victory for the critics’ arguments', 'a regrettable loss of the best comedies', 'a change that has weakened comedy'],
+      '<p>The author says the decline owes "more to fashion than to argument" and calls the newer style "a real gain" without calling the old one foolish. {A}. {C} contradicts the author’s view that fashion, not argument, is the cause.</p>'),
+    it('lsat-rca-36108', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the author’s explanation of why laugh tracks were introduced?',
+      ['In experiments, people shown the same comic scene alone and in a group laughed more, and rated it as funnier, when they heard others laughing.', 'Many viewers report disliking laugh tracks.', 'Single-camera comedies are popular today.', 'Producers sometimes add laughter to scenes that contain no joke.', 'Musical scores are used in dramas.'],
+      '<p>The author’s explanation is that laughter is contagious and that a viewer in a living room lacks the crowd. Findings that heard laughter raises laughter and enjoyment support it. {A}. The other statements are about dislike, current fashion, misuse or music.</p>'),
+  ],
+};
+})();
+
+// ---- aa-gap-years ----
+export const aa_gap_years = (() => {
+// LSAT RC passage (education, author attitude): the year between school and university. Original, written for fibub.
+const it = rc('p4439');
+return {
+  group: 'p4439',
+  passage: { title: 'Passage: the year in between', passage: `<p>Every spring, many students who have won places at university ask to put them off for a year. Some intend to work and save, some to travel, some to volunteer. The idea of the “gap year” has acquired a reputation as a self-indulgent holiday for the comfortable, and universities and parents have often shared the suspicion that a student who steps off the track will never get back on it. The suspicion is understandable, but it deserves to be tested against what is known.</p>
+<p>The evidence is modest but consistent. Surveys of universities that allow deferral report that students who took a year out tend to arrive with a clearer sense of why they are there, and several studies find that, once differences in earlier grades are allowed for, they do as well as their peers and often slightly better. Such findings have to be read with care. Students who choose a gap year differ from those who do not, and the choice may reflect maturity that would have shown itself anyway. A sceptic may say that the year brings nothing and that its takers were always going to do well.</p>
+<p>That objection is fair, but it cuts both ways. If the students who take a year out were destined to succeed, then a gap year does not harm them, and the fear that it derails careers is not borne out. And the reasons that students themselves give for taking one are not frivolous: many say they were tired after years of examinations, uncertain about their subject, or in need of money that would otherwise be borrowed. A person who has changed a choice of degree after a year of work has saved themselves, and the university, a costly mistake.</p>
+<p>The year is no cure for everything. Students who spend it idle, or whose families cannot afford to support them, gain little, and a number of universities rightly ask applicants to say how they will use it. The sensible position is a conditional one: a year out is neither a waste nor a guarantee of benefit, and its value depends on what is done with it. Schools and families should therefore stop treating the request as a warning sign, and ask instead what the student plans to do.</p>` },
+  items: [
+    it('lsat-rca-36109', 2, 'attitude', 'The author’s attitude toward the common suspicion of gap years is best described as',
+      ['sympathetic to its source but unconvinced that the evidence supports it', 'wholehearted agreement', 'angry condemnation', 'complete indifference', 'fear that gap years will destroy universities'],
+      '<p>The author calls it "understandable" but says it "deserves to be tested", and finds the evidence points the other way, with a conditional conclusion. {A}.</p>'),
+    it('lsat-rca-36110', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['argue that a gap year should be judged by its use and not treated as a warning sign', 'prove that gap years raise grades', 'describe how to apply for deferral', 'argue that every student should take a gap year', 'criticise universities for refusing deferral'],
+      '<p>The final paragraph states the conditional view: neither a waste nor a guarantee. {A}. {B} overstates; the author says the findings need care, and {D} contradicts the conditional conclusion.</p>', 'Overstating a cautious conclusion into a universal recommendation.'),
+    it('lsat-rca-36111', 3, 'function', 'The author mentions that students who take a gap year differ from those who do not primarily to',
+      ['acknowledge a limit on what the evidence shows', 'prove that gap years have no effect', 'argue that deferral should be banned', 'explain why universities ask for plans', 'show that earlier grades do not matter'],
+      '<p>The sentence leads into the sceptic’s objection that the takers may have succeeded anyway. {A}. The author goes on to turn the objection around, not to accept that the year has no effect.</p>'),
+    it('lsat-rca-36112', 4, 'logic', 'The author’s response that the objection “cuts both ways” depends most on which one of the following claims?',
+      ['If the takers would have done well anyway, then the year has not harmed their careers', 'Gap years always raise grades', 'Students who take a year out are less mature', 'The sceptics are not honest', 'No student has ever regretted a gap year'],
+      '<p>The author argues that if success was destined, the fear of derailment is not borne out. {A}. The other claims are not part of that reply.</p>'),
+    it('lsat-rca-36113', 4, 'inference', 'The passage most strongly suggests that the author would regard a student who spends the year idle, with no plan, as',
+      ['unlikely to gain much from it', 'certain to fail at university', 'typical of those who take a gap year', 'proof that gap years are a waste', 'entitled to a place regardless'],
+      '<p>The author says "Students who spend it idle ... gain little". {A}. The author does not say they will fail ({B}) or that they are typical ({C}).</p>'),
+    it('lsat-rca-36114', 5, 'weaken', 'Which one of the following, if true, would most weaken the author’s reply to the sceptic?',
+      ['Students who were randomly assigned to defer for a year did worse in their first year than those who began at once.', 'Some students take a gap year because they are tired.', 'Universities ask applicants to describe their plans.', 'Gap-year takers report a clearer sense of purpose.', 'Some students change degrees after a year of work.'],
+      '<p>A random assignment removes the maturity objection, and a worse result would show the year to have a cost, which the author’s argument that it does no harm denies. {A}. The other statements are consistent with the author’s view.</p>'),
+  ],
+};
+})();
+
+// ---- aa-independent-bookshops ----
+export const aa_independent_bookshops = (() => {
+// LSAT RC passage (economics and culture, author attitude): why small bookshops survive. Original, written for fibub.
+const it = rc('p4440');
+return {
+  group: 'p4440',
+  passage: { title: 'Passage: the bookshop that did not close', passage: `<p>When online retailers began to sell books at deep discounts in the late 1990s, it was widely predicted that small bookshops would vanish. Many did close. Yet in a number of countries the decline levelled off, and in the last decade the number of independent shops has in places begun to rise. A story that suits the sentimental reader says that people simply love bookshops. That is true but it explains little, for people have always loved them, and love did not save the shops that went out of business.</p>
+<p>A more useful explanation begins with what the shops learned to sell. A book bought online is a transaction; a book bought in a shop is partly an experience. The independent shop that survived did so by offering things that a website cannot easily supply: a shelf chosen by someone who has read the books, a reading by an author, a children’s story hour, a table at which a customer is introduced to a book that he did not know he wanted. Online systems recommend books by what other buyers have bought, and so tend to offer more of what one already knows. A good bookseller can do the opposite.</p>
+<p>The shops also changed their economics. Many cut their stock to the titles they could sell, took on cafés, stationery and gifts, and moved to premises with lower rents. Some became cooperatives or community-owned, with customers who invested in them. Others joined buying groups that gave them better terms from publishers. None of this was glamorous, and a few of the changes, such as the sale of gifts that have little to do with books, trouble some of the loyal customers.</p>
+<p>It would be wrong to be too hopeful. The margin on a book is thin, the shops that remain are fragile, and a rise in rent can end one in a month. But those who say that the independent bookshop is a relic should look at what the survivors actually do. They did not survive by refusing to change; they survived by working out what a shop can do better than a screen, and by being honest that this is a smaller business than the one it replaced. That is a more modest achievement than a triumph, but it is a real one.</p>` },
+  items: [
+    it('lsat-rca-36115', 2, 'attitude', 'The author’s attitude toward the survival of independent bookshops is best described as',
+      ['appreciative but realistic about its limits', 'unqualified optimism', 'contempt for the shops’ owners', 'surprise that any bookshop remains open', 'fear that online retailers will disappear'],
+      '<p>The author praises what the shops learned and the "real" achievement, but warns "It would be wrong to be too hopeful". {A}. {B} contradicts the warning.</p>', 'Taking appreciation for the author’s whole view and dropping the caution.'),
+    it('lsat-rca-36116', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['explain why some independent bookshops survived competition from online sellers', 'argue that online retailers should be taxed', 'describe the history of printing', 'prove that books are better than screens', 'predict that all bookshops will soon close'],
+      '<p>The passage sets a puzzle and then gives what the survivors did. {A}.</p>'),
+    it('lsat-rca-36117', 3, 'function', 'The author mentions that “people have always loved” bookshops primarily to',
+      ['show that the sentimental explanation cannot account for why some shops closed and others survived', 'argue that people no longer love bookshops', 'support the claim that online shops are better', 'explain why rents have risen', 'suggest that sentiment is the best guide to policy'],
+      '<p>The author says the explanation "explains little", since love did not save the shops that closed. {A}.</p>'),
+    it('lsat-rca-36118', 3, 'detail', 'Which one of the following does the passage say some bookshops did to improve their economics?',
+      ['moved to premises with lower rents', 'raised the price of every book', 'stopped selling books to children', 'refused to join buying groups', 'closed their cafés'],
+      '<p>Paragraph 3: "moved to premises with lower rents". {A}. They took on cafés and joined buying groups.</p>'),
+    it('lsat-rca-36119', 4, 'inference', 'The passage most strongly suggests that the author believes online systems of recommendation tend to',
+      ['offer more of what a buyer already knows', 'introduce readers to unfamiliar books more often than booksellers do', 'be disliked by all customers', 'raise the price of books', 'depend on the opinions of booksellers'],
+      '<p>The author says they recommend by what other buyers have bought "and so tend to offer more of what one already knows". {A}.</p>'),
+    it('lsat-rca-36120', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the author’s explanation of why some independent bookshops survived?',
+      ['Among comparable shops in the same towns, those that held regular events and staff recommendations kept their sales steady while those that did neither lost customers.', 'Some owners of bookshops are sentimental.', 'The price of paper has risen.', 'Online retailers also sell stationery.', 'Some bookshops have closed after rent increases.'],
+      '<p>The explanation is that shops survived by offering what a website cannot. A comparison in which shops that did so held sales and others did not supports it. {A}. The rest fail to bear on it, or (the last) fit the author’s warning.</p>'),
+  ],
+};
+})();
+
+// ---- aa-wartime-rationing ----
+export const aa_wartime_rationing = (() => {
+// LSAT RC passage (history, author attitude): food rationing in Britain in the 1940s. Original, written for fibub.
+const it = rc('p4441');
+return {
+  group: 'p4441',
+  passage: { title: 'Passage: eating by the coupon', passage: `<p>When Britain began to ration food in 1940, the plan was often seen as a sign of weakness. Imports by sea were being sunk, and a country that had to share out what it had seemed to be losing. The conventional memory of the time is of dull meals and long queues. Yet historians who have studied the evidence have found that the rationing scheme, which lasted until 1954, was one of the more successful policies of the period, and the public’s response to it surprised the people who designed it.</p>
+<p>The key feature was fairness. Each person was entitled to fixed weekly amounts of foods such as bacon, butter, sugar and meat, whatever his or her income, and a rich family could not buy more at a higher price. Food that was not rationed, but which was scarce, such as fish, was often unaffordable for the poor and a source of resentment. The system succeeded where the supply of unrationed food failed, since it gave everyone a guaranteed share. Extra allowances went to children, expectant mothers and heavy manual workers, and welfare foods such as milk, cod-liver oil and orange juice were added for the youngest.</p>
+<p>The health results were striking. Surveys after the war indicated that the diet of poorer families was in several respects better than it had been before it: they ate more vegetables and wholemeal bread, less sugar and more milk. Some measures of children’s health, including height and rates of rickets, improved. It would be an exaggeration to credit rationing alone, since wages rose as the war economy created full employment, and the school meals service expanded too. But the guaranteed share of the basic foods mattered to families who had been unable to count on them.</p>
+<p>The scheme had its failures. A black market flourished among people who had money or contacts; the diet was monotonous; and housewives carried a heavy burden in queuing and planning. We should not romanticise it. But it deserves more respect than the memory of grey dinners allows. At a time of real danger, the government asked people to accept equal treatment and they did so, for a long time, and often with better results than before.</p>` },
+  items: [
+    it('lsat-rca-36121', 2, 'attitude', 'The author’s attitude toward the British rationing scheme is best described as',
+      ['respectful, though aware of its failures', 'romantic nostalgia', 'dismissive of its achievements', 'uncertain whether it existed', 'hostile because of the black market'],
+      '<p>The author says it "deserves more respect" yet warns "We should not romanticise it" and lists failures. {A}.</p>', 'Choosing nostalgia, which the author explicitly rejects.'),
+    it('lsat-rca-36122', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['argue that the usual memory of wartime rationing understates its success', 'describe how to cook with rationed foods', 'argue that rationing should return', 'show that wages rose during the war', 'compare British and German food supplies'],
+      '<p>The author sets the "conventional memory" against what historians found. {A}. The author does not recommend a return ({C}).</p>'),
+    it('lsat-rca-36123', 3, 'detail', 'According to the passage, extra allowances were given to',
+      ['children, expectant mothers and heavy manual workers', 'rich families', 'people who had contacts', 'everyone who queued longest', 'shopkeepers'],
+      '<p>Paragraph 2 says so. {A}.</p>'),
+    it('lsat-rca-36124', 3, 'function', 'The author mentions that fish, which was not rationed, was often unaffordable for the poor primarily to',
+      ['show that unrationed scarce food was shared less fairly than rationed food', 'argue that fish is more nutritious than meat', 'explain why prices rose', 'suggest that rationing should have included only fish', 'show that the poor disliked fish'],
+      '<p>The sentence contrasts unrationed scarce food, which was unfairly shared, with the guaranteed shares of the rationing scheme. {A}.</p>'),
+    it('lsat-rca-36125', 4, 'inference', 'The author’s reference to rising wages and the school meals service most strongly suggests that the author believes that',
+      ['rationing was probably one of several causes of the improvement in children’s health', 'rationing alone explains the improvement', 'rationing had no effect on health', 'wages were the only cause of the improvement', 'school meals were introduced before the war'],
+      '<p>The author says it would be an exaggeration to credit rationing alone, yet stresses its guaranteed share. {A}. {B} is the exaggeration the author warns against.</p>'),
+    it('lsat-rca-36126', 5, 'weaken', 'Which one of the following, if true, would most weaken the author’s claim that the guaranteed share of basic foods improved the diet of poorer families?',
+      ['Surveys show that poorer families in an otherwise similar country without rationing, but with the same rise in wages and school meals, improved their diets by just as much.', 'A black market operated in Britain.', 'Housewives spent long hours queuing.', 'Orange juice was provided for the youngest children.', 'Wages rose during the war.'],
+      '<p>If poorer families improved their diets just as much without rationing but with the same wages and school meals, then rationing would not be needed to explain the improvement. {A}. The other facts are in the passage or leave the claim untouched.</p>'),
+  ],
+};
+})();
+
+// ---- aa-epigenetics-claims ----
+export const aa_epigenetics_claims = (() => {
+// LSAT RC passage (biology, author attitude): popular claims about epigenetics. Original, written for fibub.
+const it = rc('p4442');
+return {
+  group: 'p4442',
+  passage: { title: 'Passage: what is written on top of the genes', passage: `<p>Every cell in a human body carries the same genes, yet a nerve cell and a skin cell behave in quite different ways. The difference lies in which genes are switched on, and the study of the chemical marks that help to switch genes on and off is called epigenetics. These marks, which include small chemical groups attached to the DNA and changes in the proteins around which it is wound, are laid down as an embryo develops and are copied when a cell divides. They are a real and important discovery, and have helped to explain how cells with identical genes become so different.</p>
+<p>Alongside the science has grown a popular account that goes well beyond it. In magazines and books one reads that a person’s thoughts, diet or attitude can rewrite the genes, that the trauma of one generation is passed down to the next, and that a healthy lifestyle can reverse inherited disease. Some of these statements begin with a result that is true. Experiments on animals, for example, have shown that a mother’s diet during pregnancy can change the marks on the genes of her young, with effects on their health. In some plants and worms, certain marks can be passed down through several generations.</p>
+<p>The step from these results to the popular claims is large and mostly unsupported. The changes shown in animals were produced under controlled conditions, and no one has shown that they work in the same way in people. In mammals, most marks are wiped clean when egg and sperm are formed, so passing them on to children would be the exception, not the rule. Studies that suggest trauma is inherited in humans have been small, and the pattern they find can be explained by upbringing, by the shared environment of a family, or by chance. Mood and thoughts do not rewrite genes in the way that the popular accounts suggest.</p>
+<p>None of this makes epigenetics a fad. The science is useful, and has produced treatments in cancer and new insight into ageing. But a field whose real results are exciting does not need to be dressed in claims that its results cannot carry. The reader should enjoy the discovery and keep a firm hold on the difference between what has been shown in a laboratory and what has been hoped for in a book.</p>` },
+  items: [
+    it('lsat-rca-36127', 2, 'attitude', 'The author’s attitude toward the popular claims about epigenetics is best described as',
+      ['sceptical, while valuing the underlying science', 'enthusiastic acceptance', 'complete dismissal of epigenetics as a fad', 'indifference', 'anger at scientists'],
+      '<p>The author says the step to the popular claims is "mostly unsupported" but that epigenetics is "not a fad" and is useful. {A}. {C} is the tempting overreaction.</p>', 'Turning scepticism about popular claims into rejection of the science.'),
+    it('lsat-rca-36128', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['distinguish what epigenetics has shown from what popular accounts claim for it', 'describe how to alter one’s own genes', 'argue that inherited trauma is certain', 'show that genes are unimportant', 'explain how embryos develop'],
+      '<p>The passage sets the science and its limits against popular claims. {A}.</p>'),
+    it('lsat-rca-36129', 3, 'detail', 'According to the passage, in mammals most epigenetic marks are',
+      ['wiped clean when egg and sperm are formed', 'always passed to children', 'created by a person’s mood', 'found only in plants', 'unrelated to development'],
+      '<p>Paragraph 3 says so. {A}. The passage says marks are passed in some plants and worms ({B}, {D}).</p>'),
+    it('lsat-rca-36130', 4, 'function', 'The author mentions studies of a mother’s diet during pregnancy in animals primarily to',
+      ['give an example of a true result from which popular claims begin', 'prove that humans inherit trauma', 'argue that diet is unimportant', 'show that animals are better subjects than people', 'explain how marks are copied when cells divide'],
+      '<p>The author says "Some of these statements begin with a result that is true" and gives this as one; the next paragraph says that the step to humans is unsupported. {A}.</p>'),
+    it('lsat-rca-36131', 4, 'inference', 'The passage most strongly suggests that the author would regard a magazine article claiming that a positive attitude can reverse an inherited disease as',
+      ['claiming more than the evidence supports', 'based on a well-established human study', 'proof that marks are never wiped clean', 'a fair summary of epigenetics', 'irrelevant to any science'],
+      '<p>The author says mood and thoughts do not rewrite genes as the popular accounts suggest and that the step is "mostly unsupported". {A}.</p>'),
+    it('lsat-rca-36132', 5, 'weaken', 'Which one of the following, if true, would most undermine the author’s suggestion that the pattern found in studies of inherited trauma can be explained by upbringing?',
+      ['Children who were adopted at birth and raised by a family untouched by the trauma showed the same pattern as the children raised by the traumatised parent.', 'Some marks are copied when cells divide.', 'A mother’s diet during pregnancy affects the young of animals.', 'The studies of inherited trauma in humans were small.', 'Epigenetics has produced treatments in cancer.'],
+      '<p>The author’s suggestion is that upbringing, a shared family environment or chance could produce the pattern. If adopted children raised by an unaffected family still showed it, upbringing would not explain it. {A}. The other statements are either accepted by the author or concern different points, and the small size of the studies supports the author’s doubt.</p>'),
+  ],
+};
+})();

@@ -5671,3 +5671,136 @@ return {
   ],
 };
 })();
+
+// ---- sf-cholera-map ----
+export const sf_cholera_map = (() => {
+// LSAT RC passage (history of science, structure and function): mapping an epidemic. Original, written for fibub.
+const it = rc('p4448');
+return {
+  group: 'p4448',
+  passage: { title: 'Passage: the map that pointed at a pump', passage: `<p>In the late summer of 1854, an outbreak of cholera killed several hundred people in a few days in one district of London. At the time, most doctors believed that cholera spread by “miasma”, a poisonous vapour rising from filth and decay. Physician John Snow doubted this. He had noticed that the first symptoms of the disease were in the bowels, not the lungs, and he suspected that it was carried in water. The outbreak gave him a chance to test the idea.</p>
+<p>Snow went from house to house, learning where the dead had lived, and marked each death on a map of the streets. The pattern was plain: the deaths were thick around a public pump in one street, and thinned away with distance from it. But a map of this kind, by itself, shows only that the disease and the pump are found together, and it is open to many explanations. A sceptic could have said that the pump simply stood in the middle of the poorest and dirtiest streets, where miasma would be worst.</p>
+<p>To meet that objection, Snow looked for the exceptions. A workhouse in the district, with hundreds of inmates, had few deaths, and he found that it had its own well. A brewery nearby had none among its workers, who, as it happened, were given beer to drink and drew their water from their own supply. On the other hand, some deaths occurred far from the pump, and when he asked about them he found that the victims had liked the taste of the water and had sent for it, or had passed it on their way to school. These cases, which a theory of foul air could not easily explain, were the strongest part of his evidence.</p>
+<p>Snow took his findings to the local officials, who removed the handle of the pump, and the outbreak was by then already falling. It is often said that this ended the epidemic, but the number of new cases had begun to decline before the handle was taken away, probably because many people had fled and the water was less used. The removal of the handle should therefore not be taken as the proof. What mattered was the method: Snow showed how a map, joined to careful inquiry into cases that did not fit, could find the cause of a disease, years before the germ that caused it was identified.</p>` },
+  items: [
+    it('lsat-rcs-36163', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['describe how a map and a study of exceptional cases were used to trace the cause of an epidemic', 'argue that miasma was the true cause of cholera', 'show that the removal of a pump handle ended an epidemic', 'explain how cholera germs were discovered', 'criticise officials for acting too slowly'],
+      '<p>The passage describes the investigation and says what mattered was the method. {A}. The author says that the handle’s removal "should not be taken as the proof" ({C}).</p>'),
+    it('lsat-rcs-36164', 3, 'function of a paragraph', 'The second paragraph primarily serves to',
+      ['show that a map alone could not exclude rival explanations', 'prove that miasma caused cholera', 'describe the workhouse and the brewery', 'argue that maps are unreliable', 'explain why the pump was dirty'],
+      '<p>The paragraph says a map "by itself ... is open to many explanations" and gives the miasma-based objection. {A}. The workhouse and brewery are in paragraph 3.</p>'),
+    it('lsat-rcs-36165', 3, 'function of a sentence', 'The author mentions the workhouse with its own well primarily to',
+      ['give an exception that fits the water theory and is hard to explain by foul air', 'show that workhouses were clean', 'argue that the inmates were healthy for another reason', 'show that wells are safer than pumps', 'describe the size of the district'],
+      '<p>The paragraph introduces the exceptions Snow looked for. A crowded workhouse with few deaths and a separate water supply supports the water theory. {A}.</p>'),
+    it('lsat-rcs-36166', 4, 'function of a paragraph', 'The fourth paragraph serves primarily to',
+      ['qualify a popular account of the episode and state what the author takes to be its real importance', 'give new evidence that the epidemic was caused by foul air', 'describe how the pump was repaired', 'argue that officials were right to delay', 'summarise the history of germ theory'],
+      '<p>The paragraph corrects the claim that removing the handle ended the epidemic and then says "What mattered was the method". {A}.</p>'),
+    it('lsat-rcs-36167', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['An investigation is introduced against a background of a rival belief, its main evidence is described and defended against an objection, and a common account of its outcome is corrected.', 'A theory is stated and tested by experiment in a laboratory.', 'Two investigators are compared and one is condemned.', 'A series of epidemics is listed in order.', 'A problem is posed and left unresolved.'],
+      '<p>P1 gives the belief in miasma and Snow’s doubt; P2 the map and the objection; P3 the exceptions that meet it; P4 the correction of the popular story. {A}.</p>'),
+    it('lsat-rcs-36168', 5, 'inference', 'The passage most strongly suggests that the author would regard the claim that Snow’s removal of the pump handle proved the water theory as',
+      ['mistaken, because the number of new cases was already falling', 'correct, because the epidemic ended at once', 'irrelevant to the study of cholera', 'a view that Snow himself rejected', 'supported by the cases of the brewery workers'],
+      '<p>The author says the number of cases "had begun to decline before the handle was taken away" and that the removal "should therefore not be taken as the proof". {A}. The brewery evidence supports the water theory but is not about the handle ({E}).</p>', 'Accepting the popular story that the author is correcting.'),
+  ],
+};
+})();
+
+// ---- sf-species-concept ----
+export const sf_species_concept = (() => {
+// LSAT RC passage (biology, structure and function): the problem of defining a species. Original, written for fibub.
+const it = rc('p4449');
+return {
+  group: 'p4449',
+  passage: { title: 'Passage: the trouble with the word “species”', passage: `<p>Nothing seems more basic to biology than the species. A lion is not a tiger, an oak is not a beech, and the idea that living things fall into such kinds is far older than science. Yet biologists have never agreed on a single definition of the word, and the disagreement is not a sign of carelessness. It reflects the fact that nature does not supply the sharp divisions that the word suggests.</p>
+<p>The most familiar definition, proposed in the twentieth century, says that a species is a group of populations that can interbreed and produce fertile offspring in nature, and cannot do so with other groups. It works well for many animals. A horse and a donkey can mate, but their offspring, mules, are generally sterile, and this supports the view that horses and donkeys are separate species. But the definition meets difficulties at once. Many plants form hybrids that are fertile, and oaks of several kinds exchange genes freely where they grow together, yet oaks remain recognisably distinct. Bacteria reproduce by dividing, so that interbreeding has no meaning for them, and fossils cannot be tested for fertility at all.</p>
+<p>Other definitions have been proposed to fill the gaps. One groups organisms by their shared ancestry, so that a species is a branch of the tree of life that includes every descendant of a founder population. Another groups them by features they share, as botanists and museum curators have always done, and a third by the niche or way of life that they occupy. Each works well in the cases for which it was designed and badly in others, and they do not always give the same answer. A population of birds that looks alike may belong to two lineages which have been separate for a long time, while two forms that look quite different may interbreed freely.</p>
+<p>The better conclusion is that “species” names a family of related ideas, not one thing. Different definitions pick out different aspects of the same process, the gradual splitting of lineages, which does not happen all at once. In the middle of that process there are populations that are neither one species nor two, and no definition can be expected to say where the line falls. This does not make the concept useless: it remains a convenient way of naming and counting kinds of life, and conservation law depends on it. It means only that the question “How many species are there?” has no single answer, and that anyone who gives one has chosen a definition first.</p>` },
+  items: [
+    it('lsat-rcs-36169', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['explain why no single definition of “species” has been agreed and what follows from that', 'argue that species do not exist', 'defend the interbreeding definition against all others', 'describe how to classify fossils', 'show that mules are fertile'],
+      '<p>The passage gives definitions and their limits and concludes that "species" is a family of ideas. {A}. The author says the concept is not useless ({B}).</p>'),
+    it('lsat-rcs-36170', 3, 'function of a sentence', 'The author mentions horses, donkeys and mules primarily to',
+      ['show a case in which the interbreeding definition gives a clear answer', 'argue that mules are a separate species', 'show that the definition fails for animals', 'explain how hybrids form in plants', 'prove that donkeys are older than horses'],
+      '<p>The example is introduced as one where the definition "works well", since offspring are sterile and so the parents are separate species. {A}. The failures are in the plants, bacteria and fossils that follow.</p>'),
+    it('lsat-rcs-36171', 3, 'function of a paragraph', 'The third paragraph primarily serves to',
+      ['present alternative definitions and show that they do not always agree', 'prove that the interbreeding definition is correct', 'describe a museum’s collection', 'argue that bacteria are not living things', 'explain how fossils are dated'],
+      '<p>It lists three other definitions and notes that each works well in some cases and badly in others. {A}.</p>'),
+    it('lsat-rcs-36172', 4, 'function of a sentence', 'The author’s reference to oaks that exchange genes but remain recognisably distinct serves primarily to',
+      ['give an example that is hard for the interbreeding definition to handle', 'support the claim that all plants are one species', 'argue that oaks are not trees', 'show that the interbreeding definition always works', 'explain why bacteria reproduce by dividing'],
+      '<p>It follows "the definition meets difficulties at once" and is an example in which freely exchanging forms still seem to be different kinds. {A}.</p>'),
+    it('lsat-rcs-36173', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A familiar idea is shown to be problematic, a standard definition is described and criticised, alternatives are surveyed, and a conclusion about the concept is drawn.', 'A theory is proposed and then proved by an experiment.', 'Two definitions are compared and the older one is shown to be right.', 'A history of classification is given in order of date.', 'A question is asked and answered with a single number.'],
+      '<p>P1 the puzzle; P2 the standard definition and its trouble; P3 the alternatives; P4 the conclusion. {A}.</p>'),
+    it('lsat-rcs-36174', 5, 'inference', 'The author’s final sentence most strongly suggests that a statement such as “there are exactly nine million species on Earth”',
+      ['depends on a prior choice of how to define a species', 'is certainly true', 'is certainly false', 'could be tested by checking the fertility of fossils', 'applies only to animals that interbreed'],
+      '<p>The author says anyone who gives a single number "has chosen a definition first". {A}. The author does not say that the number is certainly true or false ({B}, {C}).</p>'),
+  ],
+};
+})();
+
+// ---- sf-contract-consideration ----
+export const sf_contract_consideration = (() => {
+// LSAT RC passage (law, structure and function): why the law demands something in exchange for a promise. Original, written for fibub.
+const it = rc('p4450');
+return {
+  group: 'p4450',
+  passage: { title: 'Passage: why a bare promise is not a contract', passage: `<p>Most people suppose that a promise ought to be kept and that the law should enforce it. Yet in the common law of contract, many promises are not enforced. If a friend promises to give you a bicycle next week and then changes his mind, you have no claim, though you may feel wronged. The law will enforce a promise only if it is part of a bargain, in which each side gives or promises something of value to the other. The thing given in exchange is called consideration, and a promise without it is, with some exceptions, a gift that the giver can withdraw.</p>
+<p>The requirement can seem odd, and at times it produces results that look harsh. If a man promises to give his niece a sum of money on her marriage, and she marries in reliance on the promise, the law once held that the promise could not be enforced unless she had given something in return. Courts have since softened such results. But the rule has remained, and it is worth asking what it is for.</p>
+<p>One explanation is that consideration is evidence. A bargain, in which each side has something to lose, is likely to be deliberate, to be recorded and to be remembered in the same terms by both parties; a casual promise of a gift may be made in a moment of generosity and regretted by morning. Requiring an exchange therefore screens out the promises most likely to be rash or disputed. This is a rule of caution, and in older law it was served by formalities such as sealing a document.</p>
+<p>A second explanation is that the law is concerned with the market, not with morality in general. Contract law exists to help strangers to arrange exchanges, and to give them confidence that what they have agreed will be carried out, so that they will trade and invest. Gifts do not need the same support, because they rest on affection and are not part of commercial life. If the courts were to enforce every promise to be generous, they would have to decide when a gift was meant seriously and when it was not, a task that is difficult and not obviously the business of a court.</p>
+<p>Neither explanation is complete. The law enforces some promises with no exchange, as when a person is led to rely on a promise and suffers loss, and it refuses some bargains that do involve an exchange. But together they account for the core of the doctrine, and show that it was not an accident of history.</p>` },
+  items: [
+    it('lsat-rcs-36175', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['explain a rule of contract law and offer reasons that may account for it', 'argue that the rule should be abolished', 'list every exception to the rule', 'show that gifts are never kept', 'describe the history of seals'],
+      '<p>The passage states the rule, notes its harshness and gives two explanations. {A}. The author says the explanations show the doctrine is "not an accident" ({B}).</p>'),
+    it('lsat-rcs-36176', 3, 'function of an example', 'The author mentions the promise of a bicycle primarily to',
+      ['illustrate a promise that the law will not enforce for lack of consideration', 'show that bicycles are valuable', 'argue that friends should not make gifts', 'give an example of a contract with consideration', 'show that promises are always kept'],
+      '<p>The example illustrates a bare promise of a gift and the absence of a claim. {A}. {D} is the reverse of what the example shows.</p>'),
+    it('lsat-rcs-36177', 3, 'function of a paragraph', 'The second paragraph primarily serves to',
+      ['show that the rule can produce harsh results and to introduce the question of its purpose', 'prove that the rule is mistaken', 'describe how courts have abolished the rule', 'explain why people keep promises', 'argue that niece’s claims should always succeed'],
+      '<p>The paragraph gives a harsh result, notes that courts have softened it, and ends "it is worth asking what it is for". {A}. The rule "has remained" ({C}).</p>'),
+    it('lsat-rcs-36178', 4, 'function of a paragraph', 'The third paragraph relates to the fourth paragraph in that',
+      ['each offers a different explanation of why the law requires consideration', 'the third states a rule and the fourth gives an exception', 'the third presents a theory and the fourth refutes it', 'the third describes a case and the fourth describes another case of the same kind', 'the fourth repeats the third in other words'],
+      '<p>P3 gives the "evidence" explanation; P4 gives a "second explanation", about the market. {A}. The author says that "Neither explanation is complete", not that one refutes the other.</p>'),
+    it('lsat-rcs-36179', 4, 'function of a sentence', 'The statement that older law served the screening purpose by “formalities such as sealing a document” serves primarily to',
+      ['show that the concern with deliberate promises is of long standing', 'argue that seals should be restored', 'prove that gifts were once enforced', 'explain why contracts must be in writing today', 'criticise modern courts'],
+      '<p>The reference supports the "evidence" explanation by showing that the law has long used formal means of ensuring deliberateness. {A}.</p>'),
+    it('lsat-rcs-36180', 5, 'inference', 'The passage most strongly suggests that the author would regard a rule that every serious promise of a gift must be enforced as',
+      ['difficult to administer, since courts would have to decide which promises were meant seriously', 'the best way to protect commerce', 'identical to the present rule', 'unnecessary because gifts are never promised', 'supported by both explanations given'],
+      '<p>Paragraph 4 says that if courts enforced every promise to be generous "they would have to decide when a gift was meant seriously", a task that is difficult. {A}.</p>'),
+  ],
+};
+})();
+
+// ---- sf-nitrogen-fixation ----
+export const sf_nitrogen_fixation = (() => {
+// LSAT RC passage (chemistry and agriculture, structure and function): how crops get nitrogen. Original, written for fibub.
+const it = rc('p4451');
+return {
+  group: 'p4451',
+  passage: { title: 'Passage: feeding the world from the air', passage: `<p>Nearly four-fifths of the air is nitrogen, and every living cell needs the element, since it is a part of proteins and of DNA. Yet plants and animals cannot use the gas that surrounds them. The two atoms in a molecule of atmospheric nitrogen are held together by one of the strongest bonds known, and only a small number of organisms and processes can break it. Farmers have therefore always been limited by the nitrogen that is available in the soil, in a usable chemical form, and for most of history the supply was a main limit on how much food could be grown.</p>
+<p>Nature supplies the need in two ways. Lightning splits some nitrogen molecules, and the products dissolve in rain, but the amount is small. Far more important are certain bacteria that fix nitrogen, converting it into ammonia with the help of an enzyme. Some live freely in the soil. Others live in swellings, or nodules, on the roots of legumes such as peas, beans and clover, and trade the ammonia that they make for sugars from the plant. This partnership is the reason that farmers who rotate their fields with a legume crop find the soil richer afterward, and why the practice of ploughing in clover was valued long before anyone knew why.</p>
+<p>In the early twentieth century, two German chemists devised a way of making ammonia from nitrogen and hydrogen on a large scale, using very high pressure, high temperature and a catalyst. The process made it possible to manufacture fertiliser in factories, and it is often said that a large proportion of the people now alive are fed by crops grown with fertiliser made in this way. The claim is plausible, but it should be stated with care: it does not mean that the population would have been impossible without it, only that feeding so many people on the present diets would have required far more land under legumes and manure.</p>
+<p>The process has a cost. Making ammonia consumes a great deal of energy, mostly from natural gas, and a large part of the fertiliser applied to fields is not taken up by the crop but runs off into rivers and the sea, where it feeds algae whose decay can use up the oxygen in the water. Part of it is also turned by soil bacteria into a gas that warms the climate. The engineering that solved one problem has therefore created others, which farmers and scientists are now trying to reduce by applying the fertiliser more precisely, and by breeding crops that make better use of it.</p>` },
+  items: [
+    it('lsat-rcs-36181', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['explain how crops obtain nitrogen and describe the benefits and costs of making fertiliser industrially', 'argue that fertiliser should be banned', 'describe how lightning splits nitrogen', 'prove that legumes are the best crops', 'explain how DNA is copied'],
+      '<p>P1 states the problem; P2 describes natural sources; P3 the industrial process; P4 its costs. {A}. The author does not call for a ban ({B}).</p>'),
+    it('lsat-rcs-36182', 3, 'function of a paragraph', 'The second paragraph primarily serves to',
+      ['describe the natural ways in which usable nitrogen is supplied and explain an old farming practice', 'argue that bacteria are harmful', 'introduce the industrial process', 'explain why the air is four-fifths nitrogen', 'show that lightning is the main source'],
+      '<p>It names lightning (small) and nitrogen-fixing bacteria (far more important) and explains why rotation with legumes enriches the soil. {A}. The author says lightning supplies only a small amount ({E}).</p>'),
+    it('lsat-rcs-36183', 3, 'function of a sentence', 'The author mentions that ploughing in clover was valued long before anyone knew why primarily to',
+      ['show that a practice can be effective before its explanation is understood', 'argue that clover is the best legume', 'prove that farmers understood bacteria', 'suggest that clover is harmful', 'explain the process of making ammonia'],
+      '<p>The sentence follows the explanation of the partnership and notes that the practice preceded the explanation. {A}.</p>'),
+    it('lsat-rcs-36184', 4, 'function of a sentence', 'The author’s qualification that the claim about people fed by fertiliser “should be stated with care” serves primarily to',
+      ['distinguish between saying that fertiliser feeds many people and saying that the population could not otherwise exist', 'deny that fertiliser feeds anyone', 'argue that fertiliser is cheaper than legumes', 'prove that the claim is false', 'suggest that the chemists were mistaken'],
+      '<p>The next sentence says the claim "does not mean that the population would have been impossible without it". {A}. The author calls the claim plausible, so does not deny it ({B}).</p>', 'Reading a qualification as a rejection.'),
+    it('lsat-rcs-36185', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A problem is stated, natural solutions are described, an industrial solution is introduced and qualified, and its costs are discussed.', 'A theory is advanced and tested by experiment.', 'Two methods are compared and the cheaper one is recommended.', 'A history of fertiliser is followed by a prediction.', 'A rule is stated and illustrated with examples.'],
+      '<p>P1 the nitrogen problem; P2 natural fixation; P3 industrial fixation with its qualified claim; P4 costs. {A}.</p>'),
+    it('lsat-rcs-36186', 5, 'inference', 'The final paragraph most strongly suggests that a farmer who wishes to reduce the harm caused by fertiliser would be well advised to',
+      ['apply it more precisely so that less of it runs off into rivers', 'apply more of it so that crops grow faster', 'stop growing legumes', 'use only fertiliser made in factories', 'plant crops that make poorer use of it'],
+      '<p>The last paragraph says that farmers and scientists are trying to reduce the problems "by applying the fertiliser more precisely, and by breeding crops that make better use of it". {A}. The others would increase the harm or have no support.</p>'),
+  ],
+};
+})();

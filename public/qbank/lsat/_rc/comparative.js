@@ -6095,3 +6095,168 @@ return {
   ],
 };
 })();
+
+// ---- cr-academic-tenure ----
+export const cr_academic_tenure = (() => {
+// LSAT RC comparative passage (education and law): should universities keep academic tenure. Original, written for fibub.
+const it = rc('p4433');
+return {
+  group: 'p4433',
+  passage: { title: 'Comparative reading: Passage A and Passage B on academic tenure', passage: `<p><b>Passage A</b></p>
+<p>Tenure, the practice of giving a university teacher a permanent post after a probationary period, is defended as a guard for free inquiry, and the defence has force. A scholar who knows that a controversial finding could cost her a job will think twice about pursuing it, and some of the most valuable work in any field begins by displeasing someone: a funder, a colleague, a donor, or a government. Tenure frees her to follow the evidence. It also makes it possible to take on a problem that will need ten years before it yields a single paper, which a person on a short contract could never afford to do. Critics say that it protects the idle, and some cases are real. But the remedy is a better review of the work done before tenure is granted, and a real procedure for dismissal in cases of serious neglect. Removing the protection from everyone in order to reach a few would sacrifice the freedom of the many, and universities would in time be staffed by people who had learned to say nothing risky.</p>
+<p><b>Passage B</b></p>
+<p>The argument that tenure protects free inquiry proves less than it seems. Few scholars are ever pressed to drop a finding; most of what is lost to caution is lost to the pressure to publish, which tenure does nothing to reduce. Meanwhile the costs are real. A permanent post, which may last forty years, is granted on the basis of a few years’ work, at an age when the person’s best ideas may still lie ahead or already be behind. Posts are filled for decades by people who no longer teach or research with energy, and the places that they occupy are unavailable to able younger scholars, many of whom spend their twenties and thirties on a series of short contracts. Free inquiry is better protected by clear written rules, enforced by an independent body, that bar dismissal for the content of research, applied to every teacher on a long contract. Such a system would keep the protection and leave the post open to review.</p>` },
+  items: [
+    it('lsat-rcc-36073', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage A?',
+      ['Tenure protects free inquiry and long projects, and its abuses are better handled by reviewing work and dismissing for serious neglect than by abolishing the practice.', 'Tenure should be granted to every university teacher on appointment.', 'Most university teachers who hold tenure are idle.', 'Scholars never fear the loss of their posts.', 'Short contracts are better for long projects.'],
+      '<p>Passage A defends tenure on two grounds, answers the objection about idleness, and says the cure is better review. {A}. The author does not ask for tenure on appointment, grants only that "some cases are real" of idleness, and says that people on short contracts cannot afford ten-year projects.</p>'),
+    it('lsat-rcc-36074', 2, 'detail', 'According to Passage B, many able younger scholars spend their twenties and thirties',
+      ['on a series of short contracts', 'in permanent posts', 'abroad', 'writing books for a general readership', 'teaching without pay'],
+      '<p>Passage B says so in its sixth sentence. {A}.</p>'),
+    it('lsat-rcc-36075', 3, 'agreement', 'Both passages would most likely agree that',
+      ['free inquiry is worth protecting from dismissal for the content of a scholar’s work', 'tenure is the only way to protect free inquiry', 'tenured scholars should never be reviewed', 'short contracts encourage risky research', 'few scholars care about publishing'],
+      '<p>Passage A defends tenure for free inquiry; Passage B proposes written rules that bar dismissal for research content, so both value that protection. {A}. Passage B says there are other ways ({B}); A supports dismissal for serious neglect ({C}); A says short contracts discourage long projects ({D}).</p>', 'Choosing the claim that only one author makes.'),
+    it('lsat-rcc-36076', 3, 'disagreement', 'The authors are most likely to disagree about whether',
+      ['permanent posts are needed to protect scholars who pursue unwelcome findings', 'scholars are sometimes pressed to drop findings', 'dismissal for serious neglect is ever appropriate', 'younger scholars face short contracts', 'some university teachers lose energy over time'],
+      '<p>A says tenure is what frees her to follow the evidence; B says clear rules on long contracts would give the same protection without permanence. {A}. B does not deny that pressure exists, A accepts dismissal for neglect, and neither denies the other points.</p>'),
+    it('lsat-rcc-36077', 4, 'relationship', 'Which one of the following best describes how Passage B relates to Passage A?',
+      ['It accepts the aim that Passage A defends but argues that a different arrangement would serve it with fewer costs.', 'It rejects the aim of free inquiry.', 'It restates Passage A’s argument in other terms.', 'It offers evidence that tenure is applied unfairly.', 'It argues that only younger scholars need protection.'],
+      '<p>B proposes written rules and long contracts to keep the protection while leaving posts open to review. {A}. B does not reject free inquiry ({B}) and does not discuss unfair application ({D}).</p>'),
+    it('lsat-rcc-36078', 5, 'weaken', 'Which one of the following, if true, would most weaken Passage B’s claim that clear written rules on long contracts would protect free inquiry as well as tenure does?',
+      ['Where such rules exist, universities have often let contracts lapse without explanation when a scholar’s findings displeased a donor, and the independent body has found it hard to show that the reason was the finding.', 'Younger scholars prefer short contracts to long ones.', 'Most senior scholars have been teaching for decades.', 'Universities receive money from donors.', 'The pressure to publish has increased.'],
+      '<p>Passage B depends on rules that bar dismissal for research content being enforceable. If the lapse of a contract hides the reason and cannot be shown to be retaliation, the rules fail to protect. {A}. The other statements leave the proposal untouched.</p>'),
+  ],
+};
+})();
+
+// ---- cr-feral-horses ----
+export const cr_feral_horses = (() => {
+// LSAT RC comparative passage (ecology and policy): managing herds of feral horses. Original, written for fibub.
+const it = rc('p4434');
+return {
+  group: 'p4434',
+  passage: { title: 'Comparative reading: Passage A and Passage B on herds of feral horses', passage: `<p><b>Passage A</b></p>
+<p>Herds of horses that run wild on open range are admired, but admiration does not feed a hillside. A herd grows by about a fifth each year where it has no predators, and there are now more horses on some rangelands than the plants can support. Grazing is heaviest around springs, where the animals strip the banks, trample the soil and foul the water used by native deer, birds and amphibians. The damage in a dry year is quick and in a wet year slow to heal. Managers must therefore keep numbers within what the land can carry. The method that works is to remove animals each year, in numbers that match the herd’s growth, and to find homes for them through adoption. Where adoption cannot absorb them, a humane cull is better than letting a herd grow until it starves in a drought, which is a harsher death than any cull. The wish to keep every horse alive does not serve the horses as a whole.</p>
+<p><b>Passage B</b></p>
+<p>Wild horses have lived on some ranges for a century or more, and public feeling about them is strong, so that a plan based on removal and killing is likely to be fought in court and to lose public support. A policy that people will not tolerate cannot be carried out for long. A better approach is to slow the growth of herds by fertility control: mares are given a contraceptive by dart, and the number of foals falls. It costs more per animal at the start, but repeated round-ups, transport and long-term holding in pens, which is the real result of a removal programme when adoption falls short, cost a great deal too. Fertility control also leaves family groups intact, which round-ups disturb. Its drawbacks are that the treatment must be repeated and that results are slow. Still, a method that the public will accept and that avoids the confinement of thousands of animals is more likely to hold numbers steady in the long run.</p>` },
+  items: [
+    it('lsat-rcc-36079', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage B?',
+      ['Fertility control is a more acceptable and probably more durable way to hold herd numbers steady than removal and culling.', 'Wild horses should be left to increase without any control.', 'Contraceptives are cheaper than round-ups in every year.', 'Native deer and birds are not harmed by horses.', 'Horses have lived on rangelands for only a few years.'],
+      '<p>B argues from public tolerance and the real costs of removal to fertility control as the better long-term method. {A}. B admits that it costs more per animal at the start and that results are slow ({C}), and does not deny that numbers must be managed ({B}).</p>'),
+    it('lsat-rcc-36080', 2, 'detail', 'According to Passage A, the damage that horses do is greatest',
+      ['around springs, where they strip the banks and foul the water', 'on mountain tops', 'on lands where predators are numerous', 'in the weeks after foals are born', 'in places where adoption is easy'],
+      '<p>Passage A says "Grazing is heaviest around springs". {A}.</p>'),
+    it('lsat-rcc-36081', 3, 'agreement', 'Both passages would most likely agree that',
+      ['herd numbers should be held below what would harm the range or the animals', 'adoption can always absorb the horses that are removed', 'a cull is the most humane method of control', 'public opinion is irrelevant to policy', 'herds never grow without control'],
+      '<p>A says numbers must be kept within what the land can carry; B proposes a way to hold them steady and mentions confinement and public feeling, so it also accepts control. {A}. B says adoption can fall short, and does not endorse culling, and mentions public opinion as important.</p>', 'Choosing a claim that only one passage makes, or that one passage denies.'),
+    it('lsat-rcc-36082', 3, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['repeated removal of animals is a sound long-term method of holding numbers steady', 'a herd without predators will grow', 'horses can damage the land around springs', 'numbers need to be controlled', 'public feeling about wild horses is strong'],
+      '<p>A calls removal "the method that works"; B says repeated round-ups and long-term holding cost a great deal and are unlikely to be tolerated. {A}. B does not deny that a herd grows, damages springs or needs control.</p>'),
+    it('lsat-rcc-36083', 4, 'logic', 'Passage A’s claim that a cull is better than letting a herd grow until it starves in a drought assumes that',
+      ['the only alternative to a cull for the horses that cannot be adopted is a herd allowed to grow unchecked', 'every cull is a painless death', 'fertility control cannot work on mares', 'droughts happen every year', 'native animals prefer a cull'],
+      '<p>A compares the cull with unchecked growth and starvation; the comparison supports a cull only if no third course, such as slowing growth, is available. Passage B offers exactly that third course. {A}. The other options are not needed by A’s reasoning.</p>', 'Missing that the alternative offered in Passage B was not considered by A.'),
+    it('lsat-rcc-36084', 5, 'strengthen', 'Which one of the following, if true, would most strengthen Passage B’s claim that fertility control is more likely than removal to hold numbers steady in the long run?',
+      ['In regions where contraceptives were used for ten years, herd numbers held steady while public support for the programme remained high, whereas round-up programmes in other regions were repeatedly halted by court orders.', 'Round-ups are cheaper than the contraceptive in the first year.', 'Some herds grow by a fifth each year.', 'Native deer drink at springs.', 'Mares usually have one foal at a time.'],
+      '<p>B’s claim rests on public acceptance and durability. A comparison in which fertility control held numbers steady with support, while removal was stopped by courts, bears on both. {A}. The other statements are either facts both authors accept or favour removal.</p>'),
+  ],
+};
+})();
+
+// ---- cr-rapid-transit-modes ----
+export const cr_rapid_transit_modes = (() => {
+// LSAT RC comparative passage (transport planning): rail or bus for a new rapid line. Original, written for fibub.
+const it = rc('p4435');
+return {
+  group: 'p4435',
+  passage: { title: 'Comparative reading: Passage A and Passage B on a rail line or a bus lane', passage: `<p><b>Passage A</b></p>
+<p>When a growing city plans a new high-capacity line, the choice is often between light rail and a bus route running in its own lane. Planners who favour rail point to a quality that does not show up in a spreadsheet: people trust a line they can see. Tracks in the street say that the service is permanent, and shops, offices and homes tend to gather near them, which brings riders to the stations and increases the value of the land. A train carries more passengers than a bus, runs smoothly and is quiet, and is more likely to draw drivers out of their cars. Rail costs more to build, but the cost is spread over a life of many decades, while a bus has to be replaced every dozen years or so. Buses are said to be flexible, but flexibility is the weakness of a service that a developer or a rider cannot rely on to stay where it is.</p>
+<p><b>Passage B</b></p>
+<p>The same money will build far more bus lane than rail track, and miles of service matter more to a city than the finish of any one mile. A bus lane can be built in a year, can be extended or rerouted as the city changes, and can be used by several routes, including ones that continue beyond the line into the suburbs, so that riders need not change vehicles. Where the lane has priority at traffic lights, ticket machines at the stations and boarding through every door, buses on a dedicated route can reach speeds like those of trains. The permanence of rail is as much a liability as an asset. A line that is fixed for seventy years cannot follow a shifting population, and a city that has chosen the wrong corridor must live with it. Land values rise near a bus route as well when the service is frequent and everyone knows it will last.</p>` },
+  items: [
+    it('lsat-rcc-36085', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage A?',
+      ['A rail line is a better choice than a bus route for a new rapid line because its visible permanence draws riders and development and its higher cost is spread over a long life.', 'Buses are always cheaper than trains over their whole life.', 'A bus lane is better because it can be rerouted.', 'Trains should be built only in cities that already have many drivers.', 'Land values are unaffected by new transport lines.'],
+      '<p>A argues for rail on grounds of visibility and permanence, capacity and long life. {A}. A grants that rail costs more to build, and treats flexibility of buses as a weakness.</p>'),
+    it('lsat-rcc-36086', 2, 'detail', 'According to Passage B, a bus lane can be used by',
+      ['several routes, including ones that continue beyond the line into the suburbs', 'only one route at a time', 'trains and buses on alternate days', 'buses that must be replaced every decade', 'vehicles that run only on tracks'],
+      '<p>B says "can be used by several routes, including ones that continue beyond the line". {A}. A, not B, mentions replacement every dozen years.</p>'),
+    it('lsat-rcc-36087', 3, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['the fixed nature of a rail line is chiefly an advantage', 'land values may rise near a line of frequent service', 'a bus lane can be built more quickly than a rail line', 'trains carry more passengers than a single bus', 'a city may choose the wrong corridor'],
+      '<p>A treats permanence as an advantage that draws development; B calls it "as much a liability as an asset". {A}. B grants that land values rise near a frequent bus route, and A grants that rail costs more; neither denies a train’s greater capacity.</p>'),
+    it('lsat-rcc-36088', 3, 'agreement', 'Both passages would most likely agree that',
+      ['reliable, visible service tends to raise the value of land near a line', 'rail lines are cheaper to build than bus lanes', 'buses cannot reach the speed of trains', 'riders prefer to change vehicles', 'a line should be fixed for seventy years'],
+      '<p>A says shops and homes gather near the tracks and raise land values; B says land values rise near a frequent bus route if everyone knows it will last. {A}. A says rail costs more to build ({B}); B says a dedicated bus route can reach speeds like those of trains ({C}); and B calls a fixed seventy-year line a liability ({E}).</p>'),
+    it('lsat-rcc-36089', 4, 'inference', 'Passage B’s mention of priority at traffic lights, ticket machines at stations and boarding through every door most strongly suggests that B’s author believes that',
+      ['much of the speed advantage of trains comes from features that a bus route can also have', 'buses are always faster than trains', 'traffic lights are unnecessary on a rail line', 'riders dislike ticket machines', 'buses should be given tracks'],
+      '<p>The sentence names features that let "buses on a dedicated route ... reach speeds like those of trains". {A}. B does not say buses are always faster ({B}).</p>'),
+    it('lsat-rcc-36090', 5, 'weaken', 'Which one of the following, if true, would most weaken Passage A’s claim that the visible permanence of rail draws development to a line?',
+      ['Studies of cities that built both kinds of line found that new building clustered near stations on frequent bus routes as strongly as near rail stations.', 'Light rail trains carry more passengers than buses.', 'A rail line costs more to build than a bus lane.', 'Buses must be replaced more often than trains.', 'Some riders prefer trains.'],
+      '<p>A attributes the pull on development to the permanence that rail shows. If building clusters equally near frequent bus routes, permanence of rail is not what draws it. {A}. The other statements are either granted in A or concern cost and capacity.</p>'),
+  ],
+};
+})();
+
+// ---- cr-doping-rules ----
+export const cr_doping_rules = (() => {
+// LSAT RC comparative passage (sport and ethics): banning performance-enhancing drugs. Original, written for fibub.
+const it = rc('p4436');
+return {
+  group: 'p4436',
+  passage: { title: 'Comparative reading: Passage A and Passage B on banning drugs in sport', passage: `<p><b>Passage A</b></p>
+<p>The ban on performance-enhancing drugs in competition is sometimes called hypocritical, since athletes already use special diets, altitude tents and costly coaching. The objection fails because the ban protects something specific. If a few competitors use a drug that raises endurance, others must either match them or lose, and the choice is not free: an athlete who wants to win without risking her health is forced into the risk. Many such drugs have harmful effects on the heart, the liver and the hormones. A ban lets everyone compete without being pushed into a bet with their own bodies. It also preserves the meaning of the contest, which is a test of what training, talent and discipline can achieve, and not of what a chemist can supply. Testing is imperfect, and some cheats escape. But the rules are what keep the many honest ones from being punished for their honesty, and a rule that is sometimes broken is still worth having.</p>
+<p><b>Passage B</b></p>
+<p>The ban rests on a line that cannot be drawn with confidence. Athletes are allowed to sleep in low-oxygen rooms and to take certain supplements, and some are born with blood or muscles that give a large advantage, yet a drug that produces a similar effect is a crime. The distinction between natural and artificial help is hard to defend, and the testing it demands is costly, intrusive and unfair: athletes must report their whereabouts every day, and a few are punished for traces of a substance that entered their bodies without any intention. The aim of fairness is better served by openness. If any substance that has been shown to be safe under medical supervision were allowed and publicly recorded, no one would be pushed to use dangerous black-market drugs in secret, and money spent on testing could go into medical care for athletes. Competitions would at least be honest about what was happening.</p>` },
+  items: [
+    it('lsat-rcc-36091', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage A?',
+      ['A ban on performance-enhancing drugs protects athletes from being forced into health risks and preserves the meaning of the contest, even though testing is imperfect.', 'Testing for drugs is perfectly reliable.', 'Special diets and altitude tents should also be banned.', 'The objection that the ban is hypocritical is correct.', 'All athletes are tempted to use drugs.'],
+      '<p>A answers the "hypocrisy" objection by describing what the ban protects. {A}. A admits that testing is imperfect ({B}), and rejects the hypocrisy charge ({D}).</p>'),
+    it('lsat-rcc-36092', 2, 'detail', 'According to Passage B, athletes under the present rules must',
+      ['report their whereabouts every day', 'take drugs under medical supervision', 'live at high altitude', 'publish their blood tests', 'pay for their own testing'],
+      '<p>B says "athletes must report their whereabouts every day". {A}.</p>'),
+    it('lsat-rcc-36093', 3, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['a ban on all performance-enhancing drugs is the best way to protect fairness and health among athletes', 'some drugs harm health', 'testing is imperfect', 'athletes already use legal aids to improve performance', 'competitors are sometimes pushed into risks'],
+      '<p>A defends the ban as protecting fairness and health; B proposes allowing safe, recorded substances. {A}. B accepts that drugs bought secretly are dangerous, that testing has problems, and that legal aids exist.</p>'),
+    it('lsat-rcc-36094', 3, 'agreement', 'Both passages most clearly support which one of the following?',
+      ['Some athletes may feel pressure to use dangerous drugs in order to compete.', 'Testing for drugs is cheap and non-intrusive.', 'Natural advantages should be abolished.', 'No drug is harmful if used under supervision.', 'Contests should be judged by the opinions of chemists.'],
+      '<p>A says athletes are "forced into the risk" and B says they would otherwise be pushed to use dangerous black-market drugs in secret. {A}. B says testing is costly and intrusive ({B}).</p>'),
+    it('lsat-rcc-36095', 4, 'relationship', 'Which one of the following best describes how Passage B relates to Passage A?',
+      ['It shares Passage A’s concern for athletes’ health but proposes a different method of protecting it.', 'It denies that fairness matters to sport.', 'It supports Passage A’s view that natural advantages should be banned.', 'It claims that no athlete uses drugs.', 'It restates Passage A’s argument with new examples.'],
+      '<p>Both want to avoid pushing athletes into dangerous secret use; B would do it by supervised openness rather than a ban. {A}. B appeals to fairness itself, not against it ({B}).</p>'),
+    it('lsat-rcc-36096', 5, 'weaken', 'Which one of the following, if true, would most weaken Passage B’s claim that allowing supervised substances would stop athletes from using dangerous black-market drugs?',
+      ['Where limited substances were allowed, athletes who wanted a further edge turned to stronger unapproved drugs in order to stay ahead of rivals who were already using the allowed ones.', 'Allowed substances are tested for safety before use.', 'Records of allowed substances would be public.', 'Money for testing could be spent on medical care.', 'Some athletes are born with advantages.'],
+      '<p>B’s claim assumes that permitted drugs remove the pressure to use dangerous ones. If athletes escalate beyond the permitted level to keep ahead, the pressure remains. {A}. The other statements describe B’s proposal or support it.</p>'),
+  ],
+};
+})();
+
+// ---- cr-gene-patents ----
+export const cr_gene_patents = (() => {
+// LSAT RC comparative passage (law and biology): whether isolated genes may be patented. Original, written for fibub.
+const it = rc('p4437');
+return {
+  group: 'p4437',
+  passage: { title: 'Comparative reading: Passage A and Passage B on patents on genes', passage: `<p><b>Passage A</b></p>
+<p>A patent is a bargain: the inventor receives a temporary monopoly, and in return the public learns how the invention works and may use it freely when the term ends. The bargain exists to pay for risky and costly work that would not otherwise be done. A company that finds, isolates and characterises a gene that is linked to a disease has carried out such work, and the result is a tool that can be used to make a test or a treatment. Without a patent, a rival could copy the test the day it came on the market and the first company would have no way to recover its costs. The gene may exist in nature, but the isolated form, removed from the cell and made available for use, does not occur there, and it is this that is claimed. If patents are refused, work on diseases that affect few people, and whose markets are small, is likely to be abandoned altogether.</p>
+<p><b>Passage B</b></p>
+<p>A patent is meant to reward invention, but no one invents a gene. The sequence of a gene is a fact about nature, found in every person who carries it, and a monopoly on it is therefore a monopoly on a piece of what we are. The practical results are troubling. When a single laboratory holds the rights to a gene, it may be the only one that can offer the related test, can set the price, and may prevent a second laboratory from checking a diagnosis or from developing a better test. Research that wishes to use the gene may be slowed by licences. The reward for discovery can be given in other ways: by prizes, by public grants, or by patents on the tests and treatments that are made with the gene, which are real inventions. These would protect the work of a company without giving it a claim over the knowledge itself.</p>` },
+  items: [
+    it('lsat-rcc-36097', 2, 'main point', 'Which one of the following most accurately expresses the main point of Passage B?',
+      ['Genes are facts of nature, so patents on them are not a proper reward for invention and may hinder testing and research, while patents on tests and treatments can reward the work without those costs.', 'Genes should be patented because the work of finding them is costly.', 'Prizes are always better than patents.', 'No test for a disease should ever be patented.', 'Rival laboratories should be forbidden to check diagnoses.'],
+      '<p>B argues that genes are not inventions, lists the costs of monopoly, and suggests alternatives including patents on tests and treatments. {A}. B accepts patents on real inventions ({D}).</p>'),
+    it('lsat-rcc-36098', 2, 'detail', 'According to Passage A, without a patent a rival could',
+      ['copy the test as soon as it came on the market', 'prevent the first company from selling its test', 'patent the gene itself', 'charge the first company a licence fee', 'refuse to reveal its research'],
+      '<p>A says "a rival could copy the test the day it came on the market". {A}.</p>'),
+    it('lsat-rcc-36099', 3, 'agreement', 'Both passages would most likely agree that',
+      ['finding a gene linked to a disease can lead to useful tests and treatments', 'the isolated gene is not found in nature', 'a single laboratory should hold the rights to every test', 'public grants should replace all patents', 'work on rare diseases is not worth doing'],
+      '<p>A says the result is "a tool that can be used to make a test or a treatment"; B refers to the tests and treatments made with the gene as real inventions. {A}. B denies that anyone invents a gene, and so would not accept {B}.</p>'),
+    it('lsat-rcc-36100', 3, 'disagreement', 'The authors are most likely to disagree about whether',
+      ['a claim to an isolated gene is a claim to something that people have invented', 'a patent gives a temporary monopoly', 'tests and treatments made with a gene can be real inventions', 'research on genes can be costly', 'some diseases affect few people'],
+      '<p>A says the isolated form "does not occur" in nature and is what is claimed; B says no one invents a gene, which is a fact of nature. {A}. Both accept the other points.</p>'),
+    it('lsat-rcc-36101', 4, 'inference', 'The author of Passage A would most likely respond to the alternative suggested in Passage B, patents only on tests and treatments, by saying that',
+      ['a company that has done the costly work of isolating a gene could not recover its costs if rivals could use the gene freely to make their own tests', 'such patents would be impossible to obtain', 'prizes are never offered for work on genes', 'the gene is not found in nature at all', 'a test requires no research'],
+      '<p>A’s case is about recovering the cost of isolating the gene; a patent limited to a particular test would leave rivals free to build their own on the gene, which is the harm A describes. {A}. A does not claim the gene is absent from nature; only the isolated form ({D}).</p>'),
+    it('lsat-rcc-36102', 5, 'strengthen', 'Which one of the following, if true, would most strengthen Passage B’s claim that a single holder of a gene patent can harm patients?',
+      ['A woman’s positive result for a gene test could not be confirmed elsewhere because the only licensed laboratory refused to let another laboratory run the test.', 'The company that held the patent spent a great deal on research.', 'Patents last for a fixed number of years.', 'Genes are found in every person who carries them.', 'Prizes have been given for medical discoveries.'],
+      '<p>B’s concern is that one holder may prevent second opinions and set prices. A case in which a result could not be checked elsewhere illustrates the harm. {A}. The other statements do not show harm to patients from a monopoly.</p>'),
+  ],
+};
+})();

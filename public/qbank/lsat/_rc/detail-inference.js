@@ -6495,3 +6495,168 @@ return {
   ],
 };
 })();
+
+// ---- di-winter-bee-cluster ----
+export const di_winter_bee_cluster = (() => {
+// LSAT RC passage (biology, detail and inference): how honeybees survive winter. Original, written for fibub.
+const it = rc('p4443');
+return {
+  group: 'p4443',
+  passage: { title: 'Passage: the winter cluster', passage: `<p>A colony of honeybees in a temperate climate faces a problem that a single insect could not solve. In summer, workers live for a few weeks and are replaced constantly, but in winter the bees must keep the colony alive for months with no flowers to feed on. A lone bee exposed to cold becomes sluggish and dies. A colony, however, survives temperatures well below freezing, and it does so by behaving less like a group of insects than like one warm-blooded animal.</p>
+<p>When the outside air falls below about ten degrees Celsius, the bees draw together in a ball called the winter cluster. The bees on the outside of the ball form a tight, insulating shell, their heads pushed inward and their bodies packed together so that the air trapped between them slows the loss of heat. Inside, the bees are looser and generate heat by shivering their flight muscles without moving their wings. The temperature at the centre of the cluster is kept near that needed to rear young once the queen starts to lay again, while the shell’s surface may be much cooler. The cluster does not heat the hive as a whole; it heats itself.</p>
+<p>The bees do not stay in one position. Those in the shell, who become chilled, push inward toward the warmer core, and bees from the core move out to take their places, so that the burden of staying on the cold edge is shared. The whole mass moves slowly over the comb during the winter, always toward stores of honey. When the cold is severe, the colony contracts and the shell becomes thicker; when the air is milder, it loosens.</p>
+<p>The cluster consumes honey at a high rate, because shivering requires fuel. A colony going into winter must therefore have enough stored honey, and beekeepers who take too much in autumn may find the colony dead in spring. Surprisingly, a colony does not usually die from cold alone, but from being unable to reach food: in a long freeze, a cluster may starve with honey stored only a few centimetres away, since the bees will not break the cluster to cross the cold comb. Dead bees are also removed on warm days, when workers make short flights to relieve themselves and to carry out the dead.</p>` },
+  items: [
+    it('lsat-rcd-36133', 2, 'detail', 'According to the passage, the bees in the interior of the winter cluster generate heat by',
+      ['shivering their flight muscles without moving their wings', 'beating their wings rapidly', 'eating honey from the comb outside the cluster', 'pressing against the queen', 'flying short distances inside the hive'],
+      '<p>Paragraph 2 says so. {A}. Short flights are made on warm days outside the hive, to relieve themselves and carry out the dead.</p>'),
+    it('lsat-rcd-36134', 2, 'detail', 'According to the passage, bees on the surface of the cluster',
+      ['move inward as they become chilled, while bees from the core take their places', 'stay on the surface throughout the winter', 'are always the oldest workers', 'feed the queen', 'keep their heads pointing outward'],
+      '<p>Paragraph 3 says so. {A}. In paragraph 2 their heads are pushed inward, not outward.</p>'),
+    it('lsat-rcd-36135', 3, 'inference', 'The passage most strongly suggests that a colony which has plenty of honey stored at a distance from the cluster could still die of starvation because',
+      ['the bees will not break the cluster to cross cold comb to reach the food', 'honey loses its nutritional value in the cold', 'the queen eats it all', 'honey cannot be digested below ten degrees', 'workers carry it out on warm days'],
+      '<p>Paragraph 4: a cluster "may starve with honey stored only a few centimetres away, since the bees will not break the cluster". {A}. The other options have no support.</p>'),
+    it('lsat-rcd-36136', 3, 'inference', 'It can be inferred from the passage that a beekeeper who removes most of a colony’s honey in autumn',
+      ['may leave the colony without enough fuel to keep the cluster warm through winter', 'will help the colony by reducing the weight of the hive', 'will cause the cluster to form later', 'will make the shell thinner', 'will stop the queen from laying'],
+      '<p>The cluster burns honey as fuel and "beekeepers who take too much in autumn may find the colony dead in spring". {A}. The passage says nothing about the timing of clustering, or the shell as a result.</p>'),
+    it('lsat-rcd-36137', 4, 'inference', 'The passage most strongly suggests that, when the outside temperature drops sharply, the cluster',
+      ['becomes more compact and its insulating shell becomes thicker', 'spreads out over the whole hive', 'stops generating heat', 'moves away from the honey', 'becomes more active in flight'],
+      '<p>Paragraph 3 says that in severe cold the colony contracts and the shell thickens, and loosens in milder air. {A}. The other options contradict the passage.</p>'),
+    it('lsat-rcd-36138', 5, 'application', 'A beekeeper finds a colony dead in late winter, with a compact dead cluster on empty comb and several full frames of honey on the far side of the hive. Which one of the following is the explanation best supported by the passage?',
+      ['The cluster could not reach the stored honey across cold comb during a long freeze and so starved.', 'The bees were killed by a lack of flowers in summer.', 'The cluster was too small to generate any heat at all.', 'The queen laid too many eggs in autumn.', 'The shell of the cluster grew too thick and stopped the bees shivering.'],
+      '<p>The scene matches paragraph 4: starvation with honey nearby. {A}. The passage says that the colony does not usually die from cold alone, and a thick shell is how the cluster copes with cold rather than a cause of death.</p>', 'Blaming the cold itself, which the passage says is not the usual cause.'),
+  ],
+};
+})();
+
+// ---- di-arch-bridges ----
+export const di_arch_bridges = (() => {
+// LSAT RC passage (engineering, detail and inference): why a stone arch stands. Original, written for fibub.
+const it = rc('p4444');
+return {
+  group: 'p4444',
+  passage: { title: 'Passage: the arch that holds itself up', passage: `<p>A flat beam of stone laid across a gap is weak. When it carries a load, the underside is stretched and the top is squeezed, and stone, like brick and concrete without reinforcing, is strong when squeezed but weak when pulled. A beam of any useful length cracks along its underside under its own weight. For centuries builders who had only stone and mortar had therefore been limited to short spans, until the arch showed how to bridge a gap with stone alone.</p>
+<p>An arch is made of wedge-shaped blocks, laid in a curve, with the wedge at the top, the keystone, locking the rest in place. The curved shape turns the downward weight of the bridge and its traffic into a force that runs along the curve and pushes outward at the ends. Every block is pressed against its neighbours, and so is squeezed rather than pulled, which suits the material. The load is carried to the ground at the two ends of the arch, called the abutments, which must be heavy or well supported to resist the sideways thrust. Where an arch rises from a pier in the middle of a river, the neighbouring arch pushes back, so that the thrusts balance, but the end arches of a long bridge still need massive abutments or the whole line of arches would spread.</p>
+<p>The shape of the curve matters. A semicircular arch, used by Roman engineers, directs much of the force downward and needs less outward support, but it has to be as high as it is wide, which forces the roadway to climb. A shallow arch that is a segment of a circle allows a flatter roadway, as in medieval and later bridges, but the sideways thrust is greater, and the abutments must be stronger. The most efficient curve for a given load is one in which the line of pressure runs through the middle of the stonework everywhere, so that no part is stretched.</p>
+<p>During building, an arch is not self-supporting. The blocks are laid on a wooden frame called centring, and the arch carries its own weight only when the keystone has been set and the frame is removed. This is the nervous moment in the building of a bridge, and the stones may settle slightly. Once it has settled, a good arch is remarkably durable, and many that were built two thousand years ago still carry traffic.</p>` },
+  items: [
+    it('lsat-rcd-36139', 2, 'detail', 'According to the passage, stone is strong when',
+      ['it is squeezed', 'it is pulled', 'it is laid as a flat beam', 'it is reinforced with iron', 'it is made into a keystone'],
+      '<p>Paragraph 1: stone "is strong when squeezed but weak when pulled". {A}.</p>'),
+    it('lsat-rcd-36140', 2, 'detail', 'According to the passage, the abutments of an arch must be heavy or well supported in order to',
+      ['resist the outward thrust at the ends of the arch', 'hold up the keystone', 'support the wooden centring', 'make the arch semicircular', 'carry the roadway above the river'],
+      '<p>Paragraph 2: abutments "must be heavy or well supported to resist the sideways thrust". {A}.</p>'),
+    it('lsat-rcd-36141', 3, 'inference', 'The passage suggests that a long bridge consisting of many arches in a row differs from a single arch in that',
+      ['the thrusts of neighbouring arches partly balance one another, but the end arches still need strong abutments', 'it needs no abutments at all', 'its arches need no keystones', 'it can be built without centring', 'it must have semicircular arches'],
+      '<p>Paragraph 2 says the neighbouring arch pushes back so that the thrusts balance, yet the end arches still need massive abutments. {A}.</p>'),
+    it('lsat-rcd-36142', 3, 'inference', 'It can be inferred from the passage that a segmental arch, compared with a semicircular arch spanning the same gap,',
+      ['produces a greater sideways thrust at the abutments', 'rises higher above the water', 'directs more of the force downward', 'needs weaker abutments', 'is made of larger stones'],
+      '<p>Paragraph 3: the shallow arch "allows a flatter roadway ... but the sideways thrust is greater". {A}. The semicircular arch is the one that rises high and directs force downward.</p>', 'Reversing the comparison of the two arch shapes.'),
+    it('lsat-rcd-36143', 4, 'inference', 'The passage most strongly suggests that the moment when the centring is removed is nervous because',
+      ['the arch has not yet shown that it can carry its own weight', 'the keystone has not yet been laid', 'the abutments have not been built', 'the stone is weak when squeezed', 'the roadway has not been laid'],
+      '<p>Paragraph 4 says the arch carries its own weight only after the keystone is set and the frame is removed, and "the stones may settle". {A}. The keystone is set before the frame is removed ({B}).</p>'),
+    it('lsat-rcd-36144', 5, 'application', 'A builder wants to cross a wide, shallow river with a roadway as flat as possible, using stone arches. Based on the passage, which one of the following would the builder most likely need to do?',
+      ['Build very strong abutments, since a flatter arch produces more sideways thrust', 'Use semicircular arches, since they allow the flattest roadway', 'Avoid using a keystone', 'Lay the stones as a single flat beam', 'Use weaker abutments, since a flatter arch exerts less thrust'],
+      '<p>A flat roadway calls for a shallow arch, whose thrust is greater, and so for stronger abutments. {A}. A semicircular arch is as high as it is wide; a flat beam cracks.</p>'),
+  ],
+};
+})();
+
+// ---- di-iron-rusting ----
+export const di_iron_rusting = (() => {
+// LSAT RC passage (chemistry, detail and inference): what rust is and how it is slowed. Original, written for fibub.
+const it = rc('p4445');
+return {
+  group: 'p4445',
+  passage: { title: 'Passage: why iron rusts and aluminium does not seem to', passage: `<p>Rust is the reddish-brown flaky substance that forms on iron and steel. It is a compound of iron, oxygen and water, and its formation is a chemical change in which the metal gives up electrons to the oxygen in the air. The process is slow in dry air and rapid where the metal is wet, which is why a car left out in the rain rusts faster than a tool kept in a dry shed. Water by itself does not rust iron quickly, but water carrying dissolved salt does, because the salt makes the water a better conductor and so lets the electrons move more easily. Cars driven on roads treated with salt in winter, and ships at sea, are therefore among the most severely affected.</p>
+<p>The damage that rust does arises partly from the way that it forms. Rust takes up more space than the iron it replaces, and it is flaky and porous. It does not form a sealed skin that stops the process; instead it flakes away, or lets air and water through to the metal beneath, and the corrosion goes deeper. A bar of iron left unprotected may eventually rust right through. A great weight of steel in the world’s bridges, pipelines and buildings must therefore be protected.</p>
+<p>The simplest protection is to keep air or water away, by painting the metal or coating it in oil or plastic. But a scratch in a coating exposes the metal, and rust can then creep beneath the paint. A more reliable method is to coat the steel with zinc, a process called galvanising. Zinc gives up its electrons more readily than iron does, so that if the coating is scratched the zinc corrodes in preference to the steel and protects it. Another method is to add chromium and other metals to make stainless steel, which forms a thin, tight layer of chromium oxide on the surface that resists further attack and re-forms if scratched.</p>
+<p>Aluminium also reacts readily with oxygen, in fact more readily than iron, yet an aluminium ladder does not crumble. The reason is that the oxide of aluminium forms an extremely thin, hard and transparent film that clings to the metal and seals it from the air. The corrosion, in other words, stops itself. The difference between aluminium and iron is therefore not that one reacts and the other does not, but that the product of the reaction in one case protects the metal and in the other case does not.</p>` },
+  items: [
+    it('lsat-rcd-36145', 2, 'detail', 'According to the passage, water carrying dissolved salt speeds the rusting of iron because',
+      ['the salt makes the water a better conductor, so electrons move more easily', 'the salt is itself a form of rust', 'the salt makes iron softer', 'the salt keeps the metal dry', 'the salt removes oxygen from the air'],
+      '<p>Paragraph 1 says so. {A}. Salt does not remove oxygen or keep the metal dry.</p>'),
+    it('lsat-rcd-36146', 2, 'detail', 'According to the passage, rust damages iron more deeply over time because',
+      ['it is flaky and porous and does not seal the metal beneath', 'it forms a hard, transparent film', 'it contains no oxygen', 'it takes up less space than iron', 'it is a good conductor of electricity'],
+      '<p>Paragraph 2 says rust "does not form a sealed skin". {A}. It takes up more space than the iron ({D}).</p>'),
+    it('lsat-rcd-36147', 3, 'inference', 'The passage suggests that, if a galvanised steel panel is scratched down to the steel and exposed to wet air,',
+      ['the zinc nearby will corrode in preference to the steel', 'the steel will rust faster than unprotected steel', 'the zinc will stop the steel from reacting with oxygen by sealing the scratch', 'the panel will become stainless', 'no corrosion will occur anywhere'],
+      '<p>Paragraph 3: zinc "gives up its electrons more readily than iron does, so that if the coating is scratched the zinc corrodes in preference". {A}. The passage does not say the steel rusts faster ({B}).</p>', 'Assuming a scratch in a coating always leads to fast rusting, as with paint.'),
+    it('lsat-rcd-36148', 3, 'inference', 'The passage implies that an aluminium ladder does not crumble because',
+      ['the oxide that forms on its surface protects the metal beneath', 'aluminium does not react with oxygen', 'aluminium is a better conductor than iron', 'aluminium oxide is flaky and porous', 'aluminium is always painted'],
+      '<p>Paragraph 4: aluminium reacts more readily than iron, but its thin oxide film seals the metal. {A}. {B} is the tempting mistake the paragraph is written to correct.</p>', 'Assuming that resistance means a lack of reaction.'),
+    it('lsat-rcd-36149', 4, 'inference', 'Which one of the following can be inferred from the passage about stainless steel?',
+      ['Its protective layer re-forms if it is scratched', 'It rusts as quickly as ordinary steel', 'It contains no iron', 'It is protected by a coating of zinc', 'It forms a flaky oxide'],
+      '<p>Paragraph 3 says the chromium oxide layer "re-forms if scratched". {A}. Stainless steel is made by adding chromium to steel, so contains iron.</p>'),
+    it('lsat-rcd-36150', 5, 'application', 'A ship’s owner wants to protect a steel hull that spends years in salt water and is often scratched against docks. Based on the passage, which one of the following would give the most reliable protection?',
+      ['A zinc coating or zinc blocks fixed to the hull, which corrode in preference to the steel', 'A single coat of paint that must stay unbroken', 'A coat of salt water to seal the hull', 'Leaving the hull bare so that rust forms a protective skin', 'A coating of rust over the whole hull'],
+      '<p>Scratches expose steel, so a method that works even when the coating is damaged is wanted: zinc corrodes first. {A}. Paint fails when scratched, and rust does not seal.</p>'),
+  ],
+};
+})();
+
+// ---- di-undersea-telegraph ----
+export const di_undersea_telegraph = (() => {
+// LSAT RC passage (history of technology, detail and inference): the first cables across the Atlantic. Original, written for fibub.
+const it = rc('p4446');
+return {
+  group: 'p4446',
+  passage: { title: 'Passage: the cable that spoke and fell silent', passage: `<p>Before the 1850s, the fastest way to send news across the Atlantic was by ship, which took about ten days. The land telegraph, which sent electrical signals along wires, had already shrunk distances within continents, and it was natural to ask whether a wire could be laid on the ocean floor. The obstacles were formidable: a cable thousands of kilometres long had to be made, carried by ship, and paid out into water that is in places several kilometres deep, without breaking and without leaking the current into the sea.</p>
+<p>The first cable was laid in 1858 and carried a message of greeting between the American president and the British queen. The celebrations were great, but the cable soon failed. The reasons were partly technical and partly a matter of how it was used. The insulation, a coating of gutta-percha, a natural rubber-like substance, was uneven in places. The signals were weak and slow, and the operator in charge of the telegraph, in the hope of making them clearer, applied very high voltages. Within weeks the insulation broke down, and the line went dead.</p>
+<p>A new cable was not attempted for several years, during which time the science improved. Experiments on how electrical signals travel along a long submerged wire showed that they are delayed and smeared, so that a signal pulse that goes in sharp comes out spread out. The effect makes high speeds impossible, but it also shows that signals could be received with sensitive instruments at low voltages, without the dangerous currents that had destroyed the first cable. A better cable, with thicker copper, better insulation and a more careful test of every length before it left the factory, was made, and a very large ship was found to carry the whole of it.</p>
+<p>The cable of 1866 succeeded, and in the same summer the end of a cable that had been lost at sea the year before was recovered from the sea floor and joined to a new length. The messages that crossed the ocean in minutes changed the way that business and newspapers worked, and they ended the days on which a price in London was a week old in New York. Cables of the same kind spread to every sea, and the telegraph, not the radio, was for decades the main route by which news travelled between continents.</p>` },
+  items: [
+    it('lsat-rcd-36151', 2, 'detail', 'According to the passage, the first Atlantic cable failed within weeks partly because',
+      ['very high voltages were applied, and the insulation broke down', 'the ship carrying it sank', 'the signals were too fast to be read', 'the wire was made of iron', 'the cable was cut by fishermen'],
+      '<p>Paragraph 2 says the operator "applied very high voltages. Within weeks the insulation broke down". {A}. The signals were weak and slow, not too fast ({C}).</p>'),
+    it('lsat-rcd-36152', 2, 'detail', 'According to the passage, a signal pulse sent along a long submerged wire',
+      ['comes out spread out and delayed', 'travels faster than light', 'comes out sharper than it went in', 'cannot be sent at all', 'is received only with high voltages'],
+      '<p>Paragraph 3: signals "are delayed and smeared". {A}.</p>'),
+    it('lsat-rcd-36153', 3, 'inference', 'The passage suggests that the experiments carried out between the two cables led to the conclusion that',
+      ['weak signals could be received with sensitive instruments, so that very high voltages were unnecessary', 'speed could be increased by raising the voltage', 'gutta-percha was a poor insulator', 'the ocean was too deep for any cable', 'the ship should be smaller'],
+      '<p>Paragraph 3 says the effect "shows that signals could be received with sensitive instruments at low voltages". {A}. The effect makes high speeds impossible, so {B} is wrong.</p>', 'Taking the failure of the first cable to mean that stronger signals were needed.'),
+    it('lsat-rcd-36154', 3, 'inference', 'It can be inferred from the passage that, before the first cable, news from London reached New York',
+      ['about ten days after it was sent, at the fastest', 'within hours', 'by radio', 'in a day by a land telegraph', 'only once a year'],
+      '<p>Paragraph 1: by ship, about ten days. {A}. Radio is not mentioned until the last sentence, as a later rival.</p>'),
+    it('lsat-rcd-36155', 4, 'inference', 'The passage most strongly suggests that the 1858 cable’s failure was',
+      ['due to a combination of imperfect manufacture and poor handling of the equipment', 'caused entirely by the depth of the ocean', 'due solely to the quality of the copper', 'unavoidable whatever the manufacturers did', 'the result of a naval attack'],
+      '<p>The author says the reasons were "partly technical and partly a matter of how it was used". {A}. The other options claim a single cause, which the passage does not support.</p>'),
+    it('lsat-rcd-36156', 5, 'application', 'A team plans a new long submarine cable and wants to avoid the errors of 1858. Which one of the following steps is most clearly supported by the passage?',
+      ['Test every length of cable before it is shipped and receive signals with sensitive instruments at low voltage', 'Use the highest voltage the cable can take to make the signals clearer', 'Use thinner copper to save weight', 'Lay the cable in short sections without any tests', 'Apply a uniform coating that is allowed to vary in thickness'],
+      '<p>The 1866 cable succeeded with careful tests of every length, better insulation and low-voltage reception. {A}. The other options repeat the faults of 1858.</p>'),
+  ],
+};
+})();
+
+// ---- di-swift-flight ----
+export const di_swift_flight = (() => {
+// LSAT RC passage (zoology, detail and inference): swifts that live in the air. Original, written for fibub.
+const it = rc('p4447');
+return {
+  group: 'p4447',
+  passage: { title: 'Passage: birds that hardly land', passage: `<p>The common swift is a small, dark, scythe-winged bird that is often mistaken for a swallow. It is not related to swallows, a likeness that has arisen because both birds catch insects in flight. The swift’s way of life, however, goes further than the swallow’s in one respect: for most of the year it does not land. It eats, drinks, collects material for its nest, and mates in the air, and it comes down to solid ground only to nest.</p>
+<p>The evidence for this has come from small tracking devices, which in recent years have become light enough to be carried by birds that weigh only about forty grams. Swifts fitted with them in northern Europe have been shown to spend the whole of the winter in Africa, and in some individuals the records show no sign of a stop for as much as ten months of the year, from the day that the young bird leaves its nest to the day, two or more years later, that it first returns to breed. Because the birds seem to sleep on the wing, by gliding on the wind, the notion that they sleep in the air is not a fancy; recordings of the bird’s flight at night show that it climbs high at dusk and descends at dawn.</p>
+<p>This way of life has shaped the body. The legs are very short and weak, hardly more than hooks for clinging to a vertical wall, and a swift that is placed on a flat surface cannot easily take off, because it has difficulty in lifting its long wings. Its Latin name, which means “without feet”, is a reminder of how little the legs are used, though the bird of course has feet. The wings are long and narrow, and the bird is very light for its size, so that it can glide with little effort. A swift may fly many hundreds of kilometres a day.</p>
+<p>The way that swifts nest also reflects the habit. They build under roofs and in crevices, glueing bits of straw and feather together with saliva, and they enter and leave on the wing. Many such nest sites are lost when old buildings are repaired or replaced with smooth, sealed ones, and in several countries the number of swifts has fallen. The usual remedy is to fit nest boxes under the eaves of new buildings, and to replay recordings of swifts’ calls to attract the birds, which appear to nest where they can hear others.</p>` },
+  items: [
+    it('lsat-rcd-36157', 2, 'detail', 'According to the passage, the common swift is not related to swallows although',
+      ['both birds catch insects in flight', 'both nest under roofs', 'both are tracked by devices', 'both have very short legs', 'both spend the winter in Africa'],
+      '<p>Paragraph 1 says the likeness "has arisen because both birds catch insects in flight". {A}. The other options are not given as reasons for the likeness.</p>'),
+    it('lsat-rcd-36158', 2, 'detail', 'According to the passage, a swift placed on a flat surface has difficulty in taking off because',
+      ['it cannot easily lift its long wings', 'its feet are too large', 'it is too heavy', 'it has no feet', 'it has lost the ability to fly'],
+      '<p>Paragraph 3 says so. {A}. The bird has feet ({D}), only weak, short legs.</p>'),
+    it('lsat-rcd-36159', 3, 'inference', 'The passage suggests that the tracking records show a swift that spends a winter in Africa',
+      ['to have stayed airborne for much of the time, with only the nesting period spent on solid ground', 'to have nested in Africa', 'to have landed at night', 'to be weighed down by the device', 'to have returned to Europe each month'],
+      '<p>Paragraph 2: no sign of a stop for as much as ten months. {A}. The devices are light enough not to burden the bird.</p>'),
+    it('lsat-rcd-36160', 3, 'inference', 'It can be inferred from the passage that the Latin name of the swift is misleading in that',
+      ['the bird does have feet, though it uses them very little', 'the bird has no wings', 'the bird’s legs are long and strong', 'the bird lives on the ground', 'the bird is related to the swallow'],
+      '<p>Paragraph 3: the name means "without feet", "though the bird of course has feet". {A}.</p>'),
+    it('lsat-rcd-36161', 4, 'inference', 'The passage most strongly suggests that a young swift which has just left its nest',
+      ['may not land again for two years or more, until it comes back to breed', 'will land at dusk each night', 'will return to the nest each evening', 'can easily take off from the ground', 'will spend its first winter in Europe'],
+      '<p>Paragraph 2 says some records show no stop "from the day that the young bird leaves its nest to the day, two or more years later, that it first returns to breed". {A}.</p>'),
+    it('lsat-rcd-36162', 5, 'application', 'A city wants to help its swifts, whose numbers have fallen as old buildings are replaced. Based on the passage, which one of the following would most likely help?',
+      ['Fitting nest boxes under the eaves of new buildings and playing recordings of swift calls nearby', 'Putting food on the ground for them to eat', 'Building smooth sealed walls with no gaps', 'Planting tall trees with sturdy branches for perching', 'Giving them small ponds to land on'],
+      '<p>The passage says remedies are nest boxes under eaves and recorded calls, since swifts nest in crevices and where others are heard. {A}. Swifts do not feed on the ground, cannot land easily on flat surfaces and do not perch on branches.</p>'),
+  ],
+};
+})();
