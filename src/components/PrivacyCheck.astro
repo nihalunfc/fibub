@@ -17,7 +17,7 @@ const { works } = Astro.props;
     )}
     <p class="proof-net" role="status" aria-live="polite"><span class="proof-dot"></span><span class="proof-state">You are online.</span></p>
     <p><b>Everything this page has asked the internet for</b>, read live from your browser's own record:</p>
-    <ul class="proof-list"><li>Loading…</li></ul>
+    <ul class="proof-list"><li class="proof-wait"></li></ul>
     <p class="proof-foot">Want to see it with your own eyes? On a computer, press <kbd>F12</kbd>, open the <b>Network</b> tab and use the tool: nothing you choose or type goes out. <a href="/privacy/#check">More ways to check</a>.</p>
   </div>
 </details>
@@ -38,6 +38,7 @@ const { works } = Astro.props;
   .proof-net.off .proof-dot { background: var(--good); }
   .proof-list { margin: 0 0 10px; padding-left: 20px; }
   .proof-list li { margin: 2px 0; overflow-wrap: anywhere; }
+  .proof-wait:empty::after { content: "Checking…"; color: var(--muted); }
   .proof-list .other { color: var(--warn); }
   .proof-foot { color: var(--muted); margin-bottom: 0 !important; }
 </style>

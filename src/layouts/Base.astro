@@ -75,8 +75,8 @@ const fullTitle = docTitle ?? (title === SITE.name ? `${SITE.name}: ${SITE.tagli
           {menus.map(({ shelf: s, hasSubjects }) => (
             <div class="dd" data-shelf={s.id}>
               <a href={`/${s.id}/`} aria-current={shelf === s.id ? 'page' : undefined} aria-haspopup="true">{s.name}<svg class="dd-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
-              {hasSubjects ? <div class="dd-panel dd-mega" role="menu" aria-label={`${s.name} tools`} data-fill={`dd-${s.id}`}><p class="nav-wait">Loading…</p></div>
-                : <div class="dd-panel" role="menu" aria-label={`${s.name} tools`} data-fill={`dd-${s.id}`}><p class="nav-wait">Loading…</p></div>}
+              {hasSubjects ? <div class="dd-panel dd-mega" role="menu" aria-label={`${s.name} tools`} data-fill={`dd-${s.id}`}><p class="nav-wait"></p></div>
+                : <div class="dd-panel" role="menu" aria-label={`${s.name} tools`} data-fill={`dd-${s.id}`}><p class="nav-wait"></p></div>}
             </div>
           ))}
         </nav>
@@ -114,7 +114,7 @@ const fullTitle = docTitle ?? (title === SITE.name ? `${SITE.name}: ${SITE.tagli
           {menus.map(({ shelf: s, hasSubjects, count }) => (
             <details class="at-shelf" data-shelf={s.id}>
               <summary><span>{s.name}</span><small>{count}</small></summary>
-              <div class="at-fill" data-fill={`at-${s.id}`}><p class="nav-wait">Loading…</p></div>
+              <div class="at-fill" data-fill={`at-${s.id}`}><p class="nav-wait"></p></div>
               <a class="at-all" href={`/${s.id}/`}>All {s.name.toLowerCase()} tools →</a>
             </details>
           ))}

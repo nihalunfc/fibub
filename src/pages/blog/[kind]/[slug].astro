@@ -9,7 +9,7 @@ import { placeOf, SERIES } from '../../../data/nobel';
 import '../../../styles/area.css';
 import { render } from 'astro:content';
 import { allArticles, KINDS, kindOf, slugOf, articleUrl, articleImage, mentions, publishedOf } from '../../../lib/blog';
-import { allTools, toolUrl } from '../../../lib/tools';
+import { allTools, toolUrl, toolPlace } from '../../../lib/tools';
 import { articleLd, articleSeoTitle, metaDescription, DESK } from '../../../lib/seo';
 export async function getStaticPaths() {
   const all = await allArticles();
@@ -42,6 +42,11 @@ const shared = all.filter((b: any) => b !== a && [...mentions(b)].some((id) => m
 const more = [...shared, ...all.filter((b: any) => b !== a && kindOf(b) === kind.id && !shared.includes(b))].slice(0, 5);
 const p = a.data.paper;
 const nobel = kind.id === 'nobel' ? slugOf(a) : null;
+// Health and money are "Your Money or Your Life" topics: an article about a health or money tool says
+// plainly that it is general information, unless its own text already does.
+const said = (a.rendered?.html ?? '').toLowerCase();
+const ymyl = covered.some((t: any) => ['health', 'health-records'].includes(toolPlace(t).subject?.id ?? '')) ? (said.includes('medical advice') ? null : 'health')
+  : kind.id !== 'life' && covered.some((t: any) => t.data.shelf === 'money') && !said.includes('financial advice') ? 'money' : null;
 ---
 <Base title={a.data.title} docTitle={articleSeoTitle(a.data.title, a.data.seoTitle)} description={a.data.seoDescription ?? metaDescription(a.data.summary)} ld={articleLd({ title: a.data.title, summary: a.data.summary, url, updated: a.data.updated, published: publishedOf(a), image, kindName: kind.name, kindUrl: `/blog/${kind.id}/`, tech: kind.id === 'guides', news: kind.id === 'discoveries', about: covered.map((t: any) => toolUrl(t)) })} image={image} ogType="article">
   <div class="crumbs"><a href="/">Home</a> / <a href="/blog/">Blog</a> / <a href={`/blog/${kind.id}/`}>{kind.name}</a></div>
@@ -55,6 +60,14 @@ const nobel = kind.id === 'nobel' ? slugOf(a) : null;
       <aside class="paper panel">
         <b>General information, not advice</b>
         <span>Rules and amounts change. We checked every fact on the official pages listed under <a href="#sources">Sources</a> on the date shown there. Always check the official source before you act, and ask the government office if your case is unusual.</span>
+      </aside>
+    )}
+    {ymyl && (
+      <aside class="paper panel">
+        <b>{ymyl === 'health' ? 'For learning, not medical advice' : 'General information, not financial advice'}</b>
+        <span>{ymyl === 'health'
+          ? 'This article explains how a method or tool works. It does not diagnose anything or replace a doctor, nurse or pharmacist; guidelines differ between countries and change over time.'
+          : 'The numbers here are examples for planning. Rates and rules change, so check the official source or a licensed professional before you decide.'}{' '}<a href="/editorial/#tools">How we check our tools</a>.</span>
       </aside>
     )}
     {p && (
