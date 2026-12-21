@@ -3633,3 +3633,151 @@ return {
   ],
 };
 })();
+
+// ---- aa-face-matching ----
+export const aa_face_matching = (() => {
+// LSAT RC passage (law and technology, author attitude): police use of face-matching software. Original, written for fibub.
+const it = rc('p4110');
+return {
+  group: 'p4110',
+  passage: { title: 'Passage: the face in the crowd', passage: `<p>Police forces in several countries now use software that compares the face of an unknown person, taken from a camera or a photograph, with a database of faces of known people. The software returns a short list of the closest matches, and an officer decides whether to follow them up. Supporters say that it can solve crimes that would otherwise go unsolved, such as an assault recorded by a shop camera in which the attacker is a stranger. Opponents say that it will end anonymity in public places. Both claims contain some truth, and the debate has not been helped by the way each side has stated its case.</p>
+<p>Consider first the evidence of accuracy. Tests by independent laboratories show that the best systems are very accurate when comparing a clear, front-facing photograph with another, and much less accurate when the image is a grainy still from a camera at an angle, which is the case that arises in practice. Error rates also differ among groups of people, with some systems making more false matches for women and for people with darker skin, because the images on which they were trained included fewer of them. The consequence of a false match is not trivial. A person who happens to resemble a suspect may be questioned, arrested or lose a job before the mistake is found.</p>
+<p>Supporters reply that no one is convicted on the software’s word alone, since the match is only a lead. This reply is less reassuring than it sounds. Officers who are told that a computer has found a match are inclined to believe it, and they may seek evidence that confirms the match and overlook evidence that does not. A lead can steer an investigation as firmly as a conclusion.</p>
+<p>The opponents’ claim that the technology will end anonymity has force, but not in the form in which it is made. Nothing in the software requires that every face in a city be checked against a database in real time; that is a choice, and a law can forbid it. What the law should do is confine the use of the software to the investigation of serious crimes, require that a human reviewer check every match against independent evidence, forbid the use of live scanning of crowds, and require the police to publish their error rates.</p>
+<p>I am not persuaded that the technology should be banned. A tool that can identify a violent offender from a few frames of video has real value, and the claim that an unregulated public space was ever fully anonymous is exaggerated. But neither am I persuaded by the confident tone of those who say that the risks are well understood. They are not, and the law ought to proceed on that footing.</p>` },
+  items: [
+    it('lsat-rcm-34097', 3, 'author attitude', 'The author’s attitude toward the use of face-matching software by police is best described as',
+      ['cautiously accepting: it has value but must be strictly regulated because its risks are not well understood', 'enthusiastic approval of its present use', 'a demand that it be banned', 'indifference to its accuracy', 'confidence that its risks are well known'],
+      '<p>The author is “not persuaded that the technology should be banned” but says the risks “are not” well understood and proposes strict limits. {A}. The author rejects confidence about the risks ({E}).</p>'),
+    it('lsat-rcm-34098', 3, 'detail', 'According to the passage, the best systems are much less accurate when',
+      ['the image is a grainy still from a camera at an angle', 'the photograph is clear and front-facing', 'the database is small', 'the officer is experienced', 'the person is well known'],
+      '<p>The second paragraph says they are “much less accurate when the image is a grainy still from a camera at an angle”. {A}. Accuracy is high for clear front-facing photographs ({B}).</p>'),
+    it('lsat-rcm-34099', 4, 'function', 'The author mentions that officers may seek evidence that confirms a match and overlook evidence that does not primarily in order to',
+      ['explain why the reply that a match is only a lead is less reassuring than it seems', 'argue that officers are dishonest', 'show that the software is always right', 'describe how the database is built', 'prove that cameras should be removed'],
+      '<p>The sentence follows the claim that “this reply is less reassuring than it sounds” and gives the reason. {A}. The author says officers are “inclined to believe” the computer, not that they are dishonest ({B}).</p>'),
+    it('lsat-rcm-34100', 4, 'inference', 'The passage most strongly suggests that a system trained mostly on images of one group of people would be likely to',
+      ['make more false matches for people who are poorly represented in its training images', 'be more accurate for every group', 'need no human reviewer', 'work only on clear photographs', 'identify violent offenders at once'],
+      '<p>The second paragraph says error rates differ because the training images “included fewer of them”. {A}. The passage does not say it works only on clear photographs ({D}).</p>'),
+    it('lsat-rcm-34101', 4, 'function', 'The fourth paragraph serves primarily to',
+      ['grant part of the opponents’ claim while showing that the danger can be limited by law and proposing specific rules', 'argue that anonymity cannot be lost', 'describe the history of the software', 'attack the opponents’ motives', 'show that real-time scanning is useful'],
+      '<p>The paragraph says the claim “has force, but not in the form in which it is made”, notes that scanning is a choice, and lists legal limits. {A}. The author forbids live scanning ({E}).</p>'),
+    it('lsat-rcm-34102', 5, 'application', 'Which one of the following practices would be most clearly consistent with the rules the author proposes?',
+      ['A police force uses a match from a shop camera as a lead in an assault inquiry, checks it against fingerprints and witness accounts before any arrest, and publishes yearly figures on false matches.', 'A police force scans every face on a city square in real time and arrests anyone flagged.', 'A police force uses matches to check minor offences such as littering.', 'A police force keeps its error rates secret.', 'A police force arrests a person on the strength of a match alone.'],
+      '<p>The author’s rules are: serious crimes only, human review against independent evidence, no live scanning, published error rates. {A} follows all of them. The others each break at least one rule.</p>'),
+    it('lsat-rcm-34103', 5, 'weaken', 'Which one of the following, if true, would most weaken the author’s concern that a match, even if only a lead, can steer an investigation?',
+      ['In a large study of investigations, officers who received software matches were no more likely than other officers to pursue the matched person once other evidence pointed elsewhere.', 'Some systems are less accurate for some groups.', 'Shop cameras often record crimes.', 'Opponents say the software will end anonymity.', 'Police forces in several countries use the software.'],
+      '<p>The author’s concern is that officers’ confidence in a match shapes the inquiry. Evidence that they drop it when other evidence points elsewhere would weaken that concern. {A}. The others leave it untouched.</p>'),
+  ],
+};
+})();
+
+// ---- aa-cultured-meat ----
+export const aa_cultured_meat = (() => {
+// LSAT RC passage (natural science, author attitude): meat grown from animal cells. Original, written for fibub.
+const it = rc('p4111');
+return {
+  group: 'p4111',
+  passage: { title: 'Passage: meat without the animal', passage: `<p>A few companies have begun to grow meat from animal cells in steel tanks, without raising or slaughtering an animal. A small sample of cells is taken from a living animal and placed in a liquid that supplies sugars, amino acids and growth signals. The cells multiply, and when there are enough of them they are collected and shaped into a product that is eaten like minced meat. Backers claim that the method will spare animals, use less land and water and produce fewer greenhouse gases than farming. These claims are made with great confidence, and I find them less convincing than the technology is interesting.</p>
+<p>The difficulty begins with the liquid. Early cultures were fed on a serum taken from calf blood, which defeats the purpose of sparing animals. The alternatives that have replaced it are cheaper and free of animal products, but the growth signals they contain must still be made, by microbes in other tanks, and that makes the process less simple than a picture of cells in a vat suggests. Cells also grow in tanks only at a low density compared with a living muscle, so large vessels are needed, and the vessels must be kept free of germs, since a single contaminated batch is lost.</p>
+<p>The claims about the environment depend on how the energy is supplied. A tank that is cooled, stirred and sterilised uses a good deal of electricity. If that electricity comes from burning fuel, the savings in land and methane may be offset by new emissions from the plant. Studies that favour the new method assume that the power will be clean, and studies that do not assume the opposite. The honest conclusion is that nobody knows, because no factory has produced meat on the scale at which it would matter.</p>
+<p>It would be unfair to suggest that these obstacles cannot be overcome. The cost of the growth liquids has fallen very fast in a few years, and engineers have ideas for reducing the energy used. What I resist is the habit of speaking as if the work were done. Announcements of a product on sale in a handful of restaurants have been taken as proof that the method will soon replace farming. A product sold in small amounts at a high price proves only that it can be made, which was not in doubt.</p>
+<p>The right response is neither to dismiss the method nor to rely on it. Governments that wish to reduce the harm done by farming should keep supporting the changes that are known to work, such as better feed and the protection of grassland, and should pay for the independent measurement of the new technology so that its claims can be tested as they are made. It may come to matter a great deal. It has not yet earned the confidence of its supporters.</p>` },
+  items: [
+    it('lsat-rcm-34104', 3, 'author attitude', 'The author’s attitude toward the claims made for cultured meat is best described as',
+      ['sceptical of the confidence with which they are made, while finding the technology interesting and not impossible', 'complete agreement with the backers', 'angry rejection of the technology', 'indifference to its prospects', 'certainty that it will fail'],
+      '<p>The author finds the claims “less convincing than the technology is interesting” and says the obstacles may be overcome. {A}. The author does not predict failure ({E}).</p>'),
+    it('lsat-rcm-34105', 3, 'detail', 'According to the passage, early cultures of cells were fed on',
+      ['a serum taken from calf blood', 'plant sugars only', 'a liquid made by microbes', 'cooked meat', 'water'],
+      '<p>The second paragraph says so, and adds that this “defeats the purpose of sparing animals”. {A}. The microbe-made growth signals are in the later alternatives ({C}).</p>'),
+    it('lsat-rcm-34106', 4, 'function', 'The author mentions that studies favouring the new method assume clean power, and studies that do not assume the opposite, primarily in order to',
+      ['show that the environmental claims depend on an assumption that has not been tested at scale', 'prove that the studies were dishonest', 'argue that factories should use more electricity', 'describe how the tanks are cooled', 'show that the method uses less land'],
+      '<p>The author concludes that “nobody knows, because no factory has produced meat on the scale at which it would matter”. {A}. The author does not accuse the studies of dishonesty ({B}).</p>'),
+    it('lsat-rcm-34107', 4, 'inference', 'The passage most strongly suggests that the author would agree with which one of the following?',
+      ['The appearance of a product in a few restaurants does not show that the method can replace farming.', 'Cultured meat will never be made at scale.', 'Better feed and protected grassland do not reduce the harm of farming.', 'Contamination of a batch is not a problem.', 'The cost of growth liquids has not changed.'],
+      '<p>The fourth paragraph says a product sold in small amounts at a high price “proves only that it can be made”. {A}. The author says the cost of growth liquids “has fallen very fast” ({E}).</p>'),
+    it('lsat-rcm-34108', 4, 'function', 'The last paragraph serves primarily to',
+      ['recommend a balanced policy of supporting known measures and funding independent tests of the new method', 'argue that farming should be abolished', 'dismiss the technology completely', 'describe how cells are collected', 'repeat the claims of the backers'],
+      '<p>The paragraph says to “neither dismiss the method nor rely on it” and proposes continued support for known measures and independent measurement. {A}. It does not dismiss the technology ({C}).</p>'),
+    it('lsat-rcm-34109', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the author’s doubt about the environmental claims?',
+      ['A study of a pilot plant finds that the electricity it uses, at the present mix of fuels, produces more emissions per kilogram of product than raising the same amount of meat on grassland.', 'The cost of growth liquids has fallen.', 'Cells grow at low density in tanks.', 'Some restaurants serve cultured meat.', 'Farming uses much land.'],
+      '<p>The author’s doubt is that the plant’s energy may cancel the savings. A study showing higher emissions per kilogram at the present mix of fuels supports it. {A}. The other options do not concern the energy balance.</p>'),
+    it('lsat-rcm-34110', 5, 'application', 'Which one of the following claims would the author be most likely to regard as overconfident?',
+      ['“Cultured meat will soon make animal farming a thing of the past.”', '“Cultured meat can be made in a tank from a few animal cells.”', '“The cost of growth liquids has fallen very fast.”', '“Independent measurement of the technology’s effects is needed.”', '“Protecting grassland reduces some of the harm of farming.”'],
+      '<p>The author objects to “speaking as if the work were done”. {A} claims a rapid replacement that the evidence does not support. The others agree with what the author says.</p>'),
+  ],
+};
+})();
+
+// ---- aa-album-format ----
+export const aa_album_format = (() => {
+// LSAT RC passage (humanities, author attitude): the album as a unit of music, and streaming. Original, written for fibub.
+const it = rc('p4112');
+return {
+  group: 'p4112',
+  passage: { title: 'Passage: the album and the single song', passage: `<p>For about half a century, the album was the main form in which recorded popular music reached its listeners. A disc could hold some forty minutes of sound, and artists learned to shape that span: to open with a bold song, to place a quiet one near the middle, to close with something that sent the listener away satisfied. Critics came to speak of the album as a work in its own right, and the best were compared with novels. With the spread of streaming services, in which listeners choose songs one at a time and lists are made by algorithms, many commentators announced the death of the album.</p>
+<p>The mourners make a fair point, though they put it too grandly. The album was not a law of nature but a product of a medium. Its length was set by the size of the disc and the time a side could play, and many albums of the period were padded with songs that their makers did not value in order to fill the space. The idea that every album was a carefully arranged whole is a flattering memory. Yet some albums were truly designed as wholes, with themes returning in the songs and the order of the tracks mattering to the effect. For these works the loss of the format is a loss of something particular: the experience of hearing what the artist chose to put next to what.</p>
+<p>The celebrants make a fair point too. Many listeners bought albums for one or two songs and paid for the rest. Streaming allows them to hear only what they like, and it has given a hearing to artists who would never have been signed by a company. But the celebrants are wrong to say that the album is therefore obsolete. Albums continue to be made and heard, and some of the most admired recent work has been planned as a set. A format does not die because it is no longer necessary; it survives where it is useful.</p>
+<p>What has changed is not so much the form as the position it holds. The album was once the default, and the song on its own was the exception. Now the single song is the default, and the album is a choice that an artist makes and a listener accepts. This may be a healthier arrangement. An artist who makes an album today does so because the idea requires it, and not because the company demanded forty minutes of material. The listener who chooses to hear it from beginning to end is also giving it a kind of attention that the format once received automatically and now must earn.</p>
+<p>I do not think we should regret the passing of the album’s dominance, any more than we should regret that the novel lost its place as the only form of long narrative. We should be sorry only if the choice came to seem so easy to ignore that no one chose it.</p>` },
+  items: [
+    it('lsat-rcm-34111', 3, 'author attitude', 'The author’s attitude toward the claim that the album is dead is best described as',
+      ['unconvinced: the album has lost its dominance but survives as a deliberate choice', 'complete agreement and deep regret', 'complete agreement and delight', 'total indifference', 'anger at streaming services'],
+      '<p>The author says the celebrants “are wrong to say that the album is therefore obsolete” and sees the album as a choice. {A}. The author does not mourn its dominance ({B}).</p>'),
+    it('lsat-rcm-34112', 3, 'detail', 'According to the passage, the length of albums in the period of the disc was set by',
+      ['the size of the disc and the time a side could play', 'the wishes of critics', 'the cost of advertising', 'the number of songs the artist had written', 'the rules of streaming services'],
+      '<p>The second paragraph says its length “was set by the size of the disc and the time a side could play”. {A}. Padding was a consequence, not the cause ({D}).</p>'),
+    it('lsat-rcm-34113', 4, 'function', 'The author mentions that many albums were padded with songs their makers did not value primarily in order to',
+      ['qualify the claim of those who mourn the album by showing that the idea of the carefully arranged whole is partly a flattering memory', 'argue that artists wrote too many songs', 'prove that albums were never designed as wholes', 'criticise record companies for greed', 'show that listeners disliked albums'],
+      '<p>The author grants “a fair point” to the mourners but says the claim is put “too grandly”, then notes that some albums were truly designed as wholes. {A}. The author does not say that no albums were designed as wholes ({C}).</p>'),
+    it('lsat-rcm-34114', 4, 'inference', 'The passage most strongly suggests that, according to the author, a listener who chooses to hear an album from beginning to end today',
+      ['gives it a kind of attention that the format once received automatically and now must earn', 'is acting against the wishes of artists', 'cannot find any other music', 'prefers songs that are padded', 'is following the advice of an algorithm'],
+      '<p>The fourth paragraph says this in so many words. {A}. Nothing suggests the listener is acting against the artists ({B}).</p>'),
+    it('lsat-rcm-34115', 4, 'function', 'The comparison with the novel in the last paragraph serves primarily to',
+      ['suggest that the loss of a dominant position does not mean the loss of the form', 'argue that novels are better than albums', 'show that albums should be longer', 'criticise those who read novels', 'prove that long narratives have vanished'],
+      '<p>The author says we should no more regret the album’s fall from dominance than the novel’s loss of its place as the only long narrative form. {A}. The novel has not vanished ({E}).</p>'),
+    it('lsat-rcm-34116', 5, 'application', 'Which one of the following artists would the author be most likely to see as making good use of the album form today?',
+      ['A composer whose themes return across twelve songs, so that the order matters, and who releases them as a set', 'A singer who releases fifteen unrelated songs because her company requires an album', 'A band who fill an album with weak songs to reach forty minutes', 'A producer who lets an algorithm choose the order of the songs', 'An artist who never releases more than one song'],
+      '<p>The author says an album today should be made “because the idea requires it”. {A} fits. The second and third cases are the padded albums of the past; the fourth leaves the order to an algorithm.</p>'),
+    it('lsat-rcm-34117', 5, 'weaken', 'Which one of the following, if true, would most weaken the author’s claim that the album survives where it is useful?',
+      ['Over the last decade, no artist who planned a work as an album has found an audience that listened to it as a whole, and all such releases have been broken up into single songs by listeners.', 'Streaming has given a hearing to new artists.', 'Many albums were padded.', 'Critics compared albums with novels.', 'Some listeners bought albums for one or two songs.'],
+      '<p>If no listeners attend to albums as wholes, the form is not useful in practice, which weakens the claim. {A}. The other options leave the claim untouched.</p>'),
+  ],
+};
+})();
+
+// ---- aa-remote-work-cities ----
+export const aa_remote_work_cities = (() => {
+// LSAT RC passage (social science, author attitude): working from home and the future of city centres. Original, written for fibub.
+const it = rc('p4113');
+return {
+  group: 'p4113',
+  passage: { title: 'Passage: the empty office and the full street', passage: `<p>When large numbers of office workers began to work from home for several days a week, forecasts of the end of the city centre soon followed. If staff no longer needed to come to the office, the argument ran, firms would shed floor space, the cafés and shops that fed on commuters would close, and rents would fall until the towers were converted or left empty. A few years on, the forecasts look at least premature, but those who now say that the centres have recovered are also going too fast.</p>
+<p>The evidence of recovery is mixed. Counts of people entering city centres have risen from their lowest point but remain well below earlier levels on most days of the week, and they are lowest on Mondays and Fridays. Rents for the best offices have held up, while rents for older buildings have fallen sharply. The pattern suggests that firms are not abandoning the centre but are choosing fewer, better offices. This is not the end of the centre, but it is a change that will be felt most by the owners and tenants of the buildings that are left behind.</p>
+<p>The forecasters of ruin made a more basic mistake. They assumed that the reason people came to a centre was the office. But cities draw people for many reasons, among them theatres, restaurants, hospitals, universities and the chance to meet others, and these did not disappear. They also assumed that a worker at home spends nothing in the city. In fact many such workers spend more in their own districts, where small shops and cafés have gained customers. The spending has moved, not vanished, and the question is what it means for different places.</p>
+<p>That question is where discussion should be directed. The cost of the change falls unevenly. A district that depended on the lunch trade of office workers has lost income, while the neighbourhood where those workers live has gained. A transport system that depended on rush-hour fares has seen its income fall and now runs with spare capacity at times when it once ran full. These are real problems, and they call for responses, such as changes to fares and the conversion of surplus buildings into homes. They do not call for alarm about the survival of cities.</p>
+<p>Anyone who has studied the history of cities will find the present argument familiar. The railway, the motor car and the telephone were each said to be about to destroy the city, and each changed it without ending it. Cities have lasted because they supply what no technology yet replaces, which is the chance of meeting a great many different people in a small space. A forecast that the present change will be the one to end that attraction deserves the scepticism that its predecessors earned.</p>` },
+  items: [
+    it('lsat-rcm-34118', 3, 'author attitude', 'The author’s attitude toward the forecast that remote work will end city centres is best described as',
+      ['sceptical, because earlier forecasts of the same kind were wrong and cities offer something technology does not replace', 'complete agreement', 'anger at those who work from home', 'indifference to the outcome', 'fear that centres will be abandoned at once'],
+      '<p>The author says the forecasts “look at least premature” and that the present forecast “deserves the scepticism that its predecessors earned”. {A}. The author does not predict abandonment ({E}).</p>'),
+    it('lsat-rcm-34119', 3, 'detail', 'According to the passage, rents for the best offices have',
+      ['held up, while rents for older buildings have fallen sharply', 'fallen sharply with those for older buildings', 'risen above earlier levels', 'become impossible to measure', 'been replaced by fares'],
+      '<p>The second paragraph says so. {A}. Rents for the best offices have not fallen sharply ({B}).</p>'),
+    it('lsat-rcm-34120', 4, 'function', 'The author mentions that many workers at home spend more in their own districts primarily in order to',
+      ['show that the claim that a worker at home spends nothing in the city is mistaken, since spending has moved and not vanished', 'argue that districts should be larger', 'prove that centres are recovering', 'criticise small shops', 'suggest that workers should return to offices'],
+      '<p>The sentence answers the second mistake of the forecasters: “The spending has moved, not vanished”. {A}. It does not itself show that centres are recovering ({C}).</p>'),
+    it('lsat-rcm-34121', 4, 'inference', 'The passage most strongly suggests that the owners most affected by the change in working patterns will be those who own',
+      ['older buildings that firms have left in favour of fewer, better offices', 'the best offices in the centre', 'homes in districts with new cafés', 'theatres and hospitals', 'railway lines'],
+      '<p>The second paragraph says the change “will be felt most by the owners and tenants of the buildings that are left behind”. {A}. The best offices have held their rents ({B}).</p>'),
+    it('lsat-rcm-34122', 4, 'function', 'The reference to the railway, the motor car and the telephone serves primarily to',
+      ['suggest by analogy that the present forecast of the end of cities is likely to prove as exaggerated as earlier ones', 'argue that cities should be rebuilt around railways', 'prove that remote work is a new idea', 'describe how cities were first built', 'criticise new technology'],
+      '<p>The author says each of them “changed it without ending it”, so that the present forecast deserves the same scepticism. {A}. The author does not criticise technology ({E}).</p>'),
+    it('lsat-rcm-34123', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the author’s claim that spending has moved and not vanished?',
+      ['Records of card payments show that sales in the districts where office workers live rose by about as much as sales fell in the districts where they once worked.', 'Counts of people entering centres are lowest on Mondays.', 'Rents for older buildings have fallen.', 'Cities draw people for many reasons.', 'Some transport systems run with spare capacity.'],
+      '<p>Payment records showing a rise in home districts matching the fall in centres directly support the claim. {A}. The others do not concern where the spending went.</p>'),
+    it('lsat-rcm-34124', 5, 'application', 'Which one of the following responses to the change would the author be most likely to favour?',
+      ['Converting surplus older office buildings into homes and revising fares to suit the new pattern of travel', 'Demolishing city centres', 'Forcing all workers back to offices five days a week', 'Taking no action because nothing has changed', 'Closing small shops in residential districts'],
+      '<p>The fourth paragraph proposes “changes to fares and the conversion of surplus buildings into homes”. {A}. The author calls for responses, not inaction ({D}).</p>'),
+  ],
+};
+})();

@@ -4318,3 +4318,151 @@ return {
   ],
 };
 })();
+
+// ---- di-trademark-dilution ----
+export const di_trademark_dilution = (() => {
+// LSAT RC passage (law, detail and inference): protection of famous marks against blurring. Original, written for fibub.
+const it = rc('p4114');
+return {
+  group: 'p4114',
+  passage: { title: 'Passage: when a famous name is used for something else', passage: `<p>Trademark law began as a rule against deception. A business that sold shoes under a name known for another maker’s shoes misled customers, who thought they were buying from the firm whose reputation they knew. The test in such cases is whether confusion is likely, and it has a natural limit: a firm that sells shoes cannot complain if a gardener uses its name on a brand of fertiliser, since no customer will suppose that the shoemaker has taken up gardening.</p>
+<p>In the twentieth century, many legal systems added a second kind of protection for marks that are very famous. Under it, the owner of a famous mark can stop others from using it on unrelated goods even where no one would be confused. The reason given is that each such use gradually weakens the link in people’s minds between the name and one source. This process is called dilution. If a famous name for a car came to be used for a restaurant, a brand of soap and a line of furniture, the argument goes, the name would cease to call up one thing, and the owner’s expensive reputation would be worth less. Dilution comes in two forms: blurring, in which the name loses its distinctness, and tarnishing, in which it is linked to something unpleasant or shoddy.</p>
+<p>The protection is controversial. Its defenders say that a famous mark is a valuable asset, built at great cost, and that its owner should be able to keep it from being drained away. Critics reply that the harm is speculative: no one has shown that a name loses its power when it appears on a second product, and ordinary experience suggests that people can hold a name in mind for several things at once. They also point out that the protection takes something from the public. A rule that lets the owner of a famous word prevent others from using it, even in jokes, comparisons or criticism, may cut into freedom of speech. For this reason, the laws that created the protection generally include exceptions for fair comparison, for parody and for news reporting.</p>
+<p>Courts have had to decide how far the new protection reaches. Many require the owner to show that the mark is truly famous, known to a large part of the general public and not only within a trade, and that the unauthorised use is likely to impair its distinctiveness, not merely that it recalls the mark. The courts that apply these conditions strictly are in effect limiting dilution to a small number of marks that everyone knows. Others have given it a broader reach, which has produced cases in which owners of well-known but not famous marks have stopped small businesses with similar names from trading.</p>
+<p>The result is that the line between protecting a reputation and protecting a monopoly over a word is drawn differently from one court to another.</p>` },
+  items: [
+    it('lsat-rcm-34125', 3, 'detail', 'According to the passage, the traditional test in trademark cases is whether',
+      ['confusion among customers is likely', 'the mark is famous', 'the use is a parody', 'the owner has spent a large sum on advertising', 'the second product is unpleasant'],
+      '<p>The first paragraph says “The test in such cases is whether confusion is likely”. {A}. Fame is the requirement for the later protection ({B}).</p>'),
+    it('lsat-rcm-34126', 3, 'inference', 'The passage suggests that, under the traditional rule, a firm that sells shoes would be unable to stop a gardener from using its name on fertiliser because',
+      ['no customer would think that the shoemaker has taken up gardening', 'fertiliser is a harmful product', 'the shoemaker’s mark is not famous', 'parody is protected', 'the gardener has registered the name'],
+      '<p>The first paragraph says this directly. {A}. Fame and parody belong to the later rules ({C}, {D}).</p>'),
+    it('lsat-rcm-34127', 4, 'inference', 'The passage most strongly suggests that tarnishing would be most clearly illustrated by',
+      ['the use of a famous name for a product that is shoddy or unpleasant, so that the name comes to be linked with it', 'the use of a famous name by its owner on a new product', 'the use of a famous name in a news report', 'the use of an unknown name on an unrelated product', 'a fair comparison of two brands'],
+      '<p>Tarnishing is defined as the link of the name “to something unpleasant or shoddy”. {A}. News reporting and fair comparison are exceptions ({C}, {E}).</p>'),
+    it('lsat-rcm-34128', 3, 'detail', 'According to the passage, critics of the dilution protection argue that',
+      ['the harm is speculative and the protection may restrict freedom of speech', 'famous marks are never valuable', 'customers are easily confused', 'courts should abolish all trademark law', 'parody should be forbidden'],
+      '<p>The third paragraph gives these two criticisms. {A}. Critics do not deny that marks have value; it is the defenders who stress it ({B}).</p>'),
+    it('lsat-rcm-34129', 4, 'inference', 'It can be inferred from the passage that a court which applies the conditions of fame and likely impairment strictly would',
+      ['protect from dilution only a small number of marks known to nearly everyone', 'protect every mark known in a trade', 'refuse to protect any mark', 'allow owners of well-known marks to stop small businesses with similar names', 'abolish exceptions for parody'],
+      '<p>The fourth paragraph says such courts are “in effect limiting dilution to a small number of marks that everyone knows”. {A}. The broader reading produces the cases in which small businesses are stopped ({D}).</p>'),
+    it('lsat-rcm-34130', 5, 'weaken', 'Which one of the following, if true, would most weaken the critics’ claim that the harm from dilution is speculative?',
+      ['Careful surveys show that when a famous name is used on unrelated goods, people become slower at linking the name with its original product and less likely to name it first.', 'Some marks are used on several products.', 'Courts apply the protection differently.', 'Parody is excepted from the protection.', 'The protection began in the twentieth century.'],
+      '<p>Evidence of a measurable weakening of the link would show that the harm is not merely speculative. {A}. The other options do not bear on whether the harm exists.</p>'),
+    it('lsat-rcm-34131', 5, 'application', 'Which one of the following cases would be the clearest example of the kind of use that dilution law, as the passage describes it, could prohibit although the traditional rule could not?',
+      ['A small firm sells cheap furniture under the name of a world-famous luxury car, although no customer thinks the car maker is involved.', 'A shoemaker sells shoes under another shoemaker’s name and deceives customers.', 'A newspaper reports on a famous car maker’s profits.', 'A comedian makes fun of a famous brand in a show.', 'A gardener uses her own name on fertiliser.'],
+      '<p>Dilution reaches unrelated use of a famous mark where no one is confused. {A} fits. The second case is traditional deception; the third and fourth are excepted uses.</p>'),
+  ],
+};
+})();
+
+// ---- di-dead-zones ----
+export const di_dead_zones = (() => {
+// LSAT RC passage (natural science, detail and inference): oxygen-poor water downstream of farmland. Original, written for fibub.
+const it = rc('p4115');
+return {
+  group: 'p4115',
+  passage: { title: 'Passage: water without air', passage: `<p>Each summer, an area of water at the mouth of a large river becomes so short of oxygen that fish and crabs leave it or die. The area is called a dead zone, though it is not dead, since microbes thrive in it. Similar zones occur in coastal waters on every inhabited continent, and their number has grown steadily since the middle of the twentieth century. The explanation lies in a sequence that begins on land. Farms and cities release nitrogen and phosphorus, in fertilisers and sewage, which rivers carry to the sea. These nutrients are not harmful in small amounts, since all plants need them. In large amounts, they cause floods of growth in the tiny algae that float near the surface.</p>
+<p>The algae do not themselves use up the oxygen. Many are eaten by small animals, and the rest die and sink. On the seabed, bacteria feed on the dead algae and use oxygen as they do so. In shallow water that mixes constantly, the loss is made up from the air. But in summer, warm fresh water from rivers floats above the cooler, saltier water of the sea and forms a layer that does not mix with the water beneath. Oxygen from the air cannot reach the lower water, and the bacteria draw down what is there. In a few weeks the water near the bottom may contain too little oxygen for most animals.</p>
+<p>The animals respond according to their ability to move. Fish swim away, and their catches shift to the edges of the zone. Crabs and shrimps, which can move more slowly, are often trapped. Worms and shellfish that live in the mud cannot escape, and they die, which removes a food source for animals that feed on them. The loss is not simply a matter of the number of fish caught, since the animals of the seabed support the fish that feed on them.</p>
+<p>The remedy seems clear, but it has been difficult to apply. The nutrients come from thousands of farms and towns, not from one pipe, and the farmer who uses too much fertiliser pays no cost for the damage done hundreds of kilometres away. In a few places, programmes that cut the use of fertiliser and improved the treatment of sewage have been followed by a shrinking of the zone. A well-known example is a large inland sea in Europe, where the area of low oxygen shrank after cuts in the nutrients that flowed into it. But recovery was slower than expected. Nutrients that had settled in the mud for years continued to be released, and recovery in cold years was set back by weak mixing of the water.</p>
+<p>The lesson is that a dead zone is slow to form and slower to heal. The sensible course is to reduce nutrients at the source and to expect the results over decades, not seasons.</p>` },
+  items: [
+    it('lsat-rcm-34132', 3, 'detail', 'According to the passage, the oxygen in the lower water of a dead zone is used up primarily by',
+      ['bacteria feeding on dead algae that have sunk', 'the algae themselves while they are alive', 'fish swimming near the bottom', 'crabs and shrimps', 'the nitrogen and phosphorus from rivers'],
+      '<p>The second paragraph says “The algae do not themselves use up the oxygen” and that bacteria feeding on dead algae use oxygen. {A}. The nutrients cause the growth but do not themselves use the oxygen ({E}).</p>'),
+    it('lsat-rcm-34133', 3, 'inference', 'The passage suggests that a dead zone is less likely to form in shallow water that mixes constantly because',
+      ['oxygen lost near the bottom is replaced from the air', 'such water contains no algae', 'bacteria cannot live in shallow water', 'nitrogen cannot reach shallow water', 'fish are more abundant there'],
+      '<p>The second paragraph says that “in shallow water that mixes constantly, the loss is made up from the air”. {A}. The passage does not say that there are no algae ({B}).</p>'),
+    it('lsat-rcm-34134', 4, 'inference', 'It can be inferred from the passage that a summer in which strong winds mix the water of a coastal sea would probably',
+      ['reduce the size of a dead zone by bringing oxygen to the lower water', 'increase the size of a dead zone by trapping oxygen at the surface', 'have no effect on the dead zone', 'kill all fish in the sea', 'make the water layers separate more firmly'],
+      '<p>The zone forms when layers do not mix, and the passage notes that weak mixing set back recovery. Strong mixing would bring oxygen down. {A}. The opposite follows for {B} and {E}.</p>'),
+    it('lsat-rcm-34135', 3, 'detail', 'According to the passage, worms and shellfish in a dead zone',
+      ['cannot escape and die, which removes a food source for other animals', 'swim away to the edges of the zone', 'feed on the bacteria and survive', 'are carried to the sea by rivers', 'multiply as the algae grow'],
+      '<p>The third paragraph says so. {A}. It is the fish that swim away ({B}).</p>'),
+    it('lsat-rcm-34136', 4, 'inference', 'The passage most strongly suggests that the recovery of the European inland sea was slower than expected because',
+      ['nutrients stored in the mud kept being released for years after the inflow had been cut', 'the farmers did not reduce their use of fertiliser', 'fish returned too quickly', 'the water was too warm for bacteria', 'sewage treatment was abandoned'],
+      '<p>The fourth paragraph says that “Nutrients that had settled in the mud for years continued to be released”. {A}. The passage says that cuts were made ({B}).</p>'),
+    it('lsat-rcm-34137', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the claim that the stratified layering of warm fresh water above cooler salt water is needed for a dead zone to form?',
+      ['In years when summer winds were unusually strong and the layers broke down, zones that had formed in earlier years failed to appear even though the same amount of nutrient reached the sea.', 'Dead zones occur on every inhabited continent.', 'Algae are eaten by small animals.', 'Crabs move slowly.', 'Nutrients are carried by rivers.'],
+      '<p>If the zones vanish when the layers break down, with nutrients unchanged, the layering is needed. {A}. The other options do not bear on the layering.</p>'),
+    it('lsat-rcm-34138', 5, 'analogy', 'The farmer’s position described in the fourth paragraph is most analogous to which one of the following?',
+      ['A factory owner who dumps waste into a river and pays nothing for the harm done to a town far downstream', 'A shopkeeper who pays for her own electricity', 'A teacher who marks her own pupils’ work', 'A driver who pays for a parking space', 'A baker who sells bread at a fair price'],
+      '<p>The farmer pays no cost for damage done far away. {A} has the same structure. In the other options each person pays for what she uses or causes.</p>'),
+  ],
+};
+})();
+
+// ---- di-spelling-standards ----
+export const di_spelling_standards = (() => {
+// LSAT RC passage (humanities, detail and inference): how English spelling came to be fixed. Original, written for fibub.
+const it = rc('p4116');
+return {
+  group: 'p4116',
+  passage: { title: 'Passage: how spelling was fixed', passage: `<p>Readers of English manuscripts from the fourteenth and fifteenth centuries are struck by the freedom with which words are spelled. The same word may appear in three forms on a single page, and writers in different regions spelled by their own habits. This was not a failure of education. Scribes wrote to be understood by readers they knew, and there was no one to say that a spelling was wrong. A spelling was a way of showing a sound, and a writer who heard a word differently from another had a right, in effect, to write it differently.</p>
+<p>The arrival of printing in England, in the 1470s, began to alter this. A printer needed to sell books across the country, and a book in a regional spelling would sell poorly in other regions. Printers also set type by the line, and they found it convenient to lengthen or shorten words, by adding or dropping a letter, so that the lines came out even. Many of the variations that appear in early printed books are of this kind, which had nothing to do with sound. Printers’ shops developed house styles that spread from London. By the middle of the sixteenth century, most printed spelling had become far more regular than that of manuscripts.</p>
+<p>Regularity did not make the spelling match the pronunciation. In the same period, the pronunciation of English vowels was changing, in a shift that moved long vowels higher in the mouth, so that the sound of many words differed from the sound they had had when their spellings were first set. The printers fixed the spelling at a moment when it recorded the older pronunciation, and it has changed little since. This is why English spellings such as those of “knight” or “weight” record sounds that speakers no longer make. Some learned writers attempted to improve matters by adding letters to show a word’s origin in Latin, as with the “b” in “debt”; these changes were made against the pronunciation and made the system less regular, not more.</p>
+<p>Dictionaries completed the process. The first large English dictionary of the eighteenth century recorded the spellings of the printers and presented them as correct, and later dictionaries followed. By the nineteenth century, the idea that every word has a single right spelling was widely accepted, and schools taught it as a matter of course. Attempts to reform the system, by writers who wanted spelling to match sound, have been made repeatedly, and they have failed, partly because the printed word was by then too widespread to change and partly because readers had grown used to the look of words.</p>
+<p>The history shows that the spelling we now take as natural is the product of accident and convenience: the needs of printers, the timing of a change in sound and the habits of dictionary makers. It is not a record of how English was ever spoken, and the difficulty it causes learners is part of what that history has left us.</p>` },
+  items: [
+    it('lsat-rcm-34139', 3, 'detail', 'According to the passage, printers sometimes lengthened or shortened words in order to',
+      ['make the lines of type come out even', 'show the pronunciation more accurately', 'show a word’s origin in Latin', 'please the dictionary makers', 'follow regional habits'],
+      '<p>The second paragraph says so. {A}. Showing the Latin origin was done by some learned writers ({C}).</p>'),
+    it('lsat-rcm-34140', 3, 'inference', 'The passage suggests that spelling in medieval manuscripts varied widely partly because',
+      ['there was no accepted standard by which a spelling could be judged wrong', 'scribes were poorly educated', 'there were too few books', 'English had no vowels', 'printers had already fixed the forms'],
+      '<p>The first paragraph says that it “was not a failure of education” and that “there was no one to say that a spelling was wrong”. {A}. Printing came later ({E}).</p>'),
+    it('lsat-rcm-34141', 4, 'inference', 'The passage most strongly suggests that the “b” in “debt”',
+      ['was added by writers who wished to show the word’s Latin origin and does not record the pronunciation', 'records the way the word was always spoken', 'was removed by printers', 'was introduced by the first dictionary', 'was inserted to make lines come out even'],
+      '<p>The third paragraph gives this as an example of changes “made against the pronunciation”. {A}. The line-length changes were by printers ({E}).</p>'),
+    it('lsat-rcm-34142', 3, 'detail', 'According to the passage, the spelling of words such as “knight” and “weight” now records',
+      ['sounds that speakers no longer make', 'sounds that speakers now make', 'the spellings of the first dictionary', 'regional dialects of the north', 'the preferences of nineteenth-century schools'],
+      '<p>The third paragraph says the spellings “record sounds that speakers no longer make”. {A}. The dictionary came later and recorded printers’ spellings ({C}).</p>'),
+    it('lsat-rcm-34143', 4, 'inference', 'The passage suggests that attempts at spelling reform have failed partly because',
+      ['by the time they were made, printed words were too widespread to change and readers had become accustomed to the look of words', 'no one wished spelling to match sound', 'dictionaries refused to list new spellings', 'schools did not teach spelling', 'printers had not yet reached London'],
+      '<p>The fourth paragraph gives these two reasons. {A}. The reformers did wish spelling to match sound ({B}).</p>'),
+    it('lsat-rcm-34144', 5, 'weaken', 'Which one of the following, if true, would most weaken the claim that the shift in the pronunciation of long vowels is the reason that English spelling no longer matches sound?',
+      ['English spelling already failed to match the pronunciation of many words before the shift in vowels began, and the mismatch was no greater afterwards.', 'The shift in vowels moved them higher in the mouth.', 'Printers fixed spellings in the sixteenth century.', 'Learned writers added letters.', 'Some spellings record older sounds.'],
+      '<p>If the mismatch existed before the shift and did not grow afterwards, the shift cannot be the reason for it. {A}. The other options are claims the passage already makes.</p>'),
+    it('lsat-rcm-34145', 5, 'application', 'Which one of the following is most analogous to the way the passage says English spelling was fixed?',
+      ['A photograph taken at a moment when a place looked a certain way and kept unchanged in a guidebook while the place goes on changing', 'A recipe rewritten each year to match the cook’s taste', 'A map redrawn every month', 'A song learned by ear and altered at each performance', 'A calendar that is revised every season'],
+      '<p>Spelling was fixed at a moment when it recorded older sounds and then stayed unchanged while speech moved on. {A} has this structure. The others describe records that keep changing.</p>'),
+  ],
+};
+})();
+
+// ---- di-classroom-noise ----
+export const di_classroom_noise = (() => {
+// LSAT RC passage (social science, detail and inference): noise and children’s learning. Original, written for fibub.
+const it = rc('p4117');
+return {
+  group: 'p4117',
+  passage: { title: 'Passage: learning against the noise', passage: `<p>Anyone who has tried to read beside a building site knows that noise can make it hard to think. Researchers who study children have asked whether the same is true in schools, and several lines of evidence suggest that it is. In studies of schools near airports and busy railways, children exposed to the loudest noise scored lower on tests of reading than children of similar background at quieter schools. The differences were not large, but they were consistent across several countries. When a new airport replaced an old one in one city, children near the new one began to show the lower scores, while those near the closed one began to improve, which suggests that the noise and not the neighbourhood was responsible.</p>
+<p>Noise outside the building is only part of the problem. Inside, many classrooms have hard walls, bare floors and high ceilings, which cause sound to echo, so that a teacher’s voice mixes with its own reflection a fraction of a second later. For a listener who is fluent in the language, this blurring is a nuisance. For children who are still learning to read and to recognise words, it can be a real handicap, since they depend more on the sound of each word than adults do, and they cannot fill in the gaps by guessing what was probably said. Children who are learning in a second language, and children with mild hearing loss, are affected most.</p>
+<p>Explanations of how noise harms learning differ. One proposal is that noise interferes with attention, since a child who must work to hear the teacher has less effort left for understanding what is said. Another is that noise raises stress, and stress affects memory. A third is that noise leads children to give up listening. These explanations are not exclusive, and the evidence does not yet allow a choice among them. What the evidence does show is that the remedy need not be expensive. Soft ceiling tiles, felt pads under chairs and carpets in the rooms where young children learn reading reduce echo at a cost far below that of rebuilding a school.</p>
+<p>There are reasons to be cautious about the strength of these conclusions. Most of the studies compared different schools, and schools differ in many ways besides their noise. Children who attend schools near airports may come from families with less money, even when the researchers have tried to adjust for it. And effects on reading do not mean effects on every subject. Studies of mathematics have found weaker links to noise, possibly because maths depends less on hearing instructions and more on written work.</p>
+<p>The weight of the evidence therefore points one way, though not strongly. Schools should treat sound as a part of the learning environment, as they already treat light and air, and should measure it. Where noise is high, the cheapest repairs are likely to give the most benefit, and the children who gain most will be those who already find learning hardest.</p>` },
+  items: [
+    it('lsat-rcm-34146', 3, 'detail', 'According to the passage, why can echo in classrooms be a particular handicap for young children learning to read?',
+      ['They depend more than adults on the sound of each word and cannot fill in gaps by guessing what was probably said.', 'They cannot hear any sound in a classroom.', 'They dislike hard walls.', 'They are always learning a second language.', 'They have mild hearing loss.'],
+      '<p>The second paragraph gives this reason. {A}. Second-language learners and children with hearing loss are mentioned as being affected most, but not as the general case ({D}, {E}).</p>'),
+    it('lsat-rcm-34147', 4, 'inference', 'The passage suggests that the change in scores after the opening of a new airport is evidence that',
+      ['the noise and not the neighbourhood was responsible for the lower scores', 'airports improve reading', 'children near the old airport were less able to learn', 'the neighbourhood had no effect on scores', 'all noise improves learning'],
+      '<p>The first paragraph says that this “suggests that the noise and not the neighbourhood was responsible”. {A}. The passage does not say the neighbourhood had no effect at all ({D}).</p>'),
+    it('lsat-rcm-34148', 3, 'detail', 'According to the passage, which one of the following reduces echo in classrooms at a low cost?',
+      ['Soft ceiling tiles, felt pads under chairs and carpets', 'Rebuilding the school', 'Closing nearby airports', 'Raising the teacher’s voice', 'Changing the curriculum'],
+      '<p>The third paragraph names these measures. {A}. Rebuilding is described as much more costly ({B}).</p>'),
+    it('lsat-rcm-34149', 4, 'inference', 'The passage suggests that the link between noise and mathematics scores is weaker than the link between noise and reading scores, possibly because',
+      ['mathematics depends less on hearing instructions and more on written work', 'children do not learn mathematics in noisy schools', 'reading is taught only in quiet rooms', 'noise improves mathematics', 'mathematics teachers speak more loudly'],
+      '<p>The fourth paragraph gives this as a possibility. {A}. The passage does not say noise helps mathematics ({D}).</p>'),
+    it('lsat-rcm-34150', 4, 'inference', 'The passage most strongly suggests that the studies comparing different schools might overstate the effect of noise if',
+      ['the schools with the most noise also tended to serve families with less money, in ways that adjustments did not fully remove', 'the schools were all in the same city', 'the children in the quiet schools were older', 'the studies were carried out in several countries', 'the tests measured only mathematics'],
+      '<p>The fourth paragraph says that families near airports “may come from families with less money, even when the researchers have tried to adjust for it”. {A}. The use of several countries is a strength ({D}).</p>'),
+    it('lsat-rcm-34151', 5, 'weaken', 'Which one of the following, if true, would most weaken the claim that echo harms young children’s reading?',
+      ['In a trial, classes were assigned at random to rooms with and without sound-absorbing materials, and reading scores for children in the two kinds of rooms did not differ at the end of the year.', 'Children learn reading in several ways.', 'Some classrooms have hard walls.', 'Noise outside schools is common.', 'Teachers like quiet rooms.'],
+      '<p>A random trial with no difference in scores would be strong evidence against an effect of echo. {A}. The other options do not test the claim.</p>'),
+    it('lsat-rcm-34152', 5, 'application', 'Which one of the following measures would best fit the conclusion of the last paragraph?',
+      ['A school measures the level of sound in its classrooms and fits soft ceiling tiles first in the rooms where the youngest children learn to read', 'A school removes all its windows', 'A school bans music lessons', 'A school ignores sound because light and air matter more', 'A school moves all its classes to the playground'],
+      '<p>The author says schools should measure sound and make the cheapest repairs first, benefiting the children who find learning hardest. {A} does both. The others do not follow from the conclusion.</p>'),
+  ],
+};
+})();

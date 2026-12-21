@@ -3933,3 +3933,147 @@ return {
   ],
 };
 })();
+
+// ---- cr-third-party-records ----
+export const cr_third_party_records = (() => {
+// LSAT RC comparative passages (law): privacy in records held by businesses. Original, written for fibub.
+const it = rc('p4118');
+return {
+  group: 'p4118',
+  passage: { title: 'Comparative reading: Passage A and Passage B on records held by businesses', passage: `<p><b>Passage A</b></p>
+<p>A person who hands information to a business has, in the old phrase, taken a risk. The bank clerk sees the cheques, the phone company sees the numbers dialled and the delivery firm sees the addresses, and each can tell the police what it knows. A rule that lets the state obtain such records without a warrant is often defended on this ground: what a person knowingly shares with another is no longer private, and the law cannot protect an expectation that the person himself has given up. Courts have applied this principle for decades, and legislatures have written laws on the assumption that it holds. The rule has a further virtue, which is clarity. Police and courts can tell at once whether a record is held by a third party, whereas a test that asks how private a record feels would leave every investigation open to argument. Critics say that modern life gives people no choice, since one cannot live without a bank or a phone. That is true, but it proves only that sharing is common, not that it is involuntary. A person who wants an exchange to remain secret can still use cash and a letter. The law should not make privacy a right for those who do not trouble to keep it.</p>
+<p><b>Passage B</b></p>
+<p>The rule that what is shared with a business is not private made some sense when the records were a few cheques and a list of numbers dialled. It makes little sense now. A person’s location history, purchases and searches, held by a handful of firms, add up to a portrait more complete than any neighbour could draw, and the state can buy it with a single request. The old rule treats a decision to use a phone as if it were a decision to tell the police where one goes. No one reasonable thinks so. Sharing with a business is sharing for a purpose, and a person who gives a bank his cheques does not thereby agree that they may be read by anyone else for any reason. A letter in the post is protected from the moment it is sealed; a message sent through a company’s servers is treated as if it had been left open on a table. Nor is the clarity of the old rule a great virtue if it is clear only in giving the wrong answer. Courts have always been able to ask whether an expectation of privacy is one that society is prepared to accept, and they can do so here. A warrant is not a heavy burden to ask of those who wish to read a person’s life. The law has adapted before, when it first protected telephone calls, and it can adapt again.</p>` },
+  items: [
+    it('lsat-rcc-34153', 3, 'main point', 'Which one of the following most accurately expresses the main point of Passage B?',
+      ['The rule that information shared with a business is no longer private no longer suits records that now reveal a person’s whole life, and a warrant should be required.', 'Banks should be forbidden to keep records.', 'People should stop using phones.', 'The state should be allowed to buy any information it wishes.', 'Clarity is the most important quality of a legal rule.'],
+      '<p>Passage B argues that the old rule “makes little sense now” and ends by asking for a warrant. {A}. Passage B questions the value of clarity ({E}) and rejects, not endorses, the state’s purchase ({D}).</p>'),
+    it('lsat-rcc-34154', 3, 'detail', 'According to Passage A, a virtue of the rule that records held by a third party may be obtained without a warrant is that',
+      ['police and courts can tell at once whether the rule applies', 'it protects all records', 'it forbids the police to buy information', 'it makes banks keep fewer records', 'it is based on a recent study'],
+      '<p>Passage A says “The rule has a further virtue, which is clarity.” {A}. Nothing in Passage A says that the rule protects records ({B}).</p>'),
+    it('lsat-rcc-34155', 3, 'relationship', 'Which one of the following best describes the relationship between the two passages?',
+      ['Passage B rejects the central principle that Passage A defends and answers one of Passage A’s supporting points.', 'Passage B supplies a history of the principle that Passage A attacks.', 'Passage B and Passage A defend the same rule on different grounds.', 'Passage B gives an example of a record to which Passage A’s rule does not apply.', 'Passage B shows that Passage A’s facts are false.'],
+      '<p>Passage A defends the rule that shared information is not private and praises its clarity; Passage B rejects the rule and says clarity is no virtue when it gives the wrong answer. {A}. Passage B does not dispute Passage A’s facts about what records exist ({E}).</p>'),
+    it('lsat-rcc-34156', 4, 'inference', 'The author of Passage A would most likely say that a person who uses cash and a letter for a private exchange',
+      ['avoids the risk that a third party will hold a record of the exchange', 'gives up the right to privacy', 'is forbidden to use the phone', 'can be searched without a warrant', 'is required to keep bank records'],
+      '<p>Passage A says “A person who wants an exchange to remain secret can still use cash and a letter”, because no business then holds a record. {A}. Passage A does not say that such a person loses any right ({B}).</p>'),
+    it('lsat-rcc-34157', 4, 'function', 'The author of Passage B mentions that courts can ask whether an expectation of privacy is one that society is prepared to accept primarily in order to',
+      ['answer the claim in Passage A that a flexible test would leave every investigation open to argument', 'argue that all expectations of privacy are reasonable', 'show that warrants are rarely granted', 'prove that phones are widely used', 'describe the history of the rule'],
+      '<p>Passage A says that a test of how private a record feels would invite argument; Passage B replies that courts have always been able to apply such a question. {A}. It does not claim that all expectations are reasonable ({B}).</p>'),
+    it('lsat-rcc-34158', 5, 'agreement', 'The two authors would be most likely to agree that',
+      ['a person who gives information to a business does so for some purpose', 'a warrant is a heavy burden', 'one cannot live without a phone', 'the police should never obtain records', 'courts cannot tell what society expects'],
+      '<p>Passage A says that people share with businesses by choice and for exchange, and Passage B says “Sharing with a business is sharing for a purpose”; neither denies that people share in order to do something. {A}. Passage B denies that a warrant is a heavy burden ({B}).</p>'),
+    it('lsat-rcc-34159', 5, 'weaken', 'Which one of the following, if true, would most weaken Passage A’s claim that people who want privacy can still obtain it?',
+      ['Most services needed for work, such as payment and communication, can no longer be used without leaving records with a business.', 'Some people prefer to use cash.', 'Banks keep records of cheques.', 'The police can tell at once which records are held by third parties.', 'Letters can be sent through the post.'],
+      '<p>Passage A says that cash and a letter remain open. If those routes are closed in practice because needed services require records, the claim fails. {A}. The other options are consistent with Passage A.</p>'),
+  ],
+};
+})();
+
+// ---- cr-basic-research ----
+export const cr_basic_research = (() => {
+// LSAT RC comparative passages (natural science policy): funding research with no aim in view. Original, written for fibub.
+const it = rc('p4119');
+return {
+  group: 'p4119',
+  passage: { title: 'Comparative reading: Passage A and Passage B on funding basic research', passage: `<p><b>Passage A</b></p>
+<p>Much of what now makes daily life safe and comfortable began as work that its first funders could not have valued. The laser started as a study of how atoms give out light; the mathematics of waves underlies the scanner that images the inside of the body; the study of a mould’s effect on bacteria led to antibiotics. None of this was planned, and it could not have been planned, because the use of a discovery is seldom known until the discovery has been made. A government that funds only research with a stated goal will therefore miss what matters most. It will also find that applied work soon exhausts its stock of ideas, for the ideas come from the basic work that was not paid for. The proper course is to give a steady share of public money to researchers chosen for the quality of their questions and their record, and to ask them for nothing in return but honest reports of what they find. Even the aim of curing disease has been served mostly by work that began elsewhere: the structure of cells and the chemistry of the body were studied for their own sake long before they guided any treatment. A country that does so will be the one to which others look for the next surprise, and it will be the one to profit from it.</p>
+<p><b>Passage B</b></p>
+<p>The stories of lucky discoveries are told so often that they have come to seem a law. They are accounts of the successes, selected afterwards, and they say little about the very large number of studies that led nowhere and could not be expected to lead anywhere. Public money is limited, and the claims on it are many: hospitals, schools, roads and, within science, research on disease and energy whose benefits can be foreseen. A government that must choose cannot treat curiosity as a sufficient reason to pay. This does not mean that open-ended research should end. Nor is it obvious that a country must pay for basic discoveries in order to enjoy them, since results are published and used everywhere. Part of the funds of universities and of industry is already set aside for it, and much of the early work on the laser was done in company laboratories. What a government can reasonably ask is that public money for science be directed by priorities that have been argued in public, and that researchers say how their work might in time be used. A promise that something useful may come, if no one can say what, is not an argument that can be set beside the needs of those who are waiting for treatment now.</p>` },
+  items: [
+    it('lsat-rcc-34160', 3, 'main point', 'Which one of the following most accurately expresses the main point of Passage A?',
+      ['Because the uses of discoveries cannot be foreseen, governments should give a steady share of public money to basic research chosen for quality.', 'Governments should stop funding applied research.', 'Antibiotics were the most important discovery of the last century.', 'All discoveries are planned in advance.', 'Researchers should be required to report on their findings only to the government.'],
+      '<p>Passage A moves from examples to the claim that use cannot be foreseen and concludes with a recommendation of steady funding. {A}. It does not call for an end to applied research ({B}).</p>'),
+    it('lsat-rcc-34161', 3, 'detail', 'According to Passage B, a share of the funds of universities and of industry',
+      ['is already set aside for open-ended research', 'is used only for applied research', 'must be returned to the government', 'is spent on roads and schools', 'is controlled by public debate'],
+      '<p>Passage B says “Part of the funds of universities and of industry is already set aside for it”. {A}. The public debate is what Passage B wants for government money ({E}).</p>'),
+    it('lsat-rcc-34162', 4, 'relationship', 'Which one of the following best describes the relationship between the two passages?',
+      ['Passage B responds to the kind of evidence on which Passage A relies and draws a different conclusion about the use of public money.', 'Passage B supplies further examples of discoveries described in Passage A.', 'Passage B argues that the laser was not a useful discovery.', 'Passage B and Passage A agree about how public money should be directed.', 'Passage B shows that the examples in Passage A are false.'],
+      '<p>Passage B calls the stories of lucky discoveries selected after the fact, and concludes that public money should follow argued priorities. {A}. Passage B does not say the examples are false ({E}).</p>'),
+    it('lsat-rcc-34163', 4, 'inference', 'The author of Passage B would most likely say that the story of the laser, as told in Passage A,',
+      ['is incomplete, because the early work on it was partly done in company laboratories and the stories leave out studies that led nowhere', 'proves that governments should fund open-ended research', 'shows that the laser had no use', 'is an invented story', 'refers to a discovery paid for entirely by public money'],
+      '<p>Passage B notes that “much of the early work on the laser was done in company laboratories” and that the stories select successes. {A}. Passage B does not call the story invented ({D}).</p>'),
+    it('lsat-rcc-34164', 4, 'function', 'The author of Passage A mentions that applied work soon exhausts its stock of ideas primarily in order to',
+      ['argue that applied research depends on basic research that has to be paid for', 'show that applied research is wasteful', 'prove that basic research is cheap', 'describe the history of antibiotics', 'suggest that researchers are idle'],
+      '<p>The sentence says that the ideas “come from the basic work that was not paid for”. {A}. It does not call applied research wasteful ({B}).</p>'),
+    it('lsat-rcc-34165', 5, 'difference', 'The authors would be most likely to disagree about whether',
+      ['public money for science should be given to researchers who can say nothing about how their work might be used', 'antibiotics are useful', 'some discoveries were not planned', 'the laser was developed from earlier research', 'hospitals have a claim on public money'],
+      '<p>Passage A would fund such researchers; Passage B would not, since it asks researchers to say how work might be used. {A}. Both accept the facts in {B}, {C}, {D} and {E}.</p>'),
+    it('lsat-rcc-34166', 5, 'strengthen', 'Which one of the following, if true, would most strengthen Passage A’s argument against funding only research with a stated goal?',
+      ['A review of major discoveries of the last century finds that most of them came from projects whose original goals were unrelated to the eventual use.', 'Applied research has produced some useful results.', 'Public money is limited.', 'Many studies lead nowhere.', 'Hospitals need funds.'],
+      '<p>Evidence that most major discoveries came from projects with unrelated goals supports the claim that goal-directed funding would miss them. {A}. The other options are consistent with Passage B’s case.</p>'),
+  ],
+};
+})();
+
+// ---- cr-ebooks-print ----
+export const cr_ebooks_print = (() => {
+// LSAT RC comparative passages (humanities): reading on screens and on paper. Original, written for fibub.
+const it = rc('p4120');
+return {
+  group: 'p4120',
+  passage: { title: 'Comparative reading: Passage A and Passage B on reading from screens and from paper', passage: `<p><b>Passage A</b></p>
+<p>A book on paper is a physical object, and the physical facts help the reader. The reader feels how far through the story she is by the thickness of the pages in each hand, and she can recall that a passage sat at the top of a left-hand page near the middle of the book. These memories of place serve as hooks for the memory of content. On a screen, text slides past with no fixed position, and the reader loses the aids that paper gave. Studies in which students read the same text on paper and on a screen find that those who read on paper do better at questions about the order of events and about long arguments. The difference is small but steady. Screens also invite interruption: a message, a link and a notice are only a touch away. Anyone who wishes to read a long work with care would do well to choose paper. A library that replaces its books with screens is not offering the same thing in a new form but a lesser thing in the form that happens to be cheaper. A book also shows its wear: a well-read spine and a turned corner remind the reader of earlier visits. Paper does not need charging, does not update itself in the middle of a chapter and does not fail when dropped on a train.</p>
+<p><b>Passage B</b></p>
+<p>The studies that favour paper deserve a fair reading. Most of them test students who learned to read on paper and who read the screen text in the manner they use for brief online items, skimming and looking for keywords. The difference may therefore reflect habit and not the medium, and studies of readers who are used to screens show much smaller effects. The claims about memory of place are also uncertain, since many readers on screens use devices that show a page number and the position of a passage in the book. Most of the early studies were small, and some found no difference at all. Screens bring advantages that paper does not. The type can be enlarged for readers with poor sight, a book can be carried in thousands, a word can be looked up with a touch, and a text can be read at night without a lamp. For many people, these are the difference between reading and not reading. It would be a pity to confuse a preference with a principle. The sensible position is that people should use whichever medium suits them and the task, and that libraries should offer both.</p>` },
+  items: [
+    it('lsat-rcc-34167', 3, 'main point', 'Which one of the following most accurately expresses the main point of Passage B?',
+      ['The evidence for the superiority of paper is weaker than it seems, and since screens have real advantages, readers and libraries should use both media.', 'Paper books should be abolished.', 'Reading on screens is always better than reading on paper.', 'Students should never read on paper.', 'Readers who skim are bad readers.'],
+      '<p>Passage B questions the studies, lists the advantages of screens and concludes that both should be offered. {A}. It does not say screens are always better ({C}).</p>'),
+    it('lsat-rcc-34168', 3, 'detail', 'According to Passage A, students who read on paper do better at questions about',
+      ['the order of events and long arguments', 'the meaning of single words', 'the number of pages', 'the price of the book', 'the author’s biography'],
+      '<p>Passage A says so. {A}. The passage does not mention word meanings ({B}).</p>'),
+    it('lsat-rcc-34169', 4, 'relationship', 'Which one of the following best describes the relationship between the two passages?',
+      ['Passage B questions the interpretation of the studies on which Passage A relies and adds considerations that Passage A leaves out.', 'Passage B gives evidence that paper is better than Passage A claims.', 'Passage B repeats the claims of Passage A.', 'Passage B describes the history of the book.', 'Passage B shows that no study has been carried out.'],
+      '<p>Passage B argues that the difference may reflect habit and lists advantages of screens. {A}. It does not deny that studies exist ({E}).</p>'),
+    it('lsat-rcc-34170', 4, 'inference', 'The author of Passage B would most likely say that a reader who has used screens for years and who reads a long work on one',
+      ['is likely to show a smaller disadvantage than the students in the studies Passage A cites', 'will certainly remember less than a reader on paper', 'cannot find her place in the book', 'should switch to paper', 'will not need a lamp'],
+      '<p>Passage B says that “studies of readers who are used to screens show much smaller effects”. {A}. It does not say the reader cannot find her place ({C}).</p>'),
+    it('lsat-rcc-34171', 4, 'function', 'The author of Passage A mentions that a library which replaces books with screens is offering “a lesser thing” primarily in order to',
+      ['draw a practical conclusion from the claim that paper aids long reading', 'argue that libraries should be larger', 'show that screens are cheap', 'describe a study of memory', 'criticise librarians'],
+      '<p>The sentence is Passage A’s final inference about libraries. {A}. The cheapness of screens is used against them, not for them ({C}).</p>'),
+    it('lsat-rcc-34172', 5, 'agreement', 'Both passages most strongly support which one of the following?',
+      ['The medium in which a text is read can affect how a reader uses and remembers it.', 'Screens are always distracting.', 'Paper books are expensive.', 'Reading speed is the best measure of understanding.', 'Libraries should hold no books.'],
+      '<p>Passage A claims that paper aids memory; Passage B grants a difference that it attributes in part to habit and cites the advantages of the medium for different readers, both treating the medium as relevant to reading. {A}. Passage B does not say screens are always distracting ({B}).</p>'),
+    it('lsat-rcc-34173', 5, 'weaken', 'Which one of the following, if true, would most weaken Passage B’s explanation of the studies favouring paper?',
+      ['In a study of young adults who had read mainly on screens since childhood, those who read the same long text on paper still did better at questions about the order of events.', 'Screens allow the type to be enlarged.', 'Many readers like screens.', 'Some devices show page numbers.', 'Books can be carried in thousands.'],
+      '<p>Passage B says the difference reflects habit. If screen-habituated readers still did better on paper, habit cannot explain the difference. {A}. The other options are advantages already listed.</p>'),
+  ],
+};
+})();
+
+// ---- cr-ride-hailing ----
+export const cr_ride_hailing = (() => {
+// LSAT RC comparative passages (social science): regulation of app-based taxis. Original, written for fibub.
+const it = rc('p4121');
+return {
+  group: 'p4121',
+  passage: { title: 'Comparative reading: Passage A and Passage B on app-based taxis', passage: `<p><b>Passage A</b></p>
+<p>The traditional taxi trade grew up under rules that limited the number of licences, set fares and required drivers to pass tests. Those rules had a reason. A passenger cannot judge a stranger’s driving before she steps into the car, a driver who is not paid enough cuts corners, and a trade with unlimited entry becomes a crowd of drivers at the airport waiting for a fare that never comes. Apps that match riders with drivers were said to cure these faults by other means: ratings would tell passengers who was reliable, and prices would adjust to demand. The cure has been only partial. Ratings are given by passengers who are asked to be generous, and drivers who are rated down may lose their income with no hearing. Nor does the freedom that drivers are said to have amount to much when the company sets the price and the route. The companies set what drivers earn and then call the drivers independent contractors, who bear the costs of the car, the fuel and the insurance. Where the apps have set low fares to win customers, the cost of that bargain has fallen on drivers. The result is a trade in which the risk is carried by the least powerful party. Governments should therefore apply to app-based services the same standards of safety, insurance and fair pay that apply to every other taxi.</p>
+<p><b>Passage B</b></p>
+<p>Anyone who has waited for a taxi in the rain under the old system understands why many people welcomed the apps. Licences were often held by a few owners, who rented them to drivers at high prices, and the limit on their number was kept low to protect the owners, not to protect passengers. Waiting times were long, and in many neighbourhoods taxis would not go at all. The apps have increased the supply of cars, lowered fares and brought service to places that were neglected. Drivers, too, have gained: many value the freedom to choose their hours and to work for more than one app at once. Their ratings and tracking give passengers information they never had. This does not mean that the new services should be free of rules. Safety checks, insurance and a minimum standard of pay for drivers are reasonable. But a simple demand to treat the new services in the same way as the old would put back the barriers that held the old system back. The rules for each should aim at the problems that each really presents and not at the form in which an earlier trade was organised.</p>` },
+  items: [
+    it('lsat-rcc-34174', 3, 'main point', 'Which one of the following most accurately expresses the main point of Passage A?',
+      ['App-based taxi services have only partly cured the faults that the old rules addressed, so governments should apply to them the same standards that apply to other taxis.', 'App-based taxis should be banned.', 'The traditional taxi trade should be abolished.', 'Drivers are always overpaid.', 'Ratings are a perfect guide to quality.'],
+      '<p>Passage A reviews the reasons for the old rules, the partial cure by apps and concludes with the call for the same standards. {A}. It does not call for a ban ({B}).</p>'),
+    it('lsat-rcc-34175', 3, 'detail', 'According to Passage B, under the old system licences were often held by',
+      ['a few owners who rented them to drivers at high prices', 'all drivers equally', 'the apps', 'passengers', 'the government'],
+      '<p>Passage B says so. {A}. The apps came later ({C}).</p>'),
+    it('lsat-rcc-34176', 4, 'relationship', 'Which one of the following best describes the relationship between the two passages?',
+      ['Passage B grants that some rules are needed but rejects the conclusion of Passage A that the same standards should apply to the new and the old.', 'Passage B supports every claim in Passage A.', 'Passage B argues that taxis should have no rules.', 'Passage B gives a history of licences that Passage A does not mention.', 'Passage B argues that the apps should be banned.'],
+      '<p>Passage B calls safety checks, insurance and minimum pay reasonable but says that a demand for equal treatment “would put back the barriers”. {A}. Passage B does not argue that there should be no rules ({C}).</p>'),
+    it('lsat-rcc-34177', 4, 'inference', 'The author of Passage A would most likely regard Passage B’s point that the apps have lowered fares as',
+      ['not enough to answer the concern that the risks of the trade fall on the drivers', 'proof that ratings are accurate', 'false', 'an argument for banning apps', 'irrelevant to anyone'],
+      '<p>Passage A’s complaint is that “the risk is carried by the least powerful party”, which lower fares do not touch. {A}. It does not deny that fares fell ({C}).</p>'),
+    it('lsat-rcc-34178', 4, 'function', 'The author of Passage B mentions waiting for a taxi in the rain under the old system primarily in order to',
+      ['recall the shortcomings of the old system that made many people welcome the apps', 'argue that the apps should be free of rules', 'show that the weather affects fares', 'describe a form of regulation', 'suggest that taxis are unnecessary'],
+      '<p>The sentence opens an account of why people welcomed the apps. {A}. It is not an argument against rules ({B}).</p>'),
+    it('lsat-rcc-34179', 5, 'agreement', 'Both passages most strongly support which one of the following?',
+      ['Some rules on safety, insurance and driver pay are justified for app-based taxis.', 'The old taxi system should be restored.', 'Ratings alone are sufficient to protect passengers.', 'The apps have no advantages.', 'Licences should be limited in number.'],
+      '<p>Passage A would apply such standards; Passage B calls “safety checks, insurance and a minimum standard of pay” reasonable. {A}. Passage B would not restore the old system ({B}).</p>'),
+    it('lsat-rcc-34180', 5, 'strengthen', 'Which one of the following, if true, would most strengthen Passage B’s claim that equal treatment would put back the barriers of the old system?',
+      ['In cities that required app-based services to hold limited licences like those of the old trade, the number of cars fell, waits rose and fares increased.', 'Some drivers prefer to be independent.', 'Passengers give high ratings.', 'Apps match riders with drivers.', 'Insurance is required of all drivers.'],
+      '<p>Evidence that equal licensing cut supply and raised fares shows that the old barriers returned. {A}. The other options do not bear on the effect of equal treatment.</p>'),
+  ],
+};
+})();
