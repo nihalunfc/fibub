@@ -633,7 +633,7 @@ return {
       ['They believe that a chemical trace left in the tubes could account for the mould’s changed behaviour.', 'They deny that the mould crossed the dry strip.', 'They think the mould has a brain.', 'They believe habituation cannot be passed on by fusion.', 'They think the experiments were never repeated.'],
       '<p>Paragraph 4: others say “a chemical gradient left in the tubes may be enough”. {A}. They do not deny the observed behaviour ({B}); they question its interpretation.</p>'),
     it('lsat-rdi-986', 5, 'application', 'Which one of the following findings would most support the view that the mould’s habituation is a form of memory not explained by a chemical trace in the tubes?',
-      ['A mould whose old tubes were completely cut away and regrown still crossed the dry strip at the lower speed.', 'A mould crossed the dry strip faster when it had been fed.', 'A mould that fused with a naive mould lost its habit.', 'A mould chose different routes in different mazes.', 'A mould moved more slowly in cold air.'],
+      ['A mould whose old tubes were completely cut away and regrown still crossed the dry strip without hesitating.', 'A mould crossed the dry strip faster when it had been fed.', 'A mould that fused with a naive mould lost its habit.', 'A mould chose different routes in different mazes.', 'A mould moved more slowly in cold air.'],
       '<p>If the habit survives the removal of the old tubes, a chemical gradient left in them cannot be the only store. {A}. The others do not separate the two explanations.</p>', 'Choosing a finding about behaviour that both explanations predict.'),
     it('lsat-rdi-987', 5, 'author’s view', 'The author’s final sentence suggests that the main significance of the mould’s behaviour is that',
       ['complex, apparently intelligent behaviour can arise from very simple rules', 'moulds are more intelligent than animals', 'all intelligence is chemical', 'rivers are alive', 'moulds should be used instead of engineers'],
@@ -6822,6 +6822,175 @@ return {
     it('lsat-rcd-36306', 5, 'application', 'Which one of the following observations about a nest would, according to the passage, most clearly suggest that its queen has died or been displaced?',
       ['A wasp that had been lower in the order is seen leading and laying eggs, and her former superiors defer to her.', 'The nest has many six-sided cells.', 'The nest hangs from a single stalk.', 'The wasps hunt caterpillars.', 'The nest is grey and water-resistant.'],
       '<p>The final paragraph says that a wasp lower in the order may take over if the leader dies. A lower-ranked wasp leading and laying eggs fits. {A}. The other observations describe features of every nest.</p>')
+  ],
+};
+})();
+
+// ---- di-soap-and-water ----
+export const di_soap_and_water = (() => {
+// LSAT RC detail and inference (chemistry): how soap cleans. Original, written for fibub.
+const it = rc('p4491');
+return {
+  group: 'p4491',
+  passage: { title: 'Passage: how soap persuades oil and water', passage: `<p>Water alone is a poor remover of grease. Its molecules attract one another strongly and have little attraction for oil, so that water poured over a greasy plate tends to run off and leave the film behind. Soap changes the situation because each of its molecules has two ends of different character. One is a long chain of carbon and hydrogen that mixes readily with oils. The other carries an electric charge and is at home in water. A substance built in this way gathers wherever water meets something that is not water.</p>
+<p>At the surface of a bowl, soap molecules line up with their charged ends in the water and their chains in the air. By getting between the water molecules at the surface, they weaken the pull that holds that surface tight, and the water spreads more easily into cloth and across skin. Once the surface is crowded, further molecules added to the water begin to gather in small clusters called micelles, in which the chains point inward, away from the water, and the charged ends face out.</p>
+<p>A patch of grease meeting soapy water is attacked at its edges. Chains burrow into it while charged ends remain outside, and with rubbing or stirring the patch is broken into small droplets, each coated in soap. Because the coats all carry the same charge, the droplets repel one another and do not readily join again or settle back on the surface from which they came. They stay suspended and are carried off by the rinse. Soap does not dissolve the oil in the ordinary sense; it parcels it up.</p>
+<p>Soap is made by heating fats or oils with a strong alkali, a reaction that has been practised for thousands of years. It has one well-known weakness. In hard water, which holds dissolved calcium and magnesium, the charged ends of soap combine with these metals to form a solid that does not dissolve. This is the grey scum left on baths, and until the metals have all been used up in making it, little lather forms and soap is wasted. Modern detergents are built on the same two-ended plan, but their water-loving ends are chosen so that they are much less inclined to form such solids.</p>
+<p>The same structure explains why ordinary handwashing is effective against many germs. Some viruses and bacteria are enclosed in an oily membrane, which the chains of soap can pry apart. Others lack such a covering and are not destroyed in this way, but they can still be loosened from the skin and rinsed away. For both, the time spent rubbing matters, since the molecules need to reach every crease and do their work.</p>` },
+  items: [
+    it('lsat-rcd-36421', 2, 'detail', 'According to the passage, soap weakens the pull at the surface of water by',
+      ['placing its molecules between the water molecules there', 'dissolving calcium and magnesium in the water', 'giving every water molecule an electric charge', 'forming micelles before any molecule reaches the surface', 'heating the water as it reacts with fats'],
+      '<p>The second paragraph says that by getting between the water molecules at the surface they weaken the pull. {A}. Micelles form only once the surface is crowded.</p>', 'Reversing the order of surface crowding and micelle formation.'),
+    it('lsat-rcd-36422', 3, 'detail', 'According to the passage, droplets of grease coated in soap do not readily rejoin because',
+      ['their coats carry the same charge and repel one another', 'the oil has been dissolved and no longer exists as droplets', 'the chains of the soap point outward into the water', 'calcium in the water holds them apart', 'rinsing has already removed the water between them'],
+      '<p>The third paragraph gives the shared charge as the reason. {A}. The passage says soap does not dissolve the oil in the ordinary sense, and the chains point into the grease.</p>', 'Choosing the idea of dissolving, which the passage expressly denies.'),
+    it('lsat-rcd-36423', 4, 'inference', 'It can be inferred from the passage that washing with soap in water containing much calcium would',
+      ['require more soap before a good lather appeared than washing in water with little calcium', 'produce more lather, because the calcium joins the soap', 'be impossible, because soap combines with calcium and can never form a lather in such water', 'leave no solid behind if the water were heated', 'destroy more kinds of germ than washing in soft water'],
+      '<p>Soap is used up in making the solid until the metals are gone, and little lather forms meanwhile. {A}. Lather does appear eventually, so washing is not impossible.</p>', 'Taking a disadvantage to mean total failure.'),
+    it('lsat-rcd-36424', 4, 'inference', 'The passage suggests that a virus without an oily membrane',
+      ['may be removed from the hands by washing even though soap does not break it open', 'is unaffected by handwashing in every respect', 'is destroyed more quickly than one with a membrane', 'can be removed only by hard water', 'is enclosed in a covering that soap chains attract more strongly'],
+      '<p>The last paragraph says such germs are not destroyed this way but can be loosened and rinsed away. {A}. “Not destroyed” does not mean unaffected.</p>', 'Confusing destroying a germ with removing it.'),
+    it('lsat-rcd-36425', 3, 'function', 'The author mentions the grey scum left on baths primarily in order to',
+      ['give a familiar sign of the reaction between soap and the metals in hard water', 'show that detergents are dirtier than soap', 'show that micelles, unlike the droplets they form, are large enough to be seen by eye', 'explain how soap is made from fats and alkali', 'prove that rubbing is needed to remove germs'],
+      '<p>It names the solid that the reaction produces. {A}. Micelles are clusters in the water, not the scum.</p>'),
+    it('lsat-rcd-36426', 5, 'application', 'Which one of the following substances would, on the passage’s account, be best suited to help oil mix into water?',
+      ['one whose molecules have a part that mixes with oil and a part that mixes with water', 'one whose molecules mix equally poorly with oil and with water', 'one made only of long chains of carbon and hydrogen, which mix very readily with any oil', 'one that carries a charge at both ends and mixes only with water', 'one that combines with calcium to form an insoluble solid'],
+      '<p>The passage attributes soap’s power to its two ends of different character. {A}. A chain alone would simply join the oil, and a molecule at home only in water would not reach into it.</p>')
+  ],
+};
+})();
+
+// ---- di-noise-cancelling ----
+export const di_noise_cancelling = (() => {
+// LSAT RC detail and inference (acoustics): active noise cancellation. Original, written for fibub.
+const it = rc('p4492');
+return {
+  group: 'p4492',
+  passage: { title: 'Passage: fighting sound with sound', passage: `<p>Sound travels through air as a succession of slight rises and falls in pressure. If a second sound arrives at the same place with its rises exactly where the first has falls, and of the same size, the two add up to nothing and the listener hears silence. The principle was described and patented in the 1930s, but putting it to work had to wait for small and quick electronics.</p>
+<p>A headphone that cancels noise carries one or more tiny microphones. They pick up the sound arriving from outside, a circuit works out its opposite, and the loudspeaker plays that opposite along with whatever music the wearer has chosen. Many designs also place a microphone inside the ear cup, which listens to what remains and allows the circuit to correct its own errors. All of this has to happen in the brief time that the outside sound takes to travel through the cup to the ear.</p>
+<p>That demand explains what such headphones do well and badly. The drone of an aircraft engine or of a train is low in pitch and changes little from moment to moment. Low sounds have long waves and long periods, so that a tiny delay or misplacement leaves the opposite wave still nearly opposite. A high sound has waves only a few centimetres long, and the same delay may shift the two so far that they partly reinforce each other. Sudden noises, such as a dropped plate or the start of a voice, are over before the circuit has caught up. For these the padding of the cup, which blocks high frequencies well, does most of the work. The two methods are complements: each is strongest where the other is weak.</p>
+<p>The same physics limits attempts to silence a whole room. Cancellation is exact only where the two waves meet in the right relation. A loudspeaker that quiets a spot near one chair may, a metre away, add to the noise, because the distances from the two sources have changed. Headphones succeed because the region that must be quiet is tiny and its position relative to the loudspeaker is fixed. Larger uses do exist, for instance inside ducts, where sound is confined to one path, and near the heads of passengers in some vehicles.</p>
+<p>A wearer may notice a faint hiss, or an odd sensation in the ears often likened to the pressure felt on climbing a hill, although the pressure has not in fact changed. The explanation usually offered is that the brain reads the absence of low-frequency sound as a change of pressure. Users should also remember that the device quiets warnings along with engines. It is well suited to a seat on a long flight and poorly suited to a walk beside busy traffic.</p>` },
+  items: [
+    it('lsat-rcd-36427', 2, 'detail', 'According to the passage, the microphone placed inside the ear cup serves to',
+      ['pick up what sound remains so that the circuit can correct itself', 'play the opposite wave into the wearer’s ear', 'block high-pitched sounds before they arrive', 'record the wearer’s music for later playing', 'measure changes in air pressure as the wearer climbs'],
+      '<p>The second paragraph says it listens to what remains. {A}. The loudspeaker, not the microphone, plays the opposite wave.</p>', 'Confusing the job of the microphone with that of the loudspeaker.'),
+    it('lsat-rcd-36428', 3, 'detail', 'According to the passage, the padding of the ear cup is particularly useful because it',
+      ['blocks high frequencies, which the electronics handle poorly', 'removes the low drone of engines more completely than the circuit can', 'holds the loudspeaker at a changing distance from the ear', 'gives the circuit more time by stopping sudden noises entirely', 'prevents the sensation of pressure in the ears'],
+      '<p>The third paragraph says the padding blocks high frequencies and complements cancellation. {A}. Low drones are what the circuit handles well.</p>', 'Swapping the strengths of the two methods.'),
+    it('lsat-rcd-36429', 4, 'inference', 'It can be inferred from the passage that a given small delay in the circuit would harm cancellation',
+      ['more for a high-pitched tone than for a low hum', 'more for a low hum than for a high-pitched tone', 'equally for sounds of every pitch', 'only when music is playing at the same time', 'only for sounds that do not change over time'],
+      '<p>A delay is a larger share of a short wave than of a long one. {A}. The passage says that low sounds stay nearly opposite despite it.</p>'),
+    it('lsat-rcd-36430', 4, 'inference', 'The passage suggests that cancellation works in ducts partly because there',
+      ['the sound follows a single confined path, making the meeting of waves easier to control', 'all the noise is high in pitch', 'no loudspeaker is required', 'sound does not travel as changes of pressure', 'listeners are always within a few centimetres of the loudspeaker that produces the noise'],
+      '<p>The fourth paragraph says ducts confine sound to one path. {A}. Nothing says duct noise is high in pitch, which would in any case make cancellation harder.</p>'),
+    it('lsat-rcd-36431', 3, 'function', 'The author mentions a spot near one chair primarily in order to',
+      ['illustrate why quieting a large space is harder than quieting the space at an ear', 'show that loudspeakers are more effective than headphones', 'explain why passengers feel a change of pressure', 'argue that noise in rooms cannot be reduced by any means', 'describe how the circuit corrects its errors'],
+      '<p>The example shows that cancellation at one point may add noise a metre away. {A}. It does not say rooms cannot be quietened by any means, such as padding.</p>', 'Widening a limit of one method to every method.'),
+    it('lsat-rcd-36432', 5, 'strengthen', 'Which one of the following observations would most strengthen the explanation given for the sensation of pressure?',
+      ['Listeners report the same sensation in a room where low-frequency sound is absorbed by the walls, with no electronics present and no change in air pressure.', 'Sensitive instruments placed inside the ear cup find that the air pressure there rises slightly but measurably as soon as the cancelling circuit is switched on.', 'The sensation is reported more often by people who play loud music.', 'Some headphones give off a faint hiss.', 'People climbing hills feel their ears adjust as the air pressure falls.'],
+      '<p>The explanation is that missing low-frequency sound is read as pressure. Producing it by removing that sound without electronics or a pressure change supports it. {A}. A real rise in pressure in the cup would undermine it.</p>', 'Picking a finding that would give a rival, physical explanation.')
+  ],
+};
+})();
+
+// ---- di-nilometer ----
+export const di_nilometer = (() => {
+// LSAT RC detail and inference (history): measuring the flood of the Nile. Original, written for fibub.
+const it = rc('p4493');
+return {
+  group: 'p4493',
+  passage: { title: 'Passage: the well that measured the flood', passage: `<p>Farming in ancient Egypt depended on the annual rise of the Nile. Each summer, fed mainly by heavy seasonal rain far to the south in the Ethiopian highlands, the river swelled, spread over its floodplain and, on withdrawing, left the ground moist and coated with fresh silt. Crops sown then could grow with little further water. The benefit depended on the height of the flood. Too low a rise left higher fields dry and threatened hunger; too high a rise swept away banks and houses and lay on the land past the time for sowing.</p>
+<p>It is therefore not surprising that the height was measured. The devices now called nilometers took several forms. The simplest was a scale marked on a stone quay or cliff beside the river. Another was a flight of steps leading down into the water, with marks along the wall. A third was a well or shaft connected to the river by channels, in which the water stood at the river’s level but was calm, so that it could be read without the disturbance of current and waves. A well-preserved example of this last kind, on an island at Cairo and dating from the ninth century, has a tall central column divided into units.</p>
+<p>A reading had uses beyond curiosity. Records from one year could be compared with those of others, so that officials, after watching the early stages of a rise, might form some idea of what was to come. The expected harvest bore on the taxes that could reasonably be demanded, and in some periods the level of the flood was tied to the assessment of what was due. News of a sufficient rise was proclaimed publicly and celebrated. Since officials controlled the measurement, they also controlled what was announced, and there is reason to think that in bad years they were sometimes slow to disclose how low the water stood, fearing that grain would be hoarded and prices would soar.</p>
+<p>The numbers that survive must be used with care. Over centuries the river has laid down silt and raised its own bed and floodplain, so that the same reading in two distant periods did not mean that the same area was watered. The units and the zero points of different gauges also differed. Even so, the long series from Cairo has been valuable to modern students of climate, who have found in it swings in the rains of East Africa extending over many years.</p>
+<p>The annual flood no longer reaches the Egyptian fields. The High Dam at Aswan, completed around 1970, holds the water and releases it through the year, and the old gauges are now visited as monuments.</p>` },
+  items: [
+    it('lsat-rcd-36433', 2, 'detail', 'According to the passage, the advantage of a gauge built as a shaft connected to the river was that',
+      ['the water in it stood at the river’s level but was undisturbed', 'it held water at a higher level than the river', 'it could be read before the flood had begun to rise', 'it was unaffected by the silt that raised the floodplain', 'it allowed officials to control how high the flood would be'],
+      '<p>The second paragraph says the water stood at the river’s level but was calm. {A}. The shaft only measured the flood and could not control it.</p>'),
+    it('lsat-rcd-36434', 3, 'detail', 'According to the passage, a flood that was too high could',
+      ['remain on the land beyond the time for sowing', 'leave the higher fields without water', 'strip the fields of silt and leave them barren for years', 'stop rain from falling in the highlands', 'cause the gauges to give lower readings'],
+      '<p>The first paragraph gives the sweeping away of banks and houses and the late draining. {A}. Dry higher fields result from a low flood.</p>', 'Confusing the harms of a low flood with those of a high one.'),
+    it('lsat-rcd-36435', 4, 'inference', 'It can be inferred from the passage that a reading of a given height taken many centuries after an earlier identical one would probably',
+      ['correspond to a somewhat smaller spread of water over a floodplain that had since risen', 'show that exactly the same fields had been flooded', 'indicate that the rains in the south had stopped', 'be expressed in the same units from the same zero point on every gauge', 'be more reliable than any reading taken earlier'],
+      '<p>Silt raised the bed and floodplain, so the same mark did not mean the same area watered. The rise of the land relative to a fixed mark means less of it lies under a given level. {A}. The passage rules out assuming the same fields and uniform units.</p>', 'Treating a fixed number as a fixed effect.'),
+    it('lsat-rcd-36436', 4, 'inference', 'The passage suggests that officials might delay announcing a low reading because',
+      ['early news of a shortfall could itself drive up the price of grain', 'they could not read the gauge until the flood had withdrawn', 'a low flood reduced the taxes to nothing', 'the public was forbidden to know the units used', 'they hoped to celebrate the rise at a later date'],
+      '<p>The third paragraph says they feared hoarding and soaring prices. {A}. Nothing says taxes fell to nothing, only that assessments were linked to the level.</p>'),
+    it('lsat-rcd-36437', 3, 'function', 'The author mentions modern students of climate primarily in order to',
+      ['show that the old records retain value despite the care they require', 'argue that the records are too unreliable to use', 'explain why the High Dam was built at Aswan', 'suggest that rainfall in East Africa has stopped varying', 'show that ancient officials studied climate'],
+      '<p>The sentence begins “Even so”, setting value against the difficulties. {A}. The author does not say the records are unusable.</p>'),
+    it('lsat-rcd-36438', 5, 'application', 'Which one of the following modern arrangements is most similar in purpose to the use of the flood reading for taxation described in the passage?',
+      ['setting a water charge on farms according to the measured rainfall that affects their likely yield', 'building a reservoir to release water evenly through the year', 'posting a flood warning so that residents can leave their homes', 'raising river banks to keep water off low-lying houses', 'recording the height of a river over many years in order to study long changes in the climate'],
+      '<p>The reading indicated the likely harvest and thus what could reasonably be demanded. {A}. A warning or a dam manages the water and does not assess payment.</p>', 'Choosing another use of water measurement that is not about what is owed.')
+  ],
+};
+})();
+
+// ---- di-slide-rule ----
+export const di_slide_rule = (() => {
+// LSAT RC detail and inference (history of mathematics): the slide rule. Original, written for fibub.
+const it = rc('p4494');
+return {
+  group: 'p4494',
+  passage: { title: 'Passage: calculating by sliding', passage: `<p>For more than three centuries the usual companion of an engineer was a ruler with a middle part that slid. The slide rule rests on a property of logarithms, published by John Napier in 1614: the logarithm of a product is the sum of the logarithms of the numbers multiplied. To multiply, therefore, one need only add, and adding can be done by placing two lengths end to end. If the marks on a scale are spaced so that the distance of each number from the start is proportional to its logarithm, then sliding one such scale along another performs the multiplication. Within a few years of Napier’s publication, such scales had been devised in England.</p>
+<p>The spacing gives the instrument its odd appearance. The distance from 1 to 2 is as great as that from 2 to 4 or from 4 to 8, since each step doubles the number. The marks therefore crowd together towards the upper end. Other scales printed on the same body allowed squares, roots, trigonometric values and powers to be read off with the aid of a clear sliding window bearing a fine line.</p>
+<p>Two limits shaped the habits of those who used it. First, the answer was read by eye from between engraved marks, so that an ordinary pocket model gave about three significant figures. A longer rule gave more, but not many more, and was awkward to carry. Second, the scales showed digits and not their size. The same setting served for 2 times 3, 20 times 3000 and 0.2 times 0.3, and the user had to fix the position of the decimal point by a rough estimate made separately. Teachers often claim that this was a blessing, since it obliged people to know roughly what answer to expect before they looked. The claim is plausible, though it is easier to admire the discipline than to measure how much of it survived outside the classroom.</p>
+<p>Addition and subtraction could not be done on the ordinary scales, so that a user working through a long sum of products wrote down each product and added by hand. Within these bounds the instrument was quick and needed no power, and engineers designed bridges, aircraft and early spacecraft with its help, adding margins of safety that were in any case far larger than the error of a third figure.</p>
+<p>The end came abruptly. Pocket calculators with trigonometric and logarithmic functions appeared in the early 1970s, and within a few years makers of slide rules had stopped production. Those that remain are collected, and now and then used by people who like to see a calculation laid out as a distance.</p>` },
+  items: [
+    it('lsat-rcd-36439', 2, 'detail', 'According to the passage, the marks on a slide rule are placed so that',
+      ['the distance of each number from the start is proportional to its logarithm', 'equal distances separate consecutive whole numbers', 'the marks are furthest apart at the upper end', 'each scale shows the position of the decimal point', 'the length of the rule equals the product to be found'],
+      '<p>The first paragraph says so. {A}. Equal spacing of whole numbers would add the numbers themselves, and the marks crowd together at the top.</p>', 'Picturing an ordinary ruler.'),
+    it('lsat-rcd-36440', 3, 'detail', 'According to the passage, a user of an ordinary slide rule had to work out separately',
+      ['where the decimal point belonged in the answer', 'which digits appeared in a product', 'the square root of a number shown on the scales', 'the sine of an angle', 'how far the clear window should be from the body'],
+      '<p>The third paragraph says the scales showed digits and not their size. {A}. Roots and trigonometric values could be read from other scales.</p>'),
+    it('lsat-rcd-36441', 4, 'inference', 'It can be inferred from the passage that the distance on the scale from 3 to 6 is',
+      ['equal to the distance from 5 to 10', 'three times the distance from 1 to 2', 'greater than the distance from 1 to 2', 'equal to the distance from 6 to 9', 'less than the distance from 4 to 8'],
+      '<p>Equal ratios take equal distances, and both 3 to 6 and 5 to 10 are doublings. {A}. From 6 to 9 the number grows by only half, and 4 to 8 is another doubling.</p>', 'Treating equal differences as equal distances.'),
+    it('lsat-rcd-36442', 4, 'inference', 'The passage suggests that the limited precision of the slide rule was acceptable to engineers partly because',
+      ['the margins of safety they allowed far exceeded the error involved', 'they did all their additions on the longer models', 'the answers were always checked by electronic machines', 'the third figure was never affected by reading by eye', 'bridges and aircraft required no calculation of products'],
+      '<p>The fourth paragraph gives the margins as the reason. {A}. Addition was not done on the ordinary scales at all.</p>'),
+    it('lsat-rcd-36443', 3, 'function', 'The author’s remark that the teachers’ claim is easier to admire than to measure serves primarily to',
+      ['express mild reserve about how lasting the supposed benefit was', 'reject the claim as plainly false', 'show that teachers did not use slide rules', 'argue that estimating answers is of no value', 'explain why calculators replaced the instrument'],
+      '<p>The author calls the claim plausible but doubts how far it can be shown. {A}. Calling it false goes further than the passage.</p>', 'Reading reserve as rejection.'),
+    it('lsat-rcd-36444', 5, 'application', 'Which one of the following would be most difficult to carry out on the ordinary scales described in the passage?',
+      ['finding the total of a list of separate amounts', 'multiplying two numbers of very different sizes', 'finding the square of a measured length', 'reading a trigonometric value of an angle', 'dividing one quantity by another'],
+      '<p>The fourth paragraph says addition could not be done. {A}. Multiplication works by adding lengths, so division, its reverse, works by subtracting them, and squares and trigonometric values had scales of their own.</p>', 'Assuming that because lengths are added, numbers can be added.')
+  ],
+};
+})();
+
+// ---- di-cormorant-fishing ----
+export const di_cormorant_fishing = (() => {
+// LSAT RC detail and inference (everyday life and tradition): fishing with cormorants. Original, written for fibub.
+const it = rc('p4495');
+return {
+  group: 'p4495',
+  passage: { title: 'Passage: the fisher’s bird', passage: `<p>On certain rivers of China and Japan a fisher may still be seen at dusk or after dark with a row of large black birds perched on the side of a narrow boat or raft. The birds are cormorants, and they do the catching. A cormorant is well made for the work. It dives from the surface, drives itself underwater with webbed feet set far back on the body and seizes fish with a long bill that ends in a hook. Its outer feathers take up water more readily than those of a duck, which reduces its buoyancy and makes diving easier; afterwards it is often seen standing with wings spread to dry.</p>
+<p>The method turns on a simple restraint. A ring or a loop of cord is fitted round the lower part of the bird’s neck, loose enough to let it breathe and to swallow very small fish but tight enough that a large one stays in the throat. The bird returns to the boat, where the fisher helps it to give up the catch. In the Japanese practice each bird also wears a cord that the fisher holds, and a skilled master may manage a considerable number at once without tangling them. In some Chinese practice the birds swim free and come back on a call or at the touch of a pole.</p>
+<p>Night fishing commonly uses a fire in an iron basket or a lamp hung at the bow. The light is usually said to attract fish, or to startle them so that they flash their silver sides and can be seen by the hunting birds. Training takes many months, and fishers often raise their birds from the egg and keep them for years, living with them on terms of considerable familiarity. A widely repeated story holds that a cormorant allowed to keep every eighth fish will stop working until it has had its share, but stories of counting birds are best treated with caution.</p>
+<p>As a way of earning a living the practice has declined sharply. Nets and motor boats catch far more, dams and pollution have reduced the fish in many rivers, and the children of fishers have found other work. Where it survives, it is often supported by visitors who pay to watch from boats of their own, or by public money intended to preserve a custom. This has altered what is preserved. A master who once judged success by the weight of the catch now performs on an agreed evening, during a fixed season, sometimes on a stretch of river that has been stocked. The skill in handling the birds may be passed on intact while the knowledge of where wild fish lie, and when, gradually fades.</p>` },
+  items: [
+    it('lsat-rcd-36445', 2, 'detail', 'According to the passage, a cormorant’s outer feathers help it to dive because they',
+      ['take up water readily, so that the bird floats less', 'shed water completely, so that the bird stays dry', 'reflect the light of the fire and attract fish', 'spread out underwater to push the bird along', 'trap a thick layer of air against the body'],
+      '<p>The first paragraph says they take up water more readily than a duck’s, reducing buoyancy. {A}. The feet provide the drive, and trapped air would increase buoyancy.</p>', 'Assuming that a water bird must be waterproof like a duck.'),
+    it('lsat-rcd-36446', 3, 'detail', 'According to the passage, the ring round the bird’s neck is meant to',
+      ['stop it swallowing large fish while still letting it breathe and take small ones', 'prevent it from swallowing anything at all until the fisher has finished the evening’s work', 'provide a point to which every Chinese fisher ties a cord', 'keep it from flying away between seasons', 'stop it from diving deeper than the fisher can see'],
+      '<p>The second paragraph says so. {A}. Very small fish pass, and in some Chinese practice the birds swim free.</p>'),
+    it('lsat-rcd-36447', 4, 'inference', 'The passage suggests that the author regards the story of a cormorant that keeps count of its fish as',
+      ['doubtful, though not one that the author claims to have disproved', 'firmly established by the experience of fishers', 'certainly false, since birds cannot learn anything', 'the main reason that training takes many months', 'a sign that the practice is declining'],
+      '<p>The author says such stories “are best treated with caution”. {A}. Caution is neither acceptance nor disproof, and the passage says the birds can be trained.</p>', 'Turning caution into flat denial.'),
+    it('lsat-rcd-36448', 4, 'inference', 'It can be inferred from the passage that in places where the custom is now kept up for visitors',
+      ['the handling of the birds may survive better than the practical knowledge of wild fish', 'the total catch of each master is larger than when fishing was the family’s living', 'the masters no longer use birds raised from the egg', 'the fishing takes place in all seasons of the year', 'public money is never needed to continue it'],
+      '<p>The last sentence states that the skill may be passed on while the knowledge of wild fish fades. {A}. The fixed season and stocked water point away from year-round fishing.</p>'),
+    it('lsat-rcd-36449', 3, 'function', 'The author mentions that the river is sometimes stocked primarily in order to',
+      ['illustrate how performance for visitors has changed what the fisher needs to know', 'show that pollution has been removed from the rivers', 'argue that visitors should be kept away', 'explain why motor boats catch more than birds do', 'suggest that stocked fish are easier for birds to swallow'],
+      '<p>It is one of the changes that make knowledge of wild fish less necessary. {A}. The author does not recommend excluding visitors.</p>'),
+    it('lsat-rcd-36450', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the claim that support from visitors has altered what is preserved?',
+      ['Young masters trained on stocked stretches handle their birds as deftly as their elders but cannot say where fish would be found on an unstocked reach in different months.', 'Visitors usually watch from boats of their own.', 'Nets and motor boats catch far more than a team of birds.', 'Some fishers keep the same birds for many years.', 'Young people from fishing families have often taken jobs in towns, so that many of the masters who still perform have nobody to whom they can pass on their birds.'],
+      '<p>The claim is that handling skill persists while knowledge of wild fish fades. The observation shows both halves. {A}. The strength of nets explains the decline, not what has changed in the custom.</p>', 'Choosing a cause of decline instead of evidence about what is handed on.')
   ],
 };
 })();
