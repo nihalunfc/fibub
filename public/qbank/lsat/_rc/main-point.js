@@ -4685,3 +4685,173 @@ return {
   ],
 };
 })();
+
+// ---- mp-judicial-recusal ----
+export const mp_judicial_recusal = (() => {
+// LSAT RC passage (law, main point): who decides whether a judge must step aside. Original, written for fibub.
+const it = rc('p4176');
+return {
+  group: 'p4176',
+  passage: { title: 'Passage: judging the judge', passage: `<p>A judge who owns shares in a company that appears before the court is plainly disqualified, and so is a judge who is related to one of the parties. Few dispute rules as clear as these. The harder cases arise when a judge’s connection to a case is slight: a former colleague appears as counsel, the judge once gave a lecture paid for by a litigant, or a party has publicly criticised the judge’s earlier decisions. In such cases the usual practice has been to leave the question to the very judge whose impartiality is challenged. Judges, being conscientious people, almost always conclude that they can decide the case fairly, and they stay on it.</p>
+<p>That practice is defective, and not because judges are dishonest. The difficulty is that bias is rarely visible to the person who has it. Studies of people in many walks of life show that we rate our own fairness more generously than we rate that of others, and that a connection we regard as trivial can still affect how we weigh a witness or an argument. A judge’s sincere belief in his own impartiality is therefore weak evidence of it. What matters to the losing party, and to the public, is not what the judge feels but whether a reasonable observer who knew the facts would have doubts.</p>
+<p>Defenders of the existing practice raise a serious objection. If a party need only point to a connection in order to remove a judge, a litigant who dislikes the judge assigned to the case may go looking for one, and the courts will fill with motions whose real purpose is to choose a more favourable judge or to cause delay. The risk is real, but the remedy is misplaced. It is an argument for a better procedure, not for leaving the judge to rule on his own case. Where a challenge is made, it could be referred to another judge of the same court, who would decide it on a short written record and who would be free to penalise a motion made in bad faith.</p>
+<p>Such a procedure has three advantages. It spares a judge the awkwardness of pronouncing on his own character. It shows the public that the decision was made by someone with nothing to lose from it. And by making frivolous challenges costly, it prevents the rule from becoming a tactical weapon in the hands of litigants. A court’s authority rests on the belief that its decisions are made by people with no stake in the outcome. A rule that asks judges to vouch for themselves does little to protect that belief, and the cost of replacing it is small.</p>` },
+  items: [
+    it('lsat-rcm-34511', 3, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['When a judge’s impartiality is challenged, another judge should decide the challenge, because a judge is a poor witness to his own freedom from bias.', 'Judges are dishonest when they refuse to step aside from cases in which they have a connection.', 'A party should be able to remove any judge who has a connection to the case, without further inquiry.', 'Judges who own shares in companies appearing before the court should be disqualified.', 'Motions to remove judges are usually made in bad faith.'],
+      '<p>The second paragraph says bias is rarely visible to its owner, the third answers an objection by proposing referral to another judge, and the fourth defends that procedure. {A}. The author says the defect is “not because judges are dishonest”, and does not give parties an automatic right of removal.</p>',
+      'Choosing the option that blames judges’ honesty; the author explicitly rejects that explanation.'),
+    it('lsat-rcm-34512', 2, 'detail', 'According to the passage, the usual practice in cases of slight connection has been to',
+      ['leave the question to the judge whose impartiality is challenged', 'refer the question to a panel of lawyers', 'disqualify the judge automatically', 'ask the public to decide', 'let the parties choose another judge'],
+      '<p>The first paragraph says the question is left “to the very judge whose impartiality is challenged”. {A}.</p>'),
+    it('lsat-rcm-34513', 3, 'function', 'The author mentions the objection that litigants may hunt for connections primarily in order to',
+      ['grant that the proposal has a real risk and then argue that a better procedure, not the existing practice, is the answer to it', 'show that the proposal should be abandoned', 'prove that most challenges are made in bad faith', 'explain why judges are conscientious', 'suggest that courts are too slow'],
+      '<p>The author calls the risk “real” but says the remedy is “misplaced” and proposes referral. {A}. The objection is answered, not accepted.</p>'),
+    it('lsat-rcm-34514', 4, 'inference', 'The passage most strongly suggests that the author would regard a judge who sincerely believes himself unbiased and who decides his own challenge as',
+      ['having given the public little reason to trust the decision, even if the belief is true', 'certainly biased', 'acting dishonestly', 'obliged to resign', 'following the best available procedure'],
+      '<p>The author says sincere belief is “weak evidence” and that a rule asking judges to vouch for themselves does little to protect public belief. {A}. The author does not say the judge is certainly biased or dishonest.</p>',
+      'Treating the author’s criticism as an accusation of bias in the judge.'),
+    it('lsat-rcm-34515', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A practice is described, criticised on a stated ground, defended against a serious objection by a modified proposal, and the proposal’s advantages are listed.', 'A rule is stated, tested by an experiment and abandoned.', 'Two rules are compared and the older one preferred.', 'A series of cases is narrated in order of date.', 'A problem is described and left unresolved.'],
+      '<p>Paragraph 1 describes the practice, 2 criticises it, 3 meets the objection with a procedure, 4 lists advantages. {A}. The passage ends with a recommendation, not an open question.</p>'),
+    it('lsat-rcm-34516', 5, 'weaken', 'Which one of the following, if true, would most weaken the author’s case for referring challenges to another judge?',
+      ['In courts that already refer such challenges, litigants file many more challenges, and nearly all are granted because judges are reluctant to rule against colleagues.', 'Judges who decide their own challenges rarely step aside.', 'Referral to another judge takes a few days.', 'Most litigants never challenge a judge.', 'The public cares about the appearance of impartiality.'],
+      '<p>The author’s case depends on referral being decided fairly and discouraging abuse. If referral leads to many more challenges that are nearly always granted, it invites the tactical use the author wishes to prevent and may reflect reluctance to rule against colleagues. {A}. The other options are consistent with the author’s view.</p>'),
+  ],
+};
+})();
+
+// ---- mp-fossil-trackways ----
+export const mp_fossil_trackways = (() => {
+// LSAT RC passage (natural science, main point): what fossil footprints can show that bones cannot. Original, written for fibub.
+const it = rc('p4177');
+return {
+  group: 'p4177',
+  passage: { title: 'Passage: the animals that walked past', passage: `<p>Most of what we know about extinct animals comes from their bones, and bones are treated by palaeontologists with good reason: they show the size of the body, the shape of the limbs and, from the teeth, something of the diet. But a skeleton is the record of an animal that has died, and often of one that has been carried by water far from where it lived. A line of fossil footprints is a different kind of evidence. It is the record of an animal at the moment it was alive, moving across ground that was soft enough to take an impression and then hardened before the next rain or flood could wipe it out.</p>
+<p>From a trackway, a scientist can read facts that a skeleton does not give. The distance between successive prints of the same foot, set against the size of the foot, shows how fast the animal travelled, since the stride of a walking animal grows with its speed in a way that can be measured on living creatures. The spacing of the prints on the two sides shows whether the animal stood with its legs under its body or splayed out to the sides, a question that has long divided students of early reptiles and that bones alone have not settled. Where the prints of a hind foot fall on top of those of the forefoot, the animal walked with a particular rhythm. A change in the depth of the prints may show that the animal began to run or turned, and marks of a dragging tail show how the tail was carried.</p>
+<p>Trackways also show behaviour. Parallel tracks, all pointing the same way, are taken to show that a group moved together. A set of small prints beside large ones suggests that young travelled with adults. Prints made at the edge of an ancient lake may show animals coming to drink. Such readings must be made with care, since a surface that remains muddy for a long time may be crossed by many animals on different days, and the prints may be mistaken for those of a herd. But where prints overlap or cut across one another in a clear order, the order can be worked out and the claim tested.</p>
+<p>Footprints, then, do not compete with bones; they answer questions that bones cannot. A skeleton tells us what an animal was built to do, and a trackway shows what it did. A scientist who wants to understand how an extinct animal lived should use both, and should recognise that of the two it is the trackway that comes closer to a moment of life.</p>` },
+  items: [
+    it('lsat-rcm-34517', 3, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Fossil footprints give evidence about the movement and behaviour of living animals that bones cannot, and the two kinds of evidence complement each other.', 'Bones are poor evidence of how extinct animals lived.', 'Footprints are more reliable than bones in every respect.', 'Most extinct animals left footprints that are still visible.', 'Early reptiles walked with their legs splayed to the sides.'],
+      '<p>The first paragraph contrasts bones with footprints, the second and third show what footprints reveal, and the fourth says they “do not compete with bones”. {A}. The author does not call bones poor evidence, nor claim that footprints are better in every respect.</p>',
+      'Overstating the contrast: the author says the two kinds of evidence should be used together.'),
+    it('lsat-rcm-34518', 3, 'detail', 'According to the passage, the distance between successive prints of the same foot, compared with the size of the foot, indicates the animal’s',
+      ['speed', 'diet', 'age at death', 'rhythm of walking only', 'habitat'],
+      '<p>The second paragraph says that this shows “how fast the animal travelled”. {A}. The rhythm of walking is shown by the overlap of hind and fore prints, not by the stride.</p>'),
+    it('lsat-rcm-34519', 4, 'function', 'The author mentions that a muddy surface may be crossed by many animals on different days primarily in order to',
+      ['indicate a way in which a claim about group behaviour may be mistaken and so must be made with care', 'argue that trackways are unreliable', 'explain how footprints harden', 'show that animals visited lakes', 'prove that tracks do not overlap'],
+      '<p>The sentence qualifies the reading of parallel tracks as a herd. {A}. The author then says that overlapping prints in a clear order allow the claim to be tested, so the author does not call trackways unreliable.</p>'),
+    it('lsat-rcm-34520', 4, 'inference', 'The passage suggests that a skeleton found in a river bed far from the place where the animal lived would be',
+      ['poor evidence of where and how the animal was moving when it was alive', 'proof that the animal was a good swimmer', 'unusable for estimating the size of the animal', 'evidence that the animal travelled in a group', 'more informative than a trackway about behaviour'],
+      '<p>The first paragraph says bones are the record of an animal that has died and may have been carried by water far from where it lived. {A}. The author still treats bones as showing body size.</p>'),
+    it('lsat-rcm-34521', 4, 'application', 'Which one of the following questions about an extinct animal would the author be most likely to say can be answered better by a trackway than by a skeleton?',
+      ['Whether it ran when it was disturbed', 'How long its leg bones were', 'What its teeth were shaped to eat', 'How large its skull was', 'How many ribs it had'],
+      '<p>A change in the depth and spacing of prints may show that an animal began to run. {A}. The others concern body structure, which bones show.</p>'),
+    it('lsat-rcm-34522', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the author’s claim that overlapping prints can be used to test claims about group behaviour?',
+      ['Where prints of two animals cross, the print of the animal that passed later can be seen pressed into the earlier one, and this order can be worked out in many sites.', 'Some fossil prints were made at the edge of ancient lakes.', 'Footprints harden before rain wipes them away.', 'Some animals dragged their tails.', 'Bones are found more often than footprints.'],
+      '<p>The author says that when prints overlap “in a clear order, the order can be worked out and the claim tested”. Evidence that the order of passage can be read at many sites supports this. {A}. The other options do not bear on testing the order of passage.</p>'),
+  ],
+};
+})();
+
+// ---- mp-dance-notation ----
+export const mp_dance_notation = (() => {
+// LSAT RC passage (humanities, main point): writing dances down. Original, written for fibub.
+const it = rc('p4178');
+return {
+  group: 'p4178',
+  passage: { title: 'Passage: writing the dance', passage: `<p>Music has had a written notation for a thousand years, and a composer’s score can be performed by people who never met him. Dance has been less fortunate. For most of its history it has been handed on from body to body: a dancer learns a role by watching another dancer perform it, and the version that survives is the version that was remembered. This has led many to say that dance is an art that cannot be preserved, vanishing at the moment it is made. The claim is repeated so often that it has the sound of a truth. It is better described as a half-truth that has long served as an excuse.</p>
+<p>It is true that dance is hard to write down. A dance involves a whole body moving through space and time, with arms, legs, head and trunk acting together, and any notation must say which of these is doing what, for how long, and in what direction. Several systems were devised from the sixteenth century onward, some using stick figures, others using signs placed along a line that stands for the body. The most elaborate, invented in the twentieth century, can record the movement of every limb and has been used to set down both classical ballets and the dances of small communities. Yet none has been adopted as widely as the staff has in music, and most dancers and choreographers cannot read any of them.</p>
+<p>The reason is not that the systems are bad. It is that a notation survives only when people have a reason to learn it. Musicians learn to read music because publishers print it and teachers require it. No such demand has existed in dance, where companies have relied on a ballet master’s memory and, in recent decades, on video. Video records exactly what happened on one night, with one cast, from one position of the camera. But it cannot say what the choreographer meant to be essential and what was incidental to that performance, and it ages quickly as the equipment on which it was made falls out of use.</p>
+<p>The lesson is that the impermanence of dance is partly a matter of choice. Where a company has paid a trained notator to write down a work as it is rehearsed, the work has been revived decades later by dancers who never saw the original cast. The cost of doing so is small beside the cost of losing a work altogether. If companies and schools treated a notated score as a normal part of making a dance, as a composer’s score is of making a symphony, the supposed fragility of the art would prove to be, to a large extent, a habit.</p>` },
+  items: [
+    it('lsat-rcm-34523', 3, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The belief that dance cannot be preserved is largely a result of the failure to adopt and use a notation, not a necessary fact about the art.', 'Dance is impossible to write down.', 'Video is the best means of preserving a dance.', 'Musicians are better trained than dancers.', 'Notation systems for dance have been abandoned because they are inaccurate.'],
+      '<p>The first paragraph calls the claim a “half-truth”, the third explains why notation has not spread, and the last concludes that the impermanence is “partly a matter of choice”. {A}. The author says dance is hard to write down, not impossible, and the systems are not bad.</p>',
+      'Reading “hard to write down” as “impossible”.'),
+    it('lsat-rcm-34524', 2, 'detail', 'According to the passage, musicians learn to read music because',
+      ['publishers print it and teachers require it', 'it is easier than dance notation', 'video has failed', 'composers never meet performers', 'it records the movement of every limb'],
+      '<p>The third paragraph says so. {A}.</p>'),
+    it('lsat-rcm-34525', 3, 'function', 'The author mentions the most elaborate twentieth-century system primarily in order to',
+      ['show that a notation capable of recording a whole body’s movement exists', 'argue that it is the system most dancers use', 'prove that stick figures are inaccurate', 'explain why ballet masters rely on memory', 'suggest that classical ballets cannot be revived'],
+      '<p>The system “can record the movement of every limb”, which shows that the difficulty is not insuperable. {A}. The author adds that no system has been widely adopted.</p>'),
+    it('lsat-rcm-34526', 4, 'inference', 'The passage suggests that the author would regard a dance company that kept only video records of its works as',
+      ['having kept a record of one performance that may not show what the choreographer thought essential', 'having preserved the works as well as a composer preserves a symphony', 'having proved that dance cannot be notated', 'having chosen the cheapest possible method', 'having made its works impossible to revive'],
+      '<p>The third paragraph says video cannot show what was “essential” and what was “incidental to that performance”. {A}. The author does not say that revival is impossible.</p>'),
+    it('lsat-rcm-34527', 4, 'author attitude', 'The author’s attitude toward the claim that dance “vanishes at the moment it is made” is best described as',
+      ['critical, since it overstates a difficulty and has served as an excuse', 'wholly accepting', 'indifferent', 'amused', 'puzzled'],
+      '<p>The author calls it “a half-truth that has long served as an excuse”. {A}. It is partly true, so the attitude is not total rejection either.</p>'),
+    it('lsat-rcm-34528', 5, 'weaken', 'Which one of the following, if true, would most weaken the author’s explanation of why dance notation has not spread?',
+      ['Even in companies that employ trained notators and require dancers to learn a notation, dancers say that they learn roles better by watching and the scores are never used.', 'Publishers print music and teachers require it.', 'Video recordings age quickly.', 'Some notation systems use stick figures.', 'Dances have been revived from written scores.'],
+      '<p>The author says a notation survives only when people have a reason to learn it. If dancers given the demand and the training still never use it, the explanation is weakened. {A}. The other options are consistent with the author’s account.</p>'),
+  ],
+};
+})();
+
+// ---- mp-dunbar-number ----
+export const mp_dunbar_number = (() => {
+// LSAT RC passage (social science, main point): limits to the size of a social circle. Original, written for fibub.
+const it = rc('p4179');
+return {
+  group: 'p4179',
+  passage: { title: 'Passage: how many friends can a person keep?', passage: `<p>In the 1990s an anthropologist proposed that the size of a primate’s brain sets a limit on the number of social relationships it can keep track of. Comparing many species, he found that the larger the part of the brain concerned with thinking, relative to body size, the larger the groups that the animals lived in. Extending the line to the human brain, he arrived at a figure of about 150 as the size of the group within which a person can maintain stable, personal relationships. The number has since been repeated in books about management, social media and the design of villages, as though it were a constant of nature as exact as the speed of light.</p>
+<p>The number deserves some respect. Surveys of Christmas-card lists, of villages in many places and of the basic units of armies do point to groups of the order of one or two hundred. Within them, the circles are layered: a handful of close intimates, a few dozen good friends, and a larger ring of acquaintances whom one would be glad to meet. The sizes of these layers are consistent enough across studies to suggest that something about the way people spend time and attention sets limits. A person who tries to be close to a hundred people will find that friendships, which need regular contact to survive, suffer.</p>
+<p>Yet the claim that 150 is a fixed limit goes beyond the evidence. The original figure was a prediction from a line fitted to a handful of species, and the margin of error around it was wide. Later studies using larger samples of animals gave estimates for humans that were lower, and some that were far higher. The figures for villages and armies are partly a matter of organisation, since a village may be of any size that its land will feed, and an army unit is as large as its officers decide. Nor is it clear what counts as a relationship. A person who keeps in touch through letters, telephones and messages may be able to sustain bonds that a person confined to meetings in the flesh cannot.</p>
+<p>The sensible conclusion is that people do have limits on the number of relationships they can keep up, that these limits are real, and that no one has measured them to the nearest hundred. A number that is useful as a reminder that attention is scarce becomes a mischief when it is used to decide the size of a school or a team, as if a difference of twenty people would bring a community to ruin. The honest answer to the question, “How many friends can a person keep?”, is: some, and fewer than they would like.</p>` },
+  items: [
+    it('lsat-rcm-34529', 3, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['People do have limits on the number of relationships they can maintain, but the figure of 150 is an imprecise estimate and should not be treated as an exact constant.', 'The figure of 150 is wrong, and people can maintain any number of friends.', 'Brain size has no relation to the size of social groups.', 'Armies should be organised in groups of 150.', 'Friendships by letter and telephone are weaker than those in person.'],
+      '<p>The second paragraph grants the number some respect, the third says the claim of a fixed limit goes beyond the evidence, and the last paragraph states the conclusion. {A}. The author says limits are “real”, so the author does not say there are none.</p>',
+      'Going too far and rejecting the idea of limits altogether.'),
+    it('lsat-rcm-34530', 2, 'detail', 'According to the passage, the anthropologist arrived at his figure for humans by',
+      ['extending a line fitted to the relation between brain size and group size in primates', 'counting the guests at weddings', 'surveying armies', 'interviewing villagers', 'measuring the speed of light'],
+      '<p>The first paragraph says he compared many species and “extended the line to the human brain”. {A}. The surveys of villages and armies came later.</p>'),
+    it('lsat-rcm-34531', 3, 'function', 'The author mentions that a village may be of any size its land will feed primarily in order to',
+      ['suggest that group sizes in villages reflect organisation as well as the limit on relationships', 'prove that villages are larger than armies', 'argue that land is scarce', 'show that friendship does not need contact', 'support the figure of 150'],
+      '<p>The author says the figures for villages and armies are “partly a matter of organisation”. {A}. The point weakens the figures as support for a fixed limit.</p>'),
+    it('lsat-rcm-34532', 4, 'inference', 'The passage suggests that the author would regard the use of the figure of 150 to decide the size of a school as',
+      ['unjustified, since the figure is not exact enough to support such a decision', 'wise, since it is a constant of nature', 'harmful only if the school is small', 'unnecessary, since schools are always larger than 150', 'justified because friendships need no contact'],
+      '<p>The last paragraph says the number becomes “a mischief” when used to decide the size of a school or a team. {A}.</p>'),
+    it('lsat-rcm-34533', 4, 'author attitude', 'The author’s attitude toward the claim that 150 is a limit on human relationships is best described as',
+      ['qualified respect: the idea of a limit is credible, but the exact figure is not established', 'enthusiastic acceptance', 'complete dismissal', 'indifference', 'bitterness'],
+      '<p>The author says the number “deserves some respect” and that the claim of a fixed limit “goes beyond the evidence”. {A}.</p>'),
+    it('lsat-rcm-34534', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the author’s doubt that the figure of 150 is a fixed limit?',
+      ['Large surveys using several methods have produced estimates of the number of close relationships that differ widely between countries and between people who use different means of keeping in touch.', 'Many people exchange cards at Christmas.', 'Primates with larger brains live in larger groups.', 'Villages have existed for thousands of years.', 'Friendships need regular contact.'],
+      '<p>Wide variation in estimates between methods and between users of different means of contact supports the doubt that there is a fixed figure. {A}. The other options are consistent with the passage’s granting that limits exist.</p>'),
+  ],
+};
+})();
+
+// ---- mp-glacial-erratics ----
+export const mp_glacial_erratics = (() => {
+// LSAT RC passage (natural science, main point): boulders carried by ice. Original, written for fibub.
+const it = rc('p4180');
+return {
+  group: 'p4180',
+  passage: { title: 'Passage: the boulder that does not belong', passage: `<p>On a plain of soft limestone, a boulder of granite the size of a house sits alone. Nothing nearby is made of granite, and no one has ever seen a force on the plain strong enough to move such a stone. Farmers have dug round such boulders for centuries, and for much of that time the explanations offered were ingenious and wrong. In the eighteenth century many geologists held that the boulders had been swept into place by a great flood, which would also have laid down the gravel in which they lie. The boulders were therefore given a name that records the puzzlement of those who first described them: erratics.</p>
+<p>The flood explanation had difficulties that careful observers noticed. A flood strong enough to carry a boulder of that size would also have carried it far, and would have worn its edges smooth; yet many erratics are angular, as though they had travelled with little rolling. Moreover, the rocks that lay under the scratched and grooved surfaces of some valleys were scored in long parallel lines, which water does not make. These lines are made when a heavy body, with stones frozen into its base, is dragged across rock. Naturalists who lived near glaciers in the Alps saw this happening, and saw glaciers carry boulders on their backs and at their edges and drop them as the ice melted.</p>
+<p>The glacial explanation required a daring step: that the ice had once covered land where none can be seen today. Evidence for it accumulated. Erratics could be matched to outcrops of the same rock many kilometres away, and the matches lay in a line that fitted the grooves in the rock beneath. Boulders of a distinctive rock, found from one place spreading outward in a fan, marked the path of the ice as plainly as a trail of breadcrumbs. Where the ice had melted, it left more than boulders: ridges of unsorted clay and gravel, and hollows that later filled to become lakes, which the flood explanation had never accounted for. By the middle of the nineteenth century most geologists accepted that ice sheets had once spread over much of northern Europe and North America.</p>
+<p>The history of the erratic is a lesson in how a puzzle can be solved by taking an oddity seriously. The boulder was not a mere curiosity to be dug round; it was a piece of evidence which, once its source was traced, gave the route and extent of an ice sheet that no one living had seen. A scientist who studies such a stone learns not only where it came from but how far a great mass of ice has moved, and in which direction.</p>` },
+  items: [
+    it('lsat-rcm-34535', 3, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Boulders far from their source, once explained wrongly as the work of a flood, came to be understood as evidence of the movement of ice sheets that once covered the land.', 'Erratics are the largest boulders in the world.', 'Floods cannot move large boulders.', 'Glaciers exist today only in the Alps.', 'Granite is found only in the north of Europe.'],
+      '<p>The first paragraph poses the puzzle, the second and third replace the flood explanation with the glacial one, and the fourth draws the lesson. {A}. The author says a flood “would also have carried it far” and that the ice was once in places where none can be seen, so the author does not claim that glaciers exist only in the Alps.</p>'),
+    it('lsat-rcm-34536', 2, 'detail', 'According to the passage, the long parallel lines scored on rock beneath some valleys are made when',
+      ['a heavy body with stones frozen into its base is dragged across the rock', 'a flood sweeps over the surface', 'granite is worn smooth', 'limestone dissolves in rain', 'farmers dig round boulders'],
+      '<p>The second paragraph says so. {A}. The author says water does not make such lines.</p>'),
+    it('lsat-rcm-34537', 3, 'function', 'The author mentions that many erratics are angular primarily in order to',
+      ['point out a fact that the flood explanation could not easily account for', 'show that glaciers are gentle', 'prove that granite is hard', 'explain how boulders were dug up', 'argue that erratics were not moved at all'],
+      '<p>The author says that a flood strong enough to carry the boulder would have worn its edges smooth. {A}. Angular boulders therefore count against the flood.</p>'),
+    it('lsat-rcm-34538', 4, 'inference', 'The passage suggests that a boulder found at the edge of a fan of boulders of the same distinctive rock, all lying to the south of one outcrop, would most likely have been',
+      ['carried by ice moving south from the outcrop', 'moved by a flood from the south', 'formed where it lies', 'carried by farmers', 'carried toward the outcrop by ice'],
+      '<p>The author says that boulders of a distinctive rock spreading outward from one place mark the path of the ice. {A}. A flood explanation would not give such a fan.</p>'),
+    it('lsat-rcm-34539', 4, 'application', 'Which one of the following discoveries would the author be most likely to regard as the same kind of evidence as the erratics?',
+      ['Seeds of a plant that grows only on one distant island, found in a line across the sea that matches a known ocean current', 'A coin of an unknown date found in a field', 'A river that runs dry each summer', 'A fossil found in the rock where it formed', 'A boulder found in the quarry from which it was cut'],
+      '<p>An object found far from its source whose matches lie along a line that fits a known process shows the route that carried it, as with erratics. {A}. The others have no trace of a path or are found at their source.</p>'),
+    it('lsat-rcm-34540', 5, 'weaken', 'Which one of the following, if true, would most weaken the argument that erratics were carried by ice and not by a flood?',
+      ['Erratics lying on the same plain are of rocks from many different directions, with no fan pattern, and no grooves or scratches are found on the rock beneath them or on the stones themselves.', 'Glaciers in the Alps carry boulders on their backs.', 'Some erratics are matched to outcrops many kilometres away.', 'Granite is hard.', 'Ice sheets once covered North America.'],
+      '<p>The ice argument rests on grooves, scratches and fan patterns pointing to a single direction of movement. Their absence would remove that support. {A}. The other options are consistent with the ice explanation.</p>'),
+  ],
+};
+})();

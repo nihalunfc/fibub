@@ -4798,3 +4798,169 @@ return {
   ],
 };
 })();
+
+// ---- di-escheat ----
+export const di_escheat = (() => {
+// LSAT RC passage (law, detail and inference): property that passes to the state when no one can claim it. Original, written for fibub.
+const it = rc('p4191');
+return {
+  group: 'p4191',
+  passage: { title: 'Passage: when no one is left to inherit', passage: `<p>Property is always somebody’s. A house, a bank account, a field: each has an owner who can sell it, give it away or leave it by will, and the law has rules to settle who owns it when the owner dies. When a person dies without having made a valid will, the property passes to relatives in an order that the law fixes: usually the spouse and children first, then parents, brothers and sisters, and so on outward. But it can happen that a person dies with no will and with no relative who can be found or who is entitled to inherit. In that case the law of many countries provides that the property passes to the state. The doctrine is called escheat, from an old word meaning “to fall”, since the property is said to fall to the government as a last resort.</p>
+<p>The doctrine has its roots in the feudal system, in which land was held by a tenant from a lord in return for services. If a tenant died without heirs, or was convicted of a serious crime, the land returned to the lord, who could grant it to someone else. In modern law the lord has been replaced by the state, and the grounds on which land can escheat have been narrowed. Conviction of a crime no longer causes it to happen, and a person’s family can usually be traced to a degree of kinship so remote that an escheat is a rare event. A person who died alone in a rented room is more likely to leave a modest estate than a landed one, and the sums that reach the state in this way are small in comparison with its other revenues.</p>
+<p>A different use of the word has become more familiar. Many jurisdictions have laws that require banks, insurers and employers to hand over to the government money that has lain unclaimed for years: a forgotten account, a final pay cheque that was never collected, the proceeds of an insurance policy that nobody claimed. These laws are also called escheat laws, although the money has not necessarily been left by a person who died, and the owner is not lost for ever. The government holds the money in trust, and the owner or the owner’s heirs may claim it at any time, usually after showing proof of identity. Lists of names are published so that people can search for money that may be theirs.</p>
+<p>The reasoning behind both kinds of rule is the same: property should not be left without an owner who can be held to account for it. Land that no one owns may fall into disrepair, and money that no one claims may sit with a bank that has no right to it. The state steps in not so much to enrich itself as to make sure that someone is responsible, and, where it holds the money in trust, to keep it ready for the person who may yet appear.</p>` },
+  items: [
+    it('lsat-rcd-34603', 2, 'detail', 'According to the passage, the word “escheat” comes from an old word meaning',
+      ['to fall', 'to inherit', 'to hold in trust', 'to seize', 'to forgive'],
+      '<p>The first paragraph says it comes from “an old word meaning ‘to fall’”. {A}.</p>'),
+    it('lsat-rcd-34604', 3, 'detail', 'According to the passage, in feudal law the land of a tenant who died without heirs',
+      ['returned to the lord, who could grant it to someone else', 'passed to the tenant’s neighbours', 'was divided among the tenant’s creditors', 'became common land', 'was held in trust for the tenant'],
+      '<p>The second paragraph says so. {A}.</p>'),
+    it('lsat-rcd-34605', 3, 'inference', 'The passage suggests that, in modern law, a person who is convicted of a serious crime',
+      ['does not, for that reason, lose land by escheat', 'forfeits all land to the state', 'cannot make a will', 'must hand over unclaimed money', 'loses the right to inherit'],
+      '<p>The second paragraph says “Conviction of a crime no longer causes it to happen”. {A}.</p>'),
+    it('lsat-rcd-34606', 4, 'inference', 'It can be inferred from the passage that a person who finds that a government holds money for an account that the person’s late father forgot',
+      ['may be able to claim it after showing proof of identity', 'must prove that the father was convicted of a crime', 'will have lost the money to the state', 'cannot claim it if the father died with a will', 'must wait for the state to publish the name'],
+      '<p>The third paragraph says that “the owner or the owner’s heirs may claim it at any time, usually after showing proof of identity”. {A}. The passage does not say that publication is required before a claim.</p>',
+      'Assuming that the government keeps unclaimed money permanently.'),
+    it('lsat-rcd-34607', 4, 'inference', 'The passage most strongly suggests that the sums that reach the state by the older kind of escheat are small because',
+      ['relatives can usually be traced and those who die without any are likely to leave modest estates', 'states refuse to accept property', 'escheat applies only to bank accounts', 'wills are always valid', 'the lord kept the property'],
+      '<p>The second paragraph gives both reasons: family can usually be traced and a person who died alone is more likely to leave a modest estate. {A}.</p>'),
+    it('lsat-rcd-34608', 5, 'inference', 'Which one of the following is most analogous to the purpose of escheat as described in the last paragraph?',
+      ['A town takes charge of a building whose owner cannot be found, so that someone is responsible for it and so that the owner can reclaim it later', 'A shop keeps a customer’s change as a tip', 'A bank charges a fee for an old account', 'A government sells a famous painting at an auction', 'A landlord raises the rent'],
+      '<p>The last paragraph says that the state steps in “to make sure that someone is responsible, and, where it holds the money in trust, to keep it ready for the person who may yet appear”. {A} matches both. The others are for gain.</p>'),
+  ],
+};
+})();
+
+// ---- di-ocean-conveyor ----
+export const di_ocean_conveyor = (() => {
+// LSAT RC passage (natural science, detail and inference): the deep-water circulation of the oceans. Original, written for fibub.
+const it = rc('p4192');
+return {
+  group: 'p4192',
+  passage: { title: 'Passage: the slow river under the sea', passage: `<p>The wind drives the surface currents of the ocean, which are visible to ships and can be mapped from satellites. Beneath them lies a second system, slower and less visible, which moves water through the whole depth of the ocean and takes centuries to complete a circuit. It is driven not by wind but by differences in the density of seawater, and its engine is found where the sea is cold and salty. In the far north of the Atlantic, water that has been carried up from the tropics gives up its heat to the winter air. As the water cools it becomes heavier, and as sea ice forms from it, the salt that the ice does not take up is left behind in the water beneath, which becomes saltier and so heavier still. The water sinks.</p>
+<p>The sinking is not a mere dropping; it pulls other water behind it. Warm, salty water flows north at the surface to take the place of the water that has gone down, and the cold water spreads southward along the bottom of the ocean, in a current that has been traced past the equator and down to the ice of the far south. There it joins water that is made cold and dense in the same way around the Antarctic. The combined mass is carried eastward by the circling currents of the Southern Ocean and fed into the deep basins of the Indian and Pacific oceans. In these oceans, the water slowly rises, warmed by mixing with the water above, and returns toward the surface over a period that is estimated at some hundreds of years, or a thousand or more.</p>
+<p>This slow circulation matters for the climate in two ways. The northward flow of warm surface water carries heat into the North Atlantic, which is one reason that the winters of north-western Europe are milder than those of places at the same latitude on the other side of the ocean. The deep water also carries dissolved carbon dioxide, taken from the air at the surface, away from the atmosphere and holds it for centuries. Measurements of the age of the deep water, made from the decay of a form of carbon that is formed in the upper air, show that water in the deep Pacific has been out of contact with the air far longer than water in the deep Atlantic, which is consistent with the picture of a slow flow that begins in the Atlantic.</p>
+<p>Because the circulation depends on the sinking of water in a small number of places, it has been thought to be sensitive to changes there. If large amounts of fresh water from melting ice were to pour into the North Atlantic, the surface water would become lighter and might sink less readily. Models suggest that the flow could then weaken, though how far this is happening, and what it would mean for the climate, remain topics of active research and are not settled.</p>` },
+  items: [
+    it('lsat-rcd-34609', 2, 'detail', 'According to the passage, the deep circulation of the ocean is driven mainly by',
+      ['differences in the density of seawater', 'the wind at the surface', 'the tides', 'the melting of ice at the equator', 'ships'],
+      '<p>The first paragraph says it is driven “not by wind but by differences in the density of seawater”. {A}.</p>'),
+    it('lsat-rcd-34610', 3, 'detail', 'According to the passage, the salt left behind when sea ice forms',
+      ['makes the water beneath saltier and so heavier', 'makes the ice melt', 'reduces the density of the water', 'is carried to the equator at the surface', 'is absorbed by algae'],
+      '<p>The first paragraph says so. {A}.</p>'),
+    it('lsat-rcd-34611', 3, 'inference', 'The passage suggests that the water in the deep Pacific is older, in the sense of having been longer out of contact with the air, than the water in the deep Atlantic because',
+      ['the deep water travels from the Atlantic and takes a very long time to reach the Pacific', 'the Pacific has no surface currents', 'the Atlantic has no deep water', 'carbon decays faster in the Pacific', 'the Pacific is warmer'],
+      '<p>The third paragraph says that the age of the deep Pacific water “is consistent with the picture of a slow flow that begins in the Atlantic”. {A}.</p>'),
+    it('lsat-rcd-34612', 4, 'inference', 'It can be inferred from the passage that the milder winters of north-western Europe are partly the result of',
+      ['the northward flow of warm surface water that replaces the water that sinks', 'the southward flow of cold bottom water', 'the formation of sea ice in the tropics', 'the winds of the Southern Ocean', 'the decay of carbon in the upper air'],
+      '<p>The third paragraph attributes it to “the northward flow of warm surface water”, which is the replacement of the water that sinks described in the second paragraph. {A}.</p>'),
+    it('lsat-rcd-34613', 4, 'inference', 'The passage suggests that the effect on the circulation of a large inflow of fresh water to the North Atlantic would be to',
+      ['make the surface water lighter, so that it might sink less readily', 'make the surface water heavier, so that it sinks faster', 'increase the formation of sea ice in the tropics', 'stop the wind from driving surface currents', 'warm the deep Pacific'],
+      '<p>The last paragraph says that the surface water “would become lighter and might sink less readily”. {A}. The passage says the extent of the effect is unsettled.</p>'),
+    it('lsat-rcd-34614', 5, 'inference', 'Which one of the following, if true, would most support the passage’s description of how water sinks in the North Atlantic?',
+      ['Instruments lowered into the water at the sinking site find a column of cold, salty water descending, with warm water flowing in at the surface from the south.', 'Winds blow harder over the Southern Ocean.', 'The Pacific is larger than the Atlantic.', 'Some ocean currents have been mapped from satellites.', 'Dissolved carbon dioxide is found in deep water.'],
+      '<p>The description is of cold, salty water sinking and warm water flowing in to replace it. Instruments finding exactly that give direct support. {A}. The other options are not about the sinking.</p>'),
+  ],
+};
+})();
+
+// ---- di-portolan-charts ----
+export const di_portolan_charts = (() => {
+// LSAT RC passage (humanities, detail and inference): medieval sea charts. Original, written for fibub.
+const it = rc('p4193');
+return {
+  group: 'p4193',
+  passage: { title: 'Passage: charts drawn for the compass', passage: `<p>The oldest surviving sea charts of the Mediterranean date from about the end of the thirteenth century, and they are a puzzle. Maps of the preceding centuries show the world as a disc, with Jerusalem at its centre and the sea drawn in a symbolic fashion. These charts, drawn on the skin of a single animal and rolled for use at sea, show the coasts of the Mediterranean and Black Sea with an accuracy that would not be matched for hundreds of years, and the shapes of the coasts can be laid over a modern map with only small errors. The people who made them left few records of how they did so. Where the knowledge came from has been disputed since the charts were first studied.</p>
+<p>The charts are called portolan charts, from an Italian word for a book of sailing directions. They have a distinctive appearance. From a handful of centres, which are drawn like compass roses, lines radiate in sixteen or thirty-two directions, and the lines from different centres cross to form a network that covers the whole sheet. These are rhumb lines, each of which stands for a constant compass bearing. A pilot who wished to sail from one port to another laid a ruler between them, found the line on the chart that ran most nearly parallel, and set the ship’s course by the compass accordingly. The coasts are drawn in detail, with the names of the ports written at right angles to the shore, so that the chart can be read from either side, and with small marks for shoals and rocks. The interiors are left almost blank; the makers had no interest in the land.</p>
+<p>Several features of the charts show how they were made. They contain no grid of latitude and longitude, a system that was known to scholars but could not then be used at sea. They show a scale bar, and the distances along the coasts are consistent. The charts were evidently drawn by joining many short observations, each of a bearing and a distance, taken by pilots who sailed the routes again and again. The small errors in the shapes can be understood if one allows that a magnetic compass does not point exactly to the geographic north, and that its error differed between the eastern and western parts of the sea; the charts show a slight tilt that matches it.</p>
+<p>When the Atlantic voyages of the fifteenth century began, the same methods were applied to new coasts. Some charts of the new lands continued to carry rhumb lines for a century or more. But the lines cannot be used to draw a chart of a large area, since a course of constant bearing does not run straight on the curved surface of the earth, and in the sixteenth century a new kind of chart, in which the lines of latitude and longitude run at right angles, began to replace them.</p>` },
+  items: [
+    it('lsat-rcd-34615', 2, 'detail', 'According to the passage, the interiors of the lands shown on portolan charts are',
+      ['left almost blank', 'filled with names of cities', 'shown with a grid of latitude', 'drawn as a disc', 'marked with shoals'],
+      '<p>The second paragraph says so, adding that the makers “had no interest in the land”. {A}.</p>'),
+    it('lsat-rcd-34616', 3, 'detail', 'According to the passage, a pilot used a portolan chart to find a course by',
+      ['laying a ruler between two ports and finding the rhumb line most nearly parallel to it', 'reading latitude and longitude from a grid', 'counting the names of ports', 'measuring the angle of the sun', 'following the coast on the left side only'],
+      '<p>The second paragraph describes this. {A}.</p>'),
+    it('lsat-rcd-34617', 3, 'inference', 'The passage suggests that the names of ports on portolan charts are written at right angles to the shore so that',
+      ['the chart can be read from whichever side it is turned', 'they do not cross the rhumb lines', 'the coasts appear larger', 'shoals can be marked', 'they can be read only from the sea'],
+      '<p>The second paragraph says “so that the chart can be read from either side”. {A}.</p>'),
+    it('lsat-rcd-34618', 4, 'inference', 'The passage suggests that the lack of a grid of latitude and longitude on portolan charts is explained by the fact that',
+      ['the system, though known to scholars, could not then be used at sea', 'the makers did not know the shape of the coasts', 'the charts were made for lands only', 'compasses did not exist', 'sailors preferred the maps of earlier centuries'],
+      '<p>The third paragraph says the system “was known to scholars but could not then be used at sea”. {A}.</p>'),
+    it('lsat-rcd-34619', 4, 'inference', 'The passage suggests that rhumb lines would be unsuitable for charts of large areas because',
+      ['a course of constant bearing does not run straight on the curved surface of the earth', 'the lines cross at the centres', 'they cannot be drawn on skin', 'the compass does not work in the Atlantic', 'the lines are limited to sixteen directions'],
+      '<p>The last paragraph says so. {A}.</p>'),
+    it('lsat-rcd-34620', 5, 'inference', 'Which one of the following, if true, would most support the passage’s explanation for the tilt in the shapes of the coasts on the charts?',
+      ['Measurements show that the compass error in the eastern Mediterranean at the time differed from that in the western, in the direction and by the amount of the tilt in the charts.', 'Portolan charts were drawn on the skin of a single animal.', 'Pilots sailed the routes again and again.', 'The charts show a scale bar.', 'Some charts were used for a century or more.'],
+      '<p>The passage explains the tilt by the compass error and its difference between east and west. Measurements matching the tilt support that explanation. {A}. The other options do not bear on the tilt.</p>'),
+  ],
+};
+})();
+
+// ---- di-veblen-goods ----
+export const di_veblen_goods = (() => {
+// LSAT RC passage (social science, detail and inference): goods that people want because they cost more. Original, written for fibub.
+const it = rc('p4194');
+return {
+  group: 'p4194',
+  passage: { title: 'Passage: when a higher price attracts buyers', passage: `<p>The first rule that students learn in economics is that when the price of a good rises, the quantity that people want to buy falls. The rule has the force of common sense: a shop that raises the price of apples will sell fewer apples, since some customers will turn to pears and others will do without. The relation is so regular that economists draw it as a line sloping downward on a graph and call it the law of demand. Yet at the end of the nineteenth century an American economist observed that there are goods for which the rule appears to fail. He was struck by the way in which wealthy people of his day spent on things that served little purpose beyond showing that they could afford them: large houses with unused rooms, servants in livery, jewels, and dress that was too delicate for work. The spending was a signal, and for a signal to work the cost must be high.</p>
+<p>Goods of this kind have come to be known by his name. A handbag that costs a hundred times what a plain bag costs does not carry a hundred times as much. What they are buying is a message that is read by other people, and the message depends on the price. If the maker were to halve the price, more people could afford the bag, but its power as a sign of wealth would fall, and some of those who bought it at the higher price would leave. For goods of this kind, a rise in price may raise the quantity demanded over some range, at least for some buyers, which is the reverse of the ordinary rule.</p>
+<p>Most of what people buy is bought for use, and for those goods the law of demand holds. Many buyers of luxuries care about quality and not display. A good that is bought by some for show and by others for use will show a mixed pattern: demand may rise with price among the first group and fall among the second. For this reason, a maker of luxury goods cannot simply raise prices without limit and expect sales to grow. At some point the price excludes so many buyers that even those who want a sign of wealth find that the circle of people who can read it has become too small.</p>
+<p>There is an old distinction between this case and another in which a higher price brings more demand: a staple food so important to a very poor household that, when its price rises, the household can no longer afford the meat that it formerly bought and so buys even more of the staple. The behaviour looks the same on the graph but has a different cause, which is that the household has become poorer in effect, not that the good has become more desirable. Telling the two apart requires a look at who is buying and why.</p>` },
+  items: [
+    it('lsat-rcd-34621', 2, 'detail', 'According to the passage, the economist at the end of the nineteenth century was struck by the way wealthy people spent on',
+      ['things that served little purpose beyond showing that they could afford them', 'staple foods for the poor', 'tools for work', 'apples and pears', 'books about economics'],
+      '<p>The first paragraph says so. {A}.</p>'),
+    it('lsat-rcd-34622', 3, 'detail', 'According to the passage, what the buyer of a very expensive handbag is mainly buying is',
+      ['a message about wealth that other people can read', 'a hundred times as much carrying capacity', 'protection against rising prices', 'an investment that will rise in value', 'a plain bag at a low price'],
+      '<p>The second paragraph says that “what they are buying is a message that is read by other people”. {A}.</p>'),
+    it('lsat-rcd-34623', 3, 'inference', 'The passage suggests that if the maker of an expensive handbag halved its price, the effect on some of its existing buyers would be that they would',
+      ['be less willing to buy it, since it would signal less wealth', 'buy it in greater numbers because it is cheaper', 'ask for plain bags instead', 'be unaffected because they buy for use', 'raise the price themselves'],
+      '<p>The second paragraph says that “its power as a sign of wealth would fall, and some of those who bought it at the higher price would leave”. {A}.</p>'),
+    it('lsat-rcd-34624', 4, 'inference', 'The passage suggests that a maker of luxury goods who raised prices without limit would find that',
+      ['sales would eventually fall because too few people could afford the goods to make the sign worth reading', 'sales would grow without limit', 'the law of demand would fail for all goods', 'buyers would turn to staple foods', 'every buyer would be buying for use'],
+      '<p>The third paragraph says that at some point “the circle of people who can read it has become too small”. {A}.</p>'),
+    it('lsat-rcd-34625', 4, 'inference', 'It can be inferred that the household in the last paragraph differs from the buyer of a status handbag in that the household',
+      ['buys more of the good because it has become effectively poorer, not because the good is more desirable', 'buys the good to show wealth', 'is unaffected by price', 'pays a higher price for a plain bag', 'responds to price as the law of demand predicts'],
+      '<p>The last paragraph says the cause is that “the household has become poorer in effect, not that the good has become more desirable”. {A}. Its behaviour does not follow the law of demand, as the handbag buyer’s does not.</p>'),
+    it('lsat-rcd-34626', 5, 'inference', 'Which one of the following pieces of evidence would best help to tell whether a rise in demand following a rise in price is a case like the handbag or like the staple food?',
+      ['Whether the buyers are well off and the good is conspicuous to others, or are poor and the good makes up most of their spending', 'Whether the price was raised in winter', 'Whether the good is made by hand', 'Whether the graph slopes downward', 'Whether the maker has a famous name'],
+      '<p>The last paragraph says that telling them apart “requires a look at who is buying and why”. {A}. The others do not separate the two causes.</p>'),
+  ],
+};
+})();
+
+// ---- di-cuttlefish-camouflage ----
+export const di_cuttlefish_camouflage = (() => {
+// LSAT RC passage (natural science, detail and inference): how a cuttlefish changes its skin. Original, written for fibub.
+const it = rc('p4195');
+return {
+  group: 'p4195',
+  passage: { title: 'Passage: the skin that listens to the eye', passage: `<p>A cuttlefish resting on a sandy sea floor is nearly invisible. Within a second or two of swimming over a patch of pebbles, it changes: its skin takes on a mottled pattern in which light and dark patches match the stones beneath. If it settles on a chequered tile in an aquarium, it produces a rough chequerboard. The animal does this by means of thousands of small sacs of pigment in its skin, each ringed by tiny muscles. When the muscles pull, the sac is stretched into a flat disc and the colour is shown; when they relax, the sac shrinks to a dot and the colour is hidden. Because the muscles are controlled directly by nerves from the brain, the change can be made in a fraction of a second, far faster than a chameleon changes colour, which relies on hormones and slower processes.</p>
+<p>The skin has other layers. Beneath the pigment sacs lie cells that reflect light and cells that scatter it, and these add shine, brightness and shades of blue and green that pigment alone could not give. The surface can also be altered in texture: the animal can raise small bumps and ridges, called papillae, which break up its outline and give the look of a rough rock or a frond of weed. A cuttlefish therefore matches both the colour and the roughness of what lies around it, and a predator that looks closely may still be deceived.</p>
+<p>It is surprising that the animal does this at all, since the eyes of a cuttlefish appear to contain only one kind of light-sensitive cell. An animal with one kind of cell cannot, by the ordinary means, tell one colour from another, and the cuttlefish is thought to be unable to see colour as humans do. Yet it matches the colours of its surroundings well enough to fool predators that can. How it does so is not settled. One suggestion is that the animal does not need to see colour, since the brightness and pattern of the background are the features that matter most for disguise, and the cuttlefish may use the colours of its skin that happen to match the reflected light. Another is that the skin itself contains light-sensitive molecules and may respond to light directly, but the evidence for this is limited, and the question remains open for research.</p>
+<p>The same skin is used for more than hiding. In courtship, a male can show a stripe pattern on the side facing a female, while showing the pattern of a female on the side facing a rival male. When hunting, a cuttlefish may send waves of dark bands across its body, which are thought to distract or confuse the prey as the animal approaches. The skin, in short, serves as camouflage, as a signal and as a hunting tool, and all of these depend on the same arrangement of pigment sacs and muscles under the direct control of the nerves.</p>` },
+  items: [
+    it('lsat-rcd-34627', 2, 'detail', 'According to the passage, a pigment sac in the skin of a cuttlefish shows its colour when',
+      ['the muscles ringing it pull and stretch it into a flat disc', 'it shrinks to a dot', 'the animal rests on sand', 'hormones are released slowly', 'the animal stops moving'],
+      '<p>The first paragraph says so. {A}. A relaxed sac shrinks and hides the colour.</p>'),
+    it('lsat-rcd-34628', 3, 'detail', 'According to the passage, the papillae raised by a cuttlefish serve to',
+      ['break up its outline and give a rough texture like rock or weed', 'reflect blue and green light', 'release pigment', 'sense colour', 'attract mates only'],
+      '<p>The second paragraph says so. {A}.</p>'),
+    it('lsat-rcd-34629', 3, 'inference', 'The passage suggests that a cuttlefish changes pattern more quickly than a chameleon changes colour because',
+      ['the muscles of its pigment sacs are controlled directly by nerves', 'it has more hormones', 'it has no pigment', 'its skin is thinner', 'it lives in water'],
+      '<p>The first paragraph says the change is fast “because the muscles are controlled directly by nerves”, while the chameleon “relies on hormones and slower processes”. {A}.</p>'),
+    it('lsat-rcd-34630', 4, 'inference', 'The passage suggests that the ability of the cuttlefish to match colours is surprising because',
+      ['its eyes appear to contain only one kind of light-sensitive cell, which would not allow it to tell colours apart', 'it has no eyes', 'predators cannot see colour', 'its skin has no pigment', 'it lives in the dark'],
+      '<p>The third paragraph says so. {A}.</p>'),
+    it('lsat-rcd-34631', 4, 'inference', 'Which one of the following is most strongly suggested by the passage’s account of the courtship display?',
+      ['The animal can control the pattern on each side of its body separately', 'The animal can display only one pattern at a time over its whole body', 'Males and females cannot be told apart', 'The display depends on hormones', 'The animal sees colour as humans do'],
+      '<p>A male shows a stripe pattern on one side and a female pattern on the other, which requires separate control of each side. {A}. The first paragraph says the skin is under direct control of the nerves, not hormones.</p>'),
+    it('lsat-rcd-34632', 5, 'inference', 'Which one of the following, if true, would most support the suggestion that the skin of the cuttlefish may respond to light directly?',
+      ['Pieces of skin cut from the animal and kept in the dark change their pattern when light is shone on them, with the nerves to the brain cut.', 'Cuttlefish hunt in the dark.', 'Cuttlefish have papillae.', 'The animal’s eyes have one kind of cell.', 'Courtship patterns vary.'],
+      '<p>If skin separated from the brain still responds to light, the skin must be sensing the light itself. {A}. The other options do not test this.</p>'),
+  ],
+};
+})();

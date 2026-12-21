@@ -4039,3 +4039,174 @@ return {
   ],
 };
 })();
+
+// ---- sf-appellate-review ----
+export const sf_appellate_review = (() => {
+// LSAT RC passage (law, structure and function): how much an appeal court may second-guess a trial court. Original, written for fibub.
+const it = rc('p4196');
+return {
+  group: 'p4196',
+  passage: { title: 'Passage: how closely may an appeal court look?', passage: `<p>A party who loses at trial may ask a higher court to review the result, but the higher court does not simply hold the trial again. Its power to correct the lower court depends on the kind of mistake alleged, and the law sorts alleged mistakes into three classes, each reviewed under a different standard. The standard determines how willing the appeal court is to substitute its own view, and so, in practice, how likely an appeal is to succeed. Lawyers who advise clients on whether to appeal spend much of their time working out which class the complaint falls into.</p>
+<p>The first class concerns questions of law: what a statute means, or what a rule requires. Here the appeal court gives no deference. It decides the question afresh, on the reasoning that the interpretation of the law is the main business of the higher court and that the rule of law requires the same statute to mean the same thing in every courtroom. A trial judge who misreads a statute is corrected whatever the care with which the mistake was made.</p>
+<p>The second class concerns facts found at trial: whether a witness was telling the truth, or what happened on a particular night. Here the appeal court is much more reluctant. The trial judge or jury saw the witnesses and heard the tone of their voices, while the appeal court sees only a transcript. For this reason, a finding of fact will be overturned only if it is clearly wrong, which means that the appeal court must be left with a firm conviction that a mistake was made. The standard does not rest on a belief that trial judges are wiser, but on the fact that they are better placed to judge what happened.</p>
+<p>The third class contains decisions that the law leaves to the trial judge’s discretion, such as whether to allow a late amendment of a claim, or how to manage the order of a hearing. The appeal court asks only whether the judge acted within the range of reasonable choices. A decision may be one that the appeal court would not have made and yet stand, because the question is not whether the judge was right but whether the judge was unreasonable. Discretion is given because rigid rules could not anticipate the variety of situations that arise in a trial, and because a trial that is continually interrupted by appeals about management would never end.</p>
+<p>The three standards thus reflect a division of labour. The trial court establishes what occurred and manages the process; the appeal court sees that the law is applied correctly and uniformly. A lawyer who wishes to improve a client’s chances will often try to restate a complaint about facts or discretion as a complaint about law, since law is the only class in which the appeal court gives no deference, and courts have learned to look for this manoeuvre.</p>` },
+  items: [
+    it('lsat-rcs-34633', 3, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to explain the three standards under which appeal courts review alleged mistakes and the reasons behind them', 'to argue that appeals should be abolished', 'to describe the history of trial courts', 'to criticise lawyers who advise clients to appeal', 'to compare the courts of different countries'],
+      '<p>The passage introduces the three classes, describes each and the reasons for the degree of deference, and concludes with the division of labour. {A}. The author does not argue against appeals.</p>'),
+    it('lsat-rcs-34634', 3, 'function', 'The second paragraph serves primarily to',
+      ['describe the standard that applies to questions of law and give a reason for it', 'explain how facts are found at trial', 'argue that judges should be corrected less often', 'describe the discretion of the trial judge', 'show that statutes are unclear'],
+      '<p>The paragraph says that the appeal court gives no deference on law and explains why. {A}.</p>'),
+    it('lsat-rcs-34635', 3, 'function', 'The author mentions that the appeal court sees only a transcript primarily in order to',
+      ['explain why an appeal court is reluctant to overturn findings of fact', 'argue that transcripts are inaccurate', 'show that trial judges are wiser than appeal judges', 'describe how an appeal is filed', 'criticise the use of juries'],
+      '<p>The author says that the standard “does not rest on a belief that trial judges are wiser” but on their better position. {A}.</p>',
+      'Reading the transcript remark as a claim about trial judges’ wisdom, which the author denies.'),
+    it('lsat-rcs-34636', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A general statement is made, three categories are described in turn with reasons, and a conclusion draws a practical consequence from them.', 'A theory is proposed and rejected.', 'Two courts are compared and one is preferred.', 'A series of cases is related in order of date.', 'A problem is posed and then left unresolved.'],
+      '<p>Paragraph 1 states the general point, paragraphs 2 to 4 describe the three classes, and paragraph 5 concludes with a division of labour and a practical manoeuvre. {A}.</p>'),
+    it('lsat-rcs-34637', 4, 'inference', 'The passage most strongly suggests that a lawyer who restates a complaint about a judge’s management of a hearing as a complaint about the meaning of a statute is seeking',
+      ['a standard of review under which the appeal court gives no deference', 'a more lenient trial judge', 'a retrial of the facts', 'a clear error finding', 'to avoid the transcript'],
+      '<p>The last paragraph says that law “is the only class in which the appeal court gives no deference”, and that lawyers try to restate complaints about facts or discretion as complaints about law. {A}.</p>'),
+    it('lsat-rcs-34638', 5, 'application', 'Which one of the following complaints would an appeal court decide afresh, giving no deference to the trial judge, on the account in the passage?',
+      ['That the trial judge misread what a statute requires', 'That the trial judge believed a witness whom the appellant thinks was lying', 'That the trial judge allowed a late amendment of a claim', 'That the trial judge decided the order in which witnesses were heard', 'That the trial judge found that an event happened on a particular night'],
+      '<p>A complaint that the judge misread a statute is a question of law, which the appeal court decides afresh. {A}. Belief in a witness and the finding of an event are facts, reviewed only for clear error, and the amendment and the order of witnesses are matters of discretion, reviewed only for reasonableness.</p>'),
+  ],
+};
+})();
+
+// ---- sf-phenology ----
+export const sf_phenology = (() => {
+// LSAT RC passage (natural science, structure and function): the timing of seasonal events in nature. Original, written for fibub.
+const it = rc('p4197');
+return {
+  group: 'p4197',
+  passage: { title: 'Passage: the calendar kept by plants and birds', passage: `<p>Long before there were weather stations, people kept records of when things happened in the natural world: the day on which the first swallow arrived, the week in which a cherry tree came into flower, the morning on which the ice on a lake broke up. The study of the timing of such events is called phenology. Its records are often the work of amateurs, among them farmers, clergymen and monks, who wrote in diaries year after year, and some run unbroken for centuries. A famous series of cherry blossom dates, kept at a court in Kyoto, goes back more than a thousand years.</p>
+<p>For most of its history, phenology was valued chiefly as a guide to practical matters. A farmer who knew that a certain tree flowered before the last frost could plant by the tree and not by the calendar, since the tree, unlike the calendar, responded to the actual weather of the year. A fisherman might watch for the arrival of a bird that followed a shoal. In this use the records were a rough substitute for instruments, and the arrival of the thermometer might have been expected to end their value.</p>
+<p>Exactly the opposite has happened. Because the records span so long and are gathered in so many places, they have become one of the few sources that can show how living things have responded to a slow change of climate. When such records are compared with temperature, they show that in many places spring events have come earlier, by some days in a century, as the weather has warmed. The cherry blossom series, which fluctuates from year to year with the temperature of the spring, shows flowering at one of the earliest dates in the last twelve centuries in recent decades. Because the records were made for other purposes and by people who could not have known what they would later be used for, they are free of the suspicion that observers saw what they wished to see.</p>
+<p>The records also reveal a difficulty. Different species do not respond to warming by the same amount. If a plant comes into flower much earlier while the insect that feeds on its nectar emerges only a little earlier, the two may fall out of step, so that the insect arrives when the flowers have gone. A bird that times its breeding by the length of the day, which does not change with the climate, may find that the caterpillars on which it feeds its young are at their peak earlier than before, and miss them. Such mismatches are hard to detect without long records, since they depend on the difference between two changes, each small.</p>
+<p>The lesson of phenology, then, is that a record kept for modest reasons can acquire a value that its keepers never imagined. It is a reason to keep records that seem trivial, and to preserve those that already exist.</p>` },
+  items: [
+    it('lsat-rcs-34639', 3, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to describe how records of seasonal events, first kept for practical reasons, have become valuable evidence of the response of living things to climate change', 'to argue that the thermometer is unreliable', 'to explain how cherry trees flower', 'to criticise amateur observers', 'to describe the history of Kyoto'],
+      '<p>The passage introduces the records, describes their early use, their later value, a difficulty, and the lesson. {A}.</p>'),
+    it('lsat-rcs-34640', 3, 'function', 'The author mentions the series of cherry blossom dates kept at a court in Kyoto primarily in order to',
+      ['give an example of a very long record that shows the effect of temperature and of recent warming', 'prove that cherry trees flower earlier than other trees', 'show that phenology began in Japan', 'describe the work of clergymen', 'argue that records must be kept by courts'],
+      '<p>The series is introduced as one that runs for over a thousand years and later shown to vary with spring temperature and to reflect recent early flowering. {A}.</p>'),
+    it('lsat-rcs-34641', 3, 'function', 'The second paragraph serves primarily to',
+      ['describe the earlier practical use of the records and prepare for a contrast with their present use', 'prove that thermometers are accurate', 'argue that farmers should plant by the calendar', 'describe the effects of climate change', 'show that fishermen were more skilled than farmers'],
+      '<p>The paragraph describes the use as a guide to practical matters and says that the thermometer might have been expected to end their value; the third paragraph begins “Exactly the opposite has happened.” {A}.</p>'),
+    it('lsat-rcs-34642', 4, 'function', 'The author’s observation that the records were made for other purposes by people who could not have known how they would be used serves primarily to',
+      ['suggest that the records are free of the bias that might affect observations made to test a theory', 'show that the observers were careless', 'argue that the records are incomplete', 'describe the work of monks', 'prove that species respond alike'],
+      '<p>The author says that this makes them “free of the suspicion that observers saw what they wished to see”. {A}.</p>'),
+    it('lsat-rcs-34643', 4, 'inference', 'The passage suggests that a bird that times its breeding by the length of the day will be affected by a warming climate because',
+      ['the length of the day does not change, while the timing of its food supply does', 'the length of the day shortens', 'caterpillars no longer exist', 'it cannot see flowers', 'it follows a shoal of fish'],
+      '<p>The fourth paragraph says that day length “does not change with the climate” while caterpillars peak earlier. {A}.</p>'),
+    it('lsat-rcs-34644', 5, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A field is introduced, its early use is described, a surprising later use is presented, a complication is added, and a general lesson is drawn.', 'A theory is stated and tested by a single experiment.', 'Two methods of recording are compared and one is preferred.', 'A series of objections is raised and answered.', 'A history of climate is told in order of date.'],
+      '<p>Paragraph 1 introduces phenology; 2 its early use; 3 its present use; 4 the difficulty of mismatches; 5 the lesson. {A}.</p>'),
+  ],
+};
+})();
+
+// ---- sf-trompe-loeil ----
+export const sf_trompe_loeil = (() => {
+// LSAT RC passage (humanities, structure and function): painting that is meant to deceive the eye. Original, written for fibub.
+const it = rc('p4198');
+return {
+  group: 'p4198',
+  passage: { title: 'Passage: the painted window that fools the eye', passage: `<p>A visitor to certain palaces and churches in Europe may find that a ceiling seems to open on to the sky, with columns rising to a dome in which figures float, until the visitor moves and sees that the dome is painted on a flat surface. A visitor may reach to open a door in a library wall and find that it is a painting of a door. These are examples of an art called trompe l’oeil, from a French phrase meaning “deceives the eye”, in which a painter uses the rules of perspective, shading and colour to make a flat image appear to be a solid object in real space. Pliny’s account of a competition between two painters of ancient Greece, in which one painted grapes so true to life that birds came to peck at them and the other a curtain that fooled the first painter himself, shows that the ambition is very old.</p>
+<p>The art depends on a simple principle that is hard to apply. The eye judges depth from several cues at once: the way that parallel lines appear to meet in the distance, the way that shadows fall, and the way that objects in the foreground overlap those behind. The painter must supply all of them in a way that is consistent, and must also take account of what the eye does when a viewer moves, because the cues that come from movement are among the strongest and cannot be reproduced on a flat surface. For this reason, the best trompe l’oeil paintings are designed to be seen from a particular spot, such as the doorway of a room, or at a distance at which little movement of the head will reveal the trick.</p>
+<p>Critics have often treated this kind of painting as a display of skill with little else to recommend it. The charge is not wholly unjust, since a painting that succeeds only in deceiving the eye gives little reason to look at it a second time, when the deception is over. But the best examples do more than deceive. A painter who shows a letter rack with papers that appear to protrude from the wall is making a point about the relation of art to the objects it imitates, and the pleasure of the viewer lies not in being fooled but in the moment at which the viewer realises that the effect was made, and admires the means. The deceit is meant to be discovered.</p>
+<p>The art flourished in periods that valued learning and ingenuity. In the seventeenth century, Dutch and Flemish painters made a speciality of it, often placing it in the context of still lifes of books, instruments and letters, which were objects with which their patrons were familiar. A painting of this kind was a witty remark in the language of the painter’s trade: here, it said, is a thing that is not what it seems, and a clever viewer will see how it was done.</p>` },
+  items: [
+    it('lsat-rcs-34645', 3, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to describe an art of painting that deceives the eye, how it works and what gives it value', 'to argue that perspective is false', 'to criticise the painters of the seventeenth century', 'to trace the history of the Greek painters', 'to compare Dutch and Flemish painting'],
+      '<p>The passage defines trompe l’oeil, explains its principle, considers critics and defends the best examples, and gives its context. {A}.</p>'),
+    it('lsat-rcs-34646', 3, 'function', 'The reference to the painters of ancient Greece in the first paragraph serves primarily to',
+      ['show that the ambition of fooling the eye is very old', 'prove that the art was invented in France', 'describe how to paint grapes', 'argue that birds are easily deceived', 'criticise the competition'],
+      '<p>The author says it “shows that the ambition is very old”. {A}.</p>'),
+    it('lsat-rcs-34647', 3, 'function', 'The second paragraph serves primarily to',
+      ['explain the principle on which the art depends and why it is difficult to apply', 'argue that the eye is easily fooled', 'describe the history of perspective', 'criticise painters who use shading', 'show that doorways are best for paintings'],
+      '<p>The paragraph describes the cues the eye uses and the difficulty posed by movement. {A}.</p>'),
+    it('lsat-rcs-34648', 4, 'function', 'The author mentions the viewer’s “moment of realisation” primarily in order to',
+      ['argue that the best examples of the art give pleasure beyond the mere deception', 'prove that critics are right', 'show that deception always fails', 'describe the techniques of shading', 'suggest that viewers are easily bored'],
+      '<p>The author says that “the pleasure of the viewer lies not in being fooled but in the moment at which the viewer realises that the effect was made”. {A}.</p>',
+      'Treating the remark as support for the critics, when it is the author’s reply to them.'),
+    it('lsat-rcs-34649', 4, 'inference', 'The passage suggests that a trompe l’oeil painting of a dome on a flat ceiling is best viewed from',
+      ['a particular spot chosen by the painter, where the cues from movement are least likely to reveal the trick', 'any spot in the room', 'very close to the ceiling', 'only from outside the building', 'a moving position that changes the cues'],
+      '<p>The second paragraph says that the best paintings “are designed to be seen from a particular spot”. {A}.</p>'),
+    it('lsat-rcs-34650', 5, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['An art is introduced with examples and an ancient precedent, its principle and difficulty are explained, a common criticism is considered and answered, and the art’s setting is described.', 'A theory is stated and refuted.', 'Two kinds of painting are contrasted at length.', 'A series of paintings is described in order of date.', 'A problem is raised and no answer is given.'],
+      '<p>Paragraph 1 introduces and gives a precedent; 2 explains the principle; 3 considers critics; 4 describes the setting. {A}.</p>'),
+  ],
+};
+})();
+
+// ---- sf-division-of-labour ----
+export const sf_division_of_labour = (() => {
+// LSAT RC passage (social science, structure and function): dividing work into small tasks. Original, written for fibub.
+const it = rc('p4199');
+return {
+  group: 'p4199',
+  passage: { title: 'Passage: ten people and eighteen tasks', passage: `<p>In an account of the wealth of nations published in 1776, a Scottish economist described a small factory that made pins. A man working alone, he wrote, could scarcely make one pin a day, and certainly not twenty. But in the factory the work was divided into about eighteen distinct operations: one man drew out the wire, another straightened it, a third cut it, a fourth sharpened the point, and so on, down to the whitening of the pins and their placing in paper. Ten men, each confined to a few of these tasks, could make some forty-eight thousand pins in a day, which is to say four thousand eight hundred for each man. The example has been quoted so often that it has become the classic illustration of the division of labour.</p>
+<p>The author gave three reasons for the gain. The first is that a worker who repeats one operation becomes more skilful at it, since practice improves speed and accuracy. The second is that a worker saves the time that is lost in passing from one kind of work to another, in changing tools and shifting attention. The third is that a worker confined to a simple task is more likely to find a shorter way of doing it, and that machines, by which one man could do the work of many, were first thought of by those who spent their days at a single operation. Each of these reasons has been tested many times since, and each has been confirmed in some settings and found to matter less in others.</p>
+<p>The same writer also noticed a limit. The division of labour, he observed, depends on the size of the market. A pin factory needs enough buyers to take forty-eight thousand pins a day; a village that needs a few dozen pins a week will not find it worthwhile to split the work into eighteen parts, and the village’s blacksmith will make pins himself, along with everything else. This is why specialisation has been most developed in large towns and ports, where the market is wide, and why a new road, a canal or a railway, by widening the market, has so often been followed by greater specialisation.</p>
+<p>Later writers added a warning. A man whose whole working life is spent in a few simple operations, the economist himself feared, may lose the habit of thought and become “as stupid and ignorant as it is possible for a human creature to become”. The concern has persisted. Modern studies find that very narrow jobs often bring boredom and a lack of interest in the work, and some firms have deliberately widened the tasks of workers, rotating them or making teams responsible for whole products. The result has been that the question is no longer how far work can be divided but how far it should be.</p>` },
+  items: [
+    it('lsat-rcs-34651', 3, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to explain a classic account of the division of labour, its causes, its limit and a later concern about its cost', 'to argue that pins should be made by hand', 'to describe the history of Scotland', 'to criticise factories', 'to compare pin factories with villages'],
+      '<p>The passage gives the example, the three reasons, the limit set by the market, and the later warning. {A}.</p>'),
+    it('lsat-rcs-34652', 3, 'function', 'The author mentions that one man working alone could scarcely make one pin a day primarily in order to',
+      ['provide a contrast that shows how large the gain from dividing the work was', 'argue that pins are hard to make', 'show that workers should not work alone', 'prove that factories are unsafe', 'describe the wire-drawing operation'],
+      '<p>The comparison with forty-eight thousand pins by ten men shows the size of the gain. {A}.</p>'),
+    it('lsat-rcs-34653', 3, 'function', 'The third paragraph serves primarily to',
+      ['introduce a limit on the division of labour and give an example of how it works', 'give a third reason for the gain from the division of labour', 'describe how railways were built', 'criticise village blacksmiths', 'argue that markets should be small'],
+      '<p>The paragraph says that the division of labour “depends on the size of the market”, and uses the village and port as examples. {A}. The reasons for the gain were given in the second paragraph.</p>'),
+    it('lsat-rcs-34654', 4, 'inference', 'The passage suggests that a new canal that doubled the number of buyers a pin maker could reach would be likely to',
+      ['make it worthwhile to divide the work into more specialised operations', 'make specialisation less worthwhile', 'lead the blacksmith to make more kinds of goods', 'reduce the skill of the workers', 'end the need for machines'],
+      '<p>The third paragraph says that a canal or railway “by widening the market, has so often been followed by greater specialisation”. {A}.</p>'),
+    it('lsat-rcs-34655', 4, 'function', 'The author mentions that some firms have rotated workers or made teams responsible for whole products primarily in order to',
+      ['give an example of a response to the concern raised in the last paragraph', 'prove that the division of labour is wrong', 'show that machines are unnecessary', 'support the claim that practice improves speed', 'describe how pins are placed in paper'],
+      '<p>The sentence follows the concern about boredom and loss of interest and gives the response. {A}.</p>'),
+    it('lsat-rcs-34656', 5, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['An example is presented, the reasons for its success are listed, a limit is described, and a later concern and its consequences are noted.', 'A theory is stated and rejected in turn by three arguments.', 'Two kinds of factory are compared at length.', 'A series of inventions is listed in order of date.', 'A problem is posed and solved by a single experiment.'],
+      '<p>Paragraph 1 gives the example; 2 gives reasons; 3 a limit; 4 a later concern. {A}.</p>'),
+  ],
+};
+})();
+
+// ---- sf-cooling-off-periods ----
+export const sf_cooling_off_periods = (() => {
+// LSAT RC passage (law, structure and function): rules letting a buyer cancel a contract within a few days. Original, written for fibub.
+const it = rc('p4200');
+return {
+  group: 'p4200',
+  passage: { title: 'Passage: the right to change your mind', passage: `<p>The ordinary rule of contract is that a promise freely made must be kept. Once a buyer has agreed to buy, the buyer cannot withdraw merely because the buyer has had second thoughts, and a seller who has relied on the agreement may hold the buyer to it. The rule has an obvious purpose: if agreements could be abandoned at will, no one could safely plan on them. Yet in many countries the law gives buyers in certain transactions a short period after signing, commonly between three and fourteen days, in which they may cancel without giving a reason and without paying a penalty. These are known as cooling-off periods.</p>
+<p>Cooling-off periods are not available in all contracts, and the pattern of their use shows what the law has in mind. They are typically given to buyers who agreed to a purchase at their own front doors after a salesman called, or who signed up for a gym membership, a timeshare in a holiday home, or a long-term loan. What these cases have in common is not the size of the sum but the circumstances in which the decision was made. The buyer did not come looking for the product; the seller came looking for the buyer. The seller is trained in persuasion, and the buyer has no chance to compare prices, consult a relative, or reflect for a day.</p>
+<p>The reasoning, therefore, is not that the buyer has been deceived, nor that the contract is unfair in its terms. It is that the circumstances make it likely that the decision does not reflect the buyer’s considered judgment, and that a short pause costs the seller little and restores the buyer’s ability to decide. A law that required the seller to prove that the pressure was applied would be of small use, since the pressure is by its nature hard to prove; it is simpler and cheaper to give every buyer the same right.</p>
+<p>Critics raise two objections. The first is that sellers must bear the cost of cancelled sales, and that they will recover it by raising prices for everyone. This is possible, but the evidence from places that have adopted such periods is that the rate of cancellation is low, and the cost is small in comparison with the cost of disputes over whether pressure was applied. The second is that the right is easily abused by buyers who use the goods and then return them. The law has answered this by limiting the right to cases in which the goods are unused or by requiring the buyer to pay for services actually received during the period.</p>
+<p>What distinguishes a cooling-off period from other rights to cancel is that it is not tied to any fault. A buyer who cancels need not allege that the seller did anything wrong. The law simply recognises that a promise made under certain conditions deserves a second look, and gives the buyer a few days in which to take it.</p>` },
+  items: [
+    it('lsat-rcs-34657', 3, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to explain what cooling-off periods are, the circumstances in which they apply, the reasoning behind them and the objections to them', 'to argue that all contracts should be cancellable', 'to describe the history of contract law', 'to criticise salesmen', 'to compare the laws of different countries'],
+      '<p>The passage states the ordinary rule, describes the exception, gives the reasoning, addresses two objections, and says what distinguishes the right. {A}.</p>'),
+    it('lsat-rcs-34658', 3, 'function', 'The first paragraph’s statement of the ordinary rule of contract serves primarily to',
+      ['provide the background against which cooling-off periods are an exception', 'argue that contracts should never be cancelled', 'describe how a seller may hold a buyer', 'prove that agreements may be abandoned at will', 'introduce the objections of the critics'],
+      '<p>The paragraph states the rule and its purpose and then turns with “Yet” to the exception. {A}.</p>'),
+    it('lsat-rcs-34659', 3, 'function', 'The author mentions gym memberships, timeshares and long-term loans primarily in order to',
+      ['illustrate the kinds of transaction in which the circumstances of the decision, not the size of the sum, make a cooling-off period appropriate', 'argue that these contracts are unfair in their terms', 'show that they involve large sums', 'prove that sellers deceive buyers', 'describe the products that buyers prefer'],
+      '<p>The author says that what these cases share “is not the size of the sum but the circumstances in which the decision was made”. {A}.</p>',
+      'Assuming that large sums are what trigger a cooling-off period; the author says otherwise.'),
+    it('lsat-rcs-34660', 4, 'inference', 'The passage suggests that the author would describe the reasoning behind cooling-off periods as',
+      ['not requiring a buyer to show that the seller did anything wrong', 'resting on a finding that the seller deceived the buyer', 'depending on proof that pressure was applied', 'limited to contracts with unfair terms', 'based on the size of the sum'],
+      '<p>The third paragraph says the reasoning “is not that the buyer has been deceived” and the last paragraph says that the right “is not tied to any fault”. {A}.</p>'),
+    it('lsat-rcs-34661', 4, 'function', 'The author’s discussion of the evidence from places that have adopted such periods serves primarily to',
+      ['respond to the objection that the cost to sellers will be passed on in higher prices', 'support the objection that buyers abuse the right', 'prove that pressure is easy to prove', 'show that cancellations are frequent', 'argue that sellers are never harmed'],
+      '<p>It follows the first objection and says that the rate of cancellation is low and the cost is small. {A}.</p>'),
+    it('lsat-rcs-34662', 5, 'application', 'Which one of the following contracts would be most likely, on the reasoning of the passage, to be given a cooling-off period?',
+      ['A contract to buy a set of encyclopaedias, signed at the buyer’s kitchen table after a salesman’s unannounced visit that evening', 'A contract to buy a house, signed after months of inspections and with a lawyer', 'A contract for a loaf of bread bought at a bakery', 'A contract to lease a shop after several visits and a comparison of offers', 'A contract to buy a car after a week of visits to three dealers'],
+      '<p>The reasoning is about decisions made without comparison or reflection after the seller approached the buyer. {A} fits. In each of the others the buyer sought out the product and had time to compare and reflect.</p>'),
+  ],
+};
+})();

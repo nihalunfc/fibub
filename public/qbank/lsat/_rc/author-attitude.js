@@ -4111,3 +4111,169 @@ return {
   ],
 };
 })();
+
+// ---- aa-colour-trademarks ----
+export const aa_colour_trademarks = (() => {
+// LSAT RC passage (law, author's attitude): trademark protection for a single colour. Original, written for fibub.
+const it = rc('p4186');
+return {
+  group: 'p4186',
+  passage: { title: 'Passage: owning a colour', passage: `<p>A company that sells a particular brand of medicine in capsules of a particular shade of purple has, over thirty years, spent heavily to make that shade familiar. Patients ask for “the purple one”. When a rival begins to sell its own capsules in nearly the same purple, the company asks a court to forbid it, on the ground that the colour is its trademark. Many people find the idea absurd. A trademark, they say, is a name or a symbol, and no one can own a colour, which belongs to everyone as the alphabet does. The objection has some force, but I think it is mistaken in its premise.</p>
+<p>The purpose of trademark law is not to reward invention or effort but to protect the public from confusion. A mark is useful because it tells a buyer who made the product. If a patient cannot tell the maker’s capsule from an imitation, the patient may take a medicine that has not been made to the same standard and may do so on the strength of a belief the maker worked to create. That harm is the same whether the signal is a name, a shape or a colour. The law has accordingly allowed a colour to be a mark in a number of countries, but only on conditions: the colour must not be required for the product to function, and the owner must show that buyers, in fact, take the colour to identify one maker.</p>
+<p>These conditions are well chosen, and where they are enforced they answer the worry that the law would hand out colours to the first company that thought to claim them. A colour that is merely pleasing, or that the trade needs for plain reasons, does not qualify. A medicine in which colour tells the patient the strength of the dose, for instance, could not be reserved to one firm. Nor does a trademark in a colour forbid anyone to use that colour for another kind of product; the owner of a purple for capsules is not thereby the owner of purple chocolate.</p>
+<p>It would be wrong, however, to pretend that the arrangement is free of cost. Every colour reserved is a colour removed from the stock of those who compete with the owner, and the stock of colours that buyers will notice and remember is small. Courts must therefore be strict, and they have sometimes been too ready to accept evidence of public recognition that is no more than a firm’s own survey. I would not abolish the protection. I would ask that it be granted rarely and with the proof that the law already requires, since a rule that is sound in principle can still do damage if it is applied loosely.</p>` },
+  items: [
+    it('lsat-rca-34573', 3, 'attitude', 'The author’s attitude toward the protection of a single colour as a trademark is best described as',
+      ['qualified approval: it is sound in principle but should be granted rarely and on strict proof', 'complete rejection, since no one can own a colour', 'unqualified enthusiasm', 'indifference to the outcome', 'suspicion of every company that sells medicine'],
+      '<p>The author calls the objection mistaken “in its premise”, defends the conditions, and ends by asking that protection “be granted rarely and with the proof that the law already requires”. {A}. The author says they “would not abolish” it.</p>'),
+    it('lsat-rca-34574', 2, 'detail', 'According to the passage, one condition that the law has set for a colour to be a mark is that',
+      ['buyers in fact take the colour to identify one maker', 'the colour must be pleasing to most people', 'the colour must be new', 'the company must have invented the product', 'the colour must be used on chocolate'],
+      '<p>The second paragraph says that “the owner must show that buyers, in fact, take the colour to identify one maker”. {A}.</p>'),
+    it('lsat-rca-34575', 3, 'function', 'The author mentions a medicine in which colour tells the patient the strength of the dose primarily in order to',
+      ['give an example of a colour that could not qualify because the trade needs it for a plain reason', 'argue that capsules should be white', 'show that patients choose medicine by colour', 'criticise companies that make medicine', 'prove that colours are cheap'],
+      '<p>The example illustrates the condition that a colour must not be required for function. {A}.</p>'),
+    it('lsat-rca-34576', 4, 'inference', 'The passage suggests that the author would regard a court that accepted a company’s own survey as sufficient proof that buyers identify a colour with the company as',
+      ['too ready to grant a protection that carries real costs', 'correctly applying the law', 'showing the right amount of strictness', 'defending the public from confusion', 'abolishing colour marks'],
+      '<p>The last paragraph says that courts “have sometimes been too ready to accept evidence of public recognition that is no more than a firm’s own survey”. {A}.</p>'),
+    it('lsat-rca-34577', 4, 'attitude', 'The author’s attitude toward those who say that “no one can own a colour” is best described as',
+      ['respectful of the objection’s force but convinced that it rests on a mistaken premise', 'scornful and dismissive', 'in full agreement', 'amused and uninterested', 'resentful that the objection was raised'],
+      '<p>The first paragraph says the objection “has some force” but is “mistaken in its premise”. {A}.</p>'),
+    it('lsat-rca-34578', 5, 'application', 'Which one of the following claims would the author be most likely to accept as appropriate for protection under the principles set out in the passage?',
+      ['A shade of green used for the packaging of a brand of garden tools, shown by independent evidence over many years that most buyers take it to mean that brand, and which is not needed for the tools to work', 'A shade of red used on all warning signs for fire, claimed by a single signmaker', 'A shade of blue claimed by a firm on the day it was first used and before any buyers have seen the product', 'The colour white on all medicine, claimed by one pharmacy chain', 'Every shade of yellow on any kind of product'],
+      '<p>The author accepts a colour that is not required for function and that independent evidence shows buyers take to identify one maker. {A} meets both conditions. The warning colour is needed for plain reasons, and the others lack proof or are too broad.</p>'),
+  ],
+};
+})();
+
+// ---- aa-lab-diamonds ----
+export const aa_lab_diamonds = (() => {
+// LSAT RC passage (natural science, author's attitude): diamonds grown in a laboratory. Original, written for fibub.
+const it = rc('p4187');
+return {
+  group: 'p4187',
+  passage: { title: 'Passage: the diamond that was never dug', passage: `<p>A diamond is carbon whose atoms have been arranged in a tightly bound lattice, and in nature this happens only deep in the earth, where heat and pressure are great enough to force them into that form. For most of history, therefore, a diamond was a thing that had to be dug up. Since the middle of the twentieth century, however, laboratories have been able to reproduce the conditions. In one method, a seed crystal of diamond is placed in a press that squeezes carbon at enormous pressure and high temperature. In another, a gas containing carbon is broken apart in a chamber and the carbon is laid down on a seed, layer by layer. The stones that result are not imitations. They are diamond, with the same crystal structure, the same hardness and the same optical properties as those taken from the ground.</p>
+<p>The jewellery trade’s response to these stones has been curious. Dealers who once insisted that a diamond’s value lay in its being a gift of the earth now warn that a stone grown in a laboratory is “not real”. The phrase is misleading. A grown diamond is not a different mineral, as a glass bead is, and a person who wore one would be wearing a diamond in every sense that physics or chemistry can give the word. What differs is the history of the stone, and a history can matter to a buyer: a person may value a stone because it took a billion years to form, as one may value a signed painting above a perfect copy. But that is a preference to be declared, not a fact of nature to be asserted as though it settled the matter.</p>
+<p>The better arguments about grown stones concern other things. The first is honesty: buyers should be told what they are buying, and the trade should not be allowed to pass off one kind of stone as the other. This is not hard to arrange, since the two can be told apart by instruments that detect the differences in how the crystal grew, and since grown stones can be marked by a tiny inscription on the edge. The second is the cost to the environment and to the people who work in mines. Mining moves great quantities of earth and has often been dangerous; making diamonds uses a great deal of electricity, so the comparison depends on how the power is generated. These are matters that can be measured, and the buyer is entitled to the figures.</p>
+<p>I am inclined to welcome the grown diamond. It has done what a new technology should do, which is to force a question that the old arrangement preferred to leave unasked: what is it that we value in a stone, the thing itself or the story that has been told about it? The honest answer may be a little of each, and it is to the credit of the new stones that they make us say so.</p>` },
+  items: [
+    it('lsat-rca-34579', 3, 'attitude', 'The author’s attitude toward diamonds grown in a laboratory is best described as',
+      ['welcoming, because they are genuine diamonds and raise a useful question about what buyers value', 'hostile, because they are imitations', 'indifferent, because they are the same as natural stones', 'suspicious, because they cannot be told from natural stones', 'fearful of their effect on mining'],
+      '<p>The author says “I am inclined to welcome the grown diamond” and that the stones “are not imitations”. {A}. The author says the two can be told apart by instruments.</p>'),
+    it('lsat-rca-34580', 2, 'detail', 'According to the passage, one method of making diamonds in a laboratory involves',
+      ['breaking apart a gas that contains carbon and laying the carbon down on a seed layer by layer', 'cutting natural stones into smaller pieces', 'melting glass at low temperature', 'digging into the earth with machines', 'mixing diamond dust with water'],
+      '<p>The first paragraph describes this as one of the two methods. {A}.</p>'),
+    it('lsat-rca-34581', 3, 'function', 'The author compares a grown diamond with a glass bead primarily in order to',
+      ['show that a grown diamond differs from an imitation because it is the same mineral', 'argue that glass is more valuable', 'suggest that beads are made of carbon', 'prove that natural diamonds are rare', 'describe how a seed crystal is used'],
+      '<p>The author says that a grown diamond “is not a different mineral, as a glass bead is”. {A}.</p>'),
+    it('lsat-rca-34582', 4, 'inference', 'The passage suggests that the author would regard a buyer who prefers a mined stone because of its long history as',
+      ['entitled to the preference, provided it is declared as a preference and not a claim about the nature of the stone', 'mistaken about the chemistry of diamonds', 'deceived by the trade', 'unwise to pay for a signed painting', 'wrong to ask for figures about mining'],
+      '<p>The author says the preference is “to be declared, not a fact of nature to be asserted”. {A}. The author compares it to valuing a signed painting above a copy, which is not condemned.</p>'),
+    it('lsat-rca-34583', 4, 'attitude', 'The author’s attitude toward the dealers’ statement that a laboratory stone is “not real” is best described as',
+      ['critical, because the phrase suggests a difference in the stone itself that does not exist', 'approving, because it is accurate', 'neutral, because it is only a slogan', 'fearful that dealers will lose their trade', 'surprised that dealers mentioned it'],
+      '<p>The author calls the phrase “misleading”. {A}.</p>'),
+    it('lsat-rca-34584', 5, 'application', 'Which one of the following would the author be most likely to regard as a reasonable response to the question of the environmental cost of grown stones?',
+      ['Publishing, for each kind of stone, figures for the energy used and the source of the electricity, so that buyers can compare them', 'Declaring that grown stones are better for the environment without evidence', 'Declaring that mined stones are always better', 'Banning the sale of grown stones', 'Ignoring the question because stones are small'],
+      '<p>The author says the comparison “depends on how the power is generated” and that buyers are “entitled to the figures”. {A}. The other options assert an answer without measurement or avoid the question.</p>'),
+  ],
+};
+})();
+
+// ---- aa-acting-methods ----
+export const aa_acting_methods = (() => {
+// LSAT RC passage (humanities, author's attitude): feeling versus technique in acting. Original, written for fibub.
+const it = rc('p4188');
+return {
+  group: 'p4188',
+  passage: { title: 'Passage: must an actor feel it?', passage: `<p>One of the oldest quarrels in the theatre is whether a great actor must feel what the character feels. An eighteenth-century essay on the subject held that the best performers are those who feel least: they watch their own performance coolly, as a painter watches a canvas, and produce on the audience the effect of grief or rage without suffering either. The opposite view, which became powerful in the twentieth century, holds that an actor who merely imitates the signs of emotion will be false, and that the actor must draw on memories of the actor’s own life until the feeling is real. Schools of acting have been built on each view, and members of each describe the other with some contempt.</p>
+<p>I have never been persuaded that the quarrel is as sharp as its champions suppose. Consider what the actor must do night after night. A performance runs for months; the same scene must be played, with the same effect, on a night when the actor is ill, or when a member of the audience coughs, or when the actor’s own mind is on a quarrel at home. An actor who depended wholly on summoning real feeling would be at the mercy of the day’s mood and would be unable to repeat the success. And an actor who depended wholly on technique would give a performance that was accurate in every detail and dead in the theatre, since the audience can feel the difference between a gesture that is carried by something and one that is carried by nothing.</p>
+<p>The best actors I have seen appear to do both. They have a trained voice and a precise body, which they can command whatever they are feeling, and they know how to open themselves to the scene so that something of the moment passes into the work. What they bring to the stage, it seems to me, is the habit of attention: they listen to the other actor, notice the audience, and let the scene decide how much feeling is called for. The question “Does the actor feel it?” is the wrong question, because the answer is different on every night and because the audience cannot know it.</p>
+<p>It is a pity that so much teaching sets the two sides against each other, as though a young actor had to choose between becoming a puppet and becoming a patient. Students who learn only to find the feeling are left helpless when it will not come, and students who learn only the outward signs are left with nothing to say. A school that taught both would be doing no more than describing what the good actors already do, and would spare its pupils a quarrel that was never theirs.</p>` },
+  items: [
+    it('lsat-rca-34585', 3, 'attitude', 'The author’s attitude toward the quarrel between the two views of acting is best described as',
+      ['sceptical that the opposition is as sharp as its supporters claim, since good actors combine both', 'strongly in favour of the view that actors must feel', 'strongly in favour of the view that technique is all', 'indifferent to the quarrel', 'angry at actors who disagree'],
+      '<p>The author says “I have never been persuaded that the quarrel is as sharp as its champions suppose” and that the best actors “do both”. {A}.</p>'),
+    it('lsat-rca-34586', 2, 'detail', 'According to the passage, the eighteenth-century essay held that the best performers',
+      ['feel least and watch their own performance coolly', 'draw on memories of their own lives', 'refuse to repeat a performance', 'improvise every scene', 'depend on the audience’s feeling'],
+      '<p>The first paragraph says so. {A}. Drawing on memories is the twentieth-century view.</p>'),
+    it('lsat-rca-34587', 3, 'function', 'The author mentions a night on which the actor is ill or distracted primarily in order to',
+      ['show why an actor who depended wholly on summoning real feeling could not reliably repeat a performance', 'argue that actors should not perform when ill', 'prove that audiences cough', 'support the claim that technique is false', 'describe the training of voice'],
+      '<p>The author says such an actor “would be at the mercy of the day’s mood and would be unable to repeat the success”. {A}.</p>'),
+    it('lsat-rca-34588', 4, 'inference', 'The passage suggests that the author would say that a performance of accurate gestures that is “dead in the theatre” lacks',
+      ['something that carries the gestures, which the audience can sense', 'technique of any kind', 'a trained voice', 'attention to the other actor’s lines only', 'a long run'],
+      '<p>The second paragraph says the audience can feel the difference between a gesture “carried by something and one that is carried by nothing”. {A}. The author does not say that such an actor lacks technique; the performance is accurate.</p>',
+      'Reading “dead” as a lack of technique, when the author says it is accurate in every detail.'),
+    it('lsat-rca-34589', 4, 'attitude', 'The author’s attitude toward the question “Does the actor feel it?” is best described as',
+      ['dismissive of it as the wrong question, since the answer varies and the audience cannot know it', 'convinced that the answer is always yes', 'convinced that the answer is always no', 'eager to settle it by experiment', 'afraid of the answer'],
+      '<p>The author says it “is the wrong question”. {A}.</p>'),
+    it('lsat-rca-34590', 5, 'application', 'Which one of the following teaching approaches would the author be most likely to favour?',
+      ['Training students in voice and movement and also in listening to a partner and opening themselves to a scene, without telling them to prefer one over the other', 'Teaching only exercises for summoning memories', 'Teaching only the outward signs of emotion', 'Telling students that the other side is mistaken and contemptible', 'Forbidding students from feeling anything on stage'],
+      '<p>The author wants a school “that taught both” and spared pupils the quarrel. {A}. The other approaches teach one side only or promote the quarrel.</p>'),
+  ],
+};
+})();
+
+// ---- aa-sports-analytics ----
+export const aa_sports_analytics = (() => {
+// LSAT RC passage (social science, author's attitude): statistics in team sports. Original, written for fibub.
+const it = rc('p4189');
+return {
+  group: 'p4189',
+  passage: { title: 'Passage: the numbers in the dugout', passage: `<p>Professional teams in many sports now employ analysts whose work consists of counting. They record where each shot is taken, how far each player runs and what happens after each kind of pass, and they use the figures to advise the coach: shoot from here and not from there, buy this player and not that. The fashion has produced a body of complaint. Old players and commentators say that the numbers have drained the game of its beauty and that no spreadsheet can capture what a gifted player sees in a fraction of a second. They hold that the coach’s instinct, built up over thousands of matches, is being replaced by clerks.</p>
+<p>The complaint has less to it than its makers think. Much of what the analysts have done is to test the beliefs that instinct had handed down. In basketball, for example, players and coaches long assumed that a shot from near the basket was always better than one from farther out, and that long shots should be taken only in desperation. Counting every shot showed that, for a team whose players can make about a third of their long shots from behind the three-point line, a long shot is worth more on average than a medium one, since it scores three points and not two. Teams that changed their habits accordingly won more matches. Instinct had not been refuted by a machine; it had been corrected by arithmetic that anyone could check.</p>
+<p>It would be a mistake, however, to join the enthusiasts in supposing that the numbers have made judgment obsolete. A count tells us what happened, and often why, but a decision is about what will happen, and for that the analyst must assume that the future will resemble the past. A player whose figures were excellent against weak teams may fail against strong ones, and a statistic that is easy to count, such as shots taken, can lead a team to neglect what is hard to count, such as the defender who forces an opponent to give up a good shot. The analyst who forgets this will make the same error as the coach who trusts only his instinct.</p>
+<p>What I find most encouraging is that the best teams do not choose between the two. They ask the analysts to find the pattern and the coaches to say whether it makes sense on the court, and each is allowed to overrule the other when the evidence is clear. That arrangement has the virtue of being open to correction. A coach who is wrong learns it from the figures; an analyst who is wrong learns it from the coach. A sport that has always been argued over in bars is better served by arguments in which someone has to show a count.</p>` },
+  items: [
+    it('lsat-rca-34591', 3, 'attitude', 'The author’s attitude toward the use of statistical analysis in team sports is best described as',
+      ['approving, with a warning that numbers do not replace judgment', 'hostile, because it has drained the game of beauty', 'uncritically enthusiastic', 'indifferent', 'fearful for the future of the game'],
+      '<p>The author says that the complaint “has less to it than its makers think” but also warns against supposing that “the numbers have made judgment obsolete”, and calls the combined approach “encouraging”. {A}.</p>'),
+    it('lsat-rca-34592', 2, 'detail', 'According to the passage, counting every shot in basketball showed that, for a team whose players make about a third of their long shots,',
+      ['a long shot behind the three-point line is worth more on average than a medium one', 'long shots should never be taken', 'medium shots are always better', 'shots near the basket are worthless', 'players should not be counted'],
+      '<p>The second paragraph says so, since a long shot scores three points and not two. {A}.</p>'),
+    it('lsat-rca-34593', 3, 'function', 'The author mentions the defender who forces an opponent to give up a good shot primarily in order to',
+      ['illustrate something important that is hard to count and so may be neglected', 'argue that defenders are overpaid', 'show that shooting is unimportant', 'describe how analysts record passes', 'prove that instinct is always right'],
+      '<p>The author calls it an example of what is “hard to count”. {A}.</p>'),
+    it('lsat-rca-34594', 4, 'inference', 'The passage suggests that the author believes that an analyst’s advice based on a player’s figures against weak teams',
+      ['may be unreliable when the player faces strong teams', 'is certain to be correct', 'proves that instinct is useless', 'should be ignored by all coaches', 'applies only in basketball'],
+      '<p>The author says that such a player “may fail against strong ones” and that the analyst must assume the future will resemble the past. {A}.</p>'),
+    it('lsat-rca-34595', 4, 'attitude', 'The author’s attitude toward the complaint that analysts are replacing instinct with clerks is best described as',
+      ['unsympathetic, since analysts have mostly tested inherited beliefs and corrected some', 'fully in agreement', 'amused but convinced', 'resigned to its truth', 'unaware of it'],
+      '<p>The author says the complaint “has less to it than its makers think” and that “instinct had not been refuted by a machine; it had been corrected by arithmetic”. {A}.</p>'),
+    it('lsat-rca-34596', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the author’s claim that the best arrangement lets analysts and coaches overrule each other?',
+      ['Over several seasons, teams in which both groups could overrule the other made fewer repeated errors than teams in which one group always had the final say.', 'Teams that employ analysts are richer than other teams.', 'Some commentators dislike statistics.', 'Basketball players make about a third of their long shots.', 'Spreadsheets are used in many businesses.'],
+      '<p>The claim is that each group corrects the other. Evidence that mutual power to overrule leads to fewer repeated errors supports it. {A}. The other options do not bear on the arrangement.</p>'),
+  ],
+};
+})();
+
+// ---- aa-holographic-wills ----
+export const aa_holographic_wills = (() => {
+// LSAT RC passage (law, author's attitude): wills written by hand without witnesses. Original, written for fibub.
+const it = rc('p4190');
+return {
+  group: 'p4190',
+  passage: { title: 'Passage: the will on the back of the envelope', passage: `<p>The usual rule is that a will is valid only if the person who made it signed it in front of witnesses, who then signed it too. The rule is old and its purpose is clear: it makes it harder to forge a will, and it gives a court someone to question about whether the person understood what was being signed and was not under pressure. Yet some legal systems also recognise a handwritten will, called a holographic will, that is written and signed entirely in the maker’s own hand and has no witnesses at all. Such wills have been upheld when they were scribbled on notepaper, on the back of an envelope, and in one well-known case, on the side of a farm tractor. Lawyers tend to treat them with a faint horror.</p>
+<p>I think the lawyers are too severe. The reasons for the rule on witnesses are good, but they are reasons about the risk of fraud, and the law does not protect against every risk at every cost. The witnesses guard against a forged signature, but a will written wholly in the hand of the maker offers another kind of safeguard: handwriting can be compared with other examples of the person’s writing by experts, and a long document in a distinctive hand is much harder to counterfeit than a signature at the foot of a typed page. And the law is right to remember what is at stake. A person who lives far from any lawyer, or who is dying in a hospital at night, may have no chance to find two witnesses who can sign. To tell such a person that the last wishes are void because of a missing signature is to put the form above the substance.</p>
+<p>Nevertheless, the critics have a point that should not be waved away. Handwritten wills are a prolific source of litigation. They are often vague, since their makers do not know which words the law needs, and they may be written in haste or under stress. A document that says “everything to Anna” may mean the house, the savings, or only the furniture in a particular room. Courts have been left to guess, and relatives who have been disappointed are quick to dispute. The saving of the cost of a lawyer may therefore be a poor bargain when the estate is divided among angry people, and the bargain is worse when the writer, being alone, cannot be asked what was meant.</p>
+<p>The right course, in my view, is not to abolish the handwritten will but to make it better understood. Governments could publish a short, plain guide stating what such a will should contain, and could provide a free service for storing it safely. The law would then keep a door open for those who have no other way to make their wishes known, and would reduce the price that the door now exacts.</p>` },
+  items: [
+    it('lsat-rca-34597', 3, 'attitude', 'The author’s attitude toward the recognition of handwritten wills is best described as',
+      ['supportive but aware of their costs, preferring improvement to abolition', 'strongly opposed to recognising them', 'indifferent to whether they are recognised', 'uncritical of them', 'convinced that they are always forgeries'],
+      '<p>The author says the lawyers are “too severe”, grants that critics “have a point”, and proposes to “make it better understood” and not abolish it. {A}.</p>'),
+    it('lsat-rca-34598', 2, 'detail', 'According to the passage, a purpose of the rule that a will be signed before witnesses is to',
+      ['make forgery harder and give a court someone to question', 'ensure that wills are typed', 'reduce the cost of a lawyer', 'make handwriting impossible to compare', 'allow relatives to dispute the will'],
+      '<p>The first paragraph says so. {A}.</p>'),
+    it('lsat-rca-34599', 3, 'function', 'The author mentions a person dying in a hospital at night primarily in order to',
+      ['illustrate a case in which requiring witnesses might defeat a person’s last wishes', 'argue that hospitals should employ lawyers', 'show that handwritten wills are common', 'suggest that such people are under pressure', 'prove that witnesses are always available'],
+      '<p>The author says that voiding such a will would be “to put the form above the substance”. {A}.</p>'),
+    it('lsat-rca-34600', 4, 'inference', 'The passage suggests that a handwritten will that reads “everything to Anna” is a source of dispute because',
+      ['the phrase may be read as covering more or less than the writer meant, and the writer cannot be asked', 'it was signed before witnesses', 'handwriting cannot be compared', 'Anna is certain to be a relative', 'wills must be typed'],
+      '<p>The third paragraph says the phrase “may mean the house, the savings, or only the furniture” and the writer “cannot be asked what was meant”. {A}.</p>'),
+    it('lsat-rca-34601', 4, 'attitude', 'The author’s attitude toward the lawyers’ “faint horror” at handwritten wills is best described as',
+      ['partly sympathetic, but of the view that the lawyers go too far', 'in complete agreement with the lawyers', 'scornful of the lawyers’ motives', 'amused but uninterested', 'puzzled by their reasons'],
+      '<p>The author says the lawyers are “too severe” but later concedes that critics have a point. {A}.</p>'),
+    it('lsat-rca-34602', 5, 'weaken', 'Which one of the following, if true, would most weaken the author’s proposal of a plain guide and a free storage service?',
+      ['Most people who write wills by hand never see government publications and have no wish to deposit their wills anywhere.', 'Handwritten wills are often vague.', 'Courts have upheld wills written on envelopes.', 'Relatives dispute wills.', 'Handwriting can be compared by experts.'],
+      '<p>The proposal depends on people using the guide and the store. If those who write by hand do neither, it would not reduce the cost. {A}. The other options are points the author already accepts.</p>'),
+  ],
+};
+})();
