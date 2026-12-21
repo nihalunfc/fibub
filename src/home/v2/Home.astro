@@ -14,6 +14,7 @@ import { siteHeadline } from '../../lib/headline';
 import CountStrip from '../../components/CountStrip.astro';
 import { CURRICULA } from '../../data/curricula';
 import changelog from '../../data/changelog.json';
+import viewsCsv from '../../../data/views/all-time.csv?raw';
 const { preview = false } = Astro.props as { preview?: boolean };
 
 const tools = await allTools();
@@ -36,6 +37,11 @@ for (const c of changelog as { date: string; title: string; tools: string[]; sit
   for (const id of c.tools) if (byId.has(id) && !seen.has(id) && fresh.length < 4) { seen.add(id); fresh.push({ id, date: c.date }); }
   if (fresh.length >= 4) break;
 }
+// Most used tools, written into the page at build time from the published counts (data/views), so the
+// list is real text and links for every reader and search engine; the script below refreshes it live.
+const viewRows = viewsCsv.trim().split('\n').slice(1).map((l) => l.split(',')).map(([, t, v, u]) => ({ t, v: +v, u: +u }));
+const topBuilt = viewRows.filter((r) => r.t && byId.has(r.t)).sort((x, y) => y.u - x.u || y.v - x.v).slice(0, 10);
+const fmtN = (n: number) => n.toLocaleString('en');
 const day = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 const star = '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>';
@@ -141,12 +147,12 @@ const promises = ['Runs in your browser', 'Nothing is uploaded', 'No sign-up', '
     </section>
   </div>
 
-  <section class="top" hidden aria-labelledby="top-h">
+  <section class="top" hidden={!topBuilt.length} aria-labelledby="top-h">
     <div class="sec-h">
       <h2 id="top-h">Most used tools</h2>
       <a href="/stats/">All stats</a>
     </div>
-    <ol class="top-list"></ol>
+    <ol class="top-list">{topBuilt.map((r) => <li><a href={toolUrl(byId.get(r.t)!)}>{byId.get(r.t)!.data.name}</a><span class="n"><b>{fmtN(r.u)}</b> {r.u === 1 ? 'use' : 'uses'}</span><span class="n"><b>{fmtN(r.v)}</b> {r.v === 1 ? 'view' : 'views'}</span></li>)}</ol>
     <p class="note">Running totals of how often each tool was used and its page opened. Nothing about you is kept.</p>
   </section>
 
