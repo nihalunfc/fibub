@@ -5063,3 +5063,169 @@ return {
   ],
 };
 })();
+
+// ---- di-negotiable_instruments ----
+export const di_negotiable_instruments = (() => {
+// LSAT RC passage (law and economic history, detail and inference): the bill of exchange. Original, written for fibub.
+const it = rc('p4226');
+return {
+  group: 'p4226',
+  passage: { title: 'Passage: money that could travel on paper', passage: `<p>A merchant in a medieval trading city who wished to buy cloth in a distant market faced an awkward choice. He could carry coins, and risk robbery and shipwreck, or he could do without. The bill of exchange, which appeared in the trading cities of Italy by the thirteenth century, offered a third way. The merchant paid a banker at home a sum in local coin and received a written order, addressed to the banker’s agent in the distant city, to pay an equal value in that city’s money to the merchant or to a person he named. No coin crossed the sea; only a piece of paper did. The banker earned his living from the difference between the rates at which the two currencies were exchanged, a difference that also concealed a charge for the loan implied by the delay.</p>
+<p>Such a document was at first a private arrangement between known persons. Its value as a means of payment grew when it became transferable. If the person to whom the bill was payable wrote his name on the back, an act called endorsement, he could hand it to a third person, who could in turn collect the money or pass the bill on. A bill could thus travel through several hands before it was presented for payment, and it served in the meantime as money. Yet such a bill was only as good as the willingness of people to take it. A buyer who took a bill from a stranger might find, when he presented it, that the maker of the bill disputed the original transaction, perhaps claiming that the goods had never arrived. The buyer would then have lost the value he had given for the paper.</p>
+<p>Courts, and the merchants whose practices they recorded, met the difficulty with a principle that became central to the law of such documents. A person who took a bill in good faith, for value and without notice of any defect, was entitled to be paid on it even if the person who had first issued it could have refused to pay the original holder. The later holder was not to be affected by a quarrel of which he knew nothing. This rule made bills more readily acceptable, since the person taking one no longer needed to investigate its history. The price of the rule was paid by the person who had been tricked or cheated into issuing a bill, who could recover from the cheat but could not refuse to pay an innocent holder.</p>
+<p>The same ideas passed into the cheque and the promissory note. Their history shows that the law of money has often been made not by rulers but by merchants, who needed a document that strangers could trust, and that a legal rule which looks harsh to one party may be what gives the whole system its value.</p>` },
+  items: [
+    it('lsat-rcd-34813', 2, 'detail', 'According to the passage, the banker who issued a bill of exchange earned his living mainly from',
+      ['the difference between the rates at which the two currencies were exchanged', 'a fee paid by the person who collected the bill', 'the coins that the merchant carried on his ship', 'a share of the cloth that was bought', 'a tax paid by the court'],
+      '<p>The first paragraph says so. {A}.</p>'),
+    it('lsat-rcd-34814', 3, 'detail', 'According to the passage, endorsement made it possible for a bill of exchange to',
+      ['be passed through several hands before it was presented for payment', 'be paid in a currency of the holder’s choice', 'be refused by the person who had first issued it', 'be sent without any written order', 'be paid without being presented'],
+      '<p>The second paragraph says that, by writing his name on the back, the payee could hand it to a third person, so that a bill could “travel through several hands”. {A}.</p>'),
+    it('lsat-rcd-34815', 4, 'inference', 'It can be inferred from the passage that, before the rule about good-faith holders developed, a person who was offered a bill by a stranger would have been',
+      ['reluctant to accept it without finding out whether the original transaction was sound', 'certain to be paid in full when the bill was presented', 'protected from any claim by the issuer', 'required to endorse it before accepting it', 'unable to transfer it to anyone else'],
+      '<p>The passage says that the rule meant that the person taking a bill “no longer needed to investigate its history”. Before the rule, he would have needed to. {A}.</p>'),
+    it('lsat-rcd-34816', 4, 'inference', 'The passage suggests that a person who had been tricked into issuing a bill, and whose bill had since been passed to an innocent holder in good faith, would',
+      ['have to pay the holder, but could seek to recover the money from the cheat', 'be excused from paying the holder', 'be allowed to refuse payment if the goods had never arrived', 'be required to pay twice', 'lose the right to sue anyone'],
+      '<p>The third paragraph says the issuer “could recover from the cheat but could not refuse to pay an innocent holder”. {A}. {C} is the position that the rule removed against later holders.</p>', 'Applying the issuer’s right of refusal against the later holder.'),
+    it('lsat-rcd-34817', 4, 'function', 'The author mentions the possibility that a buyer might find that the maker of a bill disputed the original transaction primarily in order to',
+      ['illustrate the risk that made people reluctant to accept transferable bills', 'argue that merchants were dishonest', 'show that bills were rarely used', 'explain how bankers set exchange rates', 'describe how endorsement was invented'],
+      '<p>The sentence follows the remark that a bill was only as good as people’s willingness to take it, and sets up the difficulty that the good-faith rule met. {A}. The author does not argue that merchants were dishonest in general ({B}).</p>'),
+    it('lsat-rcd-34818', 5, 'application', 'Which one of the following situations is most analogous to the way the rule about good-faith holders worked, as the passage describes it?',
+      ['A shop accepts a gift voucher from a customer who received it as a present, and the shop pays the holder even though the person who bought the voucher had been cheated into buying it.', 'A shop refuses a gift voucher because it cannot confirm who first bought it.', 'A bank pays the full value of a lost banknote to the finder.', 'A shop that sold a voucher cancels it whenever the buyer asks for a refund.', 'A shop gives vouchers only to customers it knows personally.'],
+      '<p>The rule protects a later holder who took the document in good faith, against disputes between the original parties. {A} does exactly that for a voucher. The others deny the later holder’s protection or involve a finder rather than a holder who gave value.</p>'),
+  ],
+};
+})();
+
+// ---- di-thunderstorm_charge ----
+export const di_thunderstorm_charge = (() => {
+// LSAT RC passage (natural science, detail and inference): how storm clouds become charged. Original, written for fibub.
+const it = rc('p4227');
+return {
+  group: 'p4227',
+  passage: { title: 'Passage: where lightning gets its charge', passage: `<p>A flash of lightning can carry a current of tens of thousands of amperes, and the air it passes through is heated to a temperature several times that of the surface of the sun. The sudden expansion of that heated air produces the shock wave that we hear as thunder. Because light travels almost instantly and sound travels at about a third of a kilometre each second, a person who counts the seconds between flash and thunder and divides by three gets a fair estimate of the distance in kilometres. Much less obvious than the flash is the question of how a cloud becomes charged in the first place. Although it has been studied for more than a century, the process is not completely understood.</p>
+<p>Most researchers agree on the broad outline. A thunderstorm cloud is built by strong rising currents of warm, moist air, which carry droplets of water high into regions far below freezing. There the cloud holds a mixture: tiny ice crystals, droplets of liquid water that have not frozen even though they are colder than the usual freezing point, and soft pellets of ice, called graupel, that form when droplets freeze onto a crystal. The pellets are heavy and tend to fall, while the crystals are light and are carried upward by the currents. As a result, the two kinds of particle collide often.</p>
+<p>In laboratory experiments, a collision between a crystal and a pellet transfers a small amount of electric charge from one to the other. The sign of the charge depends on conditions, notably on the temperature and on the amount of liquid water present. Over a wide range of conditions in a storm, the pellets tend to become negatively charged and the crystals positively charged. Because the pellets fall and the crystals rise, the two charges are separated, with a region of negative charge in the middle of the cloud and a region of positive charge above it. Often, a smaller positive region forms near the base. The voltage between the regions, and between the cloud and the ground, builds until the air can no longer insulate, and a discharge occurs.</p>
+<p>The picture accounts for several observations: that lightning is rare in clouds that do not reach high enough to contain ice, and that storms in which strong updrafts carry much ice upward produce the most lightning. But there are gaps. The laboratory results differ in detail between experiments, and the number of collisions in a storm is so large that small effects might matter that no experiment has measured. Nor is it clear how the first spark begins, since the field measured inside a cloud is usually weaker than what is needed to break down clean air by itself. Researchers have suggested that ice particles may help by concentrating the field in small regions, but the matter is not settled.</p>` },
+  items: [
+    it('lsat-rcd-34819', 2, 'detail', 'According to the passage, a person can estimate the distance of a lightning flash in kilometres by',
+      ['counting the seconds between the flash and the thunder and dividing by three', 'multiplying the seconds between the flash and the thunder by three', 'timing how long the flash lasts', 'measuring the height of the cloud', 'counting the number of flashes in a minute'],
+      '<p>The first paragraph gives this rule. {A}. Sound travels at about a third of a kilometre a second, so each three seconds is about a kilometre.</p>'),
+    it('lsat-rcd-34820', 3, 'detail', 'According to the passage, the heavy pellets of ice that form in a thunderstorm cloud are called',
+      ['graupel', 'crystals', 'droplets', 'updrafts', 'thunder'],
+      '<p>The second paragraph says so. {A}. The lighter particles that are carried upward are the crystals.</p>'),
+    it('lsat-rcd-34821', 4, 'inference', 'It can be inferred from the passage that, over a wide range of storm conditions, the upper part of a thundercloud is',
+      ['positively charged, because the crystals that carry positive charge are carried upward', 'negatively charged, because the pellets are carried upward', 'uncharged, because the charges cancel one another', 'warmer than the middle of the cloud', 'free of ice'],
+      '<p>The crystals tend to become positive and are carried up by the currents, so a region of positive charge forms above the negative region. {A}. The pellets fall, so {B} is wrong.</p>'),
+    it('lsat-rcd-34822', 4, 'inference', 'The passage suggests that lightning would be least likely to occur in a cloud that',
+      ['did not rise high enough to contain ice', 'contained strong updrafts carrying ice upward', 'held both crystals and pellets', 'had a region of positive charge above a region of negative charge', 'produced thunder'],
+      '<p>The fourth paragraph says that lightning is rare in clouds that do not reach high enough to contain ice. {A}. Thunder in {E} is produced by lightning.</p>'),
+    it('lsat-rcd-34823', 4, 'function', 'The author mentions that the field measured inside a cloud is usually weaker than what is needed to break down clean air primarily in order to',
+      ['point to an unsolved problem about how a lightning flash begins', 'show that clouds are not charged at all', 'explain why thunder follows lightning', 'argue that laboratory experiments are worthless', 'describe how the pellets are formed'],
+      '<p>The author says “nor is it clear how the first spark begins” and gives this measurement as the reason. {A}.</p>'),
+    it('lsat-rcd-34824', 5, 'application', 'Which one of the following findings would most support the passage’s account of how a thundercloud becomes charged?',
+      ['Instruments carried through storms found negative charge concentrated in the middle of the cloud and positive charge above it, in the region where crystals were most numerous.', 'Lightning is rare in clouds that are too low to contain ice.', 'Thunder is heard a few seconds after a flash.', 'A flash of lightning heats the air to a very high temperature.', 'Some storms produce more lightning than others.'],
+      '<p>The account predicts negative charge in the middle and positive charge above, where the crystals are. Finding exactly that is direct support. {A}. The facts in {B} are already cited as consistent with the picture, but they do not test the placement of the charges, and {C} and {D} concern thunder and heat.</p>'),
+  ],
+};
+})();
+
+// ---- di-movable_type ----
+export const di_movable_type = (() => {
+// LSAT RC passage (history of technology and the humanities, detail and inference): printing with movable type. Original, written for fibub.
+const it = rc('p4228');
+return {
+  group: 'p4228',
+  passage: { title: 'Passage: why the same invention changed one continent more than another', passage: `<p>Printing from carved blocks of wood was known in East Asia for centuries before it appeared in Europe, and the idea of printing from individual pieces of type that can be arranged and rearranged is also older there than in Europe. A clay type was described in China in the eleventh century, and by the thirteenth century, metal type was in use in Korea, where a Buddhist anthology printed with it in 1377 is the oldest surviving book of its kind. Yet when a German goldsmith printed a Bible with metal type in the middle of the fifteenth century, the effects on his society were far larger and more rapid than anything that earlier printing had produced. Historians have long asked why.</p>
+<p>One explanation is the nature of the writing system. A text in an alphabet of a few dozen letters can be set from a small stock of type, each piece used again and again. A text in a script that uses thousands of characters needs a vast collection of pieces, and a compositor must find each one among them. For a printer who needed to produce several different works, the labour of setting type could exceed the labour of carving a block for each page, which could be used again if a second edition was wanted. The advantage of movable type was therefore much greater for an alphabet than for a script of that kind.</p>
+<p>A second explanation lies in the material skills that the goldsmith already had. Making type required a mould into which molten metal could be poured so that thousands of identical letters came out alike, a metal that melted at a low temperature but set hard enough to bear the pressure of printing, and an ink that would stick to metal. Existing inks made of soot and water, used with wooden blocks, did not do so, and the printer needed an ink with an oil base, similar to that used by painters. The press itself was adapted from presses used to squeeze grapes and olives. Each part was a familiar technique, put to a new use; it was the combination that was new.</p>
+<p>A third explanation concerns demand. Europe had many universities, merchants and courts that needed copies of texts, and a growing number of people who could read. Copying by hand was slow and costly, and every copy introduced errors. The press offered many copies, each the same as the others, at a fraction of the price. In regions where large numbers of readers did not exist, even a cheaper book would have found few buyers.</p>
+<p>None of these explanations is sufficient alone. Together they suggest that the success of an invention depends not only on its originality but on the conditions that surround it, and that the same device may transform one society and leave another much as it was.</p>` },
+  items: [
+    it('lsat-rcd-34825', 2, 'detail', 'According to the passage, the oldest surviving book printed with metal type is',
+      ['a Buddhist anthology printed in Korea in 1377', 'a Bible printed by a German goldsmith in the fifteenth century', 'a clay-type book from eleventh-century China', 'a book printed with carved wooden blocks', 'a text set in an alphabet of a few dozen letters'],
+      '<p>The first paragraph says so. {A}. The German Bible is the printing with the greatest effects, not the oldest surviving book.</p>', 'Confusing the most influential early printing with the oldest.'),
+    it('lsat-rcd-34826', 3, 'detail', 'According to the passage, the ink used with wooden blocks did not suit metal type because',
+      ['it did not stick to metal, so an oil-based ink was needed', 'it was too expensive to make in large amounts', 'it dried before the type could be arranged', 'it was made from fruit', 'it could not be used on paper'],
+      '<p>The third paragraph says that soot-and-water inks did not stick to metal. {A}.</p>'),
+    it('lsat-rcd-34827', 4, 'inference', 'The passage suggests that, for a printer in East Asia who wished to print a single page of text once, the use of movable type compared with carving a block would have been',
+      ['of little advantage, because setting thousands of characters could cost more labour than carving the page', 'much cheaper, because type can be reused', 'impossible, because metal cannot be shaped', 'necessary, because blocks could not be used for a second edition', 'equally advantageous as for a printer using an alphabet'],
+      '<p>The second paragraph says the labour of setting type could exceed the labour of carving a block for each page, and that the advantage was therefore much greater for an alphabet. {A}. {E} contradicts that conclusion.</p>'),
+    it('lsat-rcd-34828', 4, 'inference', 'It can be inferred from the passage that the author regards the contribution of the German goldsmith as',
+      ['a new combination of techniques that were already familiar', 'a wholly original invention with no earlier parts', 'the first use of printing anywhere in the world', 'a modification of a Korean press', 'a minor change in the way books were copied'],
+      '<p>The third paragraph says that each part was a familiar technique, “put to a new use; it was the combination that was new”. {A}. {B} and {C} are contradicted by the first paragraph and this sentence.</p>'),
+    it('lsat-rcd-34829', 4, 'function', 'The author mentions that every copy made by hand introduced errors primarily in order to',
+      ['show one reason why the press offered an advantage over copying by hand', 'argue that hand copying was more accurate than printing', 'explain why a goldsmith was needed to make type', 'support the claim that Europe had few readers', 'describe the mould used in casting type'],
+      '<p>The sentence is part of the case that the press offered identical copies cheaply, which is the demand explanation. {A}.</p>'),
+    it('lsat-rcd-34830', 5, 'application', 'Which one of the following pieces of evidence would most strengthen the third explanation, the one concerned with demand?',
+      ['In regions of Europe where few people could read, printing shops opened later and failed more often than in regions with many readers.', 'The goldsmith had earlier made moulds for coins.', 'Wooden blocks were used in Europe for playing cards.', 'The Korean anthology was printed on paper.', 'Oil-based inks were used by painters.'],
+      '<p>The demand explanation holds that printing succeeds where there are many readers. Evidence that shops did worse where few could read supports it. {A}. {B} and {E} relate to the second explanation, which concerns skills and materials.</p>'),
+  ],
+};
+})();
+
+// ---- di-consumer_cooperatives ----
+export const di_consumer_cooperatives = (() => {
+// LSAT RC passage (social science and economic history, detail and inference): the first successful consumer cooperative. Original, written for fibub.
+const it = rc('p4229');
+return {
+  group: 'p4229',
+  passage: { title: 'Passage: the shop that shared its profits', passage: `<p>In the industrial towns of northern England in the 1840s, a wage-earner’s family spent most of its income on food and fuel, and much of what it bought was of poor quality. Shopkeepers often sold on credit at high prices, weighed goods with false weights and mixed flour with chalk or tea with dried leaves. A number of attempts had been made to set up shops owned by their customers, but most had failed within a few years, through theft, bad management or a quarrel among the members. In 1844, a group of twenty-eight men in a cotton town, most of them weavers, opened a small shop in a rented room that became the model of the successful cooperative. It began by selling only a few staples: flour, butter, sugar and oatmeal.</p>
+<p>Its founders adopted a set of practices that were less novel than their combination. Goods were sold at the going market price, not below it. The profit that remained after costs was not kept by the owners, as in a private shop, but returned to each member in proportion to the amount that he or she had spent in the shop, so that the more a family bought, the larger its share. Each member had a single vote in the affairs of the society, whatever the number of shares held. Goods were sold for cash, which protected the shop from the bad debts that ruined others; goods were of the quality that they claimed to be, and honestly weighed. A small part of the profit was set aside for education.</p>
+<p>The decision to sell at market prices was a deliberate one. A shop selling below the going price would have angered the neighbouring shopkeepers, who might have refused to supply it, and would have had no surplus to return. By selling at ordinary prices and distributing the surplus afterward, the society gave its members a form of saving that most had never had, since the return arrived as a lump sum that could pay for a winter’s coal or a child’s clothing. The policy of cash sales was also a hardship for the poorest, who could not always pay at the time of purchase, and the society was criticised for this.</p>
+<p>By the end of the century, there were many hundreds of such societies in Britain, and the form had spread to other countries and to other kinds of business, from banking to farming. Their success did not make them immune from trouble. Some became cautious and bureaucratic, and in larger societies the single vote of each member meant little to the individual. Yet the principles that the weavers adopted remain the basis of cooperatives today.</p>` },
+  items: [
+    it('lsat-rcd-34831', 2, 'detail', 'According to the passage, the profit of the shop that opened in 1844 was',
+      ['returned to each member in proportion to the amount the member spent in the shop', 'kept by the founders, as in a private shop', 'divided equally among all members', 'used to lower the price of goods below the market price', 'distributed according to the number of shares held'],
+      '<p>The second paragraph says so. {A}. Shares affected neither the vote nor the share of profit ({E}).</p>', 'Confusing the rule for profits with the rule for votes.'),
+    it('lsat-rcd-34832', 3, 'detail', 'According to the passage, earlier attempts to set up shops owned by customers had mostly',
+      ['failed within a few years', 'sold goods below the market price', 'been owned by shopkeepers', 'returned profits to members', 'spread to other countries'],
+      '<p>The first paragraph says that most had failed within a few years. {A}.</p>'),
+    it('lsat-rcd-34833', 4, 'inference', 'It can be inferred from the passage that the founders chose to sell at the going market price in part because',
+      ['selling below it would have provoked neighbouring shopkeepers and left no surplus to return', 'their customers could not afford higher prices', 'the shop sold only a few staples', 'members preferred to receive credit', 'cash sales were cheaper than credit sales'],
+      '<p>The third paragraph says so directly. {A}. The others are not given as reasons.</p>'),
+    it('lsat-rcd-34834', 4, 'inference', 'The passage suggests that a family’s share of the surplus, as a form of saving, was valuable to its members mainly because',
+      ['it came as a lump sum that could be used for large expenses', 'it was paid every week in coins', 'it was larger than the family’s spending in the shop', 'it was the only profit available to wage-earners', 'it allowed the family to buy on credit'],
+      '<p>The third paragraph says the return arrived “as a lump sum that could pay for a winter’s coal or a child’s clothing”. {A}.</p>'),
+    it('lsat-rcd-34835', 4, 'function', 'The author mentions that the policy of cash sales was a hardship for the poorest primarily in order to',
+      ['note a cost of a policy that was in other respects a source of the society’s strength', 'argue that the society should have sold on credit', 'prove that the society failed', 'show that shopkeepers used false weights', 'explain why the society chose a single vote for each member'],
+      '<p>Cash sales protected the shop from bad debts but bore hardest on the poorest. {A}. The author does not say the policy was mistaken overall ({B}).</p>'),
+    it('lsat-rcd-34836', 5, 'application', 'Which one of the following arrangements most closely follows the principles that the passage attributes to the shop opened in 1844?',
+      ['A cooperative bakery that sells bread at the usual local price, returns its surplus to members in proportion to their purchases, and gives each member one vote', 'A bakery owned by one family that keeps all of its profit', 'A bakery that sells bread below cost and returns no surplus', 'A bakery whose members have votes in proportion to the money they invested', 'A bakery that sells on credit and divides its surplus equally among members'],
+      '<p>The practices are market prices, surplus returned in proportion to spending, and one vote per member. {A} has all three. {D} gives votes by investment, and {E} sells on credit and divides equally.</p>'),
+  ],
+};
+})();
+
+// ---- di-fog_nets ----
+export const di_fog_nets = (() => {
+// LSAT RC passage (natural science and engineering, detail and inference): harvesting water from fog. Original, written for fibub.
+const it = rc('p4230');
+return {
+  group: 'p4230',
+  passage: { title: 'Passage: water from the air without rain', passage: `<p>Along parts of the coast of northern Chile, a belt of desert receives almost no rain in an average year, and in some places a decade may pass without a measurable shower. Yet on the slopes facing the sea, a dense sea fog rolls in nearly every night and lingers until the morning. The fog is made of droplets so fine that they hang in the air instead of falling, and it is these droplets that scientists and villagers have learned to catch. The device is simple: a large panel of fine mesh, stretched between two posts and set at right angles to the wind. As the fog drifts through, droplets strike the mesh strands, cling to them, run together into larger drops and then trickle down into a gutter at the bottom, from which a pipe leads to a tank.</p>
+<p>The idea is old. Some plants in foggy deserts have long used leaves or spines to collect droplets, and certain beetles in the Namib Desert tilt their bodies into the fog and drink the water that gathers on their backs. The first experiments with nets in Chile in the 1950s led to projects in several countries, and in a few villages, the nets have supplied water for homes, gardens and small tree nurseries for decades. A typical net may collect a few litres of water for every square metre of mesh on a good day, though the amount varies enormously with the site and the season, and may be nothing at all on a clear night.</p>
+<p>The performance of a net depends on several features. The fog must be frequent and thick, which means that the best sites are on ridges and slopes facing the sea, where the air is forced up and chilled. The wind must be steady, since a net in still air collects little. A mesh that is too coarse lets droplets slip through, and one that is too fine clogs, because water bridges the gaps between the strands and holds the droplets on the surface instead of letting them run down. Recent work has therefore tried new weaves and coatings that allow water to flow off more freely.</p>
+<p>Fog nets are no cure for every dry region. They need fog, and many deserts have none. The water they supply is modest, enough for a village’s drinking and gardens but not for large-scale farming. They require maintenance, since wind can tear the mesh. And in places where fog is abundant only in one season, the water must be stored. Where the conditions are right, however, they offer a source of water that needs neither power nor pumps, and whose running costs are very small.</p>` },
+  items: [
+    it('lsat-rcd-34837', 2, 'detail', 'According to the passage, the droplets in the fog are caught by a net because they',
+      ['strike the strands of the mesh, cling to them and run together into larger drops', 'fall through the mesh into a tank', 'freeze when they touch the posts', 'are drawn upward by the wind', 'dissolve in the mesh'],
+      '<p>The first paragraph describes this sequence. {A}.</p>'),
+    it('lsat-rcd-34838', 3, 'detail', 'According to the passage, a net in which the mesh is too fine collects less water because',
+      ['water bridges the gaps between the strands and holds the droplets on the surface', 'droplets slip through the gaps', 'the wind cannot pass through it', 'the strands are too weak to hold the droplets', 'it faces away from the sea'],
+      '<p>The third paragraph says that too fine a mesh clogs because water bridges the gaps. {A}. Droplets slipping through is the fault of a mesh that is too coarse ({B}).</p>', 'Reversing the faults of coarse and fine mesh.'),
+    it('lsat-rcd-34839', 4, 'inference', 'The passage suggests that a net placed in a valley sheltered from the sea, where the air is still and rarely forced upward, would',
+      ['collect little water, because the conditions it needs are missing', 'collect more than a net on a ridge facing the sea', 'collect water only on clear nights', 'be torn more easily by the wind', 'need a finer mesh than any other net'],
+      '<p>The passage says the best sites are on slopes where the air is forced up and chilled and that the wind must be steady. A sheltered site lacks both. {A}.</p>'),
+    it('lsat-rcd-34840', 4, 'inference', 'The author’s remark that the water from nets is “enough for a village’s drinking and gardens but not for large-scale farming” most strongly suggests that',
+      ['the amount of water that a net collects is small compared with the needs of commercial agriculture', 'villages in foggy regions do not grow gardens', 'nets cannot be used to supply drinking water', 'large-scale farming is impossible in the desert', 'fog is rare in Chile'],
+      '<p>The remark states that the supply is modest relative to what large farms need. {A}. It does not say that nets cannot supply drinking water ({C}), since it says that they can.</p>'),
+    it('lsat-rcd-34841', 4, 'function', 'The author mentions the beetles of the Namib Desert primarily in order to',
+      ['give an example of a living creature that collects fog water in a way similar to a net', 'show that nets are a modern invention', 'argue that beetles are a source of drinking water', 'explain why the Chilean coast has so little rain', 'describe how the mesh should be coated'],
+      '<p>The passage says the idea is old, citing plants and beetles that collect droplets. {A}.</p>'),
+    it('lsat-rcd-34842', 5, 'application', 'Which one of the following locations would the passage suggest is the best choice for a village that wants to install fog nets?',
+      ['A ridge facing the sea, where fog is frequent and thick and a steady wind blows', 'A sheltered valley far from the coast, where the air is still', 'A flat inland plain with clear skies on most nights', 'A coastal site where fog is thick for only one night each year', 'A cloudless mountain slope facing away from the sea'],
+      '<p>The passage says that the fog must be frequent and thick, that the best sites are on ridges and slopes facing the sea, and that the wind must be steady. {A} meets all three. The others lack at least one.</p>'),
+  ],
+};
+})();

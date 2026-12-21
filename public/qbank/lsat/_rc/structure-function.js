@@ -4310,3 +4310,168 @@ return {
   ],
 };
 })();
+
+// ---- sf-adversarial_inquisitorial ----
+export const sf_adversarial_inquisitorial = (() => {
+// LSAT RC passage (law, structure and function): two ways of running a criminal trial. Original, written for fibub.
+const it = rc('p4231');
+return {
+  group: 'p4231',
+  passage: { title: 'Passage: who asks the questions in court', passage: `<p>Legal systems around the world divide, roughly, into two ways of conducting a trial. In the adversarial tradition, found in England and in countries that took its law, the contest is between two parties. The prosecution and the defence collect their own evidence, decide which witnesses to call and examine them in turn, while the judge acts as umpire, ruling on what may be said and leaving the facts to a jury. In the inquisitorial tradition, common in continental Europe, the court itself takes charge of the inquiry. A judge or magistrate reads a file prepared in advance, decides which witnesses to summon and questions them directly, and the lawyers for each side may add questions but do not run the case.</p>
+<p>Each system has defenders who say that theirs is the more reliable way to the truth. Supporters of the adversarial method argue that a person with a stake in the outcome will search harder for evidence and test the other side’s evidence more fiercely than a neutral official. A witness who has to face hostile questions, they say, is less likely to lie or exaggerate. Supporters of the inquisitorial method reply that the contest rewards skill, not accuracy: a wealthy defendant can hire a better advocate, and a clever lawyer can make a true witness look unreliable. A neutral inquiry, in which the judge is bound to look for evidence on both sides, seems less likely to depend on the resources of the parties.</p>
+<p>Comparisons between the two have been made largely by lawyers who were trained in one of them, and the arguments often rest on an impression, not on a measurement. It is hard to measure which system convicts more of the guilty or fewer of the innocent, since no one knows the true number of either. Moreover, the systems differ in so many respects, such as whether juries are used, how much weight is given to confessions and how long investigations last, that a difference in results could come from any of them. A fair test would need cases that were otherwise alike, and such cases are rare.</p>
+<p>What has happened in practice is a gradual borrowing. Adversarial countries have given judges more power to manage cases and to control the length of trials, and have given defendants more rights to see the prosecution’s file, a feature of inquisitorial procedure. Inquisitorial countries have introduced plea bargaining and given the lawyers a larger part in questioning witnesses. The convergence suggests that neither system has proved itself clearly better, and that each has been trying to remedy its own weaknesses with the other’s strengths.</p>` },
+  items: [
+    it('lsat-rcs-34843', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['Two systems are described, the case that is made for each is given, the difficulty of testing those claims is noted, and the passage ends by describing how the systems have changed.', 'A single system is described, and several objections to it are listed and answered.', 'A historical account of the two systems is given in order of date, with a prediction about their future.', 'A problem is posed and solved by showing that one system is more reliable than the other.', 'Two systems are compared, and the author recommends one of them.'],
+      '<p>Paragraph 1 describes the two systems, paragraph 2 gives the claims for each, paragraph 3 says the claims are hard to test, and paragraph 4 describes the borrowing between them. {A}. The author recommends neither ({E}).</p>'),
+    it('lsat-rcs-34844', 3, 'function of a paragraph', 'The primary function of the second paragraph is to',
+      ['present the arguments that defenders of each system make for its reliability', 'describe how judges prepare a file', 'argue that the adversarial method is superior', 'explain why wealthy defendants always win', 'show that witnesses lie more often in one system'],
+      '<p>The paragraph gives the claims each side makes. {A}. The author reports them without endorsing either ({C}).</p>'),
+    it('lsat-rcs-34845', 4, 'function', 'The author mentions that a wealthy defendant can hire a better advocate primarily in order to',
+      ['illustrate an objection that supporters of the inquisitorial method raise against the adversarial method', 'show that inquisitorial courts never hear from lawyers', 'prove that adversarial trials convict the innocent', 'support the claim that juries are unreliable', 'describe how a judge prepares a file'],
+      '<p>The example is part of the reply of the inquisitorial supporters that a contest rewards skill rather than accuracy. {A}. It does not prove anything about convictions ({C}); the author says later that such comparisons are hard to make.</p>'),
+    it('lsat-rcs-34846', 4, 'function', 'The third paragraph serves primarily to',
+      ['explain why the claims made for each system are hard to confirm', 'show that the two systems produce the same results', 'argue that lawyers should not compare legal systems', 'describe the length of investigations in each system', 'introduce the claim that one system convicts more of the guilty'],
+      '<p>The paragraph says that comparisons rest on impressions, that the true numbers are unknown, and that the systems differ in too many ways. {A}. It does not say the results are the same ({B}).</p>'),
+    it('lsat-rcs-34847', 4, 'attitude', 'The author’s attitude toward the claims made by defenders of each system is best described as',
+      ['cautious, because the claims have not been tested in a way that separates the effect of the method from other differences', 'enthusiastic about the adversarial claims', 'dismissive of all arguments about legal systems', 'persuaded by the inquisitorial claims', 'hostile to lawyers'],
+      '<p>The author reports each side’s claims, notes how hard they are to test and concludes that neither system has proved itself clearly better. {A}.</p>'),
+    it('lsat-rcs-34848', 5, 'function', 'The author’s description of the adoption of plea bargaining by inquisitorial countries serves primarily as',
+      ['an example of a feature of one tradition that has been borrowed by the other', 'proof that adversarial trials are more reliable', 'an objection to the use of juries', 'evidence that inquisitorial systems have failed', 'a reason for judges to question witnesses less'],
+      '<p>The example illustrates the “gradual borrowing” that the final paragraph describes. {A}. The author does not say that either system has failed ({D}).</p>'),
+  ],
+};
+})();
+
+// ---- sf-coral_atolls ----
+export const sf_coral_atolls = (() => {
+// LSAT RC passage (natural science, structure and function): how a ring of coral can sit on a deep ocean. Original, written for fibub.
+const it = rc('p4232');
+return {
+  group: 'p4232',
+  passage: { title: 'Passage: rings in the open ocean', passage: `<p>Scattered across the tropical Pacific and Indian oceans are rings of coral islands, called atolls, that enclose a shallow lagoon and rise from water thousands of metres deep. The puzzle they posed to early naturalists was plain. The corals that build reefs live only in the sunlit upper layers of the sea, within a few tens of metres of the surface, and they cannot grow on the deep sea floor. How, then, could a ring of coral stand in the middle of an ocean far from any shore?</p>
+<p>The explanation proposed by a young naturalist on a surveying voyage in the 1830s was an elegant one. He had observed that reefs of three kinds seem to form a series. Some hug the shore of a volcanic island, in a narrow band known as a fringing reef. Others, called barrier reefs, are separated from a smaller island by a wide lagoon. And in an atoll, no island is visible at all, and only the ring of reef remains. He suggested that these were stages in a single history. A volcano rises from the sea floor, and corals begin to build a fringe around its shore. Over a long time, the volcano sinks slowly, as the crust beneath it cools and settles. As the island subsides, the corals grow upward at about the same pace, keeping their tops in the sunlight. The fringing reef becomes a barrier reef, standing off from a shrinking island, and when the last of the island has sunk below the waves, what remains is a ring of coral around an empty lagoon.</p>
+<p>The theory made a prediction that could not be tested for more than a century: if it was correct, then beneath an atoll there should be a very great thickness of shallow-water coral, resting on the old volcano. In the early 1950s, engineers testing the ground of a Pacific atoll for nuclear experiments drilled deep holes, and found coral limestone, of the kind that forms only in shallow water, to a depth of well over a kilometre, where the drills struck volcanic rock. A thick column of such rock could be explained in only one way: the base on which the corals were building had been sinking while the reef grew.</p>
+<p>The theory has since been refined. Changes in sea level during the ice ages, when water was locked up in ice and the sea fell and rose again, shaped the reefs in ways that the original account did not consider. But its central claim, that the ring of an atoll marks the place where an island once stood, has been confirmed so many times that it has become the standard explanation, a rare case in which an idea proposed before the means of testing it existed was borne out by later evidence.</p>` },
+  items: [
+    it('lsat-rcs-34849', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A puzzle is posed, an explanation is proposed, a prediction made by the explanation is described and found to be borne out, and later refinements are noted.', 'A theory is stated and refuted by a single experiment.', 'Three kinds of reef are described and ranked in order of size.', 'Two rival explanations are compared, and one is rejected.', 'A history of the exploration of the Pacific is given in order of date.'],
+      '<p>Paragraph 1 poses the puzzle, paragraph 2 gives the explanation, paragraph 3 describes the prediction and the drilling, and paragraph 4 notes refinements. {A}. There is no rival explanation ({D}).</p>'),
+    it('lsat-rcs-34850', 3, 'function of a paragraph', 'The first paragraph serves primarily to',
+      ['describe atolls and the question about them that the rest of the passage addresses', 'argue that corals can grow on the deep sea floor', 'summarise the theory the passage supports', 'describe the effect of ice ages on sea level', 'show that atolls are rare'],
+      '<p>The first paragraph describes atolls and asks how a ring of coral could stand in mid-ocean. {A}. The passage says corals cannot grow on the deep sea floor ({B}).</p>'),
+    it('lsat-rcs-34851', 4, 'function', 'The author mentions fringing reefs and barrier reefs primarily in order to',
+      ['present the observation that led the naturalist to propose that atolls are the last stage of a sequence', 'argue that corals can live at any depth', 'show that barrier reefs are larger than atolls', 'explain why volcanoes sink', 'describe the drilling of the 1950s'],
+      '<p>The three kinds of reef seemed to form a series, which led to the idea of a single history. {A}.</p>'),
+    it('lsat-rcs-34852', 4, 'function', 'The primary function of the third paragraph is to',
+      ['describe how a prediction of the theory was tested and what the result showed', 'introduce a rival theory', 'explain how nuclear experiments are conducted', 'argue that the theory is mistaken', 'describe the ice ages'],
+      '<p>The paragraph states the prediction and the drilling result. {A}.</p>'),
+    it('lsat-rcs-34853', 4, 'inference', 'The author’s statement that a thick column of shallow-water limestone “could be explained in only one way” serves primarily to',
+      ['suggest that the drilling result strongly supports the theory of a sinking base', 'argue that drills cannot reach volcanic rock', 'show that the limestone formed in deep water', 'prove that sea level never changed', 'describe how corals are fossilised'],
+      '<p>The author is saying that the thickness of shallow-water rock fits only the sinking of the base. {A}. The limestone is of a kind that forms only in shallow water, so {C} is wrong, and the fourth paragraph says sea level did change ({D}).</p>'),
+    it('lsat-rcs-34854', 5, 'attitude', 'The author’s attitude toward the naturalist’s theory is best described as',
+      ['admiring of its central claim, which has been confirmed, while noting that it has been refined', 'doubtful that it can ever be tested', 'critical of its failure to consider ice ages', 'indifferent to its success', 'convinced that it was wrong in its central claim'],
+      '<p>The author calls the explanation elegant, reports the confirmation and says the idea “was borne out by later evidence”, while noting refinements. {A}. The author is not critical of the theory for lacking knowledge that was not available ({C}).</p>'),
+  ],
+};
+})();
+
+// ---- sf-lay_illuminators ----
+export const sf_lay_illuminators = (() => {
+// LSAT RC passage (humanities, structure and function): who made illuminated manuscripts. Original, written for fibub.
+const it = rc('p4233');
+return {
+  group: 'p4233',
+  passage: { title: 'Passage: the workshop behind the miniature', passage: `<p>The popular image of a medieval illuminated manuscript is of a monk, alone in a cold cell, copying a page with infinite patience and adorning its capitals with gold. The image is not wholly false. For several centuries after the fall of the Roman Empire in the West, books were made chiefly in monasteries, where reading and copying formed part of the daily life of the community, and some of the most celebrated books of the early period, with their interlaced patterns and coloured initials, were made in this way. But the image has persisted so strongly that it conceals a later and more interesting history.</p>
+<p>From the twelfth century on, the growth of towns and universities created a demand for books that the monasteries could not meet. Students needed textbooks, lawyers needed collections of statutes, and wealthy lay people wanted devotional books for private use. In university towns such as Paris and Bologna, workshops grew up that produced books for sale. These shops employed scribes to write the text, and separate specialists to prepare the pages, draw the borders and paint the pictures. A single page might pass through four or five hands, and a craftsman who painted faces might leave the foliage to another. The workers were typically laymen, and some were women, who are recorded in the tax lists of Paris as illuminators and as copyists.</p>
+<p>The effect of this change was practical as well as social. The division of labour made books quicker and cheaper to produce, and it made possible the standardised designs that customers could order from a stock of patterns. A buyer of a book of hours, the prayer book that became the most popular of all, could choose from a range of pictures, much as a modern customer chooses from a catalogue. The same economy produced books of more modest quality, in which the pictures are routine, and these are as much a part of the record as the masterpieces.</p>
+<p>The corrected picture matters for more than the sake of accuracy. If illuminated books are thought of as the work of solitary monks, then it is natural to see them as the expression of a single devotion, set apart from commerce. A historian who sees them as the product of a trade, however, will ask different questions: how much were books worth, who paid for them, how were skills passed on, and how did a guild regulate the quality of work. These are questions about an economy, and they have led to a clearer understanding of how learning travelled in the later Middle Ages, not through a few secluded places, but through a network of towns and shops.</p>` },
+  items: [
+    it('lsat-rcs-34855', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A familiar image is acknowledged as partly accurate, a later history that it conceals is described, the consequences of that history are given, and the significance of the corrected picture is explained.', 'A theory is stated, tested and rejected.', 'Two kinds of manuscript are compared, and one is declared superior.', 'A series of manuscripts is described in order of date.', 'A problem is posed and solved by a single discovery.'],
+      '<p>Paragraph 1 grants that the image is “not wholly false” and says it conceals a later history; paragraph 2 describes the workshops; paragraph 3 the practical effects; paragraph 4 why the correction matters. {A}.</p>'),
+    it('lsat-rcs-34856', 3, 'function of a paragraph', 'The first paragraph serves primarily to',
+      ['present a common image of how manuscripts were made, grant that it has some truth and say that it conceals a later history', 'argue that monks never copied books', 'describe the work of lay illuminators in Paris', 'introduce the book of hours', 'explain why gold was used in capitals'],
+      '<p>The paragraph describes the image, says it is not wholly false and says it hides something. {A}. The author does not deny that monks copied books ({B}).</p>'),
+    it('lsat-rcs-34857', 4, 'function', 'The author mentions that women are recorded in the tax lists of Paris as illuminators and copyists primarily in order to',
+      ['give evidence that the workshops’ labour force was not limited to monks', 'suggest that women painted the most celebrated manuscripts', 'argue that taxes were high in Paris', 'show that scribes were paid less than illuminators', 'describe the books made for lawyers'],
+      '<p>The detail appears in the sentence about the workers being typically laymen and shows the variety of people who worked in the shops. {A}. The passage does not say that women painted the most celebrated books ({B}).</p>'),
+    it('lsat-rcs-34858', 4, 'function', 'The third paragraph mentions that a buyer of a book of hours could choose from a range of pictures primarily in order to',
+      ['illustrate how standardised designs followed from the division of labour', 'argue that books of hours were the finest manuscripts', 'show that customers disliked routine pictures', 'describe how scribes wrote the text', 'prove that monks sold books'],
+      '<p>The example illustrates the practical effect of the shops’ division of labour. {A}.</p>'),
+    it('lsat-rcs-34859', 4, 'attitude', 'The author’s attitude toward books of routine quality is best described as',
+      ['accepting of them as a part of the historical record that deserves attention along with the masterpieces', 'contemptuous of their lack of artistry', 'unconcerned about their significance', 'convinced that they were produced by monks', 'regretful that they survive'],
+      '<p>The author says that these books “are as much a part of the record as the masterpieces”. {A}.</p>'),
+    it('lsat-rcs-34860', 5, 'function', 'The final paragraph serves primarily to',
+      ['explain why correcting the popular image changes the questions that historians ask', 'argue that illuminated books were not devotional', 'show that guilds made books in monasteries', 'describe the passage of learning through a few secluded places', 'criticise historians who study the economy'],
+      '<p>The paragraph says that the corrected picture leads to questions about an economy and a clearer understanding of how learning travelled. {A}. The author says learning travelled through a network of towns, not through a few secluded places ({D}).</p>'),
+  ],
+};
+})();
+
+// ---- sf-age_period_cohort ----
+export const sf_age_period_cohort = (() => {
+// LSAT RC passage (social science, structure and function): telling apart age, period and generation in survey data. Original, written for fibub.
+const it = rc('p4234');
+return {
+  group: 'p4234',
+  passage: { title: 'Passage: is it age, the times or the generation?', passage: `<p>Suppose that a single survey finds that people over seventy read a printed newspaper nearly every day, while people under thirty almost never do. It is tempting to conclude that reading newspapers is something people take up as they grow older, and to predict that today’s young will turn to the newspaper in time. That conclusion is only one of three that the figures could support, and social scientists have long warned against choosing among them without further evidence.</p>
+<p>The first explanation is an effect of age. People may read newspapers more as they grow older, because they have more leisure, an interest in local affairs or a settled household. The second is an effect of the period. Something may have happened in the years of the survey, such as the arrival of a new medium or a collapse in the price of other kinds of news, that has changed the habits of all age groups, though perhaps by different amounts. The third is an effect of cohort, a word used for people born in the same years. The old may read newspapers not because they are old but because they grew up when newspapers were the main source of news, and the habit formed in youth has lasted. If that is the explanation, today’s young will not take up the newspaper in time, and the readership will fall as older cohorts die.</p>
+<p>A single survey cannot separate these. The best approach is to repeat the survey over many years and to follow each cohort as it ages. If the habit appears in every cohort as it grows older, an age effect is likely. If the habit moves up or down for all age groups at the same time, a period effect is likely. If each cohort keeps the habits it had when young, the explanation is one of cohort. In practice, the difficulty is that the three are linked. A person’s age is equal to the year of the survey minus the year of birth, so that if two of them are known, the third is known too, and the statistical methods cannot assign effects to all three without further assumptions.</p>
+<p>The assumptions are commonly drawn from outside the data. A researcher may argue that a particular period effect, such as the arrival of a new technology, can be dated and measured. Or the researcher may hold that an age effect cannot be large for some behaviour, because it has no connection with the stage of life. The conclusions are only as good as the assumptions, and a researcher who does not state them has hidden a part of the argument. The lesson for anyone who reads a table of differences between old and young is that the table, on its own, says very little about what the young will do when they are old.</p>` },
+  items: [
+    it('lsat-rcs-34861', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['An example is used to raise a question, three explanations are distinguished, a way of telling them apart and its limits are described, and a caution is drawn.', 'A theory is stated and tested against a single survey.', 'Three surveys are compared, and the most accurate is selected.', 'A history of newspaper reading is given in order of date.', 'An argument is stated and rejected by a series of objections.'],
+      '<p>Paragraph 1 poses the example, paragraph 2 gives three explanations, paragraph 3 gives the method and its difficulty, paragraph 4 gives the role of assumptions and the lesson. {A}.</p>'),
+    it('lsat-rcs-34862', 3, 'function of a paragraph', 'The first paragraph serves primarily to',
+      ['use a simple example to show that a pattern in survey data can be explained in more than one way', 'argue that young people will eventually read newspapers', 'describe the history of newspapers', 'show that people over seventy are well informed', 'explain how a survey is conducted'],
+      '<p>The paragraph presents a pattern and says that the obvious conclusion is only one of three. {A}. It does not endorse the prediction that the young will turn to newspapers ({B}).</p>'),
+    it('lsat-rcs-34863', 4, 'function', 'The author mentions that a person’s age equals the year of the survey minus the year of birth primarily in order to',
+      ['explain why the three kinds of effect cannot be separated by statistics alone', 'show that older people read more than younger people', 'argue that surveys should be repeated every year', 'describe how cohorts are defined', 'prove that period effects do not exist'],
+      '<p>The sentence is the reason given for the difficulty: if two of the three are known, the third is known too. {A}. The definition of a cohort was given earlier ({D}).</p>'),
+    it('lsat-rcs-34864', 4, 'function', 'The author’s discussion in the fourth paragraph of assumptions drawn from outside the data serves primarily to',
+      ['show how researchers can make progress despite the difficulty, while warning that their conclusions depend on the assumptions', 'argue that research on age is impossible', 'prove that a period effect has been found', 'suggest that researchers should ignore the data', 'show that cohorts do not differ from one another'],
+      '<p>The paragraph says that assumptions are commonly drawn from outside the data, and that conclusions are only as good as the assumptions. {A}.</p>'),
+    it('lsat-rcs-34865', 4, 'inference', 'The passage suggests that, if newspaper reading proves to be an effect of cohort, then',
+      ['readership would be expected to fall as older cohorts are replaced by younger ones', 'today’s young would take up newspapers as they age', 'all age groups would change their habits at the same time', 'older people would read less as they aged', 'a survey would show no difference between the old and the young'],
+      '<p>The second paragraph says so: today’s young will not take up the newspaper in time and readership will fall as older cohorts die. {A}. {B} is the prediction under an age effect and {C} under a period effect.</p>', 'Confusing a cohort effect with an age effect.'),
+    it('lsat-rcs-34866', 5, 'attitude', 'The author’s attitude toward conclusions drawn from a single table of differences between old and young is best described as',
+      ['cautious, because such a table alone says little about what the young will do when they are old', 'approving, because the data are clear', 'dismissive of all survey research', 'curious about the history of newspapers', 'doubtful that people read newspapers at all'],
+      '<p>The last sentence says the table, “on its own, says very little”. {A}. The author does not dismiss all survey research, since repeated surveys are recommended ({C}).</p>'),
+  ],
+};
+})();
+
+// ---- sf-soil_formation ----
+export const sf_soil_formation = (() => {
+// LSAT RC passage (natural science, structure and function): how soil forms and why it is slow to replace. Original, written for fibub.
+const it = rc('p4235');
+return {
+  group: 'p4235',
+  passage: { title: 'Passage: a thin skin that takes a long time to grow', passage: `<p>To a farmer, soil is the layer in which crops grow. To a scientist who studies it, soil is something more particular: a natural body that forms at the surface of the land, made of broken rock, decaying matter, water, air and a great number of living things, arranged in layers that differ from one another. Digging a pit through it reveals these layers, called horizons. At the top is a dark layer, rich in decayed plant matter and in the roots and animals that live there. Below it lies a paler layer from which water has washed out minerals and clay, then a layer in which some of that material has collected, and at the bottom the broken rock from which the soil began to form.</p>
+<p>Scientists have long said that five factors determine what kind of soil forms in a place. The first is the parent material, the rock or sediment on which the soil starts: a soil that forms from limestone differs from one that forms from granite. The second is climate, since warmth and rainfall control how quickly rock breaks down and how much material is washed through the soil. The third is the organisms present, from the roots of trees and grasses to the bacteria and fungi that decompose their remains and the earthworms that mix the layers. The fourth is the shape of the land: soil on a steep slope is thin, because material moves downhill, while soil at the bottom of a slope is often deep and wet. The fifth is time.</p>
+<p>It is the fifth factor that explains why soil is so hard to replace. Rock breaks down into particles very slowly; in many climates, a centimetre of new soil takes a few hundred years to form, and in cold or dry regions it takes longer. By contrast, a soil left bare on a slope can lose a centimetre in a single heavy storm or a few seasons of wind. Soil loss thus proceeds, in bad cases, many times faster than soil formation. A field that is ploughed along a slope, or left with no cover of plants in the rainy season, may lose in a decade what took thousands of years to build.</p>
+<p>This difference in rates leads to a conclusion that is not obvious from the farmer’s point of view. Soil is renewable in a strict sense, since new soil does form, but in the span of a human life or even of a civilisation it behaves like a resource that can be used up. The practical advice that follows is not complicated: keep the ground covered, plough across a slope rather than down it, and leave the roots and the remains of plants to hold the soil in place. But the first step is to see the soil as a body that has been built over a long time, not as a bed of dirt that is always available.</p>` },
+  items: [
+    it('lsat-rcs-34867', 3, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['Soil is defined and its layers described, the factors that determine it are listed, one of them is used to explain a contrast in rates, and a conclusion and its practical consequence are drawn.', 'A theory of soil is proposed and rejected by a series of experiments.', 'Two kinds of soil are compared, and one is preferred.', 'The history of farming is told in order of date.', 'A problem is posed and solved by the invention of a new kind of plough.'],
+      '<p>Paragraph 1 defines soil and describes horizons, paragraph 2 lists the five factors, paragraph 3 uses time to explain why soil is hard to replace, and paragraph 4 draws the conclusion and the advice. {A}.</p>'),
+    it('lsat-rcs-34868', 3, 'function of a paragraph', 'The primary function of the second paragraph is to',
+      ['list the factors that determine what kind of soil forms in a place', 'describe the layers of a soil pit', 'argue that climate is the most important factor', 'explain how to plough a slope', 'compare limestone with granite'],
+      '<p>The paragraph lists five factors. {A}. It does not rank them ({C}).</p>'),
+    it('lsat-rcs-34869', 4, 'function', 'The author mentions that soil left bare on a slope can lose a centimetre in a single heavy storm primarily in order to',
+      ['contrast the speed of soil loss with the slowness of soil formation', 'show that soil forms quickly in warm climates', 'argue that slopes should not be farmed at all', 'describe how horizons are formed', 'prove that earthworms damage soil'],
+      '<p>The sentence is set against “a centimetre of new soil takes a few hundred years to form”. {A}.</p>'),
+    it('lsat-rcs-34870', 4, 'function', 'The final paragraph serves primarily to',
+      ['draw a conclusion from the difference in rates and give practical advice that follows from it', 'introduce a new factor that determines soil', 'argue that soil is not renewable in any sense', 'describe the work of a soil scientist', 'show that farmers misunderstand soil'],
+      '<p>The paragraph concludes that soil behaves like a resource that can be used up and gives advice. {A}. The author says that soil is renewable in a strict sense ({C}).</p>'),
+    it('lsat-rcs-34871', 4, 'inference', 'The passage suggests that, other things being equal, a soil on a steep slope will be',
+      ['thinner than a soil at the bottom of the slope, because material moves downhill', 'deeper than a soil at the bottom of the slope', 'richer in water than a soil at the bottom of the slope', 'older than a soil at the bottom of the slope', 'unaffected by the shape of the land'],
+      '<p>The second paragraph says that soil on a steep slope is thin, while soil at the bottom is often deep and wet. {A}.</p>'),
+    it('lsat-rcs-34872', 5, 'attitude', 'The author’s attitude toward the farmer’s view of soil as a bed of dirt that is always available is best described as',
+      ['gently critical, since it overlooks the long time soil takes to form', 'approving, because it is practical', 'angry that farmers neglect their land', 'unconcerned with how farmers regard soil', 'convinced that farmers cannot learn to protect soil'],
+      '<p>The author says that the first step is to see soil as a body built over a long time, “not as a bed of dirt that is always available”. {A}. The tone is advisory, not angry ({C}).</p>'),
+  ],
+};
+})();
