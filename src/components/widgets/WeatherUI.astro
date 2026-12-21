@@ -1,0 +1,82 @@
+---
+// #T2251 Weather widget: forecast for one place with the exact forecast grid point, the model's grid
+// size, and snow details (timing, amounts, depth, snow around the place). Shared by the tool page and
+// /widgets/weather/. The script is src/lib/widgets/weather.ts.
+import WidgetStyle from './WidgetStyle.astro';
+interface Props { page?: boolean }
+const { page = false } = Astro.props;
+---
+<WidgetStyle />
+<div class="tool-ui wg wx" data-page={page ? '1' : undefined}>
+  <div class="wg-card wx-now" aria-live="polite">
+    <h3 class="wx-place">Choose a place</h3>
+    <div class="wx-nowrow"><div class="wg-big wx-temp">–</div><div class="wx-cond"></div></div>
+    <p class="wg-muted wx-feel"></p>
+    <p class="wg-muted wx-age"></p>
+  </div>
+  <div class="wg-card wx-snow">
+    <h3>Snow</h3>
+    <p class="wx-snowsay"></p>
+    <dl class="wx-facts"></dl>
+    <div class="wx-bars" aria-hidden="true"></div>
+    <ul class="wx-spells"></ul>
+  </div>
+  <div class="wg-card wx-around">
+    <h3>Snow around this place</h3>
+    <p class="wg-muted">New snow in the next 24 hours on a 5 by 5 grid of points 10 km apart, north at the top. The middle square is your place. Each square is a separate forecast.</p>
+    <div class="wx-gridwrap"><button type="button" class="wg-btn wx-grid-btn">Show snow around this place</button></div>
+  </div>
+  <div class="wg-card wx-days"><h3>Next 7 days</h3><div class="wx-week"></div></div>
+  <div class="wg-card wx-where">
+    <h3>Exactly where this forecast is for</h3>
+    <dl class="wx-facts wx-pt"></dl>
+    <div class="wx-gridsz"></div>
+    <p class="wg-muted">A forecast number is the average over one grid square of the model, not a single spot. Hills, lakes and towns inside the square can make your street differ.</p>
+  </div>
+  <div class="wg-row">
+    <button type="button" class="wg-btn wx-refresh">Refresh</button>
+    <button type="button" class="wg-btn wx-edit-btn" aria-expanded={page ? 'false' : 'true'}>Change place and model</button>
+    <slot />
+  </div>
+  <section class="wg-edit wx-edit" hidden={page}>
+    <h3>Place</h3>
+    <label>Find a place <input class="wx-q" autocomplete="off" placeholder="Type a city, like Waterloo" /></label>
+    <div class="wg-sug wx-sug" role="listbox" aria-label="Matching places"></div>
+    <label>Or type coordinates <input class="wx-ll" autocomplete="off" inputmode="decimal" placeholder="43.4643, -80.5204" /></label>
+    <div class="wg-row"><button type="button" class="wg-btn wx-ll-go">Use these coordinates</button> <button type="button" class="wg-btn wx-geo">Use my location</button></div>
+    <h3>Forecast model</h3>
+    <label>Model <select class="wx-model"></select></label>
+    <p class="wg-muted wx-model-say"></p>
+    <label>Units <select class="wx-units"><option value="metric">°C, km/h, mm, cm</option><option value="imperial">°F, mph, inches</option></select></label>
+    <div class="wg-keep">
+      <span class="wx-keep-say"></span>
+      <div class="wg-row"><button type="button" class="wg-btn main wx-keep">Keep on this device</button> <button type="button" class="wg-btn wx-forget">Forget</button></div>
+    </div>
+  </section>
+  <p class="wg-muted wg-msg wx-msg" aria-live="polite"></p>
+  <p class="wg-muted wx-credit">To get the forecast, this page sends only the coordinates of the place you chose, rounded to 0.01° (about 1 km), to <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a>, a free weather service. No name, account, ID or cookie goes with it. <a href="https://open-meteo.com/" rel="noopener">Weather data by Open-Meteo.com</a> (CC BY 4.0), from the national weather service named above.</p>
+</div>
+<style is:inline>
+  .wx-nowrow { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .wx-cond { font-size: 17px; font-weight: 600; }
+  .wx-now p, .wx-snow p { margin: 4px 0; }
+  .wx-facts { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 8px 0; font-size: 14px; }
+  .wx-pt { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .wx-facts dt { color: var(--muted); } .wx-facts dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .wx-bars { display: flex; align-items: flex-end; gap: 1px; height: 64px; border-bottom: 1px solid var(--line); margin-top: 6px; }
+  .wx-bars i { flex: 1; background: var(--accent); min-height: 0; border-radius: 2px 2px 0 0; }
+  .wx-bars i.wx-day { box-shadow: -1px 0 0 var(--muted); }
+  .wx-barax { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .wx-spells { margin: 6px 0 0; padding-left: 18px; font-size: 14px; }
+  .wx-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; max-width: 360px; margin: 8px auto 0; }
+  .wx-grid div { aspect-ratio: 1; border-radius: 6px; display: grid; place-items: center; text-align: center; font-size: 12px; line-height: 1.15; font-variant-numeric: tabular-nums; border: 1px solid var(--line); padding: 2px; }
+  .wx-grid div.dark { color: var(--accent-ink); }
+  .wx-grid div.me { outline: 2px solid var(--ink); outline-offset: -2px; font-weight: 700; }
+  .wx-gridnote { font-size: 12px; color: var(--muted); text-align: center; margin: 4px 0 0; }
+  .wx-week { display: grid; gap: 4px; font-size: 14px; }
+  .wx-week div { display: grid; grid-template-columns: 3.6em 1fr auto; gap: 8px; align-items: baseline; border-bottom: 1px solid var(--line); padding: 4px 0; }
+  .wx-week b { font-variant-numeric: tabular-nums; }
+  .wx-gridsz table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .wx-gridsz th, .wx-gridsz td { text-align: left; padding: 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .wx-credit { font-size: 12px; }
+</style>

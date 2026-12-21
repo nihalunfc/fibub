@@ -1,0 +1,12 @@
+---
+// /widgets/weather/: the installable home screen version of #T2251 (weather-widget). Its manifest is public/widgets/weather/manifest.webmanifest.
+import Widget from '../../layouts/Widget.astro';
+import WeatherUI from '../../components/widgets/WeatherUI.astro';
+---
+<Widget id="weather" title="Weather widget" short="Weather" tool="weather-widget" description="The forecast for your place, with the exact grid point, the model's grid size and snow details.">
+  <WeatherUI page />
+  <script>
+    import { mountWeather } from '../../lib/widgets/weather';
+    mountWeather(document.querySelector<HTMLElement>('.wx')!);
+  </script>
+</Widget>
