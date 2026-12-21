@@ -4964,3 +4964,102 @@ return {
   ],
 };
 })();
+
+// ---- di-salt_roads ----
+export const di_salt_roads = (() => {
+// LSAT RC passage (history, detail and inference): salt as a shaper of trade routes and taxes. Original, written for fibub.
+const it = rc('p4204');
+return {
+  group: 'p4204',
+  passage: { title: 'Passage: salt and the shape of roads', passage: `<p>Salt is among the few substances that every human community needs and that not every community can make. Where it lies on the surface, or can be boiled from a spring, a village may supply itself. Elsewhere it must be carried, and some roads seem to have been shaped by that need. An ancient road in Italy that led from the salt pans near the mouth of the Tiber toward the interior was known to the Romans as the Salt Road, and in the Sahara, caravans of camels carried slabs cut from dry lake beds to markets on the edge of the grassland, where a load of salt could be exchanged for grain.</p>
+<p>Because salt preserves meat and fish, its value was not confined to the table. A community that could cure its catch could keep it through the winter and sell it far from the coast, so that the demand for salt grew with the scale of fishing and herding. Some historians have argued that Roman soldiers were sometimes paid in salt, and have linked the word “salary” to the practice. The link is disputed. The Latin word from which “salary” comes may refer to an allowance given to buy salt, or may refer to something quite different, and no document is known that describes a payment made in the mineral itself. What is not disputed is that governments in many periods taxed or controlled the sale of salt, since a tax on something that everyone must buy, and that is easy to weigh at the point of sale, is easy to collect.</p>
+<p>Such taxes were often resented. A household of modest means needs about as much salt as a rich one, so that the tax took a larger share of a poor family’s income, and in some countries the tax was enforced by inspectors who searched houses for untaxed supplies. Opposition to a salt tax figured in revolts in several periods, though it was seldom the only grievance. The effect on trade was also considerable: merchants moved salt by the cheapest route, and a high tax at one border could send a caravan or a barge a long way round to avoid it, enriching the towns on the longer path.</p>
+<p>The importance of salt began to decline when its sources multiplied. The drilling of wells that reached deep underground deposits, the building of railways that carried salt cheaply, and, later, the use of refrigeration in place of curing all lowered the price and the demand. Salt is still a necessity, but it is no longer a scarce one, and it no longer decides where a road shall run. Its former importance survives mainly in names. Several towns of central Europe carry the word for salt in their names, and the older roads that bear it are now often paths for walkers.</p>` },
+  items: [
+    it('lsat-rcd-34681', 3, 'detail', 'According to the passage, the Roman road known as the Salt Road led',
+      ['from the salt pans near the mouth of the Tiber toward the interior of Italy', 'from the Sahara to the edge of the grassland', 'from the deepest wells of central Europe to the sea', 'from the Roman army’s camps to the capital', 'from the cities of the interior to the coast, to sell grain'],
+      '<p>The first paragraph says so. {A}. The Sahara caravans are a different example.</p>'),
+    it('lsat-rcd-34682', 3, 'inference', 'It can be inferred from the passage that the historians who link the word “salary” to payment in salt',
+      ['have not produced a document that describes a payment made in salt itself', 'have proved that Roman soldiers were never paid in coin', 'agree that the Latin word refers to something quite different from salt', 'have shown that the Latin word means an allowance for buying salt', 'have shown that governments never taxed salt'],
+      '<p>The author says that “no document is known that describes a payment made in the mineral itself”, so the link rests on other grounds. {A}. The author calls the link disputed, not disproved, so {B} and {C} go too far.</p>', 'Reading “disputed” as “disproved”.'),
+    it('lsat-rcd-34683', 4, 'detail', 'According to the passage, a tax on salt was easy to collect because',
+      ['everyone must buy salt and it is easy to weigh at the point of sale', 'salt was always sold by the government', 'rich households bought the most salt', 'inspectors could search houses for it', 'salt could not be moved by any route but the main roads'],
+      '<p>The second paragraph says so. {A}. Inspectors’ searches (third paragraph) were a way of enforcing the tax, not the reason it was easy to collect.</p>'),
+    it('lsat-rcd-34684', 4, 'inference', 'Which one of the following can be inferred from the third paragraph?',
+      ['A salt tax collected at the same rate from every household was a heavier burden on a poor household than on a rich one.', 'Every revolt in the history of the world began with a salt tax.', 'Merchants always paid salt taxes without complaint.', 'The towns on the shorter route benefited from a high tax at the border.', 'Poor households used much more salt than rich ones.'],
+      '<p>The paragraph says that households of modest means need about as much salt as rich ones, so the tax took a larger share of a poor family’s income. {A}. {E} reverses the point: use was about equal. {D} reverses the effect on towns: the towns on the longer path gained.</p>', 'Choosing the option that says poor households used more salt, which is not stated.'),
+    it('lsat-rcd-34685', 4, 'inference', 'The passage most strongly suggests that the decline in the importance of salt was caused in part by',
+      ['a change in the way food is kept that reduced the need for curing', 'a decision by governments to stop taxing salt', 'the closing of the Saharan caravan routes by revolt', 'a rise in the price of salt', 'the discovery that salt does not preserve meat'],
+      '<p>The last paragraph lists refrigeration “in place of curing” as a cause of lower demand. {A}. The price fell, as {D} reverses.</p>'),
+    it('lsat-rcd-34686', 5, 'application', 'Which one of the following claims is most analogous to the author’s treatment of the link between the word “salary” and salt?',
+      ['A writer reports that a town’s name may come from a word for a kind of tree, notes that no early record gives that meaning, and declines to treat the explanation as established.', 'A writer proves that a river changed course in 1200 by citing a flood record.', 'A writer says that all words come from Latin.', 'A writer accepts a legend about a king without comment.', 'A writer lists the towns of central Europe in alphabetical order.'],
+      '<p>The author reports a suggested origin, gives the reason for doubt (no document), and does not claim that it is settled. {A} does the same. The others prove, assert, accept or merely list.</p>'),
+  ],
+};
+})();
+
+// ---- di-water_striders ----
+export const di_water_striders = (() => {
+// LSAT RC passage (natural science, detail and inference): how pond skaters stand on water. Original, written for fibub.
+const it = rc('p4205');
+return {
+  group: 'p4205',
+  passage: { title: 'Passage: walking on a pond', passage: `<p>On a still pond in summer, long-legged insects known as water striders skate across the surface as if it were a floor. It is natural to think that something about their bodies must be remarkable, and in a way it is, but the surface does most of the work. The molecules of water at the top of a pond are pulled inward by the molecules beneath and beside them, and the result is that the surface behaves like a thin, stretched skin. A small object that does not break the skin is held up by it. A needle laid carefully on a bowl of water can be made to float in the same way, although steel is far denser than water.</p>
+<p>What the strider contributes is a way of not breaking the skin. Its legs are covered with thousands of fine hairs, each bearing tiny grooves, and the hairs are coated with a waxy substance that repels water. Water does not spread among the hairs but pushes against them, and a pocket of air is held in the pelt. When the strider stands, each leg makes a shallow dimple in the surface without piercing it. Experiments in which the hairs have been wetted with a detergent, which lowers the surface tension and removes the water-repelling effect, show that the insect then sinks or becomes stuck, and cannot easily take off again.</p>
+<p>The way the insect moves is more surprising. One might suppose that it pushes backward against the surface with its middle legs, as a rower pushes against the water. But a push of that kind would only drive the legs into the water. High-speed photographs show that the strider’s stroke makes a small swirling flow, or vortex, which spins backward away from the leg and carries momentum with it, and the insect is driven forward by the reaction. In effect it rows with the water below the skin, while its legs stay on top. The front legs are used for catching prey and the hind legs for steering.</p>
+<p>Because the arrangement depends on surface tension, it has limits. A heavy rain can swamp a strider, since a drop that falls on it has more mass than the surface can bear. The insect is also unable to live on water whose surface has been fouled by oils or soaps, which is one reason why they have disappeared from some polluted ponds. And the same physics that carries a strider limits its size: if an animal grew larger, its weight would increase far faster than the length of its legs, and the skin would no longer hold it up. Some engineers have used these lessons in designing small robots that can skim across water.</p>` },
+  items: [
+    it('lsat-rcd-34687', 3, 'detail', 'According to the passage, the surface of a pond behaves like a thin, stretched skin because',
+      ['the molecules at the top are pulled inward by the molecules beneath and beside them', 'the strider’s legs are coated with wax', 'the water contains oils', 'air is trapped under it', 'a needle floats on it'],
+      '<p>The first paragraph says so. {A}. The wax belongs to the strider’s legs.</p>'),
+    it('lsat-rcd-34688', 3, 'detail', 'According to the passage, when the hairs on a strider’s legs are wetted with a detergent, the insect',
+      ['sinks or becomes stuck and cannot easily take off', 'moves faster across the surface', 'loses its ability to catch prey', 'begins to steer with its front legs', 'floats because the water is denser'],
+      '<p>The second paragraph says so. {A}.</p>'),
+    it('lsat-rcd-34689', 4, 'inference', 'The passage suggests that a detergent harms a strider mainly because it',
+      ['lowers the surface tension and removes the water-repelling effect of the hairs', 'makes the water denser than the insect', 'blocks the vortices that the legs make', 'poisons the insect’s prey', 'makes the surface of the pond too stiff'],
+      '<p>The detergent is said to lower the surface tension and remove the water-repelling effect. {A}. The vortices are used for movement, not for standing.</p>'),
+    it('lsat-rcd-34690', 4, 'inference', 'Which one of the following can be most reasonably inferred from the passage’s discussion of how a strider moves?',
+      ['A strider that pushed its legs through the surface would lose the support the surface gives it.', 'A strider moves only by being blown by the wind.', 'The strider’s hind legs make the vortices that drive it.', 'The strider’s speed is limited by its prey.', 'The strider moves faster on a surface fouled by oils.'],
+      '<p>The author says a push like that of a rower “would only drive the legs into the water”, which would break the skin on which the insect depends. {A}. The middle legs, not the hind legs, make the stroke, so {C} is wrong. {E} reverses the point about oils.</p>'),
+    it('lsat-rcd-34691', 4, 'function', 'The author mentions the needle that floats on a bowl of water primarily to',
+      ['show that the surface can hold up an object that is much denser than water', 'argue that steel is lighter than water', 'explain how a strider makes a vortex', 'describe an experiment on detergent', 'suggest that striders resemble needles'],
+      '<p>The sentence ends with “although steel is far denser than water”, which makes the point that the surface, not low density, holds the needle. {A}.</p>'),
+    it('lsat-rcd-34692', 5, 'application', 'The passage suggests that which one of the following would be least likely to be able to stand on a pond in the way a strider does?',
+      ['an animal whose weight is much larger in proportion to the length of its legs than a strider’s', 'an insect with water-repelling hairs on its legs', 'a robot with fine waxed bristles on its feet that is light for its size', 'an insect with a shallow stroke that makes small vortices', 'a needle laid on the water with care'],
+      '<p>The last paragraph says that a larger animal’s weight would increase far faster than the length of its legs, so the skin would no longer hold it. {A}. The others have the features that the passage says allow support.</p>'),
+  ],
+};
+})();
+
+// ---- di-clock_escapement ----
+export const di_clock_escapement = (() => {
+// LSAT RC passage (history of technology, detail and inference): the mechanism that made clocks possible. Original, written for fibub.
+const it = rc('p4206');
+return {
+  group: 'p4206',
+  passage: { title: 'Passage: the part that makes the tick', passage: `<p>A falling weight will turn a wheel, but it will turn it faster and faster until the weight reaches the ground. A clock needs the opposite: a wheel that advances by the same small step at regular intervals, however heavy the weight may be. For centuries, people who wanted to measure time used the flow of water, the burning of a candle, or the shadow of a pole, and each of these had its drawbacks. Water froze, candles burned unevenly, and shadows disappeared at night and in cloud. The invention that made a mechanical clock possible was a device that releases the wheel one tooth at a time. It is known as the escapement.</p>
+<p>The earliest escapements that are known to have worked were used in Europe in the later thirteenth century. In the simplest form, a toothed wheel, driven by a weight, pushes against a bar that carries two small flags, or pallets. As the wheel turns, a tooth pushes past one pallet, and in doing so makes the bar swing so that the other pallet drops into the path of the next tooth. The wheel can therefore advance only a tooth at a time, with a pause between each. In the early clocks, the pace of the swinging bar depended on the size of the weights added to it and on the friction of the parts, so that these clocks lost or gained a quarter of an hour a day, and were corrected by reference to a sundial.</p>
+<p>Their accuracy improved greatly when the pendulum was applied to the escapement in the middle of the seventeenth century. Galileo had noticed, in the course of his studies, that a swinging weight takes nearly the same time to complete a swing whether the swing is wide or narrow. The Dutch scientist Christiaan Huygens made use of this property to regulate a clock, and the error of the best clocks fell to a few seconds a day. Later improvements in the shape of the pallets and in the metals used for the pendulum reduced the error further, since a rod that lengthens in summer heat makes the clock run slow.</p>
+<p>The consequences were out of proportion to the size of the part. A town that could mark the hours by bells began to organise its work and its markets by them. Navigators needed a clock that would keep good time at sea, so that they could compare the time at their ship with the time at a home port and thereby find their longitude; but a pendulum does not keep time on a rolling deck, and the problem was solved only when a different regulator, a balance and spring, was applied to the escapement in the eighteenth century. In each case the escapement was the same in principle: a gate that lets energy out in small, equal measures.</p>` },
+  items: [
+    it('lsat-rcd-34693', 3, 'detail', 'According to the passage, what is the function of an escapement?',
+      ['to release a clock’s wheel one tooth at a time at regular intervals', 'to make a weight fall faster', 'to measure the flow of water', 'to project a shadow', 'to ring bells at the hour'],
+      '<p>The first paragraph says it is a device that releases the wheel one tooth at a time. {A}.</p>'),
+    it('lsat-rcd-34694', 3, 'detail', 'According to the passage, why did the early clocks lose or gain a quarter of an hour a day?',
+      ['The pace of the swinging bar depended on the weights and on friction.', 'They were driven by water.', 'They had no escapement.', 'They were corrected by bells.', 'Their pendulums lengthened in summer.'],
+      '<p>The second paragraph says so. {A}. The pendulum came later and is discussed in the third paragraph.</p>'),
+    it('lsat-rcd-34695', 4, 'inference', 'It can be inferred from the passage that a clock with a pendulum is more accurate than an early clock with a swinging bar because',
+      ['the time a pendulum takes for a swing is almost independent of how wide the swing is', 'the pendulum is heavier than the bar', 'the pendulum was used by Galileo in his clock', 'the pendulum is not affected by friction or temperature', 'the pendulum is driven by water'],
+      '<p>Galileo’s observation, used by Huygens, is that a swinging weight takes nearly the same time whether the swing is wide or narrow. {A}. The author says temperature affects the pendulum, so {D} is wrong, and Galileo did not make the clock ({C}): Huygens did.</p>', 'Assigning the clock to Galileo, who is credited only with the observation.'),
+    it('lsat-rcd-34696', 4, 'inference', 'The passage suggests that a clock whose pendulum rod lengthens in summer heat would',
+      ['run slow in summer', 'run fast in summer', 'stop in winter', 'be corrected by a sundial each hour', 'have an error that does not change with the season'],
+      '<p>The author says that “a rod that lengthens in summer heat makes the clock run slow”. {A}.</p>'),
+    it('lsat-rcd-34697', 4, 'function', 'The author mentions the problem of finding longitude at sea primarily in order to',
+      ['give an example of a demand that the pendulum clock could not meet, which led to another regulator', 'show that Huygens failed in his work', 'argue that bells were more accurate than clocks', 'suggest that ships did not need clocks', 'describe how towns organised their markets'],
+      '<p>The passage says that a pendulum does not keep time on a rolling deck, and that the problem was solved by a balance and spring. {A}.</p>'),
+    it('lsat-rcd-34698', 5, 'application', 'Which one of the following devices works on a principle most similar to the one the passage attributes to the escapement?',
+      ['A turnstile that lets one person through for each turn of its arm', 'A funnel that lets all the water out at once', 'A bell that rings when struck', 'A window that is held open by a prop', 'A rope that pulls a load steadily upward'],
+      '<p>The passage describes the escapement as “a gate that lets energy out in small, equal measures”. A turnstile admits one person at a time, each in a step. {A}. The others release everything at once, or do not control steps.</p>'),
+  ],
+};
+})();

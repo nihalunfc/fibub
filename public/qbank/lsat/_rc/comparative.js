@@ -4580,3 +4580,102 @@ return {
   ],
 };
 })();
+
+// ---- cr-vertical_farming ----
+export const cr_vertical_farming = (() => {
+// LSAT RC comparative passages (agriculture and economics): growing food in stacked indoor layers. Original, written for fibub.
+const it = rc('p4213');
+return {
+  group: 'p4213',
+  passage: { title: 'Comparative reading: Passage A and Passage B on indoor vertical farms', passage: `<p><b>Passage A</b></p>
+<p>Food is grown on land that is increasingly scarce, and carried over distances that are increasingly long. Vertical farms answer both problems. In a building of stacked trays lit by electric lamps, with roots fed by water that is recirculated, a crop of leafy greens can be grown in a few weeks at any season, on a fraction of the land that a field would need and with a small fraction of the water. The buildings can be put in basements, in disused warehouses or on the upper floors of empty offices, so that the land they use is land that was idle. Because the building can stand on the edge of a city, the produce travels a few kilometres, not hundreds, and arrives within a day of being picked. No pesticide is needed in a sealed room, and a failed harvest from drought or frost becomes unthinkable. Experience in the first buildings has shown that the plants grow evenly, since the temperature, the light and the nutrients can all be set and measured, and a failed batch can be traced and corrected within weeks rather than a year. As the cost of lamps falls and the cost of land rises, the balance will tip further. Cities that wish to feed themselves should be encouraging such farms now.</p>
+<p><b>Passage B</b></p>
+<p>The claims made for vertical farms are accurate as far as they go, and they leave out the largest item. A field is lit by the sun, free of charge; a vertical farm is lit by electricity, and lighting is its largest cost. The buildings are also costly to put up and to keep at the right temperature, and skilled staff must tend the plants, so that a firm that builds one must set its prices above those of produce from the field and rely on customers who are willing to pay the difference. For crops that are light in weight and quick to grow, such as lettuce and herbs, the price of the electricity may be repaid by the premium for freshness. For the crops that provide most of the world’s calories, such as wheat, rice and potatoes, the arithmetic is quite different, since a kilogram of grain takes far more light to grow than a kilogram of lettuce and sells for far less. Unless the electricity comes from sources that emit little carbon, moreover, the saving in transport may be exceeded by the emissions from the power station. Vertical farms may well have a place, but the place is a narrow one, and cities should not expect them to replace the farms outside their walls.</p>` },
+  items: [
+    it('lsat-rcc-34735', 3, 'relationship', 'Which one of the following most accurately describes the relationship between the two passages?',
+      ['Passage B grants that Passage A’s claims are accurate in part but argues that Passage A overlooks a cost that limits the use of vertical farms.', 'Passage B denies that vertical farms can grow any crop.', 'Passage B agrees with every conclusion in Passage A.', 'Passage A and Passage B discuss different kinds of farm.', 'Passage B gives the evidence on which Passage A relies.'],
+      '<p>Passage B begins “accurate as far as they go” and says they “leave out the largest item”, the cost of electricity. {A}.</p>'),
+    it('lsat-rcc-34736', 3, 'agreement', 'Both passages mention which one of the following as a feature of vertical farms?',
+      ['They are lit by electric lamps.', 'They need no water.', 'They are cheaper to run than fields.', 'They use sunlight in place of lamps.', 'They were invented in cities.'],
+      '<p>Passage A describes “electric lamps” and Passage B says lighting by electricity is the largest cost. {A}. Passage A says that they use a small fraction of the water, not none.</p>'),
+    it('lsat-rcc-34737', 4, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['cities that wish to feed themselves should expect vertical farms to be a large part of the answer', 'vertical farms can grow lettuce', 'the transport of produce adds to emissions', 'vertical farms use less land than fields', 'a vertical farm can stand on the edge of a city'],
+      '<p>Passage A urges cities to encourage such farms; Passage B says the place of vertical farms is narrow and that cities should not expect them to replace outside farms. {A}. The others are accepted by both or not at issue.</p>'),
+    it('lsat-rcc-34738', 4, 'inference', 'It can be inferred that the author of Passage B would regard a vertical farm growing wheat as',
+      ['unlikely to pay, since wheat needs much more light for each kilogram than lettuce and sells for less', 'certain to be cheaper than a field', 'a good use of the building because it needs no light', 'more profitable than one growing herbs', 'a way to avoid emissions from the power station'],
+      '<p>Passage B says that grain takes far more light per kilogram than lettuce and sells for far less. {A}.</p>'),
+    it('lsat-rcc-34739', 4, 'function', 'The author of Passage B mentions the source of the electricity in order to',
+      ['suggest that the claimed saving in transport emissions may be outweighed by emissions at the power station', 'argue that vertical farms use too little power', 'show that wheat can be grown with sunlight', 'prove that lettuce is expensive', 'support the claim that cities should build farms'],
+      '<p>Passage B says that “unless the electricity comes from sources that emit little carbon” the saving may be exceeded. {A}.</p>'),
+    it('lsat-rcc-34740', 5, 'weaken', 'Which one of the following, if true, would most weaken the argument of Passage B about the cost of lighting?',
+      ['Lamps that give the same light with a tenth of the electricity become available at a low price.', 'Wheat sells for less than lettuce.', 'Lettuce is light in weight.', 'Some electricity is made from coal.', 'Fields are lit by the sun.'],
+      '<p>Passage B’s case rests on the high cost of electric light. A large fall in the electricity needed for light would reduce that cost and weaken the case. {A}. The others are stated or conceded by Passage B.</p>'),
+  ],
+};
+})();
+
+// ---- cr-bag_levies ----
+export const cr_bag_levies = (() => {
+// LSAT RC comparative passages (public policy): charging for plastic shopping bags. Original, written for fibub.
+const it = rc('p4214');
+return {
+  group: 'p4214',
+  passage: { title: 'Comparative reading: Passage A and Passage B on charges for shopping bags', passage: `<p><b>Passage A</b></p>
+<p>When a small charge for plastic shopping bags was introduced in several places, the use of the bags fell within months, in some places by more than three quarters, which is a large effect for so small a price. That result was not due to any change in people’s beliefs. Nothing was said to them about the sea or about turtles. A charge of a few pence simply made the bag something that a shopper had to think about, and most chose to bring a bag from home. In one town the charge applied only to large shops, and the use of bags in those shops fell sharply while the use in the small shops that were exempt did not change, which suggests that the price, and not fashion, did the work. The charge is also simple to run, since shops already have tills and need no new staff or inspectors to collect it. This shows that people respond to small prices more strongly than they respond to appeals, and it suggests that the charge should be used for other wasteful habits that people have not been moved to give up by argument, such as the use of disposable cups. A cheap tool that works at once should not wait for a change of heart that may never come.</p>
+<p><b>Passage B</b></p>
+<p>The fall in the use of plastic bags after a charge was introduced is not in doubt. What is in doubt is what it shows. Many shoppers who stopped taking plastic bags began instead to buy thicker reusable bags, which are made from more material than a thin bag and which have to be reused many times before the total effect on the environment is lower. If a household buys a reusable bag for each shopping trip and leaves most of them at home, the charge may increase waste. The charge also fell more heavily on shoppers of modest means. Nor is the picture complete without what the thin bags were used for afterwards: many households reused them to line small bins, and when they stopped receiving them they bought bin liners, which are also plastic. A shopper who once received a bag free of charge and now buys one every week pays a sum that adds up over a year. These points do not show that the charge was a mistake; they show that a measure should be judged by what is used afterwards, not by the single number that falls. Before the charge is applied to cups or any other item, the effect on the total quantity of material used should be measured.</p>` },
+  items: [
+    it('lsat-rcc-34741', 3, 'relationship', 'Which one of the following best describes the relationship between the passages?',
+      ['Passage A draws a broad conclusion from the fall in bag use, and Passage B argues that the figure alone does not support such a conclusion.', 'Passage B denies that bag use fell.', 'Passage A and Passage B agree that the charge should be extended.', 'Passage B restates the argument of Passage A.', 'Passage A criticises the charge and Passage B defends it.'],
+      '<p>Passage A moves from the result to extending the charge; Passage B accepts the fall (“not in doubt”) but says that the single number is not enough. {A}.</p>'),
+    it('lsat-rcc-34742', 3, 'agreement', 'Both authors would most likely agree that',
+      ['the use of thin plastic bags fell after the charge was introduced', 'the charge increased waste in every place it was used', 'shoppers care nothing for the environment', 'the charge should be applied to cups at once', 'reusable bags are always better than thin bags'],
+      '<p>Passage A reports a fall in use and Passage B says it “is not in doubt”. {A}. Passage B does not say the charge increased waste in every place, only that it may.</p>'),
+    it('lsat-rcc-34743', 4, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['the fall in the use of thin bags is enough to justify applying a similar charge to other items', 'a charge was introduced in several places', 'shoppers can bring bags from home', 'reusable bags are made from material', 'the use of thin bags fell'],
+      '<p>Passage A would apply the charge to cups on this evidence; Passage B says the effect on the total material used should be measured first. {A}.</p>'),
+    it('lsat-rcc-34744', 4, 'inference', 'It can be inferred that the author of Passage B would be most likely to ask which one of the following questions about the bag charge?',
+      ['How many reusable bags did households buy, and how often did they reuse them?', 'Did shoppers feel a change of heart about turtles?', 'What was the colour of the thin bags?', 'How much did the shops earn from the charge?', 'Were the bags made in the same country in which they were used?'],
+      '<p>Passage B’s concern is whether the thicker reusable bags are reused enough to lower the total effect. {A}. The others do not bear on that concern.</p>'),
+    it('lsat-rcc-34745', 4, 'function', 'The author of Passage A mentions that nothing was said to shoppers about the sea or about turtles in order to',
+      ['support the claim that the fall in use was caused by the price and not by a change in beliefs', 'argue that shoppers care about turtles', 'show that the charge was unfair', 'explain why bags are thin', 'suggest that the shops were dishonest'],
+      '<p>The sentence follows “not due to any change in people’s beliefs”. {A}.</p>'),
+    it('lsat-rcc-34746', 5, 'strengthen', 'Which one of the following, if true, would most strengthen the point made in Passage B?',
+      ['Surveys show that households that began to buy reusable bags bought many of them and rarely reused them, so that the total material used by bags rose.', 'Shops that charged for bags earned more.', 'People like cups made of paper.', 'Thin bags are cheaper to make than thick ones.', 'The sea contains plastic from many sources.'],
+      '<p>Passage B’s point is that the charge may increase the total waste if reusable bags are bought but not reused. {A} supplies evidence of exactly that. The others do not bear on the claim.</p>'),
+  ],
+};
+})();
+
+// ---- cr-citation_counts ----
+export const cr_citation_counts = (() => {
+// LSAT RC comparative passages (science and scholarship): judging researchers by how often they are cited. Original, written for fibub.
+const it = rc('p4215');
+return {
+  group: 'p4215',
+  passage: { title: 'Comparative reading: Passage A and Passage B on counting citations', passage: `<p><b>Passage A</b></p>
+<p>Universities that must decide whom to hire, promote or fund cannot read every paper that a candidate has written, and few members of a committee are expert in the candidate’s field. A count of how often a researcher’s papers are cited by others offers a measure that is public, that can be checked, and that does not depend on the opinion of a friend or an enemy. A paper that is cited by hundreds of later papers has evidently been found useful by a large number of people who were free to ignore it. A researcher whose work is never cited, year after year, has probably not changed the thinking of anyone. No measure is perfect, but one that rests on the independent choices of many colleagues is more reliable than the judgment of a single committee, and committees should use it as the first test of a candidate’s record. The measure can also be applied to everyone by the same rule, whereas a committee’s impression of a candidate is shaped by manner, university and fame. A young researcher from an unknown university who is cited as often as a famous one has the same claim to a post, and the count shows it.</p>
+<p><b>Passage B</b></p>
+<p>Counting citations treats every reference as a vote of praise, but a paper may be cited because it is wrong, and many papers are cited for a method or a table, not for their ideas. Fields differ greatly in how many references a paper carries and how fast they accumulate, so that a good paper in one field may have a tenth of the count of an average paper in another. Once a count is used to reward researchers, moreover, they have reason to arrange their work to raise it: by dividing one study into several papers, by citing their own earlier work, or by choosing safe topics that many others will follow. A measure that once reflected the independent choices of colleagues may then reflect, in part, the habits that the measure itself produces. The count may be a useful piece of information, but it should be read by someone who knows the field, and not used as a test. A count also arrives late, since a paper may take years to collect references, so that it says least about the youngest researchers, who are the ones most often being judged. And it says little about work whose value lies in teaching, in checking the results of others or in gathering data that other people will use, which is cited rarely but supports a great deal.</p>` },
+  items: [
+    it('lsat-rcc-34747', 3, 'relationship', 'Which one of the following most accurately describes the relationship between the passages?',
+      ['Passage A recommends a measure of researchers’ work, and Passage B points to several reasons why using it as a test may mislead.', 'Passage B recommends a measure and Passage A criticises it.', 'Passage A and Passage B recommend different measures.', 'Passage B gives the evidence that Passage A needs.', 'Passage A and Passage B discuss different fields.'],
+      '<p>Passage A advocates using citation counts as the first test; Passage B lists problems and says the count should be read by an expert, not used as a test. {A}.</p>'),
+    it('lsat-rcc-34748', 3, 'agreement', 'Both passages suggest that a count of citations',
+      ['gives some information about how others have responded to a researcher’s work', 'is a perfect measure of quality', 'should replace the judgment of every expert', 'cannot be checked by anyone', 'is the same in every field'],
+      '<p>Passage A says it rests on the independent choices of colleagues, though “no measure is perfect”; Passage B calls it “a useful piece of information”. {A}. Passage B denies {E}.</p>'),
+    it('lsat-rcc-34749', 4, 'disagreement', 'The authors would be most likely to disagree about whether',
+      ['a committee should use a citation count as the first test of a candidate’s record', 'a count of citations is public', 'some papers are cited for their methods', 'researchers know that they are counted', 'universities must decide whom to hire'],
+      '<p>Passage A would use it as the first test; Passage B says it should not be used as a test. {A}.</p>'),
+    it('lsat-rcc-34750', 4, 'function', 'The author of Passage B mentions the difference in the number of references that papers carry in different fields in order to',
+      ['show that a count cannot be compared fairly across fields without regard to how each field cites', 'argue that some fields are more important', 'suggest that papers are too long', 'prove that every citation is a vote of praise', 'support the claim that researchers divide their studies'],
+      '<p>The passage says that a good paper in one field may have a tenth of the count of an average paper in another. {A}.</p>'),
+    it('lsat-rcc-34751', 4, 'inference', 'It can be inferred that the author of Passage B would regard a paper cited many times as',
+      ['not necessarily admired by those who cite it', 'certain to have changed the thinking of its readers', 'more reliable than a paper cited rarely', 'a reason to reward its author without further study', 'proof that its field is large'],
+      '<p>Passage B says that “a paper may be cited because it is wrong”, so a high count does not show admiration. {A}.</p>'),
+    it('lsat-rcc-34752', 5, 'weaken', 'Which one of the following, if true, would most weaken the claim in Passage A that a citation count rests on the independent choices of many colleagues?',
+      ['Many researchers agree among themselves to cite one another’s papers, whatever the quality of the work.', 'Researchers are free to ignore any paper.', 'Some committees do not read every paper.', 'Committees consist of experts from several fields.', 'A paper cited by hundreds of others is often a review.'],
+      '<p>If citations are exchanged by agreement, they are not independent choices. {A}. The others do not undermine independence.</p>'),
+  ],
+};
+})();

@@ -3270,7 +3270,7 @@ return {
       '<p>Paragraph 1 poses the question, paragraphs 2 and 3 give one test each with its limits, and paragraph 4 combines them. {A}.</p>'),
     it('lsat-rcm-27021', 5, 'application', 'Which one of the following cases would the author’s approach most likely resolve with a shared arrangement such as joint custody or loan?',
       ['Two communities, each with a strong present tie to a carved doorway that records show was taken by force from the region both live in, each claim it', 'A museum with a full receipt for a fair purchase of an object that no one claims', 'A single community that asks for a mask that records show was stolen, with no other claimant', 'A museum that refuses to say why it rejected a request', 'A visitor who would prefer to see an object in a particular city'],
-      '<p>The history of the taking raises a presumption of return, and present meaning helps "decide among claimants and how an object should be shared". Competing claimants with strong ties to an object taken by force fit {A}. A single claimant with documented theft points to simple return, a fairly bought unclaimed object raises no request, and the last two do not involve a decision among claimants.</p>')
+      '<p>The history of the taking raises a presumption of return, and present meaning helps "decide among claimants and how an object should be shared". Competing claimants with strong ties to an object taken by force fit {A}. A single claimant with documented theft points to simple return, a fairly bought unclaimed object raises no request, and {D} and {E} do not involve a decision among claimants.</p>')
   ],
 };
 })();
@@ -3468,7 +3468,7 @@ return {
   items: [
     it('lsat-rcm-29015', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
       ['Studying who made the cloth and how it was meant to be used, in addition to asking whether it is accurate, gives a fuller understanding of the object.', 'The embroidered cloth is a reliable and accurate record of the conquest.', 'The embroidered cloth was made only to deceive its viewers.', 'Written sources are always more reliable than objects.', 'Historians should stop studying the embroidered cloth.'],
-      '<p>The third and fourth paragraphs argue that the new questions about makers and use change what counts as an answer to the older one. {A}. The author treats both the “record” and “propaganda” views as limited, so the second and third options fail.</p>', 'Choosing one of the traditions the author describes rather than the author’s own view.'),
+      '<p>The third and fourth paragraphs argue that the new questions about makers and use change what counts as an answer to the older one. {A}. The author treats both the “record” and “propaganda” views as limited, so {B} and {C} fail.</p>', 'Choosing one of the traditions the author describes rather than the author’s own view.'),
     it('lsat-rcm-29016', 2, 'detail', 'According to the passage, the “propaganda” tradition holds that the cloth',
       ['was made for a powerful patron and tells the story as he wished it told', 'was made by foreign embroiderers', 'is confirmed by archaeology', 'was never displayed', 'was made long after the events'],
       '<p>Paragraph 2 says it “was made for a powerful patron, so that it tells the story as he wished it to be told”. {A}. Confirmation by excavation belongs to the first tradition.</p>'),
@@ -4852,6 +4852,105 @@ return {
     it('lsat-rcm-34540', 5, 'weaken', 'Which one of the following, if true, would most weaken the argument that erratics were carried by ice and not by a flood?',
       ['Erratics lying on the same plain are of rocks from many different directions, with no fan pattern, and no grooves or scratches are found on the rock beneath them or on the stones themselves.', 'Glaciers in the Alps carry boulders on their backs.', 'Some erratics are matched to outcrops many kilometres away.', 'Granite is hard.', 'Ice sheets once covered North America.'],
       '<p>The ice argument rests on grooves, scratches and fan patterns pointing to a single direction of movement. Their absence would remove that support. {A}. The other options are consistent with the ice explanation.</p>'),
+  ],
+};
+})();
+
+// ---- mp-segmented_sleep ----
+export const mp_segmented_sleep = (() => {
+// LSAT RC passage (history and science, main point): the evidence for sleep in two parts. Original, written for fibub.
+const it = rc('p4207');
+return {
+  group: 'p4207',
+  passage: { title: 'Passage: sleep in two parts', passage: `<p>Most people in industrial countries sleep in one block, and doctors who find that a patient wakes in the small hours commonly treat it as a disorder. A body of historical work has suggested that this view may be too narrow. Diaries, court records and medical books from before the nineteenth century contain references to a “first sleep” and a “second sleep”, with a period of wakefulness of an hour or so between them, in which people prayed, talked, tended the fire or visited neighbours. The references are casual, as if the pattern needed no explanation, and they appear in several languages. Some of them treat the interval as an ordinary part of the night.</p>
+<p>It would be rash to conclude from this that sleep in two parts was the natural human pattern and that the single block is a modern distortion. The written evidence comes mainly from Europe and from people who could read and write, and it tells us what was said, not what was usual. A diary is also the work of one person, however many such diaries survive. A reference to a second sleep might describe a habit of the writer, or of a trade, or of the winter months. More important, the evidence is of a kind that cannot show whether the waking was a need of the body or a result of the way people lived. Without cheap artificial light, people went to bed soon after dusk, and an eight-hour night in a dark room may be longer than the body requires in one stretch.</p>
+<p>That second explanation finds support in laboratory work. In studies in which volunteers were kept for several weeks in rooms without clocks and with only a short period of light each day, many of them came to sleep in two parts with a wakeful interval, and their pattern returned to a single block when ordinary light was restored. Such studies are small and their volunteers may not be typical, but they show that the pattern can arise from the conditions of life without any special change in the body.</p>
+<p>The historical findings therefore do not show that people today who wake in the night are doing what nature intended. What they do show is more modest and, I think, more useful: that waking in the night has been counted as normal in some societies, that it need not be a sign of illness in itself, and that a patient who wakes at three o’clock and then sleeps again should perhaps be asked first about light, worry and habits of bed-time, and not be assumed to have a disorder.</p>` },
+  items: [
+    it('lsat-rcm-34699', 3, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Historical evidence of sleep in two parts shows that waking in the night need not be a disorder, though it does not show that the single block is unnatural.', 'Sleep in a single block is a modern distortion of a natural pattern of sleep in two parts.', 'Doctors should never treat patients who wake in the night.', 'Laboratory studies of sleep are too small to be of any use.', 'Everyone before the nineteenth century slept in two parts.'],
+      '<p>The first paragraph reports the evidence, the second warns against overreading it, the third gives support for another explanation, and the last states the modest lesson. {A}. {B} is the conclusion that the author calls rash.</p>', 'Choosing the conclusion the second paragraph calls rash.'),
+    it('lsat-rcm-34700', 3, 'function of a paragraph', 'The primary function of the second paragraph is to',
+      ['explain why the historical references do not establish that sleep in two parts is the natural pattern', 'give the laboratory evidence for sleep in two parts', 'describe how people spent the interval between the two sleeps', 'argue that the references are forgeries', 'recommend a treatment for night waking'],
+      '<p>The paragraph says it “would be rash to conclude” a natural pattern and gives reasons. {A}. The interval’s activities are described in the first paragraph.</p>'),
+    it('lsat-rcm-34701', 4, 'detail', 'According to the passage, the written evidence for sleep in two parts comes mainly from',
+      ['Europe and from people who could read and write', 'laboratory volunteers in rooms without clocks', 'doctors who treat patients for night waking', 'societies that have never had artificial light', 'children and the old'],
+      '<p>The second paragraph says so. {A}.</p>'),
+    it('lsat-rcm-34702', 4, 'inference', 'It can be inferred from the passage that the author would regard the laboratory studies as',
+      ['suggestive, though limited by the small size and possible untypical nature of the groups', 'conclusive proof that the body needs sleep in two parts', 'irrelevant to the historical question', 'evidence that the historical references were wrong', 'a reason to treat night waking as a disorder'],
+      '<p>The author says the studies show that the pattern can arise from the conditions of life, while admitting that they are small and the volunteers may not be typical. {A}.</p>'),
+    it('lsat-rcm-34703', 4, 'attitude', 'The author’s attitude toward the historical evidence is best described as',
+      ['interested in it, but cautious about the conclusions that can be drawn from it', 'sceptical that it is genuine', 'convinced that it settles the question', 'dismissive of it as casual remarks', 'unconcerned about what it shows'],
+      '<p>The author calls the findings “modest” but “useful” and warns against overreading them. {A}. The casualness of the references (first paragraph) is a reason to take them as evidence of what was normal.</p>'),
+    it('lsat-rcm-34704', 5, 'application', 'Which one of the following findings would, if true, most undermine the author’s suggestion that a long night in the dark may produce sleep in two parts?',
+      ['People who live without artificial light in several regions sleep in one unbroken block, even in the long nights of winter.', 'Some people wake in the night when they are worried.', 'Diaries in several languages refer to a first sleep.', 'Volunteers in the laboratory studies were healthy.', 'Cheap artificial light has become widespread.'],
+      '<p>The suggestion is that dark and long nights lead to two parts. If people without artificial light sleep in one block even then, the suggestion is undermined. {A}. {E} is part of the author’s own account.</p>'),
+  ],
+};
+})();
+
+// ---- mp-tool_libraries ----
+export const mp_tool_libraries = (() => {
+// LSAT RC passage (economics and society, main point): lending tools instead of selling them. Original, written for fibub.
+const it = rc('p4208');
+return {
+  group: 'p4208',
+  passage: { title: 'Passage: lending the drill', passage: `<p>The average household owns a power drill that is used for a few minutes in a year. It is bought, taken home, used to hang a shelf, and returned to a cupboard, where it will stay until another shelf is wanted. A small number of towns have begun to treat this fact as an opportunity. In a tool library, members pay a modest fee and may borrow drills, ladders, saws and sanders, as they would borrow books. The idea is attractive to people who are concerned with waste and with the cost of living, and it has spread quickly in places where housing is cramped and storage costly.</p>
+<p>Some economists regard tool libraries as a sign of the failure of the market, since if the demand for tools were as great as supporters claim, a firm would hire them out for a profit. This reasoning overlooks two features of the case. The first is that the cost of running a hire shop is largely fixed: there are rent, staff and insurance, and these must be paid whether many tools go out or few. A shop that serves a district of a few thousand households may be unable to cover its costs from the hire of items needed only occasionally. The second is that a library can draw on volunteers and on donated tools, and can use space, such as the back room of a community building, that has no other use. A commercial hire firm, by contrast, must pay market rates for both.</p>
+<p>It does not follow that tool libraries are free of difficulty. A donated tool is often old and may be unsafe, and a library must inspect what it takes in, which uses volunteers’ time. A tool that is not returned, or is returned broken, is a loss that a small organisation cannot absorb as a large firm can. Libraries that have lasted tend to share some features: they charge enough to replace tools at a steady rate, they take a deposit for expensive items, and they train volunteers in repair, so that a tool is mended rather than discarded.</p>
+<p>The benefit that the libraries’ supporters mention least, but which may be the most lasting, is social. A member who borrows a drill and does not know how to use it learns from the person at the counter, and neighbours who would not otherwise speak find that they are tackling the same jobs. The saving in money and in storage is real, but a tool library is above all a way for a district to share skills, and that may explain why it has survived in some places where a hire shop has not.</p>` },
+  items: [
+    it('lsat-rcm-34705', 3, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['Tool libraries can succeed where commercial hire shops would not, because of their cost structure, though they face difficulties and offer a social benefit that is easily overlooked.', 'Tool libraries prove that markets always fail to provide tools.', 'Households should stop buying power drills.', 'Hire shops are run by firms that do not understand the demand for tools.', 'Volunteers are more reliable than staff.'],
+      '<p>The passage introduces tool libraries, answers the economists’ objection, notes the difficulties, and ends with the social benefit. {A}. {B} overstates the point: the author answers the economists who see a market failure.</p>'),
+    it('lsat-rcm-34706', 3, 'function of a paragraph', 'The second paragraph serves primarily to',
+      ['answer an objection that tool libraries show the market has failed', 'describe how a tool library is run', 'list the difficulties that libraries face', 'explain why drills are expensive', 'argue that hire shops should close'],
+      '<p>It reports the economists’ reasoning and says it “overlooks two features”. {A}. The difficulties come in the third paragraph.</p>'),
+    it('lsat-rcm-34707', 4, 'detail', 'According to the passage, a commercial hire firm differs from a tool library in that the firm',
+      ['must pay market rates for its space and labour', 'cannot lend ladders', 'charges members a fee', 'never inspects its tools', 'depends on donated tools'],
+      '<p>The second paragraph says so. {A}. A library, not a firm, draws on donated tools ({E}).</p>'),
+    it('lsat-rcm-34708', 4, 'inference', 'The passage most strongly suggests that a tool library that did not charge enough to replace tools at a steady rate would probably',
+      ['have difficulty lasting', 'attract more members', 'be able to dispense with deposits', 'run a hire shop at a profit', 'have no need to inspect donated tools'],
+      '<p>The third paragraph lists charging enough to replace tools as a feature of libraries that have lasted. {A}. The other options do not follow from it.</p>'),
+    it('lsat-rcm-34709', 4, 'attitude', 'The author’s attitude toward tool libraries is best described as',
+      ['favourable, while acknowledging their practical difficulties', 'hostile, because they harm hire shops', 'indifferent, since they are few', 'enthusiastic, with no reservations', 'doubtful that they save any money'],
+      '<p>The author defends them against the economists, lists difficulties, and praises the social benefit. {A}. {D} ignores the third paragraph.</p>'),
+    it('lsat-rcm-34710', 5, 'application', 'Which one of the following situations would the author be most likely to regard as favourable to the survival of a tool library?',
+      ['A district of crowded flats, with a community hall that has a free back room and a group of retired tradespeople willing to teach repair', 'A district of large houses with big garages, where every household owns its tools', 'A district in which a large hire firm already serves every household', 'A district with no volunteers and no free space', 'A district in which tools are cheap and never break'],
+      '<p>The author’s account favours cramped housing, free space, volunteers, and training in repair. {A} has all of these. The others lack the conditions that the author names.</p>'),
+  ],
+};
+})();
+
+// ---- mp-canal_summit_water ----
+export const mp_canal_summit_water = (() => {
+// LSAT RC passage (engineering history, main point): how canals crossed high ground. Original, written for fibub.
+const it = rc('p4209');
+return {
+  group: 'p4209',
+  passage: { title: 'Passage: water for the high ground', passage: `<p>A canal is flat water, and a country is not flat. To carry boats from one valley into the next, a canal must climb over the ridge between them, and boats can climb only by means of locks, which are chambers that are filled to lift a boat and emptied to lower it. Each passage of a boat uses a lockful of water, and when the water goes down the lock on the downhill side, it is lost to the section of canal below. This is the central difficulty of canal engineering, and it is a matter not of climbing but of supply. The highest stretch, known as the summit level, loses water at both ends, and there is nothing above it to replace it. Water is lost, too, by seepage through the bed and by evaporation in summer, and a canal that leaks can drain a reservoir faster than the rain refills it.</p>
+<p>Early builders therefore chose their summit with great care. Many put the canal in a cutting or a tunnel at the lowest convenient point of the ridge, even at great cost, because every metre of extra height meant more locks and more water. Others built reservoirs in the hills to collect rain, and fed them to the summit through channels, and some added pumping engines to lift water back up from the lower level. A canal that crossed high ground and had no source of water was a failure, however well it had been surveyed, and several were abandoned for that reason. To make the channel watertight, builders lined its bed with clay that was worked into a paste, a laborious task done largely by treading it.</p>
+<p>The importance of supply explains an arrangement that puzzled later observers: canals frequently ran beside rivers without using them. A river might seem the natural way to carry a boat, but a river rises and falls with the weather, and it can run dry or flood. A canal drawing from a reservoir can offer a steady depth in all seasons, and the boats can carry heavier loads. The expense of cutting a second channel was repaid by a dependable service.</p>
+<p>Seen in this light, the great canals of the eighteenth and nineteenth centuries are as much feats of managing water as of digging. The surveyors who laid them out spent much of their time measuring streams and rainfall, and the success of a line often depended on the weather of a single dry year. The railways that replaced the canals did not need to find water for their summit, and this, as much as their speed, was an advantage that the canal companies could never answer.</p>` },
+  items: [
+    it('lsat-rcm-34711', 3, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The chief difficulty of building canals over high ground was supplying water to the summit, and this shaped how canals were planned and why they lost ground to railways.', 'Canals were always more expensive than rivers.', 'Locks are chambers that lift boats.', 'Railways were faster than canals.', 'Surveyors measured rainfall.'],
+      '<p>The first paragraph names the central difficulty as supply, the second and third show how it shaped planning, and the last links it to the decline of canals. {A}. The others are details.</p>'),
+    it('lsat-rcm-34712', 3, 'detail', 'According to the passage, why does the summit level lose water?',
+      ['Water passes down the locks on either side of it, and nothing above it replaces the loss.', 'It lies beside a river.', 'Reservoirs are built in the hills.', 'Pumping engines remove it.', 'It is in a tunnel.'],
+      '<p>The first paragraph says the summit “loses water at both ends, and there is nothing above it to replace it”. {A}.</p>'),
+    it('lsat-rcm-34713', 4, 'inference', 'It can be inferred from the passage that an early builder who put the canal at the lowest convenient point of a ridge did so mainly in order to',
+      ['reduce the number of locks and so the amount of water used', 'avoid the cost of a cutting or a tunnel', 'bring the canal closer to a river', 'make the canal faster than a railway', 'increase the height of the summit'],
+      '<p>The second paragraph says that every metre of extra height meant more locks and more water. {A}. The builders accepted the cost of a cutting or tunnel, so {B} is wrong.</p>'),
+    it('lsat-rcm-34714', 4, 'function', 'The author’s discussion of canals that ran beside rivers without using them serves primarily to',
+      ['illustrate the importance of a steady water supply', 'show that rivers were never used for boats', 'argue that canals were wasteful', 'describe how reservoirs were built', 'explain why railways were faster'],
+      '<p>The third paragraph says rivers rise and fall with the weather, while a canal fed from a reservoir can offer steady depth. {A}.</p>'),
+    it('lsat-rcm-34715', 4, 'attitude', 'The author’s attitude toward the great canals is best described as',
+      ['respectful of them as feats of managing water as well as of digging', 'critical of their cost', 'dismissive of their engineers', 'surprised that they lasted so long', 'concerned that they harmed rivers'],
+      '<p>The final paragraph says the canals are “as much feats of managing water as of digging”. {A}.</p>'),
+    it('lsat-rcm-34716', 5, 'application', 'Which one of the following canal plans would the author be most likely to expect to fail?',
+      ['A line crossing a high, dry ridge with its summit at the highest point of the ridge and no reservoir or pump', 'A line with its summit fed from a large reservoir in rainy hills', 'A line with its summit in a tunnel at the lowest point of the ridge', 'A line with pumping engines returning water to the summit', 'A line running beside a river but fed from a reservoir'],
+      '<p>The passage says a canal over high ground with no water source was a failure however well surveyed, and that extra height meant more locks and water. {A} combines a high summit with no supply. The others show features the author describes as solutions.</p>'),
   ],
 };
 })();

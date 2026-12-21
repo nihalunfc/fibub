@@ -4210,3 +4210,103 @@ return {
   ],
 };
 })();
+
+// ---- sf-open_source_licences ----
+export const sf_open_source_licences = (() => {
+// LSAT RC passage (law and technology, structure and function): copyright used to keep software free to share. Original, written for fibub.
+const it = rc('p4210');
+return {
+  group: 'p4210',
+  passage: { title: 'Passage: copyright turned around', passage: `<p>Copyright law was written to give authors a right to stop others from copying their work. It is, in its ordinary use, a fence. A programmer who writes a piece of software owns the right to copy and change it, and anyone else who wants to do either must obtain permission. Because the law grants this right automatically, without any registration, every program that is written is protected from the moment it is saved, whether or not its author wants protection.</p>
+<p>In the 1980s and 1990s a number of programmers began to use this fence for the opposite purpose. They attached to their programs a licence, which is a permission granted by the owner to everyone, and the licence said, in effect, that anyone might copy and change the program and pass it on, on certain conditions. The most distinctive of these conditions, in a family of licences known as “copyleft”, was that anyone who passed on a changed version must pass it on under the same licence. The owner’s right to stop others from copying was thus used to make sure that the program could not be fenced in again by someone who had improved it.</p>
+<p>The effect of the arrangement was to encourage a kind of cooperation that the law had not been designed to support. A company that wanted to build a product on a program could do so without negotiating with the author, and strangers could mend each other’s mistakes and add features, knowing that their work would remain available to others. Many of the programs that run the machines behind the internet are built in this way. A second family of licences, called “permissive”, asks only that the author be credited, and allows the program to be included in products that are sold without the source.</p>
+<p>The arrangement is not free of difficulty. A licence is a legal document, and its words have been the subject of dispute. It is not always clear whether combining a copyleft program with another program, in a way that makes the two run as one, makes the whole a changed version of the first and therefore subject to its licence. Courts in several countries have been asked to decide such questions, and the answers have not been uniform. Companies that use programs of this kind therefore keep records of what they have taken from whom, and some employ staff whose only task is to read the licences.</p>
+<p>What is remarkable in the story is that no new law was needed. The programmers took a right that was designed to exclude and, by writing a few paragraphs, turned it into a means of keeping something open. That the same legal instrument could serve opposite ends shows that the content of a right is determined partly by the use that its holders choose to make of it.</p>` },
+  items: [
+    it('lsat-rcs-34717', 3, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to explain how a legal right designed to exclude others has been used to keep software open, and to note the difficulties this raises', 'to argue that copyright law should be abolished', 'to describe the history of the internet', 'to compare the laws of several countries', 'to criticise companies that use free software'],
+      '<p>The passage explains the ordinary use, the reversed use, its effects, its difficulties, and a general lesson. {A}.</p>'),
+    it('lsat-rcs-34718', 3, 'function', 'The first paragraph’s description of copyright as “a fence” serves primarily to',
+      ['establish the ordinary function of the right, against which its later use is contrasted', 'argue that fences should be removed', 'introduce the permissive licences', 'show that registration is required', 'describe the programmers’ aims'],
+      '<p>The fence is the ordinary use; the second paragraph begins “use this fence for the opposite purpose”. {A}.</p>'),
+    it('lsat-rcs-34719', 4, 'function', 'The author mentions the condition that a changed version must be passed on under the same licence in order to',
+      ['show how the owner’s right to prevent copying was used to prevent the program from being fenced in again', 'argue that the licences are too strict', 'describe a permissive licence', 'prove that programmers dislike companies', 'explain how a registration works'],
+      '<p>The second paragraph says so directly. {A}. The permissive licences, which ask only for credit, are described in the third paragraph.</p>'),
+    it('lsat-rcs-34720', 4, 'structure', 'Which one of the following best describes the structure of the passage?',
+      ['An ordinary use of a right is described, a reversed use is explained, its effects and its difficulties are noted, and a general lesson is drawn.', 'A theory is stated and then tested against three experiments.', 'Two laws are compared and one is preferred.', 'A series of court cases is listed in order of date.', 'A problem is posed and solved by a new statute.'],
+      '<p>Paragraph 1 gives the ordinary use, 2 the reversal, 3 the effects, 4 the difficulties, and 5 the lesson. {A}. The author says that no new law was needed, so {E} is wrong.</p>'),
+    it('lsat-rcs-34721', 4, 'inference', 'The passage suggests that companies keep records of what they have taken from whom because',
+      ['it is not always clear when combining programs makes the whole subject to a copyleft licence', 'permissive licences forbid use in products', 'copyright must be registered', 'courts have always reached the same answer', 'programmers cannot be found'],
+      '<p>The fourth paragraph says that questions about combinations are uncertain, and that courts have not been uniform; the records help the companies comply. {A}.</p>'),
+    it('lsat-rcs-34722', 5, 'main point', 'Which one of the following most accurately states the main point of the last paragraph?',
+      ['That the same legal right could be put to opposite uses shows that what a right amounts to depends partly on what its holders choose to do with it.', 'That programmers did not need to write any licences.', 'That copyright law should be rewritten.', 'That open programs are better than closed ones.', 'That the licences have never been disputed.'],
+      '<p>The paragraph says no new law was needed and concludes that the content of a right is determined partly by its holders’ use. {A}. The licences were written, so {B} is wrong, and the disputes are described in the fourth paragraph.</p>'),
+  ],
+};
+})();
+
+// ---- sf-urban_foxes ----
+export const sf_urban_foxes = (() => {
+// LSAT RC passage (ecology, structure and function): foxes in towns and what their diet shows. Original, written for fibub.
+const it = rc('p4211');
+return {
+  group: 'p4211',
+  passage: { title: 'Passage: foxes in the suburbs', passage: `<p>Foxes were once animals of the countryside, and a fox seen in the middle of a city would have been taken as a lost one. Today in many parts of Europe and North America they are common in large towns, where they den under garden sheds and hunt along railway banks. A question that naturally arises is how an animal that was thought to need open land has adapted so well to streets. The commonest answer is that foxes in towns live on the waste that people throw away. Studies of what foxes eat suggest that the answer is only partly right.</p>
+<p>The studies have usually been made by examining droppings, in which the undigested parts of the animal’s food, such as bones, fur, seeds and fragments of wrapping, can be identified. In several cities, researchers who collected droppings over a year found that a large part of the diet consisted of food provided by people, including scraps from bins and food put out for birds or pets. Yet they also found a substantial share of earthworms, beetles, small rodents and fruit. The balance varied with the season: in autumn, when fruit is plentiful in gardens, fruit made up a larger part, while in the dry months, when earthworms stay deep in the soil, scraps were more important.</p>
+<p>A pattern of this kind suggests that the fox’s success lies in its willingness to take whatever food is easiest to find, and not in a dependence on any one source. It is an omnivore without strong preferences, with a keen sense of smell and hearing, and it is active at night, when the streets are quiet. Such an animal does not need the countryside’s particular foods; it needs a supply of some food, a place to rest and breed, and a way to avoid people. Gardens, which are in effect small patches of rough ground connected by fences and hedges, supply the second and, to a degree, the third.</p>
+<p>The evidence does not allow us to say that the towns have been good for foxes in every respect. Urban foxes often suffer from mange, a disease of the skin that is spread by mites, and many are killed on roads. In some districts, the numbers fall sharply after an outbreak. But the fact that the population has continued to grow in most places suggests that the advantages of an abundant and varied diet have outweighed these costs. The fox has not so much been tamed by the city as found that the city resembles, in the features that matter to it, the patchwork of woods and fields that it knew before.</p>` },
+  items: [
+    it('lsat-rcs-34723', 3, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to qualify a common explanation of why foxes thrive in towns by presenting evidence about their varied diet', 'to argue that foxes should be removed from cities', 'to describe the diseases of foxes', 'to prove that foxes depend on waste', 'to compare foxes with other animals of the city'],
+      '<p>The first paragraph states the common answer and says that it is only partly right; the rest presents evidence and an alternative account. {A}.</p>'),
+    it('lsat-rcs-34724', 3, 'function', 'The author’s discussion of examining droppings serves primarily to',
+      ['explain how the information about the foxes’ diet was obtained', 'show that foxes are clean animals', 'prove that foxes eat only scraps', 'argue that studies of droppings are unreliable', 'describe how foxes breed'],
+      '<p>The second paragraph says that the studies “have usually been made by examining droppings”, and explains what they reveal. {A}.</p>'),
+    it('lsat-rcs-34725', 4, 'function', 'The author mentions that scraps were more important in the dry months, when earthworms stay deep in the soil, in order to',
+      ['show that the foxes’ diet changes with the availability of other foods', 'prove that foxes eat no earthworms', 'argue that dry months are harmful to foxes', 'suggest that earthworms are scarce in towns', 'show that foxes depend on scraps all year'],
+      '<p>The sentence is part of the claim that “the balance varied with the season”. {A}. The scraps were more important only in the dry months, so {E} is wrong.</p>', 'Reading the dry-month finding as true of the whole year.'),
+    it('lsat-rcs-34726', 4, 'structure', 'Which one of the following best describes the function of the fourth paragraph?',
+      ['It acknowledges costs of urban life for foxes and argues that the population’s growth shows the advantages outweigh them.', 'It introduces a new explanation of how the studies were done.', 'It argues that foxes should be protected from mange.', 'It restates the common view that foxes need open land.', 'It describes the foxes’ dens in detail.'],
+      '<p>The paragraph mentions mange and road deaths and concludes that continued growth suggests the advantages outweigh the costs. {A}.</p>'),
+    it('lsat-rcs-34727', 4, 'inference', 'The passage suggests that the author would explain the foxes’ success in towns primarily by',
+      ['their willingness to eat whatever food is easiest to find, together with resting places that gardens supply', 'their use of food provided by people alone', 'the absence of disease in towns', 'their need for open land', 'their daytime activity'],
+      '<p>The third paragraph says that success lies in taking whatever food is easiest to find, and that gardens supply rest and some cover. {A}. {B} is the common answer that the author qualifies.</p>'),
+    it('lsat-rcs-34728', 5, 'application', 'Which one of the following findings would, if true, most strengthen the author’s account of the foxes’ success?',
+      ['In towns where food waste is carefully stored and cannot be reached, fox numbers stay steady and the droppings show a higher share of earthworms, beetles and fruit.', 'Fox numbers fall in every town where waste is stored.', 'Foxes in towns are larger than foxes in the country.', 'Mange is common in towns.', 'People like to put out food for foxes.'],
+      '<p>The author’s account is that foxes are not dependent on waste but take whatever is available. If numbers hold up when waste is inaccessible and the diet shifts to other foods, that supports the account. {A}. {B} would count against it.</p>'),
+  ],
+};
+})();
+
+// ---- sf-stone_tool_knapping ----
+export const sf_stone_tool_knapping = (() => {
+// LSAT RC passage (archaeology, structure and function): reading skill from flaking debris. Original, written for fibub.
+const it = rc('p4212');
+return {
+  group: 'p4212',
+  passage: { title: 'Passage: learning to read the flakes', passage: `<p>Most of what survives from the early history of human tools is stone, and archaeologists have traditionally studied it by describing finished objects: a hand-axe, a blade, a scraper. Typologies were drawn up, objects of similar shape were grouped together, and the groups were arranged in a sequence of time. The method is useful, but it treats the finished tool as the whole story, though the finished tool is the smallest part of what the maker left behind. The rest is the waste: the flakes and chips that were struck off in the making. For every tool that survives, a toolmaker leaves hundreds of pieces of debris, and in recent decades archaeologists have learned to read them.</p>
+<p>The key to reading the waste was to learn to make the tools. Researchers who took up the craft of knapping, which is the striking of flakes from a stone with a harder stone or a piece of antler, found that the way a flake looks depends on how it was struck. A flake struck with a hard hammer has a bulge at its base and ripples on its face. One struck with a soft hammer is thinner, with a lip. Most important, the order in which flakes were removed can sometimes be seen from the scars they leave on one another. By collecting the pieces and fitting them back together like a jigsaw, researchers can reconstruct the lump of stone from which a tool was made and the sequence of blows that shaped it.</p>
+<p>The reconstructions have changed some conclusions. A site where hundreds of flakes could be fitted together without any finished tool among them was once taken to be a place of failure or waste; it is now understood as a place where tools were made and carried away. Fittings that link flakes found in different parts of a site suggest where people sat, and how the work was shared. Experiments in which learners were taught to knap, and their debris compared with ancient debris, have allowed archaeologists to say that some ancient sites show the marks of beginners, with many badly aimed blows, alongside those of experts.</p>
+<p>The new approach also has limits. Rebuilding a core from its flakes requires that most of the pieces survive and are recovered, and in sites that have been disturbed by water or by later digging the debris may be scattered or lost. The conclusions that are drawn from the marks on a flake depend on experiments made by modern knappers, whose skills and habits may differ from those of the people they imitate. Still, the shift from the finished tool to the process of making it has widened the questions that stone can answer, from what people made to how they learned.</p>` },
+  items: [
+    it('lsat-rcs-34729', 3, 'purpose', 'Which one of the following best describes the primary purpose of the passage?',
+      ['to describe how the study of waste from toolmaking has widened what archaeologists can learn from stone', 'to argue that typologies should be abandoned', 'to teach readers how to make a hand-axe', 'to compare stone tools with metal tools', 'to describe the history of antler hammers'],
+      '<p>The passage contrasts the older focus on finished tools with the study of debris, and describes methods, results and limits. {A}. The author calls the older method “useful”, so {B} is too strong.</p>'),
+    it('lsat-rcs-34730', 3, 'function', 'The author mentions that researchers learned to make stone tools themselves in order to',
+      ['explain how archaeologists came to understand what the flakes reveal', 'show that knapping is easy', 'argue that finished tools are unimportant', 'describe how antler is cut', 'criticise modern knappers'],
+      '<p>The second paragraph begins “The key to reading the waste was to learn to make the tools”. {A}.</p>'),
+    it('lsat-rcs-34731', 4, 'function', 'The author’s discussion of a site where hundreds of flakes could be fitted together without a finished tool among them serves primarily to',
+      ['illustrate how a reconstruction changed a conclusion about a site', 'prove that all sites are places of failure', 'show that jigsaws were invented in the Stone Age', 'argue that tools were never carried away', 'describe the damage from later digging'],
+      '<p>The third paragraph begins by saying that the reconstructions changed some conclusions, and this is the first example. {A}.</p>'),
+    it('lsat-rcs-34732', 4, 'structure', 'Which one of the following best describes the organisation of the passage?',
+      ['A traditional method is described, a newer one is introduced and explained, its results are illustrated, and its limits are noted.', 'A theory is stated, tested and rejected.', 'Two methods are compared and the older one is preferred.', 'A series of sites is described in order of date.', 'A problem is posed and then dismissed.'],
+      '<p>Paragraph 1 describes the traditional method and introduces the new one; 2 explains it; 3 illustrates results; 4 notes limits. {A}.</p>'),
+    it('lsat-rcs-34733', 4, 'inference', 'The passage suggests that a flake with a bulge at its base and ripples on its face would most likely have been',
+      ['struck with a hard hammer', 'struck with a soft hammer', 'made by a beginner', 'found away from the site', 'part of a finished tool'],
+      '<p>The second paragraph says that a flake struck with a hard hammer has a bulge at its base and ripples on its face. {A}. The soft hammer makes a thinner flake with a lip.</p>'),
+    it('lsat-rcs-34734', 5, 'application', 'Which one of the following would be the best example of a limit of the kind that the fourth paragraph describes?',
+      ['A site where a stream has carried away most of the flakes, so that a core cannot be rebuilt', 'A site where all the flakes can be fitted together', 'A site where a modern knapper copies a hammer', 'A site with many finished tools', 'A site in which beginners’ marks are plain'],
+      '<p>The fourth paragraph says that reconstruction requires most pieces to survive and be recovered, and that water or later digging may scatter or lose the debris. {A}. The others are results, not limits.</p>'),
+  ],
+};
+})();
