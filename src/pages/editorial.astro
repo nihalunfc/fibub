@@ -2,7 +2,7 @@
 // Who writes the Blog and how: the page every article's byline ("By fibub Science Desk") links to.
 // Google News and Discover ask publishers to say plainly who is behind their articles and how they are made.
 import Base from '../layouts/Base.astro';
-import { SITE } from '../site';
+import { SITE, AUTHOR } from '../site';
 import { DESK } from '../lib/seo';
 ---
 <Base title={`${DESK.name}: how we write and check articles`} docTitle="How fibub articles are written and checked | fibub" description="Who writes the fibub Blog and builds its tools, how articles and tools are checked, how we use AI, and how to ask for a correction.">
@@ -19,6 +19,15 @@ import { DESK } from '../lib/seo';
       <li><b>Writing.</b> Articles are drafted with the help of AI writing tools and written in our own words. We never copy a paper's tables or figures.</li>
       <li><b>Checking with the tools.</b> Every research article reworks at least one of the paper's numbers with a free fibub tool, and the charts on the page are made from that check, not copied from the paper. When the numbers do not agree, the article says so, and if the fault was in our tool we fix the tool.</li>
       <li><b>Sources.</b> Each article names the paper in full, links to it, and lists every other source with the date we checked it.</li>
+    </ol>
+
+    <h2 id="canada">Canada by the numbers</h2>
+    <p>These articles are signed by <a href={AUTHOR.url}>{AUTHOR.name}</a>. They use official statistics, mainly from Statistics Canada, the OECD and the World Bank, and compare Canada with other countries.</p>
+    <ol>
+      <li><b>Data first.</b> Every number is worked out from the published data. Each article names its tables and the date they were checked, and says how the comparison was made and where it falls short.</li>
+      <li><b>Writing.</b> Articles are drafted with the help of AI writing tools, like the rest of the Blog.</li>
+      <li><b>Checking.</b> The figures are worked out again from the source data by a script before an article goes out.</li>
+      <li><b>Pictures.</b> Charts and thumbnails are drawn from the same data. We do not use AI-made or stock images.</li>
     </ol>
 
     <h2 id="tools">How tools are made and checked</h2>
