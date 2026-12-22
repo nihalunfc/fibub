@@ -12,6 +12,14 @@ export const SITE = {
 };
 
 // The shelves. A tool's `shelf` must be one of these ids; it sets the tool's URL: /<shelf>/<tool>/.
+// The author of the Canada by the numbers articles (their byline, and the page it links to).
+export const AUTHOR = {
+  name: 'Nihal Sulaiman', url: '/authors/nihal-sulaiman/', job: 'Data analyst',
+  // nihal's own wording (2026-12-22); shown under every article and on the author page, with nothing added.
+  bio: 'Nihal Sulaiman is a data analyst in Ontario.',
+  sameAs: ['https://nihalsulaiman.com', 'https://www.linkedin.com/in/vsnihal/', 'https://github.com/nihalunfc'],
+};
+
 export const SHELVES = [
   { id: 'money', name: 'Money', blurb: 'Budgets, loans, taxes and currency.' },
   { id: 'vehicles', name: 'Vehicles', blurb: 'Cars, bikes and trucks: tyres, fuel, buying, running costs and safety, for India, Canada, the USA, the UK and the Gulf.' },
@@ -483,6 +491,7 @@ export const AREAS: Area[] = [
       { name: 'Together', href: '/blog/together/', match: ['/blog/together/'] },
       { name: 'For students', href: '/blog/kids/', match: ['/blog/kids/'] },
       { name: 'Discoveries', href: '/blog/discoveries/', match: ['/blog/discoveries/'] },
+      { name: 'Canada', href: '/blog/canada/', match: ['/blog/canada/'] },
       { name: 'Change log', href: '/changes/', match: ['/changes/'] },
       { name: 'Usage stats', href: '/stats/' },
     ],

@@ -1,13 +1,14 @@
 ---
-// A list of Blog articles: title, kind, date and summary.
-import { articleUrl, kindOf, KINDS, type Article } from '../lib/blog';
+// A list of Blog articles: title, kind, date and summary; Canada by the numbers also shows its thumbnail.
+import { articleUrl, articleImage, kindOf, KINDS, type Article } from '../lib/blog';
 interface Props { articles: Article[]; showKind?: boolean }
 const { articles, showKind = true } = Astro.props;
 const one = (a: Article) => KINDS.find((k) => k.id === kindOf(a))!.one;
 ---
 <ul class="al">
   {articles.map((a) => (
-    <li>
+    <li class={kindOf(a) === 'canada' ? 'al-pic' : undefined}>
+      {kindOf(a) === 'canada' && <img src={articleImage(a)} alt="" width="1200" height="675" loading="lazy" decoding="async" />}
       <a href={articleUrl(a)}>{a.data.title}</a>
       <span class="al-meta">{showKind && <>{one(a)} · </>}<time datetime={a.data.updated.toISOString().slice(0, 10)}>{a.data.updated.toISOString().slice(0, 10)}</time>{a.data.level && <> · {a.data.level}</>}</span>
       <p>{a.data.summary}</p>
