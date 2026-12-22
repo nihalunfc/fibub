@@ -14,7 +14,9 @@ export const SITE = {
 // The shelves. A tool's `shelf` must be one of these ids; it sets the tool's URL: /<shelf>/<tool>/.
 // The author of the Canada by the numbers articles (their byline, and the page it links to).
 export const AUTHOR = {
-  name: 'Nihal Sulaiman', url: '/authors/nihal-sulaiman/', job: 'Data analyst and BI developer',
+  name: 'Nihal Sulaiman', url: '/authors/nihal-sulaiman/', job: 'Data analyst',
+  // nihal's own wording (2026-12-22); shown under every article and on the author page, with nothing added.
+  bio: 'Nihal Sulaiman is a data analyst in Ontario.',
   sameAs: ['https://nihalsulaiman.com', 'https://www.linkedin.com/in/vsnihal/', 'https://github.com/nihalunfc'],
 };
 

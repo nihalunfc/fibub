@@ -7,16 +7,13 @@ import { allArticles, kindOf } from '../../lib/blog';
 import { personLd } from '../../lib/seo';
 import '../../styles/area.css';
 const articles = (await allArticles()).filter((a) => kindOf(a) === 'canada');
-const [portfolio, linkedin, github] = AUTHOR.sameAs;
 const ld = [{ '@type': 'ProfilePage', name: AUTHOR.name, url: `${SITE.url}${AUTHOR.url}`, inLanguage: 'en', isPartOf: { '@id': `${SITE.url}/#site` }, mainEntity: personLd() }];
 ---
-<Base title={AUTHOR.name} docTitle={`${AUTHOR.name}, data analyst | fibub`} description={`${AUTHOR.name} is a data analyst and BI developer in Ontario, Canada, who writes Canada by the numbers and runs fibub.`} ld={ld}>
+<Base title={AUTHOR.name} docTitle={`${AUTHOR.name}, data analyst | fibub`} description={`${AUTHOR.bio} Articles by Nihal in Canada by the numbers on fibub.`} ld={ld}>
   <div class="crumbs"><a href="/">Home</a> / <a href="/blog/">Blog</a> / {AUTHOR.name}</div>
   <article class="prose">
     <h1>{AUTHOR.name}</h1>
-    <p class="lead">{AUTHOR.job} in Ontario, Canada. Writes <a href="/blog/canada/">Canada by the numbers</a> and runs fibub.</p>
-    <p>The articles use official statistics to show how Canada is doing and how it compares with other countries. <a href="/editorial/#canada">How they are made and checked</a>.</p>
-    <p>Portfolio: <a href={portfolio} rel="me">nihalsulaiman.com</a> · <a href={linkedin} rel="me noopener">LinkedIn</a> · <a href={github} rel="me noopener">GitHub</a> · <a href="/contact/">Contact</a></p>
+    <p class="lead">{AUTHOR.bio} More of Nihal's work is at <a href={AUTHOR.sameAs[0]} rel="me">nihalsulaiman.com</a>.</p>
   </article>
   <h2 class="ar-h">Articles</h2>
   <ArticleList articles={articles} showKind={false} />

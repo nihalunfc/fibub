@@ -84,7 +84,7 @@ const ymyl = covered.some((t: any) => ['health', 'health-records'].includes(tool
       </aside>
     )}
     <Content />
-    {canada && <p class="by-box"><b><a href={AUTHOR.url}>{AUTHOR.name}</a></b> is a data analyst and BI developer in Ontario, Canada. Spotted a mistake? <a href="/contact/">Tell us</a> and we will correct it. <a href="/editorial/#canada">How these articles are made and checked</a>.</p>}
+    {canada && <p class="by-box">{AUTHOR.bio} More of Nihal's work is at <a href={AUTHOR.sameAs[0]}>nihalsulaiman.com</a>.</p>}
     {nobel && <NobelSeries slug={nobel} at="bottom" />}
     {(a.data.sources.length > 0 || p) && (
       <section class="sources" id="sources">
