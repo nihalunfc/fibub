@@ -25,7 +25,7 @@ So Canada had one of the biggest housing booms of the pandemic years, and now it
 
 ## Nine months of small declines
 
-The November drop was small, and most months this year have looked the same. The national index went from 121.9 in February to 119.7 in November, losing between 0.1 and 0.5 points each month. There has been no sharp fall, only a slow, steady loss.
+The November drop was small, and most months this year have looked the same. The national index went from 121.9 in February to 119.7 in November, losing between 0.1 and 0.5 points each month.
 
 ![New Housing Price Index for Canada, monthly, showing a rise to 126.1 in August 2022 and a decline to 119.7 in November 2026](./img/canada-home-prices-falling-us-uk-record-highs/chart-3-new-home-prices.png)
 
@@ -91,7 +91,7 @@ The data does not prove a single cause, but a few points line up with the timing
 
 **Canadian prices rose faster before 2022.** In real terms, Canada's index climbed about 27% between the end of 2019 and mid-2022. A bigger run-up left more room to fall when borrowing costs rose.
 
-**Mortgage terms are short.** Most Canadian mortgages have fixed rates for five years or less, so higher rates reach borrowers within a few years. In the US, the 30-year fixed mortgage is standard, which protected many existing owners from higher rates and kept homes off the market. The Bank of Canada raised its policy rate from 0.25% in early 2022 to 5% by July 2023 before beginning to cut in June 2024.
+**Mortgage terms are short.** Canadian mortgages are heavily concentrated in fixed-rate terms of up to five years, and longer terms are a negligible share of new lending, according to Desjardins Economics. Higher rates therefore reach borrowers within a few years. In the US, 30-year fixed mortgages are predominant, so many existing owners kept their old rates. The Bank of Canada raised its policy rate from 0.25% in early 2022 to 5% by July 2023 before beginning to cut in June 2024.
 
 **The decline is mostly an Ontario story.** Ontario's index is 8.9% below its peak, and seven of the ten largest declines among the 40 areas are Ontario cities. Quebec and Manitoba, meanwhile, are at record highs, so the national average blends two very different markets.
 
@@ -112,7 +112,7 @@ This article will be updated when the new data is released.
 - **New home prices:** Statistics Canada, table 18-10-0205-01, New Housing Price Index, monthly, "Total (house and land)", December 2016 = 100. Figures are not seasonally adjusted. The index covers new single-family homes (single houses, semi-detached and townhomes) and excludes sales taxes. Statistics Canada expanded the survey coverage in August 2025, so very small changes around that date should be read with some care.
 - **Peaks:** each area's peak is its highest monthly value since February 2016, the earliest month in the data downloaded for this analysis.
 - **Cross-check:** the November 2026 national and provincial monthly changes match Statistics Canada's release of December 22, 2026 (Canada −0.2%, Ontario −0.4%, British Columbia −0.4%, Manitoba +0.3%, Alberta +0.2%, Quebec +0.1%).
-- **International comparison:** OECD Analytical house price indicators (dataset DSD_AN_HOUSE_PRICES), quarterly, seasonally adjusted. Nominal prices use the house price index; real prices use the OECD's real house price index; price-to-income uses the OECD's ratio of nominal house prices to nominal disposable income per head. Countries were chosen for size and comparability, not to make Canada look better or worse.
+- **International comparison:** OECD Analytical house price indicators (dataset DSD_AN_HOUSE_PRICES), quarterly, seasonally adjusted. Nominal prices use the house price index; real prices use the OECD's real house price index; price-to-income uses the OECD's ratio of nominal house prices to nominal disposable income per head.
 - **Record highs:** "record" for the US and UK means the highest value in the OECD nominal series, which starts in 1970.
 - **Not a forecast:** this article describes what prices have done. It does not predict where they will go next.
 
@@ -121,4 +121,5 @@ This article will be updated when the new data is released.
 1. Statistics Canada. Table 18-10-0205-01, New housing price index, monthly. https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810020501 (accessed December 22, 2026)
 2. Statistics Canada. "New Housing Price Index, November 2026." The Daily, December 22, 2026. https://www150.statcan.gc.ca/n1/daily-quotidien/261222/dq261222d-eng.htm
 3. OECD. Analytical house price indicators. OECD Data Explorer, dataset DSD_AN_HOUSE_PRICES@DF_HOUSE_PRICES. https://data-explorer.oecd.org/ (accessed December 22, 2026)
-4. Bank of Canada. Policy interest rate. https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/
+4. Jean, Jimmy and Tiago Figueiredo. "In Short Supply: Long Mortgage Terms." Desjardins Economic Studies, May 13, 2024. https://coop.desjardins.com/content/dam/pdf/en/personal/savings-investment/economic-studies/canada-long-mortgage-terms-may-13-2024.pdf
+5. Bank of Canada. Policy interest rate. https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/
