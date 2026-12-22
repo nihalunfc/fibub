@@ -22,6 +22,8 @@ const need = (k) => field(k) || stop(`article.md needs ${k}:`);
 const title = need('headline'), slug = need('slug'), summary = need('meta_description');
 if (!/^[a-z0-9-]+$/.test(slug)) stop(`slug "${slug}" may only use a-z, 0-9 and -`);
 const topic = field('topic') || field('category').split('>').pop().trim() || stop('article.md needs topic:');
+// The pipeline writes this topic without its comma.
+const topicName = topic === 'Power BI SQL and Excel' ? 'Power BI, SQL and Excel' : topic;
 const tools = field('tools').match(/[a-z0-9-]+/g) ?? [];
 let seoTitle = field('seo_title');
 if (seoTitle.length > 60) {
@@ -61,7 +63,7 @@ const out = `src/blog/canada/${slug}.md`;
 writeFileSync(out, `---
 title: ${q(title)}
 summary: ${q(summary)}
-${seoTitle ? `seoTitle: ${q(seoTitle)}\n` : ''}topic: ${q(topic)}
+${seoTitle ? `seoTitle: ${q(seoTitle)}\n` : ''}topic: ${q(topicName)}
 imageAlt: ${q(need('featured_image_alt'))}
 tools: [${tools.join(', ')}]
 updated: ${today}
