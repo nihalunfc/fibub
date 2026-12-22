@@ -32,4 +32,9 @@ export default async (check) => {
   check('absorbance budget: halving the stability term cuts the combined uncertainty to 0.005615', near(half.uc, 0.005615, 1e-4));
   const rect = propagate(f, rows1.map((x, i) => ({ ...x, dist: i === 1 ? 'normal' : 'rect' })), 0.9545);
   check('absorbance budget: reading the four small terms as half-widths gives 0.010472', near(rect.uc, 0.010472, 1e-4));
+  // Added with /blog/discoveries/greenland-camp-century-summers-4-7-c-warmer-416000-years-ago-elevation-and-errors-checked/:
+  // moving a station record from 77 m to 810 +- 60 m at -5 +- 1 C/km.
+  const lapse = compile(parse('g * (h - 77) / 1000'), ['g', 'h']);
+  const adj = propagate(lapse, [{ name: 'g', dist: 'normal', value: -5, spread: 1 }, { name: 'h', dist: 'normal', value: 810, spread: 60 }], 0.6827);
+  check('Camp Century height correction: -3.665 +- 0.792 C, 86 % from the lapse rate', near(adj.y, -3.665, 1e-9) && near(adj.uc, Math.hypot(0.733, 0.3), 1e-6) && near(adj.rows[0].share, 0.8565, 1e-3));
 };
