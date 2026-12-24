@@ -1,3 +1,3 @@
-2026-12-23
-src/blog/discoveries/pds-70-inner-dust-disk-early-solar-system-steady-dust-mass-and-drift-time-checked.md
-src/blog/discoveries/greenland-camp-century-summers-4-7-c-warmer-416000-years-ago-elevation-and-errors-checked.md
+2026-12-24
+src/blog/discoveries/little-red-dots-globular-clusters-in-formation-number-density-lifetime-and-mass-loss-checked.md
+src/blog/discoveries/south-pole-telescope-cmb-lensing-map-sigma8-omega-m-0-6046-degeneracy-and-2-percent-error-checked.md
