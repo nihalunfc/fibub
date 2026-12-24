@@ -10,7 +10,7 @@ import { SKILL_COURSES } from '../data/skill-courses';
 import { flatLessons, type CourseSyllabus } from '../courses/types';
 
 // Every syllabus.ts, found by its exported object (any export with `parts` and `id`).
-const syllabi = Object.values(import.meta.glob('../courses/*/syllabus.ts', { eager: true }) as Record<string, Record<string, unknown>>)
+export const syllabi = Object.values(import.meta.glob('../courses/*/syllabus.ts', { eager: true }) as Record<string, Record<string, unknown>>)
   .flatMap((m) => Object.values(m)).filter((v): v is CourseSyllabus => !!v && typeof v === 'object' && 'parts' in v && 'id' in v)
   // NCERT study courses are built in src/courses/ncert.ts (one per class and subject), not in a syllabus.ts.
   .concat(NCERT_COURSES);
