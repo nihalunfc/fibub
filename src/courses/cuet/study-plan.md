@@ -76,7 +76,7 @@ sources:
 
 ## 4. Keep your progress safe
 
-This course remembers which lessons you marked done **in this browser only**. Tick "Remember my progress on this device" on the [course home](/learn/courses/cuet/#progress) so it stays when you close the tab, and download your progress file every week: if you change phones or clear your browser, upload it to carry on exactly where you were.
+This course remembers which lessons you marked done **in this browser only**. Tick "Remember my progress on this device" on the [course home](/learn/courses/cuet/#progress) so it stays when you close the tab, and save a copy every week on [Your progress](/learn/progress/) (a link, a code, a QR code or a file): if you change phones or clear your browser, bring it back there and carry on exactly where you were.
 
 <div class="keypoints">
 
@@ -84,6 +84,6 @@ This course remembers which lessons you marked done **in this browser only**. Ti
 - Hours per test = learning weeks × 7 × hours a day ÷ number of tests: aim for 25+ for each domain subject.
 - Each day: warm-up questions, one new lesson, practice with full solutions, then log your score.
 - Anything under 80% practice accuracy goes on the revision list.
-- Start full mocks by the middle of your plan, and save your progress file weekly.
+- Start full mocks by the middle of your plan, and save your progress weekly.
 
 </div>

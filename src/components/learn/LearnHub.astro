@@ -31,6 +31,7 @@ const crumbs = [{ name: 'Home', url: '/' }, { name: 'Learn', url: '/learn/' }, {
   </div>
   <CountStrip counts={nums.counts} exams={nums.exams} label={`${k.name} in numbers`} />
   <section class="lh-cont" data-continue hidden aria-label="Continue where you left off"><h2>Continue where you left off</h2><ul></ul></section>
+  <p class="lh-back">Studied on another device or browser? <a href="/learn/progress/#bring">Bring your progress back</a></p>
   {live.length > 0 && <>
     <div class="lh-sec"><h2>Courses <small class="lh-sub">({live.length})</small></h2></div>
     <div class="lh-grid lh-anim">{live.map((c, i) => <CourseCard c={c} i={i} />)}</div>
