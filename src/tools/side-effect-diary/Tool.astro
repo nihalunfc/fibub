@@ -1,0 +1,117 @@
+---
+// #T2235 Treatment side-effect diary: daily symptom scores and temperature, with warnings, a chart and a report.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import { SYMPTOMS } from '../../lib/health/chemo';
+---
+<div class="ax sed">
+  <div class="ax-card">
+    <h2>Today</h2>
+    <p class="ax-help" style="margin-top:0">Score each symptom from 0 (none) to 4 (very severe). Leave the rest at 0. Your entries stay in this browser.</p>
+    <div class="ax-grid">
+      <label>Date <input class="sed-date" type="date" /></label>
+      <label>Temperature (°C or °F, optional) <input class="sed-temp" inputmode="decimal" placeholder="e.g. 37.2" /></label>
+    </div>
+    <div class="ax-grid sed-sym" style="margin-top:10px">
+      {SYMPTOMS.map((s) => <label>{s} <select data-s={s}><option value="0">0 none</option><option value="1">1 mild</option><option value="2">2 moderate</option><option value="3">3 severe</option><option value="4">4 very severe</option></select></label>)}
+    </div>
+    <label style="margin-top:10px">Notes (medicines taken, what helped) <input class="sed-note" maxlength="200" /></label>
+    <div class="ax-row" style="margin-top:12px"><button type="button" class="btn sed-add">Save this day</button><span class="sed-msg ax-help" style="margin:0" aria-live="polite"></span></div>
+    <div class="sed-flags" hidden role="alert"></div>
+    <div class="ax-row" style="margin-top:12px">
+      <label class="ax-check"><input type="checkbox" class="sed-keep" /> Remember my diary on this device</label>
+      <button type="button" class="btn secondary small sed-forget">Clear remembered diary</button>
+    </div>
+  </div>
+
+  <div class="ax-card sed-out" hidden>
+    <h2>Your diary</h2>
+    <div class="ax-grid"><label>Show on the chart <select class="sed-pick"><option value="__top">The 3 worst symptoms</option>{SYMPTOMS.map((s) => <option value={s}>{s}</option>)}<option value="__temp">Temperature</option></select></label></div>
+    <canvas class="ax-fig sed-fig" style="margin-top:10px"></canvas>
+    <div class="ax-scroll" style="margin-top:12px"><table class="sed-tab"></table></div>
+    <div class="ax-row" style="margin-top:12px">
+      <button type="button" class="btn secondary small sed-csv">Diary (CSV)</button>
+      <label class="btn secondary small sed-imp">Open a diary CSV <input type="file" accept=".csv,text/csv" class="sed-file" hidden /></label>
+    </div>
+    <Downloads />
+  </div>
+  <p class="ax-help">A temperature of 38.0 °C (100.4 °F) or more during chemotherapy needs an urgent call to your treatment helpline, day or night. This diary does not replace that call.</p>
+</div>
+
+<style is:inline>
+  .sed .sed-sym { grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); }
+  .sed .sed-flags { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--bad-soft); color: var(--bad); font-weight: 600; }
+  .sed .sed-flags p { margin: 4px 0; }
+  .sed table { border-collapse: collapse; font-size: 13px; min-width: 100%; }
+  .sed th, .sed td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+  .sed td.hi { color: var(--bad); font-weight: 700; }
+  .sed .sed-imp { cursor: pointer; }
+</style>
+
+<script>
+  import { SYMPTOMS, flags, diaryCsv, toC, type DiaryEntry } from '../../lib/health/chemo';
+  import { num, csv, parseTable } from '../../lib/sci/num';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, pagePalette, save, wireDownloads, type Figure, type Section } from '../../lib/report';
+
+  const KEY = 'fibub-side-effects-v1';
+  const root = document.querySelector<HTMLElement>('.sed')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  let entries: DiaryEntry[] = [], fig: Figure | null = null;
+  const pad = (n: number) => String(n).padStart(2, '0'), now = new Date();
+  q<HTMLInputElement>('.sed-date').value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  try { const s = localStorage.getItem(KEY); if (s) { const v = JSON.parse(s); if (Array.isArray(v)) { entries = v; q<HTMLInputElement>('.sed-keep').checked = true; } } } catch {}
+  const keep = () => { if (q<HTMLInputElement>('.sed-keep').checked) try { localStorage.setItem(KEY, JSON.stringify(entries)); } catch {} };
+  const short = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+  function render() {
+    entries.sort((a, b) => a.date.localeCompare(b.date));
+    q('.sed-out').hidden = !entries.length;
+    if (!entries.length) return;
+    const t = q<HTMLTableElement>('.sed-tab'); t.replaceChildren();
+    const used = SYMPTOMS.filter((s) => entries.some((e) => (e.scores[s] ?? 0) > 0));
+    const hr = t.createTHead().insertRow(); ['Date', 'Temp', ...used, 'Notes', ''].forEach((h) => { const th = document.createElement('th'); th.textContent = h; hr.append(th); });
+    const tb = t.createTBody();
+    entries.forEach((e, i) => {
+      const tr = tb.insertRow(); tr.insertCell().textContent = short(e.date);
+      const tc = tr.insertCell(); tc.textContent = e.temp === null ? '' : String(e.temp); if (e.temp !== null && toC(e.temp) >= 38) tc.className = 'hi';
+      used.forEach((s) => { const c = tr.insertCell(); const v = e.scores[s] ?? 0; c.textContent = v ? String(v) : ''; if (v >= 3) c.className = 'hi'; });
+      tr.insertCell().textContent = e.note;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn secondary small'; b.textContent = 'Delete'; b.setAttribute('aria-label', `Delete ${e.date}`);
+      b.addEventListener('click', () => { entries.splice(i, 1); keep(); render(); }); tr.insertCell().append(b);
+    });
+    const pick = q<HTMLSelectElement>('.sed-pick').value, xs = entries.map((e) => (Date.parse(e.date) - Date.parse(entries[0].date)) / 864e5);
+    let series;
+    if (pick === '__temp') series = [{ name: 'temperature', x: xs, y: entries.map((e) => (e.temp === null ? NaN : toC(e.temp))), mode: 'both' as const }];
+    else { const list = pick === '__top' ? [...SYMPTOMS].sort((a, b) => Math.max(...entries.map((e) => e.scores[b] ?? 0)) - Math.max(...entries.map((e) => e.scores[a] ?? 0))).slice(0, 3) : [pick]; series = list.map((s) => ({ name: s, x: xs, y: entries.map((e) => e.scores[s] ?? 0), mode: 'both' as const })); }
+    fig = chartFigure({ h: 240, xLabel: `days since ${short(entries[0].date)}`, yLabel: pick === '__temp' ? '°C' : 'score (0-4)', ...(pick === '__temp' ? {} : { yMin: 0, yMax: 4 }), legend: 'below', series, ...(pick === '__temp' ? { marks: [{ kind: 'hline' as const, at: 38, dash: [4, 3], label: '38 °C' }] } : {}) }, 'Symptoms over time');
+    paint(q<HTMLCanvasElement>('.sed-fig'), fig, pagePalette());
+  }
+  q('.sed-add').addEventListener('click', () => {
+    const date = q<HTMLInputElement>('.sed-date').value, tRaw = q<HTMLInputElement>('.sed-temp').value.trim(), temp = tRaw ? num(tRaw) : null;
+    const msg = q('.sed-msg');
+    if (!date) { msg.textContent = 'Choose a date.'; return; }
+    if (temp !== null && !((temp >= 34 && temp <= 43) || (temp >= 93 && temp <= 110))) { msg.textContent = 'Temperature looks wrong: use °C (34 to 43) or °F (93 to 110).'; return; }
+    const scores: Record<string, number> = {}; root.querySelectorAll<HTMLSelectElement>('.sed-sym select').forEach((s) => { const v = Number(s.value); if (v) scores[s.dataset.s!] = v; });
+    const e: DiaryEntry = { date, temp, scores, note: q<HTMLInputElement>('.sed-note').value.trim() };
+    entries = entries.filter((x) => x.date !== date); entries.push(e);
+    const f = flags(e); q('.sed-flags').hidden = !f.length; q('.sed-flags').replaceChildren(...f.map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+    msg.textContent = `Saved ${short(date)}.`; keep(); render();
+  });
+  q('.sed-pick').addEventListener('change', render);
+  q('.sed-csv').addEventListener('click', () => save(new TextEncoder().encode(csv(diaryCsv(entries))), 'side-effect-diary.csv', 'text/csv'));
+  q<HTMLInputElement>('.sed-file').addEventListener('change', async (ev) => {
+    const f = (ev.target as HTMLInputElement).files?.[0]; if (!f) return;
+    const rows = parseTable(await f.text()); const head = rows[0] ?? [];
+    for (const r of rows.slice(1)) { if (!/^\d{4}-\d{2}-\d{2}$/.test(r[0] ?? '')) continue; const scores: Record<string, number> = {}; SYMPTOMS.forEach((s) => { const i = head.indexOf(s), v = num(r[i]); if (i > 0 && v > 0) scores[s] = Math.min(4, v); }); const t = num(r[1]); entries = entries.filter((x) => x.date !== r[0]); entries.push({ date: r[0], temp: Number.isFinite(t) ? t : null, scores, note: r[head.indexOf('note')] ?? '' }); }
+    keep(); render();
+  });
+  q('.sed-keep').addEventListener('change', () => { if (q<HTMLInputElement>('.sed-keep').checked) keep(); else try { localStorage.removeItem(KEY); } catch {} });
+  q('.sed-forget').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} q<HTMLInputElement>('.sed-keep').checked = false; });
+  document.addEventListener('fibub:theme', () => { if (fig) paint(q<HTMLCanvasElement>('.sed-fig'), fig, pagePalette()); });
+  render();
+  wireDownloads(q('.dl'), (): { title: string; file: string; sections: Section[] } => {
+    const used = SYMPTOMS.filter((s) => entries.some((e) => (e.scores[s] ?? 0) > 0));
+    return { title: 'Side-effect diary', file: 'side-effect-diary', sections: [{ title: `${entries.length} days recorded`, table: { head: ['Date', 'Temp', ...used, 'Notes'], rows: entries.map((e) => [e.date, e.temp === null ? '' : String(e.temp), ...used.map((s) => String(e.scores[s] ?? '')), e.note]) }, ...(fig ? { figure: fig } : {}), note: 'Scores: 0 none, 1 mild, 2 moderate, 3 severe, 4 very severe.' }] };
+  });
+</script>

@@ -37,4 +37,6 @@ export default async (check) => {
     const d = (cal) => { const R = reduce(L, { base: 'FOOT', gBase: 979500, cal, rho: 2670, ell: 'grs80', fa: 'simple' }); return { diff: 979500 - R.rows[1].gObs, rate: R.rate }; };
     check('gravity: calibration-line loop gives 326.836 mGal at factor 1, 326.934 at 1.0003, drift 0.012 mGal/h', near(d(1).diff, 326.836, 5e-4) && near(d(1.0003).diff, 326.934, 5e-4) && near(d(1).rate, 0.012, 1e-6));
     check('gravity: normal free-air fall over 1.2 m is 370.32 µGal', near(freeAir(1.2, 29.5) * 1000, 370.32, 1e-9)); }
+  // New with the Dimorphos debris article (Raducan et al. 2026, A&A 715, L2): 20 m of 1800 kg/m³ rubble as a disc 60 m in radius.
+  check('gravity: a solid disc 60 m in radius and 20 m thick at 1800 kg/m³ pulls 1.2647 mGal; a 1440 kg/m³ layer 0.06039 mGal per metre', near(terrainCorrection([{ r1: 0, r2: 60, heights: [20] }], 1800).total, 1.26470, 1e-5) && near(bouguerSlab(1440, 1), 0.060388, 1e-6));
 };

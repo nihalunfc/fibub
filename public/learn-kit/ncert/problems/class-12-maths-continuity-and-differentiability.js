@@ -8,7 +8,7 @@ export default tidyProblems({
   'c12m-cont-findk': {
     title: 'the constant that makes a function continuous',
     make(r) {
-      const [p, a, b] = choose(r, [[2, 3, 9], [3, 1, 10], [4, 2, 14], [2, 5, 11], [5, 3, 18], [3, 4, 13]]), k = (b - a) / p;
+      const k = choose(r, [-3, -2, -1, 0.5, 1.5, 2, 3, 4, 5]), p = Number.isInteger(k) ? choose(r, [1, 2, 3, 4, 5]) : choose(r, [2, 4, 6]), a = choose(r, [1, 2, 3, 4, 5, 6, 7]), b = k * p + a; // b stays a whole number
       return { p, a, b, q: `<p>f(x) = kx + ${a} for x ≤ ${p}, and f(x) = ${b} for x > ${p}. Find k so that f is continuous at x = ${p}.</p>`, answer: k, tol: 0.01, unit: '',
         hint: 'Continuity needs the left-hand limit to equal the right-hand limit (and f at the point).',
         solution: steps(`Left-hand limit at x = ${p}: k(${p}) + ${a} = ${p}k + ${a}.`, `Right-hand limit: ${b}.`, `Equate them: ${p}k + ${a} = ${b}, so k = ${b - a}/${p} = <b>${n(k)}</b>.`) };

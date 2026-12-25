@@ -1,0 +1,135 @@
+---
+// #T2226 Rebuild individual patient data from a published Kaplan-Meier curve (Guyot et al. 2012).
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax kmr">
+  <div class="ax-card">
+    <h2>Digitised curves</h2>
+    <p class="ax-help" style="margin-top:0">For each arm, paste the points you clicked along the published curve (time, survival as % or 0 to 1) and the numbers-at-risk table printed under the plot. Get the points with the <a href="/science/graph-digitizer/">graph digitizer</a>. The example is a made-up trial of 250 people per arm.</p>
+    <div class="kmr-arms">
+      <fieldset class="kmr-arm" data-arm="0"><legend>Arm 1</legend>
+        <label>Name <input class="kmr-name" value="Control" maxlength="40" /></label>
+        <label>Curve points (time, survival) <textarea class="kmr-pts" rows="6" spellcheck="false"></textarea></label>
+        <label>Numbers at risk (time, number) <textarea class="kmr-risk" rows="4" spellcheck="false"></textarea></label>
+      </fieldset>
+      <fieldset class="kmr-arm" data-arm="1"><legend>Arm 2 (optional)</legend>
+        <label>Name <input class="kmr-name" value="Treatment" maxlength="40" /></label>
+        <label>Curve points (time, survival) <textarea class="kmr-pts" rows="6" spellcheck="false"></textarea></label>
+        <label>Numbers at risk (time, number) <textarea class="kmr-risk" rows="4" spellcheck="false"></textarea></label>
+      </fieldset>
+    </div>
+    <p class="ax-help">Numbers at risk can be two columns (time, number) or the two rows as printed (times on the first line, numbers on the second). Click points at both ends of each drop for the best result: the top corner and the bottom corner of every step.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small kmr-ex">Load the example</button><button type="button" class="btn secondary small kmr-clear">Clear</button></div>
+    <p class="ax-err kmr-err" hidden></p>
+  </div>
+
+  <div class="ax-card kmr-out" hidden>
+    <h2>Rebuilt data</h2>
+    <p class="ax-big kmr-big" aria-live="polite"></p>
+    <p class="kmr-plain"></p>
+    <canvas class="ax-fig kmr-fig"></canvas>
+    <p class="ax-help">Dots are your digitised points; lines are the Kaplan-Meier curves of the rebuilt patients. They should sit on top of each other.</p>
+    <div class="ax-scroll" style="margin-top:12px"><table class="kmr-tab"></table></div>
+    <p class="ax-help kmr-warn"></p>
+    <div class="ax-row" style="margin-top:12px"><button type="button" class="btn secondary small kmr-csv">Patient-level data (CSV)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .kmr .kmr-arms { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+  .kmr .kmr-arm { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px 12px; margin: 0; min-width: 0; display: grid; gap: 8px; }
+  .kmr .kmr-arm legend { font-weight: 650; font-size: 14px; padding: 0 4px; }
+  .kmr table { border-collapse: collapse; font-size: 14px; min-width: 100%; }
+  .kmr th, .kmr td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  .kmr th:first-child, .kmr td:first-child { text-align: left; }
+</style>
+
+<script>
+  import { parseTable, num, sig, csv } from '../../lib/sci/num';
+  import { guyot, type Pt, type RiskRow } from '../../lib/sci/survtools';
+  import { rng } from '../../lib/sci/cindex';
+  import { kaplanMeier, survivalAt, logRank, coxPH } from '../../lib/sci/survival';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, pagePalette, save, wireDownloads, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.kmr')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const arms = [...root.querySelectorAll<HTMLElement>('.kmr-arm')];
+  let fig: Figure | null = null, report: Section[] = [], ipd: (string | number)[][] = [];
+
+  function readPts(text: string): Pt[] {
+    return parseTable(text).map((r) => ({ t: num(r[0]), s: num(r[1]) })).filter((p) => Number.isFinite(p.t) && Number.isFinite(p.s));
+  }
+  function readRisk(text: string): RiskRow[] {
+    const rows = parseTable(text).map((r) => r.map(num)).filter((r) => r.length && r.every(Number.isFinite));
+    if (rows.length === 2 && rows[0].length > 2) return rows[0].map((t, i) => ({ t, n: rows[1][i] })).filter((r) => Number.isFinite(r.n));
+    return rows.filter((r) => r.length >= 2).map((r) => ({ t: r[0], n: r[1] }));
+  }
+  function example() {
+    // A made-up trial: exponential times (medians 20 and 30 months), censoring from 12 to 48 months.
+    const make = (n: number, med: number, seed: number) => {
+      const R = rng(seed), lam = Math.LN2 / med, T: number[] = [], E: (0 | 1)[] = [];
+      for (let i = 0; i < n; i++) { const ev = -Math.log(1 - R()) / lam, c = 12 + R() * 36; T.push(Math.min(ev, c)); E.push(ev <= c ? 1 : 0); }
+      const km = kaplanMeier(T, E), pts = ['0\t100']; let prev = 1;
+      for (const s of km.steps) if (s.events) { pts.push(`${s.t.toFixed(2)}\t${(prev * 100).toFixed(1)}`, `${s.t.toFixed(2)}\t${(s.S * 100).toFixed(1)}`); prev = s.S; }
+      const times = [0, 6, 12, 18, 24, 30, 36, 42];
+      return { pts: pts.join('\n'), risk: times.join('\t') + '\n' + times.map((t) => T.filter((x) => x >= t).length).join('\t') };
+    };
+    [make(250, 20, 1), make(250, 30, 2)].forEach((d, i) => { arms[i].querySelector<HTMLTextAreaElement>('.kmr-pts')!.value = d.pts; arms[i].querySelector<HTMLTextAreaElement>('.kmr-risk')!.value = d.risk; });
+    calc();
+  }
+  function calc() {
+    const err = q('.kmr-err');
+    try {
+      const done: { name: string; T: number[]; E: (0 | 1)[]; pts: Pt[]; risk: RiskRow[]; warn: string[] }[] = [];
+      arms.forEach((a, i) => {
+        const pts = readPts(a.querySelector<HTMLTextAreaElement>('.kmr-pts')!.value), risk = readRisk(a.querySelector<HTMLTextAreaElement>('.kmr-risk')!.value);
+        const name = a.querySelector<HTMLInputElement>('.kmr-name')!.value.trim() || `Arm ${i + 1}`;
+        if (!pts.length && !risk.length) return;
+        if (pts.length < 3) throw new Error(`${name}: paste at least three curve points.`);
+        if (!risk.length) throw new Error(`${name}: paste the numbers-at-risk table, starting at time 0.`);
+        const g = guyot(pts, risk);
+        done.push({ name, T: g.times, E: g.events, pts: g.pts, risk, warn: g.warnings.map((w) => `${name}: ${w}`) });
+      });
+      if (!done.length) throw new Error('Paste the curve points and numbers at risk for at least one arm, or load the example.');
+      const series: any[] = [];
+      done.forEach((d) => {
+        const km = kaplanMeier(d.T, d.E), xs: number[] = [0], ys: number[] = [100];
+        for (const s of km.steps) { xs.push(s.t, s.t); ys.push(ys[ys.length - 1], s.S * 100); }
+        series.push({ name: `${d.name} (rebuilt)`, x: xs, y: ys, mode: 'line', width: 2 });
+        series.push({ name: `${d.name} (digitised)`, x: d.pts.map((p) => p.t), y: d.pts.map((p) => p.s * 100), mode: 'points', marker: 'open-circle', size: 3 });
+      });
+      fig = chartFigure({ h: 320, xLabel: 'time', yLabel: 'survival (%)', yMin: 0, yMax: 100, legend: 'below', series }, 'Digitised and rebuilt Kaplan-Meier curves');
+      paint(q<HTMLCanvasElement>('.kmr-fig'), fig, pagePalette());
+      const head = ['Arm', 'People', 'Events', 'Median', ...done[0].risk.map((r) => `at risk t=${r.t}`)];
+      const rows = done.map((d) => { const km = kaplanMeier(d.T, d.E); return [d.name, String(d.T.length), String(d.E.reduce<number>((a, b) => a + b, 0)), Number.isFinite(km.median) ? sig(km.median, 3) : 'not reached', ...done[0].risk.map((r) => { const pub = d.risk.find((x) => x.t === r.t); return `${d.T.filter((t) => t >= r.t).length}${pub ? ` (${pub.n})` : ''}`; })]; });
+      const t = q<HTMLTableElement>('.kmr-tab'); t.replaceChildren();
+      const hr = t.createTHead().insertRow(); head.forEach((h) => { const th = document.createElement('th'); th.textContent = h; hr.append(th); });
+      const tb = t.createTBody(); rows.forEach((r) => { const tr = tb.insertRow(); r.forEach((x) => { tr.insertCell().textContent = x; }); });
+      let big = `${done.reduce((a, d) => a + d.T.length, 0)} patients rebuilt`, plain = 'Numbers at risk in brackets are the published ones; the rebuilt data should match them closely.';
+      const facts: [string, string][] = [];
+      if (done.length === 2) {
+        const T = [...done[0].T, ...done[1].T], E = [...done[0].E, ...done[1].E], X = [...done[0].T.map(() => [0]), ...done[1].T.map(() => [1])];
+        const cox = coxPH(T, E, X, [done[1].name]).terms[0], lr = logRank(T, E, [...done[0].T.map(() => done[0].name), ...done[1].T.map(() => done[1].name)]);
+        big = `HR ${sig(cox.hr, 3)} (95 % CI ${sig(cox.lo, 3)} to ${sig(cox.hi, 3)})`;
+        plain = `Hazard ratio of ${done[1].name} against ${done[0].name} from a Cox model on the rebuilt patients; log-rank ${lr.p < 0.001 ? 'p < 0.001' : 'p = ' + lr.p.toFixed(3)}. ` + plain;
+        facts.push(['Hazard ratio', big], ['Log-rank p', lr.p < 0.001 ? '< 0.001' : lr.p.toFixed(3)]);
+      }
+      q('.kmr-big').textContent = big; q('.kmr-plain').textContent = plain;
+      q('.kmr-warn').textContent = done.flatMap((d) => d.warn).join(' ');
+      ipd = [['arm', 'time', 'event'], ...done.flatMap((d) => d.T.map((x, i) => [d.name, +x.toFixed(4), d.E[i]]))];
+      report = [{ title: big, text: [plain], facts, table: { head, rows }, figure: fig, note: 'Rebuilt with the algorithm of Guyot et al. (2012). The data are an approximation of the published trial, not the real patient records.' }];
+      err.hidden = true; q('.kmr-out').hidden = false;
+    } catch (e) { err.textContent = (e as Error).message; err.hidden = false; q('.kmr-out').hidden = true; report = []; }
+  }
+  q('.kmr-ex').addEventListener('click', example);
+  q('.kmr-clear').addEventListener('click', () => { root.querySelectorAll<HTMLTextAreaElement>('textarea').forEach((t) => (t.value = '')); calc(); });
+  q('.kmr-csv').addEventListener('click', () => save(new TextEncoder().encode(csv(ipd)), 'rebuilt-patients.csv', 'text/csv'));
+  let tm = 0;
+  root.addEventListener('input', () => { clearTimeout(tm); tm = window.setTimeout(calc, 400); });
+  document.addEventListener('fibub:theme', () => { if (fig) paint(q<HTMLCanvasElement>('.kmr-fig'), fig, pagePalette()); });
+  example();
+  wireDownloads(q('.dl'), () => ({ title: 'Data rebuilt from a Kaplan-Meier curve', file: 'km-rebuilt', sections: report }));
+</script>

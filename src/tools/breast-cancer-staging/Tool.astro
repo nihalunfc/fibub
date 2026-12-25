@@ -1,0 +1,101 @@
+---
+// #T2228 Breast cancer staging: AJCC 8th edition T, N, M and anatomic stage group.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax bst">
+  <div class="ax-card">
+    <h2>Tumour, nodes and spread</h2>
+    <p class="bst-med">For study and teaching, not medical advice. Your stage comes from your care team.</p>
+    <h3>T: the tumour</h3>
+    <div class="ax-grid">
+      <label>Largest invasive size (mm) <input class="bst-size" inputmode="decimal" value="25" /></label>
+    </div>
+    <div class="bst-checks">
+      <label class="ax-check"><input type="checkbox" class="bst-insitu" /> Only in situ (DCIS), no invasion</label>
+      <label class="ax-check"><input type="checkbox" class="bst-wall" /> Grows into the chest wall (not just muscle)</label>
+      <label class="ax-check"><input type="checkbox" class="bst-skin" /> Skin ulcer, skin nodules or swelling (peau d'orange)</label>
+      <label class="ax-check"><input type="checkbox" class="bst-infl" /> Inflammatory breast cancer</label>
+    </div>
+    <h3>N: lymph nodes</h3>
+    <div class="ax-seg bst-mode" role="group" aria-label="Node staging"><button type="button" data-m="p" aria-pressed="true">After surgery (pN)</button><button type="button" data-m="c" aria-pressed="false">Before surgery (cN)</button></div>
+    <div class="ax-grid bst-p" style="margin-top:10px">
+      <label>Armpit nodes with cancer <input class="bst-ax" inputmode="numeric" value="2" /></label>
+      <label>Largest deposit in a node (mm) <input class="bst-dep" inputmode="decimal" value="5" /></label>
+      <label>Internal mammary nodes <select class="bst-im"><option value="none" selected>Not involved</option><option value="sentinel">Found only on sentinel biopsy</option><option value="clinical">Seen on scans or exam</option></select></label>
+      <label class="ax-check"><input type="checkbox" class="bst-infra" /> Nodes below the collarbone</label>
+      <label class="ax-check"><input type="checkbox" class="bst-supra" /> Nodes above the collarbone</label>
+    </div>
+    <div class="bst-c" hidden style="margin-top:10px"><label>Clinical nodes <select class="bst-cn"></select></label></div>
+    <h3>M: distant spread</h3>
+    <label class="ax-check"><input type="checkbox" class="bst-m1" /> Spread to distant organs (bone, liver, lung, brain or distant nodes)</label>
+    <p class="ax-err bst-err" hidden></p>
+  </div>
+
+  <div class="ax-card bst-out">
+    <h2>Stage</h2>
+    <p class="ax-big bst-big" aria-live="polite"></p>
+    <p class="bst-tnm"></p>
+    <p class="bst-plain"></p>
+    <div class="ax-scroll"><table class="bst-grid" aria-label="Anatomic stage groups"></table></div>
+    <p class="ax-help">Rows are T, columns are N; your combination is outlined. This is the <strong>anatomic</strong> stage. In the US, the AJCC <strong>prognostic</strong> stage also uses grade, ER, PR, HER2 and sometimes a gene test, and can be higher or lower; ask your team which they use.</p>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .bst .bst-med { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+  .bst h3 { font-size: 15px; margin: 14px 0 8px; }
+  .bst .bst-checks { display: grid; gap: 6px; margin-top: 10px; }
+  .bst table { border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+  .bst th, .bst td { border: 1px solid var(--line); padding: 4px 6px; text-align: center; white-space: nowrap; }
+  .bst td.on { outline: 3px solid var(--accent); outline-offset: -3px; font-weight: 700; }
+</style>
+
+<script>
+  import { num } from '../../lib/sci/num';
+  import { tCategory, pnCategory, anatomicStage, CLINICAL_N, STAGE_TEXT, type NCat, type TCat } from '../../lib/sci/breast';
+  import { wireDownloads, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.bst')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const ck = (c: string) => q<HTMLInputElement>(c).checked;
+  let mode: 'p' | 'c' = 'p', report: Section[] = [];
+  q('.bst-cn').append(...CLINICAL_N.map((n) => { const o = document.createElement('option'); o.value = n.id; o.textContent = `${n.id}: ${n.text}`; return o; }));
+
+  const TS: [string, TCat][] = [['Tis', 'Tis'], ['T0', 'T0'], ['T1', 'T1c'], ['T2', 'T2'], ['T3', 'T3'], ['T4', 'T4b']];
+  const NS: NCat[] = ['N0', 'N1mi', 'N1', 'N2', 'N3'];
+  function calc() {
+    const err = q('.bst-err');
+    q('.bst-p').hidden = mode !== 'p'; q('.bst-c').hidden = mode !== 'c';
+    try {
+      const size = num(q<HTMLInputElement>('.bst-size').value);
+      if (!(size >= 0)) throw new Error('Give the size in millimetres (0 if no invasive tumour was found).');
+      const t = tCategory(size, { insitu: ck('.bst-insitu'), chestWall: ck('.bst-wall'), skin: ck('.bst-skin'), inflammatory: ck('.bst-infl') });
+      let n: NCat, nLabel: string;
+      if (mode === 'p') {
+        const ax = num(q<HTMLInputElement>('.bst-ax').value), dep = num(q<HTMLInputElement>('.bst-dep').value);
+        if (!(ax >= 0 && Number.isInteger(ax))) throw new Error('Nodes with cancer must be a whole number, 0 or more.');
+        const r = pnCategory({ axillary: ax, largestMm: Number.isFinite(dep) ? dep : 0, internalMammary: q<HTMLSelectElement>('.bst-im').value as any, infraclavicular: ck('.bst-infra'), supraclavicular: ck('.bst-supra') });
+        n = r.cat; nLabel = r.sub;
+      } else { const c = CLINICAL_N.find((x) => x.id === q<HTMLSelectElement>('.bst-cn').value)!; n = c.cat; nLabel = c.id; }
+      const m1 = ck('.bst-m1'), stage = anatomicStage(t, n, m1);
+      const pre = mode === 'p' ? 'p' : 'c';
+      q('.bst-big').textContent = stage === 'no tumour found' ? 'No stage: no tumour found' : `Stage ${stage}`;
+      q('.bst-tnm').textContent = `${pre}${t} ${nLabel.replace(/^[pc]/, pre)} ${m1 ? 'M1' : 'M0'}`;
+      q('.bst-plain').textContent = STAGE_TEXT[stage] ?? 'With no tumour in the breast and no node spread there is nothing to stage.';
+      const grid = q<HTMLTableElement>('.bst-grid'); grid.replaceChildren();
+      const hr = grid.createTHead().insertRow(); ['', ...NS].forEach((h) => { const th = document.createElement('th'); th.textContent = h; hr.append(th); });
+      const tb = grid.createTBody(), tRow = t.startsWith('T1') ? 'T1' : t.startsWith('T4') ? 'T4' : t, nCol = n === 'N0(i+)' ? 'N0' : n;
+      for (const [lab, tc] of TS) { const tr = tb.insertRow(); const th = document.createElement('th'); th.textContent = lab; tr.append(th); for (const nn of NS) { const td = tr.insertCell(); const sg = anatomicStage(tc, nn, false); td.textContent = sg === 'no tumour found' ? '–' : sg; if (!m1 && lab === tRow && nn === nCol) td.className = 'on'; } }
+      report = [{ title: q('.bst-big').textContent!, text: [q('.bst-tnm').textContent!, q('.bst-plain').textContent!], note: 'Anatomic stage, AJCC 8th edition. For study and teaching, not medical advice.' }];
+      err.hidden = true;
+    } catch (e) { err.textContent = (e as Error).message; err.hidden = false; report = []; }
+  }
+  q('.bst-mode').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; mode = b.dataset.m as 'p' | 'c'; q('.bst-mode').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); calc(); });
+  let tm = 0;
+  root.addEventListener('input', () => { clearTimeout(tm); tm = window.setTimeout(calc, 150); });
+  root.addEventListener('change', calc);
+  calc();
+  wireDownloads(q('.dl'), () => ({ title: 'Breast cancer stage', file: 'breast-cancer-stage', sections: report }));
+</script>

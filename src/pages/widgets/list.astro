@@ -1,0 +1,12 @@
+---
+// /widgets/list/: the installable home screen version of #T2252 (list-widget). Its manifest is public/widgets/list/manifest.webmanifest.
+import Widget from '../../layouts/Widget.astro';
+import ListUI from '../../components/widgets/ListUI.astro';
+---
+<Widget id="list" title="Lists widget" short="Lists" tool="list-widget" description="Your to do and to buy lists on your home screen, kept only on your phone.">
+  <ListUI page />
+  <script>
+    import { mountList } from '../../lib/widgets/list';
+    mountList(document.querySelector<HTMLElement>('.ls')!);
+  </script>
+</Widget>

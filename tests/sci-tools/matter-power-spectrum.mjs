@@ -13,4 +13,8 @@ export default async (check) => {
   { const ratio = M.soundHorizon(mk(0.6736, 0.3153, 0.02237)) / 0.6736 / rdPlanck; check('mps: EH98 sound horizon is 2 to 3% above the CAMB-calibrated r_d (convention, not a bug)', ratio > 1.02 && ratio < 1.03); }
   { const c = { ...mk(0.6822, (0.0226 + 0.118) / 0.6822 ** 2, 0.0226, 0.974), norm: 'As', As: Math.exp(3.05) * 1e-10 }, s8 = M.buildSpectrum(c).sigma8;
     check('mps: sigma8 near ACT DR6 0.813 +- 0.005 (EH98 without neutrinos, 4% window; arXiv 2503.14452)', Math.abs(s8 / 0.813 - 1) < 0.04); }
+  // New with the South Pole Telescope lensing article (Omori et al. 2026, arXiv 2608.31136): two cosmologies with the same Omh2 and sigma8 Om^0.25.
+  { const a = { ...M.PLANCK_LIKE, z: 2 }, b = { ...a, h: 0.742, Om: 0.26, Ob: 0.0407, sigma8: 0.851 }, A = M.buildSpectrum(a), B = M.buildSpectrum(b), x = (c) => c.sigma8 * c.Om ** 0.25;
+    check('mps: SPT-3G degeneracy pair: sigma8 Om^0.25 = 0.6076 and 0.6077, both Omh2 = 0.1431', Math.abs(x(a) - 0.6076) < 1e-4 && Math.abs(x(b) - 0.6077) < 1e-4 && Math.abs(A.pars.omhh - 0.1431) < 1e-4 && Math.abs(B.pars.omhh - 0.1431) < 1e-4);
+    check('mps: SPT-3G degeneracy pair: D(2)/D(0) = 0.4171 and 0.4344, sigma8(z=2) = 0.3383 and 0.3697', Math.abs(A.Dz / A.D0 - 0.4171) < 1e-4 && Math.abs(B.Dz / B.D0 - 0.4344) < 1e-4 && Math.abs(A.sigmaR(8) - 0.3383) < 1e-4 && Math.abs(B.sigmaR(8) - 0.3697) < 1e-4); }
 };

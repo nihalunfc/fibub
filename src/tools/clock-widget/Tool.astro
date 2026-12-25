@@ -1,0 +1,16 @@
+---
+// #T2250 Clock widget. The widget itself is shared with the installable page /widgets/clock/.
+import ClockUI from '../../components/widgets/ClockUI.astro';
+---
+<ClockUI>
+  <a class="wg-btn main" href="/widgets/clock/">Put it on your home screen</a>
+</ClockUI>
+
+<style is:inline>
+  .wg a.wg-btn { display: inline-flex; align-items: center; text-decoration: none; }
+</style>
+
+<script>
+  import { mountClock } from '../../lib/widgets/clock';
+  mountClock(document.querySelector<HTMLElement>('.ck')!);
+</script>

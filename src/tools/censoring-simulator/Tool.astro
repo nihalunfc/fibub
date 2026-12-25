@@ -1,0 +1,108 @@
+---
+// #T2225 Censoring simulator: why Kaplan-Meier handles censored people and naive percentages do not.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax cs">
+  <div class="ax-card">
+    <h2>A simulated study</h2>
+    <p class="ax-help" style="margin-top:0">People join the study over the recruitment period, then everyone is followed until the study closes. Some leave early. Times are in months; all data are made up by the page.</p>
+    <div class="ax-grid">
+      <label>People <input class="cs-n" inputmode="numeric" value="200" /></label>
+      <label>True median survival (months) <input class="cs-med" inputmode="decimal" value="36" /></label>
+      <label>Recruitment period (months) <input class="cs-acc" inputmode="decimal" value="24" /></label>
+      <label>Follow-up after the last person joins (months) <input class="cs-fu" inputmode="decimal" value="24" /></label>
+      <label>Lost to follow-up (% a year) <input class="cs-drop" inputmode="decimal" value="5" /></label>
+      <label>Read survival at (months) <input class="cs-at" inputmode="decimal" value="36" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:12px"><button type="button" class="btn secondary small cs-new">New random study</button><span class="ax-help cs-seed" style="margin:0"></span></div>
+    <p class="ax-err cs-err" hidden></p>
+  </div>
+
+  <div class="ax-card cs-out" hidden>
+    <h2>Three ways to read the same data</h2>
+    <p class="cs-plain" aria-live="polite"></p>
+    <canvas class="ax-fig cs-fig"></canvas>
+    <dl class="ax-facts cs-facts" style="margin-top:12px"></dl>
+    <h3 style="margin:16px 0 8px;font-size:16px">The first 25 people</h3>
+    <canvas class="ax-fig cs-swim"></canvas>
+    <p class="ax-help">Each line runs from when a person joined to when their follow-up stopped: a dot is an event, a bar is the study closing, a cross is a person lost to follow-up. Censored people still tell us they were event-free for that long, and Kaplan-Meier uses exactly that.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { num, sig } from '../../lib/sci/num';
+  import { simulate, naive, type SimPerson } from '../../lib/sci/survtools';
+  import { kaplanMeier, survivalAt } from '../../lib/sci/survival';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, pagePalette, wireDownloads, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.cs')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const v = (c: string) => num(q<HTMLInputElement>(c).value);
+  const pct = (x: number) => (Number.isFinite(x) ? `${(x * 100).toFixed(1)} %` : '–');
+  let seed = 7, fig: Figure | null = null, swim: Figure | null = null, report: Section[] = [];
+
+  function swimmer(people: SimPerson[], end: number): Figure {
+    const ps = people.slice(0, 25);
+    return { w: 720, h: 360, alt: 'Follow-up of the first 25 people', draw: (ctx, W, H, pal) => {
+      const L = 40, Rr = 16, T = 10, B = 34, x = (t: number) => L + (t / end) * (W - L - Rr), rowH = (H - T - B) / ps.length;
+      ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = pal.line; ctx.beginPath(); ctx.moveTo(L, H - B); ctx.lineTo(W - Rr, H - B); ctx.stroke();
+      ctx.fillStyle = pal.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center';
+      for (let t = 0; t <= end + 1e-9; t += end > 60 ? 12 : 6) { ctx.fillText(String(t), x(t), H - B + 16); }
+      ctx.fillText('months since the study opened', (L + W - Rr) / 2, H - 4);
+      ps.forEach((p, i) => {
+        const y = T + rowH * (i + 0.5), a = x(p.entry), b = x(p.entry + p.t);
+        ctx.strokeStyle = pal.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a, y); ctx.lineTo(b, y); ctx.stroke();
+        if (p.why === 'event') { ctx.fillStyle = pal.bad; ctx.beginPath(); ctx.arc(b, y, 4, 0, 7); ctx.fill(); }
+        else if (p.why === 'end') { ctx.fillStyle = pal.accent; ctx.fillRect(b - 1.5, y - 5, 3, 10); }
+        else { ctx.strokeStyle = pal.warn; ctx.beginPath(); ctx.moveTo(b - 4, y - 4); ctx.lineTo(b + 4, y + 4); ctx.moveTo(b + 4, y - 4); ctx.lineTo(b - 4, y + 4); ctx.stroke(); }
+      });
+    } };
+  }
+  function calc() {
+    const err = q('.cs-err');
+    try {
+      const n = Math.round(v('.cs-n')), med = v('.cs-med'), acc = v('.cs-acc'), fu = v('.cs-fu'), drop = v('.cs-drop') / 100, at = v('.cs-at');
+      if (!(n >= 10 && n <= 5000)) throw new Error('Use from 10 to 5000 people.');
+      if (!(med > 0 && acc >= 0 && fu >= 0 && acc + fu > 0)) throw new Error('The median must be above 0, and recruitment plus follow-up must be more than 0 months.');
+      if (!(drop >= 0 && drop < 1)) throw new Error('Lost to follow-up must be from 0 to 99 % a year.');
+      if (!(at > 0)) throw new Error('Choose a time above 0 to read survival at.');
+      const people = simulate({ n, median: med, accrual: acc, followUp: fu, dropout: -Math.log(1 - drop) / 12, seed });
+      const km = kaplanMeier(people.map((p) => p.t), people.map((p) => p.e));
+      const end = acc + fu, tmax = Math.max(...people.map((p) => p.t));
+      const grid = Array.from({ length: 81 }, (_, i) => (i / 80) * tmax);
+      const truth = (t: number) => Math.exp((-Math.LN2 / med) * t);
+      const nv = grid.map((t) => naive(people, t));
+      fig = chartFigure({ h: 300, xLabel: 'months since joining', yLabel: 'event-free (%)', yMin: 0, yMax: 100, legend: 'below', series: [
+        { name: 'truth', x: grid, y: grid.map((t) => truth(t) * 100), mode: 'line', width: 2, dash: [5, 4] },
+        { name: 'Kaplan-Meier', x: grid, y: grid.map((t) => survivalAt(km, t) * 100), mode: 'line', width: 2.5 },
+        { name: 'censored counted as event-free', x: grid, y: nv.map((r) => r.asSurvivors * 100), mode: 'line', width: 1.5 },
+        { name: 'censored left out', x: grid, y: nv.map((r) => r.dropped * 100), mode: 'line', width: 1.5 },
+      ], marks: [{ kind: 'vline', at, dash: [3, 3], label: `${sig(at, 3)} mo` }] }, 'True survival, Kaplan-Meier and two naive estimates');
+      paint(q<HTMLCanvasElement>('.cs-fig'), fig, pagePalette());
+      swim = swimmer(people, end); paint(q<HTMLCanvasElement>('.cs-swim'), swim, pagePalette());
+      const ev = people.filter((p) => p.e).length, ended = people.filter((p) => p.why === 'end').length, lost = people.filter((p) => p.why === 'lost').length;
+      const nAt = naive(people, at), kmAt = survivalAt(km, at), trAt = truth(at);
+      const beyond = at > tmax;
+      q('.cs-plain').textContent = `${ev} of ${n} people had the event; ${ended + lost} (${pct((ended + lost) / n)}) were censored. At ${sig(at, 3)} months the truth is ${pct(trAt)} event-free. Kaplan-Meier says ${pct(kmAt)}; counting censored people as event-free says ${pct(nAt.asSurvivors)} (too high); leaving them out says ${pct(nAt.dropped)} (too low).` + (beyond ? ' That time is beyond the longest follow-up, so no method can see it.' : '');
+      const fl: [string, string][] = [
+        ['True event-free', pct(trAt)], ['Kaplan-Meier', pct(kmAt)], ['Censored counted as event-free', pct(nAt.asSurvivors)], ['Censored left out', pct(nAt.dropped)],
+        ['True median', `${sig(med, 3)} months`], ['Kaplan-Meier median', Number.isFinite(km.median) ? `${sig(km.median, 3)} months` : 'not reached'],
+        ['Censored when the study closed', String(ended)], ['Lost to follow-up', String(lost)],
+      ];
+      const dl = q('.cs-facts'); dl.replaceChildren(...fl.map(([k, x]) => { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = x; d.append(dt, dd); return d; }));
+      q('.cs-seed').textContent = `Study number ${seed}`;
+      report = [{ title: 'Censoring simulation', text: [q('.cs-plain').textContent!], facts: fl, figure: fig }, { title: 'The first 25 people', figure: swim }];
+      err.hidden = true; q('.cs-out').hidden = false;
+    } catch (e) { err.textContent = (e as Error).message; err.hidden = false; q('.cs-out').hidden = true; report = []; }
+  }
+  q('.cs-new').addEventListener('click', () => { seed++; calc(); });
+  let tm = 0;
+  root.addEventListener('input', () => { clearTimeout(tm); tm = window.setTimeout(calc, 250); });
+  document.addEventListener('fibub:theme', () => { if (fig) paint(q<HTMLCanvasElement>('.cs-fig'), fig, pagePalette()); if (swim) paint(q<HTMLCanvasElement>('.cs-swim'), swim, pagePalette()); });
+  calc();
+  wireDownloads(q('.dl'), () => ({ title: 'Censoring simulator', file: 'censoring-simulator', sections: report }));
+</script>

@@ -9,6 +9,15 @@ import Base from '../layouts/Base.astro';
     <h2>Your files and what you type</h2>
     <p>Every tool runs inside your web browser, on your own device. Files you choose are read by your browser and are never uploaded to fibub or anyone else. The smaller file is made on your device and saved straight from it. We never see, store, share or use your files, their names or their contents. You can check this yourself: open a tool, switch off your internet, and it keeps working.</p>
 
+    <h2 id="check">Check it yourself</h2>
+    <p>You don't have to trust us. Three ways to see that nothing you choose or type leaves your device:</p>
+    <ul>
+      <li><b>The Wi-Fi-off test.</b> Open a tool and use it once, so its parts are on your device. Turn off Wi-Fi or switch on airplane mode, then use it again with another file or other numbers. It still works, because there is nothing to send anything to.</li>
+      <li><b>The live list on every tool.</b> Under the picture at the top of each tool, open "Check it yourself". It lists every address the page has asked the internet for, read from your browser's own record, and tells you when you go offline.</li>
+      <li><b>Your browser's own tools.</b> On a computer, press F12 (or Cmd + Option + I on a Mac), open the Network tab, and use the tool. You will see the page's own parts load from fibub.com and short anonymous count notes to /api/, but never your file or your text.</li>
+    </ul>
+    <p>All of fibub's code is public on <a href="https://github.com/nihalunfc/fibub">GitHub</a>, so anyone can read exactly what each tool does.</p>
+
     <h2>What we count</h2>
     <p>When a tool finishes, your browser sends one anonymous note so we can see which tools are useful and fix what fails. It contains only:</p>
     <ul>
@@ -23,7 +32,7 @@ import Base from '../layouts/Base.astro';
     <p>The home page shows how many pages have been opened on fibub, and each page shows how many times it has been opened, under its title. To keep these counts, your browser sends one tiny note when a page opens, saying only which page it is and, in one word, what kind of site sent you there (such as google, bing, chatgpt, reddit, or direct when there was none; never the address you came from), and one more the first time you use a tool on that page. Each note just adds one to that day's total and to the running total; where visits came from is added up for the whole site only, not per page. Nothing else is sent or kept: no IP address, no time of day, no device or browser details, no cookie and no ID, so the totals cannot be traced to anyone. Reloading a page counts again, because we keep no way to tell whether you have been here before. The daily totals for every page are published openly in the <a href="https://github.com/nihalunfc/fibub/tree/main/data/views">site's public code repository</a>.</p>
 
     <h2>Cookies and storage</h2>
-    <p>fibub sets no cookies. A few choices are kept in your browser's own storage on your device and never sent to us: light or dark mode (only if you pick dark), the tools you star as My tools, and settings or work in tools that say so, such as "Remember my calendar". Red light lasts only while the tab is open. To let pages work offline, and to let you <a href="/app/">install fibub as an app</a>, your browser also keeps copies of the fibub pages you open and the files they need; these copies hold only fibub's own pages, never your files or what you type, and are never sent anywhere. Clearing your browser's site data removes all of it.</p>
+    <p>fibub sets no cookies. A few choices are kept in your browser's own storage on your device and never sent to us: light or dark mode (only if you pick dark), the tools you star as My tools, and settings or work in tools that say so, such as "Remember my calendar". Course progress lasts until you close the tab unless you choose to keep it on your device, and you can <a href="/learn/progress/">move it yourself</a> with a code, QR code, link or file; fibub never gets a copy. Red light lasts only while the tab is open. To let pages work offline, and to let you <a href="/app/">install fibub as an app</a>, your browser also keeps copies of the fibub pages you open and the files they need; these copies hold only fibub's own pages, never your files or what you type, and are never sent anywhere. Clearing your browser's site data removes all of it.</p>
 
     <h2>Our host</h2>
     <p>The site is served by Cloudflare, which protects it from attacks. Like any web host, Cloudflare processes your IP address to deliver pages and may keep short-lived security logs under <a href="https://www.cloudflare.com/privacypolicy/">its own privacy policy</a>. We do not use those logs to track anyone.</p>

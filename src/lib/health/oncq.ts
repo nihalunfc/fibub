@@ -1,0 +1,61 @@
+// Question bank for the "Questions for your cancer doctor" tool. Written by fibub from the topics that cancer charities
+// suggest patients ask about (Macmillan Cancer Support, Cancer Research UK, the American Cancer Society, Cancer.Net).
+export const QUESTIONS: { id: string; name: string; qs: string[] }[] = [
+  { id: 'diagnosis', name: 'My diagnosis', qs: [
+    'What type of breast cancer do I have, and what is its stage?',
+    'Is it hormone receptor positive? Is it HER2-positive, HER2-low or HER2-negative?',
+    'What grade is it, and what does the Ki-67 result mean?',
+    'Has it spread to the lymph nodes or anywhere else? Do I need more scans?',
+    'Can I have a copy of my pathology report?',
+    'Should I have genetic testing (for example BRCA1 or BRCA2)?',
+  ] },
+  { id: 'plan', name: 'Treatment plan', qs: [
+    'What is the aim of treatment: to cure, to control, or to ease symptoms?',
+    'What treatments do you recommend, and in what order?',
+    'Why this plan for me? What are the other options, including doing less?',
+    'Would chemotherapy before surgery (neoadjuvant) make sense for me?',
+    'Lumpectomy or mastectomy: what are the choices, and do they change survival?',
+    'Will I need radiotherapy? For how many weeks?',
+    'Would a gene test such as Oncotype DX or MammaPrint help decide about chemotherapy?',
+    'How much does each treatment lower my risk of the cancer coming back, in absolute numbers?',
+    'How long will treatment take altogether?',
+    'Is there a clinical trial I could join?',
+  ] },
+  { id: 'side', name: 'Side effects', qs: [
+    'What side effects are common with this treatment, and which are serious?',
+    'Which symptoms mean I must call straight away, day or night? What is the number?',
+    'What temperature should make me call?',
+    'Will I lose my hair? Is scalp cooling available?',
+    'How can nausea, tiredness and mouth sores be managed?',
+    'Could treatment affect my heart, nerves (numbness or tingling) or bones?',
+    'Are there long-term or late effects I should know about?',
+    'Is it safe to take my other medicines, vitamins or herbal remedies during treatment?',
+  ] },
+  { id: 'life', name: 'Daily life', qs: [
+    'Can I keep working during treatment? What adjustments might help?',
+    'Can I exercise? What kind and how much?',
+    'Is there anything I should eat or avoid?',
+    'Can I travel during treatment?',
+    'How can I lower the risk of infection at home?',
+    'Who can I talk to about feelings, anxiety or low mood?',
+  ] },
+  { id: 'fertility', name: 'Fertility, sex and pregnancy', qs: [
+    'Will treatment affect my fertility? Can I see a fertility specialist before starting?',
+    'Will treatment bring on the menopause, and will it be permanent?',
+    'What contraception is safe during treatment?',
+    'Could treatment affect my sex life, and what can help?',
+  ] },
+  { id: 'money', name: 'Practical and money', qs: [
+    'What will treatment cost me, and what does insurance or the health service cover?',
+    'Are there benefits, grants or charities that can help with costs or travel?',
+    'Who is my main contact (key worker or nurse navigator)?',
+    'How do I get help with transport to appointments?',
+  ] },
+  { id: 'after', name: 'After treatment', qs: [
+    'What follow-up will I have, and how often?',
+    'Which signs of the cancer coming back should I look out for?',
+    'How long will I take hormone therapy, and should it be extended after 5 years?',
+    'What can I do to lower the chance of it coming back?',
+    'Do my close relatives need extra screening?',
+  ] },
+];

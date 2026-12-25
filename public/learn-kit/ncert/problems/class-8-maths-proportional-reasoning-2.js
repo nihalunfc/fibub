@@ -1,9 +1,12 @@
 // Class 8 Maths, Proportional Reasoning 2: live problems (original fibub questions). Ids start with c8m-prop2-.
 import { choose, n, steps } from './_util.js';
 
-const WD = [[6, 20, 8], [12, 10, 15], [8, 15, 10], [5, 24, 8], [9, 20, 12], [4, 30, 10], [15, 8, 10]];
-const SV = [[40, 6, 60], [30, 8, 48], [45, 4, 60], [50, 6, 75], [60, 5, 100], [80, 3, 60]];
-const AB = [[12, 6], [20, 30], [10, 15], [15, 10], [24, 8], [30, 20], [18, 9]];
+// Whole-number triples (first, time, second) where first × time ÷ second is also a whole number, for inverse proportion.
+const triples = (vals, tMin, tMax) => { const out = []; for (const a of vals) for (const b of vals) if (a !== b) for (let t = tMin; t <= tMax; t++) if ((a * t) % b === 0 && (a * t) / b >= tMin && (a * t) / b <= tMax) out.push([a, t, b]); return out; };
+const WD = triples([3, 4, 5, 6, 8, 9, 10, 12, 15, 16, 18, 20, 24, 25, 30], 4, 40); // workers, days, new workers
+const SV = triples([20, 25, 30, 35, 40, 45, 50, 60, 70, 75, 80, 90, 100], 2, 12); // km/h, hours, new km/h
+// Pairs of solo times (hours) whose time together a·b/(a + b) is a whole number.
+const AB = []; for (let a = 2; a <= 60; a++) for (let b = 2; b <= 60; b++) if (a !== b && (a * b) % (a + b) === 0) AB.push([a, b]);
 const ME = [[40, 30, 10], [60, 20, 20], [45, 24, 15], [50, 18, 25], [30, 40, 10], [24, 30, 12]];
 export default {
   'c8m-prop2-workers': {

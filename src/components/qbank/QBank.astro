@@ -9,6 +9,7 @@ const p = Astro.props;
 <div class="qbank" data-bank={p.bank} data-topics={p.topics?.join(',')} data-mode={p.mode ?? 'practice'} data-exam={p.exam} data-type={p.type}
   data-level={p.level?.join(',')} data-n={p.n} data-pattern={p.pattern} data-minutes={p.minutes}
   data-facets={p.facets ? Object.entries(p.facets).map(([k, v]) => `${k}=${v}`).join(',') : undefined}>
-  <p class="qb-wait">Loading questions… (they need JavaScript; nothing you type is sent anywhere)</p>
+  <p class="qb-wait qb-boot"></p>
+  <noscript><p class="qb-wait">The practice box needs JavaScript. The written questions on this page work without it.</p></noscript>
 </div>
 <script>import '../../scripts/qbank';</script>

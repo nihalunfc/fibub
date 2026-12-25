@@ -22,7 +22,7 @@ export default {
     m.mcq(3, 'electromagnet', '<p>In an electric bell the ringing continues because:</p>', 'the contact breaks the circuit, then remakes it, again and again', ['a battery inside never stops', 'the gong vibrates alone', 'the spring is magnetic'], '<p>Break and make repeat quickly.</p>'),
     m.mcq(1, 'heat', '<p>Which appliance mainly uses the heating effect of current?</p>', 'electric iron', ['electric bell', 'compass', 'loudspeaker magnet'], '<p>The coil inside it heats up.</p>'),
     m.mcq(2, 'heat', '<p>Heat produced in a wire is given by:</p>', 'I² R t', ['I R t only', 'I / R t', 'V / I'], '<p>Heat H = I²Rt.</p>'),
-    m.mcq(2, 'heat', '<p>If the current in a heater is tripled, the heat per second becomes:</p>', '9 times', ['3 times', '6 times', 'the same'], '<p>3² = 9.</p>'),
+    m.mcq(2, 'heat', '<p>If the current in a heater is tripled, the heat per second becomes:</p>', '9 times', ['3 times', '6 times', 'the same'], '<p>Heat per second = I²R, so it grows with the square of the current. Tripling the current gives 3² = 9 times the heat.</p>'),
     m.mcq(2, 'heat', '<p>A bulb filament is made thin so that it has a:</p>', 'high resistance', ['low resistance', 'low melting point', 'big mass'], '<p>High resistance makes it very hot and bright.</p>'),
     m.mcq(2, 'heat', '<p>The 1 unit of electricity on the bill equals:</p>', '1 kWh', ['1 W', '1 kV', '1 A'], '<p>A kilowatt-hour.</p>'),
     m.mcq(2, 'heat', '<p>A 1500 W heater runs for 2 hours. The units used are:</p>', '3 kWh', ['1.5 kWh', '30 kWh', '0.75 kWh'], '<p>1.5 kW × 2 h = 3 kWh.</p>'),
