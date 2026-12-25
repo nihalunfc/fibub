@@ -118,7 +118,9 @@ async function fetchFile(url: string, onBytes: (n: number) => void): Promise<Uin
   }
   const out = new Uint8Array(got);
   let at = 0; for (const p of parts) { out.set(p, at); at += p.length; }
-  if (cache) await cache.put(url, new Response(out.slice(), { headers: { 'Content-Type': 'application/octet-stream' } })).catch(() => {});
+  // Keep the right type: the service worker answers /models/ from this cache, and a script with the wrong type is refused.
+  const type = /\.m?js$/.test(url) ? 'text/javascript' : /\.json$/.test(url) ? 'application/json' : /\.wasm$/.test(url) ? 'application/wasm' : 'application/octet-stream';
+  if (cache) await cache.put(url, new Response(out.slice(), { headers: { 'Content-Type': type } })).catch(() => {});
   return out;
 }
 

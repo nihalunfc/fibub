@@ -200,7 +200,10 @@ export function setupFrameJob(root: HTMLElement, spec: FrameSpec) {
         result = await renderVideo(sources, { width: p.width, height: p.height, fps: p.fps, duration: p.duration, draw: p.draw, audio: p.audio, audioFx: p.audioFx, background: p.background }, (x) => (prog.value = x), sig);
       }
       if (outUrl) URL.revokeObjectURL(outUrl);
-      outUrl = URL.createObjectURL(new Blob([result.bytes as BlobPart], { type: result.mime }));
+      const outBlob = new Blob([result.bytes as BlobPart], { type: result.mime });
+      outUrl = URL.createObjectURL(outBlob);
+      // The file itself, for the page's own checks (the CSP does not let a page fetch() its blob: links).
+      ($<HTMLVideoElement>('.fj-result') as HTMLVideoElement & { madeBlob?: Blob }).madeBlob = outBlob;
       $<HTMLVideoElement>('.fj-result').src = outUrl;
       $<HTMLElement>('.fj-res').textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s: ${sizeText(result.bytes.length)} ${result.ext.toUpperCase()}${result.width ? `, ${result.width} × ${result.height}` : ''}${result.duration ? `, ${result.duration.toFixed(1)} s` : ''}.` + (result.note.length ? ' ' + result.note.join(' ') : '');
       $<HTMLElement>('.fj-out').hidden = false;

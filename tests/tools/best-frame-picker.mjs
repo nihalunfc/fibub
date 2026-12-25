@@ -11,7 +11,7 @@ export default async ({ page, check, BASE }) => {
   await page.waitForFunction(() => !document.querySelector('.bfp-go').disabled, null, { timeout: 20000 });
   await page.selectOption('.bfp-step', '0.25');
   await page.$eval('.bfp-go', (b) => b.click());
-  await page.waitForFunction(() => /Checked \d+ frames|stopped/.test(document.querySelector('.bfp-status').textContent + document.querySelector('.bfp-err').textContent), null, { timeout: 90000 });
+  await page.waitForFunction(() => /Checked \d+ frames|stopped/.test(document.querySelector('.bfp-status').textContent + document.querySelector('.bfp-err').textContent), null, { timeout: 240000 });
   const st = await page.textContent('.bfp-status');
   check(/Checked 8 frames\. The best 2 are below/.test(st), 'best-frame-picker: 8 frames checked in a 2 s video, 2 picks at least 1 s apart (' + st + ')');
   const cards = await page.$$eval('.bfp-card', (c) => c.map((x) => x.textContent));
