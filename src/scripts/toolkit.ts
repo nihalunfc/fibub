@@ -51,7 +51,9 @@ function load(list: Field[], hash: string): number {
     const v = p.get(k)!;
     if (f instanceof HTMLInputElement && (f.type === 'checkbox' || f.type === 'radio')) f.checked = v === '1';
     else if (f instanceof HTMLSelectElement && ![...f.options].some((o) => o.value === v)) return;
-    else f.value = v;
+    // A shared link can hold any text. Break up anything that looks like an HTML tag ("<b" becomes "< b"),
+    // so a crafted link can never put markup into a tool that shows the typed text back. Maths such as x<3 is kept.
+    else f.value = v.replace(/<(?=[a-zA-Z/!?])/g, '< ');
     n++;
   };
   // Choices first (a drop-down of presets may reset the number boxes), then the numbers typed on top of them.
