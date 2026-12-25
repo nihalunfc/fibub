@@ -9,12 +9,16 @@ export default async ({ page, check, BASE, OUT }) => {
   check((await txt('.lf-prog')).startsWith('Done'), 'lyapunov-fractal: the default picture finishes drawing (' + (await txt('.lf-prog')) + ')');
   { const c = await colours(); check(c.blue > 50 && c.orange > 50, `lyapunov-fractal: picture has both order (blue ${c.blue}) and chaos (orange ${c.orange})`); }
   // tap a point: A = B = 4 is chaotic (lambda = ln 2 = 0.693); pick a pixel near (3.2, 3.2): period 2, lambda -0.916
-  await page.locator('.lf-cv').scrollIntoViewIfNeeded();
+  // The picture is 640 px tall: in a 720 px window the site's sticky header covers its top rows (A = B = 3.99
+  // is near the top), so give it a taller window for the taps, centred.
+  const vp = page.viewportSize(); await page.setViewportSize({ width: vp.width, height: 1000 });
+  await page.$eval('.lf-cv', (e) => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(200);
   const b = await page.locator('.lf-cv').boundingBox();
   const MGl = 44, MGr = 10, MGt = 10, MGb = 32, pw = b.width - MGl - MGr, ph = b.height - MGt - MGb;
   const at = (a, bb) => [b.x + MGl + ((a - 2) / 2) * pw, b.y + MGt + ((4 - bb) / 2) * ph];
   { const [x, y] = at(3.2, 3.2); await page.mouse.click(x, y); await page.waitForTimeout(300); const t = await txt('.lf-read'); check(/λ = [-−]0\.9/.test(t) && t.includes('orderly'), `lyapunov-fractal: tapping A = B = 3.2 reads about -0.916 (${t.slice(0, 100)})`); }
   { const [x, y] = at(3.99, 3.99); await page.mouse.click(x, y); await page.waitForTimeout(300); const t = await txt('.lf-read'); check(/λ = 0\.[5-7]/.test(t) && t.includes('chaotic'), `lyapunov-fractal: tapping A = B = 3.99 is chaotic (${t.slice(0, 100)})`); }
+  await page.setViewportSize(vp);
   // line plot exists and the CSV downloads
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('.lf-csv')]);
   check(dl.suggestedFilename().endsWith('.csv'), 'lyapunov-fractal: CSV of the line downloads');
