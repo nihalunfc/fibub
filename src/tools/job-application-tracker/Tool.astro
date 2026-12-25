@@ -1,0 +1,35 @@
+---
+// #T2376 Job application tracker
+import FormTool from '../../components/kit/FormTool.astro';
+---
+<FormTool cls="jat" noshare blank csv keep="Keep my applications on this device. They are saved only in this browser and never sent anywhere. Download the CSV now and then as a backup." rows={[{ name: 'apps', title: 'Applications', add: 'Add an application' }]}>
+  <section class="panel">
+    <div class="ft-grid"><label>Follow up after this many quiet days <input data-k="wait" inputmode="numeric" value="10" /></label></div>
+  </section>
+</FormTool>
+<script>
+  import { formTool, localToday, toCsv } from '../../lib/formtool';
+  import { STAGES, summarise } from '../../lib/everyday/job-application-tracker';
+  import type { App } from '../../lib/everyday/job-application-tracker';
+  const ago = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  formTool({
+    cls: 'jat', file: 'job-applications', title: 'Job applications', key: 'fibub-job-tracker-v1',
+    rows: { apps: { start: [{ company: 'Example Foods', role: 'Data analyst', applied: ago(14), stage: 'Applied' }, { company: 'Example Bank', role: 'BI developer', applied: ago(9), stage: 'Interview', interviewed: '1', next: ago(-2), note: 'Panel interview, bring two project stories' }, { company: 'Example Clinic', role: 'Reporting analyst', applied: ago(20), stage: 'Rejected' }], blank: { stage: 'Saved' }, fields: [{ k: 'company', label: 'Company' }, { k: 'role', label: 'Role' }, { k: 'applied', label: 'Applied on', type: 'date' }, { k: 'stage', label: 'Stage', type: 'select', options: STAGES }, { k: 'next', label: 'Next step on', type: 'date' }, { k: 'interviewed', label: 'Had an interview', type: 'check' }, { k: 'note', label: 'Notes, contact or link', wide: true }] } },
+    view: (a) => {
+      const wait = a.num('wait', 10);
+      if (!(wait >= 1)) return { error: 'Type how many days to wait before a follow-up, 1 or more.' };
+      const r = summarise(a.rows('apps').map((x) => ({ ...x, interviewed: x.interviewed === '1' })) as unknown as App[], localToday(), wait);
+      if (!r.total) return { error: 'Add your first application to start.' };
+      return {
+        big: r.todo ? `${r.todo} thing${r.todo === 1 ? '' : 's'} to do now` : 'Nothing due today',
+        mean: `${r.sent} sent, ${r.week} of them in the last 7 days. ${r.replied} replied (${r.replyPct.toFixed(0)}%) and ${r.interviews} led to an interview (${r.interviewPct.toFixed(0)}%).`,
+        subtitle: `As of ${localToday()}`,
+        sections: [
+          { title: 'What is next', table: { head: ['Company', 'Role', 'Stage', 'Next'], rows: r.lines.map((l) => [l.company, l.role, l.stage, [l.due, l.note].filter(Boolean).join('. ')]) } },
+          { title: 'By stage', facts: r.stages.filter(([, n]) => n).map(([s, n]) => [s, String(n)]) },
+        ],
+        csv: toCsv([['Company', 'Role', 'Applied', 'Stage', 'Interviewed', 'Next step', 'Notes'], ...r.lines.map((l) => [l.company, l.role, l.applied, l.stage, l.interviewed ? 'yes' : '', l.next, l.note])]),
+      };
+    },
+  });
+</script>

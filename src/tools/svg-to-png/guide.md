@@ -12,7 +12,7 @@ order: 3584
 icon: convert
 works: offline
 updated: 2026-12-07
-related: [favicon-maker, image-resizer, image-to-svg]
+related: [favicon-maker, image-resizer, image-to-svg, svg-optimiser]
 sources:
   - "SVG 1.1 and SVG 2 (W3C): viewBox, width and height, and the rule that SVG drawn as an image cannot load outside resources (W3C SVG 2 'Secure static mode'; MDN 'SVG as an image', checked 2026-12-07). CSS length units: 96 px per inch (W3C CSS Values 3)."
 flow:

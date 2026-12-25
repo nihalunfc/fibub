@@ -13,7 +13,7 @@ order: 3161
 icon: image
 works: offline
 updated: 2026-12-05
-related: [image-resizer, favicon-maker, photo-palette, signature-maker]
+related: [image-resizer, favicon-maker, photo-palette, signature-maker, svg-optimiser]
 sources:
   - "SVG 1.1 path data (M, L, C, Z) and the evenodd fill rule are defined by the W3C SVG specification. Colour grouping uses the median-cut method (Heckbert, 1982); outlines are simplified with the Douglas-Peucker algorithm (1973). Checked 2026-12-05. fibub wrote its own tracing code."
 flow:

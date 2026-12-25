@@ -1,0 +1,47 @@
+---
+// #T2378 Craft pricing calculator
+import FormTool from '../../components/kit/FormTool.astro';
+---
+<FormTool cls="cpc" noshare blank csv keep="Keep this item on this device. It is saved only in this browser and never sent anywhere." rows={[{ name: 'mats', title: 'Materials for one item', note: 'Pack price and pack size, then how much one item uses, in the same unit.', add: 'Add a material' }]}>
+  <section class="panel">
+    <h3>Time and costs</h3>
+    <div class="ft-grid">
+      <label>What you make <input data-k="item" data-ex maxlength="60" value="Knitted hat" /></label>
+      <label>Minutes to make one <input data-k="minutes" inputmode="decimal" value="90" /></label>
+      <label>Your pay per hour <input data-k="hourly" inputmode="decimal" value="18" /></label>
+      <label>Packaging per item <input data-k="packaging" inputmode="decimal" value="1.20" /></label>
+      <label>Overheads, tools and stall fees (%) <input data-k="overhead" inputmode="decimal" value="10" /></label>
+      <label>Profit on top of cost (%) <input data-k="profit" inputmode="decimal" value="20" /></label>
+      <label>Selling and payment fees (%) <input data-k="feePct" inputmode="decimal" value="9.5" /></label>
+      <label>Fixed fee per sale <input data-k="feeFixed" inputmode="decimal" value="0.45" /></label>
+      <label>Wholesale discount (%) <input data-k="wholesale" inputmode="decimal" value="50" /></label>
+      <label>A price you have in mind (optional) <input data-k="mine" data-ex inputmode="decimal" value="40" /></label>
+      <label>Currency sign <input data-k="cur" maxlength="4" value="$" /></label>
+    </div>
+  </section>
+</FormTool>
+<script>
+  import { formTool, money, readNum, toCsv } from '../../lib/formtool';
+  import { craftPrice, hourlyAt } from '../../lib/everyday/craft-pricing-calculator';
+  formTool({
+    cls: 'cpc', file: 'craft-pricing', title: 'Craft pricing', key: 'fibub-craft-pricing-v1',
+    rows: { mats: { start: [{ name: 'Wool, 100 g ball', price: '9.50', pack: '100', used: '80' }, { name: 'Labels, pack of 50', price: '12', pack: '50', used: '1' }], blank: {}, fields: [{ k: 'name', label: 'Material', wide: true }, { k: 'price', label: 'Pack price', type: 'num' }, { k: 'pack', label: 'Pack size', type: 'num' }, { k: 'used', label: 'Used per item', type: 'num' }] } },
+    view: (a) => {
+      const c = { materials: a.rows('mats').filter((x) => x.name || x.price).map((x) => ({ name: x.name || 'Material', price: readNum(x.price), pack: readNum(x.pack), used: readNum(x.used) })), minutes: a.num('minutes'), hourly: a.num('hourly'), packaging: a.num('packaging'), overheadPct: a.num('overhead'), profitPct: a.num('profit'), feePct: a.num('feePct'), feeFixed: a.num('feeFixed'), wholesalePct: a.num('wholesale') };
+      const r = craftPrice(c);
+      if (typeof r === 'string') return { error: r };
+      const m = (v: number) => money(v, a.val('cur')), mine = a.num('mine', NaN), h = mine > 0 ? hourlyAt(mine, c) : null;
+      const rows: [string, number][] = [...r.lines.map((l) => [l.name, l.cost] as [string, number]), ['Your time', r.labour], ['Overheads', r.overhead], ['Packaging', r.packaging], ['Cost to make', r.cost], ['Profit', r.profit], ['Selling fees', r.fees], ['Price', r.price]];
+      return {
+        big: `Sell for ${m(r.price)}`, title: `Price for: ${a.val('item') || 'handmade item'}`,
+        mean: `One costs ${m(r.cost)} to make, your time included. Fees take ${m(r.fees)} and ${m(r.profit)} is left as profit.`,
+        sections: [
+          { title: 'Where the price goes', table: { head: ['Part', 'Amount'], rows: rows.map(([n, v]) => [n, m(v)]), align: ['l', 'r'] } },
+          { title: 'Selling to shops', text: [`At ${a.num('wholesale')}% off, a shop pays ${m(r.wholesale)}. ${r.wholesaleProfit >= 0 ? `That leaves ${m(r.wholesaleProfit)} over cost.` : `That is ${m(-r.wholesaleProfit)} below cost, so raise the price or do not wholesale it.`}`] },
+          ...(h != null ? [{ title: `At ${m(mine)}`, text: [h >= 0 ? `You would earn ${m(h)} an hour after materials, overheads, packaging and fees.` : `You would lose money: ${m(-h)} for each hour of work.`] }] : []),
+        ],
+        csv: toCsv([['Part', 'Amount'], ...rows.map(([n, v]) => [n, Number(v.toFixed(2))])]),
+      };
+    },
+  });
+</script>

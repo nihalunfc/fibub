@@ -12,7 +12,7 @@ order: 4545
 icon: calendar
 works: offline
 updated: 2026-12-08
-related: [moving-box-calculator, moving-truck-size, storage-unit-size, cleaning-schedule-maker]
+related: [moving-box-calculator, moving-truck-size, storage-unit-size, cleaning-schedule-maker, rental-condition-report]
 seoTitle: "Moving checklist: week-by-week moving house to-do list"
 seoDescription: "Type your moving day for a dated moving house checklist from 8 weeks before to the week after, plus change-of-address and utilities lists, printable."
 sources:

@@ -1,0 +1,57 @@
+---
+// #T2375 Roommate agreement maker
+import FormTool from '../../components/kit/FormTool.astro';
+---
+<FormTool cls="rma" noshare blank keep="Keep this agreement on this device so I can change it later. It is saved only in this browser and never sent anywhere." rows={[{ name: 'mates', title: 'Who lives here', add: 'Add a housemate' }]}>
+  <section class="panel">
+    <h3>The home</h3>
+    <div class="ft-grid">
+      <label class="wide">Address <input data-k="address" data-ex maxlength="120" value="Unit 4, 12 Maple Street" /></label>
+      <label>From <input data-k="start" type="date" /></label>
+      <label>Until (blank = no end date) <input data-k="end" type="date" /></label>
+      <label>Total rent a month <input data-k="rent" data-ex inputmode="decimal" value="2100" /></label>
+      <label>Rent due on day <input data-k="dueDay" inputmode="numeric" value="1" /></label>
+      <label>Currency sign <input data-k="cur" maxlength="4" value="$" /></label>
+    </div>
+  </section>
+  <section class="panel ft-noprint" slot="after">
+    <h3>House rules</h3>
+    <p class="ft-note">Change the words to what you agree. Empty a box to leave that rule out.</p>
+    <div class="ft-grid">
+      <label class="wide">Bills <textarea data-k="bills" rows="2" maxlength="400">Power, water and internet are split equally. Whoever pays a bill shares a copy, and the others pay back within 7 days.</textarea></label>
+      <label class="wide">Guests <textarea data-k="guests" rows="2" maxlength="400">Overnight guests are fine for up to 3 nights a week. Ask the others first for longer stays.</textarea></label>
+      <label class="wide">Quiet hours <input data-k="quiet" maxlength="300" value="10 pm to 7 am, and 11 pm to 9 am at weekends." /></label>
+      <label class="wide">Cleaning <textarea data-k="cleaning" rows="2" maxlength="400">Wash up the same day. Kitchen, bathroom and bins rotate weekly.</textarea></label>
+      <label class="wide">Food <input data-k="food" maxlength="300" value="Oil, spices and cleaning supplies are shared. Everything else belongs to whoever bought it." /></label>
+      <label>Smoking <input data-k="smoking" maxlength="200" value="Outside only." /></label>
+      <label>Pets <input data-k="pets" maxlength="200" value="Only if everyone and the landlord agree." /></label>
+      <label>Notice before moving out <select data-k="notice"><option>30 days</option><option selected>60 days</option><option>90 days</option></select></label>
+      <label class="wide">Anything else <textarea data-k="extra" rows="2" maxlength="600"></textarea></label>
+    </div>
+  </section>
+</FormTool>
+<script>
+  import { formTool, money, readNum } from '../../lib/formtool';
+  import { agreement } from '../../lib/everyday/roommate-agreement-maker';
+  formTool({
+    cls: 'rma', file: 'roommate-agreement', title: 'Roommate agreement', key: 'fibub-roommate-agreement-v1',
+    rows: { mates: { start: [{ name: 'Housemate A', room: 'Large bedroom', rent: '1150', deposit: '1150' }, { name: 'Housemate B', room: 'Small bedroom', rent: '950', deposit: '950' }], blank: {}, fields: [{ k: 'name', label: 'Name' }, { k: 'room', label: 'Room' }, { k: 'rent', label: 'Rent share', type: 'num' }, { k: 'deposit', label: 'Deposit paid', type: 'num' }] } },
+    view: (a) => {
+      const t = Object.fromEntries(['address', 'start', 'end', 'dueDay', 'bills', 'guests', 'quiet', 'cleaning', 'food', 'smoking', 'pets', 'notice', 'extra'].map((k) => [k, a.val(k)])) as any;
+      t.rent = a.num('rent');
+      const r = agreement(a.rows('mates').map((m) => ({ name: m.name, room: m.room, rent: readNum(m.rent, 0), deposit: readNum(m.deposit, 0) })), t);
+      if (typeof r === 'string') return { error: r };
+      const m = (v: number) => money(v, a.val('cur'));
+      return {
+        big: r.diff === 0 ? `Ready: ${r.mates.length} housemates, ${m(r.shares)} a month` : `Rent shares are ${m(Math.abs(r.diff))} ${r.diff > 0 ? 'more' : 'less'} than the rent`,
+        mean: r.diff === 0 ? 'The shares add up to the full rent. Read it together before anyone signs.' : `Shares add up to ${m(r.shares)} but the rent is ${m(t.rent)}.`,
+        subtitle: [t.address, t.start && `from ${t.start}`, t.end && `until ${t.end}`].filter(Boolean).join(', '),
+        sections: [
+          { title: 'Who pays what', table: { head: ['Name', 'Room', 'Rent a month', 'Deposit'], rows: r.mates.map((x) => [x.name, x.room || '-', m(x.rent), m(x.deposit)]), align: ['l', 'l', 'r', 'r'] } },
+          ...r.clauses.map(([title, text]) => ({ title, text: [text] })),
+          { title: 'Signed', text: r.mates.map((x) => `${x.name}: ______________________  Date: ____________`), note: 'An understanding between housemates. It does not change the lease with your landlord, and whether a court would enforce it depends on where you live. Not legal advice.' },
+        ],
+      };
+    },
+  });
+</script>

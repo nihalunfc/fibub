@@ -12,7 +12,7 @@ order: 3190
 icon: currency
 works: offline
 updated: 2026-12-05
-related: [currency-converter, unit-price, budget-calculator, discount-calculator]
+related: [currency-converter, unit-price, budget-calculator, discount-calculator, foreign-transaction-fee-calculator]
 sources:
   - "Fibub's own arithmetic. Hidden FX margin % = (mid-market rate − offered rate) ÷ mid-market rate × 100. Real cost = what you pay − (what the recipient gets ÷ mid-market rate). You type the mid-market rate and every provider's quote; no rates are fetched. Quotes change by the minute: check the official source of each provider."
 flow:

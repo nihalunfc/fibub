@@ -1,0 +1,52 @@
+---
+// #T2380 Childcare cost calculator
+import FormTool from '../../components/kit/FormTool.astro';
+---
+<FormTool cls="ccc">
+  <section class="panel">
+    <div class="ft-grid">
+      <label>Children who need care <input data-k="kids" inputmode="numeric" value="2" /></label>
+      <label>Weeks of care a year <input data-k="weeks" inputmode="numeric" value="48" /></label>
+      <label>Currency sign <input data-k="cur" maxlength="4" value="$" /></label>
+    </div>
+    <h4>Daycare or nursery</h4>
+    <div class="ft-grid">
+      <label>Fee per week, first child <input data-k="dayWeek" inputmode="decimal" value="300" /></label>
+      <label>Discount for each other child (%) <input data-k="sibling" inputmode="decimal" value="10" /></label>
+      <label>Credits and subsidies a year <input data-k="dayHelp" inputmode="decimal" value="3000" /></label>
+    </div>
+    <h4>Nanny</h4>
+    <div class="ft-grid">
+      <label>Pay per hour <input data-k="nannyHour" inputmode="decimal" value="22" /></label>
+      <label>Hours per week <input data-k="nannyHours" inputmode="decimal" value="40" /></label>
+      <label>Employer taxes and insurance (%) <input data-k="nannyTax" inputmode="decimal" value="8" /></label>
+      <label>Credits and subsidies a year <input data-k="nannyHelp" inputmode="decimal" value="3000" /></label>
+    </div>
+    <h4>A parent stays home</h4>
+    <div class="ft-grid">
+      <label>Take-home pay given up a year <input data-k="pay" inputmode="decimal" value="38000" /></label>
+      <label>Pension and benefits given up a year <input data-k="extras" inputmode="decimal" value="3500" /></label>
+      <label>Work costs saved a year (travel, lunches, tax credits gained) <input data-k="saved" inputmode="decimal" value="4000" /></label>
+    </div>
+  </section>
+</FormTool>
+<script>
+  import { formTool, money } from '../../lib/formtool';
+  import { childcare } from '../../lib/everyday/childcare-cost-calculator';
+  formTool({
+    cls: 'ccc', file: 'childcare-cost', title: 'Childcare cost compared',
+    view: (a) => {
+      const n = (k: string) => a.num(k), r = childcare({ kids: n('kids'), weeks: n('weeks'), dayWeek: n('dayWeek'), sibling: n('sibling'), dayHelp: n('dayHelp'), nannyHour: n('nannyHour'), nannyHours: n('nannyHours'), nannyTax: n('nannyTax'), nannyHelp: n('nannyHelp'), pay: n('pay'), extras: n('extras'), saved: n('saved') });
+      if (typeof r === 'string') return { error: r };
+      const m = (v: number) => money(v, a.val('cur')), day = r.find((w) => w.id === 'daycare')!, home = r.find((w) => w.id === 'home')!;
+      return {
+        big: `Cheapest: ${r[0].name.toLowerCase()}, ${m(r[0].net)} a year`,
+        mean: `That is ${m(r[0].net / 12)} a month, ${m(r[1].net - r[0].net)} a year less than ${r[1].name.toLowerCase()}.`,
+        sections: [
+          { title: 'Side by side', table: { head: ['Choice', 'Full cost', 'Help or savings', 'Net a year', 'A month'], rows: r.map((w) => [w.name, m(w.gross), m(w.help), m(w.net), m(w.net / 12)]), align: ['l', 'r', 'r', 'r', 'r'] } },
+          { title: 'Working and paying for daycare', text: [home.net > day.net ? `Working leaves you ${m(home.net - day.net)} a year better off than staying home, after daycare.` : `Staying home leaves you ${m(day.net - home.net)} a year better off, after daycare.`], note: 'This counts money for one year only. Pay rises, pension growth, career breaks and what your family wants are not in it. Credits differ by country and income: check the official source and type your own amounts.' },
+        ],
+      };
+    },
+  });
+</script>

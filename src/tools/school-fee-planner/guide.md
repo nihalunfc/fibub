@@ -12,7 +12,7 @@ order: 2256
 icon: book
 works: offline
 updated: 2026-11-16
-related: [budget-calculator, currency-converter, job-offer-compare]
+related: [budget-calculator, currency-converter, job-offer-compare, childcare-cost-calculator]
 sources:
   - "Plain arithmetic on the numbers you type: each year's fee = last year's fee x (1 + rise %). Extras rise at the same rate. A second-currency rate drifts by the yearly percent you type."
 flow:

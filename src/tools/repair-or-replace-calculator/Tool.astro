@@ -1,0 +1,50 @@
+---
+// #T2374 Repair or replace calculator
+import FormTool from '../../components/kit/FormTool.astro';
+import { LIFE } from '../../lib/everyday/repair-or-replace-calculator';
+---
+<FormTool cls="ror">
+  <section class="panel">
+    <h3>The one you have</h3>
+    <div class="ft-grid">
+      <label>What is it? <select data-k="kind">{Object.entries(LIFE).map(([k, [n]]) => <option value={k} selected={k === 'washer'}>{n}</option>)}</select></label>
+      <label>Its age (years) <input data-k="age" inputmode="decimal" value="6" /></label>
+      <label>Repair price <input data-k="repair" inputmode="decimal" value="220" /></label>
+      <label>Years it should last after the repair <input data-k="extra" inputmode="decimal" value="3" /></label>
+      <label>Running cost per year <input data-k="oldRun" inputmode="decimal" value="60" /></label>
+    </div>
+    <h3 style="margin-top:16px">A new one</h3>
+    <div class="ft-grid">
+      <label>Price, delivery and removal <input data-k="price" inputmode="decimal" value="850" /></label>
+      <label>Years it should last <input data-k="life" inputmode="decimal" value="9" /></label>
+      <label>Running cost per year <input data-k="newRun" inputmode="decimal" value="45" /></label>
+      <label>Currency sign <input data-k="cur" maxlength="4" value="$" /></label>
+    </div>
+    <p class="ft-note">Picking an appliance fills in a typical lifetime. Change any number.</p>
+  </section>
+</FormTool>
+<script>
+  import { formTool, money } from '../../lib/formtool';
+  import { LIFE, repairOrReplace } from '../../lib/everyday/repair-or-replace-calculator';
+  const root = document.querySelector<HTMLElement>('.ror')!, f = (k: string) => root.querySelector<HTMLInputElement>(`[data-k="${k}"]`)!;
+  const kind = root.querySelector<HTMLSelectElement>('[data-k="kind"]')!;
+  const fill = () => { const l = LIFE[kind.value][1], age = Number(f('age').value) || 0; f('life').value = String(l); f('extra').value = String(Math.max(1, l - age)); };
+  kind.addEventListener('change', fill);
+  formTool({
+    cls: 'ror', file: 'repair-or-replace', title: 'Repair or replace',
+    view: (a) => {
+      const r = repairOrReplace({ repair: a.num('repair'), extra: a.num('extra'), oldRun: a.num('oldRun'), price: a.num('price'), life: a.num('life'), newRun: a.num('newRun') });
+      if (typeof r === 'string') return { error: r };
+      const m = (v: number) => money(v, a.val('cur')), typical = LIFE[a.val('kind')][1], age = a.num('age');
+      return {
+        big: r.choice === 'same' ? 'Both cost the same per year' : `${r.choice === 'repair' ? 'Repair it' : 'Replace it'}: ${m(r.saving)} a year cheaper`,
+        mean: `Repairing works out at ${m(r.repairYear)} a year and replacing at ${m(r.replaceYear)} a year, running costs included.`,
+        sections: [
+          { title: 'Where the answer flips', facts: [['Most a repair is worth', m(r.maxRepair)], ['Years the repair must last', r.minYears == null ? 'Never pays off' : r.minYears.toFixed(1)], ['Repair as a share of new', r.share.toFixed(0) + '%']] },
+          { title: 'The working', table: { head: ['Choice', 'Spend ÷ years', 'Running', 'Per year'], rows: [['Repair', `${m(a.num('repair'))} ÷ ${a.num('extra')}`, m(a.num('oldRun')), m(r.repairYear)], ['Replace', `${m(a.num('price'))} ÷ ${a.num('life')}`, m(a.num('newRun')), m(r.replaceYear)]], align: ['l', 'l', 'r', 'r'] } },
+          { title: 'Also think about', text: [age >= typical ? `At ${age} years it is past the typical ${typical}, so another fault soon is more likely. Be careful with the years you give the repair.` : `At ${age} years it is still inside the typical ${typical}.`, 'Check the warranty and recall notices first: the repair may be free.'], note: 'Do not keep using anything that smells of gas or burning, or that trips the breaker.' },
+        ],
+      };
+    },
+  });
+</script>
