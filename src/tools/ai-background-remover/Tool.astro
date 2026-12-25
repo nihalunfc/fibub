@@ -1,0 +1,104 @@
+---
+// #T2341 AI background remover: on-device AI (MediaPipe, Apache-2.0) cuts out people or any tapped object; brush to fix edges.
+import ModelGate from '../../components/ai/ModelGate.astro';
+import AiSubjectPicker from '../../components/creator/AiSubjectPicker.astro';
+---
+<div class="tool-ui abr">
+  <ModelGate models={['selfie-multi', 'magic-touch']} />
+  <AiSubjectPicker brush={true} />
+  <div class="abr-out" hidden>
+    <h2 class="abr-h">Result</h2>
+    <div class="abr-stage"><canvas class="abr-canvas"></canvas></div>
+    <div class="abr-grid">
+      <label>Behind the subject
+        <select class="abr-bg">
+          <option value="none" selected>Nothing (see-through)</option><option value="white">White</option><option value="colour">A colour</option>
+          <option value="blur">The same photo, blurred</option><option value="pic">A new picture</option>
+        </select>
+      </label>
+      <label class="abr-c" hidden>Colour <input type="color" class="abr-col" value="#1d4ed8" /></label>
+      <label class="abr-b" hidden>Blur strength <input type="range" class="abr-blur" min="2" max="80" value="24" /></label>
+      <label class="abr-p" hidden>New picture <input type="file" class="abr-pic" accept="image/*" /></label>
+      <label class="abr-chk"><input type="checkbox" class="abr-trim" /> Trim to the subject</label>
+    </div>
+    <p class="abr-info" aria-live="polite"></p>
+    <div class="abr-btns">
+      <button type="button" class="btn abr-png">Download PNG</button>
+      <button type="button" class="btn secondary abr-webp">Download WebP (smaller)</button>
+      <button type="button" class="btn secondary abr-jpg">Download JPG</button>
+    </div>
+    <p class="abr-note">PNG and WebP keep see-through areas. JPG cannot, so it fills them with white.</p>
+  </div>
+</div>
+<style is:inline>
+.abr{display:grid;gap:12px;margin-bottom:32px}
+.abr-out[hidden]{display:none}.abr-out{display:grid;gap:10px}
+.abr-h{font-size:1.1rem;margin:0}
+.abr-stage{border-radius:10px;overflow:hidden;line-height:0;background-color:#fff;background-image:linear-gradient(45deg,#ccc 25%,transparent 25%,transparent 75%,#ccc 75%),linear-gradient(45deg,#ccc 25%,transparent 25%,transparent 75%,#ccc 75%);background-size:16px 16px;background-position:0 0,8px 8px}
+.abr-canvas{width:100%;height:auto;display:block;max-height:70vh;object-fit:contain}
+.abr-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:520px){.abr-grid{grid-template-columns:1fr}}
+.abr label{display:grid;gap:4px;font-size:14px;color:var(--muted)}
+.abr label[hidden]{display:none}
+.abr select,.abr input[type=color]{font:inherit;padding:8px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%;box-sizing:border-box}
+.abr input[type=range]{width:100%;min-height:32px;accent-color:var(--accent)}
+.abr .abr-chk{display:flex;gap:8px;align-items:center}
+.abr-info,.abr-note{margin:0;font-size:14px;color:var(--muted)}
+.abr-btns{display:flex;gap:8px;flex-wrap:wrap}.abr-btns .btn{min-height:44px}
+</style>
+<script>
+  import { setupGate } from '../../lib/ai/gate';
+  import { mountPicker, canvasBlob, saveBlob } from '../../lib/creator/ai-background-remover-picker';
+  import { alphaBox } from '../../lib/creator/ai-background-remover';
+  const root = document.querySelector('.abr') as HTMLElement;
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const gate = setupGate(root), picker = mountPicker(root.querySelector('[data-sp]') as HTMLElement, { brush: true });
+  const bg = $<HTMLSelectElement>('.abr-bg'), col = $<HTMLInputElement>('.abr-col'), blur = $<HTMLInputElement>('.abr-blur'), trim = $<HTMLInputElement>('.abr-trim');
+  const view = $<HTMLCanvasElement>('.abr-canvas'), info = $('.abr-info');
+  let pic: ImageBitmap | null = null;
+
+  function render(maxSide?: number): HTMLCanvasElement | null {
+    const cut = picker.cutout(maxSide), photo = picker.photo();
+    if (!cut || !photo) return null;
+    let box = { x: 0, y: 0, width: cut.width, height: cut.height };
+    if (trim.checked) {
+      const f = picker.field();
+      if (f) { const b = alphaBox(f, 0.05); if (b) { const sx = cut.width / f.width, sy = cut.height / f.height, pad = 2; box = { x: Math.max(0, Math.floor(b.x * sx) - pad), y: Math.max(0, Math.floor(b.y * sy) - pad), width: 0, height: 0 }; box.width = Math.min(cut.width - box.x, Math.ceil(b.width * sx) + 2 * pad); box.height = Math.min(cut.height - box.y, Math.ceil(b.height * sy) + 2 * pad); } }
+    }
+    const out = document.createElement('canvas'); out.width = box.width; out.height = box.height;
+    const c = out.getContext('2d')!, v = bg.value;
+    if (v === 'white') { c.fillStyle = '#fff'; c.fillRect(0, 0, out.width, out.height); }
+    else if (v === 'colour') { c.fillStyle = col.value; c.fillRect(0, 0, out.width, out.height); }
+    else if (v === 'blur') {
+      const px = +blur.value * cut.width / 1000;
+      if ('filter' in c) { c.save(); c.filter = `blur(${px}px)`; c.drawImage(photo, box.x - cut.width * 0.02, box.y - cut.height * 0.02, cut.width * 1.04, cut.height * 1.04, 0, 0, out.width, out.height); c.restore(); }
+      else { const s = document.createElement('canvas'); s.width = Math.max(2, Math.round(out.width / (1 + px))); s.height = Math.max(2, Math.round(out.height / (1 + px))); s.getContext('2d')!.drawImage(photo, box.x, box.y, box.width, box.height, 0, 0, s.width, s.height); c.imageSmoothingQuality = 'high'; c.drawImage(s, 0, 0, out.width, out.height); }
+    } else if (v === 'pic' && pic) {
+      const k = Math.max(out.width / pic.width, out.height / pic.height), w = pic.width * k, h = pic.height * k;
+      c.drawImage(pic, (out.width - w) / 2, (out.height - h) / 2, w, h);
+    }
+    c.drawImage(cut, box.x, box.y, box.width, box.height, 0, 0, out.width, out.height);
+    return out;
+  }
+  const show = () => {
+    const r = render(1000); if (!r) return;
+    $('.abr-out').hidden = false;
+    view.width = r.width; view.height = r.height; view.getContext('2d')!.drawImage(r, 0, 0);
+    const p = picker.photo()!; info.textContent = `Download size: ${trim.checked ? 'trimmed' : `${p.width} × ${p.height} px`}. ${bg.value === 'pic' && !pic ? 'Choose a picture above to put behind.' : ''}`;
+  };
+  const sync = () => { $('.abr-c').hidden = bg.value !== 'colour'; $('.abr-b').hidden = bg.value !== 'blur'; $('.abr-p').hidden = bg.value !== 'pic'; show(); };
+  for (const e of [bg, col, blur, trim]) e.addEventListener('input', sync);
+  $<HTMLInputElement>('.abr-pic').addEventListener('change', async (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) { pic = await createImageBitmap(f, { imageOrientation: 'from-image' }); show(); } });
+  picker.onChange(show);
+  gate.onReady(() => { picker.enable(); });
+  async function dl(type: string, ext: string, q?: number) {
+    const r = render(); if (!r) return;
+    let src = r;
+    if (type === 'image/jpeg' && bg.value === 'none') { src = document.createElement('canvas'); src.width = r.width; src.height = r.height; const c = src.getContext('2d')!; c.fillStyle = '#fff'; c.fillRect(0, 0, r.width, r.height); c.drawImage(r, 0, 0); }
+    const b = await canvasBlob(src, type, q); saveBlob(b, `cutout.${ext}`);
+    info.textContent = `Saved cutout.${ext}: ${src.width} × ${src.height} px, ${(b.size / 1024).toFixed(0)} KB.`;
+  }
+  $('.abr-png').addEventListener('click', () => dl('image/png', 'png'));
+  $('.abr-webp').addEventListener('click', () => dl('image/webp', 'webp', 0.92));
+  $('.abr-jpg').addEventListener('click', () => dl('image/jpeg', 'jpg', 0.93));
+</script>

@@ -1,0 +1,130 @@
+---
+// #T2349 3D photo motion: Depth Anything V2 Small on the device (src/lib/ai/imaging.ts) guesses how far away every
+// pixel is; a camera move then shifts near things more than far ones (src/lib/creator/depth-motion.ts) and the
+// frames become an MP4 or WebM (src/lib/video/frames.ts). Nothing is uploaded.
+import ModelGate from '../../components/ai/ModelGate.astro';
+import { MOVES } from '../../lib/creator/depth-motion.ts';
+const SHAPES = { photo: 'Same as the photo', '9:16': 'Vertical 9:16 (Reels, Shorts, TikTok)', '1:1': 'Square 1:1', '16:9': 'Wide 16:9 (YouTube)' };
+---
+<div class="tool-ui p3">
+  <ModelGate models={['hf-runtime', 'depth-small']} runtime={false} />
+  <div class="p3-row">
+    <button type="button" class="btn p3-open">Open a photo</button>
+    <input type="file" class="p3-file" accept="image/*" hidden />
+    <span class="p3-name">Photos with a clear subject in front of a background work best. It stays on this device.</span>
+  </div>
+  <p class="p3-info" aria-live="polite"></p>
+  <div class="p3-out" hidden>
+    <div class="p3-stage"><canvas class="p3-canvas" aria-label="Preview of the moving photo"></canvas></div>
+    <div class="p3-grid">
+      <label>Camera move <select class="p3-move">{Object.entries(MOVES).map(([k, m]) => <option value={k} selected={k === 'circle'}>{m.label}</option>)}</select></label>
+      <label>Depth strength: <b class="p3-av">3</b>%<input type="range" class="p3-amt" min="0.5" max="6" step="0.5" value="3" /></label>
+      <label>Still point: <b class="p3-fv">50</b>%<input type="range" class="p3-focus" min="0" max="100" value="50" /></label>
+      <label>Length (seconds) <select class="p3-len"><option>3</option><option selected>5</option><option>8</option></select></label>
+      <label>Shape <select class="p3-shape">{Object.entries(SHAPES).map(([k, v]) => <option value={k}>{v}</option>)}</select></label>
+      <label class="check"><input type="checkbox" class="p3-depth" /> Show the depth map</label>
+    </div>
+    <p class="p3-help">Depth strength is how far the nearest things move (as a share of the width); too much makes edges stretch. Still point is the distance that does not move: 100% pins the nearest thing, 0% the far background.</p>
+    <div class="p3-row">
+      <button type="button" class="btn p3-go">Make the video</button>
+      <button type="button" class="btn secondary p3-stop" hidden>Cancel</button>
+    </div>
+    <progress class="p3-bar" max="1" value="0" hidden></progress>
+    <div class="p3-res" hidden><video class="p3-video" controls playsinline loop></video><a class="btn p3-dl" download>Download the video</a></div>
+  </div>
+</div>
+<style is:inline>
+.p3{display:grid;gap:10px;margin-bottom:32px}
+.p3-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.p3-row .btn{min-height:44px}
+.p3-name,.p3-help,.p3-info{margin:0;font-size:14px;color:var(--muted)}
+.p3-out,.p3-res{display:grid;gap:10px}.p3-out[hidden],.p3-res[hidden]{display:none}
+.p3-stage{border-radius:10px;overflow:hidden;line-height:0;background:#111;display:flex;justify-content:center}
+.p3-canvas{max-width:100%;max-height:70vh;height:auto}
+.p3-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}@media (max-width:620px){.p3-grid{grid-template-columns:1fr 1fr}}@media (max-width:400px){.p3-grid{grid-template-columns:1fr}}
+.p3 label{display:grid;gap:4px;font-size:14px;color:var(--muted)}
+.p3 input[type=range]{width:100%;min-height:32px;accent-color:var(--accent)}
+.p3-bar{width:100%}.p3-video{width:100%;max-height:70vh;border-radius:10px;background:#000}
+</style>
+<script>
+  import { setupGate } from '../../lib/ai/gate';
+  import { MOVES, smoothDepth, warp } from '../../lib/creator/depth-motion.ts';
+  const root = document.querySelector('.p3') as HTMLElement;
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const gate = setupGate(root);
+  const file = $<HTMLInputElement>('.p3-file'), info = $('.p3-info'), view = $<HTMLCanvasElement>('.p3-canvas'), bar = $<HTMLProgressElement>('.p3-bar');
+  let px: Uint8ClampedArray | null = null, depth: Float32Array | null = null, W = 0, H = 0, base = 'photo', raf = 0, t0 = 0, sig: { cancel?: () => void; cancelled?: boolean } = {}, url = '';
+  const opt = () => ({ move: MOVES[$<HTMLSelectElement>('.p3-move').value] ?? MOVES.circle, amt: +$<HTMLInputElement>('.p3-amt').value / 100, focus: +$<HTMLInputElement>('.p3-focus').value / 100, len: +$<HTMLSelectElement>('.p3-len').value, shape: $<HTMLSelectElement>('.p3-shape').value });
+  /** Output size for a shape, cropping the photo's centre; long side `max`. */
+  function size(shape: string, max: number) {
+    const r = shape === '9:16' ? 9 / 16 : shape === '1:1' ? 1 : shape === '16:9' ? 16 / 9 : W / H;
+    const w = r >= 1 ? max : Math.round(max * r), h = r >= 1 ? Math.round(max / r) : max;
+    return { w: Math.round(w / 2) * 2, h: Math.round(h / 2) * 2, r };
+  }
+  /** Crop of the photo (pixels and depth) matching the output shape. */
+  function crop(r: number) {
+    let cw = W, ch = Math.round(W / r); if (ch > H) { ch = H; cw = Math.round(H * r); }
+    const x0 = Math.floor((W - cw) / 2), y0 = Math.floor((H - ch) / 2);
+    const p = new Uint8ClampedArray(cw * ch * 4), d = new Float32Array(cw * ch);
+    for (let y = 0; y < ch; y++) { p.set(px!.subarray(((y + y0) * W + x0) * 4, ((y + y0) * W + x0 + cw) * 4), y * cw * 4); d.set(depth!.subarray((y + y0) * W + x0, (y + y0) * W + x0 + cw), y * cw); }
+    return { p, d, cw, ch };
+  }
+  let prev: { key: string; c: ReturnType<typeof crop>; img: ImageData } | null = null;
+  function frame(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, w: number, h: number, t: number) {
+    const o = opt(), s = size(o.shape, Math.max(w, h)), key = o.shape + w + 'x' + h;
+    if (!prev || prev.key !== key) prev = { key, c: crop(s.r), img: new ImageData(w, h) };
+    const { c, img } = prev;
+    if ($<HTMLInputElement>('.p3-depth').checked && ctx === view.getContext('2d')) {
+      for (let i = 0; i < w * h; i++) { const sx = Math.min(c.cw - 1, Math.floor(((i % w) / w) * c.cw)), sy = Math.min(c.ch - 1, Math.floor((Math.floor(i / w) / h) * c.ch)); const v = c.d[sy * c.cw + sx] * 255; img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255; }
+    } else warp(c.p, c.d, c.cw, c.ch, img.data, w, h, o.move.at((t % o.len) / o.len), o.amt, o.focus);
+    ctx.putImageData(img, 0, 0);
+  }
+  function loop(now: number) {
+    if (!px) return;
+    const o = opt(), s = size(o.shape, 480);
+    if (view.width !== s.w || view.height !== s.h) { view.width = s.w; view.height = s.h; }
+    frame(view.getContext('2d', { willReadFrequently: true })!, s.w, s.h, ((now - t0) / 1000));
+    $('.p3-av').textContent = String(o.amt * 100); $('.p3-fv').textContent = String(Math.round(o.focus * 100));
+    raf = requestAnimationFrame(loop);
+  }
+  $('.p3-open').addEventListener('click', () => file.click());
+  file.addEventListener('change', async () => {
+    const f = file.files?.[0]; if (!f) return;
+    cancelAnimationFrame(raf);
+    let img: ImageBitmap;
+    try { img = await createImageBitmap(f, { imageOrientation: 'from-image' }); } catch { info.textContent = 'This browser could not open that picture.'; return; }
+    base = f.name.replace(/\.[^.]+$/, '') || 'photo';
+    const k = Math.min(1, 1920 / Math.max(img.width, img.height)); W = Math.round(img.width * k); H = Math.round(img.height * k);
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const cx = c.getContext('2d', { willReadFrequently: true })!; cx.imageSmoothingQuality = 'high'; cx.drawImage(img, 0, 0, W, H);
+    const tt = performance.now();
+    try {
+      if (!gate.isReady()) { info.textContent = 'Downloading the AI model first…'; (root.querySelector('.ai-gate-go') as HTMLButtonElement)?.click(); }
+      await gate.ready();
+      info.textContent = 'Working out the depth on this device…';
+      const { depthMap } = await import('../../lib/ai/imaging');
+      const dm = await depthMap(c);
+      px = cx.getImageData(0, 0, W, H).data; depth = smoothDepth(dm.depth, W, H, Math.max(1, Math.round(W / 400))); prev = null;
+      $('.p3-out').hidden = false; $('.p3-res').hidden = true;
+      info.textContent = `Depth found in ${((performance.now() - tt) / 1000).toFixed(1)} s. The preview below loops the camera move.`;
+      t0 = performance.now(); raf = requestAnimationFrame(loop);
+    } catch (e) { info.textContent = 'Something went wrong: ' + ((e as Error).message || e); }
+  });
+  root.querySelectorAll('.p3-grid select, .p3-grid input').forEach((e) => e.addEventListener('input', () => { prev = null; t0 = performance.now(); }));
+  $('.p3-stop').addEventListener('click', () => { sig.cancelled = true; sig.cancel?.(); });
+  $('.p3-go').addEventListener('click', async () => {
+    if (!px) return;
+    const o = opt(), s = size(o.shape, 1080), go = $<HTMLButtonElement>('.p3-go');
+    cancelAnimationFrame(raf); go.disabled = true; $('.p3-stop').hidden = false; bar.hidden = false; bar.value = 0; sig = {}; prev = null;
+    const tt = performance.now();
+    try {
+      const { renderVideo } = await import('../../lib/video/frames.ts');
+      const made = await renderVideo([], { width: s.w, height: s.h, fps: 30, duration: o.len, draw: (ctx, _f, t) => frame(ctx, s.w, s.h, t) }, (p) => (bar.value = p), sig);
+      if (sig.cancelled) { info.textContent = 'Cancelled.'; return; }
+      if (url) URL.revokeObjectURL(url);
+      url = URL.createObjectURL(new Blob([made.bytes as BlobPart], { type: made.mime }));
+      $<HTMLVideoElement>('.p3-video').src = url; const a = $<HTMLAnchorElement>('.p3-dl'); a.href = url; a.download = `${base}-3d.${made.ext}`;
+      $('.p3-res').hidden = false;
+      info.textContent = `Video ready in ${((performance.now() - tt) / 1000).toFixed(1)} s: ${made.width} × ${made.height}, ${o.len} s, ${(made.bytes.length / 1048576).toFixed(1)} MB ${made.ext.toUpperCase()}.` + (made.note.length ? ' ' + made.note.join(' ') : '');
+    } catch (e) { info.textContent = 'Something went wrong: ' + ((e as Error).message || e); }
+    finally { go.disabled = false; $('.p3-stop').hidden = true; bar.hidden = true; prev = null; raf = requestAnimationFrame(loop); }
+  });
+</script>

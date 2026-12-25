@@ -1,0 +1,211 @@
+---
+// #T2328 Video stabiliser: track the picture frame to frame (block matching on small grey frames in a Web Worker), fit a
+// shift + turn + zoom to the moves, smooth the camera path and warp every frame by the difference, with an automatic crop.
+// Maths: src/lib/creator/video-stabiliser.ts; worker: video-stabiliser.worker.ts. Nothing is uploaded.
+---
+<div class="tool-ui vs">
+  <p class="note bad vs-none" hidden>This browser cannot encode video. Use a recent Chrome, Edge, Safari (16.4 or later) or Firefox (130 or later).</p>
+  <section class="panel">
+    <div class="vs-drop"><button type="button" class="btn vs-open">Choose a shaky video</button><input type="file" class="vs-file" accept="video/*,.mp4,.mov,.m4v,.webm,.mkv" hidden />
+      <span class="vs-hint vs-name">Or drop it here. MP4, MOV or WebM, up to 2 GB, best under 3 minutes. It stays on this device.</span></div>
+    <p class="note bad vs-err" hidden></p>
+    <div class="vs-analyse" hidden>
+      <p class="vs-hint vs-atext">Looking at how the camera moved…</p>
+      <progress class="vs-aprog" max="1" value="0"></progress>
+      <button type="button" class="btn secondary vs-acancel">Cancel</button>
+    </div>
+  </section>
+
+  <div class="vs-main" hidden>
+    <section class="panel">
+      <div class="vs-screen"><canvas class="vs-canvas" width="360" height="640" aria-label="Preview of the steadied video"></canvas></div>
+      <div class="vs-scrubrow"><button type="button" class="btn vs-play">Play</button><input class="vs-scrub" type="range" min="0" max="1" step="0.01" value="0" aria-label="Preview time" /><span class="vs-time">0.0 s</span></div>
+      <label class="check"><input type="checkbox" class="vs-orig" /> Show the original instead (to compare)</label>
+    </section>
+    <section class="panel">
+      <div class="vs-grid">
+        <label>Smoothing <output class="vs-sv"></output><input type="range" class="vs-str" min="0" max="100" step="1" value="50" /></label>
+        <label>Edges <select class="vs-crop"><option value="auto" selected>Zoom in just enough to hide the edges</option><option value="none">Keep the full picture (black edges can show)</option></select></label>
+        <label class="check"><input type="checkbox" class="vs-rot" checked /> Also steady tilting and zoom wobble</label>
+        <label>Size <select class="vs-res"><option value="1080" selected>Up to 1080</option><option value="720">Up to 720 (faster)</option></select></label>
+      </div>
+      <p class="vs-hint">More smoothing is steadier but crops more, and a slow deliberate pan lags behind a little.</p>
+      <p class="vs-info" aria-live="polite"></p>
+      <div class="vs-row"><button type="button" class="btn vs-go">Make the steady video</button><button type="button" class="btn secondary vs-cancel" hidden>Cancel</button></div>
+      <progress class="vs-prog" max="1" value="0" hidden></progress>
+    </section>
+    <section class="panel vs-outp" hidden>
+      <video class="vs-result" controls playsinline></video>
+      <p class="vs-res-t" aria-live="polite"></p>
+      <button type="button" class="btn vs-dl">Download</button>
+    </section>
+  </div>
+  <p class="vs-hint">Your browser does all the work on this device. Nothing is uploaded and no watermark is added.</p>
+</div>
+
+<style is:inline>
+  .vs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .vs .vs-main { display: grid; gap: 14px; }
+  .vs .panel { display: grid; gap: 10px; padding: 14px; min-width: 0; }
+  .vs [hidden] { display: none !important; }
+  .vs-drop { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; border: 2px dashed var(--line); border-radius: 12px; padding: 14px; }
+  .vs-drop.over { border-color: var(--accent); }
+  .vs-hint, .vs-info, .vs-res-t, .vs-time { color: var(--muted); font-size: 14px; margin: 0; }
+  .vs-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .vs .btn { min-height: 44px; }
+  .vs-screen { display: flex; justify-content: center; background: #111; border-radius: 10px; padding: 6px; }
+  .vs-canvas { max-width: 100%; max-height: 52vh; width: auto; height: auto; display: block; }
+  .vs-scrubrow { display: flex; gap: 10px; align-items: center; }
+  .vs-scrub { flex: 1; min-width: 0; height: 32px; }
+  .vs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; align-items: end; }
+  .vs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .vs label.check { display: flex; align-items: flex-start; gap: 8px; color: var(--ink); }
+  .vs label.check input { width: auto; margin-top: 3px; }
+  .vs output { color: var(--ink); font-weight: 600; margin-left: 6px; }
+  .vs input[type=range] { width: 100%; height: 30px; }
+  .vs select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .vs-aprog, .vs-prog { width: 100%; }
+  .vs-result { width: 100%; max-height: 60vh; background: #000; border-radius: 10px; display: block; }
+</style>
+
+<script>
+  import { cumulative, corrections, zoomPlan, shakeSize, radiusFor, NO_MOTION, type Motion, type Path, type Fix } from '../../lib/creator/video-stabiliser.ts';
+  import { seekTo, mmss } from '../../lib/creator/b9-draw.ts';
+  import { sizeText, saveBytes } from '../../lib/audio/browser.ts';
+
+  const root = document.querySelector('.vs') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => (q(c) as HTMLInputElement).value;
+  const err = (m: string) => { q('.vs-err').textContent = m; q('.vs-err').hidden = !m; };
+  if (typeof (window as any).VideoEncoder === 'undefined') q('.vs-none').hidden = false;
+  const canvas = q<HTMLCanvasElement>('.vs-canvas'), ctx = canvas.getContext('2d')!, scrub = q<HTMLInputElement>('.vs-scrub');
+  let file: File | null = null, video: HTMLVideoElement | null = null, vurl = '';
+  let path: Path | null = null, fixes: Fix[] = [], zooms: number[] = [], fps = 30, n = 0, aw = 320, ah = 180, vw = 0, vh = 0, dur = 0;
+  let aborted = false, worker: Worker | null = null, playing = false, raf = 0, result: { bytes: Uint8Array; ext: string; mime: string } | null = null, outUrl = '';
+
+  function plan() {
+    if (!path) return;
+    const s = +val('.vs-str') / 100;
+    fixes = corrections(path, s, fps, aw, ah, q<HTMLInputElement>('.vs-rot').checked);
+    zooms = val('.vs-crop') === 'auto' ? zoomPlan(fixes, aw / ah, Math.round(radiusFor(s, fps) / 2) + 3) : fixes.map(() => 1);
+    q('.vs-sv').textContent = Math.round(s * 100) + '%';
+    const ss = shakeSize(path, fixes, aw), zmax = Math.max(1, ...zooms);
+    q('.vs-info').textContent = `Camera shake: ${(ss.before * 100).toFixed(2)}% of the width per frame before, ${(ss.after * 100).toFixed(2)}% after. ${zmax > 1.005 ? `Crop: about ${Math.round((1 - 1 / zmax) * 100)}% at most (zoom ${zmax.toFixed(2)}×).` : 'No crop.'}`;
+    show();
+  }
+  /** Draw a frame warped by the fix for frame k. */
+  function drawFix(c2: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, f: CanvasImageSource | null, W: number, H: number, k: number, original = false) {
+    c2.fillStyle = '#000'; c2.fillRect(0, 0, W, H);
+    if (!f) return;
+    const i = Math.max(0, Math.min(fixes.length - 1, k)), fx = fixes[i];
+    if (original || !fx) { c2.drawImage(f, 0, 0, W, H); return; }
+    const z = zooms[i] ?? 1;
+    c2.save(); c2.translate(W / 2 + z * fx.tx * W, H / 2 + z * fx.ty * H); c2.rotate(fx.rot); c2.scale(z * fx.scale, z * fx.scale); c2.translate(-W / 2, -H / 2);
+    c2.imageSmoothingQuality = 'high'; c2.drawImage(f, 0, 0, W, H); c2.restore();
+  }
+  let busy = false, again = false;
+  async function show() {
+    if (playing || !video || !path) return; if (busy) { again = true; return; } busy = true;
+    const k = Math.min(0.5 * 1e9, 1) * Math.min(540 / Math.max(vw, vh), 1), W = Math.max(2, Math.round(vw * k)), H = Math.max(2, Math.round(vh * k));
+    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+    const t = +scrub.value; await seekTo(video, t);
+    drawFix(ctx, video, W, H, Math.round(t * fps), q<HTMLInputElement>('.vs-orig').checked); q('.vs-time').textContent = mmss(t);
+    busy = false; if (again) { again = false; show(); }
+  }
+  for (const c of ['.vs-str', '.vs-crop', '.vs-rot', '.vs-orig']) q(c).addEventListener('input', plan);
+  q('.vs-res').addEventListener('change', plan);
+  scrub.addEventListener('input', () => { stopPlay(); show(); });
+  function stopPlay() { if (!playing) return; playing = false; cancelAnimationFrame(raf); q('.vs-play').textContent = 'Play'; video?.pause(); }
+  q('.vs-play').addEventListener('click', () => {
+    if (playing) { stopPlay(); show(); return; }
+    if (!video) return; let t0 = +scrub.value; if (t0 >= dur - 0.05) t0 = 0;
+    playing = true; q('.vs-play').textContent = 'Pause'; video.currentTime = t0; video.muted = false; video.play().catch(() => { video!.muted = true; video!.play(); });
+    const sc = Math.min(540 / Math.max(vw, vh), 1), W = Math.max(2, Math.round(vw * sc)), H = Math.max(2, Math.round(vh * sc)); canvas.width = W; canvas.height = H;
+    const tick = () => {
+      if (!playing || !video) return; const t = video.currentTime;
+      if (video.ended || t >= dur - 0.03) { stopPlay(); scrub.value = '0'; show(); return; }
+      scrub.value = String(t); q('.vs-time').textContent = mmss(t); drawFix(ctx, video, W, H, Math.round(t * fps), q<HTMLInputElement>('.vs-orig').checked); raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  });
+
+  // ---------- opening and analysing ----------
+  async function openFile(f: File) {
+    err(''); stopPlay(); path = null; q('.vs-main').hidden = true; file = f;
+    if (f.size > 2e9) { err('Too big: videos up to 2 GB.'); return; }
+    try {
+      if (vurl) URL.revokeObjectURL(vurl);
+      const v = document.createElement('video'); v.playsInline = true; v.preload = 'auto';
+      await new Promise<void>((res, rej) => { v.onloadeddata = () => res(); v.onerror = () => rej(new Error('This browser cannot open this video. Try an MP4, or Chrome or Edge.')); v.src = vurl = URL.createObjectURL(f); });
+      video = v; vw = v.videoWidth; vh = v.videoHeight; dur = v.duration;
+      q('.vs-name').textContent = `${f.name}: ${dur.toFixed(1)} s, ${vw} × ${vh}, ${sizeText(f.size)}.`;
+      await analyse(f);
+    } catch (e) { err((e as Error).message || 'Could not open this video.'); q('.vs-analyse').hidden = true; }
+  }
+  async function analyse(f: File) {
+    aborted = false; q('.vs-analyse').hidden = false; const prog = q<HTMLProgressElement>('.vs-aprog'); prog.value = 0;
+    const { openSource } = await import('../../lib/video/frames.ts'), M = await import('mediabunny');
+    const o = await openSource({ file: f, maxSide: 1920 });
+    fps = Math.max(5, Math.min(30, Math.round(o.fps))); const len = o.end - o.start; n = Math.max(2, Math.floor(len * fps)); dur = Math.min(dur, len);
+    aw = 320; ah = Math.max(2, Math.round((aw * o.height) / o.width / 2) * 2); vw = o.width; vh = o.height;
+    scrub.max = String(Math.max(0.1, n / fps - 0.04));
+    worker?.terminate(); worker = new Worker(new URL('../../lib/creator/video-stabiliser.worker.ts', import.meta.url), { type: 'module' });
+    const motions: Motion[] = new Array(n).fill(null); let got = 0;
+    const done = new Promise<void>((res, rej) => {
+      worker!.onmessage = (e) => { motions[e.data.frame] = e.data.motion; got++; prog.value = Math.min(1, got / n); if (got >= n) res(); };
+      worker!.onerror = (e) => rej(new Error(e.message || 'The analysis stopped.'));
+    });
+    const sink = new M.CanvasSink(o.v, { width: aw, height: ah, fit: 'fill', poolSize: 2 });
+    const times = Array.from({ length: n }, (_, k) => o.start + Math.min(len - 1e-3, k / fps));
+    const cv = new OffscreenCanvas(aw, ah), cx = cv.getContext('2d', { willReadFrequently: true })!;
+    let k = 0;
+    for await (const fr of sink.canvasesAtTimestamps(times)) {
+      if (aborted) break;
+      if (!fr) { worker.postMessage({ frame: k, data: new Uint8Array(aw * ah), width: aw, height: ah }); k++; continue; }
+      cx.drawImage(fr.canvas, 0, 0, aw, ah);
+      const px = cx.getImageData(0, 0, aw, ah).data, g = new Uint8Array(aw * ah);
+      for (let i = 0, j = 0; i < g.length; i++, j += 4) g[i] = (px[j] * 77 + px[j + 1] * 150 + px[j + 2] * 29) >> 8;
+      worker.postMessage({ frame: k, data: g, width: aw, height: ah }, [g.buffer]); k++;
+      if (k % 8 === 0) await new Promise((r) => setTimeout(r, 0));
+    }
+    if (aborted) { worker.terminate(); worker = null; q('.vs-analyse').hidden = true; err('Cancelled.'); return; }
+    await Promise.race([done, new Promise((_, rej) => setTimeout(() => rej(new Error('The analysis took too long.')), 600000))]);
+    worker.terminate(); worker = null;
+    path = cumulative(motions.map((m) => m ?? { ...NO_MOTION }));
+    q('.vs-analyse').hidden = true; q('.vs-main').hidden = false; scrub.value = '0';
+    plan();
+  }
+  q('.vs-acancel').addEventListener('click', () => { aborted = true; worker?.terminate(); worker = null; q('.vs-analyse').hidden = true; if (!path) err('Cancelled.'); });
+  q('.vs-open').addEventListener('click', () => q<HTMLInputElement>('.vs-file').click());
+  q('.vs-file').addEventListener('change', (e) => { const el = e.target as HTMLInputElement; if (el.files?.[0]) openFile(el.files[0]); el.value = ''; });
+  const drop = q('.vs-drop');
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); const f = (e as DragEvent).dataTransfer?.files[0]; if (f) openFile(f); });
+
+  // ---------- export ----------
+  const sig: { cancel?: () => void; cancelled?: boolean } = {};
+  q('.vs-go').addEventListener('click', async () => {
+    if (!file || !path) return; stopPlay(); err('');
+    const go = q<HTMLButtonElement>('.vs-go'), cancelB = q('.vs-cancel'), prog = q<HTMLProgressElement>('.vs-prog');
+    go.disabled = true; cancelB.hidden = false; prog.hidden = false; prog.value = 0; sig.cancelled = false;
+    const t0 = performance.now();
+    try {
+      const { renderVideo } = await import('../../lib/video/frames.ts');
+      const cap = +val('.vs-res'), k = Math.min(1, cap / Math.min(vw, vh) * (Math.min(vw, vh) > cap ? 1 : 1)), W = Math.max(2, Math.round(vw * k / 2) * 2), H = Math.max(2, Math.round(vh * k / 2) * 2);
+      const made = await renderVideo([{ file, maxSide: Math.max(W, H) }], { width: W, height: H, fps, duration: n / fps, audio: { keep: 0 }, draw: (c2, frames, _t, info) => drawFix(c2, frames[0], W, H, info.k) }, (x) => (prog.value = x), sig);
+      result = made; if (outUrl) URL.revokeObjectURL(outUrl);
+      outUrl = URL.createObjectURL(new Blob([made.bytes as BlobPart], { type: made.mime }));
+      q<HTMLVideoElement>('.vs-result').src = outUrl;
+      q('.vs-res-t').textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s: ${sizeText(made.bytes.length)} ${made.ext.toUpperCase()}, ${made.width} × ${made.height}, ${made.duration?.toFixed(1)} s.` + (made.note.length ? ' ' + made.note.join(' ') : '');
+      q('.vs-outp').hidden = false;
+    } catch (e) {
+      const m = String((e as Error)?.message ?? e);
+      err(/cancel/i.test(m) || (e as Error)?.name === 'ConversionCanceledError' ? 'Cancelled.' : m === 'no-audio-encoder' ? 'This browser cannot encode sound. Try Chrome or Edge.' : 'This browser could not make the video. Try Chrome or Edge, a shorter clip, or the smaller size.');
+      console.warn(e);
+    }
+    go.disabled = false; cancelB.hidden = true; prog.hidden = true;
+  });
+  q('.vs-cancel').addEventListener('click', () => { sig.cancelled = true; sig.cancel?.(); });
+  q('.vs-dl').addEventListener('click', () => { if (result) saveBytes(new Blob([result.bytes as BlobPart], { type: result.mime }), `${(file?.name ?? 'video').replace(/\.[^.]+$/, '')}-steady.${result.ext}`); });
+</script>

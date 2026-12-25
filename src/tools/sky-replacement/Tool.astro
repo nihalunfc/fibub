@@ -1,0 +1,198 @@
+---
+// #T2347 Sky replacement: swap a dull sky for a built-in one (drawn in code) or your own photo, and match the light.
+// No AI model: the sky is found with classic image maths (colour, smoothness, connected to the top edge, edge lined up with
+// a guided filter); a brush fixes mistakes. Maths: src/lib/creator/sky-replacement.ts. Nothing is uploaded.
+---
+<div class="tool-ui sr">
+  <section class="panel sr-files">
+    <div class="sr-drop">
+      <button type="button" class="btn sr-open">Open a photo with a sky</button>
+      <input type="file" class="sr-file" accept="image/*" hidden />
+      <span class="sr-name">Or drop it here. JPG, PNG or WebP. It stays on this device.</span>
+    </div>
+    <p class="note bad sr-err" hidden></p>
+  </section>
+  <section class="panel sr-work" hidden>
+    <div class="sr-stage"><canvas class="sr-cv" aria-label="Your photo with the new sky"></canvas></div>
+    <p class="sr-status" aria-live="polite"></p>
+    <div class="sr-skies" role="group" aria-label="Choose a sky">
+      <button type="button" class="btn secondary" data-sky="clear" aria-pressed="false">Clear blue</button>
+      <button type="button" class="btn secondary" data-sky="sunset" aria-pressed="true">Sunset</button>
+      <button type="button" class="btn secondary" data-sky="golden" aria-pressed="false">Golden hour</button>
+      <button type="button" class="btn secondary" data-sky="overcast" aria-pressed="false">Overcast</button>
+      <button type="button" class="btn secondary" data-sky="night" aria-pressed="false">Night with stars</button>
+      <button type="button" class="btn secondary sr-mine" data-sky="photo" aria-pressed="false">My own sky photo…</button>
+      <input type="file" class="sr-skyfile" accept="image/*" hidden />
+    </div>
+    <div class="sr-ctl">
+      <label>Match the light on the ground <output data-o="match">60</output><input type="range" data-k="match" min="0" max="100" value="60" /></label>
+      <label>Find more or less sky <output data-o="sens">50</output><input type="range" data-k="sens" min="0" max="100" value="50" /></label>
+      <label>Cloud size <output data-o="scale">100</output><input type="range" data-k="scale" min="40" max="250" value="100" /></label>
+      <label>Sky position (own photo) <output data-o="pos">50</output><input type="range" data-k="pos" min="0" max="100" value="50" /></label>
+      <label class="check"><input type="checkbox" data-k="flip" /> Flip the sky left to right</label>
+      <button type="button" class="btn secondary sr-again">Different clouds</button>
+    </div>
+    <div class="sr-brush">
+      <strong>Fix the edge with a brush</strong>
+      <div class="sr-bmodes" role="group" aria-label="Brush">
+        <button type="button" class="btn secondary" data-brush="add" aria-pressed="false">Paint sky</button>
+        <button type="button" class="btn secondary" data-brush="remove" aria-pressed="false">Erase sky</button>
+        <button type="button" class="btn secondary sr-bundo" disabled>Undo stroke</button>
+      </div>
+      <label>Brush size <input type="range" data-k="brush" min="1" max="12" value="4" /></label>
+      <label class="check"><input type="checkbox" class="sr-show" /> Show the sky area in red</label>
+    </div>
+    <div class="sr-row">
+      <label>Save as <select class="sr-fmt"><option value="png">PNG (best quality)</option><option value="jpg" selected>JPG (smaller)</option><option value="webp">WebP</option></select></label>
+      <button type="button" class="btn sr-dl" disabled>Download</button>
+    </div>
+  </section>
+  <p class="sr-fine">Your browser does all the work on this device. Nothing is uploaded, and no watermark is added. This tool uses classic image maths, not an AI model, so there is nothing to download first. Photos are saved up to 3000 pixels on the long side.</p>
+</div>
+
+<style is:inline>
+  .sr { display: grid; gap: 14px; margin-bottom: 32px; }
+  .sr .panel { display: grid; gap: 12px; padding: 16px; min-width: 0; }
+  .sr [hidden] { display: none !important; }
+  .sr-drop { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; border: 2px dashed var(--line); border-radius: 12px; padding: 14px; }
+  .sr-drop.over { border-color: var(--accent); }
+  .sr-name, .sr-fine, .sr-status { color: var(--muted); font-size: 14px; margin: 0; }
+  .sr-stage { display: flex; justify-content: center; background: #111; border-radius: 10px; padding: 8px; }
+  .sr-cv { max-width: 100%; max-height: 65vh; width: auto; height: auto; display: block; }
+  .sr.brushing .sr-cv { cursor: crosshair; touch-action: none; }
+  .sr-skies, .sr-bmodes, .sr-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+  .sr-ctl { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; align-items: end; }
+  .sr-brush { display: grid; gap: 8px; }
+  .sr label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .sr label.check { display: flex; align-items: flex-start; gap: 8px; color: var(--ink); }
+  .sr label.check input { width: auto; margin-top: 3px; }
+  .sr input[type=range] { width: 100%; }
+  .sr select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; }
+  .sr-row label { flex: 1 1 160px; }
+  .sr .btn[aria-pressed=true] { outline: 3px solid var(--accent); }
+</style>
+
+<script>
+  import { resizeMask, guidedFilter, luma, type Mask } from '../../lib/ai/mask.ts';
+  import { saveBytes, baseName } from '../../lib/audio/browser.ts';
+  import { skyScore, detectSky, applyStrokes, coverage, drawSky, composeSky, type SkyKind, type Stroke } from '../../lib/creator/sky-replacement.ts';
+  const root = document.querySelector('.sr') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const cv = $<HTMLCanvasElement>('.sr-cv'), ctx = cv.getContext('2d')!, status = $<HTMLElement>('.sr-status'), err = $<HTMLElement>('.sr-err');
+  const dl = $<HTMLButtonElement>('.sr-dl'), bundo = $<HTMLButtonElement>('.sr-bundo');
+  let bmp: ImageBitmap | null = null, file: File | null = null, skyBmp: ImageBitmap | null = null;
+  let sky: string = 'sunset', seed = 1, brush: 'add' | 'remove' | null = null;
+  let strokes: Stroke[] = [], base: Float32Array | null = null, baseSens = -1, photo: { data: Uint8ClampedArray; width: number; height: number } | null = null, score: Float32Array | null = null;
+  let busy = false, again = false, painting: Stroke[] | null = null;
+  const val = (k: string) => +$<HTMLInputElement>(`[data-k=${k}]`).value;
+  const size = () => { const k = Math.min(1, 1100 / Math.max(bmp!.width, bmp!.height)); return { W: Math.round(bmp!.width * k), H: Math.round(bmp!.height * k) }; };
+
+  function skyAt(W: number, H: number) {
+    if (sky === 'photo' && skyBmp) {
+      const c = new OffscreenCanvas(W, H), x = c.getContext('2d', { willReadFrequently: true })!;
+      const k = Math.max(W / skyBmp.width, H / skyBmp.height), w = skyBmp.width * k, h = skyBmp.height * k;
+      x.save(); if ($<HTMLInputElement>('[data-k=flip]').checked) { x.translate(W, 0); x.scale(-1, 1); }
+      x.drawImage(skyBmp, (W - w) / 2, (H - h) * (val('pos') / 100), w, h); x.restore();
+      const d = x.getImageData(0, 0, W, H); return { data: d.data, width: W, height: H };
+    }
+    const s = drawSky((sky === 'photo' ? 'clear' : sky) as SkyKind, W, H, seed, val('scale') / 100);
+    if ($<HTMLInputElement>('[data-k=flip]').checked) { const d = s.data, o = d.slice(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const a = (y * W + x) * 4, b = (y * W + (W - 1 - x)) * 4; for (let c = 0; c < 4; c++) d[a + c] = o[b + c]; } }
+    return s;
+  }
+
+  async function refresh() {
+    if (!bmp) return;
+    if (busy) { again = true; return; }
+    busy = true;
+    await new Promise((r) => setTimeout(r));
+    try {
+      const { W, H } = size();
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+      if (!photo || photo.width !== W) {
+        const c = new OffscreenCanvas(W, H), x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(bmp, 0, 0, W, H);
+        const d = x.getImageData(0, 0, W, H); photo = { data: d.data, width: W, height: H }; score = skyScore(photo); baseSens = -1;
+      }
+      if (baseSens !== val('sens')) { base = detectSky(photo, val('sens'), score!); baseSens = val('sens'); }
+      const mask = applyStrokes(base!, W, H, painting ? strokes.concat(painting) : strokes);
+      const cov = coverage(mask);
+      let out: ImageData;
+      if ($<HTMLInputElement>('.sr-show').checked) {
+        out = new ImageData(new Uint8ClampedArray(photo.data), W, H);
+        for (let i = 0; i < mask.length; i++) { const m = mask[i] * 0.6; out.data[i * 4] = out.data[i * 4] * (1 - m) + 255 * m; out.data[i * 4 + 1] *= 1 - m; out.data[i * 4 + 2] *= 1 - m; }
+      } else {
+        const r = composeSky(photo, skyAt(W, H), mask, { match: val('match') / 100 });
+        out = new ImageData(r.out.data, W, H);
+      }
+      ctx.putImageData(out, 0, 0);
+      status.textContent = cov < 0.02 ? 'No sky found. Try "Find more or less sky" higher, or use Paint sky with the brush.' : `Sky found: ${Math.round(cov * 100)}% of the picture. Use the brush if the edge needs fixing.`;
+      dl.disabled = false;
+    } catch (e) { console.warn(e); err.hidden = false; err.textContent = 'Something went wrong. Try a smaller photo.'; }
+    busy = false; if (again) { again = false; refresh(); }
+  }
+
+  async function open(f: File) {
+    err.hidden = true;
+    try {
+      bmp?.close(); bmp = await createImageBitmap(f); file = f; strokes = []; photo = null; base = null; bundo.disabled = true;
+      $<HTMLElement>('.sr-name').textContent = `${f.name}: ${bmp.width} × ${bmp.height}.`; $<HTMLElement>('.sr-work').hidden = false;
+      refresh();
+    } catch { err.hidden = false; err.textContent = 'This browser cannot open this picture. Try a JPG or PNG.'; }
+  }
+  const fileIn = $<HTMLInputElement>('.sr-file');
+  $<HTMLButtonElement>('.sr-open').addEventListener('click', () => fileIn.click());
+  fileIn.addEventListener('change', () => { if (fileIn.files?.[0]) open(fileIn.files[0]); });
+  const drop = $<HTMLElement>('.sr-drop');
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer?.files[0]; if (f) open(f); });
+
+  const skyFile = $<HTMLInputElement>('.sr-skyfile');
+  const pick = (k: string) => { sky = k; root.querySelectorAll<HTMLElement>('[data-sky]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sky === k))); refresh(); };
+  root.querySelectorAll<HTMLElement>('[data-sky]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.sky === 'photo') skyFile.click(); else pick(b.dataset.sky!); }));
+  skyFile.addEventListener('change', async () => { const f = skyFile.files?.[0]; if (!f) return; try { skyBmp?.close(); skyBmp = await createImageBitmap(f); pick('photo'); } catch { err.hidden = false; err.textContent = 'This browser cannot open that sky picture.'; } });
+  $<HTMLButtonElement>('.sr-again').addEventListener('click', () => { seed = (seed % 97) + 1; refresh(); });
+  root.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.dataset.k) { const o = root.querySelector(`[data-o=${t.dataset.k}]`); if (o) o.textContent = t.value; if (t.dataset.k !== 'brush') refresh(); }
+  });
+  root.addEventListener('change', (e) => { const t = e.target as HTMLInputElement; if (t.dataset.k === 'flip' || t.classList.contains('sr-show')) refresh(); });
+  root.querySelectorAll<HTMLElement>('[data-brush]').forEach((b) => b.addEventListener('click', () => {
+    brush = brush === b.dataset.brush ? null : (b.dataset.brush as 'add' | 'remove');
+    root.querySelectorAll<HTMLElement>('[data-brush]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.brush === brush)));
+    root.classList.toggle('brushing', !!brush);
+  }));
+  const at = (e: PointerEvent): Stroke => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, r: val('brush') / 100, add: brush === 'add' }; };
+  cv.addEventListener('pointerdown', (e) => { if (!brush || !bmp) return; e.preventDefault(); cv.setPointerCapture(e.pointerId); painting = [at(e)]; refresh(); });
+  cv.addEventListener('pointermove', (e) => {
+    if (!painting) return;
+    const s = at(e), last = painting[painting.length - 1];
+    if (Math.hypot(s.x - last.x, s.y - last.y) > s.r * 0.4) { painting.push(s); refresh(); }
+  });
+  const end = () => { if (!painting) return; strokes.push(...painting); painting = null; bundo.disabled = false; groups.push(strokes.length); refresh(); };
+  const groups: number[] = [];
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  bundo.addEventListener('click', () => { groups.pop(); strokes.length = groups.length ? groups[groups.length - 1] : 0; bundo.disabled = !groups.length; refresh(); });
+
+  dl.addEventListener('click', async () => {
+    if (!bmp || !file || !base) return;
+    dl.disabled = true; status.textContent = 'Making the full-size picture…';
+    await new Promise((r) => setTimeout(r));
+    try {
+      const k = Math.min(1, 3000 / Math.max(bmp.width, bmp.height)), W = Math.round(bmp.width * k), H = Math.round(bmp.height * k);
+      const c = new OffscreenCanvas(W, H), x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(bmp, 0, 0, W, H);
+      const d = x.getImageData(0, 0, W, H), img = { data: d.data, width: W, height: H };
+      const pw = photo!.width;
+      let m: Mask = resizeMask({ data: base, width: pw, height: photo!.height }, W, H);
+      if (W !== pw) m = guidedFilter(m, luma(img.data, W * H), Math.max(3, Math.round(Math.max(W, H) / 90)), 1.5e-3);
+      const mask = applyStrokes(m.data, W, H, strokes);
+      const r = composeSky(img, skyAt(W, H), mask, { match: val('match') / 100 });
+      const out = document.createElement('canvas'); out.width = W; out.height = H; out.getContext('2d')!.putImageData(new ImageData(r.out.data, W, H), 0, 0);
+      const fmt = $<HTMLSelectElement>('.sr-fmt').value, mime = fmt === 'png' ? 'image/png' : fmt === 'webp' ? 'image/webp' : 'image/jpeg';
+      const blob = await new Promise<Blob | null>((res) => out.toBlob(res, mime, 0.92));
+      if (!blob) throw new Error('encode');
+      saveBytes(blob, `${baseName(file.name, 'photo')}-new-sky.${fmt}`);
+      status.textContent = `Saved ${W} × ${H} ${fmt.toUpperCase()}.`;
+    } catch (e) { console.warn(e); status.textContent = 'Could not save this picture. Try PNG or a smaller photo.'; }
+    dl.disabled = false;
+  });
+</script>

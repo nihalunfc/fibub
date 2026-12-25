@@ -12,7 +12,7 @@ order: 2039
 icon: scissors
 works: offline
 updated: 2026-11-10
-related: [video-to-gif, audio-trimmer, screen-recorder, progress-bar-video]
+related: [video-to-gif, audio-trimmer, screen-recorder, progress-bar-video, silence-cutter, video-editor]
 sources:
   - "Browser MediaRecorder and HTMLMediaElement.captureStream (W3C Media Capture from DOM Elements); WebM container with VP8/VP9 video and Opus sound. fibub's own working."
 flow:

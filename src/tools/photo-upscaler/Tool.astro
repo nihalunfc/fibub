@@ -1,0 +1,93 @@
+---
+// #T2343 Photo upscaler: Swin2SR on the device (src/lib/ai/imaging.ts) makes a photo 2x or 4x bigger with real
+// detail, in tiles so big photos fit in memory; a before/after slider compares it with plain resizing. Nothing is uploaded.
+import ModelGate from '../../components/ai/ModelGate.astro';
+---
+<div class="tool-ui up">
+  <ModelGate models={['hf-runtime', 'upscale-x2']} runtime={false} />
+  <div class="up-row">
+    <button type="button" class="btn up-open">Open a photo</button>
+    <input type="file" class="up-file" accept="image/*" hidden />
+    <span class="up-name">JPG, PNG or WebP. It stays on this device.</span>
+  </div>
+  <div class="up-grid">
+    <label>Enlarge
+      <select class="up-scale"><option value="2" selected>2x (fast, 7 MB model)</option><option value="4">4x (real-world photos, 20 MB more)</option></select></label>
+    <label>Largest side to work on (px)
+      <select class="up-max"><option value="600">600 (quick)</option><option value="1000" selected>1000</option><option value="1600">1600 (slow)</option></select></label>
+  </div>
+  <p class="up-help">2x uses a small model that keeps edges and text crisp. 4x uses a model trained on real phone and web photos, so it also cleans up blur and JPEG blocks. Photos bigger than the working size are first shrunk to it.</p>
+  <div class="up-row"><button type="button" class="btn up-go" disabled>Upscale</button><button type="button" class="btn secondary up-stop" hidden>Stop</button></div>
+  <progress class="up-bar" max="1" value="0" hidden></progress>
+  <p class="up-info" aria-live="polite"></p>
+  <div class="up-out" hidden>
+    <div class="up-stage"><canvas class="up-canvas"></canvas><canvas class="up-before" aria-hidden="true"></canvas><div class="up-line"></div></div>
+    <label>Compare: plain resize on the left, AI on the right <input type="range" class="up-cmp" min="0" max="100" value="50" /></label>
+    <div class="up-row">
+      <button type="button" class="btn up-png">Download PNG</button>
+      <button type="button" class="btn secondary up-jpg">Download JPG</button>
+    </div>
+  </div>
+</div>
+<style is:inline>
+.up{display:grid;gap:10px;margin-bottom:32px}
+.up-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.up-row .btn{min-height:44px}
+.up-name,.up-help,.up-info{margin:0;font-size:14px;color:var(--muted)}
+.up-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media (max-width:520px){.up-grid{grid-template-columns:1fr}}
+.up label{display:grid;gap:4px;font-size:14px;color:var(--muted)}
+.up-bar{width:100%}.up-out{display:grid;gap:10px}.up-out[hidden]{display:none}
+.up-stage{position:relative;line-height:0;border-radius:10px;overflow:hidden;background:#222}
+.up-canvas,.up-before{width:100%;height:auto;display:block}
+.up-before{position:absolute;inset:0;clip-path:inset(0 50% 0 0)}
+.up-line{position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fff;box-shadow:0 0 0 1px #0006}
+.up input[type=range]{width:100%;min-height:32px;accent-color:var(--accent)}
+</style>
+<script>
+  import { setupGate } from '../../lib/ai/gate';
+  import { canvasBlob, saveBlob } from '../../lib/creator/ai-background-remover-picker';
+  const root = document.querySelector('.up') as HTMLElement;
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const gate = setupGate(root);
+  const file = $<HTMLInputElement>('.up-file'), go = $<HTMLButtonElement>('.up-go'), info = $('.up-info'), bar = $<HTMLProgressElement>('.up-bar');
+  const view = $<HTMLCanvasElement>('.up-canvas'), before = $<HTMLCanvasElement>('.up-before');
+  let img: ImageBitmap | null = null, base = 'photo', sig: { cancelled?: boolean } = {};
+  $('.up-open').addEventListener('click', () => file.click());
+  file.addEventListener('change', async () => {
+    const f = file.files?.[0]; if (!f) return;
+    try { img = await createImageBitmap(f, { imageOrientation: 'from-image' }); } catch { info.textContent = 'This browser could not open that picture.'; return; }
+    base = f.name.replace(/\.[^.]+$/, '') || 'photo';
+    $('.up-name').textContent = `${f.name}: ${img.width} × ${img.height}`;
+    go.disabled = false; info.textContent = 'Press Upscale.';
+  });
+  const cmp = $<HTMLInputElement>('.up-cmp');
+  cmp.addEventListener('input', () => { before.style.clipPath = `inset(0 ${100 - +cmp.value}% 0 0)`; $('.up-line').style.left = cmp.value + '%'; });
+  $('.up-stop').addEventListener('click', () => { sig.cancelled = true; });
+  go.addEventListener('click', async () => {
+    if (!img) return;
+    const scale = +$<HTMLSelectElement>('.up-scale').value as 2 | 4, max = +$<HTMLSelectElement>('.up-max').value;
+    go.disabled = true; sig = {}; $('.up-stop').hidden = false; bar.hidden = false; bar.value = 0;
+    const t0 = performance.now();
+    try {
+      if (!gate.isReady()) { info.textContent = 'Downloading the AI model first…'; (root.querySelector('.ai-gate-go') as HTMLButtonElement)?.click(); }
+      await gate.ready();
+      const { loadModel, mb, MODELS } = await import('../../lib/ai/models');
+      if (scale === 4) await loadModel('upscale-x4', (d, t) => { bar.value = d / t; info.textContent = `Downloading the 4x model… ${Math.round((d / t) * 100)}% of ${mb(MODELS['upscale-x4'].bytes)}`; });
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const w = Math.max(8, Math.round(img.width * k)), h = Math.max(8, Math.round(img.height * k));
+      const src = document.createElement('canvas'); src.width = w; src.height = h;
+      const sx = src.getContext('2d')!; sx.imageSmoothingQuality = 'high'; sx.drawImage(img, 0, 0, w, h);
+      info.textContent = 'Upscaling on this device…'; bar.value = 0;
+      const { upscale } = await import('../../lib/ai/imaging');
+      const out = await upscale(src, scale, (p) => { bar.value = p; info.textContent = `Upscaling on this device… ${Math.round(p * 100)}%`; }, sig);
+      if (sig.cancelled) { info.textContent = 'Stopped.'; return; }
+      view.width = out.width; view.height = out.height; view.getContext('2d')!.drawImage(out, 0, 0);
+      before.width = out.width; before.height = out.height;
+      const bx = before.getContext('2d')!; bx.imageSmoothingQuality = 'high'; bx.drawImage(src, 0, 0, out.width, out.height);
+      $('.up-out').hidden = false;
+      info.textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s: ${w} × ${h} became ${out.width} × ${out.height}.`;
+    } catch (e) { info.textContent = 'Something went wrong: ' + ((e as Error).message || e); }
+    finally { go.disabled = false; bar.hidden = true; $('.up-stop').hidden = true; }
+  });
+  $('.up-png').addEventListener('click', async () => saveBlob(await canvasBlob(view, 'image/png'), `${base}-upscaled.png`));
+  $('.up-jpg').addEventListener('click', async () => saveBlob(await canvasBlob(view, 'image/jpeg', 0.92), `${base}-upscaled.jpg`));
+</script>

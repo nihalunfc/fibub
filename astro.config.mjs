@@ -98,6 +98,21 @@ function toolScripts() {
   };
 }
 
+// ONNX Runtime (used by @huggingface/transformers for on-device AI) points at its 27 MB .wasm with
+// new URL(..., import.meta.url), which would make Vite copy it into dist/_astro: over Cloudflare's 25 MiB file limit.
+// fibub serves that file itself, split in parts, from /models/ort/ and hands the joined bytes to the runtime
+// (src/lib/ai/hf.ts), so the reference is turned into a plain string that Vite leaves alone.
+function ortWasmStays() {
+  return {
+    name: 'fibub-ort-wasm-stays',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!id.includes('onnxruntime-web') || !code.includes('.wasm')) return null;
+      return { code: code.replace(/new URL\((["'])(ort-wasm[\w.-]*\.wasm)\1\s*,\s*import\.meta\.url\)/g, 'new URL("/models/ort/$2", location.href)'), map: null };
+    },
+  };
+}
+
 export default defineConfig({
   // FIBUB_CACHE=<dir> gives a quick FIBUB_ONLY build its own cache, so builds side by side don't share one.
   cacheDir: process.env.FIBUB_CACHE || undefined,
@@ -128,5 +143,5 @@ export default defineConfig({
   build: { format: 'directory', inlineStylesheets: 'auto' },
   // Never inline scripts: the CSP (public/_headers) allows only script files from this site. Small
   // stylesheets (under 6 KB) go into the page itself, saving a round trip before the first paint.
-  vite: { plugins: [releaseGlobMemory(), toolScripts()], worker: { format: 'es' }, build: { reportCompressedSize: false, assetsInlineLimit: (file, content) => file.endsWith('.css') && content.length < 6000 } },
+  vite: { plugins: [releaseGlobMemory(), toolScripts(), ortWasmStays()], worker: { format: 'es' }, build: { reportCompressedSize: false, assetsInlineLimit: (file, content) => file.endsWith('.css') && content.length < 6000 } },
 });

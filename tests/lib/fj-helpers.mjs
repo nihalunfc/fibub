@@ -32,7 +32,7 @@ export async function fjPixel(page, R, fx, fy) {
 /** Decode the result's sound and return the mean absolute level in a few time windows. */
 export async function fjLevels(page, R, wins) {
   return page.evaluate(async ([R, wins]) => {
-    const buf = await (await fetch(document.querySelector(R + ' .fj-result').src)).arrayBuffer();
+    const el = document.querySelector(R + ' .fj-result'), buf = el.madeBlob ? await el.madeBlob.arrayBuffer() : await (await fetch(el.src)).arrayBuffer();
     const a = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(buf), c = a.getChannelData(0), r = a.sampleRate;
     return wins.map(([t0, t1]) => { let s = 0; for (let i = Math.round(t0 * r); i < Math.round(t1 * r); i++) s += Math.abs(c[i] ?? 0); return +(s / ((t1 - t0) * r)).toFixed(3); }).concat([+a.duration.toFixed(2)]);
   }, [R, wins]);

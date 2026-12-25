@@ -1,0 +1,138 @@
+---
+// #T2332 Podcast clips: audio (or a video's sound) plus a cover picture become an MP4 with moving bars or waveform, title
+// and name, optional captions from an SRT, and a progress bar. Shared page: src/components/video/FrameJob.astro;
+// maths src/lib/creator/podcast-clip-maker.ts. Nothing is uploaded.
+import FrameJob from '../../components/video/FrameJob.astro';
+import { SIZES } from '../../lib/creator/podcast-clip-maker.ts';
+import { LOOKS } from '../../lib/creator/caption-styler.ts';
+const inputs = [
+  { key: 'a', label: 'Open the audio (or a video for its sound)', kind: 'audio' as const },
+  { key: 'img', label: 'Add a cover picture', kind: 'image' as const, optional: true },
+];
+---
+<FrameJob cls="pcm" go="Make the clip" inputs={inputs}>
+  <label>Shape
+    <select data-k="shape">{Object.entries(SIZES).map(([k, v]) => <option value={k} selected={k === '9:16'}>{v.label}</option>)}</select>
+  </label>
+  <label>Start at (seconds) <input type="number" data-k="from" value="0" min="0" step="0.1" inputmode="decimal" /></label>
+  <label>End at (seconds, empty = the end) <input type="number" data-k="to" value="" min="0" step="0.1" inputmode="decimal" /></label>
+  <label class="wide">Title <input type="text" data-k="title" value="Episode title goes here" maxlength="90" /></label>
+  <label>Name (show or guest) <input type="text" data-k="name" value="The Show with You" maxlength="60" /></label>
+  <label>Moving picture of the sound
+    <select data-k="viz">
+      <option value="bars" selected>Bars</option>
+      <option value="mirror">Mirrored bars</option>
+      <option value="wave">Wave line</option>
+      <option value="none">None</option>
+    </select>
+  </label>
+  <label>Bar colour <input type="color" data-k="c1" value="#ffd400" /></label>
+  <label>Background colour (also used when there is no cover) <input type="color" data-k="c2" value="#16202e" /></label>
+  <label class="check"><input type="checkbox" data-k="prog" checked /> Show a progress bar</label>
+  <label class="check"><input type="checkbox" data-k="blur" checked /> Blurred cover as the background</label>
+  <div class="wide pcm-cap">
+    <label>Captions (optional: paste SRT or WebVTT, times from the start of the original audio)
+      <textarea data-k="srt" rows="4" spellcheck="false" placeholder="1&#10;00:00:00,500 --> 00:00:02,500&#10;Your first words"></textarea></label>
+    <div class="fj-row"><button type="button" class="btn secondary pcm-file">Open an SRT or VTT file</button><input type="file" class="pcm-in" accept=".srt,.vtt,.txt" hidden /></div>
+  </div>
+  <label>Caption style
+    <select data-k="look">{Object.entries(LOOKS).map(([k, v]) => <option value={k} selected={k === 'karaoke'}>{v.label}</option>)}</select>
+  </label>
+  <label>Words per line <input type="number" data-k="maxw" value="4" min="1" max="12" step="1" inputmode="numeric" /></label>
+</FrameJob>
+
+<style is:inline>
+  .pcm .pcm-cap { display: grid; gap: 8px; }
+  .pcm textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+</style>
+
+<script>
+  import { setupFrameJob } from '../../lib/video/framejob.ts';
+  import { drawBlurFill } from '../../lib/video/fx.ts';
+  import { drawText, roundRect, FONTS, PRESETS } from '../../lib/video/textfx.ts';
+  import { progressAt } from '../../lib/video/overlay.ts';
+  import { barLevels, pulseAt, layoutFor, SIZES } from '../../lib/creator/podcast-clip-maker.ts';
+  import { makePieces, piecesAt, styleOf, LOOKS } from '../../lib/creator/caption-styler.ts';
+  import { resample, toMono } from '../../lib/audio/pcm.ts';
+  const root = document.querySelector('.pcm') as HTMLElement;
+  const MAXLEN = 600;
+  const memo: { key: string; pcm: Float32Array[] | null; mono: Float32Array | null } = { key: '', pcm: null, mono: null };
+  let capKey = '', caps: ReturnType<typeof makePieces> = [];
+  const pieces = (srt: string, mw: number) => { const k = mw + '|' + srt; if (k !== capKey) { capKey = k; caps = makePieces(srt, mw); } return caps; };
+  const ta = root.querySelector('[data-k=srt]') as HTMLTextAreaElement, file = root.querySelector('.pcm-in') as HTMLInputElement;
+  root.querySelector('.pcm-file')!.addEventListener('click', () => file.click());
+  file.addEventListener('change', async () => { const f = file.files?.[0]; if (f && f.size < 5e6) { ta.value = await f.text(); ta.dispatchEvent(new Event('input', { bubbles: true })); } });
+
+  setupFrameJob(root, {
+    inputs: [
+      { key: 'a', label: 'Open the audio', kind: 'audio' },
+      { key: 'img', label: 'Add a cover picture', kind: 'image', optional: true },
+    ],
+    suffix: 'clip',
+    plan: (s) => {
+      const snd = s.sounds.a; if (!snd) return null;
+      const total = snd.chans[0].length / snd.rate;
+      const from = Math.max(0, Math.min(total - 0.5, +s.v.from || 0)), to = Math.min(total, Math.max(from + 0.5, +s.v.to || total));
+      const len = Math.min(to - from, MAXLEN), sz = SIZES[s.v.shape] ?? SIZES['9:16'], W = sz.w, H = sz.h, lay = layoutFor(s.v.shape, W, H);
+      const key = [s.files.a?.name, s.files.a?.size, from, len].join('|');
+      if (memo.key !== key) {
+        const a = Math.round(from * snd.rate), b = Math.round((from + len) * snd.rate);
+        const two = (snd.chans.length >= 2 ? [snd.chans[0], snd.chans[1]] : [snd.chans[0], snd.chans[0]]).map((c) => c.subarray(a, b));
+        memo.key = key; memo.mono = toMono(two);
+        memo.pcm = two.map((c) => (snd.rate === 48000 ? c.slice() : resample(c, snd.rate, 48000)));
+      }
+      const mono = memo.mono!, img = s.images.img ?? null, rate = snd.rate;
+      const look = s.v.look in LOOKS ? s.v.look : 'pop', list = pieces(s.v.srt || '', Math.max(1, Math.round(+s.v.maxw) || 4));
+      const capStyle = styleOf(look, { size: Math.min(W, H) * 0.06, upper: true });
+      const col = s.v.c1 || '#ffd400', bg = s.v.c2 || '#16202e', viz = s.v.viz;
+      const titleStyle = { ...PRESETS.clean.style, weight: 800, size: Math.min(W, H) * (W > H ? 0.06 : 0.058), colour: '#ffffff', align: lay.align } as const;
+      const nameStyle = { ...PRESETS.clean.style, weight: 500, size: Math.min(W, H) * 0.036, colour: 'rgba(255,255,255,0.78)', shadow: false, align: lay.align } as const;
+      return {
+        width: W, height: H, duration: len, fps: 30, sources: [], background: bg,
+        get audio() { return { pcm: memo.pcm! }; },
+        draw: (ctx: any, _f: unknown, t: number) => {
+          // Background
+          ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+          if (img && s.checked.blur) drawBlurFill(ctx, img, img.width, img.height, W, H, 40, 0.5);
+          // Cover card, pulsing a little with the loudness
+          const pu = pulseAt(mono, rate, t, 0.06), c = lay.cover, grow = 1 + 0.025 * pu;
+          const cw = c.w * grow, ch = c.h * grow, cx0 = c.x + c.w / 2 - cw / 2, cy0 = c.y + c.h / 2 - ch / 2;
+          ctx.save(); roundRect(ctx, cx0, cy0, cw, ch, cw * 0.05); ctx.clip();
+          if (img) { const k = Math.max(cw / img.width, ch / img.height); ctx.drawImage(img, cx0 + (cw - img.width * k) / 2, cy0 + (ch - img.height * k) / 2, img.width * k, img.height * k); }
+          else { ctx.fillStyle = col; ctx.globalAlpha = 0.9; ctx.fillRect(cx0, cy0, cw, ch); ctx.globalAlpha = 1; ctx.fillStyle = bg; ctx.font = `800 ${cw * 0.42}px ${FONTS.sans}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('♪', cx0 + cw / 2, cy0 + ch / 2); }
+          ctx.restore();
+          // Bars or wave
+          const b = lay.bars;
+          if (viz === 'bars' || viz === 'mirror') {
+            const n = W > H ? 28 : 32, lv = barLevels(mono, rate, t, n, 30), gap = b.w / n, bw = gap * 0.62;
+            ctx.fillStyle = col;
+            for (let i = 0; i < n; i++) {
+              const h = Math.max(bw * 0.6, lv[i] * b.h), x = b.x + i * gap + (gap - bw) / 2;
+              if (viz === 'bars') { roundRect(ctx, x, b.y + b.h - h, bw, h, bw / 2); } else { roundRect(ctx, x, b.y + (b.h - h) / 2, bw, h, bw / 2); }
+              ctx.fill();
+            }
+          } else if (viz === 'wave') {
+            const lv = barLevels(mono, rate, t, 48, 30);
+            ctx.strokeStyle = col; ctx.lineWidth = Math.max(4, H * 0.004); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath();
+            lv.forEach((v, i) => { const x = b.x + (i / (lv.length - 1)) * b.w, y = b.y + b.h / 2 + (i % 2 ? -1 : 1) * v * b.h * 0.5; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+            ctx.stroke();
+          }
+          // Title and name
+          const tt = (s.v.title || '').trim(), nn = (s.v.name || '').trim(), tb = lay.title;
+          let used = 0;
+          if (tt) used = drawText(ctx, tt, titleStyle, { x: tb.x, y: tb.y, w: tb.w, anchor: 'top' });
+          if (nn) drawText(ctx, nn, nameStyle, { x: tb.x, y: tb.y + used + nameStyle.size * 0.3, w: tb.w, anchor: 'top' });
+          // Captions
+          for (const p of piecesAt(list, t + from)) drawText(ctx, p.text, capStyle, { x: W * 0.07, w: W * 0.86, y: lay.cap.y, anchor: lay.cap.anchor }, LOOKS[look].anim, t + from - p.start, p.end - p.start, p.words);
+          // Progress bar
+          if (s.checked.prog) {
+            const pb = lay.bar, x0 = W * 0.08, w0 = W * 0.84;
+            ctx.fillStyle = 'rgba(255,255,255,0.25)'; roundRect(ctx, x0, pb.y, w0, pb.h, pb.h / 2); ctx.fill();
+            ctx.fillStyle = col; roundRect(ctx, x0, pb.y, Math.max(pb.h, w0 * progressAt(t, len)), pb.h, pb.h / 2); ctx.fill();
+          }
+        },
+      } as any;
+    },
+    describe: (s, p) => p ? `${p.duration.toFixed(1)} s, ${p.width} × ${p.height}${(+s.v.to || 0) - (+s.v.from || 0) > MAXLEN ? '' : ''}. ${s.images.img ? 'Your cover picture is used.' : 'No cover picture: a plain card is used.'}` : '',
+  });
+</script>

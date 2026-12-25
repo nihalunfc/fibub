@@ -1,0 +1,255 @@
+---
+// #T2333 Lyric video maker: paste lyrics, tap along to time every line (or import an LRC file), pick a caption look
+// (karaoke too), put them over a colour, picture or video, and export an MP4 and an LRC file. Timing maths:
+// src/lib/creator/lyric-video-maker.ts; text looks: src/lib/video/textfx.ts. Nothing is uploaded.
+import { presetOptions, animOptions, FIT_LABELS } from '../../lib/creator/b9-draw.ts';
+import { SHAPES } from '../../lib/creator/video-editor.ts';
+---
+<div class="tool-ui lv">
+  <p class="note bad lv-none" hidden>This browser cannot encode video. Use a recent Chrome, Edge, Safari (16.4 or later) or Firefox (130 or later).</p>
+  <section class="panel">
+    <div class="lv-row">
+      <button type="button" class="btn lv-song">1. Pick the song</button>
+      <input type="file" class="lv-sfile" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac" hidden />
+    </div>
+    <p class="lv-hint lv-sinfo">It stays on this device.</p>
+    <label>2. Paste the lyrics, one line per row <textarea class="lv-text" rows="6" placeholder="First line of the song&#10;Second line&#10;…"></textarea></label>
+    <div class="lv-row"><button type="button" class="btn secondary lv-use">Use these lyrics</button><button type="button" class="btn secondary lv-lrcbtn">Or open an LRC file</button><input type="file" class="lv-lrc" accept=".lrc,.txt,text/plain" hidden /></div>
+    <p class="note bad lv-err" hidden></p>
+  </section>
+
+  <div class="lv-main" hidden>
+    <section class="panel">
+      <h2 class="lv-h">3. Tap along to time the lines</h2>
+      <p class="lv-hint">Press Start. The song plays. Each time the next line begins in the song, tap the big button (or press Space). Mistake? Tap Back one line.</p>
+      <div class="lv-next" aria-live="polite"></div>
+      <div class="lv-row"><button type="button" class="btn lv-start">Start tapping</button><button type="button" class="btn lv-tap" disabled>Tap: next line starts now</button></div>
+      <div class="lv-row"><button type="button" class="btn secondary lv-back" disabled>Back one line</button><button type="button" class="btn secondary lv-clear">Clear all times</button></div>
+      <div class="lv-lines"></div>
+    </section>
+
+    <section class="panel">
+      <h2 class="lv-h">4. Look</h2>
+      <div class="lv-grid">
+        <label>Text look <select class="lv-preset"><Fragment set:html={presetOptions()} /></select></label>
+        <label>Animation <select class="lv-anim"><Fragment set:html={animOptions()} /></select></label>
+        <label>Text place <select class="lv-pos"><option value="middle" selected>Middle</option><option value="bottom">Bottom</option><option value="top">Top</option></select></label>
+        <label>Text size <input type="range" class="lv-size" min="3" max="14" step="0.5" value="8" /></label>
+        <label class="check"><input type="checkbox" class="lv-hold" checked /> Keep each line up until the next one starts</label>
+        <label>Background <select class="lv-bgk"><option value="colour" selected>One colour</option><option value="image">A picture</option><option value="video">A video (loops)</option></select></label>
+        <label class="lv-bgc">Colour <input type="color" class="lv-colour" value="#101820" /></label>
+        <div class="lv-bgf" hidden><button type="button" class="btn secondary lv-bgbtn">Choose the file</button><input type="file" class="lv-bgfile" hidden /><span class="lv-hint lv-bgname"></span></div>
+        <label>Shape <select class="lv-shape">{Object.entries(SHAPES).map(([k, v]) => <option value={k} selected={k === '9:16'}>{v.label}</option>)}</select></label>
+        <label>Picture or video fit <select class="lv-fit">{Object.entries(FIT_LABELS).map(([k, v]) => <option value={k} selected={k === 'cover'}>{v}</option>)}</select></label>
+        <label>Video length (seconds) <input type="number" class="lv-len" min="3" max="600" step="1" value="30" inputmode="decimal" /></label>
+        <label>Size <select class="lv-res"><option value="1080" selected>Full (1080)</option><option value="720">Smaller and faster (720)</option></select></label>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="lv-screen"><canvas class="lv-canvas" width="360" height="640" aria-label="Preview"></canvas></div>
+      <div class="lv-scrubrow"><button type="button" class="btn lv-play">Play</button><input class="lv-scrub" type="range" min="0" max="1" step="0.05" value="0" aria-label="Preview time" /><span class="lv-time">0.0 s</span></div>
+      <p class="lv-info" aria-live="polite"></p>
+      <div class="lv-row"><button type="button" class="btn lv-go">Make the video</button><button type="button" class="btn secondary lv-cancel" hidden>Cancel</button><button type="button" class="btn secondary lv-lrcsave">Download LRC</button></div>
+      <progress class="lv-prog" max="1" value="0" hidden></progress>
+    </section>
+
+    <section class="panel lv-outp" hidden>
+      <video class="lv-result" controls playsinline></video>
+      <p class="lv-res-t" aria-live="polite"></p>
+      <button type="button" class="btn lv-dl">Download</button>
+    </section>
+  </div>
+  <p class="lv-hint">Your browser does the work on this device. Nothing is uploaded and no watermark is added.</p>
+</div>
+
+<style is:inline>
+  .lv { display: grid; gap: 14px; margin-bottom: 32px; }
+  .lv .lv-main { display: grid; gap: 14px; }
+  .lv .panel { display: grid; gap: 10px; padding: 14px; min-width: 0; }
+  .lv [hidden] { display: none !important; }
+  .lv-h { margin: 0; font-size: 18px; }
+  .lv-hint, .lv-info, .lv-res-t, .lv-time { color: var(--muted); font-size: 14px; margin: 0; }
+  .lv-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .lv .btn { min-height: 44px; }
+  .lv .lv-tap { min-height: 64px; flex: 1 1 200px; font-size: 18px; }
+  .lv-next { font-size: 20px; font-weight: 700; padding: 10px; border: 2px solid var(--accent); border-radius: 12px; min-height: 28px; overflow-wrap: anywhere; }
+  .lv-lines { display: grid; gap: 6px; max-height: 320px; overflow-y: auto; }
+  .lv-line { display: grid; grid-template-columns: 1fr 84px; gap: 6px; align-items: center; }
+  .lv-line.on input.t { border-color: var(--accent); }
+  .lv-screen { display: flex; justify-content: center; background: #111; border-radius: 10px; padding: 6px; }
+  .lv-canvas { max-width: 100%; max-height: 52vh; width: auto; height: auto; display: block; }
+  .lv-scrubrow { display: flex; gap: 10px; align-items: center; }
+  .lv-scrub { flex: 1; min-width: 0; height: 32px; }
+  .lv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; align-items: end; }
+  .lv label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .lv label.check { display: flex; align-items: flex-start; gap: 8px; color: var(--ink); }
+  .lv label.check input { width: auto; margin-top: 3px; }
+  .lv input[type=range] { width: 100%; height: 30px; }
+  .lv input[type=color] { width: 100%; height: 42px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); padding: 2px; }
+  .lv input:not([type=range]):not([type=checkbox]):not([type=color]), .lv select, .lv textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .lv-prog { width: 100%; }
+  .lv-result { width: 100%; max-height: 60vh; background: #000; border-radius: 10px; display: block; }
+</style>
+
+<script>
+  import { toLrc, parseLrc, linesFromText, cues, cueAt, wordStarts, tapLine, type Line } from '../../lib/creator/lyric-video-maker.ts';
+  import { outSize, clamp } from '../../lib/creator/video-editor.ts';
+  import { drawFrame, drawCaption, kindOf, openVideoEl, seekTo, mmss, sound48, type FitMode } from '../../lib/creator/b9-draw.ts';
+  import { sizeText, saveBytes, decodeFile } from '../../lib/audio/browser.ts';
+
+  const root = document.querySelector('.lv') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => (q(c) as HTMLInputElement).value;
+  const err = (m: string) => { q('.lv-err').textContent = m; q('.lv-err').hidden = !m; };
+  if (typeof (window as any).VideoEncoder === 'undefined') q('.lv-none').hidden = false;
+  let song: { name: string; snd: { rate: number; chans: Float32Array[] }; dur: number; url: string } | null = null;
+  let lines: Line[] = [], next = 0, tapping = false, playing = false, raf = 0, audio: HTMLAudioElement | null = null;
+  let bg: { kind: 'image' | 'video'; bmp?: ImageBitmap; video?: HTMLVideoElement; blob?: File; name: string } | null = null;
+  let result: { bytes: Uint8Array; ext: string; mime: string } | null = null, outUrl = '';
+  const canvas = q<HTMLCanvasElement>('.lv-canvas'), ctx = canvas.getContext('2d')!, scrub = q<HTMLInputElement>('.lv-scrub');
+  const len = () => clamp(+val('.lv-len') || 30, 3, 600);
+  const cuesNow = () => cues(lines, len());
+
+  function renderLines() {
+    q('.lv-main').hidden = !lines.length;
+    const box = q('.lv-lines');
+    box.replaceChildren(...lines.map((l, i) => {
+      const d = document.createElement('div'); d.className = 'lv-line' + (i === next ? ' on' : ''); d.dataset.i = String(i);
+      d.innerHTML = '<input type="text" class="x" aria-label="Lyric line"><input type="number" class="t" step="0.1" min="0" placeholder="time s" inputmode="decimal" aria-label="Start time in seconds">';
+      (d.querySelector('.x') as HTMLInputElement).value = l.text; (d.querySelector('.t') as HTMLInputElement).value = l.start == null ? '' : l.start.toFixed(2);
+      return d;
+    }));
+    const nl = lines[next];
+    q('.lv-next').textContent = nl ? `Next: ${nl.text}` : 'All lines are timed. Press Play to check, or tap a time to fix it.';
+    q<HTMLButtonElement>('.lv-back').disabled = next <= 0;
+    info(); show();
+  }
+  function info() {
+    const timed = lines.filter((l) => l.start != null).length;
+    q('.lv-info').textContent = `${timed} of ${lines.length} lines timed. ${mmss(len())} at ${outSize(val('.lv-shape'), +val('.lv-res')).width} × ${outSize(val('.lv-shape'), +val('.lv-res')).height}.`;
+    scrub.max = String(len());
+  }
+  q('.lv-lines').addEventListener('input', (e) => {
+    const el = e.target as HTMLInputElement, row = el.closest<HTMLElement>('.lv-line'); if (!row) return; const l = lines[+row.dataset.i!];
+    if (el.classList.contains('x')) l.text = el.value; else l.start = el.value === '' ? null : Math.max(0, +el.value);
+    info(); show();
+  });
+
+  function setLines(ls: Line[]) {
+    lines = ls; next = Math.max(0, lines.findIndex((l) => l.start == null)); if (lines.every((l) => l.start != null)) next = lines.length;
+    if (song) q<HTMLInputElement>('.lv-len').value = String(Math.min(600, Math.ceil(Math.max(song.dur, 3))));
+    renderLines();
+  }
+  q('.lv-song').addEventListener('click', () => q<HTMLInputElement>('.lv-sfile').click());
+  q('.lv-sfile').addEventListener('change', async (e) => {
+    const el = e.target as HTMLInputElement, f = el.files?.[0]; el.value = ''; if (!f) return; err('');
+    try {
+      const snd = await decodeFile(f); if (song) URL.revokeObjectURL(song.url);
+      song = { name: f.name, snd, dur: snd.chans[0].length / snd.rate, url: URL.createObjectURL(f) }; audio = null;
+      q('.lv-sinfo').textContent = `${f.name}: ${song.dur.toFixed(1)} s.`; q<HTMLInputElement>('.lv-len').value = String(Math.min(600, Math.ceil(song.dur)));
+      if (lines.length) renderLines();
+    } catch { err(`${f.name} could not be read as sound.`); }
+  });
+  q('.lv-use').addEventListener('click', () => { const ls = linesFromText(val('.lv-text')); if (!ls.length) { err('Paste some lyrics first, one line per row.'); return; } err(''); stopAll(); setLines(ls); });
+  q('.lv-lrcbtn').addEventListener('click', () => q<HTMLInputElement>('.lv-lrc').click());
+  q('.lv-lrc').addEventListener('change', async (e) => {
+    const el = e.target as HTMLInputElement, f = el.files?.[0]; el.value = ''; if (!f) return;
+    const ls = parseLrc(await f.text()); if (!ls.length) { err('No timed lines were found in that file.'); return; }
+    err(''); stopAll(); q<HTMLTextAreaElement>('.lv-text').value = ls.map((l) => l.text).join('\n'); setLines(ls);
+  });
+
+  // Tapping
+  const tapNow = () => { if (!tapping || !audio) return; lines = tapLine(lines, next, audio.currentTime); next++; if (next >= lines.length) { stopAll(); } renderLines(); };
+  q('.lv-start').addEventListener('click', () => {
+    if (!song) { err('Pick the song first.'); return; }
+    err(''); stopAll(); audio ??= new Audio(song.url);
+    audio.currentTime = next > 0 && lines[next - 1]?.start != null ? Math.max(0, lines[next - 1].start! - 2) : 0; audio.play().catch(() => {});
+    tapping = true; q<HTMLButtonElement>('.lv-tap').disabled = false; q('.lv-start').textContent = 'Restart song';
+  });
+  q('.lv-tap').addEventListener('click', tapNow);
+  document.addEventListener('keydown', (e) => { if (tapping && e.code === 'Space' && !(e.target as HTMLElement).closest('input,textarea,select')) { e.preventDefault(); tapNow(); } });
+  q('.lv-back').addEventListener('click', () => { if (next > 0) { next--; lines[next] = { ...lines[next], start: null }; if (audio && tapping) audio.currentTime = Math.max(0, (lines[next - 1]?.start ?? 0) - 1); renderLines(); } });
+  q('.lv-clear').addEventListener('click', () => { stopAll(); lines = lines.map((l) => ({ ...l, start: null })); next = 0; renderLines(); });
+  function stopAll() { tapping = false; q<HTMLButtonElement>('.lv-tap').disabled = true; q('.lv-start').textContent = 'Start tapping'; audio?.pause(); stopPlay(); }
+
+  // Background
+  q('.lv-bgk').addEventListener('change', () => { const k = val('.lv-bgk'); q('.lv-bgc').hidden = k !== 'colour'; q('.lv-bgf').hidden = k === 'colour'; q<HTMLInputElement>('.lv-bgfile').accept = k === 'image' ? 'image/*' : 'video/*,.mp4,.mov,.m4v,.webm,.mkv'; show(); });
+  q('.lv-bgbtn').addEventListener('click', () => q<HTMLInputElement>('.lv-bgfile').click());
+  q('.lv-bgfile').addEventListener('change', async (e) => {
+    const el = e.target as HTMLInputElement, f = el.files?.[0]; el.value = ''; if (!f) return; err('');
+    try {
+      const k = kindOf(f); if (k !== 'image' && k !== 'video') throw new Error('Choose a picture or a video.');
+      if (k === 'image') bg = { kind: 'image', bmp: await createImageBitmap(f), name: f.name };
+      else { const { v } = await openVideoEl(f); v.loop = true; bg = { kind: 'video', video: v, blob: f, name: f.name }; }
+      q('.lv-bgname').textContent = bg.name; show();
+    } catch (er) { err((er as Error).message || 'Could not open that file.'); }
+  });
+  const bgOn = () => (val('.lv-bgk') === 'colour' ? null : bg && bg.kind === val('.lv-bgk') ? bg : null);
+
+  // Drawing
+  function drawAt(c2: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, W: number, H: number, t: number, bgFrame: CanvasImageSource | null) {
+    c2.fillStyle = val('.lv-colour'); c2.fillRect(0, 0, W, H);
+    const b = bgOn(); if (b) drawFrame(c2, b.kind === 'image' ? b.bmp! : bgFrame, W, H, val('.lv-fit') as FitMode);
+    const c = cueAt(cuesNow(), t, q<HTMLInputElement>('.lv-hold').checked && true);
+    if (c) { const L = Math.max(0.5, c.end - c.start); drawCaption(c2, c.text, val('.lv-preset'), val('.lv-anim'), val('.lv-pos') as 'top', +val('.lv-size'), W, H, t - c.start, L, wordStarts(c.text, L)); }
+  }
+  let busy = false, again = false;
+  async function show() {
+    if (playing) return; if (busy) { again = true; return; } busy = true;
+    const { width, height } = outSize(val('.lv-shape'), 360);
+    if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+    const b = bgOn(); if (b?.video) await seekTo(b.video, (+scrub.value) % (b.video.duration || 1));
+    drawAt(ctx, width, height, +scrub.value, b?.video ?? null); q('.lv-time').textContent = mmss(+scrub.value);
+    busy = false; if (again) { again = false; show(); }
+  }
+  for (const c of ['.lv-preset', '.lv-anim', '.lv-pos', '.lv-size', '.lv-hold', '.lv-colour', '.lv-shape', '.lv-fit', '.lv-len', '.lv-res']) q(c).addEventListener('input', () => { info(); show(); });
+  scrub.addEventListener('input', () => { stopPlay(); show(); });
+  function stopPlay() { if (!playing) return; playing = false; cancelAnimationFrame(raf); q('.lv-play').textContent = 'Play'; audio?.pause(); bg?.video?.pause(); }
+  q('.lv-play').addEventListener('click', () => {
+    if (playing) { stopPlay(); show(); return; }
+    tapping = false; q<HTMLButtonElement>('.lv-tap').disabled = true;
+    const L = len(); let t0 = +scrub.value; if (t0 >= L - 0.05) t0 = 0;
+    playing = true; q('.lv-play').textContent = 'Pause';
+    if (song) { audio ??= new Audio(song.url); audio.currentTime = t0; audio.play().catch(() => {}); }
+    const b = bgOn(); if (b?.video) { b.video.muted = true; b.video.currentTime = t0 % (b.video.duration || 1); b.video.play().catch(() => {}); }
+    const { width, height } = outSize(val('.lv-shape'), 360); canvas.width = width; canvas.height = height;
+    const start = performance.now() - t0 * 1000;
+    const tick = () => {
+      if (!playing) return; const t = (performance.now() - start) / 1000;
+      if (t >= L) { stopPlay(); scrub.value = '0'; show(); return; }
+      scrub.value = String(t); q('.lv-time').textContent = mmss(t); drawAt(ctx, width, height, t, b?.video ?? null); raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  });
+
+  const sig: { cancel?: () => void; cancelled?: boolean } = {};
+  q('.lv-go').addEventListener('click', async () => {
+    stopAll(); err('');
+    if (!lines.some((l) => l.start != null)) { err('Time at least one line first (tap along, or type the times).'); return; }
+    const go = q<HTMLButtonElement>('.lv-go'), cancelB = q('.lv-cancel'), prog = q<HTMLProgressElement>('.lv-prog');
+    go.disabled = true; cancelB.hidden = false; prog.hidden = false; prog.value = 0; sig.cancelled = false;
+    const t0 = performance.now();
+    try {
+      const { renderVideo } = await import('../../lib/video/frames.ts');
+      const { width, height } = outSize(val('.lv-shape'), +val('.lv-res')), L = len(), n = Math.round(L * 48000), b = bgOn();
+      let plan: 'none' | { pcm: Float32Array[] } = 'none';
+      if (song) { const pcm = (await sound48(song.snd)).map((c) => { const o = new Float32Array(n); o.set(c.subarray(0, n)); const fo = Math.min(1, L / 4) * 48000; for (let j = Math.max(0, n - fo); j < n; j++) o[j] *= (n - j) / fo; return o; }); plan = { pcm }; }
+      const sources = b?.video && b.blob ? [{ file: b.blob, maxSide: Math.max(width, height), time: (t: number) => t % (b.video!.duration - 0.05) }] : [];
+      const made = await renderVideo(sources, { width, height, fps: 30, duration: L, audio: plan, draw: (c2, frames, t) => drawAt(c2, width, height, t, frames[0] ?? null) }, (x) => (prog.value = x), sig);
+      result = made; if (outUrl) URL.revokeObjectURL(outUrl);
+      outUrl = URL.createObjectURL(new Blob([made.bytes as BlobPart], { type: made.mime }));
+      q<HTMLVideoElement>('.lv-result').src = outUrl;
+      q('.lv-res-t').textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s: ${sizeText(made.bytes.length)} ${made.ext.toUpperCase()}, ${made.width} × ${made.height}, ${made.duration?.toFixed(1)} s.` + (made.note.length ? ' ' + made.note.join(' ') : '');
+      q('.lv-outp').hidden = false;
+    } catch (e) {
+      const m = String((e as Error)?.message ?? e);
+      err(/cancel/i.test(m) || (e as Error)?.name === 'ConversionCanceledError' ? 'Cancelled.' : m === 'no-audio-encoder' ? 'This browser cannot encode sound. Try Chrome or Edge.' : 'This browser could not make the video. Try Chrome or Edge, a shorter length, or the smaller size.');
+      console.warn(e);
+    }
+    go.disabled = false; cancelB.hidden = true; prog.hidden = true;
+  });
+  q('.lv-cancel').addEventListener('click', () => { sig.cancelled = true; sig.cancel?.(); });
+  q('.lv-dl').addEventListener('click', () => { if (result) saveBytes(new Blob([result.bytes as BlobPart], { type: result.mime }), `lyric-video.${result.ext}`); });
+  q('.lv-lrcsave').addEventListener('click', () => { if (!lines.some((l) => l.start != null)) { err('Time at least one line first.'); return; } saveBytes(new Blob([toLrc(lines)], { type: 'text/plain' }), 'lyrics.lrc'); });
+</script>

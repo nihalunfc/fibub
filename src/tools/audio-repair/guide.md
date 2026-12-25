@@ -13,7 +13,7 @@ order: 3026
 icon: wave
 works: offline
 updated: 2026-11-18
-related: [stem-splitter, audio-mastering, loudness-normaliser, audio-spectrum-analyser, audio-trimmer, studio-voice, clean-video-sound]
+related: [stem-splitter, audio-mastering, loudness-normaliser, audio-spectrum-analyser, audio-trimmer, studio-voice, clean-video-sound, ai-noise-removal]
 sources:
   - "Noise reduction: S. F. Boll, \"Suppression of acoustic noise in speech using spectral subtraction\", IEEE Trans. Acoustics, Speech and Signal Processing 27(2), 1979; over-subtraction and a gain floor after M. Berouti, R. Schwartz and J. Makhoul, ICASSP 1979."
   - "Hum notches: R. Bristow-Johnson, \"Cookbook formulae for audio EQ biquad filter coefficients\" (Audio EQ Cookbook). Mains frequency by country: IEC World Plugs (iec.ch), checked 2026-11-18."

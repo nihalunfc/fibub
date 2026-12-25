@@ -34,6 +34,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET' || req.headers.has('range')) return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname === '/sw.js') return;
+  // AI models and their runtime: the copy src/lib/ai/models.ts kept in this browser, else the network (never stored twice).
+  if (url.pathname.startsWith('/models/')) return event.respondWith(caches.match(req, ANY).then((hit) => hit || fetch(req)));
   if (req.mode === 'navigate') return event.respondWith(page(event));
   // A page fetched ahead of a click (prefetch on hover) is kept only once it is really opened.
   if (url.pathname.endsWith('/') && url.pathname !== '/nav/') return;

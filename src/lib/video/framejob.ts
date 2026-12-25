@@ -96,7 +96,7 @@ export function setupFrameJob(root: HTMLElement, spec: FrameSpec) {
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     const frames = await framesAt(p, t, seekIt);
     ctx.save(); ctx.setTransform(sc, 0, 0, sc, 0, 0);
-    ctx.fillStyle = p.background ?? '#000'; ctx.fillRect(0, 0, p.width, p.height);
+    if (p.background === 'transparent') ctx.clearRect(0, 0, p.width, p.height); else { ctx.fillStyle = p.background ?? '#000'; ctx.fillRect(0, 0, p.width, p.height); }
     try { await p.draw(ctx, frames, t, { k: Math.round(t * (p.fps ?? 30)), width: p.width, height: p.height, scale: sc, fps: p.fps ?? 30, duration: p.duration }); }
     catch (e) { console.warn(e); }
     ctx.restore();
@@ -200,7 +200,10 @@ export function setupFrameJob(root: HTMLElement, spec: FrameSpec) {
         result = await renderVideo(sources, { width: p.width, height: p.height, fps: p.fps, duration: p.duration, draw: p.draw, audio: p.audio, audioFx: p.audioFx, background: p.background }, (x) => (prog.value = x), sig);
       }
       if (outUrl) URL.revokeObjectURL(outUrl);
-      outUrl = URL.createObjectURL(new Blob([result.bytes as BlobPart], { type: result.mime }));
+      const outBlob = new Blob([result.bytes as BlobPart], { type: result.mime });
+      outUrl = URL.createObjectURL(outBlob);
+      // The file itself, for the page's own checks (the CSP does not let a page fetch() its blob: links).
+      ($<HTMLVideoElement>('.fj-result') as HTMLVideoElement & { madeBlob?: Blob }).madeBlob = outBlob;
       $<HTMLVideoElement>('.fj-result').src = outUrl;
       $<HTMLElement>('.fj-res').textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s: ${sizeText(result.bytes.length)} ${result.ext.toUpperCase()}${result.width ? `, ${result.width} × ${result.height}` : ''}${result.duration ? `, ${result.duration.toFixed(1)} s` : ''}.` + (result.note.length ? ' ' + result.note.join(' ') : '');
       $<HTMLElement>('.fj-out').hidden = false;

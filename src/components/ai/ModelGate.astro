@@ -1,0 +1,31 @@
+---
+// The "on-device AI" box every AI tool shows before it uses a model: what the model is, its download size, that it is
+// downloaded once from fibub and kept in this browser, and that the visitor's files never leave the device.
+// Wire it with setupGate() from src/lib/ai/gate.ts. Models: ids from MODELS in src/lib/ai/models.ts.
+import { MODELS, mb, type ModelId } from '../../lib/ai/models';
+interface Props { models: ModelId[]; runtime?: boolean }
+const { models, runtime = true } = Astro.props;
+const ids: ModelId[] = runtime ? ['mp-wasm', ...models] : models;
+const bytes = ids.reduce((s, id) => s + MODELS[id].bytes, 0);
+const names = models.map((id) => MODELS[id].name).join(', ');
+---
+<div class="ai-gate" data-models={ids.join(',')}>
+  <p class="ai-gate-what"><strong>On-device AI.</strong> This tool uses an open AI model ({names}) that runs on your own phone or computer. Your pictures and videos are never uploaded.</p>
+  <div class="ai-gate-row">
+    <button type="button" class="btn ai-gate-go">Download the AI model ({mb(bytes)})</button>
+    <progress class="ai-gate-bar" max="1" value="0" hidden></progress>
+    <span class="ai-gate-state" aria-live="polite">Downloaded once from fibub and kept in this browser, so next time it starts at once and works offline.</span>
+  </div>
+  <p class="ai-gate-err note bad" hidden></p>
+  <p class="ai-gate-fine">Models: {ids.map((id) => MODELS[id].credit + ' (' + MODELS[id].licence + ')').join('; ')}. <button type="button" class="linkish ai-gate-forget">Remove kept AI models from this browser</button></p>
+</div>
+<style is:inline>
+.ai-gate{border:1px solid var(--line,#ccc);border-radius:10px;padding:.75rem .9rem;margin:0 0 1rem}
+.ai-gate p{margin:.2rem 0}
+.ai-gate-row{display:flex;flex-wrap:wrap;gap:.5rem .75rem;align-items:center;margin:.5rem 0}
+.ai-gate-bar{flex:1 1 10rem;height:.7rem}
+.ai-gate-state{font-size:.9rem;flex:1 1 14rem}
+.ai-gate-fine{font-size:.8rem;opacity:.8}
+.ai-gate .linkish{background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;cursor:pointer;font:inherit}
+.ai-gate.is-ready .ai-gate-go{display:none}
+</style>

@@ -12,7 +12,7 @@ order: 4664
 icon: mic
 works: offline
 updated: 2026-12-19
-related: [audio-repair, audio-mastering, loudness-normaliser, voice-recorder]
+related: [audio-repair, audio-mastering, loudness-normaliser, voice-recorder, ai-noise-removal]
 sources:
   - "Spectral-subtraction noise reduction (S. F. Boll, IEEE Trans. ASSP 27(2), 1979); hum notches and EQ filters (R. Bristow-Johnson, Audio EQ Cookbook); loudness per ITU-R BS.1770 / EBU R 128 with a -1 dB true-peak ceiling. -16 LUFS for podcasts (Apple's guidance) and -14 LUFS for social video are commonly quoted levels; platforms differ, so check each. MP3 by lamejs (LGPL-3.0). Code is fibub's own."
 flow:

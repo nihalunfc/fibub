@@ -1,0 +1,443 @@
+---
+// #T2306 Video editor: one timeline of videos and photos with trim, split, speed, volume, text, music and fades.
+// Timeline maths: src/lib/creator/video-editor.ts; drawing helpers: src/lib/creator/b9-draw.ts; render engine:
+// src/lib/video/frames.ts. Everything runs in the browser; nothing is uploaded and the project is kept only in memory.
+import { presetOptions, animOptions, FIT_LABELS } from '../../lib/creator/b9-draw.ts';
+import { SHAPES } from '../../lib/creator/video-editor.ts';
+const presets = presetOptions(), anims = animOptions();
+---
+<div class="tool-ui ve">
+  <p class="note bad ve-none" hidden>This browser cannot encode video. Use a recent Chrome, Edge, Safari (16.4 or later) or Firefox (130 or later).</p>
+  <section class="panel ve-add">
+    <div class="ve-addrow">
+      <button type="button" class="btn ve-addbtn">Add videos or photos</button>
+      <input type="file" class="ve-file" accept="video/*,image/*,.mp4,.mov,.m4v,.webm,.mkv" multiple hidden />
+      <button type="button" class="btn secondary ve-loadbtn">Open project file</button>
+      <input type="file" class="ve-loadfile" accept=".json,application/json" hidden />
+    </div>
+    <p class="ve-hint">Pick several at once; they go on the timeline in order. They stay on this device.</p>
+    <p class="ve-missing note bad" hidden></p>
+    <p class="note bad ve-err" hidden></p>
+  </section>
+
+  <div class="ve-main" hidden>
+    <section class="panel ve-stage">
+      <div class="ve-screen"><canvas class="ve-canvas" width="360" height="640" aria-label="Preview of your video"></canvas></div>
+      <div class="ve-scrubrow">
+        <button type="button" class="btn ve-play" aria-label="Play or pause">Play</button>
+        <input class="ve-scrub" type="range" min="0" max="1" step="0.05" value="0" aria-label="Playhead" />
+        <span class="ve-time">0:00.0</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="ve-h">Timeline</h2>
+      <p class="ve-hint">Tap a clip to edit it. Drag the grip under a clip to change the order, or use the Earlier and Later buttons.</p>
+      <div class="ve-strip" role="list"></div>
+      <div class="ve-clip" hidden>
+        <p class="ve-clipname"></p>
+        <div class="ve-grid">
+          <label class="ve-vid">Starts at <output class="ve-inv"></output><input type="range" class="ve-in" min="0" max="1" step="0.05" /></label>
+          <label class="ve-vid">Ends at <output class="ve-outv"></output><input type="range" class="ve-out" min="0" max="1" step="0.05" /></label>
+          <label class="ve-vid">Speed <select class="ve-speed"><option value="0.5">0.5× slow</option><option value="0.75">0.75×</option><option value="1" selected>1× normal</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2× fast</option></select></label>
+          <label class="ve-vid">Volume of this clip <output class="ve-volv"></output><input type="range" class="ve-vol" min="0" max="2" step="0.05" value="1" /></label>
+          <label class="ve-img">Show this photo for (seconds) <input type="number" class="ve-dur" min="0.5" max="60" step="0.5" value="3" inputmode="decimal" /></label>
+        </div>
+        <div class="ve-btns">
+          <button type="button" class="btn secondary ve-earlier">◀ Earlier</button>
+          <button type="button" class="btn secondary ve-later">Later ▶</button>
+          <button type="button" class="btn secondary ve-split">Split at playhead</button>
+          <button type="button" class="btn secondary ve-dup">Copy</button>
+          <button type="button" class="btn secondary ve-del">Delete</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="ve-h">Text</h2>
+      <p class="ve-hint">Titles and captions with a look and an animation. Set when each one shows.</p>
+      <div class="ve-texts"></div>
+      <button type="button" class="btn secondary ve-addtext">Add text at the playhead</button>
+    </section>
+
+    <section class="panel">
+      <h2 class="ve-h">Music</h2>
+      <div class="ve-addrow">
+        <button type="button" class="btn secondary ve-musicbtn">Add a music track</button>
+        <input type="file" class="ve-musicfile" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac" hidden />
+        <span class="ve-musicname ve-hint">One track under the whole video. It stops where the video ends.</span>
+      </div>
+      <div class="ve-grid ve-musicset" hidden>
+        <label>Music volume <output class="ve-mvv"></output><input type="range" class="ve-mvol" min="0" max="1.5" step="0.05" value="0.6" /></label>
+        <label>Fade in (seconds) <input type="number" class="ve-mfi" min="0" max="20" step="0.5" value="0" inputmode="decimal" /></label>
+        <label>Fade out (seconds) <input type="number" class="ve-mfo" min="0" max="20" step="0.5" value="1.5" inputmode="decimal" /></label>
+        <button type="button" class="btn secondary ve-mrm">Remove music</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="ve-h">Export</h2>
+      <div class="ve-grid">
+        <label>Shape <select class="ve-shape">{Object.entries(SHAPES).map(([k, v]) => <option value={k} selected={k === '9:16'}>{v.label}</option>)}</select></label>
+        <label>Photos and clips of another shape <select class="ve-fit">{Object.entries(FIT_LABELS).map(([k, v]) => <option value={k} selected={k === 'cover'}>{v}</option>)}</select></label>
+        <label>Fade through black between clips (seconds) <input type="number" class="ve-fade" min="0" max="2" step="0.1" value="0.3" inputmode="decimal" /></label>
+        <label>Size <select class="ve-res"><option value="1080" selected>Full (1080)</option><option value="720">Smaller and faster (720)</option></select></label>
+      </div>
+      <p class="ve-info" aria-live="polite"></p>
+      <div class="ve-btns">
+        <button type="button" class="btn ve-go">Make the video</button>
+        <button type="button" class="btn secondary ve-cancel" hidden>Cancel</button>
+        <button type="button" class="btn secondary ve-save">Save project file</button>
+      </div>
+      <progress class="ve-prog" max="1" value="0" hidden></progress>
+      <p class="ve-hint">The project file holds only your edits (order, trims, text), never the videos. To carry on later, open it and add the same files again.</p>
+    </section>
+
+    <section class="panel ve-outp" hidden>
+      <video class="ve-result" controls playsinline></video>
+      <p class="ve-res-t" aria-live="polite"></p>
+      <button type="button" class="btn ve-dl">Download</button>
+    </section>
+  </div>
+  <p class="ve-hint">Your browser does the work on this device with its own video encoder. Nothing is uploaded, nothing is saved, and no watermark is added.</p>
+</div>
+
+<style is:inline>
+  .ve { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ve .ve-main { display: grid; gap: 14px; }
+  .ve .panel { display: grid; gap: 10px; padding: 14px; min-width: 0; }
+  .ve [hidden] { display: none !important; }
+  .ve-h { margin: 0; font-size: 18px; }
+  .ve-hint, .ve-info, .ve-res-t, .ve-time, .ve-clipname { color: var(--muted); font-size: 14px; margin: 0; }
+  .ve-addrow, .ve-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .ve .btn { min-height: 44px; }
+  .ve-screen { display: flex; justify-content: center; background: #111; border-radius: 10px; padding: 6px; }
+  .ve-canvas { max-width: 100%; max-height: 52vh; width: auto; height: auto; display: block; }
+  .ve-scrubrow { display: flex; gap: 10px; align-items: center; }
+  .ve-scrub { flex: 1; min-width: 0; height: 32px; }
+  .ve-time { min-width: 52px; text-align: right; }
+  .ve-strip { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; scroll-snap-type: x proximity; }
+  .ve-tile { flex: 0 0 auto; width: 88px; border: 2px solid var(--line); border-radius: 10px; background: var(--bg); padding: 0; overflow: hidden; display: grid; scroll-snap-align: start; position: relative; }
+  .ve-tile.on { border-color: var(--accent); }
+  .ve-tile.over { outline: 3px dashed var(--accent); }
+  .ve-tile.drag { opacity: .55; }
+  .ve-tile .ve-pick { border: 0; padding: 0; background: #111; cursor: pointer; display: block; width: 100%; height: 72px; position: relative; }
+  .ve-tile img { width: 100%; height: 72px; object-fit: cover; display: block; }
+  .ve-tile .ve-lab { font-size: 12px; padding: 3px 4px; color: var(--ink); text-align: center; }
+  .ve-tile .ve-grip { touch-action: none; cursor: grab; text-align: center; background: var(--line); color: var(--ink); height: 26px; line-height: 26px; font-size: 16px; user-select: none; }
+  .ve-tile .ve-badge { position: absolute; top: 2px; left: 2px; background: rgba(0,0,0,.7); color: #fff; font-size: 11px; padding: 1px 5px; border-radius: 6px; }
+  .ve-tile.gone .ve-pick { background: #700; }
+  .ve-clip { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .ve-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; align-items: end; }
+  .ve label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .ve output { color: var(--ink); font-weight: 600; margin-left: 6px; }
+  .ve input[type=range] { width: 100%; height: 30px; }
+  .ve input:not([type=range]):not([type=checkbox]), .ve select, .ve textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .ve-texts { display: grid; gap: 10px; }
+  .ve-text { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 10px; }
+  .ve-prog { width: 100%; }
+  .ve-result { width: 100%; max-height: 60vh; background: #000; border-radius: 10px; display: block; }
+</style>
+
+<script>
+  import { clipLen, layout, locate, fadeAmount, splitClip, move, trimClip, outSize, textsAt, fixText, musicGain, placePcm, saveProject, loadProject, clamp, MIN_CLIP, type Clip, type Project, type TextItem } from '../../lib/creator/video-editor.ts';
+  import { presetOptions, animOptions, drawFrame, drawCaption, kindOf, seekTo, openVideoEl, thumbOf, mmss, sound48, type FitMode } from '../../lib/creator/b9-draw.ts';
+  import { sizeText, saveBytes, decodeFile } from '../../lib/audio/browser.ts';
+
+  type FileRec = { name: string; size: number; kind: 'video' | 'image' | 'audio' | null; blob?: Blob; video?: HTMLVideoElement; bmp?: ImageBitmap; snd?: { rate: number; chans: Float32Array[] }; url?: string; dur: number; thumb: string; missing: boolean };
+  const root = document.querySelector('.ve') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const files: FileRec[] = [];
+  const P: Project = { clips: [], texts: [], music: { file: null, vol: 0.6, fadeIn: 0, fadeOut: 1.5 }, set: { shape: '9:16', fit: 'cover', fade: 0.3, res: 1080 } };
+  let sel = -1, nid = 1, playing = false, raf = 0, busy = false, again = false, curClip = -1, result: { bytes: Uint8Array; ext: string; mime: string } | null = null, outUrl = '';
+  const canvas = q<HTMLCanvasElement>('.ve-canvas'), ctx = canvas.getContext('2d')!, scrub = q<HTMLInputElement>('.ve-scrub');
+  let musicEl: HTMLAudioElement | null = null;
+  if (typeof (window as any).VideoEncoder === 'undefined') q('.ve-none').hidden = false;
+  const err = (m: string) => { q('.ve-err').textContent = m; q('.ve-err').hidden = !m; };
+  const total = () => layout(P.clips).total;
+
+  // ---------- drawing (the same code for the preview and the final video) ----------
+  function drawAt(c2: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, W: number, H: number, t: number, frameOf: (i: number) => CanvasImageSource | null) {
+    c2.fillStyle = '#000'; c2.fillRect(0, 0, W, H);
+    const { i, local } = locate(P.clips, t);
+    if (i < 0) return;
+    const c = P.clips[i], len = clipLen(c), f = files[c.file];
+    const frame = c.kind === 'image' ? f?.bmp ?? null : frameOf(i);
+    c2.globalAlpha = fadeAmount(local, len, P.set.fade, i > 0, i < P.clips.length - 1);
+    drawFrame(c2, frame, W, H, P.set.fit as FitMode);
+    c2.globalAlpha = 1;
+    for (const x of textsAt(P.texts, t)) drawCaption(c2, x.text, x.preset, x.anim, x.pos, x.size, W, H, t - x.start, x.end - x.start);
+  }
+  async function show() {
+    if (playing) return;
+    if (busy) { again = true; return; }
+    busy = true;
+    const { width, height } = outSize(P.set.shape, 360);
+    if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+    const t = +scrub.value, loc = locate(P.clips, t), c = P.clips[loc.i];
+    let v: HTMLVideoElement | undefined;
+    if (c && c.kind === 'video' && files[c.file]?.video) { v = files[c.file].video; await seekTo(v!, loc.src); }
+    drawAt(ctx, width, height, t, () => v ?? null);
+    q('.ve-time').textContent = mmss(t);
+    busy = false;
+    if (again) { again = false; show(); }
+  }
+
+  // ---------- adding files ----------
+  const slot = (f: { name: string }) => files.findIndex((x) => x.missing && x.name === f.name);
+  async function addFiles(list: FileList | File[]) {
+    err('');
+    for (const f of Array.from(list)) {
+      const kind = kindOf(f);
+      try {
+        if (!kind) throw new Error(`${f.name} is not a video, photo or sound this editor can open.`);
+        if (kind === 'video' && f.size > 2e9) throw new Error(`${f.name} is over 2 GB; use a shorter clip.`);
+        const rec: FileRec = { name: f.name, size: f.size, kind, blob: f, dur: 0, thumb: '', missing: false };
+        if (kind === 'video') { const { v, thumb } = await openVideoEl(f); rec.video = v; rec.thumb = thumb; rec.dur = v.duration; }
+        else if (kind === 'image') { rec.bmp = await createImageBitmap(f); rec.thumb = thumbOf(rec.bmp, rec.bmp.width, rec.bmp.height); rec.dur = 3; }
+        else { rec.snd = await decodeFile(f as File); rec.dur = rec.snd.chans[0].length / rec.snd.rate; }
+        const k = slot(f);
+        let idx: number, relinked = false;
+        if (k >= 0) { files[k] = rec; idx = k; relinked = true; } else { files.push(rec); idx = files.length - 1; }
+        if (kind === 'audio') { if (!relinked) P.music = { ...P.music, file: idx }; else musicEl = null; }
+        else if (!relinked) P.clips.push({ id: nid++, kind, file: idx, in: 0, out: rec.dur, speed: 1, vol: 1, dur: 3 });
+      } catch (e) { err((e as Error).message || `Could not open ${f.name}.`); }
+    }
+    if (sel < 0 && P.clips.length) sel = 0;
+    refreshAll();
+  }
+
+  // ---------- timeline ----------
+  const missingFiles = () => files.filter((f) => f.missing).map((f) => f.name);
+  function renderStrip() {
+    const strip = q('.ve-strip'), { rows } = layout(P.clips);
+    strip.replaceChildren(...P.clips.map((c, i) => {
+      const f = files[c.file], tile = document.createElement('div');
+      tile.className = 'ved ve-tile' + (i === sel ? ' on' : '') + (f?.missing ? ' gone' : ''); tile.dataset.i = String(i); tile.setAttribute('role', 'listitem');
+      const pick = document.createElement('button'); pick.type = 'button'; pick.className = 've-pick'; pick.setAttribute('aria-label', `Clip ${i + 1}, ${f?.name ?? ''}`);
+      if (f?.thumb) { const im = document.createElement('img'); im.src = f.thumb; im.alt = ''; pick.append(im); }
+      const b = document.createElement('span'); b.className = 've-badge'; b.textContent = c.kind === 'image' ? 'Photo' : c.speed !== 1 ? `${c.speed}×` : String(i + 1); pick.append(b);
+      const lab = document.createElement('div'); lab.className = 've-lab'; lab.textContent = f?.missing ? 'missing' : `${rows[i].len.toFixed(1)} s`;
+      const g = document.createElement('div'); g.className = 've-grip'; g.textContent = '⠿'; g.setAttribute('aria-label', 'Drag to reorder');
+      tile.append(pick, lab, g); return tile;
+    }));
+  }
+  function renderClipPanel() {
+    const c = P.clips[sel], box = q('.ve-clip');
+    box.hidden = !c; if (!c) return;
+    const f = files[c.file], vid = c.kind === 'video';
+    root.querySelectorAll<HTMLElement>('.ve-vid').forEach((e) => (e.hidden = !vid));
+    root.querySelectorAll<HTMLElement>('.ve-img').forEach((e) => (e.hidden = vid));
+    q('.ve-clipname').textContent = `Clip ${sel + 1} of ${P.clips.length}: ${f?.name ?? ''}, ${clipLen(c).toFixed(1)} s on the timeline.`;
+    if (vid) {
+      const a = q<HTMLInputElement>('.ve-in'), b = q<HTMLInputElement>('.ve-out'), mx = String(f?.dur || c.out);
+      a.max = b.max = mx; a.value = String(c.in); b.value = String(c.out);
+      q('.ve-inv').textContent = c.in.toFixed(2) + ' s'; q('.ve-outv').textContent = c.out.toFixed(2) + ' s';
+      q<HTMLSelectElement>('.ve-speed').value = String(c.speed); q<HTMLInputElement>('.ve-vol').value = String(c.vol); q('.ve-volv').textContent = Math.round(c.vol * 100) + '%';
+    } else q<HTMLInputElement>('.ve-dur').value = String(c.dur);
+    q<HTMLButtonElement>('.ve-earlier').disabled = sel <= 0; q<HTMLButtonElement>('.ve-later').disabled = sel >= P.clips.length - 1;
+  }
+  function renderTexts() {
+    const box = q('.ve-texts'), tot = total();
+    box.replaceChildren(...P.texts.map((x, k) => {
+      const d = document.createElement('div'); d.className = 've-text'; d.dataset.k = String(k);
+      d.innerHTML = `<label>Text <textarea rows="2" data-f="text" maxlength="200"></textarea></label>
+        <div class="ve-grid"><label>Shows from (s) <input type="number" data-f="start" min="0" step="0.1" inputmode="decimal"></label><label>Until (s) <input type="number" data-f="end" min="0" step="0.1" inputmode="decimal"></label>
+        <label>Look <select data-f="preset">${presetsHtml}</select></label><label>Animation <select data-f="anim">${animsHtml}</select></label>
+        <label>Where <select data-f="pos"><option value="top">Top</option><option value="middle">Middle</option><option value="bottom">Bottom</option></select></label>
+        <label>Size <input type="range" data-f="size" min="3" max="16" step="0.5"></label></div>
+        <div class="ve-btns"><button type="button" class="btn secondary" data-a="here">Start at playhead</button><button type="button" class="btn secondary" data-a="del">Delete text</button></div>`;
+      for (const el of d.querySelectorAll<HTMLInputElement>('[data-f]')) el.value = String((x as any)[el.dataset.f!]);
+      void tot; return d;
+    }));
+  }
+  const presetsHtml = presetOptions(), animsHtml = animOptions();
+  function renderMusic() {
+    const m = P.music, f = m.file != null ? files[m.file] : null;
+    q('.ve-musicset').hidden = !f; q('.ve-musicname').textContent = f ? `${f.name}${f.missing ? ' (add this file again)' : `: ${f.dur.toFixed(1)} s`}` : 'One track under the whole video. It stops where the video ends.';
+    q<HTMLInputElement>('.ve-mvol').value = String(m.vol); q('.ve-mvv').textContent = Math.round(m.vol * 100) + '%';
+    q<HTMLInputElement>('.ve-mfi').value = String(m.fadeIn); q<HTMLInputElement>('.ve-mfo').value = String(m.fadeOut);
+  }
+  function renderInfo() {
+    const tot = total(), { width, height } = outSize(P.set.shape, P.set.res), miss = missingFiles();
+    q('.ve-info').textContent = `${P.clips.length} clip${P.clips.length === 1 ? '' : 's'}, ${mmss(tot)} long, ${width} × ${height}. ${P.music.file != null && files[P.music.file] && !files[P.music.file].missing ? 'With music.' : 'No music.'}`;
+    q('.ve-missing').hidden = !miss.length;
+    if (miss.length) q('.ve-missing').textContent = `Add these files again to carry on with the project: ${miss.join(', ')}.`;
+    q<HTMLButtonElement>('.ve-go').disabled = !!miss.length || !P.clips.length;
+    scrub.max = String(Math.max(0.05, tot)); if (+scrub.value > tot) scrub.value = String(tot);
+  }
+  function refreshAll() {
+    q('.ve-main').hidden = !P.clips.length;
+    renderStrip(); renderClipPanel(); renderTexts(); renderMusic(); renderInfo(); show();
+  }
+
+  // ---------- controls ----------
+  q('.ve-addbtn').addEventListener('click', () => q<HTMLInputElement>('.ve-file').click());
+  q('.ve-file').addEventListener('change', (e) => { const el = e.target as HTMLInputElement; if (el.files?.length) addFiles(el.files); el.value = ''; });
+  q('.ve-musicbtn').addEventListener('click', () => q<HTMLInputElement>('.ve-musicfile').click());
+  q('.ve-musicfile').addEventListener('change', (e) => { const el = e.target as HTMLInputElement; const f = el.files?.[0]; el.value = ''; if (f) { musicEl = null; addFiles([f]); } });
+  q('.ve-mrm').addEventListener('click', () => { P.music.file = null; musicEl = null; refreshAll(); });
+  const edit = (fn: (c: Clip) => Clip) => { const c = P.clips[sel]; if (!c) return; P.clips[sel] = fn(c); renderStrip(); renderInfo(); const lab = q('.ve-clipname'); lab.textContent = `Clip ${sel + 1} of ${P.clips.length}: ${files[c.file]?.name ?? ''}, ${clipLen(P.clips[sel]).toFixed(1)} s on the timeline.`; show(); };
+  q('.ve-in').addEventListener('input', (e) => { const c = P.clips[sel]; edit((x) => trimClip(x, 'in', +(e.target as HTMLInputElement).value, files[x.file]?.dur ?? x.out)); q('.ve-inv').textContent = P.clips[sel].in.toFixed(2) + ' s'; (e.target as HTMLInputElement).value = String(P.clips[sel].in); seekPlayhead(c, P.clips[sel].in); });
+  q('.ve-out').addEventListener('input', (e) => { const c = P.clips[sel]; edit((x) => trimClip(x, 'out', +(e.target as HTMLInputElement).value, files[x.file]?.dur ?? x.out)); q('.ve-outv').textContent = P.clips[sel].out.toFixed(2) + ' s'; (e.target as HTMLInputElement).value = String(P.clips[sel].out); void c; });
+  function seekPlayhead(c: Clip, src: number) { const { rows } = layout(P.clips); scrub.value = String(rows[sel].start + Math.max(0, (src - P.clips[sel].in) / c.speed)); }
+  q('.ve-speed').addEventListener('change', (e) => edit((c) => ({ ...c, speed: +(e.target as HTMLSelectElement).value })));
+  q('.ve-vol').addEventListener('input', (e) => { edit((c) => ({ ...c, vol: +(e.target as HTMLInputElement).value })); q('.ve-volv').textContent = Math.round(P.clips[sel].vol * 100) + '%'; });
+  q('.ve-dur').addEventListener('input', (e) => { const v = +(e.target as HTMLInputElement).value; if (v >= 0.5) edit((c) => ({ ...c, dur: clamp(v, 0.5, 60) })); });
+  const select = (i: number, jump = true) => { sel = i; if (jump && i >= 0) scrub.value = String(layout(P.clips).rows[i].start + 0.01); renderStrip(); renderClipPanel(); show(); };
+  q('.ve-strip').addEventListener('click', (e) => { const t = (e.target as HTMLElement).closest<HTMLElement>('.ve-tile'); if (t && !(e.target as HTMLElement).closest('.ve-grip')) select(+t.dataset.i!); });
+  const reorder = (from: number, to: number) => { P.clips = move(P.clips, from, to); sel = to; refreshAll(); };
+  q('.ve-earlier').addEventListener('click', () => reorder(sel, sel - 1));
+  q('.ve-later').addEventListener('click', () => reorder(sel, sel + 1));
+  q('.ve-del').addEventListener('click', () => { stop(); P.clips.splice(sel, 1); sel = Math.min(sel, P.clips.length - 1); refreshAll(); });
+  q('.ve-dup').addEventListener('click', () => { P.clips.splice(sel + 1, 0, { ...P.clips[sel], id: nid++ }); sel++; refreshAll(); });
+  q('.ve-split').addEventListener('click', () => {
+    const loc = locate(P.clips, +scrub.value), p = loc.i >= 0 ? splitClip(P.clips[loc.i], loc.local, nid) : null;
+    if (!p) { err('Move the playhead into a clip, at least 0.2 s from its start and end, then split.'); return; }
+    err(''); nid++; P.clips.splice(loc.i, 1, p[0], p[1]); sel = loc.i; refreshAll();
+  });
+  // Drag to reorder from the grip under a tile.
+  let drag: { from: number; to: number } | null = null;
+  const strip = q('.ve-strip');
+  strip.addEventListener('pointerdown', (e) => { const g = (e.target as HTMLElement).closest<HTMLElement>('.ve-grip'); if (!g) return; const t = g.closest<HTMLElement>('.ve-tile')!; drag = { from: +t.dataset.i!, to: +t.dataset.i! }; g.setPointerCapture(e.pointerId); t.classList.add('drag'); });
+  strip.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const r = strip.getBoundingClientRect(); if (e.clientX < r.left + 30) strip.scrollLeft -= 14; else if (e.clientX > r.right - 30) strip.scrollLeft += 14;
+    const tiles = Array.from(strip.querySelectorAll<HTMLElement>('.ve-tile')); let to = drag.to;
+    tiles.forEach((t, i) => { const b = t.getBoundingClientRect(); if (e.clientX >= b.left && e.clientX <= b.right) to = i; t.classList.remove('over'); });
+    drag.to = to; tiles[to]?.classList.add('over');
+  });
+  const endDrag = () => { if (!drag) return; const d = drag; drag = null; if (d.from !== d.to) reorder(d.from, d.to); else renderStrip(); };
+  strip.addEventListener('pointerup', endDrag); strip.addEventListener('pointercancel', endDrag);
+
+  scrub.addEventListener('input', () => { stop(); show(); });
+  // Text items
+  q('.ve-addtext').addEventListener('click', () => { const t = +scrub.value; P.texts.push(fixText({ id: nid++, text: 'Your text here', start: t, end: t + 2.5, preset: 'bold', anim: 'pop', pos: 'bottom', size: 7 }, Math.max(total(), 0.5))); renderTexts(); show(); });
+  const texts = q('.ve-texts');
+  texts.addEventListener('input', (e) => {
+    const el = e.target as HTMLInputElement, card = el.closest<HTMLElement>('.ve-text'); if (!card || !el.dataset.f) return;
+    const x = P.texts[+card.dataset.k!], f = el.dataset.f as keyof TextItem;
+    (x as any)[f] = ['start', 'end', 'size'].includes(f) ? +el.value : el.value;
+    if (f === 'start' || f === 'end') { if (x.end < x.start + 0.1) x.end = x.start + 0.1; }
+    if (['start', 'end'].includes(f)) scrub.value = String(x.start + 0.01); show();
+  });
+  texts.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-a]'), card = b?.closest<HTMLElement>('.ve-text'); if (!b || !card) return;
+    const k = +card.dataset.k!;
+    if (b.dataset.a === 'del') P.texts.splice(k, 1);
+    else { const x = P.texts[k], d = x.end - x.start; x.start = +scrub.value; x.end = x.start + d; }
+    renderTexts(); show();
+  });
+  q('.ve-mvol').addEventListener('input', (e) => { P.music.vol = +(e.target as HTMLInputElement).value; q('.ve-mvv').textContent = Math.round(P.music.vol * 100) + '%'; });
+  q('.ve-mfi').addEventListener('input', (e) => (P.music.fadeIn = Math.max(0, +(e.target as HTMLInputElement).value || 0)));
+  q('.ve-mfo').addEventListener('input', (e) => (P.music.fadeOut = Math.max(0, +(e.target as HTMLInputElement).value || 0)));
+  q('.ve-shape').addEventListener('change', (e) => { P.set.shape = (e.target as HTMLSelectElement).value; renderInfo(); show(); });
+  q('.ve-fit').addEventListener('change', (e) => { P.set.fit = (e.target as HTMLSelectElement).value as FitMode; show(); });
+  q('.ve-fade').addEventListener('input', (e) => { P.set.fade = clamp(+(e.target as HTMLInputElement).value || 0, 0, 2); show(); });
+  q('.ve-res').addEventListener('change', (e) => { P.set.res = +(e.target as HTMLSelectElement).value === 720 ? 720 : 1080; renderInfo(); });
+
+  // ---------- play ----------
+  function stop() {
+    if (!playing) return;
+    playing = false; cancelAnimationFrame(raf); q('.ve-play').textContent = 'Play';
+    files.forEach((f) => f.video?.pause()); musicEl?.pause(); curClip = -1;
+  }
+  q('.ve-play').addEventListener('click', async () => {
+    if (playing) { stop(); show(); return; }
+    if (!P.clips.length || missingFiles().length) return;
+    const tot = total(); let t0 = +scrub.value; if (t0 >= tot - 0.05) t0 = 0;
+    playing = true; q('.ve-play').textContent = 'Pause'; curClip = -1;
+    const mf = P.music.file != null ? files[P.music.file] : null;
+    if (mf?.blob && !mf.missing) { if (!musicEl) { musicEl = new Audio(mf.url ??= URL.createObjectURL(mf.blob)); } musicEl.currentTime = t0; musicEl.volume = clamp(musicGain(P.music, t0, tot), 0, 1); musicEl.play().catch(() => {}); } else musicEl = null;
+    const { width, height } = outSize(P.set.shape, 360); canvas.width = width; canvas.height = height;
+    const start = performance.now() - t0 * 1000;
+    const tick = () => {
+      if (!playing) return;
+      const t = (performance.now() - start) / 1000;
+      if (t >= tot) { stop(); scrub.value = '0'; show(); return; }
+      const loc = locate(P.clips, t), c = P.clips[loc.i], v = c?.kind === 'video' ? files[c.file]?.video : undefined;
+      if (loc.i !== curClip) {
+        files.forEach((f) => { if (f.video && f.video !== v) f.video.pause(); });
+        curClip = loc.i;
+        if (v && c) { v.currentTime = loc.src; v.playbackRate = c.speed; v.muted = c.vol <= 0; v.volume = clamp(c.vol, 0, 1); v.play().catch(() => {}); }
+      } else if (v && Math.abs(v.currentTime - loc.src) > 0.35) v.currentTime = loc.src;
+      if (musicEl) musicEl.volume = clamp(musicGain(P.music, t, tot), 0, 1);
+      scrub.value = String(t); q('.ve-time').textContent = mmss(t);
+      drawAt(ctx, width, height, t, () => v ?? null);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  });
+
+  // ---------- export ----------
+  const sig: { cancel?: () => void; cancelled?: boolean } = {};
+  async function buildAudio(rows: { start: number; len: number }[], tot: number) {
+    const M = await import('mediabunny'), { trackPcm } = await import('../../lib/video/compose.ts'), { stretchChans } = await import('../../lib/audio/stretch.ts');
+    const n = Math.round(tot * 48000), out = [new Float32Array(n), new Float32Array(n)];
+    let any = false; const tracks = new Map<number, import('mediabunny').InputAudioTrack | null>();
+    for (const [i, c] of P.clips.entries()) {
+      if (c.kind !== 'video' || c.vol <= 0) continue;
+      if (sig.cancelled) throw new Error('cancelled');
+      if (!tracks.has(c.file)) tracks.set(c.file, await new M.Input({ source: new M.BlobSource(files[c.file].blob!), formats: M.ALL_FORMATS }).getPrimaryAudioTrack());
+      const a = tracks.get(c.file); if (!a) continue;
+      let pcm = await trackPcm(M, a, c.in, c.out);
+      if (c.speed !== 1) pcm = stretchChans(pcm, 48000, 1 / c.speed);
+      placePcm(out, pcm, Math.round(rows[i].start * 48000), c.vol); any = true;
+    }
+    const mf = P.music.file != null ? files[P.music.file] : null;
+    if (mf?.snd && P.music.vol > 0) {
+      const m = await sound48(mf.snd), len = Math.min(m[0].length, n);
+      const cut = m.map((c) => c.slice(0, len));
+      cut.forEach((ch) => { for (let j = 0; j < ch.length; j++) ch[j] *= musicGain({ ...P.music, vol: 1 }, j / 48000, tot); });
+      placePcm(out, cut, 0, P.music.vol, 1); any = true;
+    }
+    return any ? out : null;
+  }
+  q('.ve-go').addEventListener('click', async () => {
+    stop(); err('');
+    const go = q<HTMLButtonElement>('.ve-go'), cancelB = q('.ve-cancel'), prog = q<HTMLProgressElement>('.ve-prog');
+    go.disabled = true; cancelB.hidden = false; prog.hidden = false; prog.value = 0; sig.cancelled = false;
+    const t0 = performance.now();
+    try {
+      const { renderVideo } = await import('../../lib/video/frames.ts');
+      const { rows, total: tot } = layout(P.clips), { width, height } = outSize(P.set.shape, P.set.res);
+      const vids = P.clips.map((c, i) => (c.kind === 'video' ? i : -1)).filter((i) => i >= 0);
+      const sources = vids.map((i) => { const c = P.clips[i], r = rows[i]; return { file: files[c.file].blob!, start: c.in, end: c.out, maxSide: Math.max(width, height), time: (t: number) => (t >= r.start && t < r.start + r.len ? Math.min(c.out - 1e-3, c.in + (t - r.start) * c.speed) : null) }; });
+      const pcm = await buildAudio(rows, tot);
+      const made = await renderVideo(sources, { width, height, fps: 30, duration: tot, audio: pcm ? { pcm } : 'none', draw: (c2, frames, t) => drawAt(c2, width, height, t, (i) => frames[vids.indexOf(i)] ?? null) }, (x) => (prog.value = x), sig);
+      result = made;
+      if (outUrl) URL.revokeObjectURL(outUrl);
+      outUrl = URL.createObjectURL(new Blob([made.bytes as BlobPart], { type: made.mime }));
+      q<HTMLVideoElement>('.ve-result').src = outUrl;
+      q('.ve-res-t').textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s: ${sizeText(made.bytes.length)} ${made.ext.toUpperCase()}, ${made.width} × ${made.height}, ${made.duration?.toFixed(1)} s.` + (made.note.length ? ' ' + made.note.join(' ') : '');
+      q('.ve-outp').hidden = false;
+    } catch (e) {
+      const m = String((e as Error)?.message ?? e);
+      err(/cancel/i.test(m) || (e as Error)?.name === 'ConversionCanceledError' ? 'Cancelled.' : m === 'no-audio-encoder' ? 'This browser cannot encode sound. Try Chrome or Edge.' : 'This browser could not make the video. Try Chrome or Edge, fewer or shorter clips, or the smaller size.');
+      console.warn(e);
+    }
+    go.disabled = false; cancelB.hidden = true; prog.hidden = true; renderInfo();
+  });
+  q('.ve-cancel').addEventListener('click', () => { sig.cancelled = true; sig.cancel?.(); });
+  q('.ve-dl').addEventListener('click', () => { if (result) saveBytes(new Blob([result.bytes as BlobPart], { type: result.mime }), `my-video.${result.ext}`); });
+
+  // ---------- project file ----------
+  q('.ve-save').addEventListener('click', () => saveBytes(new Blob([saveProject(P, files.map((f) => ({ name: f.name, size: f.size })))], { type: 'application/json' }), 'video-project.json'));
+  q('.ve-loadbtn').addEventListener('click', () => q<HTMLInputElement>('.ve-loadfile').click());
+  q('.ve-loadfile').addEventListener('change', async (e) => {
+    const el = e.target as HTMLInputElement, f = el.files?.[0]; el.value = ''; if (!f) return;
+    try {
+      const { p, files: names } = loadProject(await f.text());
+      stop();
+      // Files already open that match by name are kept in the project's order; the others wait as "missing".
+      const old = files.splice(0, files.length), next: FileRec[] = names.map((n) => old.find((o) => o.name === n.name && !o.missing) ?? { name: n.name, size: n.size, kind: null, dur: 0, thumb: '', missing: true });
+      files.push(...next);
+      for (const c of p.clips) { if (c.file >= files.length) c.file = 0; const r = files[c.file]; if (r && !r.missing && r.kind) { /* keep */ } }
+      Object.assign(P, { clips: p.clips, texts: p.texts, music: p.music, set: p.set });
+      nid = 1 + Math.max(0, ...p.clips.map((c) => c.id), ...p.texts.map((x) => x.id)); sel = p.clips.length ? 0 : -1; musicEl = null;
+      q<HTMLSelectElement>('.ve-shape').value = P.set.shape; q<HTMLSelectElement>('.ve-fit').value = P.set.fit; q<HTMLInputElement>('.ve-fade').value = String(P.set.fade); q<HTMLSelectElement>('.ve-res').value = String(P.set.res);
+      err(''); refreshAll();
+    } catch (er) { err((er as Error).message || 'Could not read the project file.'); }
+  });
+  // Test hook-free: the page is ready as soon as it loads.
+</script>

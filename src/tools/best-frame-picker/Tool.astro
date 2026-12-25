@@ -1,0 +1,168 @@
+---
+// #T2340 Best frame: samples a video, scores each frame (sharpness, light, face size, open eyes, smile) with on-device
+// MediaPipe models (face finder + face points, Apache-2.0), shows the best 10 and saves any one at full size.
+// Scoring maths: src/lib/creator/best-frame-picker.ts. Nothing is uploaded.
+import ModelGate from '../../components/ai/ModelGate.astro';
+---
+<div class="tool-ui bfp">
+  <ModelGate models={['face-detect', 'face-mesh']} />
+  <section class="panel bfp-files">
+    <div class="bfp-drop">
+      <button type="button" class="btn bfp-open">Open a video</button>
+      <input type="file" class="bfp-file" accept="video/*,.mp4,.mov,.m4v,.webm,.mkv" hidden />
+      <span class="bfp-name">Or drop it here. MP4, MOV or WebM. It stays on this device.</span>
+    </div>
+    <p class="note bad bfp-err" hidden></p>
+  </section>
+  <section class="panel bfp-work" hidden>
+    <div class="bfp-ctl">
+      <label>Check a frame every
+        <select class="bfp-step"><option value="0.25">0.25 s (most thorough)</option><option value="0.5" selected>0.5 s</option><option value="1">1 s (fastest)</option></select>
+      </label>
+      <label>Look for
+        <select class="bfp-mode"><option value="auto" selected>Automatic</option><option value="faces">A good face (open eyes, smile)</option><option value="any">Just sharp and well lit</option></select>
+      </label>
+    </div>
+    <div class="bfp-row">
+      <button type="button" class="btn bfp-go" disabled>Find the best frames</button>
+      <button type="button" class="btn secondary bfp-cancel" hidden>Cancel</button>
+    </div>
+    <progress class="bfp-prog" max="1" value="0" hidden></progress>
+    <p class="bfp-status" aria-live="polite">Download the AI models above, then press the button.</p>
+  </section>
+  <section class="panel bfp-res" hidden>
+    <strong>The best frames</strong>
+    <div class="bfp-grid"></div>
+    <p class="bfp-fine">Scores are out of 100. Frames are at least 1 second apart. To see how a picture looks as a thumbnail, try <a href="/everyday/thumbnail-preview/">Thumbnail preview</a>.</p>
+  </section>
+  <p class="bfp-fine">Your browser does all the work on this device. Nothing is uploaded, and the saved frame is the full size of the video with no watermark. A frame is only as good as its video: the score is a guide, so check the picks yourself.</p>
+</div>
+
+<style is:inline>
+  .bfp { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bfp .panel { display: grid; gap: 12px; padding: 16px; min-width: 0; }
+  .bfp [hidden] { display: none !important; }
+  .bfp-drop { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; border: 2px dashed var(--line); border-radius: 12px; padding: 14px; }
+  .bfp-drop.over { border-color: var(--accent); }
+  .bfp-name, .bfp-fine, .bfp-status { color: var(--muted); font-size: 14px; margin: 0; }
+  .bfp-ctl { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .bfp label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .bfp select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; }
+  .bfp-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bfp-prog { width: 100%; }
+  .bfp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 10px; }
+  .bfp-card { display: grid; gap: 6px; border: 1px solid var(--line); border-radius: 12px; padding: 8px; min-width: 0; align-content: start; }
+  .bfp-card canvas { width: 100%; height: auto; border-radius: 8px; background: #111; display: block; }
+  .bfp-card b { font-size: 15px; }
+  .bfp-why { color: var(--muted); font-size: 13px; margin: 0; }
+  .bfp-save { display: flex; gap: 6px; }
+  .bfp-save .btn { flex: 1; padding: 8px 6px; min-height: 40px; }
+</style>
+
+<script>
+  import { setupGate } from '../../lib/ai/gate.ts';
+  import { faceFinder, facePoints } from '../../lib/ai/vision.ts';
+  import { saveBytes, baseName, sizeText } from '../../lib/audio/browser.ts';
+  import { laplacianVariance, grayOf, exposureOf, scoreFrames, topFrames, expressionOf, type Metrics, type Scored } from '../../lib/creator/best-frame-picker.ts';
+  const root = document.querySelector('.bfp') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const gate = setupGate(root);
+  let finder: Awaited<ReturnType<typeof faceFinder>> | null = null, pts: Awaited<ReturnType<typeof facePoints>> | null = null;
+  let video: HTMLVideoElement | null = null, file: File | null = null, url = '', cancelled = false, running = false;
+  const go = $<HTMLButtonElement>('.bfp-go'), cancelB = $<HTMLButtonElement>('.bfp-cancel'), prog = $<HTMLProgressElement>('.bfp-prog'), status = $<HTMLElement>('.bfp-status'), err = $<HTMLElement>('.bfp-err');
+  const seek = (v: HTMLVideoElement, t: number) => new Promise<void>((res) => {
+    const tt = Math.max(0, Math.min((v.duration || 0) - 0.01, t));
+    const done = () => { v.removeEventListener('seeked', done); res(); };
+    v.addEventListener('seeked', done); v.currentTime = tt; setTimeout(done, 1500);
+  });
+
+  async function open(f: File) {
+    err.hidden = true;
+    try {
+      if (f.size > 2e9) throw new Error('Too big: videos up to 2 GB.');
+      if (url) URL.revokeObjectURL(url);
+      const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto';
+      await new Promise<void>((res, rej) => { v.onloadeddata = () => res(); v.onerror = () => rej(new Error('This browser cannot open this video. Try an MP4, or Chrome or Edge.')); url = URL.createObjectURL(f); v.src = url; });
+      video = v; file = f;
+      $<HTMLElement>('.bfp-name').textContent = `${f.name}: ${v.duration.toFixed(1)} s, ${v.videoWidth} × ${v.videoHeight}, ${sizeText(f.size)}.`;
+      $<HTMLElement>('.bfp-work').hidden = false; $<HTMLElement>('.bfp-res').hidden = true; go.disabled = !finder;
+      status.textContent = finder ? 'Press Find the best frames.' : 'Download the AI models above, then press the button.';
+    } catch (e) { err.hidden = false; err.textContent = (e as Error).message; }
+  }
+  const fileIn = $<HTMLInputElement>('.bfp-file');
+  $<HTMLButtonElement>('.bfp-open').addEventListener('click', () => fileIn.click());
+  fileIn.addEventListener('change', () => { if (fileIn.files?.[0]) open(fileIn.files[0]); });
+  const drop = $<HTMLElement>('.bfp-drop');
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer?.files[0]; if (f) open(f); });
+
+  const work = document.createElement('canvas');
+  async function measure(v: HTMLVideoElement, t: number): Promise<Metrics> {
+    await seek(v, t);
+    const k = Math.min(1, 480 / Math.max(v.videoWidth, v.videoHeight)), w = Math.max(8, Math.round(v.videoWidth * k)), h = Math.max(8, Math.round(v.videoHeight * k));
+    work.width = w; work.height = h;
+    const x = work.getContext('2d', { willReadFrequently: true })!; x.drawImage(v, 0, 0, w, h);
+    const gray = grayOf(x.getImageData(0, 0, w, h).data), ex = exposureOf(gray);
+    const m: Metrics = { t, sharp: laplacianVariance(gray, w, h), mean: ex.mean, contrast: ex.contrast, clipped: ex.clipped, face: 0 };
+    const faces = finder!.find(work, w, h).filter((f) => f.score >= 0.5);
+    if (faces.length) {
+      m.face = Math.max(...faces.map((f) => (f.width * f.height) / (w * h)));
+      const p = pts!.find(work)[0];
+      if (p) { const e = expressionOf(p.blend); m.eyesOpen = e.eyesOpen; m.smile = e.smile; }
+    }
+    return m;
+  }
+
+  async function frameBlob(t: number, type: string): Promise<Blob | null> {
+    const v = video!; await seek(v, t);
+    const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d')!.drawImage(v, 0, 0);
+    return new Promise((r) => c.toBlob(r, type, 0.95));
+  }
+
+  go.addEventListener('click', async () => {
+    const v = video; if (!v || !finder || !pts || running) return;
+    running = true; cancelled = false; go.disabled = true; cancelB.hidden = false; prog.hidden = false; prog.value = 0; err.hidden = true;
+    let step = +$<HTMLSelectElement>('.bfp-step').value; const d = v.duration;
+    while (d / step > 600) step *= 2;
+    const n = Math.max(1, Math.floor(d / step)), ms: Metrics[] = [];
+    try {
+      for (let i = 0; i < n; i++) {
+        if (cancelled) break;
+        ms.push(await measure(v, Math.min(d - 0.05, i * step + step / 2)));
+        prog.value = (i + 1) / n; status.textContent = `Looking at frame ${i + 1} of ${n}…`;
+        if (i % 4 === 3) await new Promise((r) => setTimeout(r));
+      }
+      if (cancelled) { status.textContent = 'Cancelled.'; }
+      else {
+        const top = topFrames(scoreFrames(ms, $<HTMLSelectElement>('.bfp-mode').value as 'auto'), 10, 1);
+        await show(top); status.textContent = `Checked ${n} frames. The best ${top.length} are below.`;
+      }
+    } catch (e) { console.warn(e); err.hidden = false; err.textContent = 'The check stopped. Try a shorter video or Check a frame every 1 s.'; }
+    running = false; go.disabled = false; cancelB.hidden = true; prog.hidden = true;
+  });
+  cancelB.addEventListener('click', () => { cancelled = true; });
+
+  async function show(top: Scored[]) {
+    const grid = $<HTMLElement>('.bfp-grid'); grid.textContent = ''; $<HTMLElement>('.bfp-res').hidden = false;
+    const v = video!, base = baseName(file!.name, 'video');
+    for (const [i, s] of top.entries()) {
+      const card = document.createElement('div'); card.className = 'bfp-card';
+      const cv = document.createElement('canvas'); cv.width = 240; cv.height = Math.max(2, Math.round(240 * v.videoHeight / v.videoWidth));
+      await seek(v, s.t); cv.getContext('2d')!.drawImage(v, 0, 0, cv.width, cv.height);
+      const b = document.createElement('b'); b.textContent = `#${i + 1}: score ${s.score}, at ${s.t.toFixed(1)} s`;
+      const why = document.createElement('p'); why.className = 'bfp-why'; why.textContent = s.why.join(', ') + '.';
+      const row = document.createElement('div'); row.className = 'bfp-save';
+      for (const [label, type, ext] of [['JPG', 'image/jpeg', 'jpg'], ['PNG', 'image/png', 'png']] as const) {
+        const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn secondary'; btn.textContent = `Save ${label}`;
+        btn.addEventListener('click', async () => { btn.disabled = true; const blob = await frameBlob(s.t, type); if (blob) saveBytes(blob, `${base}-frame-${s.t.toFixed(2)}s.${ext}`); btn.disabled = false; });
+        row.append(btn);
+      }
+      card.append(cv, b, why, row); grid.append(card);
+    }
+  }
+  gate.onReady(async () => {
+    finder = await faceFinder(); pts = await facePoints(undefined, false, 1);
+    go.disabled = !video; status.textContent = video ? 'Press Find the best frames.' : 'Open a video, then press the button.';
+  });
+</script>

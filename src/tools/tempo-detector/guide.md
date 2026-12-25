@@ -13,7 +13,7 @@ order: 423
 icon: clock
 works: offline
 updated: 2026-11-09
-related: [harmonics-analyser, tuning-calculator, period-finder, audio-spectrum-analyser, bird-song-spectrogram, fft-workbench, gait-cadence]
+related: [harmonics-analyser, tuning-calculator, period-finder, audio-spectrum-analyser, bird-song-spectrogram, fft-workbench, gait-cadence, beat-sync-video]
 sources:
   - "Onset strength by spectral flux of log-compressed magnitude spectra (Bello et al. 2005, Böck and Widmer 2013), tempo by autocorrelation of the onset strength, and beat tracking by dynamic programming (D. P. W. Ellis, 2007, Journal of New Music Research 36, 51-60): published methods, implemented by fibub."
   - "Checked against an independent NumPy implementation on two noisy click tracks (44.1 and 22.05 kHz): onset envelope and autocorrelation to 10⁻¹³, the same onset and beat times. Click tracks at 60, 90, 97, 104, 120, 145.5, 174 and 200 BPM give back their tempo within 0.1 BPM and every click within 10 ms."

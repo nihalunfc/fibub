@@ -1,0 +1,134 @@
+---
+// #T2357 Sticker maker: AI cut-out (on this device), white outline, optional text, 512x512 WebP under 100 KB, zip of several.
+import ModelGate from '../../components/ai/ModelGate.astro';
+import AiSubjectPicker from '../../components/creator/AiSubjectPicker.astro';
+---
+<div class="tool-ui stk">
+  <ModelGate models={['selfie-multi', 'magic-touch']} />
+  <AiSubjectPicker brush={true} />
+  <div class="stk-out" hidden>
+    <h2 class="stk-h">Your sticker</h2>
+    <div class="stk-stage"><canvas class="stk-canvas" width="512" height="512"></canvas></div>
+    <div class="stk-grid">
+      <label>Outline thickness: <b class="stk-ov">8</b> px<input type="range" class="stk-ol" min="0" max="30" value="8" /></label>
+      <label>Outline colour <input type="color" class="stk-oc" value="#ffffff" /></label>
+      <label>How big the subject is: <b class="stk-sv">92</b>%<input type="range" class="stk-size" min="50" max="100" value="92" /></label>
+      <label>Text (optional) <input type="text" class="stk-text" maxlength="30" placeholder="e.g. Hello!" /></label>
+      <label>Text at <select class="stk-pos"><option value="bottom" selected>Bottom</option><option value="top">Top</option></select></label>
+      <label>Text colour <input type="color" class="stk-tc" value="#111111" /></label>
+    </div>
+    <p class="stk-info" aria-live="polite"></p>
+    <div class="stk-btns">
+      <button type="button" class="btn stk-dl">Download sticker (WebP)</button>
+      <button type="button" class="btn secondary stk-add">Add to pack</button>
+    </div>
+    <div class="stk-pack" hidden>
+      <h3 class="stk-ph">Your pack: <b class="stk-pn">0</b> stickers</h3>
+      <div class="stk-thumbs"></div>
+      <div class="stk-btns"><button type="button" class="btn stk-zip">Download pack (ZIP)</button> <button type="button" class="btn secondary stk-clear">Empty the pack</button></div>
+    </div>
+    <p class="stk-rule">WhatsApp wants each sticker as a 512 × 512 px WebP, under 100 KB for a still sticker, and a pack of 3 to 30 stickers with its own 96 × 96 px tray icon under 50 KB. Source: WhatsApp's open sticker guidelines (github.com/WhatsApp/stickers) and WhatsApp's help centre; the official pages could not be opened when this tool was built (2026-12-19), so check the official source. <label class="stk-lim">Size limit <input type="number" class="stk-kb" min="20" max="500" value="100" /> KB (you can change it if the rule changes)</label></p>
+  </div>
+</div>
+<style is:inline>
+.stk{display:grid;gap:12px;margin-bottom:32px}
+.stk-out{display:grid;gap:10px}.stk-out[hidden],.stk-pack[hidden]{display:none}
+.stk-h,.stk-ph{font-size:1.1rem;margin:0}
+.stk-stage{border-radius:10px;overflow:hidden;line-height:0;max-width:360px;background-color:#fff;background-image:linear-gradient(45deg,#ccc 25%,transparent 25%,transparent 75%,#ccc 75%),linear-gradient(45deg,#ccc 25%,transparent 25%,transparent 75%,#ccc 75%);background-size:16px 16px;background-position:0 0,8px 8px}
+.stk-canvas{width:100%;height:auto;display:block}
+.stk-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:520px){.stk-grid{grid-template-columns:1fr}}
+.stk label{display:grid;gap:4px;font-size:14px;color:var(--muted)}
+.stk input[type=text],.stk select,.stk input[type=color],.stk input[type=number]{font:inherit;padding:8px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%;box-sizing:border-box}
+.stk input[type=range]{width:100%;min-height:32px;accent-color:var(--accent)}
+.stk-info,.stk-rule{margin:0;font-size:13px;color:var(--muted)}
+.stk-lim{display:flex!important;align-items:center;gap:6px;margin-top:6px}.stk-lim input{width:90px!important}
+.stk-btns{display:flex;gap:8px;flex-wrap:wrap}.stk-btns .btn{min-height:44px}
+.stk-thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.stk-th{position:relative;width:76px;height:76px;border:1px solid var(--line);border-radius:8px;background:#eee;overflow:hidden}
+.stk-th img{width:100%;height:100%;object-fit:contain}
+.stk-th button{position:absolute;top:0;right:0;min-width:28px;min-height:28px;border:0;background:rgba(0,0,0,.65);color:#fff;border-radius:0 0 0 8px;cursor:pointer}
+</style>
+<script>
+  import { setupGate } from '../../lib/ai/gate';
+  import { mountPicker, canvasBlob, saveBlob } from '../../lib/creator/ai-background-remover-picker';
+  import { alphaBox, fitQuality, outlineAlpha } from '../../lib/creator/ai-background-remover';
+  const root = document.querySelector('.stk') as HTMLElement;
+  const $ = <T extends HTMLElement = HTMLInputElement>(s: string) => root.querySelector(s) as T;
+  const gate = setupGate(root), picker = mountPicker(root.querySelector('[data-sp]') as HTMLElement, { brush: true });
+  const view = $<HTMLCanvasElement>('.stk-canvas'), info = $('.stk-info');
+  const S = 512;
+  let pack: { name: string; blob: Blob; url: string }[] = [];
+
+  function sticker(): HTMLCanvasElement | null {
+    const cut = picker.cutout(1536), f = picker.field();
+    if (!cut || !f) return null;
+    const b = alphaBox(f, 0.08); if (!b) return null;
+    const sx = cut.width / f.width, sy = cut.height / f.height, bx = b.x * sx, by = b.y * sy, bw = b.width * sx, bh = b.height * sy;
+    const r = +$('.stk-ol').value, text = $('.stk-text').value.trim(), top = $<HTMLSelectElement>('.stk-pos').value === 'top';
+    const share = +$('.stk-size').value / 100, pad = Math.round((S * (1 - share)) / 2 + r + 2), reserve = text ? Math.round(S * 0.2) : 0;
+    const areaH = S - 2 * pad - reserve, areaW = S - 2 * pad;
+    const k = Math.min(areaW / bw, areaH / bh), dw = bw * k, dh = bh * k;
+    const dx = (S - dw) / 2, dy = pad + (top ? reserve : 0) + (areaH - dh) / 2;
+    const out = document.createElement('canvas'); out.width = S; out.height = S; const c = out.getContext('2d', { willReadFrequently: true })!;
+    c.imageSmoothingQuality = 'high';
+    const subj = document.createElement('canvas'); subj.width = S; subj.height = S; const sc = subj.getContext('2d', { willReadFrequently: true })!;
+    sc.imageSmoothingQuality = 'high'; sc.drawImage(cut, bx, by, bw, bh, dx, dy, dw, dh);
+    if (r > 0) {
+      const id = sc.getImageData(0, 0, S, S), a = new Float32Array(S * S);
+      for (let i = 0; i < a.length; i++) a[i] = id.data[i * 4 + 3] / 255;
+      const oa = outlineAlpha({ data: a, width: S, height: S }, r), hex = $('.stk-oc').value, rr = parseInt(hex.slice(1, 3), 16), gg = parseInt(hex.slice(3, 5), 16), bb = parseInt(hex.slice(5, 7), 16);
+      const oi = c.createImageData(S, S);
+      for (let i = 0; i < oa.length; i++) { oi.data[i * 4] = rr; oi.data[i * 4 + 1] = gg; oi.data[i * 4 + 2] = bb; oi.data[i * 4 + 3] = Math.round(oa[i] * 255); }
+      c.putImageData(oi, 0, 0);
+    }
+    c.drawImage(subj, 0, 0);
+    if (text) {
+      let fs = Math.round(S * 0.14); c.font = `800 ${fs}px Impact, "Arial Black", system-ui, sans-serif`;
+      while (c.measureText(text).width > S * 0.92 && fs > 14) { fs -= 2; c.font = `800 ${fs}px Impact, "Arial Black", system-ui, sans-serif`; }
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+      const y = top ? reserve / 2 + 6 : S - reserve / 2 - 6;
+      c.lineWidth = Math.max(4, fs * 0.22); c.strokeStyle = '#fff'; c.strokeText(text, S / 2, y);
+      c.fillStyle = $('.stk-tc').value; c.fillText(text, S / 2, y);
+    }
+    return out;
+  }
+  const limit = () => Math.max(20, +$('.stk-kb').value || 100) * 1024;
+  async function encode(c: HTMLCanvasElement) {
+    const r = await fitQuality(async (q) => (await canvasBlob(c, 'image/webp', q)).size, limit());
+    const blob = await canvasBlob(c, 'image/webp', r.q);
+    return { blob, q: r.q, fits: r.fits && blob.type === 'image/webp', isWebp: blob.type === 'image/webp' };
+  }
+  let busy = 0;
+  async function show() {
+    const s = sticker(); if (!s) return;
+    $('.stk-out').hidden = false;
+    $('.stk-ov').textContent = $('.stk-ol').value; $('.stk-sv').textContent = $('.stk-size').value;
+    view.getContext('2d')!.clearRect(0, 0, S, S); view.getContext('2d')!.drawImage(s, 0, 0);
+    const id = ++busy, e = await encode(s); if (id !== busy) return;
+    info.textContent = e.isWebp ? `WebP ${S} × ${S} px, ${(e.blob.size / 1024).toFixed(0)} KB at quality ${Math.round(e.q * 100)}${e.fits ? ' (fits the limit).' : ': still over the limit, try a smaller subject or no text.'}` : 'This browser cannot save WebP, so the file will be a PNG. Try Chrome, Edge or Firefox for WebP.';
+  }
+  picker.onChange(show);
+  for (const e of ['.stk-ol', '.stk-oc', '.stk-size', '.stk-text', '.stk-pos', '.stk-tc', '.stk-kb']) $(e).addEventListener('input', show);
+  gate.onReady(() => { picker.enable(); });
+  $('.stk-dl').addEventListener('click', async () => { const s = sticker(); if (!s) return; const e = await encode(s); saveBlob(e.blob, e.isWebp ? 'sticker.webp' : 'sticker.png'); });
+  function renderPack() {
+    $('.stk-pack').hidden = !pack.length; $('.stk-pn').textContent = String(pack.length);
+    const t = $('.stk-thumbs'); t.textContent = '';
+    pack.forEach((p, i) => {
+      const d = document.createElement('div'); d.className = 'stk-th'; const im = new Image(); im.src = p.url; im.alt = p.name; const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'Remove ' + p.name);
+      x.addEventListener('click', () => { URL.revokeObjectURL(p.url); pack.splice(i, 1); renderPack(); }); d.append(im, x); t.append(d);
+    });
+  }
+  $('.stk-add').addEventListener('click', async () => {
+    const s = sticker(); if (!s) return; const e = await encode(s);
+    const n = pack.length + 1; pack.push({ name: `sticker-${String(n).padStart(2, '0')}.${e.isWebp ? 'webp' : 'png'}`, blob: e.blob, url: URL.createObjectURL(e.blob) }); renderPack();
+    info.textContent = `Added sticker ${n} (${(e.blob.size / 1024).toFixed(0)} KB). Open another photo to make the next one.`;
+  });
+  $('.stk-clear').addEventListener('click', () => { pack.forEach((p) => URL.revokeObjectURL(p.url)); pack = []; renderPack(); });
+  $('.stk-zip').addEventListener('click', async () => {
+    const { zipSync } = await import('fflate'); const files: Record<string, Uint8Array> = {};
+    for (const p of pack) files[p.name] = new Uint8Array(await p.blob.arrayBuffer());
+    saveBlob(new Blob([zipSync(files, { level: 0 })], { type: 'application/zip' }), 'sticker-pack.zip');
+  });
+</script>

@@ -149,10 +149,12 @@ export async function renderVideo(sources: (SourceSpec | Blob)[], o: RenderOptio
   if (pcm) pcm = pcm.map((c) => fitLen(c, outN));
   const note: string[] = [];
   if (pcm) { const db = limit(pcm); if (db > 0.05) note.push(`The sound was turned down ${db.toFixed(1)} dB so it does not clip.`); }
-  const w = await writer({ video: true, audio: !!pcm, quality: o.quality, prefer: o.prefer });
+  // background 'transparent': keep see-through parts (WebM with VP9 alpha; many apps show it as black).
+  const clear = o.background === 'transparent';
+  const w = await writer({ video: true, audio: !!pcm, quality: o.quality, prefer: clear ? 'webm' : o.prefer });
   const canvas = new OffscreenCanvas(width, height), ctx = canvas.getContext('2d')!;
   ctx.imageSmoothingQuality = 'high';
-  const vs = new M.CanvasSource(canvas, { codec: w.vcodec, bitrate: w.quality, keyFrameInterval: 2 });
+  const vs = new M.CanvasSource(canvas, { codec: w.vcodec, bitrate: w.quality, keyFrameInterval: 2, ...(clear ? { alpha: 'keep' as const } : {}) });
   w.output.addVideoTrack(vs, { frameRate: fps });
   const as = pcm ? new M.AudioSampleSource({ codec: w.acodec, bitrate: new M.Quality(0.75) }) : null;
   if (as) w.output.addAudioTrack(as);
@@ -168,7 +170,7 @@ export async function renderVideo(sources: (SourceSpec | Blob)[], o: RenderOptio
         const frames: Frame[] = [];
         for (const it of iters) frames.push((await it.next()).value ?? null);
         ctx.save();
-        ctx.fillStyle = o.background ?? '#000'; ctx.fillRect(0, 0, width, height);
+        if (clear) ctx.clearRect(0, 0, width, height); else { ctx.fillStyle = o.background ?? '#000'; ctx.fillRect(0, 0, width, height); }
         info.k = k;
         await o.draw(ctx, frames, outT[k], info);
         ctx.restore();

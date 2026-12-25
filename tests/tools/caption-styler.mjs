@@ -1,0 +1,30 @@
+// #T2301 Caption styler
+export const path = '/everyday/caption-styler/';
+import { fjOpen, fjRender } from '../lib/fj-helpers.mjs';
+export default async ({ page, check, BASE }) => {
+  await page.goto(`${BASE}/everyday/caption-styler/`); await page.waitForTimeout(300);
+  const R = '.cps';
+  await fjOpen(page, R, 'v', 'person.webm');
+  const set = (k, v) => page.$eval(`${R} [data-k=${k}]`, (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, v);
+  const green = () => page.$eval(`${R} .fj-canvas`, (c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 1] > 200 && d[i] < 80 && d[i + 2] < 80) n++; return n; });
+  await set('c2', '#00ff00'); await page.waitForTimeout(800);
+  check((await green()) > 30, `caption-styler: karaoke highlight colour shows on the spoken word (${await green()} green pixels)`);
+  check((await page.textContent(`${R} .cps-n`)).startsWith('3 captions found'), 'caption-styler: example captions found');
+  await set('srt', ''); await page.waitForTimeout(800);
+  check((await green()) === 0 && (await page.textContent(`${R} .cps-n`)).includes('No captions found'), 'caption-styler: no captions, no text, friendly message');
+  await set('srt', '1\n00:00:00,000 --> 00:00:01,000\nHello world\n'); await page.$eval(`${R} .fj-scrub`, (e) => { e.value = '0.5'; e.dispatchEvent(new Event('input', { bubbles: true })); }); await set('look', 'pop'); await set('c1', '#00ff00'); await page.waitForTimeout(800);
+  check((await green()) > 30, `caption-styler: bold pop in the chosen text colour (${await green()})`);
+  await set('look', 'boxed'); await set('c4', '#00ff00'); await page.waitForTimeout(800);
+  check((await green()) > 300, `caption-styler: boxed style paints the chosen box colour (${await green()})`);
+  await set('shift', '1.5'); await page.waitForTimeout(800);
+  check((await green()) === 0, 'caption-styler: moving the captions 1.5 s later hides them at 0.5 s');
+  await set('shift', '0');
+  await set('place', 'top'); await page.waitForTimeout(600);
+  const top = await page.$eval(`${R} .fj-canvas`, (c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, Math.floor(c.height * 0.35)).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 1] > 200 && d[i] < 80 && d[i + 2] < 80) n++; return n; });
+  check(top > 100, `caption-styler: position top puts the text in the top third (${top})`);
+  await set('look', 'karaoke'); await set('srt', '1\n00:00:00,000 --> 00:00:01,800\nOne two three four five six\n'); await set('maxw', '3');
+  await page.waitForTimeout(600);
+  check((await page.textContent(`${R} .fj-plan`)).startsWith('2 captions'), `caption-styler: 6 words with 3 per line make 2 pieces (${await page.textContent(R + ' .fj-plan')})`);
+  const r = await fjRender(page, R);
+  check(r.size.join('x') === '320x400' && Math.abs(r.duration - 2) < 0.2, `caption-styler: result video (${r.size}, ${r.duration}; ${r.text})`);
+};

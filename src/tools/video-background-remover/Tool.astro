@@ -1,0 +1,89 @@
+---
+// #T2318 Video background remover: cut the person out of every frame with an on-device AI model (MediaPipe Selfie
+// Segmenter, Apache-2.0) and put a blur, a colour, a picture or another video behind. No green screen needed.
+// Shared page: src/components/video/FrameJob.astro; AI: src/lib/ai/ (vision.ts, cutout.ts). Nothing is uploaded.
+import FrameJob from '../../components/video/FrameJob.astro';
+import ModelGate from '../../components/ai/ModelGate.astro';
+const inputs = [
+  { key: 'v', label: 'Open a video of a person', kind: 'video' as const },
+  { key: 'bg', label: 'Background picture', kind: 'image' as const, optional: true, hint: 'A photo to put behind. Or choose a background video, or a blur or colour below.' },
+  { key: 'bgv', label: 'Background video', kind: 'video' as const, optional: true, hint: 'A video to put behind (it loops if it is shorter).' },
+];
+---
+<div class="vbr">
+  <ModelGate models={['selfie']} />
+  <FrameJob cls="vbr-job" go="Make the video" inputs={inputs}>
+    <label>Behind the person
+      <select data-k="behind"><option value="blur" selected>Blur the real background</option><option value="colour">A colour</option><option value="file">My picture or video (open one above)</option><option value="none">Nothing (see-through, WebM)</option></select>
+    </label>
+    <label>Blur strength <input type="range" data-k="blur" min="4" max="60" step="1" value="22" /></label>
+    <label>Colour <input type="color" data-k="bgc" value="#20324d" /></label>
+    <label>Edge softness <input type="range" data-k="soft" min="0" max="8" step="1" value="2" /></label>
+    <label>Grow or shrink the cut-out <input type="range" data-k="grow" min="-0.25" max="0.25" step="0.01" value="0" /></label>
+    <label>Steadiness (less flicker) <input type="range" data-k="steady" min="0" max="0.85" step="0.05" value="0.5" /></label>
+    <label class="check"><input type="checkbox" data-k="fine" checked /> Follow hair and outlines closely (slower)</label>
+    <label>Shape <select data-k="shape"><option value="same" selected>Same as the video</option><option value="9:16">Tall 9:16</option><option value="16:9">Wide 16:9</option><option value="1:1">Square</option></select></label>
+    <label>Quality <select data-k="res"><option value="1080">Up to 1080p</option><option value="720" selected>720p (faster)</option></select></label>
+    <p class="wide vbr-tip">Works best with one or two people facing the camera, in good light. The AI finds people only: a table or a pet stays in the background.</p>
+  </FrameJob>
+</div>
+
+<style is:inline>.vbr-tip { color: var(--muted); font-size: 14px; margin: 0; }</style>
+
+<script>
+  import { setupFrameJob } from '../../lib/video/framejob.ts';
+  import { sizeOf, drawFit, SHAPES } from '../../lib/video/frames.ts';
+  import { setupGate } from '../../lib/ai/gate.ts';
+  import { personSegmenter, type PersonSegmenter } from '../../lib/ai/vision.ts';
+  import { Cutout, drawMasked } from '../../lib/ai/cutout.ts';
+  const wrap = document.querySelector('.vbr') as HTMLElement, root = wrap.querySelector('.vbr-job') as HTMLElement;
+  const gate = setupGate(wrap);
+  let seg: PersonSegmenter | null = null, lastT = -1;
+  const cut = new Cutout();
+  const small = new OffscreenCanvas(256, 256);
+  const job = setupFrameJob(root, {
+    inputs: [
+      { key: 'v', label: '', kind: 'video' },
+      { key: 'bg', label: '', kind: 'image', optional: true },
+      { key: 'bgv', label: '', kind: 'video', optional: true },
+    ],
+    suffix: 'new-background',
+    onOpen: (s, key) => {
+      if (key !== 'v') { const sel = root.querySelector('[data-k=behind]') as HTMLSelectElement; sel.value = 'file'; }
+    },
+    plan: (s) => {
+      const v = s.videos.v;
+      if (!v || !seg) return null;
+      const bgv = s.videos.bgv, bg = s.images.bg, behind = s.v.behind;
+      const shape = SHAPES[s.v.shape], base = shape ? { w: shape.w, h: shape.h } : { w: v.videoWidth, h: v.videoHeight };
+      const short = Math.min(base.w, base.h), k = Math.min(1, +s.v.res / short, 1920 / Math.max(base.w, base.h));
+      const width = Math.round(base.w * k / 2) * 2, height = Math.round(base.h * k / 2) * 2;
+      const opts = { refine: s.checked.fine, soften: +s.v.soft, grow: +s.v.grow, hardness: 2.5, steadiness: +s.v.steady, work: s.checked.fine ? 640 : 384 };
+      const sources = [{ key: 'v' }] as { key: string; time?: (t: number) => number | null }[];
+      if (behind === 'file' && bgv) { const d = bgv.duration; sources.push({ key: 'bgv', time: (t) => t % Math.max(0.1, d - 0.05) }); }
+      const blurPx = +s.v.blur, bgc = s.v.bgc;
+      return {
+        width, height, duration: v.duration, sources, audio: { keep: 0 },
+        background: behind === 'none' ? 'transparent' : undefined,
+        draw: (ctx, [f, b], t) => {
+          if (!f) return;
+          if (t < lastT || t - lastT > 0.5) cut.reset();
+          lastT = t;
+          const { w: sw, h: sh } = sizeOf(f);
+          // The model looks at a small copy (it works at 256 px), the cut-out is lined up with the full frame.
+          small.width = 256; small.height = Math.max(2, Math.round(256 * sh / sw));
+          small.getContext('2d')!.drawImage(f, 0, 0, small.width, small.height);
+          const alpha = cut.mask(seg!.mask(small), f, sw, sh, opts);
+          const sc = Math.max(width / sw, height / sh), w = sw * sc, h = sh * sc, x = (width - w) / 2, y = (height - h) / 2;
+          if (behind === 'blur') { ctx.save(); ctx.filter = `blur(${blurPx * width / 1080}px)`; ctx.drawImage(f, x - 20, y - 20, w + 40, h + 40); ctx.restore(); }
+          else if (behind === 'colour') { ctx.fillStyle = bgc; ctx.fillRect(0, 0, width, height); }
+          else if (behind === 'file') { if (b) drawFit(ctx, b, 0, 0, width, height, 'cover'); else if (bg) drawFit(ctx, bg, 0, 0, width, height, 'cover'); else { ctx.fillStyle = bgc; ctx.fillRect(0, 0, width, height); } }
+          else ctx.clearRect(0, 0, width, height);
+          drawMasked(ctx, f, alpha, x, y, w, h);
+        },
+      };
+    },
+    describe: (s, p) => !seg ? 'Download the AI model above to see the preview.' : p ? `${p.width} × ${p.height}, ${p.duration.toFixed(1)} s. Behind: ${s.v.behind === 'blur' ? 'the real background, blurred' : s.v.behind === 'colour' ? 'a colour' : s.v.behind === 'none' ? 'nothing (see-through)' : s.videos.bgv ? 'your video' : s.images.bg ? 'your picture' : 'a colour (open a picture or video above)'}. Sound kept.` : '',
+  });
+  gate.onReady(async () => { seg = await personSegmenter('fast'); job.refresh(); });
+</script>

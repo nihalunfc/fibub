@@ -1,0 +1,90 @@
+---
+// #T2348 Cartoon portrait: AnimeGANv2 face_paint (MIT) on the device (src/lib/ai/imaging.ts) repaints a photo in a
+// soft hand-painted cartoon style; strength blends with the original. Nothing is uploaded.
+import ModelGate from '../../components/ai/ModelGate.astro';
+---
+<div class="tool-ui ap">
+  <ModelGate models={['hf-runtime', 'anime-face']} runtime={false} />
+  <div class="ap-row">
+    <button type="button" class="btn ap-open">Open a photo</button>
+    <input type="file" class="ap-file" accept="image/*" hidden />
+    <span class="ap-name">A face or a person works best. It stays on this device.</span>
+  </div>
+  <div class="ap-grid">
+    <label>Detail (working size)
+      <select class="ap-size"><option value="448" selected>448 px (one pass, best for faces)</option><option value="896">896 px (more detail, 4 passes)</option><option value="1344">1344 px (whole scenes, 9 passes)</option></select></label>
+    <label>Cartoon strength: <b class="ap-sv">100</b>%<input type="range" class="ap-str" min="0" max="100" value="100" /></label>
+    <label>Colour boost: <b class="ap-cv">10</b>%<input type="range" class="ap-col" min="0" max="60" value="10" /></label>
+  </div>
+  <p class="ap-help">Detail is the size the AI paints at: a face filling the photo looks best at 448, a whole scene at 1344. Strength mixes the painting with your photo. Colour boost makes the colours a little richer.</p>
+  <div class="ap-row"><button type="button" class="btn ap-go" disabled>Make the cartoon</button></div>
+  <p class="ap-info" aria-live="polite"></p>
+  <div class="ap-out" hidden>
+    <div class="ap-stage"><canvas class="ap-canvas"></canvas></div>
+    <div class="ap-row">
+      <button type="button" class="btn ap-png">Download PNG</button>
+      <button type="button" class="btn secondary ap-jpg">Download JPG</button>
+      <button type="button" class="btn secondary ap-orig">Hold to see the original</button>
+    </div>
+  </div>
+</div>
+<style is:inline>
+.ap{display:grid;gap:10px;margin-bottom:32px}
+.ap-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ap-row .btn{min-height:44px;user-select:none;touch-action:manipulation}
+.ap-name,.ap-help,.ap-info{margin:0;font-size:14px;color:var(--muted)}
+.ap-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}@media (max-width:620px){.ap-grid{grid-template-columns:1fr}}
+.ap label{display:grid;gap:4px;font-size:14px;color:var(--muted)}
+.ap input[type=range]{width:100%;min-height:32px;accent-color:var(--accent)}
+.ap-out{display:grid;gap:10px}.ap-out[hidden]{display:none}
+.ap-stage{border-radius:10px;overflow:hidden;line-height:0;background:#222}
+.ap-canvas{width:100%;height:auto;display:block;max-height:75vh;object-fit:contain}
+</style>
+<script>
+  import { setupGate } from '../../lib/ai/gate';
+  import { canvasBlob, saveBlob } from '../../lib/creator/ai-background-remover-picker';
+  const root = document.querySelector('.ap') as HTMLElement;
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const gate = setupGate(root);
+  const file = $<HTMLInputElement>('.ap-file'), go = $<HTMLButtonElement>('.ap-go'), info = $('.ap-info'), view = $<HTMLCanvasElement>('.ap-canvas');
+  let img: ImageBitmap | null = null, base = 'photo', painted: HTMLCanvasElement | null = null, orig: HTMLCanvasElement | null = null, showOrig = false;
+  $('.ap-open').addEventListener('click', () => file.click());
+  file.addEventListener('change', async () => {
+    const f = file.files?.[0]; if (!f) return;
+    try { img = await createImageBitmap(f, { imageOrientation: 'from-image' }); } catch { info.textContent = 'This browser could not open that picture.'; return; }
+    base = f.name.replace(/\.[^.]+$/, '') || 'photo'; $('.ap-name').textContent = `${f.name}: ${img.width} × ${img.height}`;
+    go.disabled = false; painted = null; info.textContent = 'Press Make the cartoon.';
+  });
+  function draw() {
+    if (!painted || !orig) return;
+    const w = painted.width, h = painted.height; view.width = w; view.height = h;
+    const x = view.getContext('2d', { willReadFrequently: true })!;
+    x.drawImage(orig, 0, 0, w, h);
+    if (showOrig) return;
+    const s = +$<HTMLInputElement>('.ap-str').value / 100, c = +$<HTMLInputElement>('.ap-col').value / 100;
+    x.globalAlpha = s; x.filter = c ? `saturate(${1 + c}) contrast(${1 + c / 3})` : 'none'; x.drawImage(painted, 0, 0); x.globalAlpha = 1; x.filter = 'none';
+    $('.ap-sv').textContent = String(Math.round(s * 100)); $('.ap-cv').textContent = String(Math.round(c * 100));
+  }
+  root.querySelectorAll('.ap-str,.ap-col').forEach((e) => e.addEventListener('input', draw));
+  const hold = (v: boolean) => () => { showOrig = v; draw(); };
+  const ob = $('.ap-orig'); ob.addEventListener('pointerdown', hold(true)); ob.addEventListener('pointerup', hold(false)); ob.addEventListener('pointerleave', hold(false));
+  go.addEventListener('click', async () => {
+    if (!img) return;
+    go.disabled = true; const t0 = performance.now();
+    try {
+      if (!gate.isReady()) { info.textContent = 'Downloading the AI model first…'; (root.querySelector('.ai-gate-go') as HTMLButtonElement)?.click(); }
+      await gate.ready();
+      info.textContent = 'Painting on this device…';
+      const size = +$<HTMLSelectElement>('.ap-size').value;
+      const src = document.createElement('canvas'); src.width = img.width; src.height = img.height; src.getContext('2d')!.drawImage(img, 0, 0);
+      const { cartoon } = await import('../../lib/ai/imaging');
+      painted = await cartoon(src, size, (p) => (info.textContent = `Painting on this device… ${Math.round(p * 100)}%`));
+      orig = document.createElement('canvas'); orig.width = painted.width; orig.height = painted.height;
+      const ox = orig.getContext('2d')!; ox.imageSmoothingQuality = 'high'; ox.drawImage(img, 0, 0, painted.width, painted.height);
+      $('.ap-out').hidden = false; draw();
+      info.textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s: ${painted.width} × ${painted.height}.`;
+    } catch (e) { info.textContent = 'Something went wrong: ' + ((e as Error).message || e); }
+    finally { go.disabled = false; }
+  });
+  $('.ap-png').addEventListener('click', async () => saveBlob(await canvasBlob(view, 'image/png'), `${base}-cartoon.png`));
+  $('.ap-jpg').addEventListener('click', async () => saveBlob(await canvasBlob(view, 'image/jpeg', 0.92), `${base}-cartoon.jpg`));
+</script>

@@ -1,0 +1,105 @@
+---
+// #T2342 Text behind subject: big text between the background and the AI cut-out person or object. On this device.
+import ModelGate from '../../components/ai/ModelGate.astro';
+import AiSubjectPicker from '../../components/creator/AiSubjectPicker.astro';
+---
+<div class="tool-ui tbs">
+  <ModelGate models={['selfie-multi', 'magic-touch']} />
+  <AiSubjectPicker brush={true} />
+  <div class="tbs-out" hidden>
+    <h2 class="tbs-h">Your picture</h2>
+    <div class="tbs-stage"><canvas class="tbs-canvas"></canvas></div>
+    <p class="tbs-info">Drag the text to move it. It sits behind the subject, so the subject can overlap it.</p>
+    <div class="tbs-grid">
+      <label class="tbs-wide">Text (a new line starts a new row)<textarea class="tbs-text" rows="2">SUMMER</textarea></label>
+      <label>Font <select class="tbs-font">
+        <option value="impact" selected>Impact (tall and bold)</option><option value="sans">Bold sans</option><option value="serif">Serif</option><option value="round">Rounded</option><option value="mono">Mono</option><option value="script">Script</option></select></label>
+      <label>Size: <b class="tbs-sv">28</b>% of the width<input type="range" class="tbs-size" min="5" max="80" value="28" /></label>
+      <label>Colour <input type="color" class="tbs-col" value="#ffffff" /></label>
+      <label>Opacity: <b class="tbs-ov">100</b>%<input type="range" class="tbs-op" min="10" max="100" value="100" /></label>
+      <label>Outline colour <input type="color" class="tbs-oc" value="#000000" /></label>
+      <label>Outline width: <b class="tbs-wv">0</b><input type="range" class="tbs-ow" min="0" max="20" value="0" /></label>
+      <label>Tilt: <b class="tbs-tv">0</b>°<input type="range" class="tbs-tilt" min="-45" max="45" value="0" /></label>
+      <label>Letter spacing: <b class="tbs-lv">0</b><input type="range" class="tbs-ls" min="-5" max="30" value="0" /></label>
+      <label class="tbs-chk"><input type="checkbox" class="tbs-up" checked /> CAPITAL LETTERS</label>
+    </div>
+    <div class="tbs-btns">
+      <button type="button" class="btn tbs-png">Download PNG</button>
+      <button type="button" class="btn secondary tbs-jpg">Download JPG (smaller)</button>
+      <button type="button" class="btn secondary tbs-center">Centre the text</button>
+    </div>
+  </div>
+</div>
+<style is:inline>
+.tbs{display:grid;gap:12px;margin-bottom:32px}
+.tbs-out{display:grid;gap:10px}.tbs-out[hidden]{display:none}
+.tbs-h{font-size:1.1rem;margin:0}
+.tbs-stage{border-radius:10px;overflow:hidden;line-height:0;background:#222}
+.tbs-canvas{width:100%;height:auto;display:block;max-height:75vh;object-fit:contain;touch-action:none;cursor:move}
+.tbs-info{margin:0;font-size:14px;color:var(--muted)}
+.tbs-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tbs-wide{grid-column:1/-1}
+@media (max-width:520px){.tbs-grid{grid-template-columns:1fr}}
+.tbs label{display:grid;gap:4px;font-size:14px;color:var(--muted)}
+.tbs textarea,.tbs select,.tbs input[type=color]{font:inherit;padding:8px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%;box-sizing:border-box}
+.tbs input[type=range]{width:100%;min-height:32px;accent-color:var(--accent)}
+.tbs .tbs-chk{display:flex;gap:8px;align-items:center}
+.tbs-btns{display:flex;gap:8px;flex-wrap:wrap}.tbs-btns .btn{min-height:44px}
+</style>
+<script>
+  import { setupGate } from '../../lib/ai/gate';
+  import { mountPicker, canvasBlob, saveBlob } from '../../lib/creator/ai-background-remover-picker';
+  const root = document.querySelector('.tbs') as HTMLElement;
+  const $ = <T extends HTMLElement = HTMLInputElement>(s: string) => root.querySelector(s) as T;
+  const gate = setupGate(root), picker = mountPicker(root.querySelector('[data-sp]') as HTMLElement, { brush: true });
+  const view = $<HTMLCanvasElement>('.tbs-canvas');
+  const FONTS: Record<string, string> = {
+    impact: '900 {s}px Impact, Haettenschweiler, "Arial Narrow Bold", "Arial Black", sans-serif',
+    sans: '800 {s}px system-ui, "Segoe UI", Arial, sans-serif',
+    serif: '800 {s}px Georgia, "Times New Roman", serif',
+    round: '800 {s}px ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif',
+    mono: '800 {s}px ui-monospace, Menlo, Consolas, monospace',
+    script: 'italic 700 {s}px "Brush Script MT", "Segoe Script", cursive',
+  };
+  let pos = { x: 0.5, y: 0.35 };
+  function draw(c: HTMLCanvasElement, W: number) {
+    const photo = picker.photo(), cut = picker.cutout(); if (!photo || !cut) return;
+    const H = Math.round(W * photo.height / photo.width); c.width = W; c.height = H;
+    const x = c.getContext('2d')!; x.imageSmoothingQuality = 'high';
+    x.drawImage(photo, 0, 0, W, H);
+    let t = $('.tbs-text').value; if ($('.tbs-up').checked) t = t.toUpperCase();
+    const lines = t.split('\n'), fs = +$('.tbs-size').value / 100 * W;
+    x.save(); x.translate(pos.x * W, pos.y * H); x.rotate(+$('.tbs-tilt').value * Math.PI / 180);
+    x.font = FONTS[$<HTMLSelectElement>('.tbs-font').value].replace('{s}', String(fs)); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    (x as any).letterSpacing = +$('.tbs-ls').value / 100 * fs * 0.2 + 'px';
+    x.globalAlpha = +$('.tbs-op').value / 100;
+    const lh = fs * 1.05, y0 = -((lines.length - 1) * lh) / 2, ow = +$('.tbs-ow').value;
+    lines.forEach((ln, i) => {
+      if (ow > 0) { x.lineWidth = ow / 100 * fs * 0.6; x.strokeStyle = $('.tbs-oc').value; x.strokeText(ln, 0, y0 + i * lh); }
+      x.fillStyle = $('.tbs-col').value; x.fillText(ln, 0, y0 + i * lh);
+    });
+    x.restore();
+    x.drawImage(cut, 0, 0, W, H);
+  }
+  const show = () => {
+    if (!picker.photo() || !picker.alpha()) return;
+    $('.tbs-out').hidden = false;
+    for (const [a, b] of [['.tbs-sv', '.tbs-size'], ['.tbs-ov', '.tbs-op'], ['.tbs-wv', '.tbs-ow'], ['.tbs-tv', '.tbs-tilt'], ['.tbs-lv', '.tbs-ls']]) $(a).textContent = $(b).value;
+    draw(view, Math.min(1000, picker.photo()!.width));
+  };
+  picker.onChange(show);
+  for (const e of ['.tbs-text', '.tbs-font', '.tbs-size', '.tbs-col', '.tbs-op', '.tbs-oc', '.tbs-ow', '.tbs-tilt', '.tbs-ls', '.tbs-up']) $(e).addEventListener('input', show);
+  let drag = false;
+  const move = (e: PointerEvent) => { const r = view.getBoundingClientRect(); pos = { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) }; show(); };
+  view.addEventListener('pointerdown', (e) => { drag = true; view.setPointerCapture(e.pointerId); move(e); });
+  view.addEventListener('pointermove', (e) => { if (drag) move(e); });
+  view.addEventListener('pointerup', () => { drag = false; });
+  $('.tbs-center').addEventListener('click', () => { pos = { x: 0.5, y: 0.5 }; show(); });
+  gate.onReady(() => { picker.enable(); });
+  async function dl(type: string, ext: string, q?: number) {
+    const p = picker.photo(); if (!p) return; const c = document.createElement('canvas'); draw(c, p.width);
+    saveBlob(await canvasBlob(c, type, q), `text-behind.${ext}`);
+  }
+  $('.tbs-png').addEventListener('click', () => dl('image/png', 'png'));
+  $('.tbs-jpg').addEventListener('click', () => dl('image/jpeg', 'jpg', 0.92));
+</script>

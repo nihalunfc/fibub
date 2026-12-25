@@ -1,0 +1,172 @@
+---
+// #T2322 Video transitions: join 2 to 10 clips with a transition at each join (crossfade, dips, slide, push, zoom, whip,
+// glitch, wipe), duration per join, sound crossfades. Shared page: src/components/video/FrameJob.astro; timeline maths
+// src/lib/creator/video-transitions.ts. Nothing is uploaded.
+import FrameJob from '../../components/video/FrameJob.astro';
+import { KINDS } from '../../lib/creator/video-transitions.ts';
+const inputs = Array.from({ length: 10 }, (_, i) => ({ key: 'c' + (i + 1), label: i === 0 ? 'Open the first clip' : i === 1 ? 'Open the second clip' : 'Add clip ' + (i + 1), kind: 'video' as const, optional: i > 1 }));
+---
+<FrameJob cls="vtr" go="Join the clips" inputs={inputs}>
+  <label>Shape of the result
+    <select data-k="shape">
+      <option value="first" selected>Same as the first clip</option>
+      <option value="9:16">Tall 9:16 (Reels, Shorts, TikTok)</option>
+      <option value="1:1">Square 1:1</option>
+      <option value="16:9">Wide 16:9 (YouTube)</option>
+    </select>
+  </label>
+  <label>Clips that do not fit the shape
+    <select data-k="fit">
+      <option value="cover" selected>Fill it (crop the edges)</option>
+      <option value="contain">Show all of it (black bars)</option>
+    </select>
+  </label>
+  <label>Same transition for every join
+    <select class="vtr-all"><option value="">Choose one…</option>{Object.entries(KINDS).map(([k, v]) => <option value={k}>{v}</option>)}</select>
+  </label>
+  {Array.from({ length: 9 }, (_, i) => (
+    <fieldset class="wide vtr-join" data-join={i + 1} hidden>
+      <legend>Between clip {i + 1} and clip {i + 2}</legend>
+      <label>Transition
+        <select data-k={`k${i + 1}`}>{Object.entries(KINDS).map(([k, v]) => <option value={k} selected={k === 'fade'}>{v}</option>)}</select>
+      </label>
+      <label>Length (seconds)
+        <input type="number" data-k={`d${i + 1}`} value="0.6" min="0.1" max="3" step="0.1" inputmode="decimal" />
+      </label>
+    </fieldset>
+  ))}
+  <p class="wide vtr-tip">A transition overlaps the end of one clip with the start of the next, so the video gets a little shorter. It is never longer than half of either clip. The sound crossfades too.</p>
+</FrameJob>
+
+<style is:inline>
+  .vtr fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 10px; min-width: 0; }
+  .vtr fieldset[hidden] { display: none; }
+  .vtr legend { font-weight: 600; padding: 0 4px; }
+  .vtr .vtr-tip { color: var(--muted); font-size: 14px; margin: 0; }
+  .vtr .fj-drop[hidden] { display: none; }
+</style>
+
+<script>
+  import { setupFrameJob, type JobState } from '../../lib/video/framejob.ts';
+  import { sizeOf } from '../../lib/video/frames.ts';
+  import { withPixels, rgbSplit, rng } from '../../lib/video/fx.ts';
+  import { layout, stateAt, clipTime, mixClips, easeInOut, type Join } from '../../lib/creator/video-transitions.ts';
+  import { resample, toMono } from '../../lib/audio/pcm.ts';
+  const root = document.querySelector('.vtr') as HTMLElement;
+  const KEYS = Array.from({ length: 10 }, (_, i) => 'c' + (i + 1));
+  const sounds: Record<string, Float32Array[] | null> = {};
+  const loaded = (s: JobState) => { let n = 0; for (const k of KEYS) { if (s.videos[k]) n++; else break; } return n; };
+  // Show a drop box for each loaded clip plus the next one; show a join box between two loaded clips.
+  function layoutUi(s: JobState) {
+    const n = loaded(s);
+    root.querySelectorAll<HTMLElement>('.fj-drop').forEach((d, i) => { d.hidden = i > Math.max(1, n); });
+    root.querySelectorAll<HTMLElement>('.vtr-join').forEach((f) => { f.hidden = +f.dataset.join! >= n; });
+  }
+  layoutUi({ videos: {} } as JobState);
+  root.querySelector('.vtr-all')!.addEventListener('change', (e) => {
+    const v = (e.target as HTMLSelectElement).value; if (!v) return;
+    root.querySelectorAll<HTMLSelectElement>('select[data-k^=k]').forEach((sel) => { if (/^k\d$/.test(sel.dataset.k!)) sel.value = v; });
+    (e.target as HTMLSelectElement).value = ''; root.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
+  /** Draw a frame in the box with fit; alpha, offset (px) and scale about the centre. */
+  function put(ctx: any, f: CanvasImageSource | null, W: number, H: number, fit: string, o: { a?: number; dx?: number; dy?: number; sc?: number } = {}) {
+    if (!f) return;
+    const { w, h } = sizeOf(f); if (!w || !h) return;
+    const k = fit === 'cover' ? Math.max(W / w, H / h) : Math.min(W / w, H / h), sc = o.sc ?? 1;
+    const dw = w * k * sc, dh = h * k * sc;
+    ctx.save(); ctx.globalAlpha *= o.a ?? 1;
+    ctx.drawImage(f, (W - dw) / 2 + (o.dx ?? 0), (H - dh) / 2 + (o.dy ?? 0), dw, dh);
+    ctx.restore();
+  }
+  /** Average several copies of a drawing (motion blur): each pass is drawn at 1/(i+1) so the result is the plain average. */
+  function blurred(ctx: any, samples: number, one: (i: number) => void) { for (let i = 0; i < samples; i++) { ctx.save(); ctx.globalAlpha = 1 / (i + 1); one(i); ctx.restore(); } }
+
+  function transition(ctx: any, kind: string, A: CanvasImageSource | null, B: CanvasImageSource | null, p: number, W: number, H: number, fit: string, t: number, sc = 1) {
+    const e = easeInOut(p);
+    switch (kind) {
+      case 'dipblack': case 'dipwhite':
+        ctx.fillStyle = kind === 'dipblack' ? '#000' : '#fff'; ctx.fillRect(0, 0, W, H);
+        if (p < 0.5) put(ctx, A, W, H, fit, { a: 1 - p * 2 }); else put(ctx, B, W, H, fit, { a: p * 2 - 1 }); break;
+      case 'slide': put(ctx, A, W, H, fit); put(ctx, B, W, H, fit, { dx: W * (1 - e) }); break;
+      case 'push': put(ctx, A, W, H, fit, { dx: -W * e }); put(ctx, B, W, H, fit, { dx: W * (1 - e) }); break;
+      case 'zoom': put(ctx, A, W, H, fit, { sc: 1 + 1.2 * e, a: 1 - e }); put(ctx, B, W, H, fit, { sc: 1.5 - 0.5 * e, a: e }); break;
+      case 'whip': {
+        const spread = W * 0.35 * Math.sin(Math.PI * p), x = e * e * (3 - 2 * e);
+        blurred(ctx, 9, (i) => { const off = (i / 8 - 0.5) * spread; put(ctx, A, W, H, fit, { dx: -W * x + off }); put(ctx, B, W, H, fit, { dx: W * (1 - x) + off }); });
+        break;
+      }
+      case 'glitch': {
+        const src = p < 0.5 ? A : B, R = rng(Math.floor(t * 24) + 3), amt = Math.sin(Math.PI * p);
+        put(ctx, src, W, H, fit);
+        const bands = 4 + Math.round(8 * amt), cw = ctx.canvas.width, ch = ctx.canvas.height;
+        const copy = new OffscreenCanvas(cw, ch); copy.getContext('2d')!.drawImage(ctx.canvas, 0, 0);
+        for (let i = 0; i < bands; i++) {
+          const y = Math.floor(R() * H), h = Math.max(4, Math.floor(R() * H * 0.12)), dx = Math.round((R() - 0.5) * W * 0.4 * amt);
+          ctx.drawImage(copy, 0, y * sc, cw, h * sc, dx, y, W, h);
+        }
+        withPixels(ctx, (px) => rgbSplit(px, Math.max(1, W * 0.02 * amt * sc), 0)); break;
+      }
+      case 'wipe': {
+        put(ctx, A, W, H, fit);
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W * e, H); ctx.clip(); put(ctx, B, W, H, fit); ctx.restore();
+        if (p > 0 && p < 1) { ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(W * e - 2, 0, 4, H); }
+        break;
+      }
+      default: put(ctx, A, W, H, fit); put(ctx, B, W, H, fit, { a: e });
+    }
+  }
+
+  const memo: { key: string; pcm: Float32Array[] | null } = { key: '', pcm: null };
+  setupFrameJob(root, {
+    inputs: KEYS.map((k, i) => ({ key: k, label: 'Clip ' + (i + 1), kind: 'video' as const, optional: i > 1 })),
+    suffix: 'joined',
+    onOpen: async (s, key) => {
+      layoutUi(s);
+      sounds[key] = null;
+      try {
+        const { decodeFile } = await import('../../lib/audio/browser.ts');
+        const snd = await decodeFile(s.files[key]!);
+        const two = snd.chans.length >= 2 ? [snd.chans[0], snd.chans[1]] : [snd.chans[0], snd.chans[0]];
+        sounds[key] = snd.rate === 48000 ? two : two.map((c) => resample(c, snd.rate, 48000));
+      } catch { sounds[key] = null; }
+    },
+    plan: (s) => {
+      const n = loaded(s);
+      if (n < 2) return null;
+      layoutUi(s);
+      const keys = KEYS.slice(0, n), vids = keys.map((k) => s.videos[k]!);
+      const lens = vids.map((v) => v.duration);
+      const joins: Join[] = Array.from({ length: n - 1 }, (_, i) => ({ kind: s.v['k' + (i + 1)] || 'fade', dur: +s.v['d' + (i + 1)] || 0.6 }));
+      const L = layout(lens, joins);
+      let width: number, height: number;
+      const f = vids[0], shape = s.v.shape;
+      if (shape === 'first') { const k = Math.min(1, 1920 / Math.max(f.videoWidth, f.videoHeight)); width = Math.round(f.videoWidth * k / 2) * 2; height = Math.round(f.videoHeight * k / 2) * 2; }
+      else { const d = { '9:16': [1080, 1920], '1:1': [1080, 1080], '16:9': [1920, 1080] }[shape as '9:16'] ?? [1080, 1920]; [width, height] = d; }
+      const fit = s.v.fit || 'cover';
+      const audioKey = lens.map((l) => l.toFixed(2)).join(',') + '|' + joins.map((j) => j.kind + j.dur).join(',') + '|' + keys.map((k) => (sounds[k] ? 1 : 0)).join('');
+      const plan = {
+        width, height, duration: L.total,
+        sources: keys.map((k, i) => ({ key: k, time: (t: number) => clipTime(L, i, t) })),
+        get audio() {
+          if (memo.key !== audioKey) {
+            const clips = keys.map((k, i) => sounds[k] ?? [new Float32Array(Math.round(lens[i] * 48000)), new Float32Array(Math.round(lens[i] * 48000))]);
+            memo.key = audioKey; memo.pcm = mixClips(clips, L, 48000);
+          }
+          return { pcm: memo.pcm! };
+        },
+        draw: (ctx: any, frames: (CanvasImageSource | null)[], t: number, info: { scale: number }) => {
+          const st = stateAt(L, t);
+          if ('join' in st) transition(ctx, joins[st.join].kind, frames[st.join], frames[st.join + 1], st.p, width, height, fit, t, info.scale);
+          else put(ctx, frames[st.clip], width, height, fit);
+        },
+      };
+      return plan as any;
+    },
+    describe: (s, p) => {
+      if (!p) return '';
+      const n = loaded(s), sum = [...Array(n)].reduce((a, _, i) => a + s.videos[KEYS[i]]!.duration, 0);
+      return `${n} clips, ${sum.toFixed(1)} s of footage becomes ${p.duration.toFixed(1)} s, ${p.width} × ${p.height}. The sound crossfades at each join.`;
+    },
+  });
+</script>
