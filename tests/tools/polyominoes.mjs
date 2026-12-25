@@ -40,8 +40,10 @@ export default async ({ page, check, BASE }) => {
   check((await txt('.pl-f-tot')) === '8' && (await txt('.pl-f-dis')) === '2', `polyominoes: 3 by 20 has 8 solutions, 2 distinct (${await txt('.pl-f-tot')} / ${await txt('.pl-f-dis')})`);
   // place by hand: domino-free: use tetromino set, place an I-tetromino
   await page.selectOption('.pl-set', 'tet'); await page.fill('.pl-w', '4'); await page.dispatchEvent('.pl-w', 'change'); await page.fill('.pl-h', '5'); await page.dispatchEvent('.pl-h', 'change');
-  await page.locator('.pl-tray button').first().click(); await page.locator('.pl-board').scrollIntoViewIfNeeded(); const bb = await page.locator('.pl-board').boundingBox();
-  await page.click('.pl-rot'); await page.mouse.click(bb.x + bb.width * 0.125, bb.y + bb.height * 0.5);
+  await page.locator('.pl-tray button').first().click();
+  // Turn first: clicking the button can scroll the page, so the board is measured after it.
+  await page.click('.pl-rot'); await page.locator('.pl-board').evaluate((e) => e.scrollIntoView({ block: 'center' })); const bb = await page.locator('.pl-board').boundingBox();
+  await page.mouse.click(bb.x + bb.width * 0.125, bb.y + bb.height * 0.5);
   check(await page.evaluate(() => window.__pl.placed.length) === 1, 'polyominoes: tapping the board places the held piece');
   await page.mouse.click(bb.x + bb.width * 0.125, bb.y + bb.height * 0.5); check(await page.evaluate(() => window.__pl.placed.length) === 0, 'polyominoes: tapping a placed piece takes it back');
   // bad size
