@@ -174,4 +174,4 @@ Try the full tool, with many more shapes.
 
 </div>
 
-Other tools to explore: the [Area shear](/learn/area-shear/), [Pick’s theorem](/learn/picks-theorem/), [Circle slices](/learn/circle-slices/), [Heron’s formula](/learn/herons-formula/) and [Geometry construction](/learn/geometry-construction/) tools work on their own too. Ready for exam-style questions? Go to [Area: practice questions](/learn/courses/ncert-class-8-maths/area-practice/).
+Other tools to explore: the [Area shear](/learn/area-shear/), [Pick’s theorem](/learn/picks-theorem/), [Circle slices](/learn/circle-slices/), [Heron’s formula](/learn/herons-formula/) and [Geometry construction](/science/geometry-construction/) tools work on their own too. Ready for exam-style questions? Go to [Area: practice questions](/learn/courses/ncert-class-8-maths/area-practice/).
