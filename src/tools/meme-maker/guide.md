@@ -13,7 +13,7 @@ order: 3163
 icon: image
 works: offline
 updated: 2026-12-05
-related: [image-resizer, photo-watermark, image-splitter, photo-palette]
+related: [image-resizer, photo-watermark, image-splitter, photo-palette, post-designer, animated-text]
 sources:
   - "Text is drawn with your device's own bold fonts (Impact where it exists, otherwise Arial Black or Arial). fibub includes no meme templates, because most well-known meme pictures are copyrighted. Use your own photos or pictures you have the right to use."
 flow:

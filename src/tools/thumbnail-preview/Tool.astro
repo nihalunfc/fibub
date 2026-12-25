@@ -1,0 +1,147 @@
+---
+// #T2339 Thumbnail preview: see a 16:9 thumbnail at the sizes YouTube shows it. Numbers live in src/lib/creator/thumbnail-preview.ts.
+---
+<div class="tool-ui tp" data-theme="light">
+  <div class="tp-slots" role="group" aria-label="Thumbnail versions">
+    <label class="tp-slot" data-i="0"><strong>Version A</strong><span>Choose a thumbnail</span><input type="file" accept="image/*" hidden /></label>
+    <label class="tp-slot" data-i="1"><strong>Version B</strong><span>Optional</span><input type="file" accept="image/*" hidden /></label>
+    <label class="tp-slot" data-i="2"><strong>Version C</strong><span>Optional</span><input type="file" accept="image/*" hidden /></label>
+  </div>
+  <div class="tp-row"><button type="button" class="tp-btn tp-sample">Try three sample thumbnails</button><button type="button" class="tp-btn tp-clear">Clear</button></div>
+  <p class="tp-msg" role="status" aria-live="polite">Your pictures stay on your device. Nothing is uploaded.</p>
+
+  <section class="panel tp-opts">
+    <div class="tp-fields">
+      <label>Video title <input class="tp-title" type="text" maxlength="100" value="I tried this for 30 days and this happened" /></label>
+      <label>Channel name <input class="tp-chan" type="text" maxlength="40" value="Your Channel" /></label>
+      <label>Length <input class="tp-dur" type="text" maxlength="8" value="12:34" /></label>
+    </div>
+    <div class="tp-checks">
+      <label class="tp-ck"><input class="tp-dark" type="checkbox" /> Dark mode</label>
+      <label class="tp-ck"><input class="tp-badge" type="checkbox" /> Show what the time badge covers</label>
+      <label class="tp-ck"><input class="tp-squint" type="checkbox" /> Squint test (blur it)</label>
+    </div>
+    <details class="tp-sizes">
+      <summary>Sizes used (you can change them)</summary>
+      <div class="tp-sizegrid"></div>
+      <p class="tp-help">YouTube changes how big thumbnails look from time to time and by screen. These are typical widths in CSS pixels; change them to match what you see.</p>
+    </details>
+  </section>
+
+  <div class="tp-checkrow" aria-live="polite"></div>
+  <div class="tp-stage" hidden></div>
+</div>
+
+<style is:inline>
+  .tp { display: grid; gap: 10px; margin-bottom: 32px; }
+  .tp-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .tp-slot { display: grid; gap: 4px; padding: 12px; border: 2px dashed var(--line); border-radius: 12px; cursor: pointer; background: var(--surface); text-align: center; min-height: 64px; align-content: center; }
+  .tp-slot span, .tp-help, .tp-msg { font-size: 13px; color: var(--muted); } .tp-help, .tp-msg { margin: 4px 0; }
+  .tp-slot.has { border-style: solid; border-color: var(--accent); }
+  .tp-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tp-btn { font: inherit; font-size: 15px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .tp .panel { padding: 12px; }
+  .tp-fields { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+  .tp-fields label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  .tp-fields input[type=text] { font: inherit; font-size: 15px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); min-height: 44px; box-sizing: border-box; width: 100%; }
+  .tp-checks { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0; } .tp-ck { display: flex; gap: 8px; align-items: center; font-size: 14px; min-height: 44px; }
+  .tp-sizes summary { cursor: pointer; font-size: 14px; min-height: 44px; display: flex; align-items: center; }
+  .tp-sizegrid { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); } .tp-sizegrid label { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: 13px; }
+  .tp-sizegrid input { width: 76px; font: inherit; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); min-height: 40px; box-sizing: border-box; }
+  .tp-checkrow { display: grid; gap: 4px; font-size: 13px; }
+  .tp-ok { color: #1a7f37; } .tp-bad { color: #b3261e; }
+  .tp-stage { display: grid; gap: 14px; }
+  .tp-place { border: 1px solid var(--line); border-radius: 12px; padding: 12px; overflow: hidden; background: #fff; color: #0f0f0f; }
+  .tp-place.dark { background: #0f0f0f; color: #f1f1f1; border-color: #333; }
+  .tp-place h3 { font-size: 14px; margin: 0 0 8px; font-weight: 600; }
+  .tp-cards { display: flex; flex-wrap: wrap; gap: 14px 16px; align-items: flex-start; }
+  .tp-card { min-width: 0; max-width: 100%; }
+  .tp-card.row { display: flex; gap: 10px; align-items: flex-start; }
+  .tp-card .tag { font-size: 11px; opacity: .6; margin-bottom: 4px; }
+  .tp-th { position: relative; display: block; border-radius: 10px; overflow: hidden; background: #888; aspect-ratio: 16 / 9; flex: none; }
+  .tp-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tp.squint .tp-th img { filter: blur(4px) grayscale(1); }
+  .tp-dbadge { position: absolute; right: 4px; bottom: 4px; background: rgba(0,0,0,.8); color: #fff; font: 600 12px/1 system-ui, sans-serif; padding: 3px 4px; border-radius: 4px; }
+  .tp-cover { position: absolute; border: 2px dashed #ff3b30; background: rgba(255,59,48,.25); pointer-events: none; box-sizing: border-box; }
+  .tp-meta { display: flex; gap: 10px; margin-top: 10px; min-width: 0; }
+  .tp-card.row .tp-meta { margin-top: 0; flex: 1; min-width: 0; }
+  .tp-av { width: 36px; height: 36px; border-radius: 50%; background: #3ea6ff; color: #fff; display: grid; place-items: center; font: 700 15px system-ui, sans-serif; flex: none; }
+  .tp-tt { font: 600 15px/1.35 system-ui, sans-serif; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .tp-sub { font: 400 12.5px/1.5 system-ui, sans-serif; opacity: .65; overflow-wrap: anywhere; }
+  .tp-card.small .tp-tt { font-size: 13px; } .tp-card.small .tp-sub { font-size: 11.5px; }
+  .tp-card.small .tp-dbadge { font-size: 10px; padding: 2px 3px; }
+</style>
+
+<script>
+  import { PLACES, badgeRect, fitsLimits, minTextHeight } from '../../lib/creator/thumbnail-preview';
+  import { fmtSize } from '../../lib/image/batch';
+  const root = document.querySelector('.tp') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const stage = $<HTMLElement>('.tp-stage'), msg = $<HTMLElement>('.tp-msg'), checkRow = $<HTMLElement>('.tp-checkrow');
+  type V = { url: string; w: number; h: number; bytes: number; type: string; name: string };
+  const vers: (V | null)[] = [null, null, null];
+  const widths: Record<string, number> = Object.fromEntries(PLACES.map((p) => [p.id, p.width]));
+  const slots = [...root.querySelectorAll<HTMLElement>('.tp-slot')];
+
+  // editable widths
+  const grid = $<HTMLElement>('.tp-sizegrid');
+  PLACES.forEach((p) => { const l = document.createElement('label'); const s = document.createElement('span'); s.textContent = p.label; const i = document.createElement('input'); i.type = 'number'; i.min = '60'; i.max = '800'; i.value = String(p.width); i.setAttribute('aria-label', `${p.label} width in pixels`); i.addEventListener('input', () => { const v = Math.max(60, Math.min(800, +i.value || p.width)); widths[p.id] = v; render(); }); l.append(s, i); grid.append(l); });
+
+  function render() {
+    const have = vers.map((v, i) => ({ v, i })).filter((x) => x.v) as { v: V; i: number }[];
+    stage.hidden = !have.length; if (!have.length) { checkRow.replaceChildren(); return; }
+    const dark = $<HTMLInputElement>('.tp-dark').checked, showB = $<HTMLInputElement>('.tp-badge').checked;
+    root.classList.toggle('squint', $<HTMLInputElement>('.tp-squint').checked);
+    const title = $<HTMLInputElement>('.tp-title').value || 'Your video title', chan = $<HTMLInputElement>('.tp-chan').value || 'Channel', dur = $<HTMLInputElement>('.tp-dur').value || '0:00';
+    stage.replaceChildren(...PLACES.map((p) => {
+      const sec = document.createElement('section'); sec.className = 'tp-place' + (dark ? ' dark' : ''); sec.dataset.place = p.id;
+      const h = document.createElement('h3'); h.textContent = `${p.label} · shown ${widths[p.id]} px wide`; sec.append(h);
+      const wrap = document.createElement('div'); wrap.className = 'tp-cards';
+      have.forEach(({ v, i }) => {
+        const w = Math.min(widths[p.id], 10000), th = document.createElement('div'); th.className = 'tp-card' + (p.layout === 'row' ? ' row' : '') + (w < 200 ? ' small' : '');
+        const box = document.createElement('div'); box.className = 'tp-th'; box.style.width = `min(${w}px, 100%)`;
+        if (p.layout === 'row') box.style.width = `min(${w}px, 52%)`;
+        const im = document.createElement('img'); im.src = v.url; im.alt = `Version ${'ABC'[i]} thumbnail`; box.append(im);
+        const d = document.createElement('span'); d.className = 'tp-dbadge'; d.textContent = dur; box.append(d);
+        if (showB) { const c = document.createElement('span'); c.className = 'tp-cover'; const br = badgeRect(1000, 563); c.style.left = `${br.x / 10}%`; c.style.top = `${br.y / 5.63}%`; c.style.width = `${br.w / 10}%`; c.style.height = `${br.h / 5.63}%`; box.append(c); }
+        const meta = document.createElement('div'); meta.className = 'tp-meta';
+        if (p.layout === 'card') { const a = document.createElement('div'); a.className = 'tp-av'; a.textContent = (chan[0] || 'Y').toUpperCase(); meta.append(a); }
+        const tx = document.createElement('div'); tx.style.minWidth = '0'; const t = document.createElement('div'); t.className = 'tp-tt'; t.textContent = title; const s = document.createElement('div'); s.className = 'tp-sub'; s.textContent = `${chan} · 248K views · 2 days ago`; tx.append(t, s); meta.append(tx);
+        const tag = vers.filter(Boolean).length > 1 ? `Version ${'ABC'[i]}` : '';
+        const col = document.createElement('div'); col.style.minWidth = '0'; col.style.maxWidth = '100%';
+        if (tag) { const g = document.createElement('div'); g.className = 'tag'; g.textContent = tag; col.append(g); }
+        if (p.layout === 'row') { th.append(box, meta); col.append(th); } else { th.append(box, meta); col.append(th); }
+        wrap.append(col);
+      });
+      sec.append(wrap); return sec;
+    }));
+    checkRow.replaceChildren(...have.map(({ v, i }) => {
+      const f = fitsLimits(v.bytes, v.w, v.h), d = document.createElement('div'); const issues: string[] = [];
+      if (!f.size) issues.push(`over the 2 MB limit (${fmtSize(v.bytes)})`); if (!f.width) issues.push(`narrower than the 640 px minimum (${v.w} px)`); if (!f.ratio) issues.push(`not 16:9 (${v.w} x ${v.h}); it will be cropped or letterboxed`);
+      if (!/jpe?g|png|gif/.test(v.type)) issues.push('YouTube accepts JPG, PNG or GIF for thumbnails');
+      d.className = issues.length ? 'tp-bad' : 'tp-ok'; d.textContent = `Version ${'ABC'[i]}: ${v.w} x ${v.h}, ${fmtSize(v.bytes)}. ` + (issues.length ? 'Problems: ' + issues.join('; ') + '.' : `Fits the usual limits. At the smallest size (${widths['phone-list']} px wide) text should be at least ${minTextHeight(widths['phone-list'])} px tall in a 1280 x 720 picture to stay readable.`);
+      return d;
+    }));
+  }
+  function setVersion(i: number, f: File | Blob, name: string) {
+    const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { if (vers[i]) URL.revokeObjectURL(vers[i]!.url); vers[i] = { url, w: im.naturalWidth, h: im.naturalHeight, bytes: f.size, type: f.type, name }; slots[i].classList.add('has'); (slots[i].querySelector('span') as HTMLElement).textContent = `${name} (${im.naturalWidth} x ${im.naturalHeight})`; render(); };
+    im.onerror = () => { msg.textContent = 'That file could not be opened as a picture. Try a JPG or PNG.'; URL.revokeObjectURL(url); }; im.src = url;
+  }
+  slots.forEach((s, i) => (s.querySelector('input') as HTMLInputElement).addEventListener('change', (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) setVersion(i, f, f.name); }));
+  ['.tp-title', '.tp-chan', '.tp-dur'].forEach((s) => $<HTMLElement>(s).addEventListener('input', render)); ['.tp-dark', '.tp-badge', '.tp-squint'].forEach((s) => $<HTMLElement>(s).addEventListener('change', render));
+  $<HTMLElement>('.tp-clear').addEventListener('click', () => { vers.forEach((v, i) => { if (v) URL.revokeObjectURL(v.url); vers[i] = null; slots[i].classList.remove('has'); (slots[i].querySelector('span') as HTMLElement).textContent = i ? 'Optional' : 'Choose a thumbnail'; }); render(); });
+  $<HTMLElement>('.tp-sample').addEventListener('click', () => {
+    const mk = (i: number) => new Promise<void>((res) => {
+      const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const x = c.getContext('2d')!;
+      const g = x.createLinearGradient(0, 0, 1280, 720); const pal = [['#ff5a36', '#7a1fa2'], ['#1e90ff', '#0b2a5b'], ['#ffd23f', '#e4572e']][i]; g.addColorStop(0, pal[0]); g.addColorStop(1, pal[1]); x.fillStyle = g; x.fillRect(0, 0, 1280, 720);
+      x.fillStyle = 'rgba(255,255,255,.2)'; x.beginPath(); x.arc(i === 1 ? 300 : 960, 360, 260, 0, 7); x.fill(); x.fillStyle = '#f2c9a6'; x.beginPath(); x.arc(i === 1 ? 300 : 960, 340, 150, 0, 7); x.fill();
+      x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.lineWidth = 14; x.lineJoin = 'round'; x.textBaseline = 'top';
+      const words = [['30 DAYS', 'LATER'], ['I TRIED IT', ''], ['WOW', '']][i]; const size = [190, 120, 120][i]; x.font = `900 ${size}px Impact, "Arial Black", system-ui, sans-serif`;
+      const tx = i === 1 ? 560 : 60; words.forEach((w, k) => { if (w) { x.strokeText(w, tx, 80 + k * (size + 10)); x.fillText(w, tx, 80 + k * (size + 10)); } });
+      if (i === 2) { x.font = '900 40px system-ui, sans-serif'; x.lineWidth = 6; x.strokeText('tiny words are hard to read', 60, 560); x.fillText('tiny words are hard to read', 60, 560); }
+      c.toBlob((b) => { if (b) setVersion(i, new File([b], `sample-${'abc'[i]}.png`, { type: 'image/png' }), `sample-${'abc'[i]}.png`); res(); }, 'image/png');
+    });
+    msg.textContent = 'Sample thumbnails. Choose your own any time.'; [0, 1, 2].forEach(mk);
+  });
+</script>

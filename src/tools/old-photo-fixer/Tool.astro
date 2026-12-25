@@ -1,0 +1,133 @@
+---
+// #T2350 Old photo fixer: dust and scratches, grain, faded colour, sharpening. Classic image maths, no AI. Nothing is uploaded.
+---
+<div class="tool-ui of">
+  <label class="of-drop">
+    <b>Choose a scanned or old photo</b>
+    <span>or drop or paste one (Ctrl/Cmd+V). It stays on this device.</span>
+    <input class="of-file" type="file" accept="image/*" />
+  </label>
+  <p class="note bad of-err" role="alert" hidden></p>
+
+  <div class="of-work" hidden>
+    <div class="of-cmp" aria-label="Before and after">
+      <canvas class="of-after"></canvas>
+      <div class="of-clip"><canvas class="of-before"></canvas></div>
+      <span class="of-tag l">Before</span><span class="of-tag r">After</span>
+      <div class="of-line"></div>
+      <input class="of-slide" type="range" min="0" max="100" value="50" aria-label="Slide to compare before and after" />
+    </div>
+    <p class="of-info" aria-live="polite"></p>
+    <div class="of-opts">
+      <label>Dust and scratches <output data-o="dust">50</output>%<input type="range" data-k="dust" min="0" max="100" value="50" /></label>
+      <label>Smooth grain and noise <output data-o="noise">30</output>%<input type="range" data-k="noise" min="0" max="100" value="30" /></label>
+      <label>Fix faded colour <output data-o="colour">80</output>%<input type="range" data-k="colour" min="0" max="100" value="80" /></label>
+      <label>Sharpen <output data-o="sharp">30</output>%<input type="range" data-k="sharp" min="0" max="100" value="30" /></label>
+      <label class="of-check"><input type="checkbox" class="of-neutral" checked /> Make the average colour neutral (turn off to keep a warm or sepia tone)</label>
+    </div>
+    <div class="of-row">
+      <button type="button" class="btn secondary of-reset">Reset settings</button>
+      <select class="of-fmt" aria-label="Save as"><option value="image/jpeg">JPG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select>
+      <button type="button" class="btn of-save">Fix and download full size</button>
+    </div>
+    <progress class="of-prog" hidden></progress>
+  </div>
+  <p class="of-fine">Everything runs in your browser and nothing is uploaded. The preview uses a smaller copy; the download uses the full photo (up to 4,000 pixels on the long side). This is classic photo maths, not AI, so it cleans and balances but does not rebuild missing parts of a photo.</p>
+</div>
+
+<style is:inline>
+  .of { display: grid; gap: 14px; margin-bottom: 32px; }
+  .of-drop { display: grid; gap: 6px; padding: 24px 16px; border: 2px dashed var(--line); border-radius: 14px; text-align: center; cursor: pointer; background: var(--surface); }
+  .of-drop:focus-within, .of-drop.over { border-color: var(--accent); }
+  .of-drop span, .of-fine, .of-info { color: var(--muted); font-size: 14px; margin: 0; }
+  .of-work { display: grid; gap: 12px; }
+  .of-cmp { position: relative; width: 100%; line-height: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); touch-action: pan-y; }
+  .of-cmp canvas { width: 100%; height: auto; display: block; }
+  .of-clip { position: absolute; inset: 0; clip-path: inset(0 50% 0 0); }
+  .of-clip canvas { position: absolute; inset: 0; }
+  .of-line { position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; margin-left: -1.5px; background: #fff; box-shadow: 0 0 0 1px #0006; pointer-events: none; }
+  .of-tag { position: absolute; top: 8px; padding: 3px 8px; font-size: 12px; line-height: 1.3; background: #000a; color: #fff; border-radius: 6px; }
+  .of-tag.l { left: 8px; } .of-tag.r { right: 8px; }
+  .of-slide { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
+  .of-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+  .of-opts label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .of-opts input[type=range] { width: 100%; min-height: 32px; accent-color: var(--accent); }
+  .of-opts label.of-check { display: flex; gap: 8px; align-items: flex-start; color: var(--ink); grid-column: 1 / -1; }
+  .of-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .of-row .btn { min-height: 48px; }
+  .of select { font: inherit; color: var(--ink); padding: 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); min-height: 48px; }
+  .of-prog { width: 100%; height: 14px; accent-color: var(--accent); }
+</style>
+
+<script>
+  import { DEFAULTS, type Settings } from '../../lib/creator/old-photo-fixer';
+  const root = document.querySelector('.of') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const err = q('.of-err'), work = q('.of-work'), before = q<HTMLCanvasElement>('.of-before'), after = q<HTMLCanvasElement>('.of-after');
+  const PREVIEW = 900, MAXSIDE = 4000;
+  let bmp: ImageBitmap | null = null, small: ImageData | null = null, worker: Worker | null = null, seq = 0, timer = 0, pending: number | null = null, name = 'photo';
+  const showErr = (m: string) => { err.textContent = m; err.hidden = !m; };
+  const getSettings = (): Settings => {
+    const v = (k: string) => +(root.querySelector(`[data-k="${k}"]`) as HTMLInputElement).value / 100;
+    return { dust: v('dust'), noise: v('noise'), colour: v('colour'), sharp: v('sharp'), neutral: q<HTMLInputElement>('.of-neutral').checked };
+  };
+  const wk = () => (worker ??= new Worker(new URL('../../lib/creator/old-photo-fixer.worker.ts', import.meta.url), { type: 'module' }));
+
+  async function load(f: File) {
+    showErr('');
+    try {
+      bmp?.close(); bmp = await createImageBitmap(f, { imageOrientation: 'from-image' });
+      name = f.name.replace(/\.[^.]+$/, '') || 'photo';
+      const s = Math.min(1, PREVIEW / Math.max(bmp.width, bmp.height)), w = Math.max(1, Math.round(bmp.width * s)), h = Math.max(1, Math.round(bmp.height * s));
+      before.width = after.width = w; before.height = after.height = h;
+      const c = before.getContext('2d', { willReadFrequently: true })!; c.drawImage(bmp, 0, 0, w, h); small = c.getImageData(0, 0, w, h);
+      work.hidden = false; run();
+    } catch { showErr('That file could not be opened as a picture. Try a JPG, PNG or WebP photo.'); }
+  }
+  function run() {
+    if (!small) return; const id = ++seq;
+    q('.of-info').textContent = 'Working…';
+    const copy = new Uint8ClampedArray(small.data); const w = wk();
+    w.onmessage = (e) => {
+      if (e.data.id !== seq) return; // an older preview: a newer one is on its way
+      if (!e.data.ok) { q('.of-info').textContent = ''; showErr('Could not fix the photo: ' + e.data.message); return; }
+      after.getContext('2d')!.putImageData(new ImageData(e.data.data, e.data.w, e.data.h), 0, 0);
+      q('.of-info').textContent = `Preview ${e.data.w} × ${e.data.h}. About ${e.data.specks.toLocaleString()} speck pixels were repaired.`;
+    };
+    w.postMessage({ id, data: copy, w: small.width, h: small.height, s: getSettings() }, [copy.buffer]);
+  }
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 160); };
+  root.querySelectorAll<HTMLInputElement>('[data-k]').forEach((r) => r.addEventListener('input', () => { (root.querySelector(`[data-o="${r.dataset.k}"]`) as HTMLElement).textContent = r.value; later(); }));
+  q('.of-neutral').addEventListener('change', later);
+  q('.of-reset').addEventListener('click', () => {
+    root.querySelectorAll<HTMLInputElement>('[data-k]').forEach((r) => { r.value = String(Math.round((DEFAULTS as unknown as Record<string, number>)[r.dataset.k!] * 100)); (root.querySelector(`[data-o="${r.dataset.k}"]`) as HTMLElement).textContent = r.value; });
+    q<HTMLInputElement>('.of-neutral').checked = DEFAULTS.neutral; run();
+  });
+  q<HTMLInputElement>('.of-slide').addEventListener('input', (e) => { const v = +(e.target as HTMLInputElement).value; q('.of-clip').style.clipPath = `inset(0 ${100 - v}% 0 0)`; q('.of-line').style.left = v + '%'; });
+
+  // full-size save
+  q('.of-save').addEventListener('click', async () => {
+    if (!bmp) return;
+    const btn = q<HTMLButtonElement>('.of-save'), prog = q<HTMLProgressElement>('.of-prog'); btn.disabled = true; prog.hidden = false; q('.of-info').textContent = 'Fixing the full-size photo…';
+    try {
+      const s = Math.min(1, MAXSIDE / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * s), h = Math.round(bmp.height * s);
+      const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(bmp, 0, 0, w, h);
+      const img = x.getImageData(0, 0, w, h), fw = new Worker(new URL('../../lib/creator/old-photo-fixer.worker.ts', import.meta.url), { type: 'module' });
+      const res: { data: Uint8ClampedArray; specks: number } = await new Promise((ok, bad) => { fw.onmessage = (e) => (e.data.ok ? ok(e.data) : bad(new Error(e.data.message))); fw.onerror = () => bad(new Error('the worker stopped')); fw.postMessage({ id: 1e6, data: img.data, w, h, s: getSettings() }, [img.data.buffer]); });
+      fw.terminate();
+      x.putImageData(new ImageData(res.data, w, h), 0, 0);
+      const fmt = q<HTMLSelectElement>('.of-fmt').value, ext = fmt === 'image/png' ? 'png' : fmt === 'image/jpeg' ? 'jpg' : 'webp';
+      const blob: Blob | null = await new Promise((r) => c.toBlob(r, fmt, 0.93)); if (!blob) throw new Error('could not save');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${name}-fixed.${ext}`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      q('.of-info').textContent = `Saved ${w} × ${h} ${ext.toUpperCase()} (${Math.max(1, Math.round(blob.size / 1000)).toLocaleString()} KB).`;
+    } catch (e) { q('.of-info').textContent = ''; showErr('Could not save the full-size photo: ' + (e as Error).message); }
+    btn.disabled = false; prog.hidden = true;
+  });
+
+  const file = q<HTMLInputElement>('.of-file'), drop = q('.of-drop');
+  file.addEventListener('change', () => { const f = file.files?.[0]; if (f) load(f); });
+  ['dragenter', 'dragover'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((n) => drop.addEventListener(n, () => drop.classList.remove('over')));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); const f = (e as DragEvent).dataTransfer?.files?.[0]; if (f) load(f); });
+  document.addEventListener('paste', (e) => { const f = Array.from(e.clipboardData?.files || []).find((x) => x.type.startsWith('image/')); if (f) load(f); });
+</script>

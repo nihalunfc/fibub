@@ -1,0 +1,149 @@
+---
+// #T2353 Match colours: Reinhard-style colour transfer in Lab. Maths in src/lib/creator/match-colours.ts.
+---
+<div class="tool-ui mc">
+  <div class="mc-pick">
+    <label class="mc-drop"><strong>1. Photos to change</strong><span>One or many</span><input class="mc-targets" type="file" accept="image/*" multiple hidden /></label>
+    <label class="mc-drop"><strong>2. Photo to copy colours from</strong><span>Your best-looking shot</span><input class="mc-ref" type="file" accept="image/*" hidden /></label>
+  </div>
+  <button type="button" class="mc-btn mc-sample">Try two sample pictures</button>
+  <p class="mc-msg" role="status" aria-live="polite">Your photos stay on your device. Nothing is uploaded.</p>
+  <div class="mc-work" hidden>
+    <div class="mc-stage">
+      <div class="mc-pair">
+        <figure><canvas class="mc-cv" aria-label="Result"></canvas><figcaption>Result</figcaption></figure>
+        <figure><canvas class="mc-rv" aria-label="Reference photo"></canvas><figcaption>Reference</figcaption></figure>
+      </div>
+      <button type="button" class="mc-btn mc-hold">Hold to see the original</button>
+      <div class="mc-thumbs" role="group" aria-label="Photos to change"></div>
+    </div>
+    <div class="mc-side">
+      <section class="panel">
+        <label class="mc-sl">Strength <output class="mc-o">80</output>%<input class="mc-amt" type="range" min="0" max="100" value="80" /></label>
+        <p class="mc-help">100 copies the reference's colours fully; lower keeps more of your own photo.</p>
+        <label class="mc-ck"><input class="mc-keep" type="checkbox" /> Keep my photo's light and dark (change only colour)</label>
+      </section>
+      <section class="panel">
+        <h3>Save</h3>
+        <label class="mc-f">Format
+          <select class="mc-fmt"><option value="image/jpeg">JPG (small)</option><option value="image/png">PNG (no loss)</option><option value="image/webp">WebP</option></select>
+        </label>
+        <div class="mc-row">
+          <button type="button" class="mc-btn mc-primary mc-dl">Download this photo</button>
+          <button type="button" class="mc-btn mc-dlall">Download all as ZIP</button>
+        </div>
+        <progress class="mc-prog" max="1" value="0" hidden></progress>
+        <p class="mc-help mc-out" aria-live="polite"></p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .mc { display: grid; gap: 10px; margin-bottom: 32px; }
+  .mc-pick { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .mc-drop { display: grid; gap: 4px; padding: 14px; border: 2px dashed var(--line); border-radius: 12px; cursor: pointer; background: var(--surface); text-align: center; }
+  .mc-drop span, .mc-help, .mc-msg { font-size: 13px; color: var(--muted); }
+  .mc-help, .mc-msg { margin: 4px 0; }
+  .mc-btn { font: inherit; font-size: 15px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; box-sizing: border-box; }
+  .mc-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .mc-work { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 900px) { .mc-work { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; } }
+  .mc-pair { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; align-items: start; }
+  .mc-pair figure { margin: 0; min-width: 0; } .mc-pair figcaption { font-size: 12px; color: var(--muted); text-align: center; }
+  .mc-pair canvas { width: 100%; height: auto; max-height: 60vh; object-fit: contain; background: #e5e7eb; border: 1px solid var(--line); border-radius: 8px; display: block; }
+  .mc-hold { width: 100%; margin-top: 8px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .mc-thumbs { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0; }
+  .mc-thumbs button { flex: none; width: 56px; height: 56px; padding: 0; border: 2px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); cursor: pointer; }
+  .mc-thumbs button[aria-pressed="true"] { border-color: var(--accent); }
+  .mc-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mc-side { display: grid; gap: 10px; min-width: 0; } .mc .panel { padding: 12px; } .mc h3 { font-size: 15px; margin: 0 0 6px; }
+  .mc-sl { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: 14px; } .mc-sl input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); min-height: 28px; }
+  .mc-ck { display: flex; gap: 8px; align-items: center; font-size: 14px; min-height: 44px; }
+  .mc-f { display: grid; gap: 4px; font-size: 14px; color: var(--muted); margin: 6px 0 10px; }
+  .mc-f select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; }
+  .mc-row { display: flex; flex-wrap: wrap; gap: 8px; } .mc-prog { width: 100%; }
+</style>
+
+<script>
+  import { labStats, transfer } from '../../lib/creator/match-colours';
+  import type { Stats } from '../../lib/creator/match-colours';
+  import { sampleScene } from '../../lib/creator/sample-scene';
+  import { zipBlobs, uniqueNames, baseName, extFor } from '../../lib/image/batch';
+  const root = document.querySelector('.mc') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const cv = $<HTMLCanvasElement>('.mc-cv'), rv = $<HTMLCanvasElement>('.mc-rv'), msg = $<HTMLElement>('.mc-msg'), out = $<HTMLElement>('.mc-out'), work = $<HTMLElement>('.mc-work');
+  const amt = $<HTMLInputElement>('.mc-amt'), keep = $<HTMLInputElement>('.mc-keep'), thumbs = $<HTMLElement>('.mc-thumbs');
+  type Item = { name: string; src: CanvasImageSource; w: number; h: number; prev: ImageData; url?: string };
+  let items: Item[] = [], cur = 0, refStats: Stats | null = null, refSrc: CanvasImageSource | null = null, showOrig = false, raf = 0, token = 0;
+
+  const toItem = (src: CanvasImageSource, w: number, h: number, name: string, url?: string): Item => {
+    const k = Math.min(1, 900 / Math.max(w, h)), pw = Math.max(1, Math.round(w * k)), ph = Math.max(1, Math.round(h * k));
+    const c = document.createElement('canvas'); c.width = pw; c.height = ph; const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(src, 0, 0, pw, ph);
+    return { name, src, w, h, prev: x.getImageData(0, 0, pw, ph), url };
+  };
+  const load = (f: File) => new Promise<Item>((res, rej) => { const url = URL.createObjectURL(f), im = new Image(); im.onload = () => res(toItem(im, im.naturalWidth, im.naturalHeight, baseName(f.name), url)); im.onerror = () => rej(new Error(f.name)); im.src = url; });
+
+  function show() {
+    raf = 0; const it = items[cur]; if (!it || !refStats) return;
+    cv.width = it.prev.width; cv.height = it.prev.height;
+    const o = new ImageData(new Uint8ClampedArray(it.prev.data), it.prev.width, it.prev.height);
+    if (!showOrig) transfer(o.data, labStats(it.prev.data), refStats, { strength: +amt.value / 100, keepLight: keep.checked });
+    cv.getContext('2d')!.putImageData(o, 0, 0);
+  }
+  const schedule = () => { if (!raf) raf = requestAnimationFrame(show); };
+  function ready() {
+    if (!items.length || !refStats) return;
+    work.hidden = false;
+    thumbs.replaceChildren(...items.map((it, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', `Photo ${i + 1}: ${it.name}`); b.setAttribute('aria-pressed', String(i === cur)); const im = document.createElement('canvas'); im.width = 56; im.height = 56; const x = im.getContext('2d')!; const s = Math.max(56 / it.prev.width, 56 / it.prev.height); const t = document.createElement('canvas'); t.width = it.prev.width; t.height = it.prev.height; t.getContext('2d')!.putImageData(it.prev, 0, 0); x.drawImage(t, (56 - it.prev.width * s) / 2, (56 - it.prev.height * s) / 2, it.prev.width * s, it.prev.height * s); b.append(im); b.addEventListener('click', () => { cur = i; thumbs.querySelectorAll('button').forEach((q, j) => q.setAttribute('aria-pressed', String(j === i))); schedule(); }); return b; }));
+    thumbs.hidden = items.length < 2;
+    schedule();
+  }
+  function setRef(it: Item) {
+    refSrc = it.src; refStats = labStats(it.prev.data);
+    rv.width = it.prev.width; rv.height = it.prev.height; rv.getContext('2d')!.putImageData(it.prev, 0, 0);
+  }
+  $<HTMLInputElement>('.mc-targets').addEventListener('change', async (e) => {
+    const fs = [...((e.target as HTMLInputElement).files ?? [])]; if (!fs.length) return;
+    try { items = await Promise.all(fs.slice(0, 200).map(load)); cur = 0; msg.textContent = `${items.length} photo${items.length > 1 ? 's' : ''} to change.${items.length < 1 || refStats ? '' : ' Now choose the photo to copy colours from.'}`; ready(); } catch (err) { msg.textContent = `Could not open ${(err as Error).message}. Try a JPG, PNG or WebP.`; }
+  });
+  $<HTMLInputElement>('.mc-ref').addEventListener('change', async (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
+    try { setRef(await load(f)); msg.textContent = `Copying colours from ${f.name}.${items.length ? '' : ' Now choose the photos to change.'}`; ready(); } catch { msg.textContent = 'That reference could not be opened. Try a JPG, PNG or WebP.'; }
+  });
+  $<HTMLElement>('.mc-sample').addEventListener('click', () => {
+    const a = sampleScene(480, 320), b = document.createElement('canvas'); b.width = 480; b.height = 320;
+    const x = b.getContext('2d')!; x.filter = 'saturate(0.5) hue-rotate(160deg) brightness(0.75)'; x.drawImage(a, 0, 0);
+    const ref = sampleScene(480, 320); const rx = ref.getContext('2d')!; rx.globalCompositeOperation = 'multiply'; rx.fillStyle = '#ffb066'; rx.fillRect(0, 0, 480, 320);
+    items = [toItem(b, 480, 320, 'sample-dull')]; cur = 0; setRef(toItem(ref, 480, 320, 'sample-warm')); msg.textContent = 'Sample pictures. Choose your own any time.'; ready();
+  });
+  amt.addEventListener('input', () => { $<HTMLElement>('.mc-o').textContent = amt.value; schedule(); });
+  keep.addEventListener('change', schedule);
+  const hold = $<HTMLElement>('.mc-hold'); const setOrig = (v: boolean) => { showOrig = v; schedule(); };
+  hold.addEventListener('pointerdown', (e) => { e.preventDefault(); hold.setPointerCapture(e.pointerId); setOrig(true); });
+  hold.addEventListener('pointerup', () => setOrig(false)); hold.addEventListener('pointercancel', () => setOrig(false));
+  hold.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setOrig(true); } }); hold.addEventListener('keyup', () => setOrig(false));
+
+  async function render(it: Item, type: string): Promise<Blob> {
+    const k = Math.min(1, 6000 / Math.max(it.w, it.h)), w = Math.max(1, Math.round(it.w * k)), h = Math.max(1, Math.round(it.h * k));
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(it.src, 0, 0, w, h);
+    const d = x.getImageData(0, 0, w, h);
+    // the colours of the small copy decide the shift, so the saved photo matches the preview
+    transfer(d.data, labStats(it.prev.data), refStats!, { strength: +amt.value / 100, keepLight: keep.checked }); x.putImageData(d, 0, 0);
+    return await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('encode'))), type, 0.92));
+  }
+  const save = (b: Blob, file: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  $<HTMLElement>('.mc-dl').addEventListener('click', async () => {
+    const it = items[cur]; if (!it || !refStats) return; const type = $<HTMLSelectElement>('.mc-fmt').value;
+    try { const b = await render(it, type); save(b, `${it.name}-matched.${extFor(type)}`); out.textContent = `Saved, ${(b.size / 1024).toFixed(0)} KB.`; } catch { out.textContent = 'This photo is too large for your browser. Try a smaller one.'; }
+  });
+  $<HTMLElement>('.mc-dlall').addEventListener('click', async () => {
+    if (!items.length || !refStats) return; const type = $<HTMLSelectElement>('.mc-fmt').value, prog = $<HTMLProgressElement>('.mc-prog'), my = ++token;
+    prog.hidden = false; prog.value = 0; const names = uniqueNames(items.map((i) => `${i.name}-matched.${extFor(type)}`)), files: { name: string; blob: Blob }[] = [];
+    try {
+      for (let i = 0; i < items.length; i++) { if (my !== token) return; files.push({ name: names[i], blob: await render(items[i], type) }); prog.value = (i + 1) / items.length; await new Promise((r) => setTimeout(r, 0)); }
+      save(await zipBlobs(files), 'matched-photos.zip'); out.textContent = `Saved ${files.length} photos in one ZIP.`;
+    } catch { out.textContent = 'One photo was too large for your browser. Try fewer or smaller photos.'; }
+    prog.hidden = true;
+  });
+</script>

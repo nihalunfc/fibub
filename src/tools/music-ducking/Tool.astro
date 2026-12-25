@@ -1,0 +1,76 @@
+---
+// #T2308 Music ducking: add background music to a talking video that turns itself down whenever someone speaks.
+// The picture is copied as it is (fast, no quality lost); only the sound is made new. Ducking maths
+// src/lib/audio/duck.ts; video writing src/lib/video/compose.ts (addSound). Nothing is uploaded.
+import FrameJob from '../../components/video/FrameJob.astro';
+const inputs = [
+  { key: 'v', label: 'Open the talking video', kind: 'video' as const },
+  { key: 'm', label: 'Open the music', kind: 'audio' as const, hint: 'MP3, WAV, M4A or OGG. Use music you have the right to use.' },
+];
+---
+<FrameJob cls="mdk" go="Mix the sound" inputs={inputs}>
+  <label>Music level (dB) <input type="range" data-k="music" min="-30" max="0" step="1" value="-12" /></label>
+  <label>Turn music down while talking by (dB) <input type="range" data-k="duck" min="-30" max="-3" step="1" value="-14" /></label>
+  <label>How quiet speech still counts <input type="range" data-k="thr" min="10" max="45" step="1" value="26" /></label>
+  <label>Fade back up over (seconds) <input type="range" data-k="rel" min="0.1" max="2" step="0.1" value="0.6" /></label>
+  <label>Voice level (dB) <input type="range" data-k="voice" min="-12" max="12" step="1" value="0" /></label>
+  <label>Skip the start of the music (seconds) <input type="number" data-k="skip" value="0" min="0" step="0.5" inputmode="decimal" /></label>
+  <label class="check"><input type="checkbox" data-k="loop" checked /> Repeat the music if it is shorter than the video</label>
+  <p class="wide mdk-tip">The preview shows the video with the music level drawn along the bottom: high = full, low = turned down under speech. Press "Mix the sound" to hear it.</p>
+</FrameJob>
+
+<style is:inline>.mdk-tip { color: var(--muted); font-size: 14px; margin: 0; }</style>
+
+<script>
+  import { setupFrameJob, type JobState } from '../../lib/video/framejob.ts';
+  import { sizeOf } from '../../lib/video/frames.ts';
+  import { duckGain, duckMix } from '../../lib/audio/duck.ts';
+  import { resample } from '../../lib/audio/pcm.ts';
+  const root = document.querySelector('.mdk') as HTMLElement;
+  const R = 48000;
+  let voice: Float32Array[] | null = null, voiceFor: File | undefined;
+  const stereo48 = (s: { rate: number; chans: Float32Array[] }) => (s.chans.length === 1 ? [s.chans[0], s.chans[0]] : s.chans.slice(0, 2)).map((c) => (s.rate === R ? c : resample(c, s.rate, R)));
+  async function voicePcm(st: JobState, len: number) {
+    if (voice && voiceFor === st.files.v) return voice;
+    try { const { decodeFile } = await import('../../lib/audio/browser.ts'); voice = stereo48(await decodeFile(st.files.v!)); }
+    catch { voice = [new Float32Array(Math.round(len * R)), new Float32Array(Math.round(len * R))]; } // a video with no sound
+    voiceFor = st.files.v; return voice;
+  }
+  const opts = (s: JobState) => ({ musicDb: +s.v.music, duckDb: +s.v.duck, thresholdDb: +s.v.thr, release: +s.v.rel, voiceDb: +s.v.voice, loop: s.checked.loop });
+  const music = (s: JobState) => { const m = stereo48(s.sounds.m!), k = Math.round(Math.max(0, +s.v.skip || 0) * R); return m.map((c) => c.subarray(Math.min(c.length - 1, k))); };
+  let curve: Float32Array | null = null;
+  setupFrameJob(root, {
+    inputs: [{ key: 'v', label: '', kind: 'video' }, { key: 'm', label: '', kind: 'audio' }],
+    suffix: 'with-music',
+    onOpen: async (s) => { if (s.files.v && s.sounds.m) { const v = await voicePcm(s, s.videos.v!.duration); curve = duckGain(v, R, v[0].length, opts(s)); } },
+    plan: (s) => {
+      const v = s.videos.v!, k = Math.min(1, 540 / Math.max(v.videoWidth, v.videoHeight));
+      const width = Math.round(v.videoWidth * k), height = Math.round(v.videoHeight * k), dur = v.duration;
+      if (voice && voiceFor === s.files.v) curve = duckGain(voice, R, voice[0].length, opts(s));
+      const o = opts(s), top = Math.pow(10, (o.musicDb ?? 0) / 20);
+      return {
+        width, height, duration: dur, sources: [{ key: 'v' }],
+        draw: (ctx, [f], t) => {
+          if (f) { const { w, h } = sizeOf(f); ctx.drawImage(f, 0, 0, w, h, 0, 0, width, height); }
+          if (!curve) return;
+          const bh = height * 0.18, y0 = height - 4;
+          ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, height - bh - 8, width, bh + 8);
+          ctx.strokeStyle = '#4fd1ff'; ctx.lineWidth = 2; ctx.beginPath();
+          for (let x = 0; x <= width; x += 2) { const i = Math.min(curve.length - 1, Math.floor((x / width) * curve.length)); const yy = y0 - (curve[i] / Math.max(1e-6, top)) * bh; x ? ctx.lineTo(x, yy) : ctx.moveTo(x, yy); }
+          ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillRect((t / dur) * width - 1, height - bh - 8, 2, bh + 8);
+        },
+      };
+    },
+    render: async (s, onP, sig) => {
+      const v = await voicePcm(s, s.videos.v!.duration);
+      const { mix } = duckMix(v, music(s), R, opts(s));
+      const { addSound } = await import('../../lib/video/compose.ts');
+      return addSound(s.files.v!, { rate: R, chans: mix }, { mode: 'replace' }, onP, sig);
+    },
+    describe: (s, p) => {
+      if (!p) return '';
+      const len = s.sounds.m ? s.sounds.m.chans[0].length / s.sounds.m.rate : 0;
+      return `Video ${p.duration.toFixed(1)} s, music ${len.toFixed(1)} s${len < p.duration ? (s.checked.loop ? ' (repeats)' : ' (then silence)') : ''}. Music at ${s.v.music} dB, ${s.v.duck} dB lower under speech. The picture is copied without re-encoding.`;
+    },
+  });
+</script>

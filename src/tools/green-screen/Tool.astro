@@ -1,0 +1,81 @@
+---
+// #T2317 Green screen: key out a green (or blue) background in a video and put a picture, another video or a colour
+// behind. Shared page: src/components/video/FrameJob.astro; keying maths src/lib/video/fx.ts. Nothing is uploaded.
+import FrameJob from '../../components/video/FrameJob.astro';
+const inputs = [
+  { key: 'v', label: 'Open the green-screen video', kind: 'video' as const },
+  { key: 'bg', label: 'Background picture', kind: 'image' as const, optional: true, hint: 'A photo to put behind. Or choose a background video, or a colour below.' },
+  { key: 'bgv', label: 'Background video', kind: 'video' as const, optional: true, hint: 'A video to put behind (it loops if it is shorter).' },
+];
+---
+<FrameJob cls="gsc" go="Make the video" inputs={inputs}>
+  <label>Screen colour <input type="color" data-k="key" value="#00b140" /></label>
+  <label>How much to remove <input type="range" data-k="sim" min="0" max="1" step="0.02" value="0.4" /></label>
+  <label>Soft edge <input type="range" data-k="soft" min="0" max="1" step="0.02" value="0.25" /></label>
+  <label>Remove green glow on edges <input type="range" data-k="spill" min="0" max="1" step="0.05" value="0.6" /></label>
+  <label>Background colour (when no picture or video) <input type="color" data-k="bgc" value="#1d3b6b" /></label>
+  <label>Size of the person <input type="range" data-k="size" min="30" max="150" step="1" value="100" /></label>
+  <label>Left or right <input type="range" data-k="x" min="0" max="100" step="1" value="50" /></label>
+  <label>Up or down <input type="range" data-k="y" min="0" max="100" step="1" value="100" /></label>
+  <label>Shape <select data-k="shape"><option value="same" selected>Same as the green-screen video</option><option value="9:16">Tall 9:16</option><option value="16:9">Wide 16:9</option><option value="1:1">Square</option></select></label>
+  <label>Quality <select data-k="res"><option value="1080" selected>Up to 1080p</option><option value="720">720p (faster)</option></select></label>
+  <p class="wide gsc-tip">The screen colour is picked for you from the edges of the video. If some green is left, raise "How much to remove"; if parts of the person go see-through, lower it.</p>
+</FrameJob>
+
+<style is:inline>.gsc-tip { color: var(--muted); font-size: 14px; margin: 0; }</style>
+
+<script>
+  import { setupFrameJob } from '../../lib/video/framejob.ts';
+  import { sizeOf, drawFit, SHAPES } from '../../lib/video/frames.ts';
+  import { chromaKey, guessKey, withPixels } from '../../lib/video/fx.ts';
+  const root = document.querySelector('.gsc') as HTMLElement;
+  const hex = (h: string) => ({ r: parseInt(h.slice(1, 3), 16), g: parseInt(h.slice(3, 5), 16), b: parseInt(h.slice(5, 7), 16) });
+  let tmp: OffscreenCanvas | null = null;
+  setupFrameJob(root, {
+    inputs: [
+      { key: 'v', label: '', kind: 'video' },
+      { key: 'bg', label: '', kind: 'image', optional: true },
+      { key: 'bgv', label: '', kind: 'video', optional: true },
+    ],
+    suffix: 'green-screen',
+    onOpen: async (s, key) => {
+      if (key !== 'v') return;
+      // Guess the screen colour from a frame a little way in.
+      const v = s.videos.v!; v.currentTime = Math.min(0.5, v.duration / 3);
+      await new Promise((r) => { v.onseeked = r; setTimeout(r, 1500); });
+      const c = new OffscreenCanvas(160, Math.max(2, Math.round(160 * v.videoHeight / v.videoWidth))), x = c.getContext('2d')!;
+      x.drawImage(v, 0, 0, c.width, c.height);
+      const g = guessKey(x.getImageData(0, 0, c.width, c.height) as any);
+      (root.querySelector('[data-k=key]') as HTMLInputElement).value = '#' + [g.r, g.g, g.b].map((n) => n.toString(16).padStart(2, '0')).join('');
+    },
+    plan: (s) => {
+      const v = s.videos.v!, bgv = s.videos.bgv, bg = s.images.bg;
+      const shape = SHAPES[s.v.shape], base = shape ? { w: shape.w, h: shape.h } : { w: v.videoWidth, h: v.videoHeight };
+      const short = Math.min(base.w, base.h), k = Math.min(1, +s.v.res / short, 1920 / Math.max(base.w, base.h));
+      const width = Math.round(base.w * k / 2) * 2, height = Math.round(base.h * k / 2) * 2;
+      const key = { ...hex(s.v.key), similarity: +s.v.sim, smoothness: +s.v.soft, spill: +s.v.spill };
+      const size = +s.v.size / 100, fx = +s.v.x / 100, fy = +s.v.y / 100, bgc = s.v.bgc;
+      const sources = [{ key: 'v' }] as { key: string; time?: (t: number) => number | null }[];
+      if (bgv) { const d = bgv.duration; sources.push({ key: 'bgv', time: (t) => t % Math.max(0.1, d - 0.05) }); }
+      return {
+        width, height, duration: v.duration, sources, audio: { keep: 0 },
+        draw: (ctx, [f, b], _t, info) => {
+          if (b) drawFit(ctx, b, 0, 0, width, height, 'cover');
+          else if (bg) drawFit(ctx, bg, 0, 0, width, height, 'cover');
+          else { ctx.fillStyle = bgc; ctx.fillRect(0, 0, width, height); }
+          if (!f) return;
+          const { w: sw, h: sh } = sizeOf(f), sc = Math.min(width / sw, height / sh) * size, w = sw * sc, h = sh * sc;
+          // Key at the size it will be drawn (in device pixels), then place it.
+          const dw = Math.max(2, Math.round(w * info.scale)), dh = Math.max(2, Math.round(h * info.scale));
+          if (!tmp) tmp = new OffscreenCanvas(dw, dh);
+          if (tmp.width !== dw || tmp.height !== dh) { tmp.width = dw; tmp.height = dh; }
+          const t2 = tmp.getContext('2d', { willReadFrequently: true })!;
+          t2.clearRect(0, 0, dw, dh); t2.drawImage(f, 0, 0, dw, dh);
+          withPixels(t2, (p) => chromaKey(p, key));
+          ctx.drawImage(tmp, (width - w) * fx, (height - h) * fy, w, h);
+        },
+      };
+    },
+    describe: (s, p) => p ? `${p.width} × ${p.height}, ${p.duration.toFixed(1)} s, behind: ${s.videos.bgv ? 'your video' : s.images.bg ? 'your picture' : 'a colour'}. Sound from the green-screen video.` : '',
+  });
+</script>

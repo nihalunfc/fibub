@@ -14,7 +14,7 @@ order: 2407
 icon: mic
 works: offline
 updated: 2026-11-16
-related: [mute-video, extract-audio, audio-trimmer, video-joiner]
+related: [mute-video, extract-audio, audio-trimmer, video-joiner, music-ducking]
 sources:
   - "Reading, writing and converting video with Mediabunny (MPL-2.0, credited in NOTICE), using the browser's own WebCodecs encoder and decoder (W3C). Nothing is uploaded."
   - "Sound read with the browser's Web Audio decoder; mixing, fades and resampling are fibub's own working."

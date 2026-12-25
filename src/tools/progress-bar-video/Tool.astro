@@ -1,0 +1,52 @@
+---
+// #T2324 Progress bar: a bar that fills as the video plays, a countdown, or both. Shared page:
+// src/components/video/FrameJob.astro; maths src/lib/video/overlay.ts. Nothing is uploaded.
+import FrameJob from '../../components/video/FrameJob.astro';
+---
+<FrameJob cls="pbv" go="Add the bar" inputs={[{ key: 'v', label: 'Open a video', kind: 'video' }]}>
+  <label>Show <select data-k="kind"><option value="bar" selected>A bar that fills up</option><option value="count">A countdown (time left)</option><option value="both">Both</option></select></label>
+  <label>Where <select data-k="pos"><option value="top">Top</option><option value="bottom" selected>Bottom</option></select></label>
+  <label>Thickness <input type="range" data-k="th" min="0.3" max="4" step="0.1" value="1.2" /></label>
+  <label>Bar colour <input type="color" data-k="col" value="#ff2d55" /></label>
+  <label>Track colour <input type="color" data-k="track" value="#ffffff" /></label>
+  <label>Track see-through <input type="range" data-k="tr" min="0" max="100" step="5" value="30" /></label>
+  <label class="check"><input type="checkbox" data-k="round" checked /> Rounded ends with a gap from the edge</label>
+</FrameJob>
+
+<script>
+  import { setupFrameJob } from '../../lib/video/framejob.ts';
+  import { sizeOf } from '../../lib/video/frames.ts';
+  import { progressAt, countdown } from '../../lib/video/overlay.ts';
+  import { roundRect } from '../../lib/video/textfx.ts';
+  const root = document.querySelector('.pbv') as HTMLElement;
+  setupFrameJob(root, {
+    inputs: [{ key: 'v', label: '', kind: 'video' }],
+    suffix: 'progress',
+    plan: (s) => {
+      const v = s.videos.v!, k = Math.min(1, 1920 / Math.max(v.videoWidth, v.videoHeight));
+      const width = Math.round(v.videoWidth * k / 2) * 2, height = Math.round(v.videoHeight * k / 2) * 2, dur = v.duration;
+      const kind = s.v.kind, top = s.v.pos === 'top', th = Math.max(2, (+s.v.th / 100) * height), round = s.checked.round;
+      const col = s.v.col, track = s.v.track, tr = +s.v.tr / 100, m = round ? Math.min(width, height) * 0.04 : 0;
+      return {
+        width, height, duration: dur, sources: [{ key: 'v' }], audio: { keep: 0 },
+        draw: (ctx, [f], t) => {
+          if (f) { const { w, h } = sizeOf(f); ctx.drawImage(f, 0, 0, w, h, 0, 0, width, height); }
+          const y = top ? m : height - m - th, bw = width - 2 * m, r = round ? th / 2 : 0;
+          if (kind !== 'count') {
+            ctx.save(); ctx.globalAlpha = tr; ctx.fillStyle = track; roundRect(ctx, m, y, bw, th, r); ctx.fill(); ctx.restore();
+            const p = progressAt(t + 1 / 30, dur);
+            if (p > 0) { ctx.fillStyle = col; roundRect(ctx, m, y, Math.max(r * 2, bw * p), th, r); ctx.fill(); }
+          }
+          if (kind !== 'bar') {
+            const fs = Math.min(width, height) * 0.07, txt = countdown(t, dur);
+            ctx.font = `800 ${fs}px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif`; ctx.textAlign = 'right'; ctx.textBaseline = top ? 'top' : 'bottom';
+            const tx = width - m - fs * 0.3, ty = top ? y + (kind === 'both' ? th + fs * 0.4 : fs * 0.3) : y - (kind === 'both' ? fs * 0.4 : -th - fs * 0.0) - (kind === 'both' ? 0 : fs * 0.3);
+            ctx.lineWidth = fs * 0.14; ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.lineJoin = 'round'; ctx.strokeText(txt, tx, ty);
+            ctx.fillStyle = '#fff'; ctx.fillText(txt, tx, ty);
+          }
+        },
+      };
+    },
+    describe: (s, p) => p ? `${p.duration.toFixed(1)} s video, ${p.width} × ${p.height}: the bar is full at the last frame. Sound kept.` : '',
+  });
+</script>

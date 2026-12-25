@@ -12,7 +12,7 @@ order: 3582
 icon: wave
 works: offline
 updated: 2026-12-07
-related: [tone-generator, sleep-calculator, study-timer]
+related: [tone-generator, sleep-calculator, study-timer, sound-effects-pad]
 sources:
   - "Noise colours: white is flat in power per hertz, pink falls 3 dB per octave (Paul Kellet's filter on white noise), brown falls 6 dB per octave (Wikipedia 'Colors of noise', checked 2026-12-07). Sound is made live with the Web Audio API."
   - "Safe sound for babies: American Academy of Pediatrics, Hugh et al., 'Infant sleep machines and hazardous sound pressure levels', Pediatrics 2014, and HealthyChildren.org advice to keep sleep machines far from the crib (about 2 m / 7 ft), quiet (under about 50 dBA) and not on all night, checked 2026-12-07. Check the official source."

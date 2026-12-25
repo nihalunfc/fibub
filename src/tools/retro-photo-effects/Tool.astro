@@ -1,0 +1,132 @@
+---
+// #T2360 Retro effects: duotone, halftone, risograph, grain, VHS, glitch, pixelate, vignette. Maths in src/lib/creator/retro-photo-effects.ts.
+import { EFFECTS } from '../../lib/creator/retro-photo-effects';
+---
+<div class="tool-ui rf">
+  <div class="rf-pick">
+    <label class="rf-btn rf-primary">Choose a photo <input class="rf-file" type="file" accept="image/*" hidden /></label>
+    <button type="button" class="rf-btn rf-sample">Try a sample picture</button>
+  </div>
+  <p class="rf-msg" role="status" aria-live="polite">Your photo stays on your device. Nothing is uploaded.</p>
+  <div class="rf-work" hidden>
+    <div class="rf-stage">
+      <canvas class="rf-cv" aria-label="Preview with the effect"></canvas>
+      <button type="button" class="rf-btn rf-hold">Hold to see the original</button>
+    </div>
+    <div class="rf-side">
+      <section class="panel">
+        <h3>Effect</h3>
+        <div class="rf-fx">
+          {EFFECTS.map((e, i) => <button type="button" class="rf-fxb" data-fx={e.id} aria-pressed={i === 0 ? 'true' : 'false'}><b>{e.label}</b><span>{e.note}</span></button>)}
+        </div>
+      </section>
+      <section class="panel">
+        <label class="rf-sl"><span class="rf-al">Strength</span> <output class="rf-o">100</output><input class="rf-amt" type="range" min="0" max="100" value="100" /></label>
+        <div class="rf-cols" hidden>
+          <label>Colour 1 <input class="rf-ca" type="color" value="#1b1464" /></label>
+          <label>Colour 2 <input class="rf-cb" type="color" value="#ff7bb0" /></label>
+        </div>
+        <label class="rf-sl rf-seedrow"><span>Pattern</span> <button type="button" class="rf-btn rf-shuffle">Shuffle</button></label>
+        <p class="rf-help rf-note"></p>
+      </section>
+      <section class="panel">
+        <h3>Save</h3>
+        <label class="rf-f">Format
+          <select class="rf-fmt"><option value="image/png">PNG (no loss)</option><option value="image/jpeg">JPG (small)</option><option value="image/webp">WebP</option></select>
+        </label>
+        <button type="button" class="rf-btn rf-primary rf-dl">Download photo</button>
+        <p class="rf-help rf-out" aria-live="polite"></p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .rf { display: grid; gap: 10px; margin-bottom: 32px; }
+  .rf-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+  .rf-btn { font: inherit; font-size: 15px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
+  .rf-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .rf-msg, .rf-help { font-size: 13px; color: var(--muted); margin: 4px 0; }
+  .rf-work { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 900px) { .rf-work { grid-template-columns: minmax(0, 1fr) 360px; align-items: start; } .rf-stage { position: sticky; top: 8px; } }
+  .rf-cv { width: 100%; max-height: 70vh; object-fit: contain; background: #e5e7eb; border: 1px solid var(--line); border-radius: 8px; display: block; }
+  .rf-hold { width: 100%; margin-top: 8px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .rf-side { display: grid; gap: 10px; min-width: 0; } .rf .panel { padding: 12px; min-width: 0; } .rf h3 { font-size: 15px; margin: 0 0 6px; }
+  .rf-fx { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .rf-fxb { font: inherit; text-align: left; padding: 8px 10px; min-height: 44px; border: 2px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; display: grid; gap: 2px; }
+  .rf-fxb b { font-size: 14px; } .rf-fxb span { font-size: 12px; color: var(--muted); }
+  .rf-fxb[aria-pressed="true"] { border-color: var(--accent); }
+  .rf-sl { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: 14px; align-items: center; margin: 4px 0; } .rf-sl input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); min-height: 28px; }
+  .rf-cols { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; margin: 8px 0; } .rf-cols label { display: flex; gap: 8px; align-items: center; } .rf-cols input { width: 48px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; }
+  .rf-f { display: grid; gap: 4px; font-size: 14px; color: var(--muted); margin: 6px 0 10px; }
+  .rf-f select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; }
+</style>
+
+<script>
+  import { EFFECTS, applyEffect } from '../../lib/creator/retro-photo-effects';
+  import type { Effect } from '../../lib/creator/retro-photo-effects';
+  import { sampleScene } from '../../lib/creator/sample-scene';
+  const root = document.querySelector('.rf') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const cv = $<HTMLCanvasElement>('.rf-cv'), work = $<HTMLElement>('.rf-work'), msg = $<HTMLElement>('.rf-msg'), out = $<HTMLElement>('.rf-out');
+  const amt = $<HTMLInputElement>('.rf-amt'), ca = $<HTMLInputElement>('.rf-ca'), cb = $<HTMLInputElement>('.rf-cb');
+  let src: CanvasImageSource | null = null, sw = 0, sh = 0, name = 'photo', prev: ImageData | null = null;
+  let fx: Effect = 'duotone', seed = 1, raf = 0, showOrig = false;
+  const amounts: Partial<Record<Effect, number>> = {}, cols: Partial<Record<Effect, [string, string]>> = {};
+  const def = () => EFFECTS.find((e) => e.id === fx)!;
+  const PREV = 900;
+
+  function params(scale: number) {
+    // sizes in pixels (dot size, block size) scale with the picture, so the saved file looks like the preview
+    const d = def(); let a = amounts[fx] ?? d.defaultAmount;
+    if (fx === 'halftone' || fx === 'pixelate') a = a * scale;
+    const c = cols[fx] ?? d.colours; return { id: fx, amount: a, colourA: c?.[0], colourB: c?.[1] };
+  }
+  function draw() {
+    raf = 0; if (!prev) return;
+    cv.width = prev.width; cv.height = prev.height;
+    const o = { data: new Uint8ClampedArray(prev.data), width: prev.width, height: prev.height };
+    if (!showOrig) applyEffect(o, params(1), seed);
+    cv.getContext('2d')!.putImageData(new ImageData(o.data, o.width, o.height), 0, 0);
+  }
+  const schedule = () => { if (!raf) raf = requestAnimationFrame(draw); };
+  function syncControls() {
+    const d = def(); amt.min = String(d.min); amt.max = String(d.max); amt.value = String(amounts[fx] ?? d.defaultAmount);
+    $<HTMLElement>('.rf-al').textContent = d.amountLabel; $<HTMLElement>('.rf-o').textContent = amt.value;
+    const has = !!d.colours; $<HTMLElement>('.rf-cols').hidden = !has;
+    if (has) { const c = cols[fx] ?? d.colours!; ca.value = c[0]; cb.value = c[1]; }
+    $<HTMLElement>('.rf-seedrow').hidden = !['grain', 'riso', 'vhs', 'glitch'].includes(fx);
+    $<HTMLElement>('.rf-note').textContent = d.note + '.';
+  }
+  root.querySelectorAll<HTMLElement>('.rf-fxb').forEach((b) => b.addEventListener('click', () => { fx = b.dataset.fx as Effect; root.querySelectorAll('.rf-fxb').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); syncControls(); schedule(); }));
+  amt.addEventListener('input', () => { amounts[fx] = +amt.value; $<HTMLElement>('.rf-o').textContent = amt.value; schedule(); });
+  const colChange = () => { cols[fx] = [ca.value, cb.value]; schedule(); }; ca.addEventListener('input', colChange); cb.addEventListener('input', colChange);
+  $<HTMLElement>('.rf-shuffle').addEventListener('click', () => { seed = (seed * 7919 + 13) % 100000; schedule(); });
+
+  function setSource(s: CanvasImageSource, w: number, h: number, n: string) {
+    src = s; sw = w; sh = h; name = n; const k = Math.min(1, PREV / Math.max(w, h)), pw = Math.max(1, Math.round(w * k)), ph = Math.max(1, Math.round(h * k));
+    const c = document.createElement('canvas'); c.width = pw; c.height = ph; const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(s, 0, 0, pw, ph); prev = x.getImageData(0, 0, pw, ph);
+    work.hidden = false; syncControls(); schedule();
+  }
+  $<HTMLInputElement>('.rf-file').addEventListener('change', (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return; const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { setSource(im, im.naturalWidth, im.naturalHeight, f.name.replace(/\.[^.]+$/, '') || 'photo'); msg.textContent = `Loaded ${f.name} (${im.naturalWidth} x ${im.naturalHeight}). Nothing is uploaded.`; };
+    im.onerror = () => { msg.textContent = 'That file could not be opened as a picture. Try a JPG, PNG or WebP.'; URL.revokeObjectURL(url); }; im.src = url;
+  });
+  $<HTMLElement>('.rf-sample').addEventListener('click', () => { const c = sampleScene(); setSource(c, c.width, c.height, 'sample'); msg.textContent = 'Sample picture. Choose your own photo any time.'; });
+  const hold = $<HTMLElement>('.rf-hold'); const setOrig = (v: boolean) => { showOrig = v; schedule(); };
+  hold.addEventListener('pointerdown', (e) => { e.preventDefault(); hold.setPointerCapture(e.pointerId); setOrig(true); });
+  hold.addEventListener('pointerup', () => setOrig(false)); hold.addEventListener('pointercancel', () => setOrig(false));
+  hold.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setOrig(true); } }); hold.addEventListener('keyup', () => setOrig(false));
+
+  $<HTMLElement>('.rf-dl').addEventListener('click', () => {
+    if (!src || !prev) return;
+    try {
+      const k = Math.min(1, 4000 / Math.max(sw, sh)), w = Math.max(1, Math.round(sw * k)), h = Math.max(1, Math.round(sh * k));
+      const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(src, 0, 0, w, h);
+      const d = x.getImageData(0, 0, w, h), o = { data: d.data, width: w, height: h }; applyEffect(o, params(w / prev.width), seed); x.putImageData(d, 0, 0);
+      const type = $<HTMLSelectElement>('.rf-fmt').value, ext = type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg';
+      c.toBlob((b) => { if (!b) { out.textContent = 'Could not make the file.'; return; } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${name}-${fx}.${ext}`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); out.textContent = `Saved ${w} x ${h} pixels, ${(b.size / 1024).toFixed(0)} KB.` + (k < 1 ? ' Large photos are saved at 4000 pixels on the long side.' : ''); }, type, 0.92);
+    } catch { out.textContent = 'This photo is too large for your browser. Try a smaller one.'; }
+  });
+</script>

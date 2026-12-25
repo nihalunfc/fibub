@@ -12,7 +12,7 @@ order: 2042
 icon: image
 works: offline
 updated: 2026-11-10
-related: [photo-palette, image-resizer, compare-documents]
+related: [photo-palette, image-resizer, compare-documents, before-after-video]
 sources:
   - "Pixel-by-pixel comparison of red, green, blue and alpha values. fibub's own working."
 flow:

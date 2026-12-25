@@ -1,0 +1,50 @@
+---
+// #T2311 Reverse video: play a video backwards, or forwards then backwards (boomerang). Sound reversed, kept or removed.
+// Shared page: src/components/video/FrameJob.astro; engine src/lib/video/frames.ts (reverse = decoded in short chunks).
+import FrameJob from '../../components/video/FrameJob.astro';
+---
+<FrameJob cls="rvv" go="Make the video" inputs={[{ key: 'v', label: 'Open a video', kind: 'video' }]}>
+  <label>Make
+    <select data-k="mode">
+      <option value="reverse" selected>Backwards only</option>
+      <option value="boomerang">Boomerang: forwards, then backwards</option>
+      <option value="back-forth">Backwards, then forwards</option>
+    </select>
+  </label>
+  <label>Sound
+    <select data-k="sound">
+      <option value="reverse" selected>Play the sound backwards too</option>
+      <option value="none">No sound</option>
+    </select>
+  </label>
+  <label>Use from (seconds) <input type="number" data-k="from" value="0" min="0" step="0.1" inputmode="decimal" /></label>
+  <label>Use to (seconds, empty = the end) <input type="number" data-k="to" value="" min="0" step="0.1" inputmode="decimal" /></label>
+</FrameJob>
+
+<script>
+  import { setupFrameJob } from '../../lib/video/framejob.ts';
+  import { sizeOf } from '../../lib/video/frames.ts';
+  const root = document.querySelector('.rvv') as HTMLElement;
+  setupFrameJob(root, {
+    inputs: [{ key: 'v', label: 'Open a video', kind: 'video' }],
+    suffix: (s) => (s.v.mode === 'reverse' ? 'reversed' : 'boomerang'),
+    plan: (s) => {
+      const v = s.videos.v!, k = Math.min(1, 1920 / Math.max(v.videoWidth, v.videoHeight));
+      const width = Math.round(v.videoWidth * k / 2) * 2, height = Math.round(v.videoHeight * k / 2) * 2;
+      const start = Math.min(v.duration - 0.1, Math.max(0, +s.v.from || 0)), end = Math.max(start + 0.1, Math.min(v.duration, +s.v.to || v.duration)), L = end - start;
+      const mode = s.v.mode, sound = s.v.sound !== 'none';
+      const draw = (ctx: any, frames: (CanvasImageSource | null)[]) => {
+        const f = frames.find(Boolean); if (!f) return;
+        const { w, h } = sizeOf(f); ctx.drawImage(f, 0, 0, w, h, 0, 0, width, height);
+      };
+      if (mode === 'reverse') return { width, height, duration: L, sources: [{ key: 'v', reverse: true, start, end }], audio: sound ? { keep: 0 } : 'none', draw };
+      // Two passes of the same clip: one forwards, one backwards, one after the other.
+      const fwd = { key: 'v', start, end, time: (t: number) => (t >= 0 && t < L ? start + t : null) };
+      const back = { key: 'v', start, end, reverse: true, time: (t: number) => (t >= 0 && t < L ? end - t - 1e-4 : null) };
+      const shift = (src: typeof fwd, by: number) => ({ ...src, time: (t: number) => src.time(t - by) });
+      const sources = mode === 'boomerang' ? [fwd, shift(back, L)] : [back, shift(fwd, L)];
+      return { width, height, duration: 2 * L, sources, audio: sound ? { mix: [{ source: 0, at: 0 }, { source: 1, at: L }] } : 'none', draw };
+    },
+    describe: (s, p) => p ? `${p.duration.toFixed(1)} s, ${p.width} × ${p.height}${s.v.sound === 'none' ? ', no sound' : ', sound backwards where the picture is'}.` : '',
+  });
+</script>

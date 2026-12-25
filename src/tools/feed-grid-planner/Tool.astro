@@ -1,0 +1,181 @@
+---
+// #T2356 Feed planner: see how upcoming posts will look in a 3-column profile grid. Nothing is uploaded or stored unless you opt in.
+import { CROPS } from '../../lib/creator/feed-grid-planner';
+---
+<div class="tool-ui fg">
+  <label class="fg-drop"><b>Add your next posts</b><span>Choose, drop or paste several photos. The newest post goes first, top left.</span>
+    <input class="fg-file" type="file" accept="image/*" multiple /></label>
+  <p class="note bad fg-err" role="alert" hidden></p>
+
+  <section class="panel fg-main" hidden>
+    <div class="fg-bar">
+      <label>Grid shows <select class="fg-crop">{CROPS.map((c) => <option value={c.id}>{c.name}</option>)}</select></label>
+      <label class="fg-check"><input type="checkbox" class="fg-gap" /> Show thin gaps like the app</label>
+      <button type="button" class="btn secondary fg-png">Download grid picture</button>
+    </div>
+    <div class="fg-grid" aria-label="Your profile grid. Drag the grip in a corner to reorder."></div>
+    <p class="fg-help">Tap a picture to choose it. Drag its corner grip to move it, or use the buttons below.</p>
+  </section>
+
+  <section class="panel fg-sel" hidden>
+    <h3>Chosen picture <small class="fg-pos"></small></h3>
+    <p class="fg-help">Tap the picture to set the point that must stay in view. The boxes show what each crop keeps.</p>
+    <div class="fg-pick"><canvas class="fg-pv" aria-label="Tap to set the crop point"></canvas></div>
+    <p class="fg-legend"><span class="k a"></span> grid crop <span class="k b"></span> 4:5 post <span class="k c"></span> square</p>
+    <p class="fg-warn" aria-live="polite"></p>
+    <div class="fg-row">
+      <button type="button" class="btn secondary fg-first">← Earlier</button>
+      <button type="button" class="btn secondary fg-later">Later →</button>
+      <button type="button" class="btn secondary fg-del">Remove</button>
+    </div>
+  </section>
+
+  <section class="panel fg-keep">
+    <label class="fg-check"><input type="checkbox" class="fg-store" /> Keep my plan on this device (off by default)</label>
+    <p class="fg-help fg-smsg">Off: nothing is saved and closing the page forgets your photos. On: small copies of the photos and the order are kept in this browser only (IndexedDB), never sent anywhere.</p>
+    <button type="button" class="btn secondary fg-clear">Clear saved plan and photos</button>
+  </section>
+  <p class="fg-fine">Instagram changed its profile grid to 3:4 pictures in 2025, and posts can be up to 4:5; older grids and other apps use squares. Check the official source for the current shapes. Your photos stay in your browser.</p>
+</div>
+
+<style is:inline>
+  .fg { display: grid; gap: 14px; margin-bottom: 32px; }
+  .fg .panel { display: grid; gap: 12px; padding: 14px; }
+  .fg h3 { font-size: 16px; margin: 0; } .fg h3 small { color: var(--muted); font-weight: 400; }
+  .fg-drop { display: grid; gap: 6px; padding: 22px 14px; border: 2px dashed var(--line); border-radius: 14px; text-align: center; cursor: pointer; background: var(--surface); }
+  .fg-drop:focus-within, .fg-drop.over { border-color: var(--accent); }
+  .fg-drop span, .fg-help, .fg-fine, .fg-legend, .fg-warn { color: var(--muted); font-size: 14px; margin: 0; }
+  .fg-bar, .fg-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+  .fg-bar label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .fg label.fg-check { display: flex; flex-direction: row; gap: 8px; align-items: center; color: var(--ink); font-size: 14px; }
+  .fg select { font: inherit; color: var(--ink); padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); min-height: 44px; max-width: 100%; }
+  .fg .btn { min-height: 46px; padding: 8px 14px; }
+  .fg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; background: var(--bg); border: 1px solid var(--line); }
+  .fg-grid.gap { gap: 2px; background: var(--line); }
+  .fg-tile { position: relative; background: var(--surface); cursor: pointer; overflow: hidden; line-height: 0; outline-offset: -3px; }
+  .fg-tile canvas { width: 100%; height: 100%; display: block; }
+  .fg-tile.sel { outline: 3px solid var(--accent); z-index: 1; }
+  .fg-tile.over { outline: 3px dashed #ec4899; }
+  .fg-tile.drag { opacity: .4; }
+  .fg-grip { position: absolute; top: 2px; left: 2px; width: 34px; height: 34px; border-radius: 8px; border: 0; background: rgba(0,0,0,.55); color: #fff; font-size: 16px; line-height: 34px; cursor: grab; touch-action: none; padding: 0; }
+  .fg-num { position: absolute; bottom: 4px; right: 6px; font-size: 12px; color: #fff; background: rgba(0,0,0,.55); border-radius: 6px; padding: 1px 6px; line-height: 1.5; }
+  .fg-pick { max-width: 480px; }
+  .fg-pv { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: 6px; cursor: crosshair; touch-action: none; }
+  .fg-legend .k { display: inline-block; width: 12px; height: 12px; margin: 0 4px 0 10px; border: 2px solid; vertical-align: -1px; } .fg-legend .a { border-color: #22c55e; } .fg-legend .b { border-color: #f59e0b; } .fg-legend .c { border-color: #3b82f6; }
+  .fg-warn { color: var(--ink); font-weight: 600; }
+</style>
+
+<script>
+  import { CROPS, cropRect, move, dropIndex } from '../../lib/creator/feed-grid-planner';
+  type Item = { id: number; bmp: ImageBitmap; fx: number; fy: number };
+  const root = document.querySelector('.fg') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const grid = q('.fg-grid'), err = q('.fg-err');
+  let items: Item[] = [], sel = -1, uid = 1;
+  const THUMB = 720;
+  const ratio = () => CROPS.find((c) => c.id === q<HTMLSelectElement>('.fg-crop').value)!.ratio;
+  const showErr = (m: string) => { err.textContent = m; err.hidden = !m; };
+
+  async function addFiles(files: File[]) {
+    showErr('');
+    for (const f of files) {
+      if (!f.type.startsWith('image/')) continue;
+      try {
+        const src = await createImageBitmap(f, { imageOrientation: 'from-image' }), s = Math.min(1, THUMB / Math.max(src.width, src.height));
+        const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(src.width * s)); c.height = Math.max(1, Math.round(src.height * s)); c.getContext('2d')!.drawImage(src, 0, 0, c.width, c.height); src.close();
+        items.push({ id: uid++, bmp: await createImageBitmap(c), fx: 0.5, fy: 0.5 });
+      } catch { showErr('One file could not be opened as a picture.'); }
+    }
+    if (sel < 0 && items.length) sel = 0; draw(); save();
+  }
+
+  function drawTile(c: HTMLCanvasElement, it: Item, r: number, w: number) {
+    const h = Math.round(w / r); c.width = w; c.height = h; const k = cropRect(it.bmp.width, it.bmp.height, r, { fx: it.fx, fy: it.fy });
+    c.getContext('2d')!.drawImage(it.bmp, k.sx, k.sy, k.sw, k.sh, 0, 0, w, h);
+  }
+  let dragFrom = -1, dragTo = -1;
+  function draw() {
+    root.querySelector('.fg-main')!.toggleAttribute('hidden', !items.length); root.querySelector('.fg-sel')!.toggleAttribute('hidden', sel < 0 || !items.length);
+    grid.textContent = ''; const r = ratio();
+    grid.classList.toggle('gap', q<HTMLInputElement>('.fg-gap').checked);
+    items.forEach((it, i) => {
+      const t = document.createElement('div'); t.className = 'fg-tile' + (i === sel ? ' sel' : ''); t.dataset.i = String(i); t.style.aspectRatio = String(r);
+      const c = document.createElement('canvas'); drawTile(c, it, r, 300); t.append(c);
+      const g = document.createElement('button'); g.type = 'button'; g.className = 'fg-grip'; g.textContent = '⋮⋮'; g.setAttribute('aria-label', `Drag post ${i + 1} to reorder`); t.append(g);
+      const n = document.createElement('span'); n.className = 'fg-num'; n.textContent = String(i + 1); t.append(n);
+      t.addEventListener('click', () => { sel = i; draw(); });
+      g.addEventListener('click', (e) => e.stopPropagation());
+      g.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); g.setPointerCapture(e.pointerId); dragFrom = i; dragTo = i; t.classList.add('drag'); });
+      g.addEventListener('pointermove', (e) => {
+        if (dragFrom < 0) return; const gr = grid.getBoundingClientRect(), tw = gr.width / 3, th = tw / r;
+        const to = dropIndex(e.clientX - gr.left, e.clientY - gr.top, tw, th, items.length); if (to !== dragTo) { dragTo = to; grid.querySelectorAll('.fg-tile').forEach((x, k) => x.classList.toggle('over', k === to && k !== dragFrom)); }
+      });
+      const end = () => { if (dragFrom < 0) return; const f = dragFrom, to = dragTo; dragFrom = -1; if (f !== to) { items = move(items, f, to); sel = to; } draw(); save(); };
+      g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
+      grid.append(t);
+    });
+    grid.dataset.order = items.map((x) => x.id).join(',');
+    drawSel();
+  }
+  function drawSel() {
+    const it = items[sel]; if (!it) return;
+    q('.fg-pos').textContent = `(post ${sel + 1} of ${items.length})`;
+    const pv = q<HTMLCanvasElement>('.fg-pv'), w = 480, h = Math.max(1, Math.round((w * it.bmp.height) / it.bmp.width)); pv.width = w; pv.height = h;
+    const c = pv.getContext('2d')!; c.drawImage(it.bmp, 0, 0, w, h);
+    const box = (ratio: number, col: string) => { const k = cropRect(it.bmp.width, it.bmp.height, ratio, { fx: it.fx, fy: it.fy }), s = w / it.bmp.width; c.strokeStyle = col; c.lineWidth = 3; c.strokeRect(k.sx * s, k.sy * s, k.sw * s, k.sh * s); };
+    box(1, '#3b82f6'); box(4 / 5, '#f59e0b'); box(3 / 4, '#22c55e');
+    c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.beginPath(); c.arc(it.fx * w, it.fy * h, 6, 0, 7); c.fill(); c.stroke();
+    const a = cropRect(it.bmp.width, it.bmp.height, 3 / 4, { fx: it.fx, fy: it.fy }), full = it.bmp.width * it.bmp.height;
+    q('.fg-warn').textContent = `The grid crop keeps ${Math.round(((a.sw * a.sh) / full) * 100)}% of the picture.` + (it.bmp.width / it.bmp.height > 1.2 ? ' This picture is wide, so the 3:4 grid crop cuts off a lot at the sides: put the crop point on what matters.' : '');
+    q<HTMLButtonElement>('.fg-first').disabled = sel === 0; q<HTMLButtonElement>('.fg-later').disabled = sel === items.length - 1;
+  }
+  const setPt = (e: PointerEvent) => { const it = items[sel]; if (!it) return; const r = q<HTMLCanvasElement>('.fg-pv').getBoundingClientRect(); it.fx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); it.fy = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)); draw(); };
+  let picking = false; const pv = q<HTMLCanvasElement>('.fg-pv');
+  pv.addEventListener('pointerdown', (e) => { picking = true; pv.setPointerCapture(e.pointerId); setPt(e); });
+  pv.addEventListener('pointermove', (e) => { if (picking) setPt(e); });
+  pv.addEventListener('pointerup', () => { picking = false; save(); });
+  q('.fg-first').addEventListener('click', () => { if (sel > 0) { items = move(items, sel, sel - 1); sel--; draw(); save(); } });
+  q('.fg-later').addEventListener('click', () => { if (sel < items.length - 1) { items = move(items, sel, sel + 1); sel++; draw(); save(); } });
+  q('.fg-del').addEventListener('click', () => { items.splice(sel, 1)[0]?.bmp.close(); sel = Math.min(sel, items.length - 1); draw(); save(); });
+  q('.fg-crop').addEventListener('change', draw); q('.fg-gap').addEventListener('change', draw);
+  q('.fg-png').addEventListener('click', async () => {
+    const r = ratio(), tw = 360, th = Math.round(tw / r), rows = Math.ceil(items.length / 3), c = document.createElement('canvas'); c.width = tw * 3 + 4; c.height = th * rows + (rows - 1) * 2;
+    const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    items.forEach((it, i) => { const t = document.createElement('canvas'); drawTile(t, it, r, tw); x.drawImage(t, (i % 3) * (tw + 2), Math.floor(i / 3) * (th + 2)); });
+    const b: Blob | null = await new Promise((res) => c.toBlob(res, 'image/png')); if (!b) return;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'feed-grid.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+
+  // ---- optional saving (IndexedDB), only when the box is ticked
+  const DB = 'fibub-feed-v1', store = q<HTMLInputElement>('.fg-store');
+  const idb = () => new Promise<IDBDatabase>((ok, bad) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore('plan'); r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error); });
+  async function save() {
+    if (!store.checked) return;
+    try {
+      const out = [];
+      for (const it of items) { const c = document.createElement('canvas'); c.width = it.bmp.width; c.height = it.bmp.height; c.getContext('2d')!.drawImage(it.bmp, 0, 0); const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b!), 'image/jpeg', 0.85)); out.push({ blob, fx: it.fx, fy: it.fy }); }
+      const db = await idb(); db.transaction('plan', 'readwrite').objectStore('plan').put({ items: out, crop: q<HTMLSelectElement>('.fg-crop').value }, 'plan');
+    } catch (e) { q('.fg-smsg').textContent = 'This browser would not keep the plan (' + (e as Error).message + ').'; }
+  }
+  async function wipe() { try { const db = await idb(); db.transaction('plan', 'readwrite').objectStore('plan').clear(); db.close(); indexedDB.deleteDatabase(DB); } catch { /* nothing */ } }
+  async function restore() {
+    try {
+      if (!indexedDB.databases || !(await indexedDB.databases()).some((d) => d.name === DB)) return;
+      const db = await idb(), rec: { items: { blob: Blob; fx: number; fy: number }[]; crop: string } | undefined = await new Promise((ok) => { const g = db.transaction('plan').objectStore('plan').get('plan'); g.onsuccess = () => ok(g.result); g.onerror = () => ok(undefined); });
+      if (!rec?.items?.length) return; store.checked = true; q<HTMLSelectElement>('.fg-crop').value = rec.crop || '3x4';
+      for (const r of rec.items) items.push({ id: uid++, bmp: await createImageBitmap(r.blob), fx: r.fx, fy: r.fy });
+      sel = 0; draw();
+    } catch { /* nothing saved */ }
+  }
+  store.addEventListener('change', () => { if (store.checked) save(); else wipe(); });
+  q('.fg-clear').addEventListener('click', async () => { await wipe(); store.checked = false; items.forEach((i) => i.bmp.close()); items = []; sel = -1; draw(); });
+  q('.fg-crop').addEventListener('change', save);
+
+  const file = q<HTMLInputElement>('.fg-file'), drop = q('.fg-drop');
+  file.addEventListener('change', () => { addFiles(Array.from(file.files || [])); file.value = ''; });
+  ['dragenter', 'dragover'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((n) => drop.addEventListener(n, () => drop.classList.remove('over')));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); addFiles(Array.from((e as DragEvent).dataTransfer?.files || [])); });
+  document.addEventListener('paste', (e) => addFiles(Array.from(e.clipboardData?.files || [])));
+  restore();
+</script>

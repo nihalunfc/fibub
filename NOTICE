@@ -104,3 +104,5 @@ The stellar evolution tool uses the single-star formulae and coefficient tables 
 MNRAS 315, 543), translated from the SSE routines as distributed in COSMIC-PopSynth 4.3.6 (MIT licence, Copyright
 (c) 2026 COSMIC-PopSynth) into src/lib/sci/stellar-evolution-sse.ts; only the syntax was translated. Not affiliated
 with the SSE or COSMIC authors.
+
+The AVIF converter encodes AVIF in the browser with @jsquash/avif (Apache License 2.0, Copyright Google Inc. and contributors), which packages libavif (BSD-2-Clause) and libaom (BSD-2-Clause, AOMedia patent licence) as WebAssembly. It is loaded only when someone converts a picture to AVIF.

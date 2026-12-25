@@ -1,0 +1,127 @@
+---
+// #T2335 YouTube chapters: mark points while a video plays (or type times), name them, copy a paste-ready list that follows YouTube's rules.
+// The video is only played on this device; nothing is uploaded.
+---
+<div class="tool-ui yc">
+  <section class="panel">
+    <div class="yc-row">
+      <button type="button" class="btn yc-open">Open a video to watch (optional)</button>
+      <input class="yc-file" type="file" accept="video/*,.mp4,.mov,.webm,.mkv,.m4v" hidden />
+      <span class="yc-name">You can also skip this and type the times.</span>
+    </div>
+    <div class="yc-stage" hidden>
+      <video class="yc-video" controls playsinline preload="metadata"></video>
+      <div class="yc-row">
+        <button type="button" class="btn yc-mark">Mark a chapter here <small>(key M)</small></button>
+        <button type="button" class="btn secondary yc-back">-5 s</button>
+        <button type="button" class="btn secondary yc-fwd">+5 s</button>
+        <span class="yc-now" aria-live="off"></span>
+      </div>
+    </div>
+    <p class="note bad yc-err" hidden></p>
+  </section>
+
+  <section class="panel">
+    <h2 class="yc-h">Your chapters</h2>
+    <div class="yc-row yc-addrow">
+      <label>Add at (m:ss) <input class="yc-time" type="text" inputmode="numeric" placeholder="1:30" autocomplete="off" /></label>
+      <button type="button" class="btn secondary yc-add">Add chapter</button>
+      <label class="yc-durl">Video length (m:ss, optional) <input class="yc-dur" type="text" inputmode="numeric" placeholder="10:00" autocomplete="off" /></label>
+    </div>
+    <ul class="yc-list" aria-label="Chapters"></ul>
+    <details>
+      <summary>Paste a list to check or fix</summary>
+      <textarea class="yc-paste" rows="5" placeholder="0:00 Intro&#10;1:10 The setup&#10;3:45 Results"></textarea>
+      <button type="button" class="btn secondary yc-read">Use this list</button>
+    </details>
+  </section>
+
+  <section class="panel">
+    <h2 class="yc-h">Paste-ready list</h2>
+    <p class="yc-verdict" aria-live="polite"></p>
+    <ul class="yc-problems"></ul>
+    <div class="yc-row"><button type="button" class="btn secondary yc-fix">Fix it for me</button></div>
+    <p class="yc-notes" aria-live="polite"></p>
+    <textarea class="yc-out" rows="6" readonly aria-label="The chapter list"></textarea>
+    <div class="yc-row"><button type="button" class="btn yc-copy">Copy the list</button><button type="button" class="btn secondary yc-clear">Clear all</button></div>
+    <p class="yc-fine">Put this in your video's description. YouTube's rules (YouTube Help, "Add chapters to your videos", checked 2026-12-19): the first time must be 0:00, there must be at least 3 chapters in order, and each must be at least 10 seconds long. Check the official source if YouTube changes them. Nothing is uploaded from this page.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .yc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .yc .panel { display: grid; gap: 12px; padding: 16px; }
+  .yc [hidden] { display: none !important; }
+  .yc-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; }
+  .yc-name, .yc-fine, .yc-now, .yc-notes { color: var(--muted); font-size: 14px; margin: 0; }
+  .yc-video { width: 100%; max-height: 50vh; background: #000; border-radius: 10px; }
+  .yc-stage { display: grid; gap: 8px; }
+  .yc-h { font-size: 18px; margin: 0; }
+  .yc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .yc input[type=text], .yc textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .yc-time { width: 110px !important; } .yc-dur { width: 130px !important; }
+  .yc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .yc-list li { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto auto; gap: 6px; align-items: center; }
+  .yc-list .btn { padding: 8px 10px; min-width: 44px; min-height: 44px; }
+  .yc-verdict { font-weight: 700; margin: 0; }
+  .yc-problems { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+  .yc-out { font-family: ui-monospace, Menlo, Consolas, monospace; }
+</style>
+
+<script>
+  import { parseList, parseTime, fmtTime, toText, validate, autoFix, MIN_CHAPTERS, type Chapter } from '../../lib/creator/youtube-chapters.ts';
+  const root = document.querySelector('.yc') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const video = $<HTMLVideoElement>('.yc-video'), input = $<HTMLInputElement>('.yc-file'), err = $('.yc-err'), dur = $<HTMLInputElement>('.yc-dur');
+  let list: Chapter[] = [], url = '', focusTitle = -1;
+  const duration = () => (parseTime(dur.value) ?? 0);
+  const sorted = () => list.slice().sort((a, b) => a.t - b.t);
+  const render = (rebuild = true) => {
+    const ul = $('.yc-list');
+    if (rebuild) {
+      ul.replaceChildren();
+      list.forEach((c, i) => {
+        const li = document.createElement('li');
+        const t = document.createElement('input'); t.type = 'text'; t.value = fmtTime(c.t); t.setAttribute('aria-label', `Time of chapter ${i + 1}`); t.inputMode = 'numeric';
+        t.addEventListener('change', () => { const v = parseTime(t.value); if (v === null) { t.value = fmtTime(c.t); return; } c.t = v; list.sort((a, b) => a.t - b.t); render(); });
+        const n = document.createElement('input'); n.type = 'text'; n.value = c.title; n.placeholder = 'Name this chapter'; n.maxLength = 100; n.setAttribute('aria-label', `Name of chapter ${i + 1}`);
+        n.addEventListener('input', () => { c.title = n.value; render(false); });
+        const go = document.createElement('button'); go.type = 'button'; go.className = 'btn secondary'; go.textContent = '▶'; go.setAttribute('aria-label', `Jump to ${fmtTime(c.t)}`); go.hidden = !url;
+        go.addEventListener('click', () => { video.currentTime = c.t; video.play().catch(() => {}); });
+        const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'btn secondary'; rm.textContent = '✕'; rm.setAttribute('aria-label', `Remove chapter ${i + 1}`);
+        rm.addEventListener('click', () => { list.splice(i, 1); render(); });
+        li.append(t, n, go, rm); ul.append(li);
+        if (i === focusTitle) { n.focus(); }
+      });
+      focusTitle = -1;
+    }
+    const probs = validate(list, duration() || undefined), pl = $('.yc-problems'); pl.replaceChildren();
+    for (const p of probs) { const li = document.createElement('li'); li.textContent = p.text; pl.append(li); }
+    $('.yc-verdict').textContent = !list.length ? `Add at least ${MIN_CHAPTERS} chapters to begin.` : probs.length ? `${probs.length} thing${probs.length === 1 ? '' : 's'} to fix before YouTube shows these as chapters.` : `Good: ${list.length} chapters that follow YouTube's rules.`;
+    $<HTMLTextAreaElement>('.yc-out').value = toText(list);
+    $('.yc-fix').toggleAttribute('hidden', !probs.length);
+  };
+  const add = (t: number) => {
+    if (list.some((c) => c.t === Math.floor(t))) { $('.yc-notes').textContent = `There is already a chapter at ${fmtTime(t)}.`; return; }
+    list.push({ t: Math.floor(t), title: '' }); list.sort((a, b) => a.t - b.t); focusTitle = list.findIndex((c) => c.t === Math.floor(t)); $('.yc-notes').textContent = ''; render();
+  };
+  $('.yc-add').addEventListener('click', () => { const v = parseTime($<HTMLInputElement>('.yc-time').value.includes(':') ? $<HTMLInputElement>('.yc-time').value : '0:' + $<HTMLInputElement>('.yc-time').value.padStart(2, '0')); if (v === null) { $('.yc-notes').textContent = 'Type a time like 1:30 or 1:02:03.'; return; } add(v); $<HTMLInputElement>('.yc-time').value = ''; });
+  $('.yc-time').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') $<HTMLButtonElement>('.yc-add').click(); });
+  dur.addEventListener('input', () => render(false));
+  $('.yc-read').addEventListener('click', () => { const l = parseList($<HTMLTextAreaElement>('.yc-paste').value); if (!l.length) { $('.yc-notes').textContent = 'No times found. Each line should start with a time like 0:00.'; return; } list = l; $('.yc-notes').textContent = `Read ${l.length} chapters.`; render(); });
+  $('.yc-fix').addEventListener('click', () => { const r = autoFix(list, duration() || undefined); list = r.list; $('.yc-notes').textContent = r.notes.join(' '); render(); });
+  $('.yc-clear').addEventListener('click', () => { list = []; $('.yc-notes').textContent = ''; render(); });
+  $('.yc-copy').addEventListener('click', async () => { const b = $<HTMLButtonElement>('.yc-copy'); try { await navigator.clipboard.writeText(toText(list)); b.textContent = 'Copied'; } catch { $<HTMLTextAreaElement>('.yc-out').select(); b.textContent = 'Press Ctrl+C to copy'; } setTimeout(() => (b.textContent = 'Copy the list'), 1800); });
+  // video
+  const mark = () => { if (url) add(video.currentTime); };
+  $('.yc-mark').addEventListener('click', mark);
+  $('.yc-back').addEventListener('click', () => (video.currentTime = Math.max(0, video.currentTime - 5)));
+  $('.yc-fwd').addEventListener('click', () => (video.currentTime = Math.min(video.duration || 0, video.currentTime + 5)));
+  video.addEventListener('timeupdate', () => { $('.yc-now').textContent = `At ${fmtTime(video.currentTime)}`; });
+  video.addEventListener('loadedmetadata', () => { dur.value = fmtTime(video.duration); $('.yc-stage').hidden = false; if (!list.length) add(0); else render(); });
+  video.addEventListener('error', () => { err.textContent = 'This browser cannot play that video. You can still type the times.'; err.hidden = false; $('.yc-stage').hidden = true; });
+  document.addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey && !(e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) && url) mark(); });
+  $('.yc-open').addEventListener('click', () => input.click());
+  input.addEventListener('change', () => { const f = input.files?.[0]; if (!f) return; err.hidden = true; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(f); video.src = url; $('.yc-name').textContent = f.name; });
+  render();
+</script>
